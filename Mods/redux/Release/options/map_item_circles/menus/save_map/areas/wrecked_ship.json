@@ -1,0 +1,13 @@
+{
+  "markers": [
+    {"column":21,"row":11,"picture":"areas/marks/remaining.png","x":168,"y":88,"facts":["assembly_line_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":15,"row":12,"picture":"areas/marks/remaining.png","x":120,"y":96,"facts":["bowling_alley_chozo_reserve_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":10,"row":14,"picture":"areas/marks/remaining.png","x":80,"y":112,"facts":["gravity_suit_chozo_gravity_suit"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":13,"row":14,"picture":"areas/marks/remaining.png","x":104,"y":112,"facts":["bowling_alley_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":18,"row":14,"picture":"areas/marks/remaining.png","x":144,"y":112,"facts":["wrecked_ship_energy_tank_exposed_energy_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":12,"row":17,"picture":"areas/marks/remaining.png","x":96,"y":136,"facts":["wrecked_ship_main_shaft_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":15,"row":18,"picture":"areas/marks/remaining.png","x":120,"y":144,"facts":["wrecked_ship_west_super_exposed_super_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":21,"row":18,"picture":"areas/marks/remaining.png","x":168,"y":144,"facts":["wrecked_ship_east_super_exposed_super_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":13,"row":20,"when":"explored","picture":"areas/markers/station_map.png","x":105,"y":160}
+  ]
+}

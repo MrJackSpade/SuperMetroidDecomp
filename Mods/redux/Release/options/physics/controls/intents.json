@@ -1,0 +1,5 @@
+// What Redux's moves add for the player to ask for. Each has a row on the Mapping page of the CUSTOM style.
+{
+  "backflip": { "name": "mapping_backflip" },
+  "instant_bomb": { "name": "mapping_instant_bomb" }
+}

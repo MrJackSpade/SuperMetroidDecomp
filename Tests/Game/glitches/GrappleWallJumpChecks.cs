@@ -73,10 +73,10 @@ public sealed class GrappleWallJumpChecks
         int wall = side == Facing.Left ? 3 * 16 : (columns - 3) * 16;
         var play = new GlitchPlay(room, PixelPosition.FromWhole(side == Facing.Left ? wall + startsFromWall : wall - startsFromWall, standsAt), side, tasSync: false);
         if (modern)
-            play.Session.Configuration.Update<ControlSettings>(group => group with { ControlStyle = ModernScheme.Called });
+            new PlayerChoices(play.Session.Configuration).ControlStyle = ModernScheme.Called;
         play.Samus.Inventory.Grant(Equipment.GrappleBeam);
         if (!modern)
-            play.Samus.Select(Equipment.GrappleBeam);
+            play.Samus.Arm(Equipment.GrappleBeam);
 
         string grapples = modern ? PlayInputs.Grapple : GameAction.Attack.Name;
         for (int update = 0; update < 20; update++)

@@ -13,7 +13,7 @@ internal sealed class Lettering
 {
     /// <summary>Its characters in the order they were added.</summary>
     private readonly List<char> _characters = [];
-    /// <summary>Each character's cell of pixels, row by row.</summary>
+    /// <summary>Each character's pixels, row by row: its cell, below any rows it draws in above it.</summary>
     private readonly Dictionary<char, RgbaPixel[]> _cells = [];
     /// <summary>How far each character takes the next, in pixels; null for a lettering whose letters are a cell wide.</summary>
     private readonly Dictionary<char, int>? _widths;
@@ -80,8 +80,16 @@ internal sealed class Lettering
 
     /// <summary>The cell of <paramref name="character"/>.</summary>
     /// <param name="character">One it has; any other throws.</param>
-    /// <returns>The cell itself, row by row, not a copy.</returns>
-    public RgbaPixel[] CellOf(char character) =>
+    /// <returns>The cell itself, row by row, not a copy, unless the character draws above it too.</returns>
+    public RgbaPixel[] CellOf(char character)
+    {
+        RgbaPixel[] drawn = DrawingOf(character);
+        return drawn.Length == CellWidth * CellHeight ? drawn : drawn[^(CellWidth * CellHeight)..];
+    }
+
+    /// <summary>All <paramref name="character"/> draws: its cell, below the rows above it that the mark of an accented capital may stand in.</summary>
+    /// <param name="character">One it has; any other throws.</param>
+    public RgbaPixel[] DrawingOf(char character) =>
         _cells.TryGetValue(character, out RgbaPixel[]? cell) ? cell : throw new KeyNotFoundException($"The lettering has no {character}.");
 
     /// <summary>How far <paramref name="character"/> takes the next: its width, or a cell's.</summary>
@@ -90,13 +98,15 @@ internal sealed class Lettering
 
     /// <summary>Adds <paramref name="character"/>, drawn as <paramref name="cell"/>, as wide as <paramref name="width"/> where its letters are as wide as each is.</summary>
     /// <param name="character">One it does not have yet; one it has throws.</param>
-    /// <param name="cell">Its pixels row by row, a cell's worth, kept and not copied.</param>
+    /// <param name="cell">Its pixels row by row, a cell's worth below any rows above the cell, kept and not copied.</param>
     /// <param name="width">How far it takes the next, in pixels; null where every letter is a cell wide, and only there.</param>
-    public void Add(char character, RgbaPixel[] cell, int? width = null)
+    /// <param name="above">How many rows above the cell it is given.</param>
+    public void Add(char character, RgbaPixel[] cell, int? width = null, int above = 0)
     {
         ArgumentNullException.ThrowIfNull(cell);
-        if (cell.Length != CellWidth * CellHeight)
-            throw new InvalidDataException($"The cell of {character} is not {CellWidth} by {CellHeight}.");
+        ArgumentOutOfRangeException.ThrowIfNegative(above);
+        if (cell.Length != CellWidth * (CellHeight + above))
+            throw new InvalidDataException($"The cell of {character} is not {CellWidth} by {CellHeight + above}.");
         if ((_widths is null) != (width is null))
             throw new InvalidDataException($"The character {character} is given {(width is null ? "no width" : "a width")}, and the lettering's letters are {(_widths is null ? "a cell wide" : "as wide as each is")}.");
         if (!_cells.TryAdd(character, cell))
@@ -117,8 +127,9 @@ internal sealed class Lettering
         foreach (char character in _characters)
         {
             RgbaPixel[] old = _cells[character];
-            var wider = new RgbaPixel[width * CellHeight];
-            for (int y = 0; y < CellHeight; y++)
+            int rows = old.Length / CellWidth;
+            var wider = new RgbaPixel[width * rows];
+            for (int y = 0; y < rows; y++)
                 old.AsSpan(y * CellWidth, CellWidth).CopyTo(wider.AsSpan(y * width, CellWidth));
             _cells[character] = wider;
         }
@@ -140,8 +151,10 @@ internal sealed class Lettering
         var edge = new Lettering(width, height, proportional: true) { Kerning = Kerning };
         foreach (char character in _characters)
         {
+            // The rows above its cell that an accent stands in are above the edge's cell too.
             RgbaPixel[] cell = _cells[character];
-            var drawn = new RgbaPixel[width * height];
+            int above = cell.Length / CellWidth - CellHeight;
+            var drawn = new RgbaPixel[width * (height + above)];
             for (int pixel = 0; pixel < cell.Length; pixel++)
             {
                 if (cell[pixel].A == 0)
@@ -150,7 +163,7 @@ internal sealed class Lettering
                     drawn.AsSpan((pixel / CellWidth + y) * width + pixel % CellWidth, 3).Fill(dark);
             }
 
-            edge.Add(character, drawn, WidthOf(character));
+            edge.Add(character, drawn, WidthOf(character), above);
         }
 
         // A lettering that draws no space leaves one of its cells for it, which is narrower than one of the edge's.

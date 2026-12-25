@@ -20,14 +20,8 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class StationMessagesChecks
 {
-    /// <summary>The HUD's styles the checks go through: the game's own two and the mod's.</summary>
-    private static readonly string[] Styles = [HudStyles.Classic, HudStyles.Floating, Visor];
-
-    /// <summary>The style of the project's mod Visor HUD, a style of a mod's that curves the band and tells that a station's work is done, and the mod with its option on.</summary>
-    private const string Visor = Looks.VisorModChecks.Visor;
-
-    /// <summary>What the checks play with: Visor HUD alone, its option on by which its bar tells of a station's work.</summary>
-    private static readonly ProjectMod[] Mods = [new("visor", "station_bar_tells")];
+    /// <summary>The HUD's styles the checks go through: the game's own two and a mod's, which curves the band and tells that a station's work is done.</summary>
+    private static readonly string[] Styles = [HudStyles.Classic, HudStyles.Floating, MadeHud.Style];
 
     /// <summary>The notices a station or the gunship shows, and whether each asks.</summary>
     private static readonly (string Message, bool Asks)[] Notices =
@@ -40,15 +34,16 @@ public sealed class StationMessagesChecks
     /// <param name="style">One of <see cref="Styles"/>.</param>
     private static GlitchPlay Standing(string style)
     {
-        var play = new GlitchPlay(GlitchRoom.Open("station_floor", 32, 16, (_, row) => row >= 14), PixelPosition.FromWhole(256, 176), Facing.Right, projectMods: Mods, tasSync: false);
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style });
+        var play = new GlitchPlay(GlitchRoom.Open("station_floor", 32, 16, (_, row) => row >= 14), PixelPosition.FromWhole(256, 176), Facing.Right, projectMods: [], tasSync: false);
+        play.InstallMade(MadeHud.Files(tellsWork: true));
+        new PlayerChoices(play.Session.Configuration).HudStyle = style;
         play.Step();
         return play;
     }
 
     /// <summary>
-    /// With MODERN BANNERS, on by default, every station's notice is on the band whatever the HUD, curved with the visor's
-    /// glass with the VISOR HUD alone, a question with both its answers, the one chosen lit in place; without it each is
+    /// With MODERN BANNERS, on by default, every station's notice is on the band whatever the HUD, curved
+    /// with a mod's style that says so alone, a question with both its answers, the one chosen lit in place; without it each is
     /// the cartridge's box (#5306).
     /// </summary>
     [Check]
@@ -57,18 +52,19 @@ public sealed class StationMessagesChecks
         using GlitchPlay play = Standing(HudStyles.Classic);
         GameSession session = play.Session;
         MessageBoxStyle look = MessageBoxStyle.Read(session.Content, session.Definition.MessageBoxFile);
-        Expect.True(session.Configuration.Get<DisplaySettings>().ModernBanners, "MODERN BANNERS is on by default");
+        Expect.True(new PlayerChoices(session.Configuration).ModernBanners, "MODERN BANNERS is on by default");
         foreach (bool banners in new[] { true, false })
         {
             foreach (string style in Styles)
             {
-                session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style, ModernBanners = banners });
+                new PlayerChoices(session.Configuration).HudStyle = style;
+                new PlayerChoices(session.Configuration).ModernBanners = banners;
                 foreach ((string message, bool asks) in Notices)
                 {
                     ShownMessage? shown = session.Definition.ShowsMessage(session, message, asks, look);
                     Expect.Equal(banners, shown is VisorBand, $"with MODERN BANNERS {(banners ? "on" : "off")} and the {style} HUD \"{message}\" is on the band");
                     if (shown is VisorBand band)
-                        Expect.Equal(style == Visor, band.Curve > 0, $"with the {style} HUD \"{message}\"'s band is curved with the visor's glass");
+                        Expect.Equal(style == MadeHud.Style, band.Curve > 0, $"with the {style} HUD \"{message}\"'s band is curved with the mod's style");
                     if (shown is not null)
                         Expect.Equal(asks, shown.AnswerArea(true) is not null, $"\"{message}\" has answers where it asks");
                     shown?.Free();
@@ -76,7 +72,8 @@ public sealed class StationMessagesChecks
             }
         }
 
-        session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Classic, ModernBanners = true });
+        new PlayerChoices(session.Configuration).HudStyle = HudStyles.Classic;
+        new PlayerChoices(session.Configuration).ModernBanners = true;
 
         ShownMessage question = session.Definition.ShowsMessage(session, "save_confirmation", asks: true, look)!;
         try
@@ -105,20 +102,20 @@ public sealed class StationMessagesChecks
         GameSession session = play.Session;
         Engine.World.Objects.SaveEase held = Engine.World.Objects.SaveEase.NoHoldsForVisit;
         Expect.Equal(Engine.World.Objects.SaveEase.NoPause, session.Definition.SaveEaseOf(session), "by default");
-        (string Name, Func<PlaySettings, bool, PlaySettings> Set, Engine.World.Objects.SaveEase Ease)[] each =
+        (string Name, Action<PlayerChoices, bool> Set, Engine.World.Objects.SaveEase Ease)[] each =
         [
-            ("FAST SAVES", static (play, on) => play with { FastSaves = on }, Engine.World.Objects.SaveEase.Fast),
-            ("NO SAVE PROMPT", static (play, on) => play with { NoSavePrompt = on }, Engine.World.Objects.SaveEase.NoPrompt),
-            ("NO SAVE PAUSE", static (play, on) => play with { NoSavePause = on }, Engine.World.Objects.SaveEase.NoPause),
+            ("FAST SAVES", static (play, on) => play.FastSaves = on, Engine.World.Objects.SaveEase.Fast),
+            ("NO SAVE PROMPT", static (play, on) => play.NoSavePrompt = on, Engine.World.Objects.SaveEase.NoPrompt),
+            ("NO SAVE PAUSE", static (play, on) => play.NoSavePause = on, Engine.World.Objects.SaveEase.NoPause),
         ];
         foreach ((string name, _, Engine.World.Objects.SaveEase ease) in each)
         {
-            foreach ((string other, Func<PlaySettings, bool, PlaySettings> set, _) in each)
-                session.Configuration.Update<PlaySettings>(play => set(play, other == name));
+            foreach ((string other, Action<PlayerChoices, bool> set, _) in each)
+                set(new PlayerChoices(session.Configuration), other == name);
             Expect.Equal(ease, session.Definition.SaveEaseOf(session), $"{name} alone");
-            session.Configuration.Update<PlaySettings>(group => group with { TasSync = true });
+            new PlayerChoices(session.Configuration).TasSync = true;
             Expect.Equal(held, session.Definition.SaveEaseOf(session), $"{name} under TAS SYNC");
-            session.Configuration.Update<PlaySettings>(group => group with { TasSync = false });
+            new PlayerChoices(session.Configuration).TasSync = false;
         }
     }
 
@@ -133,12 +130,12 @@ public sealed class StationMessagesChecks
         GameSession session = play.Session;
         foreach (bool held in new[] { false, true })
         {
-            session.Configuration.Update<PlaySettings>(group => group with { TasSync = held });
+            new PlayerChoices(session.Configuration).TasSync = held;
             foreach (string style in Styles)
             {
-                session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style });
+                new PlayerChoices(session.Configuration).HudStyle = style;
                 foreach (string done in Told)
-                    Expect.Equal(held || style != Visor, session.Definition.ShowsDoneMessage(session, done), $"with the {style} HUD, TAS SYNC {held}, \"{done}\" shows as its message");
+                    Expect.Equal(held || style != MadeHud.Style, session.Definition.ShowsDoneMessage(session, done), $"with the {style} HUD, TAS SYNC {held}, \"{done}\" shows as its message");
                 Expect.True(session.Definition.ShowsDoneMessage(session, "bombs"), "another message shows as it is");
             }
         }
@@ -154,8 +151,9 @@ public sealed class StationMessagesChecks
     {
         foreach (string style in Styles)
         {
-            using var play = new GlitchPlay("rooms/brinstar/green_brinstar_missile_refill.room", PixelPosition.FromWhole(130, 150), Facing.Left, projectMods: Mods, tasSync: false);
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style });
+            using var play = new GlitchPlay("rooms/brinstar/green_brinstar_missile_refill.room", PixelPosition.FromWhole(130, 150), Facing.Left, projectMods: [], tasSync: false);
+            play.InstallMade(MadeHud.Files(tellsWork: true));
+            new PlayerChoices(play.Session.Configuration).HudStyle = style;
             play.Samus.Inventory.SetCapacity(Amounts.Missiles, 10);
             play.Samus.Inventory.Restore(Amounts.Missiles, 2);
             Engine.World.Objects.Station station = play.Room.Objects.OfType<Engine.World.Objects.Station>().Single();
@@ -178,7 +176,7 @@ public sealed class StationMessagesChecks
 
     /// <summary>
     /// With TAS SYNC on, and in a movie, a missile station holds Samus, and a map station works until the pause screen opens, the same number
-    /// of updates with every HUD: the band, and the visor's bar, take no update of play.
+    /// of updates with every HUD: the band, and the mod's look, take no update of play.
     /// </summary>
     [Check]
     public void AStationTakesTheSameUpdatesWithEveryHudInHeldPlay()
@@ -196,7 +194,7 @@ public sealed class StationMessagesChecks
                 foreach (bool movie in new[] { false, true })
                 {
                     Expect.Equal(classic, Took(room, x, toward, HudStyles.Floating, movie, odd), $"{room} with the FLOATING HUD, as a movie {movie}, pressed on {(odd ? "odd" : "even")} updates");
-                    Expect.Equal(classic, Took(room, x, toward, Visor, movie, odd), $"{room} with the VISOR HUD, as a movie {movie}, pressed on {(odd ? "odd" : "even")} updates");
+                    Expect.Equal(classic, Took(room, x, toward, MadeHud.Style, movie, odd), $"{room} with the mod's HUD, as a movie {movie}, pressed on {(odd ? "odd" : "even")} updates");
                 }
             }
         }
@@ -215,9 +213,10 @@ public sealed class StationMessagesChecks
     /// <param name="odd">Whether confirm is pressed on the second update, the fourth and so on.</param>
     private static int Took(string room, int x, GameAction toward, string style, bool movie, bool odd = false)
     {
-        using var play = new GlitchPlay(room, PixelPosition.FromWhole(x, 150), toward == GameAction.Left ? Facing.Left : Facing.Right, projectMods: Mods, tasSync: !movie);
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(x, 150), toward == GameAction.Left ? Facing.Left : Facing.Right, projectMods: [], tasSync: !movie);
+        play.InstallMade(MadeHud.Files(tellsWork: true));
         ((GlitchGame)play.Session.Definition).Movie = movie;
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style });
+        new PlayerChoices(play.Session.Configuration).HudStyle = style;
         play.Samus.Inventory.SetCapacity(Amounts.Missiles, 10);
         play.Samus.Inventory.Restore(Amounts.Missiles, 2);
         play.Steps(30);
@@ -248,7 +247,7 @@ public sealed class StationMessagesChecks
     {
         int classic = Shown(HudStyles.Classic);
         Expect.Equal(classic, Shown(HudStyles.Floating), "with the FLOATING HUD");
-        Expect.Equal(classic, Shown(Visor), "with the VISOR HUD");
+        Expect.Equal(classic, Shown(MadeHud.Style), "with the mod's HUD");
 
         static int Shown(string style)
         {

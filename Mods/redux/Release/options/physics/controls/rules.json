@@ -1,0 +1,6 @@
+// Which presses ask for Redux's moves, under every control style.
+{
+  "quick_morph": { "code": "controls/rules/quick_morph.luau" },
+  "backflip": { "code": "controls/rules/backflip.luau" },
+  "instant_bomb": { "code": "controls/rules/instant_bomb.luau" }
+}

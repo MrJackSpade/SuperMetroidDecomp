@@ -83,8 +83,8 @@ The original is full of odd behaviour that players know and use.
 
 ## 6. Mods
 
-A mod is files laid over the game's own ([Making mods](modding.md)). It changes what is there, its pictures, music, words,
-filters and values, and it adds to it ([Adding to the game](modding-new-things.md)), by these principles:
+A mod is files laid over the game's own ([Making mods](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/Making-mods)). It changes what is there, its pictures, music, words,
+filters and values, and it adds to it ([Adding to the game](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/Adding-to-the-game)), by these principles:
 
 - **The game is made of the parts a mod is made of.** Those parts are the **definition** (the data file that says what a thing is), the
   **placement** (what stands where in a room), the **ability** (what a piece of equipment grants), the **decision** (a named

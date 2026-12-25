@@ -7,6 +7,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The checks of the mod in play are built with the game's (Tests/Windows). -->
+    <Compile Remove="Game/**" />
     <ProjectReference Include="../../../Engine/Shared/Scripting/Engine.Scripting.csproj" />
   </ItemGroup>
   <Import Project="../../../Engine/Shared/Scripting/Engine.Luau.targets" />

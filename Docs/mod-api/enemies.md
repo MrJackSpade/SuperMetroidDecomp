@@ -1,7 +1,7 @@
 # Data: enemies
 
 Written by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand.
-[All of the reference](README.md) · [How mods are made](../making-mods.md)
+[All of the reference](README.md) · [How mods are made](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/How-mods-are-made)
 
 Each section is something a data file is written as, named as the game's source names it, with every value it has. A value that may be left out says so; a mod that changes a file gives only what it changes.
 

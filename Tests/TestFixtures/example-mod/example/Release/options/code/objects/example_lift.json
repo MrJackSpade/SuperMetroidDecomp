@@ -1,7 +1,3 @@
-{
-  "scene": "res://engine/mods/scripted_object.tscn",
-  "code": "code/lift.luau",
-  "colliders": { "Body": { "left": -8, "top": -8, "width": 16, "height": 16 } },
-  "picture_offset": { "x": -8, "y": -8 },
-  "timelines": { "shown": { "steps": [{ "picture": "enemies/multiviola/multiviola_plain.png", "updates": 1 }] } },
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:e67ec63f73f3a575b3e11f87d1c07186c06bb1057bcf444df0d137c70b060cff
+size 330

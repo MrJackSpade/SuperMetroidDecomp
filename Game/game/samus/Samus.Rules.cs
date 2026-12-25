@@ -18,43 +18,16 @@ public partial class Samus
     public override int[] TurnPicturesFor(PlayerState turn) =>
         turn is TurningState { Crouched: false } && Aim == Aim.Forward ? Values.StandingTurnPictures : Values.TurnPictures;
 
-    /// <summary>Whether she ends her momentum turning in a spin without losing her boost, as the rule has it ($91:F66F).</summary>
-    private bool _boostOutlastsMomentum;
-
     /// <summary>
-    /// Ends her momentum as a spin turns her: the dash is added into her speed, and her boost ends with it, unless the
-    /// rule keeps the boost through the turn.
+    /// Ends her momentum as a spin turns her, and her boost with it, the dash added into her speed already; unless the
+    /// rule keeps them. The cartridge ends both by the one call ($91:DE53) that Redux leaves out ($91:F66F), so there
+    /// her boost ends where her momentum next does, as any run's: landing at rest, or in a turn on the ground.
     /// </summary>
     internal void EndMomentumTurningInSpin()
     {
-        _boostOutlastsMomentum = Decides(Decisions.BoostOutlastsSpinTurn);
-        try
-        {
+        if (!Decides(Decisions.BoostOutlastsSpinTurn))
             EndMomentum();
-        }
-        finally
-        {
-            _boostOutlastsMomentum = false;
-        }
     }
-
-    /// <summary>
-    /// Whether her rules have the quick morph curl her up in <paramref name="current"/>, which the scheme asks for with the item
-    /// cancel and down held together (#5255): out of standing aiming level, a run aiming diagonally down, a jump aiming level
-    /// with her arm out or aiming down, any fall, and a stop at a wall facing left aiming diagonally down, as Redux's lists
-    /// have it (poses 01, 02, 11, 12, 13, 14, 17, 18, 6B, 6C, the falls and D2).
-    /// </summary>
-    /// <param name="current">What she is doing, looked at with her aim and the way she faces.</param>
-    private bool QuickMorphs(PlayerState current) =>
-        Decides(Decisions.QuickMorph) && MayCrawl && current switch
-        {
-            StandingState => Aim == Aim.Forward,
-            RunningState => Aim == Aim.DiagonalDown,
-            JumpingState jump => Aim is Aim.Down or Aim.DiagonalDown || (Aim == Aim.Forward && jump.Arm == AirArm.Out),
-            FallingState => true,
-            WallStoppedState => Facing == Facing.Left && Aim == Aim.DiagonalDown,
-            _ => false,
-        };
 
     /// <summary>
     /// The count of updates her damage boost has lifted her for, which the patch keeps at $05D5: begun at nought by
@@ -122,7 +95,7 @@ public partial class Samus
     }
 
     /// <summary>
-    /// What firing does by the rules: a bomb laid on the ground with down held goes off on the next update ($90:F750),
+    /// What firing does by the rules: a bomb laid on the ground as an instant one goes off on the next update ($90:F750),
     /// and a Super Missile fired straight down in the air sends her up at three pixels an update, the part of a pixel of
     /// her speed kept ($90:FAA0).
     /// </summary>
@@ -130,7 +103,7 @@ public partial class Samus
     /// <param name="shots">What the firing launched: the bomb, or bombs, whose fuse is cut short.</param>
     private void FireByRules(WeaponStats weapon, IReadOnlyList<Projectile> shots)
     {
-        if (Decides(Decisions.InstantBomb) && weapon.Name == Arsenal.Bomb && IsOnGround && Input.IsHeld(Engine.Input.GameAction.Down))
+        if (Decides(Decisions.InstantBomb) && weapon.Name == Arsenal.Bomb && IsOnGround)
         {
             foreach (Projectile bomb in shots)
                 bomb.EndsWithin(SwitchedRules.InstantBombFuse);

@@ -816,13 +816,11 @@ public partial class TitleMode : GameMode
         else if (button)
             taken = null;
 
-        // A button that confirms or starts as well begins, whatever of the game's own it is bound to too.
-        IReadOnlyList<string> starts = [.. Session.Options.ButtonsOf(GameAction.Confirm.Name), .. Session.Options.ButtonsOf(GameAction.Pause.Name)];
-        bool Pressed(string control) => Session.Options.Bindings.GetValueOrDefault(control) is { } buttons
-            && input.ButtonsPressed.Any(button => buttons.Contains(button) && !starts.Contains(button));
+        // A button that confirms or starts as well begins, whatever else of the menus' it gives.
         var press = new TitlePress(
             Start: input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause), Back: input.AsksBack,
-            Mods: Pressed(Controls.L), Settings: Pressed(Controls.X), Quit: Pressed(Controls.Select), Update: Pressed(Controls.Y),
+            Mods: Actions.AsksInMenu(input, Actions.MenuPageLeft), Settings: Actions.AsksInMenu(input, Actions.MenuThird),
+            Quit: Actions.AsksInMenu(input, Actions.MenuOther), Update: Actions.AsksInMenu(input, Actions.MenuFourth),
             Across: input.WasAsked(GameAction.MenuLeft) || input.WasAsked(GameAction.MenuRight),
             Taken: taken, Marked: marks is null ? null : over);
         (TitleRest next, TitleTake take, TitleSound sound) = _rest.After(press, updateOffered);
@@ -937,8 +935,12 @@ public partial class TitleMode : GameMode
     /// <summary>The larva's rim's colour, the tank's cold light, and how much of it shows while the larva is unlit.</summary>
     private static readonly Color RimColour = new(0.35f, 0.55f, 0.9f, 0.05f);
 
-    /// <summary>Whether the player asked for less motion (<see cref="DisplaySettings.ReducedMotion"/>): the lights hold steady and nothing shakes.</summary>
-    private bool Still => Session.Configuration.Get<DisplaySettings>().ReducedMotion;
+    /// <summary>REDUCED MOTION: what shakes, flickers or slides for show alone holds steady or fades in its place.</summary>
+    [Configuration("Graphics:ReducedMotion")]
+    private partial bool ReducedMotion { get; }
+
+    /// <summary>Whether the player asked for less motion (<see cref="ReducedMotion"/>): the lights hold steady and nothing shakes.</summary>
+    private bool Still => ReducedMotion;
 
     /// <summary>
     /// Shows the lab lit as <paramref name="look"/> has it, the larva coming up by its own glow, the screens flickering

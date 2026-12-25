@@ -621,7 +621,7 @@ public sealed class FilterChecks
             Directory.CreateDirectory(Path.Combine(mod, FilterPresets.Folder));
             File.WriteAllText(Path.Combine(mod, FilterPresets.Folder, "stock.slangp"), "shaders = 1\nshader0 = stock.slang\n");
             File.WriteAllText(Path.Combine(mod, FilterPresets.Folder, "stock.slang"), StockSlang);
-            using var play = new Glitches.GlitchPlay("rooms/norfair/main_hall.room", PixelPosition.FromWhole(8, 648), Facing.Right);
+            using var play = new GlitchPlay("rooms/norfair/main_hall.room", PixelPosition.FromWhole(8, 648), Facing.Right);
             GameSession session = play.Session;
             session.Content.LayOver([mod]);
             var undrawable = new UndrawablePresets(Path.Combine(mod, UndrawablePresets.FileName));
@@ -632,7 +632,7 @@ public sealed class FilterChecks
             off.ContextLost();
             Expect.False(File.Exists(undrawable.File));
 
-            session.Configuration.Update<DisplaySettings>(group => group with { Filter = "stock.slangp" });
+            new PlayerChoices(session.Configuration).Filter = "stock.slangp";
             var shown = new ShownSettings(undrawable);
             Expect.True(shown.Filter(session) is RetroArchFilter, shown.FilterFailure ?? "no filter made");
             shown.ContextLost();
@@ -643,7 +643,7 @@ public sealed class FilterChecks
             Expect.Equal(null, again.Filter(session));
             Expect.True(again.FilterFailure?.Contains("context was lost", StringComparison.Ordinal) == true, again.FilterFailure ?? "no failure");
 
-            session.Configuration.Update<DisplaySettings>(group => group with { Filter = null });
+            new PlayerChoices(session.Configuration).Filter = null;
             Expect.Equal(null, shown.Filter(session));
         }
         finally
@@ -684,10 +684,10 @@ public sealed class FilterChecks
     public void TheFilterIsOffByDefaultAndSetToNoneIsOff()
     {
         var settings = new Engine.Configuration.ConfigurationRoot([], Game.Settings.SettingNames.Now);
-        Expect.Equal(null, settings.Get<DisplaySettings>().Filter);
-        settings.Update<DisplaySettings>(display => display with { Filter = "crt/royale.slangp" });
-        Expect.Equal("crt/royale.slangp", settings.Get<DisplaySettings>().Filter);
-        settings.Update<DisplaySettings>(display => display with { Filter = null });
-        Expect.Equal(null, settings.Get<DisplaySettings>().Filter);
+        Expect.Equal(null, new PlayerChoices(settings).Filter);
+        new PlayerChoices(settings).Filter = "crt/royale.slangp";
+        Expect.Equal("crt/royale.slangp", new PlayerChoices(settings).Filter);
+        new PlayerChoices(settings).Filter = null;
+        Expect.Equal(null, new PlayerChoices(settings).Filter);
     }
 }

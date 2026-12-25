@@ -14,7 +14,7 @@ namespace Game;
 /// The light Samus's visor gives off (the experiment of #3999). The light is inside her helmet and comes out through
 /// its glass: a long, bright cone thrown the way she looks, which is the way she aims (ahead, up, down or slanting),
 /// strong enough to see by, and a glint on the glass itself, nothing out behind her; facing the screen, a soft glow
-/// about the glass. Spinning in a jump (a wall jump, the space jump and the screw attack too) she looks nowhere for long:
+/// about the glass, and turning around, the one through the other as her head goes round. Spinning in a jump (a wall jump, the space jump and the screw attack too) she looks nowhere for long:
 /// her cone is out, the glint on the glass alone kept, and so it is while her X-ray scope is open, whose beam lights nothing. All but the glint cast the terrain's shadows. It stands at her
 /// visor as the picture she shows now has it, in every pose (hanging from the grapple, sparking, curled in a jump): its
 /// bright green, found once a picture, where the picture shows it (and so where any turn of the room shows her). A
@@ -66,6 +66,19 @@ public partial class VisorLight : Node2D
     /// <summary>The Samus whose visor it is.</summary>
     internal Samus? Of { get; set; }
 
+    /// <summary>VISOR LIGHT as it is until the player sets it: as her cone showed before it could be set.</summary>
+    private const int UsualStrength = 70;
+
+    /// <summary>What her visor's settings are read from: the configuration of the game she is in.</summary>
+    private IConfiguration Configuration => (Of ?? throw new InvalidOperationException("The visor's light is no Samus's yet.")).Room.Session.Configuration;
+
+    /// <summary>
+    /// VISOR LIGHT: how strongly her visor's cone shows in the room's air, from none up. What her beam lights is not changed
+    /// by it, but for none, which puts her beam out altogether and leaves the glint on her glass (#4738).
+    /// </summary>
+    [Configuration("Lighting:VisorLight", Key = "DisplaySettings:VisorLight", Default = UsualStrength, Max = 100, Step = 5)]
+    private partial int Strength { get; }
+
     /// <summary>How strongly the glint on her glass, her beam and the glow about her glass facing the screen light, at the usual darkness.</summary>
     private const float GlintStrength = 1.2f, BeamStrength = 1.8f, FrontStrength = 0.7f;
 
@@ -89,10 +102,10 @@ public partial class VisorLight : Node2D
     /// default, and brighter or fainter in step with the setting. The air takes a light's colour alone,
     /// not its energy (<see cref="AirLight"/>), so its strength is the colour's.
     /// </summary>
-    /// <param name="settings">The player's settings, VISOR LIGHT among those of the display.</param>
-    private static Color InAir(IConfiguration settings)
+    /// <param name="share">How much of her light she throws across the room, from none to all of it.</param>
+    private Color InAir(float share)
     {
-        float strength = settings.Get<DisplaySettings>().VisorLight / (float)Settings.DisplaySettings.DefaultVisorLight;
+        float strength = share * Strength / UsualStrength;
         return new Color(Visor.R * strength, Visor.G * strength, Visor.B * strength);
     }
 
@@ -116,7 +129,7 @@ public partial class VisorLight : Node2D
         RangeItemCullMask = 0,
     };
 
-    /// <summary>The soft glow about the glass while she faces the screen, in place of her beam; off otherwise.</summary>
+    /// <summary>The soft glow about the glass while she faces the screen, in place of her beam, or beside it part of the way round; off otherwise.</summary>
     private readonly PointLight2D _front = new()
     {
         Name = "Front", Texture = LightPictures.Round, TextureScale = 0.3f, Color = Visor, Energy = FrontStrength, Height = 160, Enabled = false,
@@ -160,25 +173,31 @@ public partial class VisorLight : Node2D
             // Aboard her gunship, and through the Toilet's tube, it showed through what holds her (#4381, #4417).
             && !Aboard(room) && room.SceneFilePath != DarkTube;
         int facing = samus.ViewFacing == Facing.Left ? -1 : 1;
+        // Turning around, her light goes round with her head as the turn's pictures have it: off the way she turns from, out of
+        // the screen, and on to the way she turns to.
+        float? turn = samus.HeadTurn;
+        if (turn is { } looks)
+            facing = (looks < 0) == (samus.Facing == Facing.Right) ? -1 : 1;
         GlobalPosition = VisorOf(samus, room, facing);
         // Each light at the share every light is given (#4673), which the air takes for itself; the cone in the air as
         // the player's VISOR LIGHT has it, which the options menu's preview shows as its slider moves.
         float given = room.Session.Light.Given;
         _point.Energy = GlintStrength * given;
-        _beam.Energy = BeamStrength * given;
-        _beamInAir.Color = InAir(room.Session.Configuration);
-        _front.Energy = FrontStrength * given;
-        // Each cone's light stands at the visor, with the cone's picture for the way it is thrown. Facing the screen,
-        // she throws her light out toward whoever looks on, not across the room: a soft glow about the glass instead.
+        // Facing the screen, she throws her light out toward whoever looks on, not across the room: a soft glow about the glass
+        // instead. Part of the way round, she throws as much of it across as she looks across, and the rest out.
         // Facing the screen (on an elevator, saving, in her gunship, appearing) her aim is left as it was: the look
         // says so, as her form does while she is given a suit.
-        bool facesScreen = SamusLooks.FacesOut(samus) || samus.Form == Samus.FacingForward;
+        float acrossShare = SamusLooks.FacesOut(samus) || samus.Form == Samus.FacingForward ? 0 : turn is { } share ? Math.Abs(share) : 1;
+        _beam.Energy = BeamStrength * given * acrossShare;
+        _beamInAir.Color = InAir(acrossShare);
+        _front.Energy = FrontStrength * given * (1 - acrossShare);
+        // Each cone's light stands at the visor, with the cone's picture for the way it is thrown.
         // While her X-ray scope is open its own beam is all she throws: it darkens the room about it and lights nothing,
         // and her visor's cone, thrown the same way, made the X-ray's beam glow.
         // With VISOR LIGHT at none she throws no beam at all (#4738): the glint on her glass is what is left.
-        _beam.Enabled = _beamInAir.Enabled = !facesScreen && samus.State is not SpinJumpingState && samus.Xray is not { IsOpen: true }
-            && room.Session.Configuration.Get<DisplaySettings>().VisorLight > 0;
-        _front.Enabled = facesScreen;
+        _beam.Enabled = _beamInAir.Enabled = acrossShare > 0 && samus.State is not SpinJumpingState && samus.Xray is not { IsOpen: true }
+            && Strength > 0;
+        _front.Enabled = acrossShare < 1;
         // The cone turns to the way she looks: the way she aims, ahead of the way she faces, up, down or slanting.
         int down = samus.Aim switch
         {

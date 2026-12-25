@@ -1,10 +1,3 @@
---!strict
--- A flame that falls: every update its speed is a little further down.
-local Flame = {}
-
-function Flame.before_travel(self, _room)
-	local across, down = self:velocity()
-	self:set_velocity(across, down + 0.0625)
-end
-
-return Flame
+version https://git-lfs.github.com/spec/v1
+oid sha256:1f6a1fd94dbe8c91ded2d49568c36d8a1224ba18c28c25bf85d47d48dd898ce6
+size 250

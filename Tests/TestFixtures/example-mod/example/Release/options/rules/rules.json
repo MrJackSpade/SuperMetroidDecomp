@@ -1,4 +1,3 @@
-// What follows something that happens, in any room, with no code.
-{
-  "example_dead_geemer": { "on": "enemy_died", "by": "enemies/orange_zoomer.json", "records": ["example_killed_a_zoomer"], "plays": "enemy_dachora_cry" },
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:a19630e71684a570a2ae58b9c5c1882d6f594b418f6cefb47dafc294267077c3
+size 230

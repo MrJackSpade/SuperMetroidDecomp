@@ -9,6 +9,9 @@ public static class Actions
     /// <summary>Run.</summary>
     public static GameAction Run { get; } = new("run");
 
+    /// <summary>Run from now on without the run held, or, pressed again, stop: with AUTO RUN on, the first press has her walk and the next run again.</summary>
+    public static GameAction ToggleRun { get; } = new("toggle_run");
+
     /// <summary>Move on to the next item.</summary>
     public static GameAction ItemSelect { get; } = new("item_select");
 
@@ -58,61 +61,35 @@ public static class Actions
     /// <summary>Fire the grapple beam, and keep it out while this is held, whatever is chosen.</summary>
     public static GameAction UseGrapple { get; } = new("use_grapple");
 
-    /// <summary>Using an item at once, each with the thing it uses (#4295): it is in her hand while the intent is held, and what was there before comes back after.</summary>
-    public static IReadOnlyList<(GameAction Action, string Item)> ItemUses { get; } =
-    [
-        (UseMissile, Amounts.Missiles), (UseSuperMissile, Amounts.SuperMissiles), (UsePowerBomb, Amounts.PowerBombs),
-        (UseXray, Equipment.XrayScope), (UseGrapple, Equipment.GrappleBeam),
-    ];
-
-    /// <summary>Use whatever is in her hand: the shot, or, for the X-ray scope, looking through it.</summary>
+    /// <summary>Use what is armed: its shot, the beam's or a bomb with nothing armed, or, for the X-ray scope, looking through it. It is what a scheme's own shot button gives; <c>attack</c> fires the beam or lays a bomb, whatever is armed.</summary>
     public static GameAction UseInHand { get; } = new("use_in_hand");
 
+    /// <summary>Let loose the special attack of the one beam she carries, fully charged, for a Power Bomb.</summary>
+    public static GameAction SpecialAttack { get; } = new("special_attack");
+
     /// <summary>
-    /// Have ammunition out while this is held, with nothing to choose first: the Power Bombs rolled up in the ball, and otherwise the
-    /// Missiles or the Super Missiles. Under a scheme that answers it, held or not, the next item is the other of those two, and
-    /// asked for with a full charge it lets loose the beam's special attack.
+    /// Throw a spread of bombs in the ball, her beam charged for one: held, it is wound up to be thrown higher, and pressed, it is
+    /// thrown.
     /// </summary>
+    public static GameAction BombSpread { get; } = new("bomb_spread");
+
+    /// <summary>A crystal flash, asked for as a power bomb's blast ends about her.</summary>
+    public static GameAction CrystalFlash { get; } = new("crystal_flash");
+
+    /// <summary>
+    /// Aim up, and nothing else: straight up on the ground, and as near to it as her pose has elsewhere. Where <c>up</c> stands her up
+    /// out of a crouch too, and with the way she faces held she sets off or stands, this does neither.
+    /// </summary>
+    public static GameAction AimUp { get; } = new("aim_up");
+
+    /// <summary>Have ammunition out while this is held: the Power Bombs rolled up in the ball, and otherwise the Missiles or the Super Missiles.</summary>
     public static GameAction ReadyAmmunition { get; } = new("ready_ammunition");
-
-    /// <summary>
-    /// Keep to the diagonal asked for with this: up and down do not aim her away from it, but crouch her and stand her up once she
-    /// aims that way already, and a spin jump goes on spinning. Rolled up in the ball it is both diagonals, as a crystal flash asks for.
-    /// </summary>
-    public static GameAction KeepAngle { get; } = new("keep_angle");
-
-    /// <summary>
-    /// With a way held down only aims: pressed, it does not crouch her out of a run or as she sets off. Running at full boost, she
-    /// crouches and stores a shinespark as the way is let go with down held, pressed afresh then or not.
-    /// </summary>
-    public static GameAction AimRunning { get; } = new("aim_running");
-
-    /// <summary>A shot out of a spin jump leaves the way she is asked to aim, and not always level.</summary>
-    public static GameAction ShootAsAimed { get; } = new("shoot_as_aimed");
-
-    /// <summary>Run wherever she moves, with no run held. Under a scheme that answers it, held or not, the player's AUTO RUN is not asked.</summary>
-    public static GameAction AutoRun { get; } = new("auto_run");
-
-    /// <summary>Turn round when the way behind her is asked for, whatever is held: she never moonwalks, though the player's MOONWALK is on.</summary>
-    public static GameAction NoMoonwalk { get; } = new("no_moonwalk");
 
     /// <summary>On the ground, stand and not walk: the directions turn her and aim. In the air she steers as ever.</summary>
     public static GameAction StandStill { get; } = new("stand_still");
 
-    /// <summary>With the jump, jump off a wall within reach that she spins toward, with no turn away from it first.</summary>
-    public static GameAction EasyWallJump { get; } = new("easy_wall_jump");
-
-    /// <summary>Walk backwards while aiming (#5254): the command a scheme gives while the player's MOONWALK has her, and the scheme does not say she never does.</summary>
-    public static GameAction Moonwalk { get; } = new("moonwalk");
-
-    /// <summary>With the jump, jump off the wall within reach she spins toward (#5254): the command a scheme gives for the touch screen's wall jump (<see cref="EasyWallJump"/>).</summary>
+    /// <summary>Jump off the wall within reach that she spins toward, with no turn away from it first.</summary>
     public static GameAction WallJump { get; } = new("wall_jump");
-
-    /// <summary>
-    /// The intents that say how she is played and ask her for nothing themselves: a scheme settles them (<see cref="Schemes.SamusScheme"/>), and
-    /// they are not among what is held: a code of actions held together and nothing else, as a crystal flash is, goes by the rest.
-    /// </summary>
-    public static IReadOnlyList<GameAction> Manners { get; } = [ReadyAmmunition, KeepAngle, AimRunning, ShootAsAimed, AutoRun, NoMoonwalk, EasyWallJump, Moonwalk, WallJump];
 
     /// <summary>With the pause, pause on the equipment page and not the map.</summary>
     public static GameAction PauseOnEquipment { get; } = new("pause_on_equipment");
@@ -126,16 +103,33 @@ public static class Actions
     /// <summary>The menus' other button, the cartridge's SELECT: what it does is each screen's own.</summary>
     public static GameAction MenuOther { get; } = new("menu_other");
 
-    /// <summary>Whether <paramref name="input"/> asks a menu for its other button's doing, but not with confirm, as one button the player put both on gives them: that press is confirm's.</summary>
-    /// <param name="input">What is asked for on this update.</param>
-    public static bool AsksOtherInMenu(GameInput input) => input.WasPressed(MenuOther) && !input.WasPressed(GameAction.Confirm);
+    /// <summary>The menus' third button, the cartridge's X: what it does is each screen's own.</summary>
+    public static GameAction MenuThird { get; } = new("menu_third");
 
-    /// <summary>Every one of them.</summary>
+    /// <summary>The menus' fourth button, the cartridge's Y: what it does is each screen's own.</summary>
+    public static GameAction MenuFourth { get; } = new("menu_fourth");
+
+    /// <summary>
+    /// Whether <paramref name="input"/> asks a menu for <paramref name="action"/>, but not with confirm or the pause, as one button the
+    /// player put both on gives them: that press is confirm's.
+    /// </summary>
+    /// <param name="input">What is asked for on this update.</param>
+    /// <param name="action">One of the menus' own whose doing is each screen's.</param>
+    public static bool AsksInMenu(GameInput input, GameAction action) =>
+        input.WasPressed(action) && !input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause);
+
+    /// <summary>Every one of them, each something the player asks for: what CUSTOM has an input for, and what a scheme may answer. What the settling alone tells Samus is among the <see cref="Commands"/>.</summary>
     public static IReadOnlyList<GameAction> All { get; } =
     [
-        Run, ItemSelect, ItemCancel, AngleUp, AngleDown, .. ItemChoices.Select(choice => choice.Action), .. ItemUses.Select(use => use.Action),
-        UseInHand, StandStill, .. Manners, PauseOnEquipment, MenuPageLeft, MenuPageRight, MenuOther,
+        Run, ToggleRun, ItemSelect, ItemCancel, AngleUp, AngleDown, AimUp, .. ItemChoices.Select(choice => choice.Action), UseMissile, UseSuperMissile, UsePowerBomb, UseXray, UseGrapple,
+        UseInHand, SpecialAttack, BombSpread, CrystalFlash, ReadyAmmunition, StandStill, WallJump, PauseOnEquipment, MenuPageLeft, MenuPageRight, MenuOther, MenuThird, MenuFourth,
     ];
+
+    /// <summary>
+    /// The intents that fire a shot, whichever it is: the beam or a bomb, an item's own, the special attack and the spread. A mod's item is
+    /// fired by the intent it names (<see cref="Shots"/>).
+    /// </summary>
+    public static IReadOnlySet<GameAction> Firing { get; } = new HashSet<GameAction> { GameAction.Attack, UseMissile, UseSuperMissile, UsePowerBomb, UseGrapple, SpecialAttack, BombSpread };
 
     /// <summary>
     /// The seven actions of play, which the player puts on the controller's buttons, one on each, in the order the options

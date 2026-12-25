@@ -36,7 +36,7 @@ public sealed class HeatShimmerLookChecks
         string order = string.Join(" ", room.GetChildren().Select(child => child.Name.ToString()).Where(name => name is "Liquid" or "HeatShimmer" or "Backdrop"));
         Expect.Equal("Liquid HeatShimmer Backdrop", order);
 
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+        new PlayerChoices(play.Session.Configuration).Effects3D = false;
         Game.Settings.ShownSettings.Apply(play.Session);
         play.Session.DrawLooks();
         Expect.False(shimmer.Visible, "with the 3D effects off, the shimmer is not shown");

@@ -2,8 +2,8 @@
 
 This folder holds the mods the project makes itself, and this page holds the rules they are made by: for a mod here,
 and for anything added to the game so that mods can reach it. [The manifesto](../docs/manifesto.md) (section 6) says
-what a mod is and wins over this page. How to make one is in [How mods are made](../docs/making-mods.md),
-[Making mods](../docs/modding.md) and [Adding to the game](../docs/modding-new-things.md); every function, file and
+what a mod is and wins over this page. How to make one is in [How mods are made](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/How-mods-are-made),
+[Making mods](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/Making-mods) and [Adding to the game](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/Adding-to-the-game); every function, file and
 name a mod reaches is in [the reference](../docs/mod-api/README.md).
 
 ## This folder
@@ -12,6 +12,8 @@ name a mod reaches is in [the reference](../docs/mod-api/README.md).
 - `<id>/Release/` is the mod: its files, each at the path of the asset it is laid over, and `options/<option>/` for
   each option's.
 - `<id>/Tools/` and `<id>/Tests/` are what makes and checks it. Neither is installed.
+- `<id>/Tests/Game/` is the C# checks of the mod in play, built into the checks' project and run with the game's.
+  `<id>/Tests/check.ps1` runs the mod's alone. How to write them is in [the checks' page](../Tests/README.md).
 - `<id>/SOUNDS.md`, for a mod with sounds or music of its own, says where each came from. It is not installed either.
 
 Rules of the folder:
@@ -26,6 +28,10 @@ Rules of the folder:
 5. **A sound or a piece of music a mod holds says where it came from,** in the mod's `SOUNDS.md`: the tool in `Tools/`
    that makes it, or who made it and the licence it is given under. None holds any sound of the cartridge's,
    nor one played on its instruments.
+6. **A check of a mod is kept with the mod.** A check that would go if the mod did belongs in the mod's `Tests/`. One of
+   the cartridge's play, or of what the game offers every mod, belongs in the repository's `Tests/`, and lays a mod it
+   writes itself, never one of the project's. A mod's checks use of the repository's only the harness
+   (`Tests/Game/harness`). `ModChecksApartChecks` holds both to this.
 
 ## What a mod is held to
 
@@ -120,7 +126,7 @@ is.
 New graphics are made as mods, by the patterns above, and are not added to the core game. The part of the mod API they are
 made with is the **look**: a folder of a mod, `looks/<name>/`, holding data, shaders and, where needed, code. Its data says
 what it is a look of: rooms, by their files or their areas, the HUD, or a message.
-[Adding to the game](../docs/modding-new-things.md#looks-graphics-of-your-own) says how one is made.
+[Adding to the game](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/Adding-to-the-game#looks-graphics-of-your-own) says how one is made.
 
 The game's own effects in depth are looks of the same system, the water among them, written in its C# for speed and not in
 Luau. A mod's look of the same function takes the place of one, and can have it drawn under its own (`self:draw_base()`). The
@@ -137,7 +143,8 @@ What a look of rooms draws with:
   between. One may also be given where the room is solid. It may take in parts by name (`#include "look:time"`): the engine's, and
   those the game offers, which are the code its own water, lava, acid and splashes are drawn by (`look:water_body`,
   `look:hot_liquid`, `look:liquid_splash`, `look:liquid`).
-- **Passes**, pictures drawn anew from their own last frame, so many rounds an update where they ask. A pass may read the look's
+- **Passes**, pictures drawn anew from their own last frame, so many rounds an update where they ask. A pass that works out what
+  shows only at times rests between them (`at_rest`, `pass:set_resting`), and is not drawn at rest. A pass may read the look's
   other passes and the room's tiles as they are drawn, be handed a picture the look made, and be made only in the rooms it names.
 - **Pictures of its own**, made once from colours its code works out, which pens draw and shaders read.
 - **Bits**, which the game moves: sparks, dust, drops, with tails of whole pixels where their kind has them, taken back by a tag they

@@ -26,7 +26,8 @@ public sealed class TurnAimingDownChecks
             (GameAction ahead, GameAction behind) = left ? (GameAction.Left, GameAction.Right) : (GameAction.Right, GameAction.Left);
             Facing facing = left ? Facing.Left : Facing.Right;
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(left ? 500 : 940, 299), facing);
-            play.Session.Configuration.Update<PlaySettings>(group => group with { TurnAimingDown = on, TasSync = tasSync });
+            new PlayerChoices(play.Session.Configuration).TurnAimingDown = on;
+            new PlayerChoices(play.Session.Configuration).TasSync = tasSync;
             Samus samus = play.Samus;
             for (int update = 0; samus.State is not FallingState; update++)
             {

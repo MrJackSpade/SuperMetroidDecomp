@@ -1,0 +1,18 @@
+{
+  "markers": [
+    {"column":39,"row":1,"picture":"areas/marks/remaining.png","x":312,"y":8,"facts":["west_ocean_shot_block_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":33,"row":2,"picture":"areas/marks/remaining.png","x":264,"y":16,"facts":["crateria_power_bombs_exposed_power_bomb_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":17,"row":3,"picture":"areas/marks/remaining.png","x":136,"y":24,"facts":["gauntlet_energy_tank_exposed_energy_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":38,"row":3,"picture":"areas/marks/remaining.png","x":304,"y":24,"facts":["west_ocean_exposed_missile_tank_at1x47"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":11,"row":4,"picture":"areas/marks/remaining.png","x":88,"y":32,"facts":["green_pirates_shaft_exposed_missile_tank_at13x27","green_pirates_shaft_exposed_missile_tank_at2x27"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":36,"row":5,"picture":"areas/marks/remaining.png","x":288,"y":40,"facts":["moat_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":38,"row":6,"picture":"areas/marks/remaining.png","x":304,"y":48,"facts":["west_ocean_exposed_missile_tank_at2x91"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":12,"row":7,"picture":"areas/marks/remaining.png","x":96,"y":56,"facts":["terminator_exposed_energy_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":25,"row":7,"picture":"areas/marks/remaining.png","x":200,"y":56,"facts":["bomb_torizo_chozo_bombs"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":16,"row":8,"picture":"areas/marks/remaining.png","x":128,"y":64,"facts":["final_missile_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":24,"row":10,"picture":"areas/marks/remaining.png","x":192,"y":80,"facts":["crateria_super_exposed_super_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":20,"row":19,"picture":"areas/marks/remaining.png","x":160,"y":152,"facts":["pit_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":23,"row":8,"when":"explored","picture":"areas/markers/station_map.png","x":185,"y":64},
+    {"column":27,"row":5,"when":"always","picture":"areas/markers/marker_gunship.png","x":212,"y":38}
+  ]
+}

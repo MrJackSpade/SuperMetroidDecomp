@@ -83,7 +83,7 @@ public sealed class GrappleWallGrabState : PlayerState, IPlayerLook
 
         if (_window < 0)
         {
-            if (grapple is { IsLatched: true } && owner.Input.IsHeld(GameAction.Attack) && samus.InHand(Abilities.Grapple))
+            if (grapple is { IsLatched: true } && owner.Input.IsHeld(Actions.UseGrapple))
                 return null;
 
             // Let go, or the line lost: the window opens, and nothing else changes on this update.

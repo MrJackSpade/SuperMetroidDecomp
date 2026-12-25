@@ -322,6 +322,9 @@ public partial class Samus
         }
 
         string shown = appearing ?? drained ?? drain ?? hurt ?? loaded ?? shot ?? pulse ?? (holds ? kept : suit);
+        // Shown by a look, a shinespark leaves her suit its own colours.
+        if (!_showsOwnShinespark && _sparkGlowCounts && shine is not null && shown == shine)
+            shown = suit;
         Colours.ShowSuit(shown);
         // Anything else that colours her ends what quicksand left on her.
         _boostColoursLeft &= appearing is null && drained is null && drain is null && hurt is null && loaded is null && shot is null && pulse is null && !IsBoosting;
@@ -429,7 +432,7 @@ public partial class Samus
     /// </remarks>
     /// <param name="suit">The colouring of the suit she is seen in.</param>
     /// <param name="holds">Whether her colours are kept as they are.</param>
-    /// <param name="shine">The shine's colouring this update; null where no shine glows.</param>
+    /// <param name="shine">The shine's colouring this update; null where no shine glows, or a stored one's glow is not shown (<see cref="Decisions.StoredShineGlows"/>).</param>
     /// <param name="screw">The screw attack's colouring, where that is what is put on her; else null.</param>
     /// <param name="speed">The speed booster's colouring, where that is what is put on her; else null.</param>
     private string? HandledGlowShade(string suit, out bool holds, out string? shine, out string? screw, out string? speed)
@@ -441,7 +444,11 @@ public partial class Samus
         {
             // A crystal flash and the scope load no colours of her suit's while they last: she keeps those she has.
             (_handledApart, _handledByShine, holds) = (true, shine is not null && !apart, true);
-            return shine;
+            if (shine is null || _sparkGlowCounts || Decides(Decisions.StoredShineGlows))
+                return shine;
+            // A stored shine's glow not shown handles her colours all the same, and puts her suit's own on her.
+            shine = null;
+            return suit;
         }
 
         if (_handledApart)
@@ -589,17 +596,14 @@ public partial class Samus
     private string? HurtFlashShade(int hurtCount, string suit) =>
         hurtCount == 0 || hurtCount > Values.HurtFlashColouredCounts ? null : hurtCount % 2 != 0 ? Colours.Hurt : suit;
 
-    /// <summary>Whether she is drawn on some updates and not on others, as on the cartridge (<see cref="Settings.DisplaySettings.Flashing"/>).</summary>
-    internal bool Flashes => Room.Session.Configuration.Get<DisplaySettings>().Flashing;
-
     /// <summary>
     /// What is looked at once she has been shown: energy found lost since the last look starts a hurt if none is
     /// running (a knockback has started its own by then, <see cref="OnThrown"/>), and the charge's sound, if armed,
     /// is asked for again while the attack is still held, as <paramref name="input"/> holds it: the input of the
     /// update she is shown on.
     /// </summary>
-    /// <param name="input">What is held on that update, asked for the attack alone.</param>
-    private void LookAfterShown(GameInput input)
+    /// <param name="shotHeld">Whether a shot is held on that update.</param>
+    private void LookAfterShown(bool shotHeld)
     {
         int energy = Inventory.Amount(Amounts.Energy);
         if (energy < _energyAtLastCheck && _hurt == 0)
@@ -608,7 +612,7 @@ public partial class Samus
         if (!_chargingSoundArmed)
             return;
         _chargingSoundArmed = false;
-        if (input.IsHeld(GameAction.Attack))
+        if (shotHeld)
             Room.Session.Sounds.Request(Sounds.ChargingResumed, channel: "weapons", priority: SoundPriority.High);
     }
 }

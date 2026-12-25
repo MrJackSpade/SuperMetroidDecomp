@@ -519,8 +519,22 @@ end
 -- being drawn; where it is not drawn anew, the remains' own picture is drawn in fire, as the pull request draws a blast, by the
 -- file of their death; the game's own are drawn where it shows the death crumbling to dust. Remains drawn before their death is
 -- told, as where something outside the update killed the enemy, are drawn as the game's until it is.
+--
+-- The same explosion may also be left as an effect, which is no enemy's remains and has no death told of it, as each of Mother
+-- Brain's Zebetites leaves one where it falls: it is drawn in fire by its file, where its picture is.
 local function remains_of(look, remains, file: string)
 	begin(look)
+	if remains.crumbles == nil then
+		local recipe = REMAINS[file]
+		if recipe == nil then
+			look:draw_base()
+		else
+			blast_of(look, remains, function(x, y)
+				return fire_of(look, recipe, x, y)
+			end)
+		end
+		return
+	end
 	local settled = look.remains[remains]
 	if settled == nil then
 		local x, y = remains:position()

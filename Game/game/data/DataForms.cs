@@ -42,6 +42,8 @@ public static class DataForms
         DataForm.Of<DoorLitData>("tiles/*/door_lit.json"),
         DataForm.Of<GraphicsColouringsData>("tiles/*/colourings.json"),
         DataForm.Of<SoundLayersData>("*.layers.json"),
+        DataForm.Of<MusicNotesData>("music/*.notes.json"),
+        DataForm.Of<InstrumentData>("instruments/*.json"),
         DataForm.Of<BackdropBandsData>("backdrops/scrolling_sky_bands.json"),
         DataForm.Of<MovingBackdropData>("backdrops/*.json"),
 
@@ -81,6 +83,8 @@ public static class DataForms
         DataForm.Of<MusicSetsData>("audio/music_sets.json"),
         DataForm.Of<MusicSoundEffectsData>("audio/music_sound_effects.json"),
         DataForm.Of<MusicVersionsData>("audio/music_versions.json"),
+        DataForm.Of<MusicNotesData>("music/*.notes.json"),
+        DataForm.Of<InstrumentData>("instruments/*.json"),
         DataForm.Of<SoundHearingData>("audio/sound_hearing.json"),
         DataForm.Of<SoundVersionsData>("audio/sound_versions.json"),
 

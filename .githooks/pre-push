@@ -154,6 +154,9 @@ done <<EOF
 $pushed
 EOF
 
+# Refuse moving the engine, on main or a release branch, to a commit that is no release of the engine.
+printf '%s\n' "$pushed" | sh "$(dirname "$0")/require-engine-release.sh"
+
 # Upload the Git LFS files (the test fixtures) the pushed commits refer to.
 if ! command -v git-lfs >/dev/null 2>&1; then
     echo "Push blocked: this repository keeps its test fixtures in Git LFS, and git-lfs is not installed." >&2

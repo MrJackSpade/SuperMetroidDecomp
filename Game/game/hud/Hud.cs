@@ -17,10 +17,10 @@ namespace Game;
 /// The strip across the top of the screen during play: Samus's energy tanks and energy, her missiles, super missiles
 /// and power bombs, which of her selectable things is selected, whether her reserves refill by themselves, the map
 /// around where she is, and, during an escape, the countdown. It shows; it changes none of them. In the other styles
-/// than CLASSIC (<see cref="DisplaySettings.HudStyle"/>) there is no strip: it is drawn over the room, or as the look of a
+/// than CLASSIC (<see cref="PlayerSettings.HudStyle"/>) there is no strip: it is drawn over the room, or as the look of a
 /// mod's style shows it (<see cref="HudStage"/>), her energy in the weapon readout's figures and what she carries in the weapon
 /// readout at the bottom right (<see cref="WeaponReadout"/>), in place of the strip's icons and counts, unless WEAPON SELECT
-/// is CLASSIC (<see cref="DisplaySettings.ShowsReadout"/>). In every style but CLASSIC it answers play (<see cref="HudAnswers"/>).
+/// is CLASSIC (<see cref="PlayerSettings.ShowsReadout"/>). In every style but CLASSIC it answers play (<see cref="HudAnswers"/>).
 /// </summary>
 /// <remarks>
 /// Its data names its pictures and places. "template" is its background. Every figure and word of the strip is text
@@ -356,8 +356,8 @@ public partial class Hud : GameHud
         Offset = new Vector2(0, -session.Shown.Margin.Y);
         Player samus = room.Player;
         Inventory inventory = samus.Inventory;
-        DisplaySettings shown = session.Configuration.Get<DisplaySettings>();
-        (string style, LookHudData? ofMod) = (_hudStyles ??= HudStyles.Of(session)).ShownBy(session, shown);
+        var shown = new PlayerSettings(session.Configuration);
+        (string style, LookHudData? ofMod) = (_hudStyles ??= HudStyles.Of(session)).ShownBy(session, shown.HudStyle);
         ReadoutSize weapon = shown.WeaponReadout;
         bool classic = style == HudStyles.Classic, readout = !classic && shown.ShowsReadout;
         HudStylesData styles = _styles ??= StylesOf(content);
@@ -408,7 +408,9 @@ public partial class Hud : GameHud
         // Her selectable things: each she has shows, and the one selected shows lit. In the other styles than CLASSIC
         // the weapon readout at the bottom right shows them instead, unless WEAPON is OFF, and her energy is drawn in its
         // figures.
-        string selected = ((IHoldsItems)samus).ShownSelected;
+        Schemes.Armament armed = session.Service<Schemes.SamusSchemes>().Armed(session);
+        string selected = armed.Shown;
+        SoundArmed(session, room, armed);
         foreach (Icon icon in _icons)
         {
             bool has = Carries(inventory, icon);
@@ -435,7 +437,7 @@ public partial class Hud : GameHud
         _readoutControl.Visible = readout;
         if (readout)
         {
-            itemsArea = DrawReadouts(session, samus, drawing, look, energyLeft, middleMoved, styleInset, (energyShown, tanks), selected, weapon, steps);
+            itemsArea = DrawReadouts(session, samus, drawing, look, energyLeft, middleMoved, styleInset, (energyShown, tanks), armed, weapon, steps);
         }
         else
         {
@@ -1083,6 +1085,29 @@ public partial class Hud : GameHud
 
     // The weapon readout and her energy in its figures, for the other styles than CLASSIC; the style and the WEAPON they were
     // begun for; and the update they were last stepped on.
+    /// <summary>What was shown as selected as it was last listened for, and what was then selected; null before the first time.</summary>
+    private (string Shown, string Selected)? _heard;
+
+    /// <summary>
+    /// Sounds a change of what is shown as selected, however it came about, once an update <paramref name="room"/> was played on, as
+    /// the cartridge's HUD does: silently in a spin or a wall jump, with the grapple's line out, or while the X-ray holds time still.
+    /// Under a scheme that readies ammunition what is taken is sounded, though it was shown already, as Zero Mission sounds it, and
+    /// what is put away again is not.
+    /// </summary>
+    /// <param name="session">The game, which the sound is asked of.</param>
+    /// <param name="room">The room shown, with Samus in it. As it is only being entered nothing is listened for.</param>
+    /// <param name="armed">What is armed.</param>
+    private void SoundArmed(GameSession session, Room room, Schemes.Armament armed)
+    {
+        if (_heard is not null && !room.WasPlayedOn(session.UpdateNumber))
+            return;
+        (string Shown, string Selected) now = (armed.Shown, armed.Selected);
+        bool changed = _heard is { } last && (armed.Readies && now.Selected != last.Selected ? now.Selected.Length > 0 : now.Shown != last.Shown);
+        _heard = now;
+        if (changed && room.Player is Samus { State: not (SpinJumpingState or Engine.Actors.WallJumpingState or XrayState), Grapple: not { IsOut: true } })
+            session.Sounds.Request(Sounds.ItemSelect, channel: "hud");
+    }
+
     /// <summary>What she has selected, as the readout at the bottom right shows it and plays out its changes.</summary>
     private WeaponReadout _readout = new();
 
@@ -1111,11 +1136,11 @@ public partial class Hud : GameHud
     /// <param name="moved">How far from its place the column is drawn, as the HUD moves with her.</param>
     /// <param name="styleInset">How much further in from the edges the style keeps the column, in pixels.</param>
     /// <param name="energy">Her energy, tanks and all, and how many tanks are shown.</param>
-    /// <param name="selected">What she has selected, by name; empty for nothing.</param>
+    /// <param name="armed">What is armed, and what can be.</param>
     /// <param name="weapon">The size the player has the weapon readout at.</param>
     /// <param name="steps">Whether this is the first showing of an update, on which the readouts move on.</param>
     private Rect2I DrawReadouts(
-        GameSession session, Player samus, HudDrawing drawing, ReadoutLook look, Vector2I left, Vector2I moved, int styleInset, (double Energy, int Tanks) energy, string selected, ReadoutSize weapon, bool steps)
+        GameSession session, Player samus, HudDrawing drawing, ReadoutLook look, Vector2I left, Vector2I moved, int styleInset, (double Energy, int Tanks) energy, Schemes.Armament armed, ReadoutSize weapon, bool steps)
     {
         Inventory inventory = samus.Inventory;
         int scale = weapon == ReadoutSize.Large ? 2 : 1;
@@ -1130,7 +1155,7 @@ public partial class Hud : GameHud
             // A hit flashes her figures, once; energy lost any other way does not.
             _energyReadout.Step(samus.HurtAt != _readoutHurt && session.Clock.Updates - samus.HurtAt <= 1);
             _readoutHurt = samus.HurtAt;
-            _readout.Step(ReadingOf(samus, selected));
+            _readout.Step(ReadingOf(samus, armed));
         }
 
         _readout.Draw(drawing, look, place.Position + moved, scale, inventory.Can, VisorOptics.Moves(session.Configuration));
@@ -1144,11 +1169,11 @@ public partial class Hud : GameHud
 
     /// <summary>What the weapon readout reads of <paramref name="samus"/>: the things Select steps through are the game's own list of them, in its order.</summary>
     /// <param name="samus">The player, whose items, ammunition, shots, charge, grapple's line and X-ray scope it reads.</param>
-    /// <param name="selected">What she has selected, by name; empty for nothing.</param>
-    private static ReadoutInput ReadingOf(Player samus, string selected)
+    /// <param name="armed">What is armed, and what can be.</param>
+    private static ReadoutInput ReadingOf(Player samus, Schemes.Armament armed)
     {
         Inventory inventory = samus.Inventory;
-        IReadOnlyDictionary<string, HandItemData> items = ((IHoldsItems)samus).HandItems;
+        IReadOnlyDictionary<string, HandItemData> items = armed.Items;
         Dictionary<string, (int, int)> ammo = items.Keys.Where(item => inventory.Capacity(item) > 0)
             .ToDictionary(item => item, item => (inventory.Amount(item), inventory.Capacity(item)), StringComparer.Ordinal);
         Dictionary<string, string> fires = items.Where(item => (item.Value.FiresInBall ?? item.Value.Fires) is { Length: > 0 })
@@ -1156,7 +1181,7 @@ public partial class Hud : GameHud
         int chargeUpdates = samus.Weapons.All.FirstOrDefault(weapon => weapon.Name == Arsenal.Beam)?.ChargeUpdates ?? 0;
         float charge = chargeUpdates > 0 && samus.Weapons.ChargedFor > 0 ? Math.Min(1f, samus.Weapons.ChargedFor / (float)chargeUpdates) : -1;
         return new ReadoutInput(
-            selected, ["", .. items.Keys.Where(item => ammo.ContainsKey(item) || inventory.Owns(item))], ammo, fires, samus.Weapons.Firings, charge,
+            armed.Shown, ["", .. items.Keys.Where(item => ammo.ContainsKey(item) || inventory.Owns(item))], ammo, fires, samus.Weapons.Firings, charge,
             samus is IGrapples { LineIsOut: true } || samus is ILooksByXray { XrayIsOpen: true });
     }
 

@@ -1,7 +1,7 @@
 # Super Metroid Rebirth: the Godot project
 
 This folder is Rebirth, the game written new in Godot. This README is where its developer documentation is kept. To
-play the game rather than work on it, see [Rebirth setup](REBIRTH-SETUP.md).
+play the game rather than work on it, see [Setting up](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/Setting-up).
 
 ## What goes here
 
@@ -19,7 +19,7 @@ holds the game's own code and content, and what the project needs to build and e
 | `android/` | Godot's Android build template, installed by the editor, which the Android game is built from. |
 | `mods/` | Mods installed for the game run from the editor. |
 | `assets.ps1` | Makes the game's assets. The game is built with `Tools/build-godot.ps1 -Project Game`. |
-| `CREDITS.md`, `REBIRTH-SETUP.md`, `recomplauncher.json` | Shipped with every release: the credits, the player's setup notes, and how RecompLauncher starts the game. |
+| `CREDITS.md`, `recomplauncher.json` | Shipped with every release: the credits, and how RecompLauncher starts the game. |
 
 ## Why it is its own folder
 

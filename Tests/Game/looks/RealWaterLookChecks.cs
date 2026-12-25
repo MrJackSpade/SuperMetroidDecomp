@@ -37,7 +37,7 @@ public sealed class RealWaterLookChecks
         string order = string.Join(" ", room.GetChildren().Select(child => child.Name.ToString()).Where(name => name is "Liquid" or "WaterLook" or "BackdropWave"));
         Expect.Equal("Liquid WaterLook BackdropWave", order);
 
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+        new PlayerChoices(play.Session.Configuration).Effects3D = false;
         Game.Settings.ShownSettings.Apply(play.Session);
         play.Session.DrawLooks();
         Expect.False(water.Visible, "with the 3D effects off, the water is not drawn");

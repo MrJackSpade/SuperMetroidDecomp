@@ -1,19 +1,21 @@
 // Sand: Maridia's sand drawn as benwolfram's pull request #5256 draws it, in the rooms of sand the pull request treats, while the
 // effects are drawn in depth. Falling sand solid, falling straight down slower than it pulls Samus, round, churning where it lands
-// with a lip where it pours over an edge and its sides wavering, breaking over Samus's head and an enemy's, what is in it showing
-// through it evenly; still and sinking sand solid, darker as it deepens and against the rock it lies between, sinking sand flowing
-// down with what is in it, its top heaped up about what stands in it and settling slowly, what is deep in it showing through it
-// evenly where the cartridge checks it; silt clouding the water or air where falling sand lands and puffing up where Samus lands in
-// sand or wades through it and where an enemy drops into it; and grains splashing up.
+// with a lip where it pours over an edge and its sides wavering, breaking over Samus's head and an enemy's and bending out about
+// them, what is in it seen over it in its own colours; still and sinking sand solid, darker as it deepens and against the rock it
+// lies between, sinking sand flowing down with what is in it, its top heaped up about what stands in it and settling slowly, what
+// is deep in it showing through it evenly where the cartridge checks it; silt clouding the water or air where falling sand lands
+// and puffing up where Samus lands in sand or wades through it and where an enemy drops into it; and grains splashing up.
 //
 // Its passes lay the still sand once, as the look is laid, from the room's tiles and the picture behind the room as the game draws
-// them (candidates, palette, tones, bed, source; bed and source a cell for each pixel of the largest of its rooms, 1792 by 1024), and
-// move its top on each update (lift, a cell for each column). Its pens: bed_behind draws the sand over
-// the room's tiles and behind its things; the two veils, bed_veil (what is in checked sand) and fall_veil (what is in falling
-// sand), drawn over the tiles in front, read the room as it is just behind them, without them; falls draws each tile of falling sand over the cartridge's, reading what lies beneath, bed_front the sand in
-// front of the room's things, and silt clouds what lies beneath it over all that. Its code finds the room's sand by its blocks,
-// hands the pens and passes what they draw, and throws the grains, which the engine moves. With the effects in depth off this look
-// is not shown, and the cartridge's sand shows as it is.
+// them (candidates, palette, tones, bed, source; bed and source a cell for each pixel of the largest of its rooms, 1792 by 1024),
+// and move its top on each update (lift, a cell for each column). Its pens: bed_behind draws the sand over the room's tiles and
+// behind its things; the two veils, bed_veil (what is in checked sand) and fall_veil (what is in falling sand), drawn over the
+// tiles in front, read the room as it is just behind them, without them; falls draws each tile of falling sand over the
+// cartridge's, reading what lies beneath, and Samus in it, told from the colour behind_her lays just behind her; in_falls draws the
+// enemies in falling sand again over the fall, bed_front the sand in front of the
+// room's things, and silt clouds what lies beneath it over all that. Its code finds the room's sand by its blocks, hands the pens
+// and passes what they draw, and throws the grains, which the engine moves. With the effects in depth off this look is not shown,
+// and the cartridge's sand shows as it is.
 {
   "of": "rooms",
   "rooms": [
@@ -42,7 +44,9 @@
     "bed_behind": {"depth": "tiles", "shader": "looks/sand/bed.gdshader", "reads_beneath": true},
     "bed_veil": {"depth": "tiles_in_front", "shader": "looks/sand/bed.gdshader", "reads_beneath_at": "behind_tiles_in_front", "values": {"front": [1], "veil": [1]}},
     "fall_veil": {"depth": "tiles_in_front", "shader": "looks/sand/fall_veil.gdshader", "reads_beneath_at": "behind_tiles_in_front"},
+    "behind_her": {"depth": "just_behind_player", "shader": "looks/sand/behind_her.gdshader"},
     "falls": {"depth": "tiles_in_front", "shader": "looks/sand/falls.gdshader", "reads_beneath": true},
+    "in_falls": {"depth": "tiles_in_front", "shader": "looks/sand/in_falls.gdshader"},
     "bed_front": {"depth": "tiles_in_front", "shader": "looks/sand/bed.gdshader", "values": {"front": [1]}},
     "silt": {"depth": "tiles_in_front", "shader": "looks/sand/silt.gdshader", "reads_beneath": true}
   },

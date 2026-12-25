@@ -1,0 +1,4 @@
+// What the REDUX style goes by that a scheme is not told: which updates are played.
+{
+  "count_played": { "code": "controls/rules/count_played.luau" }
+}

@@ -1,3 +1,4 @@
+using Game.Tests;
 using Engine.Configuration;
 using Game.Settings;
 
@@ -10,14 +11,16 @@ namespace Game.Tools;
 /// </summary>
 /// <param name="Lights">Whether ENABLE LIGHTS is on.</param>
 /// <param name="Effects3D">Whether 3D EFFECTS is on.</param>
-/// <param name="Darkness">The level of DARKNESS, from nought to <see cref="DisplaySettings.FullLevel"/>; the game's own unless told.</param>
-public sealed record RecordedLook(bool Lights, bool Effects3D, int Darkness = DisplaySettings.DefaultDarkness)
+/// <param name="Darkness">The level of DARKNESS, from nought to <see cref="Engine.Settings.StandardSettings.FullLevel"/>; the game's own unless told.</param>
+public sealed record RecordedLook(bool Lights, bool Effects3D, int Darkness = Engine.Settings.StandardSettings.DefaultDarkness)
 {
     /// <summary>Sets this look in a game's <paramref name="configuration"/>, as the player's choices would.</summary>
     /// <param name="configuration">The game's settings, of which the other ones of the display are left as they are.</param>
     public void Apply(Engine.Configuration.IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        configuration.Update<DisplaySettings>(display => display with { Lights = Lights, Effects3D = Effects3D, Darkness = Darkness });
+        new PlayerChoices(configuration).Lights = Lights;
+        new PlayerChoices(configuration).Effects3D = Effects3D;
+        new PlayerChoices(configuration).Darkness = Darkness;
     }
 }

@@ -229,7 +229,7 @@ public sealed class MoviePlayback : IDisposable
         _playing = slot;
         if (!Session.Saves.Has(slot))
         {
-            _ofFile[slot] = (new CartridgeFileSettings(Settings.TextSettings.DefaultLanguage, Moonwalk: false, IconCancel: false), new Dictionary<string, string>(Data.Actions.StandardControls));
+            _ofFile[slot] = (new CartridgeFileSettings(Game.Settings.CartridgeLanguage.Default, Moonwalk: false, IconCancel: false), new Dictionary<string, string>(Data.Actions.StandardControls));
         }
 
         if (!_ofFile.TryGetValue(slot, out (CartridgeFileSettings Settings, Dictionary<string, string> Controls) file))

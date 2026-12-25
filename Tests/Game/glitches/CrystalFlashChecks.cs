@@ -378,7 +378,7 @@ public sealed class CrystalFlashChecks
             if (scopeOn is not null)
             {
                 samus.Inventory.Grant(Equipment.XrayScope);
-                samus.Select(Equipment.XrayScope);
+                samus.Arm(Equipment.XrayScope);
             }
             samus.Inventory.SetCapacity(Amounts.Energy, 99);
             samus.Inventory.Restore(Amounts.Energy, 49);
@@ -669,7 +669,7 @@ public sealed class CrystalFlashChecks
             samus.ChangeState(new CrawlingState());
             for (int update = 0; update < 8; update++)
                 play.Step();
-            samus.Select(Amounts.PowerBombs);
+            samus.Arm(Amounts.PowerBombs);
             PixelPosition lies = samus.Position;
             void Drop(int across) => play.Room.Spawn(Pickup.Of(PickupType.Read(play.Room.Content, "pickups/power_bomb.json"),
                 PixelPosition.FromWhole(lies.X.Whole + across, lies.Y.Whole)));
@@ -821,7 +821,7 @@ public sealed class CrystalFlashChecks
             Fill(samus, Amounts.ReserveEnergy, 100, 1);
         if (test == 15)
             Fill(samus, Amounts.ReserveEnergy, 100, 0);
-        samus.Select(Amounts.PowerBombs);
+        samus.Arm(Amounts.PowerBombs);
     }
 
     /// <summary>Gives her <paramref name="capacity"/> of <paramref name="name"/> to hold and <paramref name="amount"/> of it.</summary>

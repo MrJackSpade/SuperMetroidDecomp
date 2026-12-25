@@ -684,10 +684,14 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
     /// <summary>
     /// Whether the screen moves as it opens, closes and turns its pages, breaking into blocks and sliding: not at the
-    /// cartridge's pace, nor where the player asked for less motion (<see cref="Settings.DisplaySettings.ReducedMotion"/>),
+    /// cartridge's pace, nor where the player asked for less motion (<see cref="ReducedMotion"/>),
     /// when it fades.
     /// </summary>
-    private bool Moves => !AtCartridgePace && !Session.Configuration.Get<DisplaySettings>().ReducedMotion;
+    private bool Moves => !AtCartridgePace && !ReducedMotion;
+
+    /// <summary>REDUCED MOTION: what shakes, flickers or slides for show alone holds steady or fades in its place.</summary>
+    [Configuration("Graphics:ReducedMotion")]
+    private partial bool ReducedMotion { get; }
 
     /// <summary>How many updates the fade waits before each step: the cartridge's, or none.</summary>
     private int FadeWait => AtCartridgePace ? Data().Fade.Wait : 0;
@@ -882,7 +886,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         if (StepPageTurn() is { } turning)
             return turning;
         // Item select mapped to the confirm button is confirm here: the equipment page's switch, the map page's A.
-        if (Actions.AsksOtherInMenu(input))
+        if (Actions.AsksInMenu(input, Actions.MenuOther))
             return InUse.OpensDebug;
         bool forward = _repeating.Contains(Actions.MenuPageRight) || PressedOn(input, _sides?.Right);
         bool back = _repeating.Contains(Actions.MenuPageLeft) || PressedOn(input, _sides?.Left);

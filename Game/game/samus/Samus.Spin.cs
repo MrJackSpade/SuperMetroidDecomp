@@ -176,9 +176,28 @@ public partial class Samus
     /// <param name="from">What she lands out of; out of anything but these she lands as ever.</param>
     public override bool KeepsSpeedLanding(PlayerState from) =>
         from is JumpingState or FallingState or WallJumpingState or SpinJumpingState &&
-        Game.Settings.CartridgePlay.Allows(Room.Session, Room.Session.Configuration.Get<Game.Settings.PlaySettings>().Speedkeep);
+        Game.Settings.CartridgePlay.Allows(Room.Session, Speedkeep);
 
     /// <summary>With the player's TURN AIMING DOWN on (#5401), down held with the way behind turns her in a fall whatever her stance.</summary>
     public override bool TurnsFallingWithDownHeld =>
-        Game.Settings.CartridgePlay.Allows(Room.Session, Room.Session.Configuration.Get<Game.Settings.PlaySettings>().TurnAimingDown);
+        Game.Settings.CartridgePlay.Allows(Room.Session, TurnAimingDown);
+
+    /// <summary>VARIA's respin (#3028): a fresh press of jump in a plain jump or a fall starts a spin. Off by default.</summary>
+    [Configuration("Gameplay:Respin", Key = "PlaySettings:Respin")]
+    private partial bool Respin { get; }
+
+    /// <summary>VARIA's speedkeep (#3029): a landing with speed across runs on at that speed. Off by default.</summary>
+    [Configuration("Gameplay:Speedkeep", Key = "PlaySettings:Speedkeep")]
+    private partial bool Speedkeep { get; }
+
+    /// <summary>VARIA's infinite Space Jump (#3030): no window of falling speed for the Space Jump. Off by default.</summary>
+    [Configuration("Gameplay:InfiniteSpaceJump", Key = "PlaySettings:InfiniteSpaceJump")]
+    internal partial bool InfiniteSpaceJump { get; }
+
+    /// <summary>
+    /// Turning in the air with down held (#5401): falling aiming straight down, or with the arm out, down held with the way
+    /// behind turns Samus, where the cartridge's falls on the way she faces. On by default.
+    /// </summary>
+    [Configuration("Gameplay:TurnAimingDown", Key = "PlaySettings:TurnAimingDown", Default = true)]
+    private partial bool TurnAimingDown { get; }
 }

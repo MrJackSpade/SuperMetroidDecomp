@@ -54,7 +54,7 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
         // The tube's filter is let go as soon as nothing is shown on it, the picture setting it aside as it is asked.
         _crt?.QueueFree();
         _crt = null;
-        string? preset = session.Configuration.Get<DisplaySettings>().Filter;
+        string? preset = new PlayerSettings(session.Configuration).Filter;
         if (preset != _preset)
             Make(session, preset);
         _drawn = _filter is null ? null : _preset;

@@ -135,7 +135,7 @@ public sealed class DoorwayChecks
     [Check]
     public void ADoorwayWalledUpGoesWithItsCap()
     {
-        using (Glitches.GlitchPlay across = Walled("rooms/brinstar/below_spazer.room", "ToSpazer", 256, 100))
+        using (GlitchPlay across = Walled("rooms/brinstar/below_spazer.room", "ToSpazer", 256, 100))
         {
             Terrain terrain = across.Room.Terrain;
             Expect.True(across.Room.GetNodeOrNull("Doorway") is null && across.Room.GetNodeOrNull("GreenCap") is null, "the doorway and its cap are gone");
@@ -147,13 +147,13 @@ public sealed class DoorwayChecks
             }
         }
 
-        using Glitches.GlitchPlay up = Walled("rooms/tourian/blue_hopper.room", "ToMetroids4", 256, 100);
+        using GlitchPlay up = Walled("rooms/tourian/blue_hopper.room", "ToMetroids4", 256, 100);
         Expect.True(up.Room.GetNodeOrNull("ToMetroids4") is null, "the way up is walled up");
         Expect.True(up.Room.GetNodeOrNull("Doorway") is Fixture && up.Room.GetNodeOrNull("BlueCap") is Barrier, "its doorway and cap stand on");
 
-        static Glitches.GlitchPlay Walled(string room, string exit, int x, int y)
+        static GlitchPlay Walled(string room, string exit, int x, int y)
         {
-            var play = new Glitches.GlitchPlay(room, PixelPosition.FromWhole(x, y), Facing.Right);
+            var play = new GlitchPlay(room, PixelPosition.FromWhole(x, y), Facing.Right);
             WorldIndex index = play.Session.WorldIndex;
             var walled = new ExitRef(room, exit);
             ExitRef beyond = index.Exit(walled).LeadsTo ?? throw new CheckFailedException($"{walled} leads nowhere as authored.");

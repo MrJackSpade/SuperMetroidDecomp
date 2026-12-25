@@ -1156,33 +1156,33 @@ public partial class FxShots : Node
 
         // A row "_gbabefore" starts with the STYLE a player had GBA as before it was a mod (#5088).
         if (room.Name.Contains("_gbabefore", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.ControlSettings>(controls => controls with { ControlStyle = "GBA" });
+            new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).ControlStyle = "GBA";
 
         // A row "_tassync" plays with the player's TAS SYNC on.
         if (room.Name.Contains("_tassync", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.PlaySettings>(play => play with { TasSync = true });
+            new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).TasSync = true;
 
         // A row "_nolights" shows with the lights off, "_no3d" with the 3D effects off, and "_dark<N>" at a darkness of N.
         if (room.Name.Contains("_nolights", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { Lights = false });
+            new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).Lights = false;
         if (room.Name.Contains("_fullscreen", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { FullScreen = true });
+            new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).FullScreen = true;
         if (room.Name.Contains("_no3d", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+            new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).Effects3D = false;
 
         // A row "_visorhud" shows with the project's mod Visor HUD, its style chosen, and "_nobanners" with MODERN BANNERS off (#5306).
         if (room.Name.Contains("_visorhud", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = Looks.VisorModChecks.Visor });
+            new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).HudStyle = VisorStyle;
         if (room.Name.Contains("_classichud", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = Game.Settings.HudStyles.Classic });
+            new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).HudStyle = Game.Settings.HudStyles.Classic;
         if (room.Name.Contains("_nobanners", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { ModernBanners = false });
+            new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).ModernBanners = false;
 
         // A row "_noselector" shows with WEAPON SELECT CLASSIC (#5308, #5324).
         if (room.Name.Contains("_noselector", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { WeaponSelect = Game.Settings.WeaponSelectStyle.Classic });
+            new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).WeaponSelect = Game.Settings.WeaponSelectStyle.Classic;
         if (System.Text.RegularExpressions.Regex.Match(room.Name, "_dark([0-9]+)") is { Success: true } dark)
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { Darkness = int.Parse(dark.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) });
+            new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).Darkness = int.Parse(dark.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
         _loop = new GameLoop { Name = "Loop" };
         GameAction? hold = room.Name.Contains("_right", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_left", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("walk_right", StringComparison.Ordinal) ? GameAction.Right : room.Name.StartsWith("walk_left", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("ride", StringComparison.Ordinal) ? GameAction.Down : room.Name.StartsWith("aim_up", StringComparison.Ordinal) ? GameAction.Up : room.Name.StartsWith("aim_angle", StringComparison.Ordinal) || room.Name.StartsWith("grapple", StringComparison.Ordinal) || room.Name.Contains("_angle", StringComparison.Ordinal) ? Game.Data.Actions.AngleUp : null;
         // A row "titleupdate" plays a game built as version 1.0.0, which GitHub's full releases are newer than (#4586);
@@ -1198,8 +1198,9 @@ public partial class FxShots : Node
             devices.Watch(options);
         }
 
-        // A row "_confirmat<N>" presses confirm on its Nth update.
+        // A row "_confirmat<N>" presses confirm on its Nth update; one "_leftfrom<N>" holds left from its Nth, to turn her about.
         _loop.Start(probe, devices is not null ? new MouseInput(devices, MouseInput.ScriptOf(room.Name), MouseInput.FingersOf(room.Name))
+            : System.Text.RegularExpressions.Regex.Match(room.Name, "_leftfrom([0-9]+)") is { Success: true } leftFrom ? new TapsInput(Enumerable.Range(int.Parse(leftFrom.Groups[1].Value), 60).ToDictionary(update => update, _ => GameAction.Left))
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_menutaps-([dulrcw]+)") is { Success: true } menuTaps ? new TapsInput(MenuTaps(menuTaps.Groups[1].Value))
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_confirmat([0-9]+)") is { Success: true } confirmAt ? new TapsInput(new() { [int.Parse(confirmAt.Groups[1].Value)] = GameAction.Confirm })
             : room.Name.StartsWith("titlemods", StringComparison.Ordinal) ? new TapsInput(ModsTaps(room.Name), new() { [ModsAt] = Game.Data.Actions.StandardBindings[Game.Data.Controls.L][0] })
@@ -1260,7 +1261,7 @@ public partial class FxShots : Node
             if (round.Contains("_spend40", StringComparison.Ordinal) && _frames == 40 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } spent)
                 spent.Inventory.Spend(Engine.Actors.Inventory.Energy, 40);
             if (round.Contains("_tapfire", StringComparison.Ordinal) && _frames == 3 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } armed)
-                armed.Select(Game.Data.Amounts.Missiles);
+                armed.Arm(Game.Data.Amounts.Missiles);
             if (round.Contains("_kraideye", StringComparison.Ordinal) && _frames % 5 == 0)
             {
                 const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -1317,7 +1318,7 @@ public partial class FxShots : Node
             }
             if (round.Contains("_xray", StringComparison.Ordinal) && _frames == 3 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } scoped)
             {
-                scoped.Select(Game.Data.Equipment.XrayScope);
+                scoped.Arm(Game.Data.Equipment.XrayScope);
             }
             if (round.Contains("_killph", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.Phantoon>().FirstOrDefault() is { } ghost)
             {
@@ -1584,7 +1585,7 @@ public partial class FxShots : Node
                 carrier.Inventory.Restore(Game.Data.Amounts.SuperMissiles, 103);
                 carrier.Inventory.Restore(Game.Data.Amounts.Missiles, 7);
                 carrier.Inventory.Restore(Game.Data.Amounts.PowerBombs, 8);
-                carrier.Select(Game.Data.Amounts.SuperMissiles);
+                carrier.Arm(Game.Data.Amounts.SuperMissiles);
             }
 
             // A row "botwoonhit" keeps Samus's energy full, and hits Botwoon's head on frame 800, while it is out of its
@@ -1670,10 +1671,10 @@ public partial class FxShots : Node
 
             // A row "_switchhud-<Style>-" switches the HUD to that style on update 20, in play, as the options do.
             if (_frames == 20 && System.Text.RegularExpressions.Regex.Match(name, "_switchhud-([A-Za-z]+)-") is { Success: true } switchRow && _options is { } switched)
-                switched.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = StyleNamed(switchRow.Groups[1].Value) });
+                new PlayerChoices(switched.ConfigurationOf(Game.Settings.SettingNames.Now)).HudStyle = StyleNamed(switchRow.Groups[1].Value);
             // And "_thenhud-<Style>-" switches it again on update 40 (#5358).
             if (_frames == 40 && System.Text.RegularExpressions.Regex.Match(name, "_thenhud-([A-Za-z]+)-") is { Success: true } thenRow && _options is { } switchedAgain)
-                switchedAgain.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = StyleNamed(thenRow.Groups[1].Value) });
+                new PlayerChoices(switchedAgain.ConfigurationOf(Game.Settings.SettingNames.Now)).HudStyle = StyleNamed(thenRow.Groups[1].Value);
 
             // A row "_shoot-X-Y-" shoots the block at a place on frame 2, a beam's hit, breaking a shot block there (#5355).
             if (_frames == 2 && System.Text.RegularExpressions.Regex.Match(name, "_shoot-([0-9]+)-([0-9]+)-") is { Success: true } shootRow)
@@ -1728,7 +1729,7 @@ public partial class FxShots : Node
                 Game.Samus grappler = Everything(_loop).OfType<Game.Samus>().First();
                 grappler.Inventory.Grant(Game.Data.Equipment.GrappleBeam);
                 grappler.Inventory.Switch(Game.Data.Equipment.GrappleBeam, true);
-                grappler.Select(Game.Data.Equipment.GrappleBeam);
+                grappler.Arm(Game.Data.Equipment.GrappleBeam);
             }
 
             if (name.StartsWith("grapple", StringComparison.Ordinal) && _frames == 12)
@@ -1740,7 +1741,7 @@ public partial class FxShots : Node
             if (name.StartsWith("grapple", StringComparison.Ordinal) && _frames % 3 == 0)
             {
                 Game.Samus grappler = Everything(_loop).OfType<Game.Samus>().First();
-                GD.Print($"[grapple] f{_frames} selected {grappler.Selected} line {grappler.Grapple?.ShownLine} children {grappler.Grapple?.GetChildCount()}");
+                GD.Print($"[grapple] f{_frames} selected {grappler.Armed()} line {grappler.Grapple?.ShownLine} children {grappler.Grapple?.GetChildCount()}");
             }
 
             // A row "_crocoskel" starts Crocomire's skeleton drifting back behind its wall, as after the bridge gives way.
@@ -1875,7 +1876,7 @@ public partial class FxShots : Node
             }
 
             if ((name.StartsWith("bomb_power", StringComparison.Ordinal) || name.StartsWith("bomb_far", StringComparison.Ordinal)) && _frames == 6)
-                Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.PowerBombs);
+                Everything(_loop).OfType<Game.Samus>().First().Arm(Game.Data.Amounts.PowerBombs);
             // A row "_lightlist" prints every light shown, where it stands and what holds it, at frame 30.
             if (name.Contains("_lightlist", StringComparison.Ordinal) && _frames == 30)
             {
@@ -1922,10 +1923,10 @@ public partial class FxShots : Node
                 Everything(_loop).OfType<Game.Samus>().First().PutOutSpecialAttack(lightsOf.Groups[1].Value switch { "ice" => Game.Data.Abilities.IceShots, "wave" => Game.Data.Abilities.WaveShots, "spazer" => Game.Data.Abilities.SpazerShots, string other => throw new ArgumentException($"No special attack is called {other}.") });
 
             if (name.StartsWith("blast_missile", StringComparison.Ordinal) && _frames == 6)
-                Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.Missiles);
+                Everything(_loop).OfType<Game.Samus>().First().Arm(Game.Data.Amounts.Missiles);
 
             if (name.StartsWith("blast_super", StringComparison.Ordinal) && _frames == 6)
-                Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.SuperMissiles);
+                Everything(_loop).OfType<Game.Samus>().First().Arm(Game.Data.Amounts.SuperMissiles);
 
             if (name.Contains("_faintlog", StringComparison.Ordinal) && _frames == 30)
                 foreach (Engine.Actors.Components.SurfaceEmission glow in Everything(_loop).OfType<Engine.Actors.Components.SurfaceEmission>().Where(glow => glow.GetParent() is Engine.World.Objects.Item))
@@ -2294,7 +2295,7 @@ public partial class FxShots : Node
                 if (at < _sweep.Count)
                 {
                     GD.Print($"[sweep] begin {_sweep[at]}");
-                    _loop.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Filter = _sweep[at] });
+                    new PlayerChoices(_loop.Session.Configuration).Filter = _sweep[at];
                     Game.Settings.ShownSettings.Apply(_loop.Session);
                 }
             }
@@ -2329,7 +2330,7 @@ public partial class FxShots : Node
 
                 if (at < _shoot.Count)
                 {
-                    _loop.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Filter = _shoot[at] });
+                    new PlayerChoices(_loop.Session.Configuration).Filter = _shoot[at];
                     Game.Settings.ShownSettings.Apply(_loop.Session);
                 }
             }
@@ -2647,7 +2648,7 @@ public partial class FxShots : Node
         image.SavePng(path);
         GD.Print($"[shot] {path} {image.GetWidth()}x{image.GetHeight()} weather {(_loop!.Session.Weather.Raining ? "raining" : "dry")}");
         // A row that chooses a filter says whether the picture is drawn through it, or why not, as the FILTER page's STATUS does.
-        if (_loop.Session.Configuration.Get<Game.Settings.DisplaySettings>().Filter is { } preset)
+        if (new PlayerChoices(_loop.Session.Configuration).Filter is { } preset)
         {
             Game.Settings.ShownSettings shown = _loop.Session.Service<Game.Settings.ShownSettings>();
             GD.Print($"[filter] {preset}: {(shown.Filter(_loop.Session) is not null ? "ON" : $"CAN'T USE ({shown.FilterFailure})")}");
@@ -2719,10 +2720,13 @@ public partial class FxShots : Node
         return taps;
     }
 
+    /// <summary>The style of the project's mod Visor HUD, as the setting keeps it.</summary>
+    private const string VisorStyle = "looks/visor/look.json";
+
     /// <summary>The HUD's style a row names: Visor, the project's mod Visor HUD's, and any other one of the game's own.</summary>
     /// <param name="named">The style as the row's name writes it, its capitals as the game's.</param>
     /// <returns>The style as the setting keeps it.</returns>
-    private static string StyleNamed(string named) => named == "Visor" ? Looks.VisorModChecks.Visor : named;
+    private static string StyleNamed(string named) => named == "Visor" ? VisorStyle : named;
 
     /// <summary>
     /// The mods a row plays with: for a row "_mods", two installed in a folder of the shot's own (#4860), one of look alone
@@ -2738,9 +2742,9 @@ public partial class FxShots : Node
     private static InstalledMods ShotMods(string row, string temp)
     {
         if (row.Contains("_visorhud", StringComparison.Ordinal) || row.Contains("hud-Visor-", StringComparison.Ordinal))
-            return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("visor", "station_bar_tells", "dark_corners")]);
+            return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod("visor", "station_bar_tells", "dark_corners")]);
         if (row.Contains("_randomizer", StringComparison.Ordinal))
-            return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("randomizer")]);
+            return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod("randomizer")]);
         // A row "_shaderimport" has what is in the checkout's Tests/TestTemp/shaders imported as the MODS page's IMPORT makes it
         // (#4884, #4885): each zip there as a RetroArch shader pack, named for the zip, and each .slang and .glsl as a
         // single shader. A row "_spriteimport" has each PNG in Tests/TestTemp/sprites imported as IMPORT makes a sprite sheet
@@ -2781,11 +2785,11 @@ public partial class FxShots : Node
 
         // A row "_gbamod" has the project's GBA controls installed (#5088).
         if (row.Contains("_gbamod", StringComparison.Ordinal))
-            return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("gba")]);
+            return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod("gba")]);
         if (System.Text.RegularExpressions.Regex.Match(row, "_redux-([a-z_+]+)$") is { Success: true } redux)
-            return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("redux", redux.Groups[1].Value.Split('+'))]);
+            return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod("redux", redux.Groups[1].Value.Split('+'))]);
         if (row.Contains("_redux", StringComparison.Ordinal))
-            return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("redux", "physics", "weapon_cooldown")]);
+            return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod("redux", "physics", "weapon_cooldown")]);
         if (row.Contains("_previews", StringComparison.Ordinal))
         {
             var previewed = new InstalledMods(Path.Combine(temp, InstalledMods.Folder), ProjectDefinition.Loaded.IsLookOrSound);

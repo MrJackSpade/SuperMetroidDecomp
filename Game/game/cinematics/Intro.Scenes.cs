@@ -234,7 +234,7 @@ public partial class Intro
             samus.Inventory.Restore(amount, quantity);
         }
 
-        ((IHoldsItems)samus).Select(data.Selected ?? "");
+        Session.Service<Schemes.SamusSchemes>().Armed(Session).Select(data.Selected ?? "");
 
         // A flashback is seen through the opening's own colours, all of it alike: the room, Samus, her shots and
         // what she meets there are each shown as they are anywhere, and the scene's view is graded as one.
@@ -254,7 +254,7 @@ public partial class Intro
     private void StepFlashback()
     {
         RecordedInputSource recording = _recording ?? throw NotEntered();
-        GameInput input = recording.IsOver ? GameInput.None : recording.Next();
+        GameInput input = Session.Schemes.IntentsOfRecorded(recording.IsOver ? InputSample.None : recording.Next());
         RoomNow().Step(input, _samusStopped ? Stopped.Player : Stopped.Nothing);
         _roomOpenedUpdate = true;
     }

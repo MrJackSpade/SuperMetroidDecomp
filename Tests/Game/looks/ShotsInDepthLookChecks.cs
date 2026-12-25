@@ -23,9 +23,9 @@ public sealed class ShotsInDepthLookChecks
     public void WithNoModHerBeamShotIsDrawnInDepth()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
-        (Projectile shot, ShotsInDepth depth) = FireAndDraw(play);
-        Expect.Equal(0f, PictureOf(shot).Modulate.A);
-        Expect.True(BodiesShown(depth) > 0, "the shot's body is shown in the scene of shots");
+        (Projectile shot, ShotsInDepth depth) = BeamShooting.FireAndDraw(play);
+        Expect.Equal(0f, BeamShooting.PictureOf(shot).Modulate.A);
+        Expect.True(BeamShooting.BodiesShown(depth) > 0, "the shot's body is shown in the scene of shots");
     }
 
     /// <summary>With the 3D effects off her beam shot's picture shows whole, and no body is shown.</summary>
@@ -33,11 +33,11 @@ public sealed class ShotsInDepthLookChecks
     public void WithEffectsInDepthOffHerBeamShotShowsItsPicture()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+        new PlayerChoices(play.Session.Configuration).Effects3D = false;
         Game.Settings.ShownSettings.Apply(play.Session);
-        (Projectile shot, ShotsInDepth depth) = FireAndDraw(play);
-        Expect.Equal(Colors.White, PictureOf(shot).Modulate);
-        Expect.Equal(0, BodiesShown(depth));
+        (Projectile shot, ShotsInDepth depth) = BeamShooting.FireAndDraw(play);
+        Expect.Equal(Colors.White, BeamShooting.PictureOf(shot).Modulate);
+        Expect.Equal(0, BeamShooting.BodiesShown(depth));
     }
 
     /// <summary>With a mod's empty <c>load_shot_in_depth</c> her beam shot's picture shows whole, and no body is shown.</summary>
@@ -45,9 +45,9 @@ public sealed class ShotsInDepthLookChecks
     public void AModsLoadShotInDepthKeepsTheGamesBodyFromBeingMadeAndThePictureShows()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, mods => ModPlaying.InstallLook(mods, "return { load_shot_in_depth = function(self, shot) end }"));
-        (Projectile shot, ShotsInDepth depth) = FireAndDraw(play);
-        Expect.Equal(Colors.White, PictureOf(shot).Modulate);
-        Expect.Equal(0, BodiesShown(depth));
+        (Projectile shot, ShotsInDepth depth) = BeamShooting.FireAndDraw(play);
+        Expect.Equal(Colors.White, BeamShooting.PictureOf(shot).Modulate);
+        Expect.Equal(0, BeamShooting.BodiesShown(depth));
     }
 
     /// <summary>
@@ -64,9 +64,9 @@ public sealed class ShotsInDepthLookChecks
                 self:draw_base()
             end }
             """));
-        (Projectile shot, ShotsInDepth depth) = FireAndDraw(play);
-        Expect.Equal(0f, PictureOf(shot).Modulate.A);
-        Expect.True(BodiesShown(depth) > 0, "the game's body is made, the next one down");
+        (Projectile shot, ShotsInDepth depth) = BeamShooting.FireAndDraw(play);
+        Expect.Equal(0f, BeamShooting.PictureOf(shot).Modulate.A);
+        Expect.True(BeamShooting.BodiesShown(depth) > 0, "the game's body is made, the next one down");
     }
 
     /// <summary>With no mod the picture of her charge's glow is made clear, as it is where the flare is drawn in depth.</summary>
@@ -74,7 +74,7 @@ public sealed class ShotsInDepthLookChecks
     public void WithNoModHerChargesFlareIsDrawnInDepth()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
-        Expect.Equal(0f, ChargeGlowOf(play).Modulate.A);
+        Expect.Equal(0f, BeamShooting.ChargeGlowOf(play).Modulate.A);
     }
 
     /// <summary>With a mod's empty <c>load_flare_in_depth</c> the picture of her charge's glow shows whole.</summary>
@@ -82,7 +82,7 @@ public sealed class ShotsInDepthLookChecks
     public void AModsLoadFlareInDepthKeepsTheGamesFlareFromBeingMadeAndItsPicturesShow()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, mods => ModPlaying.InstallLook(mods, "return { load_flare_in_depth = function(self, samus) end }"));
-        Expect.Equal(Colors.White, ChargeGlowOf(play).Modulate);
+        Expect.Equal(Colors.White, BeamShooting.ChargeGlowOf(play).Modulate);
     }
 
     /// <summary>
@@ -98,7 +98,7 @@ public sealed class ShotsInDepthLookChecks
                 self:draw_base()
             end }
             """));
-        Expect.Equal(0f, ChargeGlowOf(play).Modulate.A);
+        Expect.Equal(0f, BeamShooting.ChargeGlowOf(play).Modulate.A);
     }
 
     /// <summary>
@@ -285,8 +285,8 @@ public sealed class ShotsInDepthLookChecks
                      (Facing.Right, Game.Data.Equipment.Spazer, "right", "dece00"),
                  })
         {
-            Glitches.GlitchRoom room = Glitches.GlitchRoom.Open("charge_sparks", 16, 16, (_, row) => row >= 12);
-            using var play = new Glitches.GlitchPlay(room, PixelPosition.FromWhole(128, 160), facing);
+            GlitchRoom room = GlitchRoom.Open("charge_sparks", 16, 16, (_, row) => row >= 12);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 160), facing);
             Game.Samus samus = play.Samus;
             samus.Inventory.Grant(Game.Data.Equipment.ChargeBeam);
             if (beam is not null)
@@ -349,52 +349,4 @@ public sealed class ShotsInDepthLookChecks
             }
         }
     }
-
-    /// <summary>The updates she holds her fire for, charging, before a frame is drawn.</summary>
-    private const int Charging = 60;
-
-    /// <summary>The glow at her cannon as she charges her beam in the long hall, once a frame is drawn with it shown.</summary>
-    /// <param name="play">A game just begun, in which she is given all her equipment and left holding her fire.</param>
-    internal static ActorVisual ChargeGlowOf(ModPlaying play)
-    {
-        play.Enter("rooms/crateria/statues_hallway.room", "ToGreenPiratesShaft");
-        Game.Assists.TesterAssists.GrantEquipment(play.Session);
-        play.Run(2);
-        for (int update = 0; update < Charging; update++)
-        {
-            play.Session.Step(new Engine.Input.GameInput([Engine.Input.GameAction.Attack], update == 0 ? [Engine.Input.GameAction.Attack] : []));
-            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
-        }
-
-        Game.SamusFlare flare = ((Game.Samus)play.Session.Player).Flare ?? throw new InvalidOperationException("She has no flare.");
-        Expect.True(flare.GlowShown, "her charge glows at her cannon");
-        play.Session.DrawLooks();
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
-        return flare.GetNode<ActorVisual>("Glow");
-    }
-
-    /// <summary>Has her fire her power beam once and a frame drawn once the shot shows its picture, and answers the shot and her shots in depth.</summary>
-    /// <param name="play">A game just begun; the check fails where no shot comes.</param>
-    internal static (Projectile Shot, ShotsInDepth Depth) FireAndDraw(ModPlaying play)
-    {
-        (_, Projectile? shot) = BeamShooting.Fire<Projectile>(play, charged: false);
-        Expect.True(shot is not null, "the shot is fired");
-        play.Run(1);
-        play.Session.DrawLooks();
-        return (shot!, DepthOf(play));
-    }
-
-    /// <summary>Her shots in depth, which she made with her.</summary>
-    /// <param name="play">A game with Samus in a room.</param>
-    internal static ShotsInDepth DepthOf(ModPlaying play) =>
-        play.Session.Player.GetChildren(includeInternal: true).OfType<ShotsInDepth>().Single();
-
-    /// <summary>The picture <paramref name="thing"/> shows.</summary>
-    /// <param name="thing">A shot, effect, drop or remains; where it shows several pictures the first is answered.</param>
-    internal static ActorVisual PictureOf(Node thing) => thing.GetChildren().OfType<ActorVisual>().First();
-
-    /// <summary>How many bodies of shots the scene of shots shows.</summary>
-    /// <param name="depth">Her shots in depth; a body on its way out is not counted.</param>
-    internal static int BodiesShown(ShotsInDepth depth) =>
-        depth.GetNode("ShotsScene").GetChildren().OfType<MeshInstance3D>().Count(body => body.Visible && !body.IsQueuedForDeletion());
 }

@@ -23,8 +23,7 @@ public sealed class SoftFlashesConditionChecks
         play.Run(5);
         Expect.True(play.Session.Mode is Engine.Core.PlayingMode, $"with SOFT FLASHES off the look is not stepped, and play goes on under {play.Session.Mode.GetType().Name}");
         Soften(play);
-        play.Run(2);
-        Expect.True(play.Session.Mode is Game.Menus.ModFailureMode, $"with SOFT FLASHES on the look is stepped, and its error stops play, under {play.Session.Mode.GetType().Name}");
+        Expect.True(play.FailureOf(() => play.Run(2)).Problem?.Contains("stepped", StringComparison.Ordinal) == true, "with SOFT FLASHES on the look is stepped, and its error stops play");
     }
 
     /// <summary>A look shown always, whose step raises an error where <c>shows("soft_flashes")</c> is true, stops play only once they are on.</summary>
@@ -36,15 +35,14 @@ public sealed class SoftFlashesConditionChecks
         play.Run(5);
         Expect.True(play.Session.Mode is Engine.Core.PlayingMode, $"with SOFT FLASHES off the look is told so, and play goes on under {play.Session.Mode.GetType().Name}");
         Soften(play);
-        play.Run(2);
-        Expect.True(play.Session.Mode is Game.Menus.ModFailureMode, $"with SOFT FLASHES on the look is told so, under {play.Session.Mode.GetType().Name}");
+        Expect.True(play.FailureOf(() => play.Run(2)).Problem?.Contains("soft", StringComparison.Ordinal) == true, "with SOFT FLASHES on the look is told so, and its error stops play");
     }
 
     /// <summary>Turns SOFT FLASHES on and shows the settings at once, as the options menu does.</summary>
     /// <param name="play">The game being played, whose looks hear of it from the next update.</param>
     private static void Soften(ModPlaying play)
     {
-        play.Session.Configuration.Update<DisplaySettings>(display => display with { SoftFlashes = true });
+        new PlayerChoices(play.Session.Configuration).SoftFlashes = true;
         ShownSettings.Apply(play.Session);
     }
 }

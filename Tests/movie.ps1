@@ -16,6 +16,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'temporary-folder.ps1')
 
 try {
     if (-not $NoBuild) {
@@ -28,10 +29,7 @@ try {
         if ($LASTEXITCODE -ne 0) { exit 2 }
     }
 
-    $godot = $env:GODOT4_BIN
-    if (-not $godot) { $godot = [Environment]::GetEnvironmentVariable('GODOT4_BIN', 'User') }
-    if (-not $godot) { throw 'GODOT4_BIN is not set. Set it, at user scope, to the Godot .NET executable.' }
-    if (-not (Test-Path $godot)) { throw "GODOT4_BIN names a file that does not exist: $godot" }
+    $godot = & (Join-Path $PSScriptRoot '..\Engine\Tools\godot-editor.ps1')
 
     $trace = $Movie
     if (-not (Test-Path $trace)) { $trace = Join-Path $PSScriptRoot "TestFixtures\replay-traces\$Movie" }
@@ -46,11 +44,15 @@ try {
     $arguments = @('--headless', '--path', "`"$project`"", 'res://game_tests/movies/movie_runner.tscn', '--', "`"$trace`"")
     if ($Until -gt 0) { $arguments += @('--until', "$Until") }
     # Godot runs at the lowest priority, so that a movie takes nothing from whatever else the machine is doing.
-    $process = Start-Process -FilePath $godot -ArgumentList $arguments -NoNewWindow -PassThru `
-        -RedirectStandardOutput $out -RedirectStandardError $err
-    $null = $process.Handle
-    $process.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::Idle
-    $process.WaitForExit()
+    $temporary = Enter-TemporaryFolder
+    try {
+        $process = Start-Process -FilePath $godot -ArgumentList $arguments -NoNewWindow -PassThru `
+            -RedirectStandardOutput $out -RedirectStandardError $err
+        $null = $process.Handle
+        $process.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::Idle
+        $process.WaitForExit()
+    }
+    finally { Exit-TemporaryFolder $temporary }
 
     Get-Content $out | Write-Output
     $errors = Get-Content $err

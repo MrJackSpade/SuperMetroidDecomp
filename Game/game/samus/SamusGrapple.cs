@@ -16,7 +16,8 @@ namespace Game;
 /// Samus's grapple beam: a line fired the way she aims that reaches out until it finds something to latch onto, runs
 /// out of reach, or meets a wall. Latched, it holds her while she swings: the swing is the line's
 /// (<see cref="Swinging"/>), and her swinging pose is her <see cref="GrapplingState"/>. It is a child of Samus, and
-/// what it latches onto it asks only through <see cref="ILatchable"/> and the terrain's block rules.
+/// what it latches onto it asks only through <see cref="ILatchable"/> and the terrain's block rules, and of each thing it meets a
+/// mod may answer otherwise (<see cref="Decisions.GrappleAttaches"/>).
 /// </summary>
 /// <remarks>
 /// Reaching out, it goes as the cartridge's does. The update it is fired on only begins it. On each update after, with
@@ -167,6 +168,38 @@ public partial class SamusGrapple : Node2D
     /// <summary>The block of the terrain the line holds; null where it holds none.</summary>
     private Block? _heldBlock;
 
+    /// <summary>Where the line met terrain it holds only by a mod's answer, which it holds for as long as that is solid; null where it holds none.</summary>
+    private PixelRect? _heldTerrain;
+
+    /// <summary>A thing the line holds only by a mod's answer: where the line met it, moving with it, for as long as it is there.</summary>
+    /// <param name="place">Gives where the thing is.</param>
+    /// <param name="isGone">Asked whether it is dead, or has left the room.</param>
+    /// <param name="met">Where the line's end met it.</param>
+    private sealed class HeldThing(Func<PixelPosition> place, Func<bool> isGone, PixelPosition met) : ILatchable
+    {
+        /// <summary>Where the line holds it, from its own place.</summary>
+        private readonly PixelOffset _from = met - place();
+
+        /// <summary>Whether there is nothing left to hold.</summary>
+        public bool IsGone => isGone();
+
+        /// <inheritdoc/>
+        public bool CanBeLatched => !IsGone;
+
+        /// <inheritdoc/>
+        public PixelPosition LatchPoint => IsGone ? met : place() + _from;
+
+        /// <inheritdoc/>
+        public void Latched(PixelPosition at)
+        {
+        }
+
+        /// <inheritdoc/>
+        public void Unlatched()
+        {
+        }
+    }
+
     /// <summary>The numbers of the swing, read with her values; null before.</summary>
     private GrappleSwingRules? _swing;
 
@@ -231,8 +264,8 @@ public partial class SamusGrapple : Node2D
     /// <summary>Where the line holds, when latched.</summary>
     public PixelPosition Anchor => _held?.LatchPoint ?? _tip;
 
-    /// <summary>Whether what the line holds is a block, and not an enemy.</summary>
-    public bool HoldsBlock => _heldBlock is not null;
+    /// <summary>Whether what the line holds is a block, or other terrain, and not an enemy.</summary>
+    public bool HoldsBlock => _heldBlock is not null || _heldTerrain is not null;
 
     /// <summary>
     /// The line as it shows now, from where it leaves her to its end, in the room's pixels; null while none shows. What
@@ -263,11 +296,11 @@ public partial class SamusGrapple : Node2D
     /// </summary>
     private GrapplingState? _swingAsked;
 
-    /// <summary>Whether <paramref name="samus"/> holds on to the line: it has hold of something, the attack is held, and the grapple beam is still what she has in hand.</summary>
-    /// <param name="samus">Samus, by what she holds and has in her hand.</param>
+    /// <summary>Whether <paramref name="samus"/> holds on to the line: it has hold of something, and she is told to hold on.</summary>
+    /// <param name="samus">Samus, by what she is told.</param>
     /// <param name="grapple">Her grapple beam.</param>
     internal static bool HoldsOn(Samus samus, SamusGrapple grapple) =>
-        grapple.IsLatched && samus.Input.IsHeld(GameAction.Attack) && samus.InHand(Abilities.Grapple);
+        grapple.IsLatched && samus.Input.IsHeld(Actions.UseGrapple);
 
     /// <summary>Ends the line's swing, as a stop that holds her in place does: the line holds her there and swings her no more.</summary>
     internal void EndSwing() => Swinging = null;
@@ -396,7 +429,7 @@ public partial class SamusGrapple : Node2D
         _held = null;
         if (_heldBlock is not null && _samus is not null)
             _samus.Room.Terrain.LetGoOf(_heldBlock);
-        _heldBlock = null;
+        (_heldBlock, _heldTerrain) = (null, null);
         Swinging = null;
         _phase = Phase.Inactive;
     }
@@ -485,8 +518,9 @@ public partial class SamusGrapple : Node2D
                     DropHer(samus);
                 return;
             case Phase.Latched:
-                // A block that has broken away holds nothing.
-                if (_heldBlock is { Broken: true })
+                // A block that has broken away holds nothing, nor does anything else that is gone.
+                if (_heldBlock is { Broken: true } || _held is HeldThing { IsGone: true }
+                    || (_heldTerrain is { } ground && !samus.Room.Terrain.IsSolidIn(ground, SlopeTreatment.Wall)))
                     Release();
                 else if (Swinging is { } swing && samus.State is not GrapplingState)
                     SwingHerAsSheIs(samus, swing);
@@ -516,7 +550,7 @@ public partial class SamusGrapple : Node2D
             return;
         }
 
-        if (!samus.Input.IsHeld(GameAction.Attack) || !samus.InHand(Abilities.Grapple))
+        if (!samus.Input.IsHeld(Actions.UseGrapple))
         {
             GiveUp();
             return;
@@ -541,13 +575,15 @@ public partial class SamusGrapple : Node2D
         // land on for the moment passed over. What is no enemy is met where the line's end lies.
         var reach = PixelRect.Around(_tip.X.Whole, _tip.Y.Whole, EnemyReach, EnemyReach);
         Enemy? reached = room.Enemies.FirstOrDefault(enemy => !enemy.IsDead && !enemy.IsSafeFromHits && enemy.OwnRect is { } own && own.Overlaps(reach));
-        ILatchable? latchable = reached is ILatchable { CanBeLatched: true } enemyHeld
-            ? enemyHeld
-            : room.Collision.Overlapping(around, ColliderRole.Hurtbox, except: samus)
-                .Concat(room.Collision.Overlapping(around, ColliderRole.Solid, except: samus))
-                .Where(collider => collider.CollisionOwner is not Enemy)
-                .Select(collider => collider.CollisionOwner as ILatchable)
-                .FirstOrDefault(found => found is { CanBeLatched: true });
+        bool asks = room.Session.Decisions.IsAnswered(Decisions.GrappleAttaches);
+        ILatchable? latchable = reached is null ? null : HoldOf(samus, reached, asks);
+        latchable ??= room.Collision.Overlapping(around, ColliderRole.Hurtbox, except: samus)
+            .Concat(room.Collision.Overlapping(around, ColliderRole.Solid, except: samus))
+            .Where(collider => collider.CollisionOwner is not Enemy)
+            .Select(collider => collider.CollisionOwner)
+            .Distinct()
+            .Select(owner => owner is RoomObject thing ? HoldOf(samus, thing, asks) : owner as ILatchable is { CanBeLatched: true } made ? made : null)
+            .FirstOrDefault(found => found is not null);
         if (latchable is not null)
         {
             Latch(samus, latchable, null);
@@ -608,6 +644,32 @@ public partial class SamusGrapple : Node2D
             _tip = PixelPosition.FromWhole(end.X.Whole, end.Y.Whole) + _fromHer;
             var point = new PixelRect(_tip.X.Whole, _tip.Y.Whole, 1, 1);
             Block? block = room.Terrain.BlocksIn(point).FirstOrDefault(found => found.Type.Contact is BlockContact.Latch or BlockContact.LatchOnce);
+            if (asks)
+            {
+                // A mod is asked of whatever is there: the terrain, or one of the room's things that stands or lies in the way.
+                if (block is not null || room.Terrain.IsSolidIn(point, SlopeTreatment.Wall))
+                {
+                    string? file = (block ?? room.Terrain.FirstBlockIn(point, static _ => true))?.Type.File;
+                    if (!Attaches(samus, new GrappleMet(GrappleMetType.Terrain, _tip.X.Whole, _tip.Y.Whole, file, null, null), plainly: block is not null))
+                    {
+                        block = null;
+                    }
+                    else if (block is null)
+                    {
+                        int square = room.Terrain.TileSize;
+                        _tip = PixelPosition.FromWhole(
+                            (int)Math.Floor(_tip.X.Whole / (double)square) * square + square / 2, (int)Math.Floor(_tip.Y.Whole / (double)square) * square + square / 2);
+                        Latch(samus, null, null, point);
+                        return;
+                    }
+                }
+                else if (ThingAt(room, samus, point) is { } inTheWay && HoldOf(samus, inTheWay, asks) is { } held)
+                {
+                    Latch(samus, held, null);
+                    return;
+                }
+            }
+
             if (block is not null)
             {
                 _tip = PixelPosition.FromWhole(block.Rect.Left + block.Rect.Width / 2, block.Rect.Top + block.Rect.Height / 2);
@@ -643,6 +705,54 @@ public partial class SamusGrapple : Node2D
             GiveUp();
         _standsHerAsItEnds = killed;
     }
+
+    /// <summary>What the line would hold <paramref name="enemy"/> by: itself where it can be latched, or where its end met it by a mod's answer; null where it is not to be held.</summary>
+    /// <param name="samus">Samus, whose line it is.</param>
+    /// <param name="enemy">The enemy the line's end met.</param>
+    /// <param name="asks">Whether a mod answers.</param>
+    private ILatchable? HoldOf(Samus samus, Enemy enemy, bool asks)
+    {
+        var made = enemy as ILatchable is { CanBeLatched: true } can ? can : null;
+        if (!asks)
+            return made;
+        if (!Attaches(samus, new GrappleMet(GrappleMetType.Enemy, _tip.X.Whole, _tip.Y.Whole, FileOf(enemy.DataFile), enemy, null), plainly: made is not null))
+            return null;
+        Room room = samus.Room;
+        return made ?? new HeldThing(() => enemy.Position, () => !IsInstanceValid(enemy) || enemy.IsDead || room.IsLeaving(enemy) || !room.Enemies.Contains(enemy), _tip);
+    }
+
+    /// <summary>What the line would hold <paramref name="thing"/>, one of the room's, by, as an enemy's (<see cref="HoldOf(Samus, Enemy, bool)"/>).</summary>
+    /// <param name="samus">Samus, whose line it is.</param>
+    /// <param name="thing">The thing the line's end met.</param>
+    /// <param name="asks">Whether a mod answers.</param>
+    private ILatchable? HoldOf(Samus samus, RoomObject thing, bool asks)
+    {
+        var made = thing as ILatchable is { CanBeLatched: true } can ? can : null;
+        if (!asks)
+            return made;
+        if (!Attaches(samus, new GrappleMet(GrappleMetType.Object, _tip.X.Whole, _tip.Y.Whole, FileOf(thing.DataFile), null, thing), plainly: made is not null))
+            return null;
+        Room room = samus.Room;
+        return made ?? new HeldThing(() => thing.Position, () => !IsInstanceValid(thing) || room.IsLeaving(thing) || !room.Objects.Contains(thing), _tip);
+    }
+
+    /// <summary>A data file's path, or null for none.</summary>
+    private static string? FileOf(string path) => path.Length > 0 ? path : null;
+
+    /// <summary>Whether the line takes hold of <paramref name="met"/>, as the mods answer it (<see cref="Decisions.GrappleAttaches"/>).</summary>
+    /// <param name="samus">Samus, whose line it is.</param>
+    /// <param name="met">What the line's end met.</param>
+    /// <param name="plainly">Whether it would with no mod on.</param>
+    private static bool Attaches(Samus samus, GrappleMet met, bool plainly) =>
+        samus.Room.Session.Decisions.To(Decisions.GrappleAttaches, samus.Room, plainly, code => Engine.Mods.ModRecords.ToGameGrappleMet(met, code));
+
+    /// <summary>The first of the room's things that stops the line at <paramref name="point"/>: one that stands there, or an item lying in sight; null where none does.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="samus">Samus, whose own colliders are none of them.</param>
+    /// <param name="point">Where the line's end is.</param>
+    private static RoomObject? ThingAt(Room room, Samus samus, PixelRect point) =>
+        room.Collision.Overlapping(point, ColliderRole.Solid, except: samus).Select(solid => solid.CollisionOwner).OfType<RoomObject>().FirstOrDefault()
+        ?? room.Objects.OfType<Engine.World.Objects.Item>().FirstOrDefault(item => !room.IsLeaving(item) && !item.IsCovered && item.Area.Overlaps(point));
 
     /// <summary>
     /// Plays the line's swing on her in a pose other than her swinging one, as the cartridge's swing plays on whatever
@@ -770,10 +880,11 @@ public partial class SamusGrapple : Node2D
     /// <param name="samus">Samus, who swings from the line, is held in place by it, or hangs in the claws that hold her.</param>
     /// <param name="held">What it takes hold of; null where that is a block.</param>
     /// <param name="block">The block it takes hold of; null where that is none.</param>
-    private void Latch(Samus samus, ILatchable? held, Block? block)
+    /// <param name="terrain">Where it met terrain that is no block to latch onto, by a mod's answer; null where it did not.</param>
+    private void Latch(Samus samus, ILatchable? held, Block? block, PixelRect? terrain = null)
     {
         _held = held;
-        _heldBlock = block;
+        (_heldBlock, _heldTerrain) = (block, terrain);
         _phase = Phase.Latched;
         held?.Latched(_tip);
         if (block is not null)

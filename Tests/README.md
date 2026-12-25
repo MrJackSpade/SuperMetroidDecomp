@@ -2,7 +2,8 @@
 
 Everything that checks the game and its tools, and everything those checks read. It is kept apart from the code that
 ships, so that no build of the game carries a check, a recording or a fixture, and so that what judges the game is
-in one place.
+in one place. A mod's own checks are kept with the mod, in `../Mods/<id>/Tests` ([the rule](../Mods/README.md)), and
+built and run with these. No check here names a mod of the project's (`ModChecksApartChecks`).
 
 The game is judged by the recorded movies: each is played through the game, and the game must match the cartridge
 frame by frame from the same inputs. The checks below confirm a change; the movies confirm that play still matches.
@@ -23,9 +24,67 @@ frame by frame from the same inputs. The checks below confirm a change; the movi
 | `InputRecordings/`, `DebugStates/`, `Saves/` | Recorded inputs, saved states and save slots used while testing. |
 | `TestTemp/`, `Out/` | The output of checks, probes and local builds. Neither is kept in Git. |
 | `check.ps1` | Builds the checks' project, has Godot import it where that is due, and runs the checks. |
+| `temporary-folder.ps1` | Gives a run of the checks, a movie or a recording a temporary folder of its own, deleted with it. |
 | `movie.ps1`, `android-movie.ps1` | Play a recorded movie through the game, on the computer or on an Android device. |
 | `record.ps1` | Renders the attract sequence, or a movie, as a video through the recorder. |
 | `check-editor-types.ps1` | Checks the types the editor's scenes name. |
+
+## Checking a mod
+
+A mod's checks are C# classes in `../Mods/<id>/Tests/Game/`, built into the checks' project with no list to add them to.
+They play the game with what is in `Game/harness/`, which is kept for every mod's checks and the game's own:
+
+| Type | What it is for |
+| --- | --- |
+| `GlitchPlay` | Play begun straight in a room: one of the game's, or one the check draws itself (`GlitchRoom`). TAS SYNC is on with the game alone, and off with mods unless the check says. |
+| `ModPlaying` | Play begun in any mode, as a player begins it: a new game, a page of a mod's. |
+| `ProjectMod` | Which of the project's mods is played, with which of its options on. None given, none is. |
+| `MadeMod`, `MadeHud` | A mod written in the check, for what the game offers any mod: a check of the game's own uses these and never a mod of the project's. `MadeHud` is a style of the HUD. |
+| `PlayedGame` | What either play does. Controls (`Run`, `RunInputs`, `Press`, `Until`, `Pause`), the world (`Enter`, `Give`, `Fill`, `Set`, `PlaceEnemy`, `ShowMessage`) and what is shown (`Frames`, `Look`, `Bits`, `Hud`, `OnScreen`, `ShowIn3D`, `ShownWith`). |
+| `ShownLook`, `LookReading` | A look's pens and passes: the values its code gave the shaders, what it drew, the lights it asked for. `LookReading.Read` reads what has no reading of its own. |
+| `BeamShooting` | Samus's beams fired, and what is drawn of them. |
+| `KilledEnemy` | An enemy killed, and what is left and drawn of it. |
+| `LiquidRuns`, `GlassTubeRuns` | Samus in water, lava and acid, and in Maridia's glass tube as it bursts. |
+| `BoostRuns`, `EyeDoorRuns` | Runs to full boost, and eye doors made to spit and destroyed. |
+| `ItemMessageRuns` | Items' messages shown and closed. |
+| `HudStyleRuns`, `GameOverWithHud`, `SavedThenMap` | Play in a style of the HUD, and the game over page and a saved game's map come to in one. |
+| `ProjectDefinition` | The game's own definition, read with no play begun. |
+
+```csharp
+using Engine.Tests;
+
+namespace Game.Tests.Mods.MyMod;
+
+public sealed class MyModChecks
+{
+    [Check]
+    public void TheMistIsShown()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("my_mod", "an_option"));
+        play.UntilInPlay();
+        play.Frames(10);
+        Expect.True((float)play.Look("looks/mist/look.json").Pen("mist").Given("thickness") > 0, "the mist is there");
+    }
+}
+```
+
+An error in the mod's code or files fails the check on the update or frame it stops play, saying the file and the line. A
+check of the failure itself asks for it: `play.FailureOf(() => play.Run(30))` gives what the player is told.
+
+What a check needs that the harness has not is added to the harness, for every mod, when it is of the game or of what the
+game offers mods, and kept in the mod's own `Tests/` when it is of that mod. A mod's checks use
+nothing else of these but what every check is written with (`Expect`, `RepositoryFolder`, the engine's stand-ins), which
+`ModChecksApartChecks` holds them to. The harness names no mod but the example.
+`PlayedGameChecks` checks the harness itself.
+
+`check.ps1 --mod=Mods/<id>` runs that mod's checks alone. A mod gives the same as its own `Tests/check.ps1`:
+
+```powershell
+# Runs the checks kept with this mod, and no others; names given are parts of a class's or method's name.
+# Called in this process: pwsh -File cuts an argument at its first colon, which a drive's is.
+& (Join-Path $PSScriptRoot '../../../Tests/check.ps1') "--mod=$(Split-Path $PSScriptRoot)" @args
+exit $LASTEXITCODE
+```
 
 ## Why it is its own folder
 

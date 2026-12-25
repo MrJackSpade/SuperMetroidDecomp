@@ -133,6 +133,7 @@ internal sealed partial class EngineAudio
             var audio = new EngineAudio(tree);
             audio.Write(manifest, encodings, parts);
             audio.WriteOwnSounds(catalog);
+            audio.WriteInstruments(catalog);
         }
         catch (Exception failure)
         {

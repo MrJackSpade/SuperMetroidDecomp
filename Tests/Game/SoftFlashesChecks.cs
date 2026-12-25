@@ -15,7 +15,7 @@ using Engine.Values;
 namespace Game.Tests;
 
 /// <summary>
-/// SOFT FLASHES (<see cref="DisplaySettings.SoftFlashes"/>, #5311): off until set and kept with the options; with it off the
+/// SOFT FLASHES (<see cref="Engine.Settings.StandardSettings.SoftFlashes"/>, #5311): off until set and kept with the options; with it off the
 /// game's lights that flash and a room's colour effects show what they want at once, as they did before it was; with it on
 /// each moves by a fifth of its peak an update at most, once an update: the Landing Site's lightning, a power bomb's light,
 /// the Wrecked Ship's sparks, a hyper shot's rainbow, in depth and drawn as its picture, and Samus's body glowing with it.
@@ -29,16 +29,16 @@ public sealed class SoftFlashesChecks
     [Check]
     public void SoftFlashesAreOffUntilSetAndKeptInTheOptionsFile()
     {
-        Expect.False(new ConfigurationRoot([], SettingNames.Now).Get<DisplaySettings>().SoftFlashes, "SOFT FLASHES is off by default");
+        Expect.False(new PlayerChoices(new ConfigurationRoot([], SettingNames.Now)).SoftFlashes, "SOFT FLASHES is off by default");
         using var assets = new Engine.Tests.Content.TempAssets();
         string file = Path.Combine(assets.Folder, "options.json");
         foreach (bool on in new[] { true, false })
         {
             Options options = Options.Load(file, new Dictionary<string, List<string>>());
-            options.ConfigurationOf(SettingNames.Now).Update<DisplaySettings>(display => display with { SoftFlashes = on });
+            new PlayerChoices(options.ConfigurationOf(SettingNames.Now)).SoftFlashes = on;
             options.Save();
             Options read = Options.Load(file, new Dictionary<string, List<string>>());
-            Expect.Equal(on, read.ConfigurationOf(SettingNames.Now).Get<DisplaySettings>().SoftFlashes);
+            Expect.Equal(on, new PlayerChoices(read.ConfigurationOf(SettingNames.Now)).SoftFlashes);
         }
     }
 
@@ -134,7 +134,7 @@ public sealed class SoftFlashesChecks
     /// <param name="on">Whether flashes are to be softened.</param>
     private static void Soften(ModPlaying play, bool on)
     {
-        play.Session.Configuration.Update<DisplaySettings>(display => display with { SoftFlashes = on });
+        new PlayerChoices(play.Session.Configuration).SoftFlashes = on;
         ShownSettings.Apply(play.Session);
     }
 
@@ -224,7 +224,7 @@ public sealed class SoftFlashesChecks
             Expect.True(play.Session.Mode is Engine.Core.PlayingMode, $"play goes on, under {play.Session.Mode.GetType().Name}");
             var now = new Dictionary<PointLight2D, float>();
             // The shots in depth hold the sparks' lights, and nothing else with nothing fired.
-            foreach (PointLight2D light in Looks.ShotsInDepthLookChecks.DepthOf(play).GetChildren().OfType<PointLight2D>())
+            foreach (PointLight2D light in BeamShooting.DepthOf(play).GetChildren().OfType<PointLight2D>())
             {
                 float energy = light.Enabled ? light.Energy : 0;
                 if (energy <= 0 && !was.ContainsKey(light))
@@ -270,7 +270,7 @@ public sealed class SoftFlashesChecks
         Room room = play.Enter("rooms/crateria/statues_hallway.room", "ToGreenPiratesShaft");
         Game.Assists.TesterAssists.GrantEquipment(play.Session);
         DrainedState.GiveHyperBeam(play.Session.Player);
-        play.Session.Configuration.Update<DisplaySettings>(display => display with { Effects3D = inDepth });
+        new PlayerChoices(play.Session.Configuration).Effects3D = inDepth;
         Soften(play, soft);
         play.Run(2);
         play.Session.Step(new GameInput([GameAction.Attack], [GameAction.Attack]));
@@ -338,7 +338,7 @@ public sealed class SoftFlashesChecks
         if (room.GetChildren().OfType<Projectile>().FirstOrDefault(shot => shot.Settings.Timeline is { } timeline && timeline.Contains("/hyper_", StringComparison.Ordinal)) is not { } hyper)
             return null;
         if (inDepth)
-            return Looks.ShotsInDepthLookChecks.DepthOf(play).GetChildren().OfType<PointLight2D>().FirstOrDefault(light => light.Enabled) is { } solid ? (solid, solid.Energy) : null;
+            return BeamShooting.DepthOf(play).GetChildren().OfType<PointLight2D>().FirstOrDefault(light => light.Enabled) is { } solid ? (solid, solid.Energy) : null;
         foreach (SurfaceEmission glow in hyper.GetChildren().OfType<SurfaceEmission>())
         {
             if (glow.GetChildren(includeInternal: true).OfType<PointLight2D>().FirstOrDefault(light => light.Enabled) is { } lit)

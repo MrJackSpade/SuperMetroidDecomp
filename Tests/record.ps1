@@ -56,6 +56,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'temporary-folder.ps1')
 
 try {
     if ($Until -gt 0 -and -not $Movie) { throw '-Until is a movie''s update; give it with -Movie.' }
@@ -84,10 +85,7 @@ try {
         if ($LASTEXITCODE -ne 0) { exit 2 }
     }
 
-    $godot = $env:GODOT4_BIN
-    if (-not $godot) { $godot = [Environment]::GetEnvironmentVariable('GODOT4_BIN', 'User') }
-    if (-not $godot) { throw 'GODOT4_BIN is not set. Set it, at user scope, to the Godot .NET executable.' }
-    if (-not (Test-Path $godot)) { throw "GODOT4_BIN names a file that does not exist: $godot" }
+    $godot = & (Join-Path $PSScriptRoot '..\Engine\Tools\godot-editor.ps1')
     $ffmpeg = if ($Hashes) { '' } else { (Get-Command ffmpeg -ErrorAction Stop).Source }
 
     $Out = [IO.Path]::GetFullPath($Out)
@@ -124,8 +122,12 @@ try {
     $noControllers = @{}
     (Get-Content -Raw (Join-Path $PSScriptRoot '..\Tools\no-controllers.json') | ConvertFrom-Json).PSObject.Properties |
         ForEach-Object { $noControllers[$_.Name] = $_.Value }
-    $process = Start-Process -FilePath $godot -ArgumentList $arguments -Wait -PassThru -Environment $noControllers `
-        -RedirectStandardOutput $log -RedirectStandardError $errors
+    $temporary = Enter-TemporaryFolder
+    try {
+        $process = Start-Process -FilePath $godot -ArgumentList $arguments -Wait -PassThru -Environment $noControllers `
+            -RedirectStandardOutput $log -RedirectStandardError $errors
+    }
+    finally { Exit-TemporaryFolder $temporary }
     # The recording is whole once the game has said what it recorded, which it says only after the encoder has taken
     # every frame and the sound's header is written, and has written the index after it. Godot can still fail after
     # that, as it shuts down (a long recording has crashed it there): the recording is put together all the same, and

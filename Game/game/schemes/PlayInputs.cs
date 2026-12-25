@@ -6,7 +6,7 @@ namespace Game.Schemes;
 
 /// <summary>
 /// The inputs of the game's own control schemes (#5088): those named as the intents they give are named so, and each item has
-/// one of its own, which CLASSIC chooses the item by and MODERN uses it by. The player's buttons are kept by these names, and
+/// one of its own, which MODERN uses it by. The player's buttons are kept by these names, and
 /// recordings write them.
 /// </summary>
 public static class PlayInputs
@@ -14,12 +14,11 @@ public static class PlayInputs
     /// <summary>The items' own inputs.</summary>
     public const string Missile = "missile", SuperMissile = "super_missile", PowerBomb = "power_bomb", Xray = "xray", Grapple = "grapple";
 
-    /// <summary>The items' inputs, each with the intents of choosing its item and of using it at once, in the order the Mapping page lists them.</summary>
-    public static IReadOnlyList<(string Input, GameAction Chooses, GameAction Uses)> Items { get; } =
+    /// <summary>The items' inputs, each with the intent of using its item at once, in the order the Mapping page lists them.</summary>
+    public static IReadOnlyList<(string Input, GameAction Uses)> Items { get; } =
     [
-        (Missile, Actions.ChooseMissile, Actions.UseMissile), (SuperMissile, Actions.ChooseSuperMissile, Actions.UseSuperMissile),
-        (PowerBomb, Actions.ChoosePowerBomb, Actions.UsePowerBomb), (Xray, Actions.ChooseXray, Actions.UseXray),
-        (Grapple, Actions.ChooseGrapple, Actions.UseGrapple),
+        (Missile, Actions.UseMissile), (SuperMissile, Actions.UseSuperMissile), (PowerBomb, Actions.UsePowerBomb),
+        (Xray, Actions.UseXray), (Grapple, Actions.UseGrapple),
     ];
 
     /// <summary>The player's directions, the shot, the jump and the run, which every scheme of the game's own has, as the Mapping page lists them.</summary>
@@ -31,9 +30,6 @@ public static class PlayInputs
 
     /// <summary>The diagonals she aims by.</summary>
     internal static IReadOnlyList<SchemeInput> Angles { get; } = [OfPlay("mapping_angle_up", Actions.AngleUp), OfPlay("mapping_angle_down", Actions.AngleDown)];
-
-    /// <summary>MORPH, which rolls her up or out at a press: on no button until the player gives it one.</summary>
-    internal static SchemeInput Morph { get; } = new(GameAction.Crawl.Name, "mapping_morph", []);
 
     /// <summary>An input for <paramref name="action"/>, one of play, on its control's standard buttons until the player chooses others.</summary>
     /// <param name="words">The name of the words the Mapping page shows it by.</param>
@@ -57,15 +53,15 @@ public static class PlayInputs
 
     /// <summary>
     /// The menus' own controls: the directions, which are never only the player's (#4747), confirming and going back, the
-    /// cartridge's START, and its L, R and SELECT as the pause screen and others read them. Those three are the controller's
-    /// own L, R and Select, and their standard keys, whatever any scheme's buttons are (#5227): a controller has one of each.
+    /// cartridge's START, and its L, R, SELECT, X and Y as the pause screen, the title and others read them. Those five are the
+    /// controller's own, and their standard keys, whatever any scheme's buttons are (#5227): a controller has one of each.
     /// </summary>
     public static ControlScheme Menus { get; } = new DirectScheme(
         "MENUS",
         [
             .. new[] { GameAction.MenuUp, GameAction.MenuDown, GameAction.MenuLeft, GameAction.MenuRight, GameAction.Confirm, GameAction.Cancel, GameAction.Pause }
                 .Select(action => new SchemeInput(action.Name, action.Name, [])),
-            .. new[] { (Actions.MenuPageLeft, Controls.L), (Actions.MenuPageRight, Controls.R), (Actions.MenuOther, Controls.Select) }
+            .. new[] { (Actions.MenuPageLeft, Controls.L), (Actions.MenuPageRight, Controls.R), (Actions.MenuOther, Controls.Select), (Actions.MenuThird, Controls.X), (Actions.MenuFourth, Controls.Y) }
                 .Select(menu => new SchemeInput(menu.Item1.Name, menu.Item1.Name, Actions.StandardBindings[menu.Item2], Fixed: true)),
         ]);
 }

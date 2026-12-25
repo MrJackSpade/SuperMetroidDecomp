@@ -16,7 +16,7 @@
 //
 //   dotnet run Tools/Icon/MakeIcon.cs
 //
-// The Godot binary is read from the GODOT4_BIN environment variable.
+// Godot is the editor the projects are built for (Engine/Tools/godot-editor.ps1).
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
@@ -382,11 +382,26 @@ internal static class MakeIcon
         }
     }
 
+    /// <summary>The path of the Godot editor the projects are built for, which the engine's Tools/godot-editor.ps1 finds.</summary>
+    /// <exception cref="InvalidOperationException">It is not installed.</exception>
+    private static string GodotEditor()
+    {
+        string script = Path.Combine(Repository, "Engine", "Tools", "godot-editor.ps1");
+        var start = new ProcessStartInfo("pwsh") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (string argument in new[] { "-NoProfile", "-NonInteractive", "-File", script })
+            start.ArgumentList.Add(argument);
+        using Process run = Process.Start(start) ?? throw new InvalidOperationException("pwsh could not be started.");
+        Task<string> error = run.StandardError.ReadToEndAsync();
+        string output = run.StandardOutput.ReadToEnd();
+        run.WaitForExit();
+        return run.ExitCode == 0 ? output.Trim() : throw new InvalidOperationException($"{script} failed ({run.ExitCode}):\n{error.Result}");
+    }
+
     /// <summary>Writes the vector, then every picture drawn from it, then the Windows icon of some of them.</summary>
-    /// <exception cref="InvalidOperationException">GODOT4_BIN is not set, or Godot failed.</exception>
+    /// <exception cref="InvalidOperationException">Godot's editor is not installed, or failed.</exception>
     private static void Make()
     {
-        string godot = Environment.GetEnvironmentVariable("GODOT4_BIN") is { Length: > 0 } given ? given : throw new InvalidOperationException("GODOT4_BIN is not set");
+        string godot = GodotEditor();
         Directory.CreateDirectory(Out);
         var utf8 = new UTF8Encoding(false);
         string icon = Path.Combine(Out, "icon.svg");

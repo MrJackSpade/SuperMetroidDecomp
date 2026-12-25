@@ -9,49 +9,49 @@ public static class SettingNames
     /// <summary>The group and the setting each former name is kept as now, by the former name.</summary>
     private static readonly Dictionary<string, (string Group, string Setting)> Former = new(StringComparer.Ordinal)
     {
-        ["lights"] = (nameof(DisplaySettings), nameof(DisplaySettings.Lights)),
-        ["darkness"] = (nameof(DisplaySettings), nameof(DisplaySettings.Darkness)),
-        ["visor_light"] = (nameof(DisplaySettings), nameof(DisplaySettings.VisorLight)),
-        ["effects_3d"] = (nameof(DisplaySettings), nameof(DisplaySettings.Effects3D)),
-        ["resolution"] = (nameof(DisplaySettings), nameof(DisplaySettings.Resolution)),
-        ["resolution_8x7"] = (nameof(DisplaySettings), nameof(DisplaySettings.CartridgeResolution)),
-        ["aspect_ratio"] = (nameof(DisplaySettings), nameof(DisplaySettings.AspectRatio)),
-        ["full_screen"] = (nameof(DisplaySettings), nameof(DisplaySettings.FullScreen)),
-        ["renderer"] = (nameof(DisplaySettings), nameof(DisplaySettings.Renderer)),
-        ["hud_style"] = (nameof(DisplaySettings), nameof(DisplaySettings.HudStyle)),
-        ["weapon_readout"] = (nameof(DisplaySettings), nameof(DisplaySettings.WeaponReadout)),
-        ["filter"] = (nameof(DisplaySettings), nameof(DisplaySettings.Filter)),
-        ["reduced_motion"] = (nameof(DisplaySettings), nameof(DisplaySettings.ReducedMotion)),
-        ["flashing"] = (nameof(DisplaySettings), nameof(DisplaySettings.Flashing)),
-        ["control_style"] = (nameof(ControlSettings), nameof(ControlSettings.ControlStyle)),
-        ["touch_controls"] = (nameof(ControlSettings), nameof(ControlSettings.TouchControls)),
-        ["touch_scheme"] = (nameof(ControlSettings), nameof(ControlSettings.TouchScheme)),
-        ["touch_opacity"] = (nameof(ControlSettings), nameof(ControlSettings.TouchOpacity)),
-        ["deadzone"] = (nameof(ControlSettings), nameof(ControlSettings.Deadzone)),
-        ["diagonal"] = (nameof(ControlSettings), nameof(ControlSettings.Diagonal)),
-        ["auto_run"] = (nameof(ControlSettings), nameof(ControlSettings.AutoRun)),
-        ["moonwalk"] = (nameof(ControlSettings), nameof(ControlSettings.Moonwalk)),
-        ["haptics"] = (nameof(ControlSettings), nameof(ControlSettings.Haptics)),
-        ["background_input"] = (nameof(ControlSettings), nameof(ControlSettings.BackgroundInput)),
-        ["music_volume"] = (nameof(Engine.Settings.AudioSettings), nameof(Engine.Settings.AudioSettings.MusicVolume)),
-        ["sound_volume"] = (nameof(Engine.Settings.AudioSettings), nameof(Engine.Settings.AudioSettings.SoundVolume)),
-        ["stereo"] = (nameof(Engine.Settings.AudioSettings), nameof(Engine.Settings.AudioSettings.Stereo)),
-        ["tas_sync"] = (nameof(PlaySettings), nameof(PlaySettings.TasSync)),
-        ["icon_cancel"] = (nameof(PlaySettings), nameof(PlaySettings.IconCancel)),
-        ["accurate_time"] = (nameof(PlaySettings), nameof(PlaySettings.AccurateTime)),
-        ["fast_doors"] = (nameof(PlaySettings), nameof(PlaySettings.FastDoors)),
-        ["fast_elevators"] = (nameof(PlaySettings), nameof(PlaySettings.FastElevators)),
-        ["fast_saves"] = (nameof(PlaySettings), nameof(PlaySettings.FastSaves)),
-        ["no_save_prompt"] = (nameof(PlaySettings), nameof(PlaySettings.NoSavePrompt)),
-        ["no_save_pause"] = (nameof(PlaySettings), nameof(PlaySettings.NoSavePause)),
-        ["no_item_fanfare"] = (nameof(PlaySettings), nameof(PlaySettings.NoItemFanfare)),
-        ["respin"] = (nameof(PlaySettings), nameof(PlaySettings.Respin)),
-        ["speedkeep"] = (nameof(PlaySettings), nameof(PlaySettings.Speedkeep)),
-        ["infinite_space_jump"] = (nameof(PlaySettings), nameof(PlaySettings.InfiniteSpaceJump)),
-        ["charge_saw"] = (nameof(PlaySettings), nameof(PlaySettings.ChargeSaw)),
-        ["ending_time"] = (nameof(PlaySettings), nameof(PlaySettings.EndingTime)),
-        ["language"] = (nameof(TextSettings), nameof(TextSettings.Language)),
-        ["item_descriptions"] = (nameof(TextSettings), nameof(TextSettings.ItemDescriptions)),
+        ["lights"] = ("DisplaySettings", "Lights"),
+        ["darkness"] = ("DisplaySettings", "Darkness"),
+        ["visor_light"] = ("DisplaySettings", "VisorLight"),
+        ["effects_3d"] = ("DisplaySettings", "Effects3D"),
+        ["resolution"] = ("DisplaySettings", "Resolution"),
+        ["resolution_8x7"] = ("DisplaySettings", "CartridgeResolution"),
+        ["aspect_ratio"] = ("DisplaySettings", "AspectRatio"),
+        ["full_screen"] = ("DisplaySettings", "FullScreen"),
+        ["renderer"] = ("DisplaySettings", "Renderer"),
+        ["hud_style"] = ("DisplaySettings", "HudStyle"),
+        ["weapon_readout"] = ("DisplaySettings", "WeaponReadout"),
+        ["filter"] = ("DisplaySettings", "Filter"),
+        ["reduced_motion"] = ("DisplaySettings", "ReducedMotion"),
+        ["flashing"] = ("DisplaySettings", "Flashing"),
+        ["control_style"] = ("ControlSettings", "ControlStyle"),
+        ["touch_controls"] = ("ControlSettings", "TouchControls"),
+        ["touch_scheme"] = ("ControlSettings", "TouchScheme"),
+        ["touch_opacity"] = ("ControlSettings", "TouchOpacity"),
+        ["deadzone"] = ("ControlSettings", "Deadzone"),
+        ["diagonal"] = ("ControlSettings", "Diagonal"),
+        ["auto_run"] = ("ControlSettings", "AutoRun"),
+        ["moonwalk"] = ("ControlSettings", "Moonwalk"),
+        ["haptics"] = ("ControlSettings", "Haptics"),
+        ["background_input"] = ("ControlSettings", "BackgroundInput"),
+        ["music_volume"] = ("AudioSettings", "MusicVolume"),
+        ["sound_volume"] = ("AudioSettings", "SoundVolume"),
+        ["stereo"] = ("AudioSettings", "Stereo"),
+        ["tas_sync"] = ("PlaySettings", "TasSync"),
+        ["icon_cancel"] = ("PlaySettings", "IconCancel"),
+        ["accurate_time"] = ("PlaySettings", "AccurateTime"),
+        ["fast_doors"] = ("PlaySettings", "FastDoors"),
+        ["fast_elevators"] = ("PlaySettings", "FastElevators"),
+        ["fast_saves"] = ("PlaySettings", "FastSaves"),
+        ["no_save_prompt"] = ("PlaySettings", "NoSavePrompt"),
+        ["no_save_pause"] = ("PlaySettings", "NoSavePause"),
+        ["no_item_fanfare"] = ("PlaySettings", "NoItemFanfare"),
+        ["respin"] = ("PlaySettings", "Respin"),
+        ["speedkeep"] = ("PlaySettings", "Speedkeep"),
+        ["infinite_space_jump"] = ("PlaySettings", "InfiniteSpaceJump"),
+        ["charge_saw"] = ("PlaySettings", "ChargeSaw"),
+        ["ending_time"] = ("PlaySettings", "EndingTime"),
+        ["language"] = ("TextSettings", "Language"),
+        ["item_descriptions"] = ("TextSettings", "ItemDescriptions"),
     };
 
     /// <summary>What was written "off" for none, which the configuration holds as no value.</summary>
@@ -61,7 +61,7 @@ public static class SettingNames
     /// Where the weapon readout's size is kept: its OFF, no readout, is WEAPON SELECT CLASSIC now, the readout keeping its
     /// default size (#5363).
     /// </summary>
-    private const string WeaponReadoutKey = nameof(DisplaySettings) + ":" + nameof(DisplaySettings.WeaponReadout);
+    private const string WeaponReadoutKey = "DisplaySettings:WeaponReadout";
 
     /// <summary>The name and value a touch control's place was kept under, by its scheme and control: <c>touch_place:SCHEME:control</c>.</summary>
     private const string FormerTouchPlace = "touch_place:";
@@ -80,19 +80,19 @@ public static class SettingNames
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(value);
         if ((key == WeaponReadoutKey || key == "weapon_readout") && value.Equals(Off, StringComparison.OrdinalIgnoreCase))
-            return ($"{nameof(DisplaySettings)}:{nameof(DisplaySettings.WeaponSelect)}", nameof(WeaponSelectStyle.Classic).ToUpperInvariant());
+            return ("DisplaySettings:WeaponSelect", nameof(WeaponSelectStyle.Classic).ToUpperInvariant());
         if (Former.TryGetValue(key, out (string Group, string Setting) now))
         {
-            if (value == Off && now.Setting is nameof(PlaySettings.EndingTime) or nameof(DisplaySettings.Filter))
+            if (value == Off && now.Setting is "EndingTime" or "Filter")
                 return null;
-            string moved = now.Setting == nameof(DisplaySettings.AspectRatio) && value == "4X3" ? DisplaySettings.CartridgeShape : value;
+            string moved = now.Setting == "AspectRatio" && value == "4X3" ? WindowShape.CartridgeShape : value;
             return ($"{now.Group}:{now.Setting}", moved);
         }
 
         if (key.StartsWith(FormerTouchPlace, StringComparison.Ordinal))
-            return ($"{nameof(ControlSettings)}:{nameof(ControlSettings.TouchPlaces)}:{key[FormerTouchPlace.Length..]}", value);
+            return ($"ControlSettings:TouchPlaces:{key[FormerTouchPlace.Length..]}", value);
         if (key.StartsWith(FormerTouchMapping, StringComparison.Ordinal))
-            return ($"{nameof(ControlSettings)}:{nameof(ControlSettings.TouchMappings)}:{key[FormerTouchMapping.Length..]}", value);
+            return ($"ControlSettings:TouchMappings:{key[FormerTouchMapping.Length..]}", value);
         return (key, value);
     }
 }

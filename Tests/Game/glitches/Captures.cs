@@ -34,12 +34,7 @@ internal static class Captures
     /// <param name="samus">She whose bomb it is; none of her Power Bombs is spent.</param>
     /// <param name="at">The bomb's middle, in the room's pixels.</param>
     /// <returns>The bomb, lying still.</returns>
-    internal static PowerBomb LayPowerBomb(Samus samus, PixelPosition at)
-    {
-        WeaponStats bomb = samus.Weapons.Named(Arsenal.PowerBomb);
-        return samus.Weapons.Launch(samus, bomb, at, PixelVelocity.Zero, bomb.ShotsFor(samus.Inventory, charged: false)[0].Projectile) as PowerBomb
-            ?? throw new CheckFailedException("Her Power Bomb is not a power bomb.");
-    }
+    internal static PowerBomb LayPowerBomb(Samus samus, PixelPosition at) => PlayedGame.LayPowerBomb(samus, at);
 
     /// <summary>
     /// How many updates after it is laid a Power Bomb's blast ends, offering a crystal flash as that update opens: the

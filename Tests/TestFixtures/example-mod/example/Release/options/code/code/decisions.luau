@@ -1,10 +1,3 @@
---!strict
--- A question the game asks, answered by code, which is given the answer it would have had without it.
-local Decisions = {}
-
--- Samus keeps her speed as she falls off a floor, but not where an enemy is left to fight.
-function Decisions.fall_keeps_speed_off_floor(room, answer)
-	return answer or not room:has_live_enemies()
-end
-
-return Decisions
+version https://git-lfs.github.com/spec/v1
+oid sha256:4e3e38e4ec3eb97f7c70a7034ee8faab33a33349e3fe0224f8f88ae9ae9c0fed
+size 365

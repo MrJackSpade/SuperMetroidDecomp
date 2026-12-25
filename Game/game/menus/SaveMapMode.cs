@@ -4,6 +4,7 @@ using Engine.Input;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
+using Game.Data;
 using Game.Settings;
 using Godot;
 
@@ -681,7 +682,7 @@ public partial class SaveMapMode : GameMode
         switch (_phase)
         {
             case Phase.Area:
-                if (ScrollingMap.Ways.Any(way => input.WasPressed(way.Action)) || Data.Actions.AsksOtherInMenu(input))
+                if (ScrollingMap.Ways.Any(way => input.WasPressed(way.Action)) || Data.Actions.AsksInMenu(input, Actions.MenuOther))
                     return;
                 if (cancel)
                     _phase = Phase.OptionsRequested;

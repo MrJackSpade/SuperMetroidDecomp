@@ -1,9 +1,3 @@
---!strict
--- What follows things that happen: rules.json says of which, and the function for each is named for the moment.
-local Moments = {}
-
-function Moments.on_enemy_died(room, _name, _definition)
-	room:record_fact("example_boss_defeated")
-end
-
-return Moments
+version https://git-lfs.github.com/spec/v1
+oid sha256:2ae1f3eebf35b1bcf1a20ecebfffd57340b109db90eda2569c00cc0850a07b1b
+size 272

@@ -24,8 +24,8 @@ public sealed class ChargeSawChecks
         {
             GlitchRoom room = GlitchRoom.Open("charge_saw", 16, 16, (_, row) => row >= 12);
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 160), Facing.Left);
-            play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = tasSync });
-            play.Session.Configuration.Update<PlaySettings>(group => group with { ChargeSaw = on });
+            new PlayerChoices(play.Session.Configuration).TasSync = tasSync;
+            new PlayerChoices(play.Session.Configuration).ChargeSaw = on;
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.ChargeBeam);
             for (int update = 0; update < 20; update++)

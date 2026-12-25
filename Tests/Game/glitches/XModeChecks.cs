@@ -112,7 +112,7 @@ public sealed class XModeChecks
             samus.Inventory.Grant(Equipment.XrayScope);
             samus.Inventory.SetCapacity(Amounts.Energy, 99);
             samus.Inventory.Fill(Amounts.Energy);
-            samus.Select(Equipment.XrayScope);
+            samus.Arm(Equipment.XrayScope);
             for (int update = 0; update < 30; update++)
                 play.Step();
             samus.Position = new PixelPosition(Pixels.FromWhole(512), Pixels.FromParts(491, 0xFFFF));
@@ -159,7 +159,7 @@ public sealed class XModeChecks
         samus.Inventory.Grant(Equipment.XrayScope);
         samus.Inventory.SetCapacity(Amounts.Energy, 99);
         samus.Inventory.Fill(Amounts.Energy);
-        samus.Select(Equipment.XrayScope);
+        samus.Arm(Equipment.XrayScope);
         for (int update = 0; update < 30; update++)
             play.Step();
 
@@ -194,7 +194,7 @@ public sealed class XModeChecks
         samus.Inventory.Grant(Equipment.XrayScope);
         samus.Inventory.SetCapacity(Amounts.Energy, 99);
         samus.Inventory.Fill(Amounts.Energy);
-        samus.Select(Equipment.XrayScope);
+        samus.Arm(Equipment.XrayScope);
 
         // She lands, and runs.
         for (int update = 0; update < 20; update++)

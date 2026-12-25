@@ -60,7 +60,8 @@ public sealed class MessageLookChecks
                 foreach (bool banners in new[] { true, false })
                 {
                     using ModPlaying play = Playing();
-                    play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style, ModernBanners = banners });
+                    new PlayerChoices(play.Session.Configuration).HudStyle = style;
+                    new PlayerChoices(play.Session.Configuration).ModernBanners = banners;
                     ShownMessage shown = Show(play, message);
                     string said = $"\"{message}\" with the {style} HUD and MODERN BANNERS {(banners ? "on" : "off")}";
                     Expect.Equal(banners, shown is VisorBand, said);
@@ -132,7 +133,7 @@ public sealed class MessageLookChecks
 
     /// <summary>What <paramref name="pen"/> drew as its look last drew.</summary>
     internal static object[] Drawn(LookPen pen) =>
-        [.. ((System.Collections.IEnumerable)typeof(LookPen).GetField("_drawn", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(pen)!).Cast<object>()];
+        [.. LookReading.Read<System.Collections.IEnumerable>(pen, "_drawn").Cast<object>()];
 
     /// <summary>What an item's message is told as: its lines, each letter where the band's own word has it and in its colour, the button's key among them; its hold, how long it has been shown, how far its lines are typed and its closing, at named updates.</summary>
     [Check]

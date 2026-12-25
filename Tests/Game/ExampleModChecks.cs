@@ -22,7 +22,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void ARoomAnEnemyAndAnItemAreDataAlone()
     {
-        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }), "new_things");
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }), new ProjectMod("example", "new_things"));
         GameSession session = play.Session;
         Expect.Equal(new ExitRef("rooms/crateria/example_hall.room", "ToLandingSiteFromHall"), session.WorldIndex.Exit(new ExitRef("rooms/crateria/landing_site.room", "ToCrateriaTube")).LeadsTo);
         Expect.Equal(new ExitRef("rooms/crateria/crateria_tube.room", "ToLandingSite"), session.WorldIndex.Exit(new ExitRef("rooms/crateria/example_hall.room", "ToCrateriaTubeFromHall")).LeadsTo);
@@ -46,7 +46,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void ALooksShaderIsMadeAsTheModsAreLaidAndItsRoomDrawsWithIt()
     {
-        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }));
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }), new ProjectMod("example"));
         IReadOnlyList<(string From, string Text)> looks = Engine.Looks.LookShaders.In(play.Session.Mods.Layers(playHeld: false), play.Session.Definition.AllLookPieces);
         Expect.Equal(1, looks.Count(look => look.From.EndsWith("looks/landing_mist/mist.gdshader", StringComparison.Ordinal)));
         foreach ((string from, string text) in looks)
@@ -75,13 +75,13 @@ public sealed partial class ExampleModChecks
     [Check]
     public void AGameBegunByAWayToPlayIsTakenUpWhereItBegan()
     {
-        using (var gunship = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }), "code"))
+        using (var gunship = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }), new ProjectMod("example", "code")))
         {
             gunship.Until(static session => session.RoomInPlay is not null);
             Expect.True(gunship.Session.Saves.Read(gunship.Session.Slot).Facts.Contains(SaveData.SavedAtFact("AtGunship")), "it remembers being saved in the gunship");
         }
 
-        using var arena = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/example_arena.room", "InExampleArena", [], static _ => { }), "code");
+        using var arena = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/example_arena.room", "InExampleArena", [], static _ => { }), new ProjectMod("example", "code"));
         arena.Until(static session => session.RoomInPlay is not null);
         SaveData saved = arena.Session.Saves.Read(arena.Session.Slot);
         Expect.Equal("rooms/crateria/example_arena.room InExampleArena", $"{saved.Room} {saved.EntryPoint}");
@@ -95,11 +95,11 @@ public sealed partial class ExampleModChecks
     [Check]
     public void DecisionsAndWhatFollowsAMomentAreDataAlone()
     {
-        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }), "rules");
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }), new ProjectMod("example", "rules"));
         play.Until(static session => session.RoomInPlay is not null);
         Room room = play.Session.RoomInPlay!;
         Player player = play.Session.Player;
-        Expect.True(player.Decides(Data.Decisions.QuickMorph));
+        Expect.True(player.Decides(Data.Decisions.Respin));
         Expect.False(player.Decides(PlayerDecisions.LandingHoldsStill));
         player.Inventory.Grant(Data.Equipment.GravitySuit);
         Expect.True(player.Decides(PlayerDecisions.LandingHoldsStill));
@@ -118,7 +118,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void AWayToPlayABossAndAllItsRoomAreCode()
     {
-        using var play = new ModPlaying(static () => new ScriptedMode("modes/example_practice.json", []), "code");
+        using var play = new ModPlaying(static () => new ScriptedMode("modes/example_practice.json", []), new ProjectMod("example", "code"));
         GameSession session = play.Session;
         Expect.True(session.Mode is ScriptedMode, $"{session.Mode.GetType().Name} is in control");
         play.Press(GameAction.MenuRight);
@@ -155,6 +155,11 @@ public sealed partial class ExampleModChecks
         Expect.True(session.Player.Decides(PlayerDecisions.FallKeepsSpeedOffFloor), "the code answers yes once it is gone");
         RoomSequence ending = arena.GetChildren().OfType<ScriptedSequence>().Single();
         Expect.True(ending.IsRunning && arena.ShakeStrength > 0, "its end started the sequence, which shakes the room");
+        play.Run(1);
+        (string _, Godot.AudioStream? tune, bool music, _, _, _) = session.Sounds.TakeMade().Single(made => made.Channel == "look_music:looks/arena_sparks/look.json");
+        Expect.True(music && tune is Godot.AudioStreamWav { Stereo: true } && tune.GetLength() == 2.5, $"the look plays the mod's tune, out of its notes, for its two and a half seconds: {tune?.GetLength()}");
+        play.Run(1);
+        Expect.True(session.Sounds.MusicGain < 1, "the room's music goes down under it");
         play.Until(_ => !ending.IsRunning);
         Expect.Equal(60, ending.Elapsed - 1);
     }
@@ -166,7 +171,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void AModsOwnFunctionsAnswerAnAreaEnteredAndAnItemTaken()
     {
-        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/example_vault.room", "InExampleVault", [], static _ => { }), "code");
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/example_vault.room", "InExampleVault", [], static _ => { }), new ProjectMod("example", "code"));
         play.Until(static session => session.Mode is PlayingMode);
         GameSession session = play.Session;
         Expect.False(session.Progress.Has("example_threshold_crossed"), "she stands outside the area");
@@ -238,6 +243,142 @@ public sealed partial class ExampleModChecks
         static string Records(string fact) => $"local Events = {{}}\nfunction Events.on_trigger_entered(room, name)\n  room:record_fact(\"{fact}\")\nend\nreturn Events";
     }
 
+    /// <summary>
+    /// A mod's code is given what is in the room, each in the list of its kind (#4798): the enemies, the shots of both sides,
+    /// the room's objects and the drops, and none that has been taken out of the room and is gone only as the update ends.
+    /// </summary>
+    [Check]
+    public void AModsCodeGoesThroughWhatIsInTheRoom()
+    {
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn(ProbeRoom, "InProbe", [], static _ => { }), static mods => InstallEvents(mods, "lists", """
+            local Events = {}
+            function Events.step(room)
+                local when = if room:has_fact("taken_out") then "after" elseif room:has_fact("put_in") then "with" else "before"
+                local lists = { room:enemies(), room:shots(), room:objects(), room:pickups() }
+                local counts = {}
+                for at, list in lists do
+                    counts[at] = #list
+                    for _, thing in list do
+                        local x, y = thing:position()
+                        room:record_fact(`{when}_{at}_at_{x}_{y}`)
+                    end
+                end
+                room:record_fact(`{when}_{table.concat(counts, "_")}`)
+            end
+            return Events
+            """, withRoom: true));
+        Room room = play.UntilInPlay();
+        Engine.Core.Progress progress = play.Session.Progress;
+        play.Run(1);
+        Expect.True(progress.Has("before_0_0_1_0"), "the room has its item alone");
+
+        PixelPosition above = play.AboveSamus(60);
+        Enemy enemy = play.PlaceEnemy("enemies/orange_zoomer.json", PixelPosition.FromWhole(200, 100));
+        Projectile theirs = play.PlaceShot("effects/ceres_debris_light.json", PixelPosition.FromWhole(160, 100));
+        Projectile hers = play.LayPowerBomb(PixelPosition.FromWhole(120, 100));
+        Pickup drop = play.PlacePickup("pickups/missile.json", above);
+        progress.Record("put_in");
+        play.Run(1);
+        Expect.True(progress.Has("with_1_2_1_1"), "each is in the list of its kind");
+        Expect.True(progress.Has($"with_4_at_{above.X.Whole}_{above.Y.Whole}"), "the drop says where it lies");
+
+        foreach (IRoomEntity gone in new IRoomEntity[] { enemy, theirs, hers, drop })
+            room.Remove(gone);
+        progress.Record("taken_out");
+        play.Run(1);
+        Expect.True(progress.Has("after_0_0_1_0"), "none that is leaving the room is in a list");
+    }
+
+    /// <summary>A drop a mod's code moves onto Samus is taken there on the same update, and not where it lay (#4798).</summary>
+    [Check]
+    public void ADropAModsCodeMovesIsTakenWhereItNowIs()
+    {
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn(ProbeRoom, "InProbe", [], static _ => { }), static mods => InstallEvents(mods, "moves", """
+            local Events = {}
+            function Events.step(room)
+                if not room:has_fact("moves_them") then
+                    return
+                end
+                local x, y = room:player():position()
+                for _, pickup in room:pickups() do
+                    pickup:set_position(x, y)
+                end
+            end
+            return Events
+            """, withRoom: true));
+        Room room = play.UntilInPlay();
+        Inventory inventory = play.Session.Player.Inventory;
+        inventory.SetCapacity(Data.Amounts.Missiles, 10);
+        play.PlacePickup("pickups/missile.json", play.AboveSamus(60));
+        play.Run(3);
+        int held = inventory.Amount(Data.Amounts.Missiles);
+        Expect.Equal(1, room.Pickups.Count);
+
+        play.Session.Progress.Record("moves_them");
+        play.Run(1);
+        Expect.True(inventory.Amount(Data.Amounts.Missiles) > held, "she has what it gives");
+        Expect.Equal(0, room.Pickups.Count);
+    }
+
+    /// <summary>A mod's <c>step</c> is called once on each update the room is played, and not while the game is paused (#4798).</summary>
+    [Check]
+    public void AModsStepIsCalledOnceAnUpdatePlayed()
+    {
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn(ProbeRoom, "InProbe", [], static _ => { }), static mods => InstallEvents(mods, "steps", """
+            local Events = {}
+            local times = 0
+            function Events.step(room)
+                times += 1
+                room:record_fact(`stepped_{times}`)
+            end
+            return Events
+            """, withRoom: true));
+        play.UntilInPlay();
+        int before = Stepped();
+        for (int update = 1; update <= 5; update++)
+        {
+            play.Run(1);
+            Expect.Equal(before + update, Stepped());
+        }
+
+        play.Pause();
+        int paused = Stepped();
+        play.Run(30);
+        Expect.True(play.Session.Mode is PauseScreen, "the game is paused still");
+        Expect.Equal(paused, Stepped());
+
+        // How many times the code has been stepped so far.
+        int Stepped()
+        {
+            int times = 0;
+            while (play.Session.Progress.Has($"stepped_{times + 1}"))
+                times++;
+            return times;
+        }
+    }
+
+    /// <summary>A mod's code is told how long Samus has charged, which is what her weapons count (#4798).</summary>
+    [Check]
+    public void AModsCodeIsToldHowLongSamusHasCharged()
+    {
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn(ProbeRoom, "InProbe", [], static _ => { }), static mods => InstallEvents(mods, "charge", """
+            local Events = {}
+            function Events.step(room)
+                room:record_fact(`charged_{room:player():charged_for()}`)
+            end
+            return Events
+            """, withRoom: true));
+        play.UntilInPlay();
+        play.Give(Data.Equipment.ChargeBeam);
+        play.Run(1);
+        Expect.Equal(0, play.Samus.Weapons.ChargedFor);
+        Expect.True(play.Session.Progress.Has("charged_0"), "she charges nothing");
+        play.Until(_ => play.Samus.Weapons.ChargedFor >= 20, GameAction.Attack);
+        int charged = play.Samus.Weapons.ChargedFor;
+        Expect.True(play.Session.Progress.Has($"charged_{charged}"), $"the code is told of {charged} updates");
+        Expect.False(play.Session.Progress.Has($"charged_{charged + 1}"), "and of no more");
+    }
+
     /// <summary>The room <see cref="InstallEvents"/> gives a mod.</summary>
     private const string ProbeRoom = "rooms/crateria/events_probe.room";
 
@@ -245,7 +386,7 @@ public sealed partial class ExampleModChecks
     /// <param name="mods">The store the mod is added to.</param>
     /// <param name="id">The mod's id, which is its name too.</param>
     /// <param name="code">The Luau of its functions.</param>
-    /// <param name="withRoom">Whether it holds <see cref="ProbeRoom"/> as well: one screen with two triggers of one region, neither with a target, one of them firing while touched.</param>
+    /// <param name="withRoom">Whether it holds <see cref="ProbeRoom"/> as well: one screen with two triggers of one region, neither with a target, one of them firing while touched, and an item beyond them.</param>
     /// <param name="withRule">Whether it holds a rule that runs another file of its code as a room is entered, which opens its code before the moments' file is asked for.</param>
     private static void InstallEvents(InstalledMods mods, string id, string code, bool withRoom, bool withRule = false) => mods.Install(folder =>
     {
@@ -277,7 +418,8 @@ public sealed partial class ExampleModChecks
                 },
                 "InProbe": { "kind": "entry_point", "at": [56, 186], "places_view": true, "view_at": [0, 0] },
                 "Once": { "kind": "trigger", "at": [128, 160], "size": [16, 48] },
-                "WhileTouched": { "kind": "trigger", "at": [128, 160], "size": [16, 48], "while_touched": true }
+                "WhileTouched": { "kind": "trigger", "at": [128, 160], "size": [16, 48], "while_touched": true },
+                "Missiles": { "definition": "items/missile_tank.json", "at": [200, 200], "remembered_as": "events_probe_missiles" }
               }
             }
             """);
@@ -290,7 +432,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void AnEnemyOnFootStrikesOnlyAsItLeapsAndItsBallBounces()
     {
-        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/example_arena.room", "InExampleArena", [], static _ => { }), "code");
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/example_arena.room", "InExampleArena", [], static _ => { }), new ProjectMod("example", "code"));
         play.Until(static session => session.RoomInPlay is not null);
         GameSession session = play.Session;
         Room arena = session.RoomInPlay!;
@@ -339,7 +481,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void AnEnemyThatIsCodeIsHeldByNoneOfTheCartridgesLimits()
     {
-        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/example_arena.room", "InExampleArena", [], static _ => { }), "code");
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/example_arena.room", "InExampleArena", [], static _ => { }), new ProjectMod("example", "code"));
         play.Until(static session => session.RoomInPlay is not null);
         GameSession session = play.Session;
         Room arena = session.RoomInPlay!;
@@ -377,50 +519,45 @@ public sealed partial class ExampleModChecks
     }
 
     /// <summary>
-    /// The mod the overview of making mods makes step by step (<c>Docs/making-mods.md</c>, and in Spanish) is, made of the files
-    /// as the document gives them, the enemy it says (#5074): it walks at Samus, hops, and hurts her only as it hops.
+    /// The mod the overview of making mods makes step by step (the wiki's How mods are made, its files kept in
+    /// <c>Tests/TestFixtures/overview-mod</c>) is the enemy it says (#5074): it walks at Samus, hops, and hurts her only as it hops.
     /// </summary>
     [Check]
     public void TheModTheOverviewMakesIsWhatItSays()
     {
-        foreach (string document in new[] { "making-mods.md", "making-mods.es.md" })
+        string mod = Engine.Tests.RepositoryFolder.Of("Tests", "TestFixtures", "overview-mod");
+        string[] files = ["mod.json", "enemies/hopper.json", "rooms/crateria/landing_site.room", "code/hopper.luau"];
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }), mods => mods.Install(folder =>
         {
-            string text = File.ReadAllText(Engine.Tests.RepositoryFolder.Of("Docs", document)).Replace("\r\n", "\n", StringComparison.Ordinal);
-            (string Path, string Text)[] files = [.. System.Text.RegularExpressions.Regex.Matches(text, "```(?:json|lua)\n(?://|--) ([\\w/.]+)\n(.*?)```", System.Text.RegularExpressions.RegexOptions.Singleline)
-                .Select(file => (file.Groups[1].Value, file.Groups[2].Value))];
-            Expect.Equal("mod.json enemies/hopper.json rooms/crateria/landing_site.room code/hopper.luau", string.Join(" ", files.Select(file => file.Path)));
-            using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }), mods => mods.Install(folder =>
-            {
-                foreach ((string path, string held) in files)
-                    File.WriteAllText(InstalledMods.PlaceIn(folder, path), held);
-            }));
-            play.Until(static session => session.RoomInPlay is not null);
-            Room room = play.Session.RoomInPlay!;
-            Player player = play.Session.Player;
-            var hopper = (ScriptedEnemy)room.Enemies.Single(enemy => enemy.Name == "Hopper");
-            int energy = player.Inventory.Amount(Data.Amounts.Energy);
-            // She walks to it from beside her ship, as the view goes with her and it wakes as it is seen.
-            player.Position = PixelPosition.FromWhole(1030, 1180);
-            for (int update = 0; update < 600 && hopper.Updates == 0; update++)
-                play.Session.Step(new GameInput([GameAction.Left], []));
-            Pixels stood = hopper.Position.X;
-            play.Until(_ => hopper.Position.X > stood + Pixels.FromWhole(8));
-            play.Until(_ => hopper.Playing == "idle" && hopper.Updates > 2);
-            player.Position = hopper.Position;
-            play.Run(2);
-            Expect.Equal(energy, player.Inventory.Amount(Data.Amounts.Energy));
-            play.Until(_ => hopper.Playing == "bouncing");
-            player.Position = hopper.Position;
-            play.Until(_ => player.Inventory.Amount(Data.Amounts.Energy) < energy);
-            Expect.Equal(energy - 10, player.Inventory.Amount(Data.Amounts.Energy));
-        }
+            foreach (string path in files)
+                File.WriteAllText(InstalledMods.PlaceIn(folder, path), File.ReadAllText(Path.Combine(mod, path)));
+        }));
+        play.Until(static session => session.RoomInPlay is not null);
+        Room room = play.Session.RoomInPlay!;
+        Player player = play.Session.Player;
+        var hopper = (ScriptedEnemy)room.Enemies.Single(enemy => enemy.Name == "Hopper");
+        int energy = player.Inventory.Amount(Data.Amounts.Energy);
+        // She walks to it from beside her ship, as the view goes with her and it wakes as it is seen.
+        player.Position = PixelPosition.FromWhole(1030, 1180);
+        for (int update = 0; update < 600 && hopper.Updates == 0; update++)
+            play.Session.Step(new GameInput([GameAction.Left], []));
+        Pixels stood = hopper.Position.X;
+        play.Until(_ => hopper.Position.X > stood + Pixels.FromWhole(8));
+        play.Until(_ => hopper.Playing == "idle" && hopper.Updates > 2);
+        player.Position = hopper.Position;
+        play.Run(2);
+        Expect.Equal(energy, player.Inventory.Amount(Data.Amounts.Energy));
+        play.Until(_ => hopper.Playing == "bouncing");
+        player.Position = hopper.Position;
+        play.Until(_ => player.Inventory.Amount(Data.Amounts.Energy) < energy);
+        Expect.Equal(energy - 10, player.Inventory.Amount(Data.Amounts.Energy));
     }
 
     /// <summary>A page of a mod's own has the rows its code gives, and does what its code says of the one chosen; BACK leads to the mods.</summary>
     [Check]
     public void APageOfAModsOwnIsCode()
     {
-        using var play = new ModPlaying(static () => new ScriptedPage("pages/example_hints.json", "example"), "code");
+        using var play = new ModPlaying(static () => new ScriptedPage("pages/example_hints.json", "example"), new ProjectMod("example", "code"));
         play.Press(GameAction.MenuDown);
         play.Press(GameAction.Confirm);
         string said = string.Join(" ", Everything(play.Session.Mode).OfType<Godot.Label>().Where(label => label.Name.ToString().StartsWith("Said", StringComparison.Ordinal) && !label.IsQueuedForDeletion()).Select(label => label.Text));
@@ -441,8 +578,7 @@ public sealed partial class ExampleModChecks
             File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), "{ \"id\": \"older\", \"name\": \"Older\" }");
             File.WriteAllText(InstalledMods.PlaceIn(folder, "samus/samus.json"), "{ \"rules\": [] }");
         }));
-        play.Run(1);
-        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control");
+        play.FailureOf(() => play.Run(1));
         Player samus = play.Session.Player;
         Expect.True(samus.GetParent() is not Room, $"Samus is in {samus.GetParent()?.Name}");
         play.Run(2);
@@ -465,8 +601,7 @@ public sealed partial class ExampleModChecks
         Expect.Equal(new Godot.Vector2(300, 240), Everything(play.Session.Mode).OfType<Godot.TextureRect>().Single(shown => shown.Name == "Preview").Size);
         play.Press(GameAction.Cancel);
         File.Delete(picture);
-        play.Press(GameAction.Confirm);
-        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control");
+        play.FailureOf(() => play.Press(GameAction.Confirm));
         Expect.True(Everything(play.Session.Mode).OfType<Godot.Label>().Any(label => label.Text.Contains("A.PNG", StringComparison.Ordinal)), "it names the file");
     }
 
@@ -487,8 +622,7 @@ public sealed partial class ExampleModChecks
                 File.WriteAllText(InstalledMods.PlaceIn(folder, "modes/wrong.json"), "{ \"name\": \"Wrong\", \"code\": \"code/wrong.luau\" }");
                 File.WriteAllText(InstalledMods.PlaceIn(folder, "code/wrong.luau"), code);
             }));
-            play.Run(1);
-            Expect.True(play.Session.Mode is ModFailureMode, $"{says}: {play.Session.Mode.GetType().Name} is in control");
+            play.FailureOf(() => play.Run(1));
             string[] told = [.. Everything(play.Session.Mode).OfType<Godot.Label>().Select(label => label.Text)];
             Expect.True(told.Any(text => text.Contains($"CODE/WRONG.LUAU, LINE {line}", StringComparison.Ordinal)), string.Join(" / ", told));
             Expect.True(string.Join(" ", told).Contains(says.ToUpperInvariant(), StringComparison.Ordinal), string.Join(" / ", told));
@@ -569,8 +703,7 @@ public sealed partial class ExampleModChecks
 
             Expect.Equal($"wrong {file} 1", $"{failure?.Mod} {failure?.File} {failure?.Line}");
             Expect.True(failure!.Problem!.Contains(says, StringComparison.Ordinal), failure.Problem);
-            session.ReadWorld();
-            Expect.True(session.Mode is ModFailureMode, $"{says}: {session.Mode.GetType().Name} is in control");
+            play.FailureOf(session.ReadWorld);
             play.Press(GameAction.Confirm);
             Expect.True(session.Mode is TitleMode, $"{says}: {session.Mode.GetType().Name} is in control");
         }

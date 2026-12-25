@@ -1,4 +1,5 @@
 using Engine.Core;
+using Engine.Input;
 
 namespace Game.Menus;
 
@@ -6,7 +7,7 @@ namespace Game.Menus;
 /// What follows a game's load (<see cref="GameLoad"/>), laid over the play it made. The screen is held black for the
 /// load's waits, on which nothing plays: no random number is drawn and neither the music nor the sounds get a turn.
 /// Then play goes on beneath it while the screen comes up from black, a level every other update, and when it is
-/// full play is its own.
+/// full play is its own. The HUD comes with play's first update: it is drawn over the screen's darkness, and would show over the black.
 /// </summary>
 public partial class Arrival : ArrivalMode
 {
@@ -22,6 +23,9 @@ public partial class Arrival : ArrivalMode
     /// <summary>Whether Samus appears as the arrival begins, as she does loaded from a save.</summary>
     private readonly bool _samusAppears;
 
+    /// <summary>Whether the screen is held black first, with the HUD hidden until play's first update.</summary>
+    private bool _hidesHud;
+
     /// <summary>An arrival at <paramref name="playing"/>.</summary>
     /// <param name="playing">The play arrived at.</param>
     /// <param name="waits">The updates the screen is black before play.</param>
@@ -29,7 +33,7 @@ public partial class Arrival : ArrivalMode
     /// <param name="samusAppears">Whether Samus appears as it begins.</param>
     public Arrival(PlayingMode playing, int waits, (string Room, string EntryPoint)? savesAt = null, bool samusAppears = false)
         : base(playing, waits, Levels, UpdatesALevel, savesAt) =>
-        _samusAppears = samusAppears;
+        (_samusAppears, _hidesHud) = (samusAppears, waits > 0);
 
     /// <summary>
     /// Saving stores the live explored map the cartridge keeps as the area's, with whatever the game before left in
@@ -42,10 +46,28 @@ public partial class Arrival : ArrivalMode
         maps.Store(Playing.Room.Place.Area);
     }
 
-    /// <summary>Her appearance begins before play's first update, which is its first: the black's waits are none of it.</summary>
+    /// <summary>
+    /// The HUD, which the room's setup has shown once, is hidden for as long as the screen is black. Samus's appearance begins
+    /// before play's first update, which is its first: the black's waits are none of it.
+    /// </summary>
     protected override void OnBegun()
     {
+        if (_hidesHud)
+            Playing.Hud?.Visible = false;
         if (_samusAppears)
             ((IShownByScenes)Session.Player).Appear();
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>The music's turns begin with play's own, so its first update is the one the HUD comes with.</remarks>
+    public override GameMode Step(GameInput input)
+    {
+        if (_hidesHud && GivesMusicItsTurn)
+        {
+            _hidesHud = false;
+            Playing.Hud?.Visible = true;
+        }
+
+        return base.Step(input);
     }
 }

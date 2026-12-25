@@ -1070,7 +1070,7 @@ public sealed class MovementChecks
             int x = scenario == 8 ? (left ? 403 : 364) : (left ? 400 : 367);
             return (room, PixelPosition.FromWhole(x, 235), left, (play, samus) =>
             {
-                play.Session.Configuration.Update<ControlSettings>(group => group with { Moonwalk = enabled });
+                new PlayerChoices(play.Session.Configuration).Moonwalk = enabled;
                 samus.Inventory.Grant(Equipment.MorphBall);
                 if (medium == 2)
                     samus.Inventory.Grant(Equipment.GravitySuit);
@@ -1114,7 +1114,7 @@ public sealed class MovementChecks
             };
             return (room, PixelPosition.FromWhole(1024, 235), left, (play, samus) =>
             {
-                play.Session.Configuration.Update<ControlSettings>(group => group with { Moonwalk = enabled });
+                new PlayerChoices(play.Session.Configuration).Moonwalk = enabled;
                 samus.Inventory.Grant(Equipment.MorphBall);
                 samus.Inventory.Grant(Equipment.ChargeBeam);
                 if (medium == 2)
@@ -1597,7 +1597,7 @@ public sealed class MovementChecks
                 samus.Inventory.Grant(Equipment.IceBeam);
                 samus.Inventory.SetCapacity(Amounts.SuperMissiles, 10);
                 samus.Inventory.Fill(Amounts.SuperMissiles);
-                samus.Select(Amounts.SuperMissiles);
+                samus.Arm(Amounts.SuperMissiles);
             }, (play, frame) => recorded.Held(frame)),
             ("zx", _ => Place(Zoomer().Position.X)),
             ("zy", _ => Place(Zoomer().Position.Y)),
@@ -2301,7 +2301,7 @@ public sealed class MovementChecks
             else
             {
                 samus.Inventory.Grant(Equipment.XrayScope);
-                samus.Select(Equipment.XrayScope);
+                samus.Arm(Equipment.XrayScope);
                 TakeUpTheScope(play, samus);
                 CloseTheScope(play, samus);
             }
@@ -2490,7 +2490,7 @@ public sealed class MovementChecks
         samus.Inventory.SetCapacity(Amounts.Energy, 99);
         samus.Inventory.SetCapacity(Amounts.ReserveEnergy, 100);
         samus.Inventory.Restore(Amounts.ReserveEnergy, 5);
-        samus.Select(Equipment.XrayScope);
+        samus.Arm(Equipment.XrayScope);
         TakeUpTheScope(play, samus);
         samus.Inventory.Restore(Amounts.Energy, 0);
         play.Step([Actions.Run]);
@@ -2713,7 +2713,7 @@ public sealed class MovementChecks
                     samus.OnItemPickupEnded();
                     // The probe chose the scope then.
                     if (xray)
-                        samus.Select(Equipment.XrayScope);
+                        samus.Arm(Equipment.XrayScope);
                 }
 
                 string actual = string.Join(",", $"{Hex(samus.Position.X.Whole)}{Hex(samus.Position.X.Fraction)}", $"{Hex(samus.Position.Y.Whole)}{Hex(samus.Position.Y.Fraction)}", BoostContact(samus));
@@ -4502,7 +4502,7 @@ public sealed class MovementChecks
                 return;
             samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
             samus.Inventory.Fill(Amounts.PowerBombs);
-            samus.Select(Amounts.PowerBombs);
+            samus.Arm(Amounts.PowerBombs);
         }, ("powerBombs", samus => Hex(samus.Inventory.Amount(Amounts.PowerBombs))));
     }
 
@@ -5437,7 +5437,7 @@ public sealed class MovementChecks
                     samus.ChangeState(new CrouchingState());
                 // Each case of the capture begins with the beam alone chosen, and item select pressed once chooses the
                 // scope: the case before leaves it chosen, as the cartridge keeps it, and a press would put it away.
-                samus.SelectBeam();
+                samus.Arm("");
                 play.Step(Actions.ItemSelect);
                 for (int update = 0; update < 40; update++)
                     play.Step(Actions.Run);

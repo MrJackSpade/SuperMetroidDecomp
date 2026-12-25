@@ -13,4 +13,4 @@ If you have started the game again since the crash, attach the older log from th
 - Windows: start `SuperMetroidRebirthDiagnostic.exe`, in the game's folder. When it is done it opens `diagnostics\<date and time>\send\`. Compress the `diagnostic-<date and time>.tar.zpaq.001` file, and any others there, to a ZIP and attach that.
 - Android (version 2.0.0 or later): install `SuperMetroid-Rebirth-android-diagnostic.apk`, from the same release as your game, beside the game. Open Rebirth Diagnostic, give it your ROM and your game's folder the first time, press any button, and when the demos are over press any button again to save the report. Attach the `diagnostic-<date and time>.zip` you saved.
 
-If it is about anything else, there is nothing to attach. The full steps are in [Reporting an issue](https://github.com/MrJackSpade/SuperMetroidDecomp/blob/main/docs/reporting-issues/README.md).
+If it is about anything else, there is nothing to attach. The full steps are in [Reporting an issue](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/Reporting-an-issue).

@@ -33,7 +33,7 @@ public abstract class ExtractorAssets : AssetsMaker
         var languages = new SortedDictionary<string, GameText>(StringComparer.Ordinal);
         foreach ((string language, IReadOnlyDictionary<string, string> given) in SetupWords())
             languages.Add(language, GameText.Of(WordsSource, given));
-        string chosen = settings.Get<Settings.TextSettings>().Language ?? NearestTheDevice(languages);
+        string chosen = new Settings.PlayerSettings(settings).Language ?? NearestTheDevice(languages);
         return languages.TryGetValue(chosen, out GameText? words)
             ? words
             : throw new InvalidOperationException($"The language set, \"{chosen}\", is not one the assets are made in: {string.Join(", ", languages.Keys)}.");
@@ -44,7 +44,7 @@ public abstract class ExtractorAssets : AssetsMaker
     private static string NearestTheDevice(IReadOnlyDictionary<string, GameText> languages)
     {
         string device = OS.GetLocale();
-        (string language, int nearness) nearest = (Game.Settings.TextSettings.DefaultLanguage, 0);
+        (string language, int nearness) nearest = (Game.Settings.CartridgeLanguage.Default, 0);
         foreach ((string language, GameText words) in languages)
         {
             int nearness = TranslationServer.CompareLocales(device, words.Get(LocaleWords));

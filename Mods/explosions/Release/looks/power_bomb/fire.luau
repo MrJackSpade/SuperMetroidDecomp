@@ -137,6 +137,12 @@ local function step_of(blast: Blast, step: number): ({ number }, { number })
 	return { step, shown, front, prev }, { from, reach_in(blast, step), if driving then 1 else 0, 0 }
 end
 
+-- Has the passes that work the fire out drawn, or rest: they rest while no fire burns.
+local function work(look, on: boolean)
+	look:pass("gas"):set_resting(not on)
+	look:pass("fire"):set_resting(not on)
+end
+
 -- A fire begun as its bomb's blast shows its first step, <step> of them shown already.
 local function fire_of(look, bomb, step: number): Blast
 	local x, y = bomb:position()
@@ -144,6 +150,7 @@ local function fire_of(look, bomb, step: number): Blast
 	for at = 0, bomb:reach_steps() - 1 do
 		table.insert(reaches, bomb:reach_at(at))
 	end
+	work(look, true)
 	local gas = look:pass("gas")
 	gas:set("shape", BURSTS_ACROSS / CELL, bomb:down_of(1))
 	return {
@@ -187,6 +194,7 @@ local function show(look, blast: Blast): boolean
 	local n = look:updates() - blast.began
 	if n > blast.lasts then
 		gas:set("active", 0)
+		work(look, false)
 		return false
 	end
 	if blast.drawn == look.frames then
@@ -303,6 +311,8 @@ function Fire.draw_power_bomb_blast(self, bomb)
 		end
 	end
 	if gather >= 0 then
+		-- The fire's passes make their pictures now, not as the blast shows.
+		work(self, true)
 		local held = fuse_left < HOLD_UPDATES
 		local squeeze = if held then 1 - fuse_left / HOLD_UPDATES else 0
 		local across = ball_across(gather) * (1 - (1 - HELD_BALL) * squeeze * squeeze)

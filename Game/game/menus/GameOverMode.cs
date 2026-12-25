@@ -88,6 +88,10 @@ public partial class GameOverMode : GameMode
     /// <summary>What the sounds are given as the update now taken closes: nothing on one that finishes a wait for a frame of the display.</summary>
     private ClosingSoundWork _closing = ClosingSoundWork.Usual;
 
+    /// <summary>REDUCED MOTION: what shakes, flickers or slides for show alone holds steady or fades in its place.</summary>
+    [Configuration("Graphics:ReducedMotion")]
+    private partial bool ReducedMotion { get; }
+
     /// <inheritdoc/>
     protected override void Enter()
     {
@@ -119,7 +123,7 @@ public partial class GameOverMode : GameMode
         shown.AddChild(_cursor);
         // Drawn by a mod's look the page comes on line by line in place of fading in: the fade still counts its updates,
         // unseen, until an answer fades the screen out.
-        _powersOn = _stage is not null && !Session.Configuration.Get<DisplaySettings>().ReducedMotion;
+        _powersOn = _stage is not null && !ReducedMotion;
         _fade = new ScreenFade { Name = "Fade", Layer = 20, Visible = !_powersOn };
         AddChild(_fade);
         // Its fades go a level of brightness an update, by the engine's own stepped fade.
@@ -213,7 +217,7 @@ public partial class GameOverMode : GameMode
         bool moved = true;
         if (pointed is { } answer && answer == 0 != _yes)
             Choose(yes: answer == 0);
-        else if (!taken && (Actions.AsksOtherInMenu(input) || input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown)))
+        else if (!taken && (Actions.AsksInMenu(input, Actions.MenuOther) || input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown)))
             Choose(yes: !_yes);
         else
             moved = false;

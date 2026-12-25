@@ -67,29 +67,26 @@ public sealed class CeresRidleyDeathChecks
         Expect.Equal(0, play.Room.Enemies.OfType<Ridley>().Count());
     }
 
-    /// <summary>The hits he takes (#5394): the cartridge's under TAS SYNC, with Redux or without; else three times as many, and Redux's three times those.</summary>
+    /// <summary>The hits he takes (#5394): the cartridge's under TAS SYNC, else three times as many.</summary>
     [Check]
     public void HeTakesThreeTimesTheHitsWherePlayIsNotHeldToTheCartridges()
     {
         Expect.Equal(100, Hits(tasSync: true));
         Expect.Equal(300, Hits(tasSync: false));
-        Expect.Equal(100, Hits(tasSync: true, new ProjectMod("redux")));
-        Expect.Equal(900, Hits(tasSync: false, new ProjectMod("redux")));
 
-        static int Hits(bool tasSync, params ProjectMod[] mods)
+        static int Hits(bool tasSync)
         {
-            using GlitchPlay play = Begin(tasSync, mods);
+            using GlitchPlay play = Begin(tasSync);
             return play.Room.Enemies.OfType<Ridley>().Single().HitsToEndFight;
         }
     }
 
     /// <summary>A play in Ridley's room aboard Ceres, Samus at its left end facing right and his fight not begun.</summary>
     /// <param name="tasSync">Whether TAS SYNC is on.</param>
-    /// <param name="mods">The project's mods played with; none for the game alone.</param>
-    private static GlitchPlay Begin(bool tasSync, params ProjectMod[] mods)
+    private static GlitchPlay Begin(bool tasSync)
     {
-        var play = new GlitchPlay("rooms/ceres/ceres_ridley.room", PixelPosition.FromWhole(60, 171), Facing.Right, projectMods: mods, tasSync: tasSync);
-        play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = tasSync });
+        var play = new GlitchPlay("rooms/ceres/ceres_ridley.room", PixelPosition.FromWhole(60, 171), Facing.Right, tasSync: tasSync);
+        new PlayerChoices(play.Session.Configuration).TasSync = tasSync;
         return play;
     }
 

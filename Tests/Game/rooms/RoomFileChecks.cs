@@ -38,7 +38,7 @@ public sealed class RoomFileChecks
         foreach (string path in game.RoomsIn(content))
         {
             Room room = game.CreateRoom(path, content);
-            string built = Written(Game.Tests.Glitches.GlitchGame.OutlineOf(path, room));
+            string built = Written(GlitchGame.OutlineOf(path, room));
             room.Free();
             Expect.Equal(built, Written(game.OutlineOf(path, content)));
         }

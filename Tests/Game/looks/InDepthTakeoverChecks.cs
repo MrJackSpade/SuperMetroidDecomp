@@ -124,13 +124,13 @@ public sealed class InDepthTakeoverChecks
         samus.Position = PixelPosition.FromWhole(1186, 700);
         samus.Inventory.Grant(Game.Data.Equipment.GrappleBeam);
         samus.Inventory.Switch(Game.Data.Equipment.GrappleBeam, true);
-        samus.Select(Game.Data.Equipment.GrappleBeam);
+        samus.Arm(Game.Data.Equipment.GrappleBeam);
         play.Run(2);
         SamusGrapple grapple = samus.Grapple ?? throw new InvalidOperationException("She has no grapple beam.");
         grapple.Fire(samus);
         for (int update = 0; update < Waited && grapple.ShownLine is null; update++)
         {
-            play.Session.Step(new GameInput([GameAction.Attack], []));
+            play.Session.Step(new GameInput([Game.Data.Actions.UseGrapple], []));
             play.Session.DrawLooks();
             Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
         }

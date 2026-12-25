@@ -37,9 +37,9 @@ public sealed class OptionsDebugPageChecks
         for (int row = 0; row < EndingTimeRow; row++)
             Press(play, GameAction.MenuDown);
 
-        Expect.True(play.Session.Configuration.Get<PlaySettings>().EndingTime is null, "the ending's time is set before it is changed");
+        Expect.True(new PlayerChoices(play.Session.Configuration).EndingTime is null, "the ending's time is set before it is changed");
         Press(play, GameAction.MenuRight);
-        Expect.Equal(0, play.Session.Configuration.Get<PlaySettings>().EndingTime);
+        Expect.Equal(0, new PlayerChoices(play.Session.Configuration).EndingTime);
     }
 
     /// <summary>
@@ -84,6 +84,89 @@ public sealed class OptionsDebugPageChecks
         Press(play, GameAction.MenuRight);
         Expect.Equal(onBefore, On());
         Expect.Equal(hersBefore, Hers());
+    }
+
+    /// <summary>HYPER BEAM, the row after the glitch beams, makes her beam the hyper beam and back, and changes nothing she owns or has switched herself.</summary>
+    [Check]
+    public void TheHyperBeamIsSwitchedOnAndOff()
+    {
+        using GlitchPlay play = OnTheDebugPage("options_hyper_beam");
+        Engine.Actors.Inventory inventory = play.Session.Player.Inventory;
+        string Hers() => $"{string.Join(",", inventory.Owned.Order())} | {string.Join(",", inventory.SwitchedOn.Order())}";
+        string hers = Hers();
+        Expect.False(inventory.Can(Abilities.HyperShots), "she begins without it");
+        for (int row = 0; row < EndingTimeRow + 1 + Assists.GlitchBeams.All.Count; row++)
+            Press(play, GameAction.MenuDown);
+        Press(play, GameAction.MenuRight);
+        Expect.True(inventory.Can(Abilities.HyperShots) && inventory.Can(Abilities.PlasmaShots), "her beam is the hyper beam");
+        Expect.Equal(hers, Hers());
+        Press(play, GameAction.MenuRight);
+        Expect.False(inventory.Can(Abilities.HyperShots), "and is her own again");
+        Expect.Equal(hers, Hers());
+
+        // Given her as the last fight gives it, it is switched off and on all the same.
+        DrainedState.GiveHyperBeam(play.Session.Player);
+        Press(play, GameAction.MenuRight);
+        Expect.False(inventory.Can(Abilities.HyperShots), "the game's gift is held off");
+        Press(play, GameAction.MenuRight);
+        Expect.True(inventory.Can(Abilities.HyperShots), "and on again");
+    }
+
+    /// <summary>A play paused, with the Debug page open over it and the cursor on its first row.</summary>
+    /// <param name="room">A name for the room she stands in.</param>
+    private static GlitchPlay OnTheDebugPage(string room)
+    {
+        var play = new GlitchPlay(GlitchRoom.Open(room, 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), Facing.Right);
+        play.Step(GameAction.Pause);
+        for (int update = 0; !(play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }); update++)
+        {
+            if (update == Most)
+                throw new CheckFailedException($"The pause screen did not come into use within {Most} updates.");
+            play.Step();
+        }
+
+        Press(play, Actions.MenuOther);
+        return play;
+    }
+
+    /// <summary>
+    /// The Debug page's last row opens the page made of the settings <see cref="ConfigurationAttribute"/>s made, whose rows set
+    /// what the player's file keeps by the keys it had: GRAPHICS' first, by their names, FLASHING the first of them, then the lighting's and play's.
+    /// </summary>
+    [Check]
+    public void TheDebugPageOpensThePageMadeOfTheSettings()
+    {
+        GlitchRoom room = GlitchRoom.Open("options_made", 16, 16, (_, row) => row == 12);
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+        play.Step(GameAction.Pause);
+        for (int update = 0; !(play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }); update++)
+        {
+            if (update == Most)
+                throw new CheckFailedException($"The pause screen did not come into use within {Most} updates.");
+            play.Step();
+        }
+
+        Press(play, Actions.MenuOther);
+        for (int row = 0; row < EndingTimeRow + 2 + Assists.GlitchBeams.All.Count; row++)
+            Press(play, GameAction.MenuDown);
+        Press(play, GameAction.Confirm);
+
+        IConfiguration kept = play.Session.Configuration;
+        string[] names = [.. new[] { "Graphics", "Lighting", "Gameplay" }.SelectMany(page => ConfiguredSettings.All.Where(setting => setting.Page == page)).Select(setting => setting.Name)];
+        int at = 0;
+        void Right(string name)
+        {
+            for (; names[at] != name; at++)
+                Press(play, GameAction.MenuDown);
+            Press(play, GameAction.MenuRight);
+        }
+
+        Right("Flashing");
+        Expect.Equal("false", kept["DisplaySettings:Flashing"]);
+        Right("VisorLight");
+        Expect.Equal("75", kept["DisplaySettings:VisorLight"]);
+        Right("FastElevators");
+        Expect.Equal("true", kept["PlaySettings:FastElevators"]);
     }
 
     /// <summary>Presses <paramref name="action"/> for one update, after an update with nothing held.</summary>

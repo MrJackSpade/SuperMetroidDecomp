@@ -23,9 +23,16 @@ public partial class Samus
     /// <summary>The part of a pixel across each of her shot places keeps for the next shot to take it, in <see cref="Pixels.FractionsPerPixel"/>ths.</summary>
     private int[] _shotPlaceKeeps = [];
 
-    /// <summary>Each of her shot places keeps the part of a pixel across of what holds it as the room is left.</summary>
+    /// <summary>Each of her shot places keeps the part of a pixel across of what holds it as the room is left, and no look of the room's shows her shinespark any more.</summary>
     /// <param name="room">The room left, her shots still in it.</param>
-    protected internal override void OnLeavingRoom(Room room) => KeepWhatShotPlacesHold();
+    protected internal override void OnLeavingRoom(Room room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        KeepWhatShotPlacesHold();
+        if (_drawnShinespark is { } drawn)
+            room.LeaveDrawn(drawn);
+        (_drawnShinespark, _showsOwnShinespark) = (null, true);
+    }
 
     /// <summary>
     /// Has each of her shot places keep the part of a pixel across of what holds it now, for the next shot to take

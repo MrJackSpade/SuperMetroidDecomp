@@ -39,7 +39,7 @@ public static class SwitchedRules
     /// <summary>How far up a horizontal shinespark that turns into a run is put ($94:B1F0, a move of -2).</summary>
     public const int SparkRestartLift = 2;
 
-    /// <summary>The fuse of a bomb laid on the ground with down held: it goes off on the next update ($90:F750).</summary>
+    /// <summary>The fuse of an instant bomb laid on the ground: it goes off on the next update ($90:F750).</summary>
     public const int InstantBombFuse = 1;
 
     /// <summary>The whole pixels of upward speed a Super Missile fired straight down in the air gives her ($90:FAA0).</summary>

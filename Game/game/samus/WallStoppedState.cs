@@ -24,7 +24,8 @@ public sealed class WallStoppedState : PlayerState
         bool right = owner.Facing == Facing.Right;
         bool forward = input.IsHeld(right ? GameAction.Right : GameAction.Left);
         bool back = input.IsHeld(right ? GameAction.Left : GameAction.Right);
-        bool angleUp = input.IsHeld(Actions.AngleUp), angleDown = input.IsHeld(Actions.AngleDown);
+        bool aimUp = input.IsHeld(Actions.AimUp);
+        bool angleUp = aimUp || input.IsHeld(Actions.AngleUp), angleDown = aimUp || input.IsHeld(Actions.AngleDown);
 
         if (owner.JumpPressed)
             return new JumpingState();
@@ -36,8 +37,8 @@ public sealed class WallStoppedState : PlayerState
             return owner.Crouch();
         if (back && (angleDown || angleUp))
         {
-            // Where she may not walk backwards, the chord turns her as back alone does.
-            if (!((Samus)owner).MayMoonwalk)
+            // Not told to walk backwards, the chord turns her as back alone does.
+            if (!input.IsHeld(Commands.Moonwalk))
                 return new TurningState();
             return Aiming(owner, angleDown ? Aim.DiagonalDown : Aim.DiagonalUp, new MoonwalkingState());
         }

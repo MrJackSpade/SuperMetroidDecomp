@@ -12,19 +12,19 @@ function Gba.step(self, inputs)
 		self.diagonal = "up"
 	end
 
+	-- She runs wherever she goes, unless WALK is held.
+	local runs = (inputs.left.held or inputs.right.held) and not inputs.run.held
+
 	return {
 		up = inputs.up,
 		down = inputs.down,
 		left = inputs.left,
 		right = inputs.right,
-		attack = inputs.attack,
+		use_in_hand = inputs.attack,
 		jump = inputs.jump,
 
 		angle_up = self.diagonal == "up",
 		angle_down = self.diagonal == "down",
-		keep_angle = inputs.aim.held,
-		aim_running = true,
-		shoot_as_aimed = true,
 
 		ready_ammunition = inputs.ready,
 		item_select = inputs.item_select,
@@ -32,8 +32,7 @@ function Gba.step(self, inputs)
 		use_grapple = inputs.grapple,
 		morph = inputs.morph,
 
-		auto_run = not inputs.run.held,
-		no_moonwalk = true,
+		run = runs,
 	}
 end
 

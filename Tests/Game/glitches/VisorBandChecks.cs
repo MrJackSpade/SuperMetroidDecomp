@@ -31,7 +31,7 @@ public sealed class VisorBandChecks
         int checkedLetters = 0;
         foreach (string language in new[] { "english", "spanish", "brazilian_portuguese", "french", "italian" })
         {
-            session.Configuration.Update<TextSettings>(text => text with { Language = language });
+            new PlayerChoices(session.Configuration).Language = language;
             foreach (string message in session.Text.Names.Where(name => name.EndsWith("_description", StringComparison.Ordinal)).Select(name => name[..^"_description".Length]).Where(message => session.Text.Has(message + "_title")).ToList())
             {
                 if (session.Definition.ShowsMessage(session, message, asks: false, style) is not VisorBand band)

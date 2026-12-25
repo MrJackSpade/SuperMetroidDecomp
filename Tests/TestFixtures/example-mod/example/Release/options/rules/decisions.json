@@ -1,5 +1,3 @@
-// Questions the game asks of its rules, answered otherwise: one outright, and one only while something is so.
-{
-  "quick_morph": true,
-  "landing_holds_still": { "when": { "player_collected": "gravity_suit" }, "answer": true },
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:fa275cd73636ed20e857338652d4427420e0ae7fcb043d76baa803f77d6d3535
+size 231

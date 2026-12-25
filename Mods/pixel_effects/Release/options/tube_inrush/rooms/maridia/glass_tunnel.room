@@ -1,0 +1,42 @@
+// The tube has burst once its floor is gone, and until its breaking is recorded, as its water is in: the trigger over its inside
+// tells the mod's thing so.
+{
+  "things": {
+    "PixelEffectsTubeInrush": {
+      "definition": "objects/pixel_effects_tube_inrush.json",
+      "at": [
+        128,
+        384
+      ]
+    },
+    "PixelEffectsTubeOpen": {
+      "kind": "trigger",
+      "at": [
+        60,
+        345
+      ],
+      "size": [
+        133,
+        72
+      ],
+      "target": "PixelEffectsTubeInrush",
+      "what": "rush_in",
+      "meets_middle": true,
+      "while_touched": true,
+      "only_when": {
+        "all": [
+          {
+            "block_broken": "128,424"
+          },
+          {
+            "none": [
+              {
+                "fact_recorded": "maridia_tube_broken"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

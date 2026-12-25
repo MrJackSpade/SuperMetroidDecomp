@@ -7,7 +7,7 @@ using Engine.Values;
 namespace Game.Settings;
 
 /// <summary>
-/// The styles of the HUD there are to choose from (<see cref="DisplaySettings.HudStyle"/>, #5311): the game's own, each by its
+/// The styles of the HUD there are to choose from (<see cref="PlayerSettings.HudStyle"/>, #5311): the game's own, each by its
 /// name, and beside them each the mods laid over the assets give, a look of the HUD (<see cref="LookOf.Hud"/>), by its data
 /// file's path.
 /// </summary>
@@ -18,9 +18,6 @@ public sealed class HudStyles : ISessionService
 
     /// <summary>The HUD's pictures over the room, which fills the top of the screen, each part with a dark edge; the default (#5252).</summary>
     public const string Floating = "Floating";
-
-    /// <summary>The names of the game's own.</summary>
-    private static readonly string[] GamesOwn = [Classic, Floating];
 
     /// <summary>The mods' styles, as the assets were laid when they were read.</summary>
     private List<(string File, LookHudData Hud)> _ofMods = [];
@@ -38,35 +35,36 @@ public sealed class HudStyles : ISessionService
 
     /// <summary><paramref name="written"/> as a style is kept: one of the game's own by its name, however its letters were written, and any other as it is.</summary>
     /// <param name="written">The style as the player's settings file has it.</param>
-    internal static string Kept(string written) => GamesOwn.FirstOrDefault(own => string.Equals(own, written, StringComparison.OrdinalIgnoreCase)) ?? written;
+    internal static string Kept(string written) => string.Equals(written, Classic, StringComparison.OrdinalIgnoreCase) ? Classic
+        : string.Equals(written, Floating, StringComparison.OrdinalIgnoreCase) ? Floating : written;
 
     /// <summary>The style the player has chosen and can be shown: FLOATING, the default, where the one chosen is a mod's that is not on.</summary>
     /// <param name="session">The game, for the player's settings and the mods laid.</param>
     /// <returns>One of the game's own names, or the path of a mod's data file.</returns>
-    public string Chosen(GameSession session) => ShownBy(session, SettingsOf(session)).Name;
+    public string Chosen(GameSession session) => ShownBy(session, SetIn(session)).Name;
 
     /// <summary>What the look of the style chosen says of itself; none for one of the game's own.</summary>
     /// <param name="session">The game, for the player's settings and the mods laid.</param>
-    public LookHudData? LookOf(GameSession session) => ShownBy(session, SettingsOf(session)).Look;
+    public LookHudData? LookOf(GameSession session) => ShownBy(session, SetIn(session)).Look;
 
-    /// <summary>The style <paramref name="display"/> has chosen, as <see cref="Chosen"/> has it, and what its look says of itself, as <see cref="LookOf"/> has it. The HUD asks it each time it shows itself, and it makes nothing.</summary>
+    /// <summary>The style shown where <paramref name="style"/> is the one chosen, as <see cref="Chosen"/> has it, and what its look says of itself, as <see cref="LookOf"/> has it. The HUD asks it each time it shows itself, and it makes nothing.</summary>
     /// <param name="session">The game, for the mods laid.</param>
-    /// <param name="display">The settings of the display, which the asker has read already.</param>
-    public (string Name, LookHudData? Look) ShownBy(GameSession session, DisplaySettings display)
+    /// <param name="style">The style the player has set, which the asker has read already.</param>
+    public (string Name, LookHudData? Look) ShownBy(GameSession session, string style)
     {
-        ArgumentNullException.ThrowIfNull(display);
+        ArgumentNullException.ThrowIfNull(style);
         Read(session);
-        if (IsGamesOwn(display.HudStyle))
-            return (display.HudStyle, null);
-        return OfMod(display.HudStyle) is { } look ? (display.HudStyle, look) : (Floating, null);
+        if (IsGamesOwn(style))
+            return (style, null);
+        return OfMod(style) is { } look ? (style, look) : (Floating, null);
     }
 
-    /// <summary>The player's settings of the display.</summary>
+    /// <summary>The style the player has set.</summary>
     /// <param name="session">The game whose player's they are.</param>
-    private static DisplaySettings SettingsOf(GameSession session)
+    private static string SetIn(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return session.Configuration.Get<DisplaySettings>();
+        return new PlayerSettings(session.Configuration).HudStyle;
     }
 
     /// <summary>The styles, in the order they are stepped through, the game's own first, each with what the player knows it by.</summary>
@@ -86,7 +84,8 @@ public sealed class HudStyles : ISessionService
         ArgumentNullException.ThrowIfNull(session);
         string[] names = [.. All(session).Select(style => style.Name)];
         string chosen = names[(((Array.IndexOf(names, Chosen(session)) + by) % names.Length) + names.Length) % names.Length];
-        session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = chosen });
+        var settings = new PlayerSettings(session.Configuration);
+        settings.HudStyle = chosen;
     }
 
     /// <summary>The stage of the page of words named <paramref name="page"/> for the look of the style chosen to draw it on; none where the style is one of the game's own, or a mod's that draws no pages.</summary>

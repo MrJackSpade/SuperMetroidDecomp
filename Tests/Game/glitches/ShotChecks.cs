@@ -235,7 +235,7 @@ public sealed class ShotChecks
                 samus.ChangeState(new CrawlingState());
                 samus.Position = PixelPosition.FromWhole(128, 249);
                 samus.Velocity = PixelVelocity.Zero;
-                samus.Select(Amounts.PowerBombs);
+                samus.Arm(Amounts.PowerBombs);
                 play.Session.Random.Restart((ushort)key[0]);
             }, (play, frame) => recorded.Held(frame)),
             ("health", samus => $"{samus.Inventory.Amount(Amounts.Energy)}"),

@@ -26,14 +26,17 @@ public static class InPlaceGlow
 
     /// <summary>Gives <paramref name="visual"/> its glow, unless it has one.</summary>
     /// <param name="visual">The visual that shows the cartridge's picture; the glow is put beside it, under what it stands under.</param>
+    /// <param name="strength">How strongly its light falls on the room, none for a picture that shines and lights nothing; a surface's own strength unless given.</param>
     /// <exception cref="InvalidOperationException">The visual stands under nothing.</exception>
-    public static void Give(ActorVisual visual)
+    public static void Give(ActorVisual visual, float? strength = null)
     {
         ArgumentNullException.ThrowIfNull(visual);
         Node parent = visual.GetParent() ?? throw new InvalidOperationException($"The visual \"{visual.Name}\" stands under nothing to glow beside.");
         string name = NameFor(visual);
         if (parent.HasNode(name))
             return;
-        parent.AddChild(new SurfaceEmission { Name = name, Visual = $"../{visual.Name}", ShinesPast = true, FollowsColours = true, GivesWay = true });
+        var glow = new SurfaceEmission { Name = name, Visual = $"../{visual.Name}", ShinesPast = true, FollowsColours = true, GivesWay = true };
+        glow.Strength = strength ?? glow.Strength;
+        parent.AddChild(glow);
     }
 }

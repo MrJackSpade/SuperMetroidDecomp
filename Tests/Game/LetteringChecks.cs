@@ -28,6 +28,58 @@ public sealed class LetteringChecks
     }
 
     /// <summary>
+    /// An accented capital of a low lettering stands on the line of its letter, its mark a row above the cell, and has every stroke of the letter:
+    /// an É that lost its middle bar is read as a C with a dot. Ñ alone may lose a row, a step of a diagonal six rows high. The letterings are
+    /// those of the messages, of the CLASSIC strip and of the credits.
+    /// </summary>
+    [Check]
+    public void AnAccentedCapitalKeepsTheShapeOfItsLetter()
+    {
+        ContentLibrary content = ContentLibrary.ForProject();
+        foreach (string file in new[]
+        {
+            "messages/lettering/text_font.json", "messages/lettering/title_font.json", "hud/strip_energy.json",
+            "cinematics/ending/credits_small_1.json", "cinematics/ending/credits_small_2.json", "cinematics/ending/credits_small_4.json",
+        })
+        {
+            LetterFont font = LetterFont.Read(content, file);
+            foreach ((string accented, char plain) in new[] { ("ÀÁÂÃÄ", 'A'), ("ÈÉÊË", 'E'), ("Ñ", 'N'), ("ÌÍÎÏ", 'I'), ("ÒÓÔÕÖ", 'O'), ("ÙÚÛÜ", 'U'), ("Ý", 'Y') })
+            {
+                string strokes = string.Join('/', RowsOf(font, plain));
+                foreach (char letter in accented)
+                {
+                    Expect.True(font.InkOf(letter) is { } ink && font.InkOf(plain) is { } line && ink.End.Y == line.End.Y && ink.Position.Y < 0, $"{letter} of {file} stands on the line of {plain}, its mark above the cell: {font.InkOf(letter)}, {font.InkOf(plain)}");
+                    if (plain != 'N')
+                        Expect.Equal(strokes, string.Join('/', RowsOf(font, letter).Skip(2)), $"{letter} of {file}, below its mark and the clear row");
+                }
+            }
+        }
+
+        // The rows a letter draws, without its outline, each as text; rows alike one after another are one.
+        static List<string> RowsOf(LetterFont font, char character)
+        {
+            TextServer server = TextServerManager.GetPrimaryInterface();
+            Rid face = font.Face.GetRids()[0];
+            var size = new Vector2I(font.Size, 0);
+            long glyph = server.FontGetGlyphIndex(face, font.Size, character, 0);
+            server.FontRenderGlyph(face, size, glyph);
+            Image drawn = server.FontGetTextureImage(face, size, server.FontGetGlyphTextureIdx(face, size, glyph)).GetRegion((Rect2I)server.FontGetGlyphUVRect(face, size, glyph));
+            int left = (int)server.FontGetGlyphOffset(face, size, glyph).X;
+            var rows = new List<string>();
+            for (int y = 0; y < drawn.GetHeight(); y++)
+            {
+                string row = string.Concat(Enumerable.Range(0, font.Cell.X).Select(x => x >= left && x - left < drawn.GetWidth() && drawn.GetPixel(x - left, y).A > 0 ? '#' : '.'));
+                if (rows.Count == 0 ? row.Contains('#') : row != rows[^1])
+                    rows.Add(row);
+            }
+
+            if (rows[^1].All(pixel => pixel == '.'))
+                rows.RemoveAt(rows.Count - 1);
+            return rows;
+        }
+    }
+
+    /// <summary>
     /// The letters on the buttons the messages draw are words over the buttons' grounds (#5395), and those on the keys the visor
     /// shows them as lie two pixels in from the key's sides and one from its top and foot; a button with a shape on it has none.
     /// </summary>

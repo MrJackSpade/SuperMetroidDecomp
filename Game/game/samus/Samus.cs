@@ -5,6 +5,7 @@ using Engine.Collision;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -16,10 +17,11 @@ namespace Game;
 /// <summary>
 /// This game's player: the engine's player controller plus what is hers. Her morph ball is the engine's low form,
 /// which the morph ball switches on and the spring ball lets jump; wall jumping, crouching and the dash are the
-/// engine's, switched on for her in her scene. Hers alone are the item she has selected, her suits and reserve tanks,
-/// the speed booster's boost and stored shine, and her own states.
+/// engine's, switched on for her in her scene. Hers alone are her suits and reserve tanks,
+/// the speed booster's boost and stored shine, and her own states. What she is armed with is the control schemes' (<see cref="Schemes.Armament"/>).
 /// </summary>
-public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsItems, ILooksByXray, IMovesAsAirborne, ISettlesForARide, IShoots, IShownByScenes, ITakesHitsRegardless, IWarnsOfLowEnergy, IWearsASprite
+[ModKind("samus")]
+public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksByXray, IMovesAsAirborne, ISettlesForARide, IShoots, IShownByScenes, ITakesHitsRegardless, IWarnsOfLowEnergy, IWearsASprite
 {
     /// <inheritdoc/>
     public override SamusValues Values => (SamusValues)base.Values;
@@ -159,11 +161,8 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     /// <summary>Whether the speed booster's sound was asked for as she reached full boost, and is still to be stopped as the boost ends.</summary>
     private bool _boostSounding;
 
-    /// <summary>Whether her beam reached the charge a spread of bombs asks for while the attack has been held, in the ball too.</summary>
-    private bool _spreadCharged;
-
-    /// <summary>How many updates down has been held in the ball to wind a spread of bombs up higher.</summary>
-    private int _spreadHeld;
+    /// <summary>For how many updates she has been told to wind a spread of bombs up higher (<see cref="Actions.BombSpread"/>).</summary>
+    private int _spreadWound;
 
     /// <summary>Whether she carries a beam's charge in the morph ball, which the ball has yet to use up.</summary>
     private bool _ballCharge;
@@ -180,12 +179,6 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     /// <summary>The name of the liquid's type her feet were in as her last update ended; null for the air.</summary>
     private string? _liquidLastEntered;
 
-    /// <summary>What the HUD last showed as selected, by name; empty for nothing.</summary>
-    private string _selectedShown = "";
-
-    /// <summary>What was in her hand as the HUD last came to show what she has selected.</summary>
-    private string _inHandShown = "";
-
     /// <summary>Her aim as the update began, before its input was read: a jump from a crouch and a moonwalk's shot go by it.</summary>
     private Aim _aimAtUpdateStart;
 
@@ -199,17 +192,8 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     private const string LandingHeights = "landing", JumpStartHeights = "jump_start",
         CrouchChangeHeights = "changing_to_crouch", StandChangeHeights = "changing_to_stand";
 
-    /// <summary>
-    /// What she has selected to use: the name of an ammunition amount, of the grapple beam or of the X-ray scope, or
-    /// empty for the beam alone.
-    /// </summary>
-    public string Selected => Hand.Selected;
-
-    /// <summary>What she has taken in her hand, and how it is chosen.</summary>
-    private ItemInHand Hand => _hand ??= new ItemInHand(Inventory);
-
-    /// <summary>What she has taken in her hand; null until it is first asked after.</summary>
-    private ItemInHand? _hand;
+    /// <summary>What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.</summary>
+    internal ISamusFollower? Follower { get; set; }
 
     /// <summary>Whether the speed booster has brought her to full speed: she is boosting.</summary>
     public bool IsBoosting => Values.BoostStrideCounts.Length > 0 && _boostStage >= FullBoostStage;
@@ -239,14 +223,14 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
     /// <summary>
     /// Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a
-    /// wall: it is the item chosen and the run action is held; time is not held still, as the cartridge's run handler
+    /// wall: she is told to look through it (<see cref="Actions.UseXray"/>); time is not held still, as the cartridge's run handler
     /// takes the scope up only while it runs; she was so on her update before as well; she is not settling from a
     /// landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no
     /// power bomb's blast is under way.
     /// </summary>
-    /// <param name="input">What is held on this update, asked for the run action alone.</param>
+    /// <param name="input">What she is told on this update.</param>
     private bool ScopeStarts(GameInput input) =>
-        InHand(Abilities.Xray) && input.IsHeld(Actions.Run) && !Stops.HasFlag(Engine.World.Stopped.Enemies)
+        input.IsHeld(Actions.UseXray) && !Stops.HasFlag(Engine.World.Stopped.Enemies)
         && _atRestForScopeBefore && !ScopeWithheld
         && State is not StandingState { IsSettling: true }
         && Velocity.Y.IsZero
@@ -692,6 +676,9 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     {
         Visual?.Bind(room.Content);
 
+        // Her shinespark is shown by a look that gives draw_shinespark, where one does.
+        room.JoinDrawn(DrawnShinespark.Name, this, static samus => samus._drawnShinespark = new DrawnShinespark(samus));
+
         // A door's load of the room loads her suit's colours ($91:DEE6): what quicksand left on her goes.
         _boostColoursLeft = false;
 
@@ -709,11 +696,42 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         // A room with no liquid forgets the medium she was last in; one with a liquid keeps it, as the cartridge does.
         if (!room.GetChildren().OfType<Liquid>().Any())
             _liquidLastEntered = null;
+    }
 
-        // Unless the player has chosen to put items away themselves, a new room finds her with the beam alone
-        // selected: the old option of icon cancel, whose one effect this is.
-        if (room.Session.Configuration.Get<PlaySettings>().IconCancel)
-            SelectBeam();
+    /// <summary>Her shinespark, as a thing a look shows in the game's place; none where no look gives the function that draws it.</summary>
+    private DrawnShinespark? _drawnShinespark;
+
+    /// <summary>Whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place.</summary>
+    private bool _showsOwnShinespark = true;
+
+    /// <summary>Whether her echoes are shown: not in a shinespark a look shows in the game's place.</summary>
+    internal bool ShowsEchoes => _showsOwnShinespark || State is not ShinesparkState;
+
+    /// <summary>
+    /// Her shinespark as a thing a look draws in the game's place (#5311): the looks that give <c>draw_shinespark</c> are asked
+    /// to draw it each frame shown in every room she is in, in a shinespark or not, so that what one leaves goes on after it,
+    /// handed it as a look sees it (<see cref="SeenShinespark"/>). Where the last of them asks (<c>draw_base()</c>) her suit
+    /// glows, gives off its light and leaves echoes as the cartridge's do, and otherwise it keeps its own colours. The
+    /// shinespark itself, its sounds and its timing stay the game's.
+    /// </summary>
+    /// <param name="samus">Samus, whose shinespark it is, and who shows it herself where a look asks.</param>
+    private sealed class DrawnShinespark(Samus samus) : Engine.Looks.IDrawnByLook
+    {
+        /// <summary>The name a look draws it by, after <c>draw_</c>.</summary>
+        public const string Name = "shinespark";
+
+        /// <summary>The shinespark as a look sees it, made the first time one asks; null before.</summary>
+        private SeenShinespark? _seen;
+
+        /// <summary>The name a look draws it by, <see cref="Name"/>.</summary>
+        public string LookName => Name;
+
+        /// <summary>The shinespark as a look sees it, a <see cref="SeenShinespark"/>.</summary>
+        public object Seen => _seen ??= new SeenShinespark(samus);
+
+        /// <summary>Has her show her shinespark herself, or leave it to the look, from the next update her colours are chosen on.</summary>
+        /// <param name="shown">Whether she shows it, as the last look asked by <c>draw_base()</c>.</param>
+        public void ShowOwn(bool shown) => samus._showsOwnShinespark = shown;
     }
 
     /// <summary>
@@ -993,6 +1011,55 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
             view.TakePlayerToHaveStoodAtX(held.Position.X.Whole + Math.Sign(across) * PlacedViewCap);
     }
 
+    /// <summary>How many updates the shot has been held toward a charged shot; 0 while she charges none.</summary>
+    [ForMods]
+    private int ChargedFor => Weapons.ChargedFor;
+
+    /// <summary>How far a shinespark of Samus's has got: "winding_up" as she waits to be launched, "flying", or "crashing" as she is held where the flight ended; nil while she is in none.</summary>
+    [ForMods("shinespark")]
+    private string? ShinesparkStage => State switch
+    {
+        ShinesparkState { IsWindingUp: true } => "winding_up",
+        ShinesparkState { IsCrashing: true } => "crashing",
+        ShinesparkState => "flying",
+        _ => null,
+    };
+
+    /// <summary>Launches Samus in a shinespark at once, whatever she is doing, with no shine stored needed and no windup: she first moves in it on her next update. A shine she has stored is spent. The way she faces is left as it is.</summary>
+    /// <param name="across">The way she flies across: 1 right, -1 left, 0 neither.</param>
+    /// <param name="down">The way she flies up or down: -1 up, 0 neither.</param>
+    /// <exception cref="ArgumentException">It is no way a shinespark flies.</exception>
+    [ForMods]
+    private void LaunchShinespark(int across, int down)
+    {
+        if (across is not (-1 or 0 or 1) || down is not (-1 or 0) || (across, down) is (0, 0))
+            throw new ArgumentException($"A shinespark is launched across by 1, -1 or 0 and down by -1 or 0, not both 0; {across} and {down} were given.");
+        ChangeState(ShinesparkState.Launched(across, down));
+    }
+
+    /// <summary>How many updates are left before the shine Samus has stored is lost; 0 while she has none.</summary>
+    [ForMods]
+    private int ShineLeft => _shine.Remaining;
+
+    /// <summary>
+    /// Has the glow of a shinespark go on for so many updates more, begun where it is not going, whatever she is doing: counted
+    /// each time her colours are chosen, as the game counts it, her suit is back in its own colours on the last of them. With 0
+    /// it ends at once, and her suit is back as her colours are next chosen. A shinespark sets the time its glow has left
+    /// itself, on each update it flies or crashes; one whose glow is ended with 0 as it flies or crashes goes on setting it with none
+    /// of it seen, and what is left of it reads as a shine held, as the cartridge has it of a glow that ran out in a windup.
+    /// </summary>
+    /// <param name="updates">How many updates it has left, in place of what it had; 0 to end it.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The number is negative.</exception>
+    [ForMods]
+    private void SetSparkGlow(int updates)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(updates);
+        if (updates > 0 && !_sparkGlowCounts)
+            _shineGlowPlace = 0;
+        KeepSparkGlow(updates);
+        _sparkGlowCounts = updates > 0;
+    }
+
     /// <summary>Whether a charge has been held long enough to have begun to sound.</summary>
     public bool ChargeIsSounding => ChargeReaches(Values.ChargeSoundUpdates);
 
@@ -1172,7 +1239,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     private bool InAJumpsPose => State is JumpingState or FallingState or BombJumpingState { Pose: BombJumpingState.ThrowPose.Jump };
 
     /// <summary>
-    /// Sets her aim: the angle actions aim diagonally, and both together straight up on the ground; crouched, the way she
+    /// Sets her aim: the angle actions aim diagonally, and aiming up straight up on the ground; crouched, the way she
     /// faces held (with no new press of up) aims level, for it stands her up; up aims up, or diagonally up
     /// while she steers, except in a crouch, where it does not aim; down aims down in the air, or diagonally down while she steers. On the ground down aims only
     /// with a direction. Running with a direction held, she aims level or diagonally and never straight up; running,
@@ -1183,13 +1250,13 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     public override void AimFromInput()
     {
         bool up = Input.IsHeld(GameAction.Up), down = Input.IsHeld(GameAction.Down);
-        bool angleUp = Input.IsHeld(Actions.AngleUp), angleDown = Input.IsHeld(Actions.AngleDown);
+        bool angleUp = Input.IsHeld(Actions.AngleUp), angleDown = Input.IsHeld(Actions.AngleDown), aimUp = Input.IsHeld(Actions.AimUp);
         bool steering = Intent != 0;
         bool grounded = IsOnGround;
 
         // In the air an aim straight down stays until something else is asked: a direction, another aim, or the attack.
         bool staysDown = !grounded && Aim == Aim.Down && InAJumpsPose
-            && !up && !angleUp && !angleDown && !steering && !Input.IsHeld(GameAction.Attack);
+            && !up && !angleUp && !angleDown && !aimUp && !steering && !IsShotHeld(Input);
         if (staysDown)
             return;
         if (State is RunningState && Values.CanCrouch && Values.CrouchWhileRunning && Input.WasPressed(GameAction.Down))
@@ -1197,13 +1264,14 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
             // or none: down aims her diagonally only once it has been held into the run.
             Aim = Aim.Forward;
         else if (State is RunningState && steering)
-            Aim = angleUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : up ? Aim.DiagonalUp : down ? Aim.DiagonalDown : Aim.Forward;
+            Aim = angleUp || aimUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : up ? Aim.DiagonalUp : down ? Aim.DiagonalDown : Aim.Forward;
         else if (InAJumpsPose)
-            // In a jump or a fall up and down are tested before the angle actions, the angle-up action first of those.
+            // In a jump or a fall up and down are tested before the angle actions. Aiming up is diagonally up there, though up
+            // aims straight up: the cartridge, whose aiming up is both angle actions held, tests the angle-up one first.
             Aim = up ? (steering ? Aim.DiagonalUp : Aim.Up) : down ? (steering ? Aim.DiagonalDown : Aim.Down)
-                : angleUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : Aim.Forward;
-        else if (angleUp && angleDown)
-            // On the ground both angle actions aim straight up; in the air the angle-up action is tested first.
+                : angleUp || aimUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : Aim.Forward;
+        else if (aimUp)
+            // On the ground she aims straight up; in the air as in a jump.
             Aim = grounded ? Aim.Up : Aim.DiagonalUp;
         else if (State is CrouchingState && !Input.WasPressed(GameAction.Up) && Input.IsHeld(ActionAhead))
             // Crouched, the way she faces held stands her up with her arm level, whatever angle or down is held with it.
@@ -1235,8 +1303,12 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     /// <summary>The name of a room's heat among what does her ongoing damage.</summary>
     private const string HeatName = "heat";
 
-    /// <summary>Up, down and her two angle actions aim.</summary>
-    public override bool AimIsHeld => base.AimIsHeld || Input.IsHeld(Actions.AngleUp) || Input.IsHeld(Actions.AngleDown);
+    /// <summary>Up, down, her two angle actions and aiming up aim.</summary>
+    public override bool AimIsHeld => base.AimIsHeld || IsAngleHeld(Input);
+
+    /// <summary>Whether <paramref name="input"/> asks for an aim that is not one of the directions: either angle, or up.</summary>
+    /// <param name="input">What she is told on an update.</param>
+    internal static bool IsAngleHeld(GameInput input) => input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AngleDown) || input.IsHeld(Actions.AimUp);
 
     /// <summary>The poses she runs in. Each is the same run; changing from one to another is what moves her a pixel on.</summary>
     private enum RunPose
@@ -1266,7 +1338,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     {
         Aim.DiagonalUp => RunPose.AimedUp,
         Aim.DiagonalDown => RunPose.AimedDown,
-        _ => alreadyRunning && (_runPose == RunPose.Firing || Input.IsHeld(GameAction.Attack)) ? RunPose.Firing : RunPose.Plain,
+        _ => alreadyRunning && (_runPose == RunPose.Firing || IsShotHeld(Input)) ? RunPose.Firing : RunPose.Plain,
     };
 
     /// <summary>
@@ -1336,7 +1408,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
         // A fresh press of the attack on the update a jump's pose is taken up, or changed, hands the shot to the
         // next update's firing.
-        if (to is JumpingState handing && Input.WasPressed(GameAction.Attack) && (!ReferenceEquals(from, to) || handing.TookUpStance))
+        if (to is JumpingState handing && IsShotPressed(Input) && (!ReferenceEquals(from, to) || handing.TookUpStance))
             _shotHanded = true;
 
         // Every turn out of a moonwalk hands a shot to the next update's firing, whatever is pressed, to leave the way
@@ -1411,7 +1483,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
     /// <summary>
     /// The aim of the first pose of a jump from the ground, as the cartridge chooses it on the press: from standing,
-    /// up with up held, else diagonally up with the angle-up action held, else diagonally down with the angle-down
+    /// up with up held, else diagonally up with the angle-up action or aiming up held, else diagonally down with the angle-down
     /// action held, else level; from anything else, level.
     /// </summary>
     /// <param name="from">What she jumps from.</param>
@@ -1420,7 +1492,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         if (from is not StandingState)
             return Aim.Forward;
         return Input.IsHeld(GameAction.Up) ? Aim.Up
-            : Input.IsHeld(Actions.AngleUp) ? Aim.DiagonalUp
+            : Input.IsHeld(Actions.AngleUp) || Input.IsHeld(Actions.AimUp) ? Aim.DiagonalUp
             : Input.IsHeld(Actions.AngleDown) ? Aim.DiagonalDown
             : Aim.Forward;
     }
@@ -1439,6 +1511,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         PlayerDoings.SpinJumping => State is SpinJumpingState,
         PlayerDoings.Boosting => IsBoosting,
         PlayerDoings.Shinesparking => State is ShinesparkState { IsWindingUp: false, IsCrashing: false },
+        PlayerDoings.ShowingShinespark => _showsOwnShinespark && IsSeenDoing(PlayerDoings.Shinesparking),
         PlayerDoings.ScrewAttacking => Power(HitKinds.ScrewAttack) is { IsActive: true },
         PlayerDoings.CrystalFlashing => State is CrystalFlashState { Look: "crystal_flash" },
         _ => throw new ArgumentException($"\"{doing}\" is nothing a look may ask Samus is doing.", nameof(doing)),
@@ -1446,6 +1519,10 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
     /// <inheritdoc/>
     public override Engine.Actors.Components.ActorVisual? ChargeShown => Flare?.GlowInFront;
+
+    /// <inheritdoc/>
+    public override IEnumerable<Engine.Actors.Components.ActorVisual> Visuals =>
+        new Node?[] { Visual, Flare }.OfType<Node>().SelectMany(part => part.GetChildren()).OfType<Engine.Actors.Components.ActorVisual>();
 
     /// <summary>
     /// Whether taking up <paramref name="stance"/> in a jump spends a stored shine on a shinespark: aiming level with
@@ -1468,21 +1545,9 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         return SpendsShine(jump.StanceAsked) ? new ShinesparkState(lifted: true) : null;
     }
 
-    /// <summary>Selects one of the things she can select; given nothing, the beam alone.</summary>
-    /// <param name="item">Its name: an ammunition she has some of, or equipment that is on; empty for the beam alone.</param>
-    /// <exception cref="ArgumentException">She cannot select it now.</exception>
-    public void Select(string item)
-    {
-        Hand.Select(item);
-    }
-
-    /// <summary>Selects the beam alone.</summary>
-    public void SelectBeam() => Hand.PutAway();
-
     /// <summary>
     /// Takes one of a count that holds any, as Mother Brain's beam drains her: one run below nought, as a crystal flash
-    /// can leave it, is emptied. Emptying a count puts that item away where it is chosen, and forgets the item chosen
-    /// with cancel held whatever it is, as the cartridge's drain does as it takes the last.
+    /// can leave it, is emptied, and the controls are told that it was, as the cartridge's drain puts the item away.
     /// </summary>
     /// <param name="amount">The count's name, one of her ammunition's.</param>
     public void LoseOneToDrain(string amount)
@@ -1493,9 +1558,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         Inventory.Lose(amount, 1);
         if (left >= 2)
             return;
-        if (Selected == amount)
-            SelectBeam();
-        Hand.PutAwayOnceUsed = false;
+        Follower?.DrainedOfLast(amount);
     }
 
     /// <summary>Stores a shine, as crouching at full boost does.</summary>
@@ -1578,7 +1641,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
         if (SpinSound is { } spinSound)
             Room.Session.Sounds.Request(spinSound, channel: "samus", priority: SoundPriority.High);
-        else if (ChargeIsSounding && Input.IsHeld(GameAction.Attack))
+        else if (ChargeIsSounding && IsShotHeld(Input))
             _chargingSoundArmed = true;
     }
 
@@ -1685,7 +1748,6 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     /// <inheritdoc/>
     protected override void BeforeState()
     {
-        ForgetLaunch();
 
         // The tester's assists keep her ammunition from being found at none within her update.
         Room.Session.Service<Assists.TesterAssists>().LendAmmo(Room.Session);
@@ -1709,7 +1771,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         _lowFromStart = Form is Crouching or Crawling;
         _spunAtStart = State is SpinJumpingState or WallJumpingState;
         _aimAtUpdateStart = Aim;
-        ChooseItem();
+        TakeItemCommands();
 
         // The suits she owns as her turn begins are what an item collected this update is told from. A beam that
         // became hers otherwise than by an item, as the hyper beam does, shows its colours now.
@@ -1856,7 +1918,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
             return input.IsHeld(ActionBehind) ? XrayState.UnderItsOpenBeam() : current;
         // The command to roll up, or out, in a state the cartridge never rolls her up in (#5255): into the ball out of standing,
         // a run, a turn, a moonwalk or a stop at a wall, where she may crawl; out of it, to a crouch. A scheme gives it at a press
-        // of MORPH, and at a quick morph. In a crouch, in the air and out of a wall jump it is carried out where the cartridge
+        // of MORPH, and a mod's rule where it has one. In a crouch, in the air and out of a wall jump it is carried out where the cartridge
         // rolls her up at a press of down. Locked from her input, she is not asked for it.
         if (input.WasPressed(GameAction.Crawl) && !IsInputLockedFromState)
         {
@@ -1869,10 +1931,8 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         switch (current)
         {
             case StandingState or RunningState or CrouchingState:
-                // Redux's backflip: crouched aiming up, the run and the jump held carry her off backward in a damage
-                // boost, once nothing pressed afresh has turned, raised or curled her (pose 85, #4291).
-                if (Decides(Decisions.Backflip) && current is CrouchingState && Aim == Aim.Up && input.IsHeld(Actions.Run) && input.IsHeld(GameAction.Jump) &&
-                    !input.WasPressed(GameAction.Up) && !input.WasPressed(GameAction.Down) && !input.WasPressed(ActionBehind))
+                // A mod may have a crouch carry her off backward in a damage boost, as Redux's backflip does (#4291, #5686).
+                if (current is CrouchingState && Decides(Decisions.Backflip))
                     return new DamageBoostState(Facing.Opposite(), knockbackLeft: 0);
                 if (JumpPressed)
                 {
@@ -1883,32 +1943,30 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
                     return null;
                 }
 
-                // On the update her landing's own end falls, that end outranks what the input asks of her stance: the
+                // On the update her landing's own end falls, that end outranks what is asked of her stance: the
                 // moonwalk and the aim straight up wait an update, as a run and a turn do. A press of down crouches her
                 // before the moonwalk is tried, as the cartridge's list has it: the standing state crouches her.
                 bool crouchAsked = Values.CanCrouch && input.WasPressed(GameAction.Down);
-                if (current is StandingState { LandingEndsNow: false } && !crouchAsked && MayMoonwalk &&
-                    input.IsHeld(GameAction.Attack) && Intent != 0 && Intent > 0 != (Facing == Facing.Right))
+                if (current is StandingState { LandingEndsNow: false } && !crouchAsked && input.IsHeld(Commands.Moonwalk))
                 {
                     // The moonwalk is taken up aiming as asked, angle-down tested first whichever way she faces.
                     Aim = MoonwalkingState.AimOf(this, angleDownFirst: true);
                     return new MoonwalkingState();
                 }
 
-                // Standing with both angle actions held she aims straight up, and a direction the way she faces does not
-                // start a run; a press of down still crouches her first.
-                if (current is StandingState { LandingEndsNow: false } && !crouchAsked && input.IsHeld(Actions.AngleUp) && input.IsHeld(Actions.AngleDown) &&
+                // Standing and aiming up, a direction the way she faces does not start a run; a press of down still crouches
+                // her first.
+                if (current is StandingState { LandingEndsNow: false } && !crouchAsked && input.IsHeld(Actions.AimUp) &&
                     Intent != 0 && Intent > 0 == (Facing == Facing.Right))
                 {
                     AimFromInput();
                     return current;
                 }
 
-                // Crouched with both angle actions held she goes on aiming straight up, and the way she faces held does
-                // not stand her up: the cartridge's list for the crouch tries the two angle actions together before
-                // it tries a direction with either. What is pressed afresh is tried first, as the crouch tries it: up,
+                // Crouched and aiming up, the way she faces held does not stand her up: the cartridge's list for the crouch
+                // tries aiming up before it tries a direction. What is pressed afresh is tried first, as the crouch tries it: up,
                 // the way behind her, and down.
-                if (current is CrouchingState && input.IsHeld(Actions.AngleUp) && input.IsHeld(Actions.AngleDown) &&
+                if (current is CrouchingState && input.IsHeld(Actions.AimUp) &&
                     Intent != 0 && Intent > 0 == (Facing == Facing.Right) && !input.WasPressed(GameAction.Up) && !input.WasPressed(GameAction.Down) &&
                     !input.WasPressed(ActionBehind))
                 {
@@ -1918,7 +1976,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
                 if (ScopeStarts(input))
                     return TakeUpScope();
-                if (InHand(Abilities.Grapple) && GrappleAsked(input) && Grapple is { } grapple)
+                if (GrappleAsked(input) && Grapple is { } grapple)
                     grapple.Fire(this);
 
                 // Settling from a landing she keeps the aim she came down in while nothing is asked of her that the
@@ -1929,14 +1987,14 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
                 // Stopped against a wall she may still look through the scope or fire the grapple.
                 if (ScopeStarts(input))
                     return TakeUpScope();
-                if (InHand(Abilities.Grapple) && GrappleAsked(input) && Grapple is { } againstWall)
+                if (GrappleAsked(input) && Grapple is { } againstWall)
                     againstWall.Fire(this);
                 return null;
 
             case TurningState { Crouched: false } turn:
                 // A turn holding a shot handed out of a moonwalk takes a fresh press of the attack, with the grapple
                 // beam selected, as a firing of it, which the turn's pose, aiming nowhere, gives up at once.
-                if (HandedWay is not null && InHand(Abilities.Grapple) && input.WasPressed(GameAction.Attack) && Grapple is { } fromTurn)
+                if (HandedWay is not null && GrappleAskedAfresh(input) && Grapple is { } fromTurn)
                     fromTurn.FireAimingNowhere(this);
 
                 // A turn becomes a spin jump while the jump and the way she now faces are held; a turn begun aiming
@@ -1956,11 +2014,11 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
                     return TakeLowForm();
                 if (input.IsHeld(ActionBehind))
                     return new SpinJumpingState(SpinJumpingState.Start.Turning);
-                if (input.IsHeld(Actions.AngleUp))
+                if (input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AimUp))
                     return new JumpingState(new AirStance(Aim.DiagonalUp));
                 if (input.IsHeld(Actions.AngleDown))
                     return new JumpingState(new AirStance(Aim.DiagonalDown));
-                if (input.IsHeld(GameAction.Attack))
+                if (IsShotHeld(input))
                     return new JumpingState(new AirStance(Aim.Forward, AirArm.Out));
                 return input.IsHeld(GameAction.Jump) ? current : new SpinJumpingState(SpinJumpingState.Start.AfterWallJump);
 
@@ -1974,8 +2032,8 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
                 // she was on, before anything else her input asks ($91:FC99, #4291).
                 if (Decides(Decisions.Respin) && JumpPressed && (current is FallingState || (current is JumpingState && Aim == Aim.Forward)))
                     return new SpinJumpingState(SpinJumpingState.Start.Respin);
-                // The command to roll up curls her into the ball in the air, where she may crawl: given at a quick morph,
-                // at a press of MORPH, and at down pressed again while she aims straight down, her aim then the one the
+                // The command to roll up curls her into the ball in the air, where she may crawl: given at a
+                // press of MORPH, at a mod's rule, and at down pressed again while she aims straight down, her aim then the one the
                 // last update left her with, for she aims once her state is chosen.
                 if (input.WasPressed(GameAction.Crawl) && MayCrawl)
                     return TakeLowForm();
@@ -1983,11 +2041,11 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
                 // VARIA's respin (#3028): a fresh press of jump in a plain jump or a fall spins her, unless she aims
                 // down with down held, which keeps the aim.
                 if (current is not SpinJumpingState && JumpPressed && !(Aim == Aim.Down && input.IsHeld(GameAction.Down)) &&
-                    Game.Settings.CartridgePlay.Allows(Room.Session, Room.Session.Configuration.Get<Game.Settings.PlaySettings>().Respin))
+                    Game.Settings.CartridgePlay.Allows(Room.Session, Respin))
                     return new SpinJumpingState(SpinJumpingState.Start.Respin);
                 // A spin jump fires no line: the press turns it into an aimed jump, and the line fires on the next
                 // update, from the jump's pose, as the cartridge's spin, out of reach of the line, does.
-                if (current is not SpinJumpingState && InHand(Abilities.Grapple) && GrappleAsked(input) && Grapple is { } inAir)
+                if (current is not SpinJumpingState && GrappleAsked(input) && Grapple is { } inAir)
                     inAir.Fire(this);
                 return null;
 
@@ -1995,7 +2053,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
                 // A line fired out of the flight a swing let her go into ends the flight there: she is in an
                 // ordinary jump from this update and moves as one, as the cartridge hands her movement back to her
                 // pose as the line is fired.
-                if (InHand(Abilities.Grapple) && GrappleAsked(input) && Grapple is { } fromFlight)
+                if (GrappleAsked(input) && Grapple is { } fromFlight)
                 {
                     fromFlight.Fire(this);
 
@@ -2035,7 +2093,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
             return false;
         GameInput input = Input;
         return Intent == 0 && !JumpPressed && !input.WasPressed(GameAction.Down) &&
-            !input.IsHeld(GameAction.Up) && !input.IsHeld(Actions.AngleUp) && !input.IsHeld(Actions.AngleDown);
+            !input.IsHeld(GameAction.Up) && !IsAngleHeld(input);
     }
 
     /// <summary>Her grapple beam, when her scene gives her one.</summary>
@@ -2064,6 +2122,9 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
     /// <summary>How she is drawn, when her scene gives her a picture.</summary>
     private SamusVisual? Visual => Parts.Visual;
+
+    /// <summary>Where her head is in the turn her picture shows (<see cref="SamusVisual.HeadTurn"/>); null while it shows none.</summary>
+    internal float? HeadTurn => Visual?.HeadTurn;
 
     /// <summary>
     /// Her parts, as her scene gives them: found by name the first time any is asked for, and kept, as they never change.
@@ -2123,7 +2184,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
             return;
         }
 
-        string weapon = WeaponInHand();
+        string weapon = WeaponAsked(input);
 
         // A turn out of a moonwalk fires only the beam handed to it: the cartridge's turning pose has no aim of its own
         // for a missile or for the hyper beam, which take no handed shot, so it launches neither and waits as a turn
@@ -2134,21 +2195,16 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
             return;
         }
 
-        // A full charge is remembered for as long as the button stays down, even into the morph ball.
-        bool held = input.IsHeld(GameAction.Attack);
-        // The spread asks for its own full charge, which need not be the beam's: a mod may charge the beam sooner.
-        bool beamCharged = Weapons.Selected is { Name: Arsenal.Beam, ChargeUpdates: > 0 } && ChargeReaches(Values.BombSpreadChargeUpdates);
+        bool held = IsShotHeld(input);
+        _tookShot = true;
         if (!held)
-            (_spreadCharged, _spreadHeld) = (false, 0);
-        else if (beamCharged)
-            _spreadCharged = true;
+            _spreadWound = 0;
 
         // A beam charge carried into the morph ball stays there until the ball uses it up.
         _ballCharge = Form == Crawling && (_ballCharge || (Weapons.Selected?.Name == Arsenal.Beam && ChargeReaches(1)));
 
         // A handed shot lets the charge go before a special attack is tried, as the cartridge's beam input has it.
-        if (!_shotHandedNow && weapon == Arsenal.Beam && held && Weapons.Selected?.Name == Arsenal.Beam && Weapons.ChargedFor >= Values.SpecialAttackUpdates &&
-            Selected == Amounts.PowerBombs)
+        if (!_shotHandedNow && weapon == Arsenal.Beam && input.IsHeld(Actions.SpecialAttack) && IsChargedForSpecialAttack)
         {
             if (SpecialAttackBeam() is { } special)
             {
@@ -2156,21 +2212,21 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
                 return;
             }
 
-            // With no attack for her beams nothing is spent, but a try with none left chooses the beam alone, as the
-            // cartridge's dispatch does whatever her beams.
+            // With no attack for her beams nothing is spent, but a try with none left counts as having used the last, as in
+            // the cartridge's dispatch whatever her beams.
             if (Inventory.Amount(Amounts.PowerBombs) == 0)
-                SelectBeam();
+                Follower?.RanOut(Amounts.PowerBombs);
         }
 
         // A spread is thrown only with no bomb of hers out, a Power Bomb as much as a bomb, as the cartridge's one count
-        // of her bombs holds both.
-        if (weapon == Arsenal.Bomb && _spreadCharged && Inventory.Can(Abilities.LayBombs) && Weapons.PlacesHeld(Weapons.Named(Arsenal.Bomb).Pool) == 0)
+        // of her bombs holds both. A charge forgotten on this update leaves none to throw it by.
+        if (weapon == Arsenal.Bomb && !_chargeForgotten && CanThrowSpread && (input.IsHeld(Actions.BombSpread) || input.WasPressed(Actions.BombSpread)))
         {
-            // Holding down winds the throw up higher, for a while; otherwise the five bombs go at once.
+            // Told to wind the throw up it goes higher, for a while; told to throw it, or wound full, the five bombs go.
             Weapons.StepCooldown();
-            if (input.IsHeld(GameAction.Down) && _spreadHeld < Values.BombSpreadWindUpUpdates)
+            if (!input.WasPressed(Actions.BombSpread) && _spreadWound < Values.BombSpreadWindUpUpdates)
             {
-                _spreadHeld++;
+                _spreadWound++;
                 return;
             }
 
@@ -2178,7 +2234,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
             return;
         }
 
-        if (BallUsesUpCharge(held))
+        if (BallUsesUpCharge(held, laysPowerBomb: weapon == Arsenal.PowerBomb))
         {
             // The cartridge loads her suit's colours as the ball drops the charge ($90:C0E7): what quicksand left on her goes.
             ForgetCharge();
@@ -2186,7 +2242,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
             Room.Session.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.High);
         }
 
-        // With the grapple beam chosen, the X-ray scope with the run held, or in a spin or a wall jump, the beam's own
+        // With the grapple's line asked for, the X-ray scope looked through, or in a spin or a wall jump, the beam's own
         // input does not run, so its charge stands as it is, as the cartridge has it.
         if (weapon.Length == 0)
         {
@@ -2205,18 +2261,19 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
         Weapons.Select(weapon);
         Engine.Actors.Projectile[] liveBefore = [.. Weapons.LiveOf(weapon)];
-        int chosenBefore = Amounts.All.Contains(Selected) ? Inventory.Amount(Selected) : 0;
+        string spends = Weapons.Named(weapon).Costs;
+        bool hadSome = spends.Length > 0 && Inventory.Amount(spends) > 0;
         bool fullyCharged = Weapons.IsCharged;
         if (_shotHandedNow && weapon == Arsenal.Beam && Weapons.Selected is { } beam && beam.Charges(Inventory))
         {
             // A handed shot makes a beam that charges let its charge go at once, before the hold is asked about: a
             // full charge as a charged shot, anything less as a plain one, if the wait and the places allow one at
             // all. The charge starts over either way.
-            // The attack still held remembers no full charge after it, for the ball's spread of bombs.
+            // The attack still held remembers no full charge after it, for the ball's spread of bombs: the controls are told.
             bool full = Weapons.IsCharged;
             Weapons.StepCooldown();
             Weapons.DropCharge();
-            (_spreadCharged, _spreadHeld) = (false, 0);
+            (_chargeForgotten, _spreadWound) = (true, 0);
             Weapons.Fire(this, beam, full);
         }
         else
@@ -2280,13 +2337,12 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
                 Room.Session.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.Essential);
             _chargeSounds = false;
         }
-        // An item used puts itself away where it was chosen with cancel held, or where that was the last of it, as
-        // the cartridge's missile and Power Bomb routines do as they fire, a shot that ends at once as much as one
-        // that flies. Besides these only Mother Brain's drain puts it away (LoseOneToDrain): what a crystal flash
-        // drains leaves it chosen, as the cartridge's does.
-        bool usedUp = Amounts.All.Contains(Selected) && Inventory.Amount(Selected) == 0 && chosenBefore > 0;
-        if (fired && Hand.PutAwayOnceUsed && weapon != Arsenal.Beam || usedUp)
-            SelectBeam();
+        // The controls are told of a shot, and of the last of what it took, as the cartridge's missile and Power Bomb routines
+        // put an item away as they fire, a shot that ends at once as much as one that flies.
+        if (fired)
+            Follower?.Fired(weapon);
+        if (hadSome && Inventory.Amount(spends) == 0)
+            Follower?.RanOut(spends);
     }
 
     /// <summary>
@@ -2302,7 +2358,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     /// <summary>
     /// Spends a power bomb on a special attack, as the cartridge spends it before the attack is tried, and puts the
     /// attack's lights out: the charge is forgotten when they go. With none to spend the attack is had for nothing, as
-    /// the cartridge's count stops at nought; with none left the beam is chosen alone, whether or not the lights went.
+    /// the cartridge's count stops at nought; with none left the last of them is used, whether or not the lights went.
     /// </summary>
     /// <param name="beam">The one beam she carries, as <see cref="SpecialAttackBeam"/> gives it.</param>
     private void LetLooseSpecialAttack(string beam)
@@ -2311,7 +2367,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         if (PutOutSpecialAttack(beam))
             ForgetCharge();
         if (Inventory.Amount(Amounts.PowerBombs) == 0)
-            SelectBeam();
+            Follower?.RanOut(Amounts.PowerBombs);
     }
 
     /// <summary>
@@ -2368,7 +2424,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
     /// <summary>
     /// Throws the five bombs of a spread from where she is, in whole pixels as the cartridge starts them, higher the
-    /// longer down was held.
+    /// longer the throw was wound up.
     /// </summary>
     private void ThrowBombSpread()
     {
@@ -2376,7 +2432,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         ProjectileSettings settings = bomb.ShotsFor(Inventory, charged: false)[0].Projectile;
         if (Values.BombSpreadFuses.Length != BombSpreadThrows.Count)
             throw new InvalidOperationException($"A bomb spread has {Values.BombSpreadFuses.Length} fuses and {BombSpreadThrows.Count} throws.");
-        int higher = _spreadHeld / Values.BombSpreadUpdatesPerPixel;
+        int higher = _spreadWound / Values.BombSpreadUpdatesPerPixel;
         var from = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         for (int each = 0; each < Values.BombSpreadFuses.Length; each++)
         {
@@ -2396,14 +2452,15 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     /// attack go does; with it held, a bomb refused for want of a fresh press does, unless she has no bombs to lay or a
     /// power bomb of hers is still out.
     /// </summary>
-    /// <param name="held">Whether the attack is held on this update.</param>
-    private bool BallUsesUpCharge(bool held)
+    /// <param name="held">Whether a shot is held on this update.</param>
+    /// <param name="laysPowerBomb">Whether the shot is a power bomb's.</param>
+    private bool BallUsesUpCharge(bool held, bool laysPowerBomb)
     {
         if (!_ballCharge)
             return false;
         if (!held)
             return true;
-        if (Selected == Amounts.PowerBombs)
+        if (laysPowerBomb)
             return !Weapons.LiveOf(Arsenal.PowerBomb).Any(bomb => !bomb.HasEnded);
         return Inventory.Can(Abilities.LayBombs);
     }
@@ -2426,115 +2483,26 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     public void ForgetCharge()
     {
         Weapons.DropCharge();
-        (_spreadCharged, _spreadHeld, _ballCharge, _chargeSounds, _hyperShotCounts) = (false, 0, false, false, false);
+        (_chargeForgotten, _spreadWound, _ballCharge, _chargeSounds, _hyperShotCounts) = (true, 0, false, false, false);
     }
 
     /// <summary>
-    /// The weapon the attack uses right now: bombs in the morph ball, and otherwise what she has selected. The grapple
-    /// beam fires none; the X-ray scope fires the beam while the run is let go, as the cartridge's does, and none while
-    /// the run is held. A spin jump and a wall jump fire none and leave the charge as it is, as the cartridge's do: the
-    /// attack straightens a spin out instead, and the jump it becomes fires.
+    /// The weapon she is told to fire: that of the item whose intent she is told, as she now is, and otherwise bombs in the morph
+    /// ball and the beam anywhere else. The grapple beam is none; nor does anything fire while she is told to look through her
+    /// scope. A spin jump and a wall jump fire none and leave the charge as it is, as the cartridge's do: the shot straightens a
+    /// spin out instead, and the jump it becomes fires.
     /// </summary>
-    private string WeaponInHand()
+    /// <param name="input">What she is told on this update.</param>
+    private string WeaponAsked(GameInput input)
     {
-        if (State is SpinJumpingState or WallJumpingState)
+        if (State is SpinJumpingState or WallJumpingState || input.IsHeld(Actions.UseXray))
             return "";
-        HandItemData? inHand = HandItems.GetValueOrDefault(Selected);
-        if (Form == Crawling)
-            return inHand?.FiresInBall ?? Arsenal.Bomb;
-        return InHand(Abilities.Xray) && Input.IsHeld(Actions.Run) ? "" : inHand?.Fires ?? Arsenal.Beam;
+        HandItemData? used = HandItems.Values.FirstOrDefault(item => item.UsedBy is { } name && new GameAction(name) is var use && (input.IsHeld(use) || input.WasPressed(use)));
+        return Form == Crawling ? used?.FiresInBall ?? Arsenal.Bomb : used?.Fires ?? Arsenal.Beam;
     }
 
-    /// <summary>What she can take in her hand, in the order the choice goes round them, with what each fires.</summary>
+    /// <summary>What she can be armed with, in the order the choice goes round it, with the intent that uses each and what it fires.</summary>
     public IReadOnlyDictionary<string, HandItemData> HandItems => Values.HandItems ?? [];
-
-    /// <summary>Whether what she has selected is what lets her do what <paramref name="ability"/> names, as the grapple beam in her hand lets her grapple.</summary>
-    /// <param name="ability">What is done with it, one of <see cref="Abilities"/>.</param>
-    internal bool InHand(string ability) => Hand.Holds(ability);
-
-    /// <summary>
-    /// Handles the item actions: cancel selects the beam alone; select moves on to the next thing she can use; the choosing of
-    /// one item, by a button of its own or its icon on the HUD, chooses it or puts it away (#4295, #4627). An item
-    /// chosen while cancel is held is put away again once it has been used. Either press forgets the charge, even one
-    /// that leaves the choice as it was, unless it lands on the grapple beam while the line is out. Not the cartridge's:
-    /// the X-ray scope holds the choice while it is out, where the cartridge's HUD goes on taking it while the X-ray holds
-    /// time still, the owner's ruling on a player's report (#4538); while play is held to the cartridge's
-    /// (<see cref="CartridgePlay"/>) the cartridge's goes, the scope out or not.
-    /// </summary>
-    private void ChooseItem()
-    {
-        // Being in another's hands stops the choice, and the scope out unless play is held to the cartridge's (#4538). A
-        // state that merely takes her pose out of her control (a knockback, a shinespark, a crystal flash, a boss's grip)
-        // still lets her choose.
-        if (State.InAnothersHands || (State is XrayState && !CartridgePlay.Holds(Room.Session)))
-            return;
-
-        // A scheme with a button for readying ammunition has the next item choose what that readies (Samus.Controls.cs).
-        if (CanReady)
-        {
-            if (AsksSpecialAttack())
-                return;
-            ChooseMissiles();
-        }
-
-        if (Input.WasPressed(Actions.ItemCancel))
-        {
-            SelectBeam();
-        }
-        else if (Input.WasPressed(Actions.ItemSelect) && !CanReady)
-        {
-            Hand.SelectNext(HandItems.Keys, Input.IsHeld(Actions.ItemCancel));
-        }
-        else if (!ToggleChosen() && !UseItems())
-        {
-            return;
-        }
-
-        // As the cartridge's HUD does, the charge is dropped with no sound, and with it the marks of a charge that a bomb
-        // spread and the morph ball read: its sound is not hushed now or later. Her suit's colours are put back with it,
-        // whatever glowed ($90:C545-$90:C5AE).
-        if (!InHand(Abilities.Grapple) || Grapple is not { IsOut: true })
-        {
-            ForgetCharge();
-            ShowSuitColours();
-        }
-    }
-
-    /// <summary>
-    /// Sounds a change of what she has selected as the HUD comes to show it, however it came about, as the cartridge's
-    /// HUD does: silently in a spin or a wall jump, with the grapple beam out, or while the X-ray holds time still. Under a
-    /// scheme that readies ammunition what is put in her hand is sounded, though the HUD showed it already, as Zero Mission
-    /// sounds it, and what is put away again is not.
-    /// </summary>
-    private void ShowSelection()
-    {
-        bool sounds = CanReady && Selected != _inHandShown ? Selected.Length > 0 : ShownSelected != _selectedShown;
-        (_selectedShown, _inHandShown) = (ShownSelected, Selected);
-        if (!sounds)
-            return;
-        if (State is not (SpinJumpingState or WallJumpingState or XrayState) && Grapple is not { IsOut: true })
-            Room.Session.Sounds.Request(Sounds.ItemSelect, channel: "hud");
-    }
-
-    /// <summary>
-    /// The item the player chose this update by its own intent (<see cref="Actions.ItemChoices"/>), the first of them; none when
-    /// none was, or play is held to the cartridge's, which has no such choice.
-    /// </summary>
-    private string? ChosenItem() => CartridgePlay.Holds(Room.Session) ? null
-        : Actions.ItemChoices.Where(choice => Input.WasPressed(choice.Action)).Select(choice => choice.Item).FirstOrDefault();
-
-    /// <summary>
-    /// An item chosen by its own intent: into her hand, or, in her hand already, put away for the beam. Returns whether what is
-    /// in her hand changed.
-    /// </summary>
-    private bool ToggleChosen()
-    {
-        return ChosenItem() is { } item && Hand.Toggle(item);
-    }
-
-    /// <summary>Whether she can select something: ammunition she has some of, or equipment that is switched on.</summary>
-    /// <param name="item">Its name; empty, for the beam alone, she always can.</param>
-    private bool CanSelect(string item) => Hand.CanSelect(item);
 
     /// <summary>
     /// Her armour is her suit: a hit's damage, as the game's difficulty scales it (doubled in hard mode,
@@ -2754,7 +2722,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     /// </summary>
     protected override void OnMomentumLost()
     {
-        if (State is (ShinesparkState or RidingElevatorState or XrayState) || _boostOutlastsMomentum)
+        if (State is ShinesparkState or RidingElevatorState or XrayState)
             return;
         EndBoost();
         // Ending her boost starts the place and the count the screw attack's glow and the boost's share over and puts
@@ -2801,12 +2769,17 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     private readonly Compatibility.ShotInheritance _shotInheritance = new();
 
     /// <summary>
-    /// Whether the attack asks for the grapple's line: pressed afresh on this update or on the one before, as the
+    /// Whether she is told to fire the grapple's line: pressed afresh on this update or kept from the one before, as the
     /// cartridge's line, out of reach of the pose a press found her in, as a turn's, fires on the next update if her
     /// pose then lets it. A line out takes no second press.
     /// </summary>
-    /// <param name="input">What was pressed on this update.</param>
-    private bool GrappleAsked(GameInput input) => input.WasPressed(GameAction.Attack) || InputBefore.WasPressed(GameAction.Attack);
+    /// <param name="input">What she is told on this update.</param>
+    private static bool GrappleAsked(GameInput input) => GrappleAskedAfresh(input) || (input.WasPressed(Actions.UseGrapple) && input.WasPressed(Commands.ShotKept));
+
+    /// <summary>Whether she is told to fire the grapple's line by a press of this update.</summary>
+    /// <param name="input">What she is told on this update.</param>
+    internal static bool GrappleAskedAfresh(GameInput input) =>
+        input.WasPressed(Actions.UseGrapple) && !input.WasPressed(Commands.ShotKept) && !input.WasPressed(Commands.ShotHanded);
 
     /// <summary>Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.</summary>
     private bool _shotHanded, _shotHandedNow;
@@ -2993,7 +2966,6 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         Grapple?.Step(this);
         Flare?.Step(this);
         StrikeWithCharge();
-        ShowSelection();
         Room.Session.Service<Assists.TesterAssists>().TakeAmmoBack(Room.Session);
         // The time of a knockback she carries is counted on every update, but its last update waits for one on which
         // its end is looked for.
@@ -3051,8 +3023,9 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         // and a spin or a boost her death ends asks for no stop.
         if (State is not DyingState)
         {
-            LookAfterShown(Input);
-            StopEndedSounds(Input);
+            bool shotHeld = IsShotHeld(Input);
+            LookAfterShown(shotHeld);
+            StopEndedSounds(shotHeld);
         }
     }
 
@@ -3062,17 +3035,16 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
     /// <summary>
     /// Shows her on an update she is not played on, as a door's waits and fades show her: what is looked at once she
-    /// has been shown is looked at then too, by the attack as <paramref name="input"/>, that update's, holds it, and
+    /// has been shown is looked at then too, by whether a shot is held on that update, and
     /// by how the last update she was played on began. So a spin that update ended has its sound's stop asked for
     /// again on every such update, as the cartridge asks it, and the first of a door's, on which sounds are still
     /// let in, puts it in the queue once more.
     /// </summary>
-    /// <param name="input">What is held on that update, asked for the attack alone.</param>
-    public void BeShownUnplayed(GameInput input)
+    /// <param name="shotHeld">Whether a shot is held on that update, as the controls say.</param>
+    public void BeShownUnplayed(bool shotHeld)
     {
-        ArgumentNullException.ThrowIfNull(input);
-        LookAfterShown(input);
-        StopEndedSounds(input);
+        LookAfterShown(shotHeld);
+        StopEndedSounds(shotHeld);
     }
 
     /// <summary>
@@ -3081,8 +3053,8 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     /// the boost's sound without stopping it. The attack is as <paramref name="input"/> holds it: the input of the
     /// update she is shown on.
     /// </summary>
-    /// <param name="input">What is held on that update: a charge that sounded is asked for again if the attack is.</param>
-    private void StopEndedSounds(GameInput input)
+    /// <param name="shotHeld">Whether a shot is held on that update.</param>
+    private void StopEndedSounds(bool shotHeld)
     {
         if (Room.Terrain.BlocksIn(BodyRect).Any(block => block.Type.Contact == BlockContact.PullsDown && block.Type.StopsMomentum))
             _boostSounding = false;
@@ -3100,7 +3072,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
 
             // A charge that had begun to sound is asked for again at the next look after she is shown, if the attack
             // is held now and still held then.
-            if (ChargeIsSounding && input.IsHeld(GameAction.Attack))
+            if (ChargeIsSounding && shotHeld)
                 _chargingSoundArmed = true;
         }
     }
@@ -3273,7 +3245,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     /// </summary>
     private void KeepRunningArm()
     {
-        _runsArmOut = State is RunningState && Aim == Aim.Forward && (_runsArmOut || Input.IsHeld(GameAction.Attack));
+        _runsArmOut = State is RunningState && Aim == Aim.Forward && (_runsArmOut || IsShotHeld(Input));
 
         // A plain fall, her arm at rest and her aim level, takes up its fast-fall pictures once it falls fast enough
         // and keeps them while it stays a plain fall, as the cartridge's fall does once its animation has got there.

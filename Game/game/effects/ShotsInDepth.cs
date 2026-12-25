@@ -326,6 +326,25 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
         InPlaceGlow.Give(visual);
     }
 
+    /// <summary>How strongly the light of the flare's own picture falls about it, about as the flare in depth's does as it swells.</summary>
+    private const float FlareStrength = 1.4f;
+
+    /// <summary>
+    /// Shows every picture of <paramref name="flare"/> as it is. It lights the room once, from the ball at its middle, as the
+    /// flare in depth does: its rings of sparks shine and light nothing. A light is as strong however small its picture, so
+    /// each ring lit the room as a whole shot does, and the three lights together turned the air about her white. The glow her
+    /// grapple beam leaves from is the same ball, and as strong.
+    /// </summary>
+    /// <param name="flare">The flare at Samus's cannon, whose pictures may have been made clear before.</param>
+    private static void ShowOwnFlare(SamusFlare flare)
+    {
+        foreach (ActorVisual part in ChildrenOf<ActorVisual>(flare))
+        {
+            part.Modulate = Colors.White;
+            InPlaceGlow.Give(part, flare.IsSparks(part) ? 0 : FlareStrength);
+        }
+    }
+
     /// <summary>
     /// <paramref name="thing"/> as a look sees it, which a look that takes the place of its look in depth is handed: a shot,
     /// an enemy, or, for what no other view is of (an effect, an enemy's remains, a pickup), where it stands.
@@ -613,8 +632,7 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
                 if (_flareIsGames is false)
                 {
                     _flare?.Hide();
-                    foreach (ActorVisual part in ChildrenOf<ActorVisual>(flare))
-                        ShowOwn(part);
+                    ShowOwnFlare(flare);
                 }
             }
 
@@ -1026,13 +1044,7 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
         }
 
         if (samus.Flare is { } flare)
-        {
-            foreach (ActorVisual part in ChildrenOf<ActorVisual>(flare))
-            {
-                part.Modulate = Colors.White;
-                InPlaceGlow.Give(part);
-            }
-        }
+            ShowOwnFlare(flare);
     }
 
     /// <summary>Whether the death of an enemy a power bomb killed is crumbling to dust (DustCrumble), and is not seen.</summary>

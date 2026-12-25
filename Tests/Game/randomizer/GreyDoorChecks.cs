@@ -26,7 +26,7 @@ public sealed class GreyDoorChecks
             ("norfair/ridley", 2), ("wrecked_ship/phantoon", 1),
         })
         {
-            using Glitches.GlitchPlay play = Begun(name, randomized: true);
+            using GlitchPlay play = Begun(name, randomized: true);
             foreach (Barrier door in GreyDoors(play.Room))
             {
                 play.RestartThrough(door.ClosesBehindEntry, Facing.Right);
@@ -47,7 +47,7 @@ public sealed class GreyDoorChecks
     [Check]
     public void TheDoorsShutOnceTheBossIsHurtAndSamusIsClearOfThem()
     {
-        using Glitches.GlitchPlay play = Begun("brinstar/kraid", randomized: true);
+        using GlitchPlay play = Begun("brinstar/kraid", randomized: true);
         play.RestartThrough("ToKraidEyeDoor", Facing.Right);
         play.Steps(10);
         Barrier behind = GreyDoors(play.Room).Single(door => door.ClosesBehindEntry == "ToKraidEyeDoor");
@@ -66,11 +66,11 @@ public sealed class GreyDoorChecks
     [Check]
     public void WithoutTheRandomizerTheDoorsShutBehindSamus()
     {
-        using Glitches.GlitchPlay play = Begun("brinstar/kraid", randomized: false);
+        using GlitchPlay play = Begun("brinstar/kraid", randomized: false);
         play.RestartThrough("ToKraidEyeDoor", Facing.Right);
         play.Steps(90);
         Expect.True(GreyDoors(play.Room).All(door => door.IsSealed), "the doors are held shut");
-        using Glitches.GlitchPlay spores = Begun("brinstar/spore_spawn", randomized: false);
+        using GlitchPlay spores = Begun("brinstar/spore_spawn", randomized: false);
         Expect.Equal(0, GreyDoors(spores.Room).Count);
     }
 
@@ -79,9 +79,9 @@ public sealed class GreyDoorChecks
     /// <param name="randomized">
     /// Whether it is a randomizer game, as the fact that every item spawns has the room know; the room is then set up again.
     /// </param>
-    private static Glitches.GlitchPlay Begun(string name, bool randomized)
+    private static GlitchPlay Begun(string name, bool randomized)
     {
-        var play = new Glitches.GlitchPlay($"rooms/{name}.room", PixelPosition.FromWhole(128, 128), Facing.Right);
+        var play = new GlitchPlay($"rooms/{name}.room", PixelPosition.FromWhole(128, 128), Facing.Right);
         if (randomized)
         {
             play.Session.Progress.Record(Data.StoryEvents.AllItemsSpawn);

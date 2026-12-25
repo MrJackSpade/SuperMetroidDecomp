@@ -26,7 +26,7 @@ public static partial class CartridgePlay
     public static bool HoldsThroughout(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return session.Configuration.Get<PlaySettings>().TasSync || PlaysMovie(session);
+        return new PlayerSettings(session.Configuration).TasSync || PlaysMovie(session);
     }
 
     /// <summary>

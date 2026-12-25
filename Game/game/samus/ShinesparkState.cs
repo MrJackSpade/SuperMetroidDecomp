@@ -136,6 +136,9 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// <summary>Whether she is still winding up.</summary>
     public bool IsWindingUp => _stage == Stage.WindingUp;
 
+    /// <summary>The way it flies or flew: 1 right, -1 left or 0 across, and -1 up or 0 down; straight up as it winds up, the way it goes with none asked for.</summary>
+    internal (int Across, int Down) Way => IsWindingUp ? (0, -1) : (_across, _down);
+
     /// <summary>Its windup goes on beneath a suit.</summary>
     public bool GoesOnBeneathASuit => IsWindingUp;
 
@@ -346,7 +349,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
                 return;
             }
 
-            if (input.IsHeld(Actions.AngleUp))
+            if (input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AimUp))
             {
                 Launch(samus, forward, -1);
                 return;
@@ -391,7 +394,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
 
         if (input.IsHeld(GameAction.Up) && input.IsHeld(GameAction.Jump))
             Launch(samus, 0, -1);
-        else if (input.IsHeld(Actions.AngleUp))
+        else if (input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AimUp))
             Launch(samus, forward, -1);
         else if (input.IsHeld(forward > 0 ? GameAction.Right : GameAction.Left))
             Launch(samus, forward, 0);

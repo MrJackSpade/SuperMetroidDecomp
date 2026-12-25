@@ -1,27 +1,3 @@
-{
-  "area": "crateria",
-  "map_cell": [47, 1],
-  "map_cells": [[0, 0]],
-  "versions": {
-    "otherwise": { "layout_file": "rooms/crateria/bomb_torizo_in_lower_crateria.json", "music": "ridley_and_draygon_battle", "music_set": "ridley_and_draygon_battles", "screens": [2], "has_boss": true },
-  },
-  "player_in_view": [96, 160],
-  "view_above_while_rising": 160,
-  "things": {
-    "Terrain": { "kind": "terrain", "layout_file": "rooms/crateria/bomb_torizo_in_lower_crateria.json" },
-    "Doorway": { "definition": "objects/doorway_right.json", "at": [32, 96], "doorway_of": "FromExampleArena" },
-    "FromExampleArena": {
-      "kind": "door", "at": [0, 96], "travel": "left", "samus_step": 0.78125,
-      "leads_to_room": "rooms/crateria/landing_site.room", "leads_to_exit": "ToCrateriaTube", "arrival_offset": [40, 40],
-    },
-    "InExampleArena": { "kind": "entry_point", "at": [56, 186], "places_view": true, "view_at": [0, 0] },
-    "ExampleBoss": {
-      "definition": "enemies/example_boss.json", "at": [192, 96],
-      "present_when": { "none": [{ "fact_recorded": "example_boss_defeated" }] },
-    },
-    "ExampleHopper": { "definition": "enemies/example_hopper.json", "at": [144, 176], "always_active": true },
-    "ExampleLift": { "definition": "objects/example_lift.json", "at": [208, 176] },
-    "ExampleEnd": { "kind": "scripted_sequence", "code_file": "code/ending.luau" },
-    "Backdrop": { "kind": "backdrop", "picture": "backdrops/{graphics}/crateria_mechanical.png", "scroll_share": [0.75, 0.75] },
-  },
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:152aef9da382257bbc27b913a109735aeeb33d5419f2b600c1ac865f8a22e67e
+size 1525

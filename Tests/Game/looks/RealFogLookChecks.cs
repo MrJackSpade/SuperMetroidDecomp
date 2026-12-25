@@ -37,7 +37,7 @@ public sealed class RealFogLookChecks
         string order = string.Join(" ", room.GetChildren().Select(child => child.Name.ToString()).Where(name => name is "BlueCap2" or "Fog" or "BeaconFlashing"));
         Expect.Equal("BlueCap2 Fog BeaconFlashing", order);
 
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+        new PlayerChoices(play.Session.Configuration).Effects3D = false;
         Game.Settings.ShownSettings.Apply(play.Session);
         play.Session.DrawLooks();
         Expect.False(fog.IsShown, "with the 3D effects off, the fog's own look is not shown");

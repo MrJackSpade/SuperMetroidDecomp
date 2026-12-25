@@ -85,7 +85,7 @@ public sealed class HudChecks
     public void TheStripWritesItsFiguresAndWordsWhereTheyLie()
     {
         using var play = new GlitchPlay(GlitchRoom.Open("strip_floor", 32, 16, (_, row) => row >= 14), PixelPosition.FromWhole(256, 176), Facing.Right, tasSync: false);
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Classic });
+        new PlayerChoices(play.Session.Configuration).HudStyle = HudStyles.Classic;
         Inventory inventory = play.Samus.Inventory;
         inventory.SetCapacity(Inventory.Energy, 399);
         inventory.Restore(Inventory.Energy, 107);
@@ -104,7 +104,7 @@ public sealed class HudChecks
         ]);
 
         // Selected, the most she can carry is lit; and reserves that refill by themselves say so, empty and then not.
-        play.Samus.Select(Amounts.Missiles);
+        play.Samus.Arm(Amounts.Missiles);
         inventory.SetCapacity(Amounts.SuperMissiles, 0);
         inventory.SetCapacity(Amounts.ReserveEnergy, 100);
         inventory.Grant(Equipment.ReserveTank);
@@ -119,7 +119,7 @@ public sealed class HudChecks
             inventory.Restore(Amounts.ReserveEnergy, 40);
         }
 
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Floating });
+        new PlayerChoices(play.Session.Configuration).HudStyle = HudStyles.Floating;
         play.Steps(1);
         Expect.True(HudOf(play).FindChild("StripWords", recursive: true, owned: false) is null, "FLOATING has none of the strip's words");
 

@@ -1,6 +1,3 @@
-{
-  "equipment": {
-    // The High Jump and the Screw Attack in one, with no code: both are abilities the game asks for by name.
-    "example_boots": { "grants": { "high_jump": true, "screw_attack": true } },
-  },
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:5d6f43148bd4a4f90a3440e08109519724b8a818ca611194986dd6c7e63ce755
+size 222

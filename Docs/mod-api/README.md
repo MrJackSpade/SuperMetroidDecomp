@@ -1,7 +1,7 @@
 # The reference of what mods reach
 
 Written by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand. The build fails where
-anything a mod reaches has no comment, so what is not here is not there. [How mods are made](../making-mods.md) says where to begin.
+anything a mod reaches has no comment, so what is not here is not there. [How mods are made](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/How-mods-are-made) says where to begin.
 
 | Page | What it holds |
 | --- | --- |

@@ -1,7 +1,3 @@
-// A new item. What it lets Samus do is in equipment.json, and its message's words are in languages.
-{
-  "made_from": "items/hi_jump_boots.json",
-  "name": "example_boots",
-  "grants_equipment": "example_boots",
-  "message": "example_boots",
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:b5c96546900f2e1da6a1c13e6029091ca89abbc6b76818492f4f21c83735c4f5
+size 251

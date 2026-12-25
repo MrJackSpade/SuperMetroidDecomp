@@ -42,7 +42,7 @@ function Invoke-Step([string]$Name, [string]$Program, [string[]]$Arguments, [str
 try {
     $root = Split-Path -Parent $PSScriptRoot
     $folder = Join-Path $root $Project
-    $godot = Get-Setting 'GODOT4_BIN'
+    $godot = & (Join-Path $root 'Engine\Tools\godot-editor.ps1')
     $sdk = Get-Setting 'ANDROID_HOME'
     $ndkBin = Join-Path (Get-Setting 'ANDROID_NDK_ROOT') 'toolchains\llvm\prebuilt\windows-x86_64\bin'
     $java = Get-Setting 'JAVA_HOME'

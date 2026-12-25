@@ -46,7 +46,7 @@ float corners(vec2 q) { return 0.55 * smoothstep(0.25, 0.65, length((q - 0.5) * 
 
     /// <summary>Whether the band, the weapon readout and the HUD in FLOATING move, as they power on and are typed, and flicker and pulse: not with REDUCED MOTION on.</summary>
     /// <param name="settings">The player's settings, read anew each time so that a change shows at once.</param>
-    public static bool Moves(IConfiguration settings) => !settings.Get<Engine.Settings.DisplaySettings>().ReducedMotion;
+    public static bool Moves(IConfiguration settings) => !new Game.Settings.PlayerSettings(settings).ReducedMotion;
 
     /// <summary>How far a change has come at <paramref name="t"/> of it, quick at first and slow at its end.</summary>
     /// <param name="t">How much of its time has passed; before it begins it has not come, and after 1 it is whole.</param>

@@ -10,10 +10,11 @@ namespace Game.Menus;
 /// and, where play is held to the cartridge's, by the cartridge's own page of buttons for CLASSIC. CLASSIC goes by the
 /// cartridge's controller settings (<see cref="CartridgeControls"/>): a button of one of the cartridge's controls puts
 /// the row's action of play on that control, the action that was there taking the one it leaves, and any other button
-/// becomes the button of the control the row's action is on; an item's input (#4295) and each of the player's
+/// becomes the button of the control the row's action is on; each of the player's
 /// directions (#4747) has a control of its own, which takes any button: one of a cartridge's control's the control gives
 /// up (#4457), and one another control of its own has that one gives up. Every other scheme's inputs each take any
-/// button, which another of its inputs that has it gives up, as the engine binds them. The menus' directions keep their
+/// button, which another of its inputs that has it gives up, as the engine binds them; CUSTOM's, Start's among them, as
+/// <see cref="CustomScheme.Bind"/> has it. The menus' directions keep their
 /// buttons on the cartridge's own page, which the cartridge's are.
 /// </summary>
 /// <param name="session">The game, whose options the bindings are written to.</param>
@@ -27,15 +28,18 @@ public sealed class CartridgeMapping(GameSession session, Func<ControlScheme> sc
     /// <summary>The names of the actions of play, each of which CLASSIC has on one of the cartridge's controls.</summary>
     private static IReadOnlyList<string> PlayActions => [.. Actions.Play.Select(action => action.Name)];
 
-    /// <summary>The controls of their own that CLASSIC's items and the player's directions are on.</summary>
-    private static IReadOnlyList<string> OwnControls => [.. PlayInputs.Items.Select(item => item.Input), .. DirectionControls];
-
     /// <summary>The controls the player's directions are on, each its own.</summary>
     private static IReadOnlyList<string> DirectionControls => [.. GameAction.Directions.Select(direction => direction.Name)];
 
     /// <inheritdoc/>
     public override bool Bind(string input, string pressed)
     {
+        if (Scheme is CustomScheme custom)
+        {
+            CustomScheme.Bind(Session.Schemes.Mapping.Kept(custom), input, pressed);
+            Changed = true;
+            return true;
+        }
         if (!Scheme.IsOnGameControls)
             return base.Bind(input, pressed);
         ArgumentException.ThrowIfNullOrEmpty(pressed);
@@ -58,8 +62,7 @@ public sealed class CartridgeMapping(GameSession session, Func<ControlScheme> sc
         }
         else
         {
-            // An item button or a direction takes the button pressed from whichever control has it, a cartridge's
-            // control too: on a controller each of its buttons is one of theirs (#4457).
+            // A direction takes the button pressed from whichever control has it, a cartridge's control too: on a controller each of its buttons is one of theirs (#4457).
             if (playControl is not null)
                 options.Bindings[playControl] = [.. options.Bindings[playControl].Where(button => button != pressed)];
             LetGo(pressed);
@@ -70,7 +73,7 @@ public sealed class CartridgeMapping(GameSession session, Func<ControlScheme> sc
 
     /// <summary>
     /// Puts back every control as a new player has it: each action of play on the control a new file has it on, with
-    /// the standard button of the device the player is on, the items' with none and the directions with all of theirs, the
+    /// the standard button of the device the player is on, and the directions with all of theirs, the
     /// keys', the D-pad's and the stick's; and, for a scheme that is not CLASSIC, each input with the scheme's standard buttons.
     /// </summary>
     public override void Reset()
@@ -86,8 +89,6 @@ public sealed class CartridgeMapping(GameSession session, Func<ControlScheme> sc
             options.Controls[action] = control;
         options.RestoreBindings(PlayControls, Session.Definition.StandardBindings);
         CartridgeControls.KeepOneButton(options, PlayControls, OnController);
-        foreach (string control in OwnControls)
-            options.Bindings.Remove(control);
         options.RestoreBindings(DirectionControls, Session.Definition.StandardBindings);
     }
 
@@ -101,7 +102,7 @@ public sealed class CartridgeMapping(GameSession session, Func<ControlScheme> sc
     /// <param name="pressed">The button about to be bound elsewhere, as a binding writes it.</param>
     private void LetGo(string pressed)
     {
-        foreach (string control in OwnControls)
+        foreach (string control in DirectionControls)
         {
             if (Session.Options.Bindings.TryGetValue(control, out List<string>? bound))
                 bound.Remove(pressed);

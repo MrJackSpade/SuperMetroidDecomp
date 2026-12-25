@@ -30,8 +30,8 @@ internal sealed class LetteringShapes
         var letters = new Dictionary<char, LetterShape>();
         foreach (char character in lettering.Characters)
         {
-            RgbaPixel[] cell = lettering.CellOf(character);
-            letters[character] = new LetterShape(lettering.WidthOf(character), [.. colours.Select(colour => Drawn(cell, colour))]);
+            RgbaPixel[] drawing = lettering.DrawingOf(character);
+            letters[character] = new LetterShape(lettering.WidthOf(character), [.. colours.Select(colour => Drawn(drawing, colour))]);
         }
 
         // A lettering that draws no space leaves a cell for one, as the game lays its words.
@@ -93,7 +93,7 @@ internal sealed class LetteringShapes
     /// <param name="lettering">The lettering.</param>
     private static RgbaPixel[] ColoursOf(string file, Lettering lettering)
     {
-        RgbaPixel[] colours = [.. lettering.Characters.SelectMany(character => lettering.CellOf(character)).Where(pixel => pixel.A != 0).Distinct().OrderByDescending(Brightness)];
+        RgbaPixel[] colours = [.. lettering.Characters.SelectMany(lettering.DrawingOf).Where(pixel => pixel.A != 0).Distinct().OrderByDescending(Brightness)];
         if (colours.FirstOrDefault(colour => colour.A != byte.MaxValue) is { A: not 0 } half)
             throw new InvalidDataException($"The lettering {file} has a pixel that is half clear ({half}), which a font does not hold.");
         if (colours.Length is 0 or > MostColours)
@@ -107,9 +107,9 @@ internal sealed class LetteringShapes
     /// <param name="colour">The colour, whole.</param>
     private static int Brightness(RgbaPixel colour) => 299 * colour.R + 587 * colour.G + 114 * colour.B;
 
-    /// <summary>The pixels of <paramref name="cell"/> that are of <paramref name="colour"/>, row by row.</summary>
-    /// <param name="cell">A character's cell, row by row.</param>
+    /// <summary>The pixels of <paramref name="drawing"/> that are of <paramref name="colour"/>, row by row from the cell's first, those above it negative.</summary>
+    /// <param name="drawing">All a character draws, row by row (<see cref="Lettering.DrawingOf"/>).</param>
     /// <param name="colour">The colour looked for.</param>
-    private List<(int X, int Y)> Drawn(RgbaPixel[] cell, RgbaPixel colour) =>
-        [.. Enumerable.Range(0, cell.Length).Where(pixel => cell[pixel] == colour).Select(pixel => (pixel % CellWidth, pixel / CellWidth))];
+    private List<(int X, int Y)> Drawn(RgbaPixel[] drawing, RgbaPixel colour) =>
+        [.. Enumerable.Range(0, drawing.Length).Where(pixel => drawing[pixel] == colour).Select(pixel => (pixel % CellWidth, pixel / CellWidth - (drawing.Length / CellWidth - CellHeight)))];
 }

@@ -1,9 +1,9 @@
 using Engine.Actors;
 using Engine.Configuration;
 using Engine.Input;
+using Engine.Shared;
 using Game.Data;
 using Game.Settings;
-using Engine.Shared;
 
 namespace Game.Schemes;
 
@@ -14,29 +14,26 @@ namespace Game.Schemes;
 /// controls: what a press does in the state she is in is the scheme's to say.
 /// </summary>
 /// <remarks>
-/// It settles:
+/// It settles, in this order:
 /// <list type="bullet">
-/// <item>the manners a scheme gives (<see cref="Actions.Manners"/>): keeping to a diagonal, aiming as she runs, never walking
-/// backwards, the touch screen's wall jump, and running unasked;</item>
-/// <item>the player's AUTO RUN and MOONWALK, given as the commands <see cref="Actions.AutoRun"/> and <see cref="Actions.Moonwalk"/>
-/// (#5253);</item>
-/// <item>the items used at once, and the one in her hand;</item>
+/// <item>the player's AUTO RUN, which gives the run (#5253, #5682), and the run toggled, which gives it or takes AUTO RUN's away;</item>
+/// <item>the scheme's own rules of how its inputs are read (<see cref="SchemeRule"/>, #5689): aiming as she runs, and keeping to a diagonal;</item>
+/// <item>what she is armed with (<see cref="Armament"/>, #5684): the item intents change it, and each shot becomes what it fires;</item>
+/// <item>what a code of things held together comes to (<see cref="HeldTogether"/>, #5683), and the spread of bombs (#5691);</item>
+/// <item>rolling up (<see cref="GameAction.Crawl"/>): a press of down where the cartridge has it curl her up, while the player has not
+/// given MORPH a button; and a press of MORPH, into the ball or out of it, from what she is doing (#5255);</item>
 /// <item>standing still, and the way away from a wall held after the touch screen's wall jump (#4854);</item>
-/// <item>rolling up (<see cref="GameAction.Crawl"/>): a press of down where the cartridge has it curl her up, and the quick morph,
-/// while the player has not given MORPH a button; and a press of MORPH, into the ball or out of it, from what she is doing (#5255).</item>
+/// <item>walking backwards, by the player's MOONWALK, and shooting as aimed (#5685); and both diagonals held, which are aiming up (#5692);</item>
+/// <item>what the mods' own rules of the controls add (<see cref="ControlRules"/>, #5700).</item>
 /// </list>
-/// The manners any game may have are the engine's parts (<see cref="SchemeManners"/>, <see cref="HeldAway"/>); what is hers alone
-/// is here: the rolling up, the moonwalk, aiming as she runs, and what play held to the cartridge's leaves out.
+/// The rules any game may have are the engine's parts (<see cref="SchemeRules"/>, <see cref="HeldAway"/>); what is hers alone is here.
+/// The item intents stay among what she is given, as something the player asks for; she carries none of them out.
 /// </remarks>
-/// <param name="configuration">The player's configuration, which it settles AUTO RUN and MOONWALK by.</param>
-/// <param name="mapping">The player's buttons for the schemes' inputs: whether MORPH has one.</param>
-public abstract class SamusScheme(IConfiguration configuration, InputMapping mapping) : ControlScheme
+/// <param name="shared">What every scheme of hers goes by: the player's configuration and buttons, what is armed, what is held together, and the mods' rules.</param>
+public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
 {
     /// <summary>For how many played updates the touch controls' wall jump holds the way away from its wall: 300 ms (#4854).</summary>
     private const int HeldAwayUpdates = 18;
-
-    /// <summary>The manners settled here, which are not among the commands.</summary>
-    private static readonly GameAction[] Settled = [Actions.KeepAngle, Actions.AimRunning, Actions.NoMoonwalk, Actions.EasyWallJump];
 
     /// <summary>The intents her aim's diagonals are asked by.</summary>
     private static readonly AngleIntents Angles = new(Actions.AngleUp, Actions.AngleDown);
@@ -44,38 +41,189 @@ public abstract class SamusScheme(IConfiguration configuration, InputMapping map
     /// <summary>The way away from the wall the touch controls' wall jump launched her from, held for her (#4854).</summary>
     private readonly HeldAway _heldAway = new(HeldAwayUpdates);
 
+    /// <summary>
+    /// Whether the shot has been held on since her beam was charged as far as a spread of bombs asks for: as her weapons last took a
+    /// shot, and as they will have it if they take this update's.
+    /// </summary>
+    private bool _heldSinceCharged, _heldSinceChargedNow;
+
+    /// <summary>What the scheme's settings are read from.</summary>
+    private IConfiguration Configuration => shared.Configuration;
+
+    /// <summary>AUTO RUN (#4290): Samus runs without the run held, as in the Game Boy Advance games.</summary>
+    [Configuration("Controls:AutoRun")]
+    private partial bool AutoRun { get; }
+
+    /// <summary>The cartridge's MOONWALK (#4460): walking backwards while aiming.</summary>
+    [Configuration("Gameplay:Moonwalk")]
+    private partial bool Moonwalk { get; }
+
+    /// <summary>What she is armed with, which every scheme in use shares.</summary>
+    protected Armament Armed => shared.Armed;
+
+    /// <summary>The rules the scheme plays by (<see cref="SchemeRule"/>), for as long as it is in use. Plainly none.</summary>
+    protected virtual IReadOnlySet<string> Rules { get; } = new HashSet<string>();
+
+    /// <summary>Whether an input of the scheme's own is held that keeps an open scope where it is, though something else has been armed since. Plainly none.</summary>
+    protected virtual bool HoldsScopeOpen => false;
+
     /// <inheritdoc/>
-    /// <remarks>
-    /// Using an item at once, or whatever is in her hand, is the shot, or for the X-ray scope the run it is looked through
-    /// by. Keeping to a diagonal, up and down do no aiming (<see cref="KeepingAngle"/>). Standing still, on the ground, makes
-    /// a way held a turn to face it, and a way held with up or down an aim that way. And the way away from a wall is held
-    /// where it is held for her (<see cref="HeldAway"/>). Asked once each played update, which counts that hold down.
-    /// </remarks>
+    /// <remarks>Asked once each played update, which counts the hold of the way away from a wall down, and applies what the update asks of what is armed.</remarks>
     public sealed override GameInput Settle(GameInput intents, SchemeSituation given)
     {
         ArgumentNullException.ThrowIfNull(intents);
         SamusSituation situation = SamusSituation.Of(given);
-        GameInput input = intents;
-        ControlSettings controls = configuration.Get<ControlSettings>();
-        bool runsUnasked = SchemeManners.RunsUnasked(input, Actions.AutoRun, controls.AutoRun && !situation.HeldToCartridge);
-        bool moonwalks = controls.Moonwalk && !input.IsHeld(Actions.NoMoonwalk);
-        bool wallJumps = input.IsHeld(Actions.EasyWallJump) && situation.SpinsTowardWall && !situation.HeldToCartridge;
-        bool keepsAngle = input.IsHeld(Actions.KeepAngle), aimsRunning = input.IsHeld(Actions.AimRunning);
-        foreach (GameAction manner in Settled.Append(Actions.AutoRun))
-            input = input.Without(manner);
-        input = input.With([.. runsUnasked ? new[] { Actions.AutoRun } : [], .. moonwalks ? new[] { Actions.Moonwalk } : [], .. wallJumps ? new[] { Actions.WallJump } : []], []);
-        if (aimsRunning)
+        IReadOnlySet<string> rules = Rules;
+
+        if (intents.WasPressed(Actions.ToggleRun))
+            shared.RunIsToggled = !shared.RunIsToggled;
+
+        // Run held at rest keeps her dash's momentum, which AUTO RUN has never done: it is held for her only while she goes a way.
+        GameInput input = AutoRun != shared.RunIsToggled && !situation.HeldToCartridge && !rules.Contains(SchemeRule.SettlesRunning) && SchemeRules.GoesAcross(intents)
+            ? intents.With([Actions.Run], []) : intents;
+        if (rules.Contains(SchemeRule.AimsRunning))
             input = AimingAsSheRuns(input, situation);
-        if (keepsAngle)
-            input = SchemeManners.KeepingAngle(input, situation, StanceOf(situation.State), Angles);
-        foreach ((GameAction uses, string item) in Actions.ItemUses)
-            input = SchemeManners.Meaning(input, uses, UsedBy(item));
-        input = SchemeManners.Meaning(input, Actions.UseInHand, UsedBy(situation.InHand)).Without(Actions.UseInHand);
-        bool morphs = (input.WasPressed(GameAction.Crawl) && MorphFits(situation)) || (!MorphIsMapped && (RollsUp(input, situation) || QuickMorphs(input, situation)));
+        if (rules.Contains(SchemeRule.KeepsAngle) && (input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AngleDown)))
+            input = SchemeRules.KeepingAngle(input, situation, StanceOf(situation.State), Angles, shoots: Armed.PressesShot(input));
+
+        bool forgetsCharge = Armed.Choose(input, situation, rules.Contains(SchemeRule.ReadiesAmmunition));
+        shared.Held.Take(input, Armed.Shots, usesScope: Armed.Selected == Equipment.XrayScope);
+        input = Codes(BombSpread(Shots(input, situation, forgetsCharge), situation, forgetsCharge));
+        if (forgetsCharge)
+            input = input.With([], [Commands.ForgetCharge]);
+        if (HoldsScopeOpen && situation.ScopeIsOpen && !input.IsHeld(Actions.UseXray))
+            input = input.With([Commands.HoldScopeOpen], []);
+
+        bool morphs = (input.WasPressed(GameAction.Crawl) && MorphFits(situation)) || (!MorphIsMapped && RollsUp(input, situation));
         input = input.Without(GameAction.Crawl);
         if (morphs)
             input = input.With([], [GameAction.Crawl]);
-        return _heldAway.In(input.IsHeld(Actions.StandStill) && SchemeManners.StandsOnFeet(situation) ? SchemeManners.StandingStill(input, Angles) : input, situation.LaunchedAway);
+        if (input.IsHeld(Actions.StandStill) && SchemeRules.StandsOnFeet(situation))
+            input = SchemeRules.StandingStill(input, Angles);
+        input = _heldAway.In(input, situation.LaunchedAway);
+
+        if (Moonwalk && !rules.Contains(SchemeRule.NeverMoonwalks) && WalksBackwards(input, situation))
+            input = input.With([Commands.Moonwalk], []);
+        if (rules.Contains(SchemeRule.ShootsAsAimed) && situation.State is SpinJumpingState && Armed.Shots.ArePressedAfresh(input))
+            input = input.With([], [Commands.ShootAsAimed]);
+        if (input.IsHeld(Actions.AngleUp) && input.IsHeld(Actions.AngleDown))
+            input = input.Without(Actions.AngleUp).Without(Actions.AngleDown).With([Actions.AimUp], []);
+        return situation.HeldToCartridge ? input : shared.Rules.AddTo(input, intents, situation, this, shared.Mapping);
+    }
+
+    /// <summary>
+    /// <paramref name="input"/> with each shot asked for as what it fires: an item used by a button of its own fires what the item does as
+    /// she now is, or the plain shot where it has none there or she has none of it; what is armed is used as itself; the shot
+    /// with the Power Bombs armed and the beam fully charged is its special attack. A shot pressed on the update before, or
+    /// handed to this one by a change of pose, is given as what is armed now, with a mark that it is no fresh press.
+    /// </summary>
+    /// <param name="input">What is asked, as the scheme's rules have it read.</param>
+    /// <param name="situation">Samus as she stands.</param>
+    /// <param name="forgetsCharge">Whether the update's item intents have her forget her charge.</param>
+    private GameInput Shots(GameInput input, SamusSituation situation, bool forgetsCharge)
+    {
+        string armed = Armed.Selected;
+        foreach ((string item, HandItemData data) in Armed.Items)
+        {
+            if (data.UsedBy is { } name && new GameAction(name) is var uses && (input.IsHeld(uses) || input.WasPressed(uses)))
+                input = As(input, uses, item == armed || Armed.CanTake(item) ? UseOf(item, situation) : item == Equipment.XrayScope ? null : GameAction.Attack);
+        }
+
+        input = As(input, Actions.UseInHand, UseOf(armed, situation));
+
+        bool mayAttack = situation.Form != Player.Crawling && situation.State is not (SpinJumpingState or WallJumpingState);
+        bool charged = situation.ChargedForSpecialAttack && !forgetsCharge;
+        if (!(mayAttack && charged && Armed.CanTake(Amounts.PowerBombs)))
+            input = input.Without(Actions.SpecialAttack);
+        if (mayAttack && charged && armed == Amounts.PowerBombs && input.IsHeld(GameAction.Attack))
+            input = As(input, GameAction.Attack, Actions.SpecialAttack);
+
+        // Neither is a press the player makes on this update: the marks say so, for her firing alone, which takes a press made too soon for
+        // some weapons and a shot her last change of pose left it, and needs to be told what each fires now.
+        bool wasPressed = Armed.PressesShot(situation.InputBefore);
+        if ((wasPressed || situation.ShotIsHanded) && !Armed.Shots.ArePressed(input))
+        {
+            input = input.With([], [Armed.ShotOf(armed, situation.Form), .. wasPressed ? new[] { Commands.ShotKept } : [], .. situation.ShotIsHanded ? new[] { Commands.ShotHanded } : []]);
+        }
+
+        return input;
+    }
+
+    /// <summary>What using <paramref name="item"/> is as she now is: looking through the X-ray scope, or its shot.</summary>
+    /// <param name="item">The item, by name; empty for the beam alone.</param>
+    /// <param name="situation">Samus as she stands, by her form.</param>
+    private GameAction UseOf(string item, SamusSituation situation) => item == Equipment.XrayScope ? Actions.UseXray : Armed.ShotOf(item, situation.Form);
+
+    /// <summary><paramref name="input"/> with <paramref name="means"/> held and pressed as <paramref name="intent"/> is, in its place; only without it where it means nothing.</summary>
+    /// <param name="input">The commands as settled so far.</param>
+    /// <param name="intent">What is asked for.</param>
+    /// <param name="means">What it is told her as; null for nothing.</param>
+    private static GameInput As(GameInput input, GameAction intent, GameAction? means)
+    {
+        if (means == intent)
+            return input;
+        bool held = input.IsHeld(intent), pressed = input.WasPressed(intent);
+        input = input.Without(intent);
+        return means is { } told && (held || pressed) ? input.With(held ? [told] : [], pressed ? [told] : []) : input;
+    }
+
+    /// <summary>
+    /// The spread of bombs (#5691): the shot held on since her beam was charged for one, in the ball with bombs to lay there, is a
+    /// spread, wound up higher for as long as down is held and thrown otherwise. What the player has been holding is kept here;
+    /// her charge, what she can lay and how far the throw is wound are hers. A spread asked for by itself is given where she
+    /// is charged for one and can throw it, and is nothing otherwise.
+    /// </summary>
+    /// <param name="input">The commands as settled so far, the shots among them as what they fire.</param>
+    /// <param name="situation">Samus as she stands.</param>
+    /// <param name="forgetsCharge">Whether the update's item intents have her forget her charge: it is then none.</param>
+    private GameInput BombSpread(GameInput input, SamusSituation situation, bool forgetsCharge)
+    {
+        // Remembered by what her weapons took and not by what was held: while something else has her hands, a shot held is none to them.
+        if (situation.TookShot)
+            _heldSinceCharged = _heldSinceChargedNow;
+        if (situation.ChargeWasForgotten)
+            _heldSinceCharged = false;
+        bool asked = input.IsHeld(Actions.BombSpread) || input.WasPressed(Actions.BombSpread);
+        bool throws = situation.Form == Player.Crawling && situation.CanThrowSpread;
+        if (asked && !throws)
+            (input, asked) = (input.Without(Actions.BombSpread), false);
+        bool charged = situation.ChargedForSpread && !forgetsCharge;
+        _heldSinceChargedNow = Armed.Shots.AreHeld(input) && !forgetsCharge && (_heldSinceCharged || charged);
+        if (asked)
+            return input.Without(_heldSinceChargedNow ? GameAction.Attack : Actions.BombSpread);
+        if (!throws || !_heldSinceChargedNow || !input.IsHeld(GameAction.Attack))
+            return input;
+        input = input.Without(GameAction.Attack);
+        return input.IsHeld(GameAction.Down) ? input.With([Actions.BombSpread], []) : input.With([], [Actions.BombSpread]);
+    }
+
+    /// <summary><paramref name="input"/> with what the things held together ask for, where they are a code (<see cref="HeldTogether"/>).</summary>
+    /// <param name="input">The commands as settled so far.</param>
+    private GameInput Codes(GameInput input)
+    {
+        if (shared.Held.AsksCrystalFlash)
+            input = input.With([Actions.CrystalFlash], []);
+        return shared.Held.AsksGoldenTorizo ? input.With([Commands.GoldenTorizoCode], []) : input;
+    }
+
+    /// <summary>
+    /// Whether she walks backwards: the way behind her is held, and she stands or walks backwards already with a shot held, or is
+    /// stopped at a wall with an angle asked for. Both ways held are the way behind her in the first two, where the
+    /// cartridge reads them as one.
+    /// </summary>
+    /// <param name="input">The commands as settled so far.</param>
+    /// <param name="situation">Samus as she stands.</param>
+    private bool WalksBackwards(GameInput input, SamusSituation situation)
+    {
+        (GameAction ahead, GameAction behind) = situation.Facing == Facing.Right ? (GameAction.Right, GameAction.Left) : (GameAction.Left, GameAction.Right);
+        if (!input.IsHeld(behind))
+            return false;
+        return situation.State switch
+        {
+            StandingState or MoonwalkingState => Armed.Shots.AreHeld(input) && (!input.IsHeld(ahead) || situation.BothWaysReadAsOne),
+            WallStoppedState => input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AngleDown) || input.IsHeld(Actions.AimUp),
+            _ => false,
+        };
     }
 
     /// <summary>
@@ -91,7 +239,11 @@ public abstract class SamusScheme(IConfiguration configuration, InputMapping map
         };
 
     /// <summary>Whether the player has given the scheme's MORPH a button: then down rolls her up nowhere, and MORPH alone does (#5255). A scheme without MORPH has none.</summary>
-    public bool MorphIsMapped => Has(GameAction.Crawl.Name) && mapping.ButtonsOf(this, GameAction.Crawl.Name).Count > 0;
+    public bool MorphIsMapped => Has(GameAction.Crawl.Name) && IsMapped(GameAction.Crawl.Name);
+
+    /// <summary>Whether the player has a button on the scheme's input named <paramref name="input"/>.</summary>
+    /// <param name="input">The name of one of the scheme's inputs.</param>
+    public bool IsMapped(string input) => shared.Mapping.ButtonsOf(this, input).Count > 0;
 
     /// <summary>
     /// Whether a press of MORPH asks something of what she is doing: out of the ball, to a crouch; into it out of standing, a
@@ -102,33 +254,25 @@ public abstract class SamusScheme(IConfiguration configuration, InputMapping map
         !situation.HeldToCartridge && (situation.State is CrawlingState || (situation.MayCrawl && situation.State is StandingState or RunningState or CrouchingState
             or TurningState or MoonwalkingState or WallStoppedState or JumpingState or FallingState or SpinJumpingState or WallJumpingState));
 
-    /// <summary>Whether the item cancel and down held together ask for the quick morph, where her rules have one (<see cref="SamusSituation.QuickMorphs"/>).</summary>
-    private static bool QuickMorphs(GameInput input, SamusSituation situation) =>
-        situation.QuickMorphs && input.IsHeld(Actions.ItemCancel) && input.IsHeld(GameAction.Down);
-
     /// <summary>How she stands in <paramref name="state"/>, for keeping to a diagonal: stopped at a wall she stands, and her spin jump spins; the rest as every player's.</summary>
     /// <param name="state">Her state; none with no one in play.</param>
     private static SchemeStance StanceOf(PlayerState? state) => state switch
     {
         WallStoppedState => SchemeStance.Standing,
         SpinJumpingState => SchemeStance.Spinning,
-        _ => SchemeManners.StanceOf(state),
+        _ => SchemeRules.StanceOf(state),
     };
 
     /// <summary>
-    /// <paramref name="input"/> as she aims down and runs (<see cref="Actions.AimRunning"/>), as in Zero Mission and Fusion: down
+    /// <paramref name="input"/> as she aims down and runs (<see cref="SchemeRule.AimsRunning"/>), as in Zero Mission and Fusion: down
     /// pressed with a way held is down held, and as a runner at full boost has the way let go, down held is down pressed.
     /// </summary>
     private static GameInput AimingAsSheRuns(GameInput input, SamusSituation situation)
     {
         if (!input.IsHeld(GameAction.Down))
             return input;
-        if (SchemeManners.GoesAcross(input))
+        if (SchemeRules.GoesAcross(input))
             return situation.State is StandingState or RunningState or TurningState ? input.Without(GameAction.Down).With([GameAction.Down], []) : input;
         return situation.State is RunningState && situation.Boosting ? input.With([], [GameAction.Down]) : input;
     }
-
-    /// <summary>What uses <paramref name="item"/> once it is in hand: the run for the X-ray scope, the shot for every other.</summary>
-    /// <param name="item">The item's name; empty for none in hand, when it is the shot.</param>
-    private static GameAction UsedBy(string item) => item == Equipment.XrayScope ? Actions.Run : GameAction.Attack;
 }

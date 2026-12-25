@@ -230,10 +230,10 @@ public sealed class PauseRingChecks
             play.Step();
         }
 
-        bool haptics = play.Session.Configuration.Get<ControlSettings>().Haptics;
+        bool haptics = new PlayerChoices(play.Session.Configuration).Haptics;
         play.Step(GameAction.MenuRight);
         play.Step();
-        Expect.True(play.Session.Configuration.Get<ControlSettings>().Haptics != haptics, "right on HAPTICS switches it");
+        Expect.True(new PlayerChoices(play.Session.Configuration).Haptics != haptics, "right on HAPTICS switches it");
         Expect.True(Shows(play, options, "menu_haptics"), "right on a setting stays on CONTROLS");
 
         play.Step(GameAction.Cancel);
@@ -264,17 +264,17 @@ public sealed class PauseRingChecks
             play.Step();
         }
 
-        string before = play.Session.Configuration.Get<TextSettings>().LanguageNow;
+        string before = new Game.Settings.PlayerSettings(play.Session.Configuration).LanguageNow;
         play.Step(GameAction.MenuRight);
         play.Step();
-        string after = play.Session.Configuration.Get<TextSettings>().LanguageNow;
+        string after = new Game.Settings.PlayerSettings(play.Session.Configuration).LanguageNow;
         Expect.True(after != before, $"right on LANGUAGE left the language {before}");
         Expect.True(play.Session.Mode is OptionsMenuMode, $"right on LANGUAGE left the options for {play.Session.Mode.GetType().Name}");
         Expect.True(Shows(play, options, "menu_item_descriptions"), "right on LANGUAGE stays on the TEXT tab");
 
         play.Step(GameAction.MenuLeft);
         play.Step();
-        Expect.Equal(before, play.Session.Configuration.Get<TextSettings>().LanguageNow);
+        Expect.Equal(before, new Game.Settings.PlayerSettings(play.Session.Configuration).LanguageNow);
     }
 
     /// <summary>
@@ -356,7 +356,7 @@ public sealed class PauseRingChecks
     {
         GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right, tasSync: false);
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { ReducedMotion = true });
+        new PlayerChoices(play.Session.Configuration).ReducedMotion = true;
         play.Step(GameAction.Pause);
         StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, [], "the pause screen comes into use");
         var pause = (PauseScreen)play.Session.Mode;

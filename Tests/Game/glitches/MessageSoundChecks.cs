@@ -27,7 +27,7 @@ public sealed class MessageSoundChecks
 
         using var play = new GlitchPlay(new GlitchRoom("message_sounds", rows), PixelPosition.FromWhole(64, 235), Facing.Right);
         GameSession session = play.Session;
-        session.Configuration.Update<PlaySettings>(group => group with { NoItemFanfare = false });
+        new PlayerChoices(session.Configuration).NoItemFanfare = false;
         Expect.True(session.Definition.MessagesCutSoundsOff(session), "a message box cuts the sounds off");
         play.Samus.Inventory.Lose(Amounts.Energy, play.Samus.Inventory.Amount(Amounts.Energy) - 20);
         play.Steps(2);

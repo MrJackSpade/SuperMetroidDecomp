@@ -1,0 +1,7 @@
+// The menus' small letters, with their shadow, in the colour of the box's own.
+{
+  "font": "menus/lettering/small_0.ttf",
+  "size": 8,
+  "colours": ["29398c", "000000"],
+  "cell": { "width": 8, "height": 8 }
+}

@@ -1,4 +1,4 @@
-<Project Sdk="Godot.NET.Sdk/4.7.2-engine.8">
+<Project>
   <!-- The game, Rebirth: all of its own code (game/) and the shared engine, a folder of its res:// (res://engine, by
        project.godot's filesystem/resource_folders). What every Godot project builds with is in the engine's
        GodotProject.props and GodotProject.targets. -->
@@ -39,6 +39,6 @@
     <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)/../Tools/mod-api.ps1&quot; -Assembly &quot;$(TargetPath)&quot;" />
   </Target>
   <Import Project="../Engine/Shared/Scripting/Engine.Luau.targets" />
-  <Import Project="../Engine/Godot/GodotProject.targets" />
   <Import Project="ModVersions.targets" />
+  <Import Project="../Engine/Godot/GodotProject.targets" />
 </Project>

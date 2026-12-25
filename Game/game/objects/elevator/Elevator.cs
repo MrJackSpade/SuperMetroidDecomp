@@ -176,6 +176,10 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
     /// <summary>How wide a block of the room is, in pixels.</summary>
     private const int Block = 16;
 
+    /// <summary>FAST ELEVATORS (#3027), as Super Metroid Redux's are (<see cref="ElevatorPace"/>).</summary>
+    [Configuration("Gameplay:FastElevators", Key = "PlaySettings:FastElevators")]
+    private partial bool FastElevators { get; }
+
     /// <inheritdoc/>
     protected override void OnStep()
     {
@@ -192,7 +196,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
         // It holds still through a door's passage, and while there is no ride and its door is not armed.
         if (door is { PassageBegun: true } || (journey.Status == ElevatorJourney.Stage.None && !journey.DoorArmed))
             return;
-        bool fast = Game.Settings.CartridgePlay.Allows(session, session.Configuration.Get<Game.Settings.PlaySettings>().FastElevators);
+        bool fast = Game.Settings.CartridgePlay.Allows(session, FastElevators);
         switch (journey.Status)
         {
             case ElevatorJourney.Stage.None:

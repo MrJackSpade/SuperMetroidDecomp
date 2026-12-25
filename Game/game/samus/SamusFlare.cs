@@ -294,6 +294,10 @@ public partial class SamusFlare : Node2D
         }
     }
 
+    /// <summary>Whether <paramref name="part"/> is one of the two rings of sparks that close in on the glow.</summary>
+    /// <param name="part">One of the flare's pictures.</param>
+    internal bool IsSparks(ActorVisual part) => part == _slow?.Picture || part == _fast?.Picture;
+
     /// <summary>Plays one update of the flare, once her weapons have counted the charge and she is where the update leaves her.</summary>
     /// <param name="samus">Samus, by her charge, her beams, her grapple beam and where her arm's end is.</param>
     public void Step(Samus samus)

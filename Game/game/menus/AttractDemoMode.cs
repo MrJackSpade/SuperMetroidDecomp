@@ -72,7 +72,20 @@ public partial class AttractDemoMode : DemoMode
 
         // A demo's load clears the Zebes areas' copies of the explored map the cartridge keeps, and leaves the live map.
         Session.Service<KeptExploredMaps>().ClearZebesCopies();
+        ShowHudUnlessBlack();
     }
+
+    /// <inheritdoc/>
+    public override GameMode Step(GameInput input)
+    {
+        GameMode next = base.Step(input);
+        if (ReferenceEquals(next, this))
+            ShowHudUnlessBlack();
+        return next;
+    }
+
+    /// <summary>The HUD is drawn over the screen's darkness, so it is hidden while a demo holds the screen black, before its play and after it.</summary>
+    private void ShowHudUnlessBlack() => Hud?.Visible = !Session.Darkness.IsBlack;
 
     /// <summary>On the first of its black updates Samus is given what the demo gives her and its room is set up.</summary>
     protected override void SetUp()

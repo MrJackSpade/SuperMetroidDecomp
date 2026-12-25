@@ -10,17 +10,11 @@ using Godot;
 namespace Game.Tests.Glitches;
 
 /// <summary>
-/// The pages of words shown in the style of the HUD (<see cref="HudPages"/>, #5311), with the project's mod Visor HUD, whose look
-/// draws them: the game over page and the warning at Ceres, the lines each is told in, and that neither takes an update of play.
+/// The pages of words shown in the style of the HUD (<see cref="HudPages"/>, #5311), with a mod's style whose look draws them
+/// (<see cref="MadeHud"/>): the game over page and the warning at Ceres, the lines each is told in, and that neither takes an update of play.
 /// </summary>
 public sealed class HudPagesChecks
 {
-    /// <summary>The style of the project's mod Visor HUD, and the mod.</summary>
-    private const string Visor = Looks.VisorModChecks.Visor;
-
-    /// <summary>What the checks play with: the project's mod Visor HUD alone.</summary>
-    private static readonly ProjectMod[] Mods = [new("visor")];
-
     /// <summary>
     /// The page's lines, given in any order, come out as six: the title, the egg, the words to find the larva, those to try
     /// again, and YES and NO each joined with its words and its cursor's place.
@@ -42,12 +36,13 @@ public sealed class HudPagesChecks
         Expect.Equal(no.Merge(toTitle).Merge(noCursor), parts[5]);
     }
 
-    /// <summary>With the Visor HUD the game over page is shown within 120 updates, and on its first frame shown its glass has been given all six lines.</summary>
+    /// <summary>With a mod's style the game over page is shown within 120 updates, and on its first frame shown the look has been given all six lines.</summary>
     [Check]
     public void TheGameOverPageShowsNothingUntilTheLookHasItsLines()
     {
         using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Engine.Shared.Facing.Right,
-            projectMods: Mods, first: static () => new GameOverWithHud { Style = Visor });
+            projectMods: [], first: static () => new GameOverWithHud { Style = MadeHud.Style });
+        play.InstallMade(MadeHud.Files());
         bool shown = false;
         for (int update = 0; update < 120 && !shown; update++)
         {
@@ -59,7 +54,7 @@ public sealed class HudPagesChecks
             shown = stage.IsVisibleInTree();
             // While it shows, the look has had its lines: the page is never drawn whole and unlit.
             if (shown)
-                Expect.Equal(6f, (float)((ShaderMaterial)stage.FindChild("glass", recursive: true, owned: false).Get("material")).GetShaderParameter("part_count"));
+                Expect.Equal(6f, MadeHud.LinesOn(stage));
         }
 
         Expect.True(shown, "the page powers on within two seconds");
@@ -79,7 +74,7 @@ public sealed class HudPagesChecks
             int classic = Answered(HudStyles.Classic, Held.TasSync, odd);
             foreach (Held held in new[] { Held.TasSync, Held.Movie, Held.No })
             {
-                foreach (string style in new[] { HudStyles.Classic, HudStyles.Floating, Visor })
+                foreach (string style in new[] { HudStyles.Classic, HudStyles.Floating, MadeHud.Style })
                     Expect.Equal(classic, Answered(style, held, odd), $"with the {style} HUD, held by {held}, pressed on {(odd ? "odd" : "even")} updates");
             }
         }
@@ -105,8 +100,9 @@ public sealed class HudPagesChecks
     private static int Answered(string style, Held held, bool odd)
     {
         using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Engine.Shared.Facing.Right,
-            projectMods: Mods, tasSync: held == Held.TasSync,
+            projectMods: [], tasSync: held == Held.TasSync,
             first: () => new GameOverWithHud { Style = style });
+        play.InstallMade(MadeHud.Files());
         ((GlitchGame)play.Session.Definition).Movie = held == Held.Movie;
         play.Step();
         var over = play.Session.Mode as Menus.GameOverMode ?? throw new CheckFailedException("The game is not over.");
@@ -135,20 +131,21 @@ public sealed class HudPagesChecks
     {
         foreach (bool afterItShows in new[] { true, false })
         {
-            using var play = new GlitchPlay("rooms/ceres/ceres_ridley.room", PixelPosition.FromWhole(60, 171), Engine.Shared.Facing.Right, projectMods: Mods);
-            play.Session.Configuration.Update<TextSettings>(text => text with { Language = "japanese" });
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = Visor });
+            using var play = new GlitchPlay("rooms/ceres/ceres_ridley.room", PixelPosition.FromWhole(60, 171), Engine.Shared.Facing.Right, projectMods: []);
+            play.InstallMade(MadeHud.Files());
+            new PlayerChoices(play.Session.Configuration).Language = "japanese";
+            new PlayerChoices(play.Session.Configuration).HudStyle = MadeHud.Style;
             play.Step();
             (play.Room.FindChild("Getaway", true, false) as Engine.World.RoomSequence ?? throw new CheckFailedException("The room has no getaway.")).Start();
             Node? subtitle = null;
             Until(() => afterItShows ? (subtitle = play.Room.FindChild("Subtitle", true, false)) is Node2D { Visible: true } : play.Room.FindChild("Heading", true, false) is not null);
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Classic });
+            new PlayerChoices(play.Session.Configuration).HudStyle = HudStyles.Classic;
             Until(() => (subtitle = play.Room.FindChild("Subtitle", true, false)) is Node2D { Visible: true });
             play.Steps(5);
-            Expect.True(GodotObject.IsInstanceValid(subtitle) && subtitle!.IsInsideTree() && OnVisor(subtitle) is false, $"the second line is off the visor with CLASSIC, changed {(afterItShows ? "after" : "before")} it showed");
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = Visor });
+            Expect.True(GodotObject.IsInstanceValid(subtitle) && subtitle!.IsInsideTree() && OnAStage(subtitle) is false, $"the second line is off the look's page with CLASSIC, changed {(afterItShows ? "after" : "before")} it showed");
+            new PlayerChoices(play.Session.Configuration).HudStyle = MadeHud.Style;
             play.Steps(5);
-            Expect.True(GodotObject.IsInstanceValid(subtitle) && subtitle!.IsInsideTree() && OnVisor(subtitle) is true, "the second line is back on the visor with VISOR");
+            Expect.True(GodotObject.IsInstanceValid(subtitle) && subtitle!.IsInsideTree() && OnAStage(subtitle) is true, "the second line is back on the look's page with the mod's style");
 
             void Until(Func<bool> reached)
             {
@@ -162,7 +159,7 @@ public sealed class HudPagesChecks
             }
         }
 
-        static bool OnVisor(Node line)
+        static bool OnAStage(Node line)
         {
             for (Node? up = line.GetParent(); up is not null; up = up.GetParent())
             {
@@ -186,19 +183,5 @@ public sealed class HudPagesChecks
         // With no subtitle, as in most languages, the words are lit as they are.
         Expect.Equal(words, Game.Rooms.Ceres.CeresGetaway.PageLines([heading, words], [])[1]);
         Expect.Equal(0, Game.Rooms.Ceres.CeresGetaway.PageLines([], [subtitle]).Count);
-    }
-}
-
-/// <summary>The game over page, come to with a style of the HUD.</summary>
-public partial class GameOverWithHud : GameMode
-{
-    /// <summary>The HUD's style.</summary>
-    public required string Style { get; init; }
-
-    /// <inheritdoc/>
-    public override GameMode Step(GameInput input)
-    {
-        Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = Style });
-        return new Menus.GameOverMode();
     }
 }

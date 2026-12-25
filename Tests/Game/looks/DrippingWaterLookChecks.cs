@@ -32,7 +32,7 @@ public sealed class DrippingWaterLookChecks
         string order = string.Join(" ", room.GetChildren().Select(child => child.Name.ToString()).Where(name => name is "Arriving2" or "DrippingWater" or "Backdrop"));
         Expect.Equal("Arriving2 DrippingWater Backdrop", order);
 
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+        new PlayerChoices(play.Session.Configuration).Effects3D = false;
         Game.Settings.ShownSettings.Apply(play.Session);
         play.Session.DrawLooks();
         Expect.False(drips.IsShown, "with the 3D effects off, no water drips");
@@ -118,7 +118,7 @@ public sealed class DrippingWaterLookChecks
         Expect.True(droplets.ZIndex > RoomDepth.InFrontOfThings && droplets.ZIndex < RoomDepth.Frontmost, "the droplets in front of what stands in front of the player");
         Expect.True(drawn.Visible && droplets.Visible, "both are shown");
 
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+        new PlayerChoices(play.Session.Configuration).Effects3D = false;
         Game.Settings.ShownSettings.Apply(play.Session);
         play.Session.DrawLooks();
         Expect.False(drawn.Visible || droplets.Visible, "and neither with the 3D effects off");

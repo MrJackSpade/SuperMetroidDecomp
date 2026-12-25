@@ -4,8 +4,9 @@ namespace Game.Data;
 
 /// <summary>
 /// The decisions of play that are this game's own (<see cref="Decision"/>), beside those of any player's
-/// (<see cref="Engine.Actors.PlayerDecisions"/>). Each is answered no by the game itself, which is the cartridge's way;
-/// Super Metroid Redux (#4291, #4806), a mod, answers yes to them all, each in the option it belongs to.
+/// (<see cref="Engine.Actors.PlayerDecisions"/>). Each is answered no by the game itself, which is the cartridge's way, and
+/// Super Metroid Redux (#4291, #4806), a mod, answers yes to them all, each in the option it belongs to; but for
+/// <see cref="StoredShineGlows"/>, whose plain answer is yes.
 /// </summary>
 [Engine.Mods.ModNames("Decisions")]
 public static class Decisions
@@ -25,13 +26,10 @@ public static class Decisions
     /// <summary>The boost reached, its pace is its stage's, not the one the speed booster's echo picks by how many sounds it found waiting, as Redux's is.</summary>
     public static Decision BoostPacedByStage { get; } = new("boost_paced_by_stage");
 
-    /// <summary>Her boost outlasts her momentum's end as a spin turns her (Redux's $91:F66F).</summary>
+    /// <summary>A spin turning her ends neither her momentum nor her boost (Redux's $91:F66F).</summary>
     public static Decision BoostOutlastsSpinTurn { get; } = new("boost_outlasts_spin_turn");
 
-    /// <summary>The item cancel and down held together curl her into the ball out of standing, a run, a jump, a fall or a stop at a wall (Redux's quick morph).</summary>
-    public static Decision QuickMorph { get; } = new("quick_morph");
-
-    /// <summary>Crouched aiming up, the run and the jump held carry her off backward in a damage boost (Redux's pose 85).</summary>
+    /// <summary>Whether a crouch carries her off backward in a damage boost on this update, as Redux's backflip does (its pose 85): asked on each update she is crouched. What asks for it is the mod's to say.</summary>
     public static Decision Backflip { get; } = new("backflip");
 
     /// <summary>A damage boost lifts her as it begins and on its updates after, as Redux's backflip does ($A0:FF00).</summary>
@@ -61,7 +59,15 @@ public static class Decisions
     /// <summary>Let go of a grapple swing, she flies in a spin and goes on spinning (Redux's $9B:CB97).</summary>
     public static Decision GrappleLetsGoSpinning { get; } = new("grapple_lets_go_spinning");
 
-    /// <summary>A bomb laid on the ground with down held goes off on the next update, and throws her not (Redux's $90:F750, $A0:F800).</summary>
+    /// <summary>
+    /// Whether the grapple beam takes hold of what its end meets, asked about each thing it meets: the room's terrain, an enemy, or one of
+    /// the room's things. Code answers by <c>grapple_attaches(room, met, beneath)</c>, given a <c>GrappleMet</c> and the game's own answer,
+    /// which is yes for the blocks and enemies made to be grappled. A yes has the line hold where it met the thing, moving with it, until it is
+    /// gone, in place of whatever the line would have done to it; a no has the line do what it does to a thing it cannot hold.
+    /// </summary>
+    public static Decision GrappleAttaches { get; } = new("grapple_attaches");
+
+    /// <summary>Whether a bomb is an instant one (Redux's $90:F750, $A0:F800): asked as she lays it, when one on the ground goes off on the next update, and as it would throw her, when it does not. What asks for it is the mod's to say.</summary>
     public static Decision InstantBomb { get; } = new("instant_bomb");
 
     /// <summary>A Super Missile fired straight down in the air sends her up (Redux's $90:FAA0).</summary>
@@ -97,17 +103,24 @@ public static class Decisions
     /// <summary>An eye door's spit bursts as its eye is destroyed (Redux's $86:B704). The cartridge's flies on until it meets terrain, its burst written to another shot ($86:B6B9).</summary>
     public static Decision SpitBurstsWithItsEye { get; } = new("spit_bursts_with_its_eye");
 
+    /// <summary>Ridley flying off from Ceres passes Samus by and throws her not aside. The cartridge's throws her toward the nearer side of the screen as he passes ($A6:AAD7).</summary>
+    public static Decision RidleyGetawayLeavesSamusBe { get; } = new("ridley_getaway_leaves_samus_be");
+
+    /// <summary>Whether a stored shine's glow shows on this update, as the cartridge's always does: asked on each update it would colour her, and not for the glow of a shinespark. Answered no, her suit shows its own colours on that update, and the glow goes on beneath from colouring to colouring, as it does when seen (#5497).</summary>
+    public static Decision StoredShineGlows { get; } = new("stored_shine_glows", Plainly: true);
+
     /// <summary>Every one of them.</summary>
     public static IReadOnlyList<Decision> All { get; } =
     [
         WallJumpStrikesAtOnce, BodyAttackBreaksBombBlocks, SpeedGlowKeptToItsColours, HeavySpikesHurtUnpowered, BoostPacedByStage,
         BoostOutlastsSpinTurn,
-        QuickMorph,
         Backflip, DamageBoostLifts, Respin, JumpAddsHalfDash, SparkLaunchedAsHeld,
-        SparkRunsOnFromSlopes, SparkCostsNothing, SparkCrashDrawsIn, SpinFreeInLiquid, GrappleLetsGoSpinning,
+        SparkRunsOnFromSlopes, SparkCostsNothing, SparkCrashDrawsIn, SpinFreeInLiquid, GrappleLetsGoSpinning, GrappleAttaches,
         InstantBomb, SuperMissileRecoil, DraygonLetsGoInDamageBoost, PassesFrozenEnemies, ReservesKeepTheRest,
         RefillHoldsSafety, PouringCanStop, SuitSearchReachesLast, ScopeShowsRockBehind, ScopeSeesThroughDarkenedRooms,
         HudTellsWorkDone,
         SpitBurstsWithItsEye,
+        RidleyGetawayLeavesSamusBe,
+        StoredShineGlows,
     ];
 }

@@ -13,18 +13,12 @@ using Godot;
 namespace Game.Tests.Glitches;
 
 /// <summary>
-/// The map of a saved game as a page in the style of the HUD (<see cref="VisorSaveMap"/>), with the project's mod Visor HUD, whose
-/// look draws it: how it moves (<see cref="VisorSaveMapMotion"/>), and that a game is taken up from it with one answer, while the
+/// The map of a saved game as a page in the style of the HUD (<see cref="VisorSaveMap"/>), with a mod's style whose look
+/// draws it (<see cref="MadeHud"/>): how it moves (<see cref="VisorSaveMapMotion"/>), and that a game is taken up from it with one answer, while the
 /// game's own styles of the HUD show the cartridge's map.
 /// </summary>
 public sealed class VisorSaveMapChecks
 {
-    /// <summary>The style of the project's mod Visor HUD.</summary>
-    private const string Visor = Looks.VisorModChecks.Visor;
-
-    /// <summary>What the checks play with: the project's mod Visor HUD alone.</summary>
-    private static readonly ProjectMod[] Mods = [new("visor")];
-
     /// <summary>What of the screen the area's map shows through, as a wide display may have it, and where the HUD's map lies.</summary>
     private static readonly Rect2I Window = new(-16, 24, 288, 144), HudWindow = new(287, 9, 40, 24);
 
@@ -97,7 +91,7 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void AnAnswersKeyIsTheOneItIsGivenWith()
     {
-        using GlitchPlay play = Play(Visor, tasSync: false);
+        using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
         GameSession session = play.Session;
         LetterFont letters = LetterFont.Read(session.Content, Hud.StylesOf(session.Content).SaveMap.Letters);
         int? played = Controllers.Played;
@@ -130,7 +124,7 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void NoAreasMapLiesOnAnothersOnThePlanet()
     {
-        using GlitchPlay play = Play(Visor, tasSync: false);
+        using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
         GameSession session = play.Session;
         SaveMapData data = SaveMapFile.Read(session.Content);
         Dictionary<string, HudSaveMapAreaData> places = Hud.StylesOf(session.Content).SaveMap.Areas;
@@ -164,12 +158,12 @@ public sealed class VisorSaveMapChecks
     public void OneAnswerTakesTheGameUpFromTheVisorsMapAlone()
     {
         Expect.True(MapWith(HudStyles.Floating, tasSync: false) is SaveMapMode, "the floating HUD has the cartridge's map");
-        Expect.True(MapWith(Visor, tasSync: true) is SaveMapMode, "TAS SYNC has the cartridge's map with the visor too");
+        Expect.True(MapWith(MadeHud.Style, tasSync: true) is SaveMapMode, "TAS SYNC has the cartridge's map with a mod's style too");
 
-        using GlitchPlay play = Play(Visor, tasSync: false);
+        using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
         GameSession session = play.Session;
         play.Step();
-        Expect.True(session.Mode is VisorSaveMapMode, $"the visor has its own map, not {session.Mode.GetType().Name}");
+        Expect.True(session.Mode is VisorSaveMapMode, $"the mod's style has the visor's map, not {session.Mode.GetType().Name}");
         play.Steps(10);
         play.Step(GameAction.Confirm);
         play.Steps(VisorSaveMapMotion.AnswersAfter + 2);
@@ -191,7 +185,7 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void CancelGoesBackToTheChoiceOfSavedGame()
     {
-        using GlitchPlay play = Play(Visor, tasSync: false);
+        using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
         play.Steps(10);
         play.Step(GameAction.Cancel);
         play.Steps(VisorSaveMapMotion.AllOffFor + 1);
@@ -207,7 +201,7 @@ public sealed class VisorSaveMapChecks
 
         static GameMode PressedAt(Func<VisorSaveMap, Vector2I> place)
         {
-            using GlitchPlay play = Play(Visor, tasSync: false);
+            using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
             play.Steps(VisorSaveMapMotion.ClosesInFrom + VisorSaveMapMotion.AnswersAfter + 5);
             VisorSaveMap map = play.Session.Mode.GetChildren().OfType<VisorSaveMap>().Single();
             Vector2 at = map.GetChildren().OfType<HudStage>().Single().GetGlobalTransformWithCanvas() * (Vector2)place(map);
@@ -227,7 +221,7 @@ public sealed class VisorSaveMapChecks
 
         static int Heard(int after, GameAction pressed)
         {
-            using GlitchPlay play = Play(Visor, tasSync: false);
+            using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
             string expand = SaveMapFile.Read(play.Session.Content).Sounds.Expand;
             int heard = 0;
             for (int update = 0; update < VisorSaveMapMotion.ClosesInFrom + 20; update++)
@@ -251,7 +245,7 @@ public sealed class VisorSaveMapChecks
 
         static (int Opens, int Words, int Lights) Heard(int after, GameAction pressed)
         {
-            using GlitchPlay play = Play(Visor, tasSync: false);
+            using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
             int opens = 0, words = 0, lit = 0;
             for (int update = 0; update < VisorSaveMapMotion.ClosesInFrom + VisorSaveMapMotion.ClosesInFor + 10; update++)
             {
@@ -272,7 +266,7 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void TheMapIsHeardToCloseAndToLand()
     {
-        using GlitchPlay play = Play(Visor, tasSync: false);
+        using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
         play.Steps(VisorSaveMapMotion.ClosesInFrom + VisorSaveMapMotion.ClosesInFor + 10);
         play.Session.Sounds.TakeMade();
         play.Step([GameAction.Confirm]);
@@ -304,7 +298,7 @@ public sealed class VisorSaveMapChecks
 
         static (float Left, float Right) SidesAt(Vector2I display)
         {
-            using GlitchPlay play = Play(Visor, tasSync: false);
+            using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
             play.Session.Shown.Resize(display);
             play.Step();
             return (Arrow("Arrowleft"), Arrow("Arrowright"));
@@ -322,7 +316,7 @@ public sealed class VisorSaveMapChecks
 
         static bool Shows(GameAction pressed)
         {
-            using GlitchPlay play = Play(Visor, tasSync: false);
+            using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
             bool shown = false;
             for (int update = 0; update < VisorSaveMapMotion.TitleOn + 10; update++)
             {
@@ -338,7 +332,7 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void AnAreaTheVisorHasNoPlaceForHasTheCartridgesMap()
     {
-        using GlitchPlay play = Play(Visor, tasSync: false);
+        using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
         play.Step();
         Dictionary<string, HudSaveMapAreaData> places = Hud.StylesOf(play.Session.Content).SaveMap.Areas;
         Expect.True(places.Remove("crateria", out HudSaveMapAreaData? place), "the look places the gunship's area");
@@ -396,7 +390,7 @@ public sealed class VisorSaveMapChecks
 
         static GlitchPlay Waiting(Vector2I display)
         {
-            GlitchPlay play = Play(Visor, tasSync: false);
+            GlitchPlay play = Play(MadeHud.Style, tasSync: false);
             play.Session.Shown.Resize(display);
             play.Step();
             play.Step(GameAction.Confirm);
@@ -418,7 +412,7 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void TheLookDrawsItOnAStageOfItsOwnInEachMode()
     {
-        using GlitchPlay play = Play(Visor, tasSync: false);
+        using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
         play.Step();
         play.Step(GameAction.Confirm);
         play.Steps(VisorSaveMapMotion.AnswersOn + 2);
@@ -446,29 +440,17 @@ public sealed class VisorSaveMapChecks
         float Lines(HudStage stage)
         {
             play.Session.DrawLooks();
-            return (float)((ShaderMaterial)stage.FindChild("glass", recursive: true, owned: false).Get("material")).GetShaderParameter("part_count");
+            return MadeHud.LinesOn(stage);
         }
     }
 
     /// <summary>The game begun by saving one in the gunship and showing its map.</summary>
     /// <param name="style">The HUD's style, a mod's or one of the game's own.</param>
     /// <param name="tasSync">Whether TAS SYNC is on.</param>
-    private static GlitchPlay Play(string style, bool tasSync) =>
-        new(Data.Gunship.Room, PixelPosition.FromWhole(1152, 900), Facing.Right, projectMods: Mods, tasSync: tasSync, first: () => new SavedThenMap(style));
-}
-
-/// <summary>Saves a game in the gunship, sets the HUD's style and shows the map of where it was saved.</summary>
-/// <param name="style">The style, a mod's or one of the game's own.</param>
-public partial class SavedThenMap(string style) : GameMode
-{
-    /// <summary>With the style of the project's mod Visor HUD.</summary>
-    public SavedThenMap() : this(Looks.VisorModChecks.Visor) { }
-
-    /// <inheritdoc/>
-    public override GameMode Step(GameInput input)
+    private static GlitchPlay Play(string style, bool tasSync)
     {
-        Session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = style });
-        Session.Saves.Write(Session.Slot, SaveData.Capture(Session, Data.Gunship.Room, Data.Gunship.EntryPoint));
-        return SaveMapMode.Of(Session) ?? throw new InvalidOperationException("The game just saved has no map.");
+        var play = new GlitchPlay(Data.Gunship.Room, PixelPosition.FromWhole(1152, 900), Facing.Right, projectMods: [], tasSync: tasSync, first: () => new SavedThenMap(style));
+        play.InstallMade(MadeHud.Files());
+        return play;
     }
 }

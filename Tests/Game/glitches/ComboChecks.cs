@@ -86,7 +86,7 @@ public sealed partial class ComboChecks
             // Power Bombs chosen, then the beam charged to one update short of full.
             play.Step(Actions.ItemSelect);
             play.Step();
-            Expect.Equal(Amounts.PowerBombs, samus.Selected, $"{label}: the item chosen");
+            Expect.Equal(Amounts.PowerBombs, samus.Armed(), $"{label}: the item chosen");
             samus.Inventory.Restore(Amounts.PowerBombs, ammo);
             for (int update = 0; samus.Weapons.ChargedFor < 119; update++)
             {
@@ -247,7 +247,7 @@ public sealed partial class ComboChecks
                     // Chosen with item cancel held, as the cartridge then puts the item away once it is used.
                     play.Step(Actions.ItemCancel);
                     play.Step(Actions.ItemCancel, Actions.ItemSelect);
-                    Expect.Equal(Amounts.PowerBombs, samus.Selected, $"{label}: the item chosen");
+                    Expect.Equal(Amounts.PowerBombs, samus.Armed(), $"{label}: the item chosen");
                 }
 
                 samus.Inventory.Restore(Amounts.PowerBombs, ammo);
@@ -268,9 +268,9 @@ public sealed partial class ComboChecks
                     Equip(beam);
                     samus.Inventory.Fill(Amounts.PowerBombs);
                     if (selected)
-                        samus.Select(Amounts.PowerBombs);
+                        samus.Arm(Amounts.PowerBombs);
                     else
-                        samus.SelectBeam();
+                        samus.Arm("");
                     samus.Inventory.Restore(Amounts.PowerBombs, ammo);
                 }
 
@@ -281,7 +281,7 @@ public sealed partial class ComboChecks
                 // Her shots out besides her bombs, as the cartridge counts its projectiles, and their places.
                 Projectile[] shots = [.. play.Room.Projectiles.Where(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile))];
                 string actual = string.Join(",", Hex(samus.Position.X.Whole), Hex(samus.Position.Y.Whole), Hex(samus.Inventory.Amount(Amounts.PowerBombs)),
-                    Hex(samus.Selected == Amounts.PowerBombs ? 3 : samus.Selected.Length == 0 ? 0 : -1),
+                    Hex(samus.Armed() == Amounts.PowerBombs ? 3 : samus.Armed().Length == 0 ? 0 : -1),
                     Hex(Math.Min(samus.Weapons.ChargedFor, samus.Values.SpecialAttackUpdates)), Hex(shots.Length),
                     Places(shots.Select(shot => $"{Hex(shot.Position.X.Whole)}:{Hex(shot.Position.Y.Whole)}")));
                 string expected = string.Join(",", fields[xColumn][..4], fields[yColumn][..4], fields[pbColumn], fields[hudColumn], fields[chargeColumn], fields[countColumn],
@@ -345,7 +345,7 @@ public sealed partial class ComboChecks
             samus.ChangeState(new CrawlingState());
             samus.Position = rest;
             if (armed)
-                samus.Select(Amounts.PowerBombs);
+                samus.Arm(Amounts.PowerBombs);
 
             // Held with nothing pressed: held from before she curled.
             if (!edge && lastPress < 0)
@@ -355,16 +355,16 @@ public sealed partial class ComboChecks
                 int frame = int.Parse(fields[frameColumn]);
                 bool bombPress = laid > 0 && frame >= firstBomb && frame < Asked && (frame - firstBomb) % 2 == 0;
                 if (armed && frame == 64)
-                    samus.SelectBeam();
+                    samus.Arm("");
                 if (bombPress)
                     samus.Weapons.SetWait(0);
                 if (frame == Asked)
                 {
                     samus.Inventory.Fill(Amounts.PowerBombs);
                     if (selected)
-                        samus.Select(Amounts.PowerBombs);
+                        samus.Arm(Amounts.PowerBombs);
                     else
-                        samus.SelectBeam();
+                        samus.Arm("");
                     samus.Inventory.Restore(Amounts.PowerBombs, ammo);
                     samus.Inventory.Switch(Equipment.Bombs, bombs);
                     samus.Weapons.SetWait(cooldown + 1);
@@ -373,7 +373,7 @@ public sealed partial class ComboChecks
                 bool attack = armed && frame == 2 || bombPress || !edge && frame > lastPress || frame >= Asked;
                 play.Step(attack ? [GameAction.Attack] : []);
 
-                string hud = samus.Selected == Amounts.PowerBombs ? Hex(3) : samus.Selected.Length == 0 ? Hex(0) : "?";
+                string hud = samus.Armed() == Amounts.PowerBombs ? Hex(3) : samus.Armed().Length == 0 ? Hex(0) : "?";
                 string actual = string.Join(",", Hex(samus.Position.X.Whole), Hex(samus.Position.Y.Whole), Hex(samus.Inventory.Amount(Amounts.PowerBombs)), hud,
                     Hex(samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Bomb).Pool)),
                     Places(play.Room.Projectiles.Where(projectile => !play.Room.IsLeaving(projectile) &&
@@ -435,7 +435,7 @@ public sealed partial class ComboChecks
             samus.Inventory.Fill(Amounts.PowerBombs);
             play.Step(Actions.ItemSelect);
             play.Step();
-            Expect.Equal(Amounts.PowerBombs, samus.Selected, $"{label}: the item chosen");
+            Expect.Equal(Amounts.PowerBombs, samus.Armed(), $"{label}: the item chosen");
             SamusGrapple grapple = samus.Grapple ?? throw new CheckFailedException("Samus has no grapple beam.");
             foreach (string[] fields in group)
             {
@@ -458,7 +458,7 @@ public sealed partial class ComboChecks
 
                 Projectile[] shots = [.. play.Room.Projectiles.Where(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile))];
                 bool recordedOut = fields[grappleColumn] == "1";
-                string hud = samus.Selected == Amounts.PowerBombs ? Hex(3) : samus.Selected == Equipment.GrappleBeam ? Hex(4) : samus.Selected.Length == 0 ? Hex(0) : "?";
+                string hud = samus.Armed() == Amounts.PowerBombs ? Hex(3) : samus.Armed() == Equipment.GrappleBeam ? Hex(4) : samus.Armed().Length == 0 ? Hex(0) : "?";
                 string actual = string.Join(",", Hex(samus.Position.X.Whole), Hex(samus.Position.Y.Whole), Hex(samus.Inventory.Amount(Amounts.PowerBombs)), hud,
                     Hex(shots.Length), grapple.IsOut ? "1" : "0",
                     recordedOut ? $"{Hex(grapple.Anchor.X.Whole)}:{Hex(grapple.Anchor.Y.Whole)},{Hex(grapple.Length)}" : "-",
@@ -536,7 +536,7 @@ public sealed partial class ComboChecks
             samus.Inventory.Fill(Amounts.Missiles);
             samus.Inventory.SetCapacity(Amounts.SuperMissiles, 1);
             samus.Inventory.Fill(Amounts.SuperMissiles);
-            samus.Select(Amounts.PowerBombs);
+            samus.Arm(Amounts.PowerBombs);
             foreach (string[] fields in group)
             {
                 int frame = int.Parse(fields[frameColumn]);
@@ -548,7 +548,7 @@ public sealed partial class ComboChecks
                         samus.ClearShotPlace(3);
                     samus.Inventory.Fill(Amounts.Missiles);
                     samus.Inventory.Fill(Amounts.SuperMissiles);
-                    samus.Select(chosen);
+                    samus.Arm(chosen);
                     samus.Inventory.Restore(Amounts.Missiles, ammo);
                     samus.Inventory.Restore(Amounts.SuperMissiles, ammo);
                     samus.Weapons.SetWait(cooldown + 1);
@@ -560,8 +560,8 @@ public sealed partial class ComboChecks
                     continue;
 
                 Projectile[] shots = [.. play.Room.Projectiles.Where(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile))];
-                string hud = samus.Selected.Length == 0 ? Hex(0) : samus.Selected == Amounts.Missiles ? Hex(1) : samus.Selected == Amounts.SuperMissiles ? Hex(2)
-                    : samus.Selected == Amounts.PowerBombs ? Hex(3) : "?";
+                string hud = samus.Armed().Length == 0 ? Hex(0) : samus.Armed() == Amounts.Missiles ? Hex(1) : samus.Armed() == Amounts.SuperMissiles ? Hex(2)
+                    : samus.Armed() == Amounts.PowerBombs ? Hex(3) : "?";
                 string actual = string.Join(",", Hex(samus.Position.X.Whole), Hex(samus.Position.Y.Whole), Hex(samus.Inventory.Amount(Amounts.Missiles)),
                     Hex(samus.Inventory.Amount(Amounts.SuperMissiles)), Hex(samus.Inventory.Amount(Amounts.PowerBombs)), hud,
                     Hex(samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Beam).Pool)),

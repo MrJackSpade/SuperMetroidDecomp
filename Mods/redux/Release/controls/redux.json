@@ -1,0 +1,24 @@
+// REDUX, the cartridge's controls with Redux's aim lock (Control Freak's pose table at $B8:A000) and its selection
+// ($90:C4B5). AIM keeps the angle Samus has while it is held, and taps of down and up step it. The next item goes round what can
+// be chosen, and ARM, held, has the shot fire it. Redux took item cancel out and made its button the X-ray scope's. AIM is on L
+// and ARM on R, and every button starts where the GBA style has it, so the game's one-button-aim styles agree. She never moonwalks:
+// Redux took the moonwalk out.
+{
+  "name": "REDUX",
+  "for": "physical",
+  "code": "controls/redux.luau",
+  "rules": ["never_moonwalks"],
+  "inputs": {
+    "up": { "name": "mapping_up", "buttons": ["key:Up", "pad:11", "axis:1-"] },
+    "down": { "name": "mapping_down", "buttons": ["key:Down", "pad:12", "axis:1+"] },
+    "left": { "name": "mapping_left", "buttons": ["key:Left", "pad:13", "axis:0-"] },
+    "right": { "name": "mapping_right", "buttons": ["key:Right", "pad:14", "axis:0+"] },
+    "attack": { "name": "mapping_shot", "buttons": ["key:Z", "face:3"] },
+    "jump": { "name": "mapping_jump", "buttons": ["key:X", "face:1"] },
+    "aim": { "name": "mapping_aim", "buttons": ["key:F", "pad:9"] },
+    "ready": { "name": "mapping_arm", "buttons": ["key:D", "pad:10"] },
+    "item_select": { "name": "mapping_item_select", "buttons": ["key:A", "pad:4"] },
+    "run": { "name": "mapping_dash", "buttons": ["key:C", "face:0"] },
+    "xray": { "name": "mapping_xray", "buttons": ["key:S", "face:2"] }
+  }
+}

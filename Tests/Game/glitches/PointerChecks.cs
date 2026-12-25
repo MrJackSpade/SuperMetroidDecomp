@@ -49,19 +49,19 @@ public sealed class PointerChecks
         using GlitchPlay play = Play();
         // The HUD is pressed by nothing while play is held to the cartridge's, as the checks' play is. The icons are the
         // CLASSIC strip's; the other styles show the weapon readout in their place (#5252).
-        play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = false });
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Classic });
+        new PlayerChoices(play.Session.Configuration).TasSync = false;
+        new PlayerChoices(play.Session.Configuration).HudStyle = HudStyles.Classic;
         play.Samus.Inventory.SetCapacity(Amounts.Missiles, 5);
         play.Samus.Inventory.Fill(Amounts.Missiles);
         play.Step();
 
         Control missiles = HudControl(play, $"{Amounts.Missiles}Control");
         play.PointAt(missiles, press: false);
-        Expect.Equal("", play.Samus.Selected, "moved onto, the icon chose nothing");
+        Expect.Equal("", play.Samus.Armed(), "moved onto, the icon chose nothing");
         play.PointAt(missiles, press: true);
-        Expect.Equal(Amounts.Missiles, play.Samus.Selected, "pressed, the icon chose the missiles");
+        Expect.Equal(Amounts.Missiles, play.Samus.Armed(), "pressed, the icon chose the missiles");
         play.PointAt(missiles, press: true);
-        Expect.Equal("", play.Samus.Selected, "pressed again, it put them away");
+        Expect.Equal("", play.Samus.Armed(), "pressed again, it put them away");
     }
 
     /// <summary>On the pause screen's map, the bar's side that names the equipment, pressed, turns to the equipment page.</summary>

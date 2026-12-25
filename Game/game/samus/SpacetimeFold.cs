@@ -69,7 +69,7 @@ public partial class SpacetimeFold : GameMode
     public override GameMode Step(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (!input.IsHeld(GameAction.Attack))
+        if (!Session.Service<Schemes.SamusSchemes>().Armed(Session).HoldsShot(input))
             _letGo = true;
 
         // With no reset to charge for, the gathering stands at its end while the beam is held.

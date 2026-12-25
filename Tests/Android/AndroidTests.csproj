@@ -1,4 +1,4 @@
-<Project Sdk="Godot.NET.Sdk/4.7.2-engine.8">
+<Project>
   <!-- The checks on an Android device (#4815): a recorded movie played through the game on the device's own GPU and runtime,
        as the game's Android package runs (Tests/android-movie.ps1). The shared engine, the game and the checks' movies are
        folders of its res:// (project.godot, filesystem/resource_folders); it compiles only what the movie needs of them.
@@ -17,7 +17,7 @@
     <Compile Include="../../Game/game/**/*.cs" Exclude="../../Game/game/settings/CartridgePlay.Game.cs" />
     <!-- A movie, as it is played on the device, given its folders there: not the checkout's, nor how a computer runs one. -->
     <Compile Include="../Game/movies/**/*.cs" Exclude="../Game/movies/MovieFolders.Checkout.cs;../Game/movies/MovieRunner.cs;../Game/movies/MovieShots.cs;../Game/movies/MovieTiming.cs" />
-    <Compile Include="../Game/ProjectDefinition.cs;../Game/GameHosting.cs;../Game/tools/recorder/RecordedLook.cs" />
+    <Compile Include="../Game/harness/ProjectDefinition.cs;../Game/harness/PlayerChoices.cs;../Game/GameHosting.cs;../Game/tools/recorder/RecordedLook.cs" />
   </ItemGroup>
   <ItemGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
     <!-- On the device the movie makes the game's assets from the ROM as the game does (Game.RomAssets). -->
@@ -31,6 +31,6 @@
     <ProjectReference Include="../../Engine/Shared/Scripting/Engine.Scripting.csproj" />
   </ItemGroup>
   <Import Project="../../Engine/Shared/Scripting/Engine.Luau.targets" />
-  <Import Project="../../Engine/Godot/GodotProject.targets" />
   <Import Project="../../Game/ModVersions.targets" />
+  <Import Project="../../Engine/Godot/GodotProject.targets" />
 </Project>

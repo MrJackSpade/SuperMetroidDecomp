@@ -1,4 +1,5 @@
 using Engine.Actors.Components;
+using Engine.Content;
 using Engine.Tests;
 using Game.Effects;
 
@@ -43,8 +44,8 @@ public sealed class VarBeamLookChecks
     public void AFailureOfAModsLoadVarBeamStopsPlayAtTheFailureScreen()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, mods => ModPlaying.InstallLook(mods, "return { load_var_beam = function(self, shot) error('the look broke') end }"));
-        string told = BeamShooting.FailureAsFired(play, charged: false, Var);
-        Expect.True(told.Contains("the look broke", StringComparison.Ordinal), $"play stops at the look's failure, and the failure screen is told \"{told}\"");
+        ModFailure failure = BeamShooting.FailureAsFired(play, charged: false, Var);
+        Expect.True(failure.Problem?.Contains("the look broke", StringComparison.Ordinal) == true, $"the failure screen is told {failure}");
     }
 
     /// <summary>Whether the first shot of the VAR Beam she fires shows the VAR Beam's colours, once a frame is drawn with it.</summary>

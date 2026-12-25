@@ -279,7 +279,7 @@ the engine's drop table, with their numbers in the game's data.
 | `Progress` | Every remembered fact, by name, the map explored, and play time. | Decide consequences. |
 | `SaveFile` | The save slots. | Exist as live state during play. |
 | `Options` | The bindings, and the player's configuration as it is kept, one shared by every saved game. | Change during an update. Know any setting's meaning. |
-| `IConfiguration`, `ConfigurationRoot`, `ConfigurationBinder` | The player's configuration: values by their paths, a group of settings read whole as the record whose properties they are and written back with what it changes, a value alone read typed. | Know any setting's meaning, or hold a value read by name for the game to go by. |
+| `IConfiguration`, `ConfigurationRoot`, `ConfigurationBinder` | The player's configuration: values by their keys, and the groups of them the settings' generated code reads and writes. | Know any setting's meaning, or hold a value read by name for the game to go by. |
 | `SoundRequests`, `ISoundFlow` | Where gameplay asks to hear something; the game's way of deciding what is let in and when it starts. | Play anything, or depend on a sound device. |
 | `ISessionService` | What a session-long service of a game's is: begun again with the session, stepped once for each update of play, and able to ask to take play over. | Belong to a room. |
 | `IRoomPlay`, `PlayTerms` | What plays a room and has a part in its update; what may follow from one update of play. | Step the room's own things. |
@@ -530,7 +530,7 @@ read actions, never buttons.
 
 What only she does: her states, her weapons and equipment, her body powers, her looks, her colours, and how the cartridge
 moves her, in `game/samus/`. The morph ball is the engine's crawl, shown as a ball. Equipment changes what a state does; it
-does not add states. Her own children are `SamusGrapple`, `SamusXray`, `SamusVisual` (the engine's `PlayerVisual`, with her looks' names, her colours, her arm cannon's cover and her echoes; where her shots, her grapple and her flare leave her are the engine's tables of places by stance, facing and aim, `AimedPlaces`; what she has in her hand, and how it is chosen round a ring, by itself or while its use is held, is the engine's `ItemInHand`; her suit is her armour, her warning of low energy the engine's noting of it, and the states no hit lands on her in are the engine's `IUntouchable`; the engine's plain jump off a wall and jump again in the air are a player's by their values, and she finds her walls and jumps in space her own way; the grip she struggles out of is the engine's `Grip`, counted on the game's own count, and her power bomb's blast and her bombs' throw stay hers beside the engine's `GrowingBlast` and plain throw by one's own blast, as her grapple beam, her shinespark and her X-ray scope stay hers beside its `LatchLine` and `LineSwing`, its stored dash and `LaunchedState`, and its `SightCone`), `SamusFlare` and `SamusSuitLight`. A
+does not add states. Her own children are `SamusGrapple`, `SamusXray`, `SamusVisual` (the engine's `PlayerVisual`, with her looks' names, her colours, her arm cannon's cover and her echoes; where her shots, her grapple and her flare leave her are the engine's tables of places by stance, facing and aim, `AimedPlaces`; what she is armed with is not hers but the control schemes' (`Armament` in `game/schemes/`, on the engine's `ItemInHand`: chosen round a ring, by itself or while its use is held); her suit is her armour, her warning of low energy the engine's noting of it, and the states no hit lands on her in are the engine's `IUntouchable`; the engine's plain jump off a wall and jump again in the air are a player's by their values, and she finds her walls and jumps in space her own way; the grip she struggles out of is the engine's `Grip`, counted on the game's own count, and her power bomb's blast and her bombs' throw stay hers beside the engine's `GrowingBlast` and plain throw by one's own blast, as her grapple beam, her shinespark and her X-ray scope stay hers beside its `LatchLine` and `LineSwing`, its stored dash and `LaunchedState`, and its `SightCone`), `SamusFlare` and `SamusSuitLight`. A
 movement rule the cartridge has not, which a mod may switch on, is a `Decision`. What other things ask of her and could ask
 of no other player goes by an interface named for the question (`IGrapples`, `ICanBeSeized`, `IDrained`), never by her
 class.
@@ -675,8 +675,9 @@ Nothing in this section affects play. A look reads gameplay state and is never r
 | `ChoiceList` | A list of lines with one marked. Does not act on a choice. |
 | `MenuRows`, `RowsLook`, `CursorRows` | A page's rows, with what each is set to, more than fit scrolled through; the lettering and layout the game gives them; rows laid by where their cursors stand. They act on nothing. |
 | `OptionsRow`, `OptionsPage`, `IOptionsLook`, `OptionsBook` | A row of a page of settings and what it does: steps, opens a page, takes a button, acts, reports; a page of them; the look a game draws a page in; the pages together and how the player works the one shown. The book is no screen: the screen that holds it leaves, binds and fades. |
-| `OptionRows` | Makes rows of settings over any group of the configuration (on or off, a level, an opener), and the rows of the settings every game has, ready-made. A game lists the rows its pages show; every word is the game's text's, by the names it gives. |
-| `Engine.Settings`: `DisplaySettings`, `AudioSettings`, `ControlSettings`, `TextSettings`, `StandardSettings` | The settings every game has, each a group of the configuration, and what the engine does with them. A game's record made from one adds its own to the same section. |
+| `OptionRows` | Makes the row of any setting a `[Configuration]` property reads, by what it is, a page of them, and those of the settings every game has that do more than their kind. A game lists the rows its pages show; every word is the game's text's, by the names it gives. |
+| `ConfigurationAttribute`, `ConfiguredSettings` | A setting, declared by the partial property that reads it, and the list of them menus' rows are made from. |
+| `StandardSettings` | The settings every game has, as a configuration has them, and what the engine does with them. |
 | `RowsCursor`, `RowsScreen` (base) | The cursor on a page's rows and how the player works it by buttons, pointer and touch; a screen that is nothing but such a page, which fades and hands over. A screen says what its rows are and what taking each does. |
 | `CinematicSprite`, `WidePicture`, `GradedView` | What cinematics are made of. |
 
@@ -720,7 +721,8 @@ in `game/pause/`, its HUD in `game/hud/`, and what each setting is in `game/sett
 | `InputMapping` | The player's buttons for each input of a control scheme: read, bound and put back. A scheme on the buttons the options have always kept says what name each input's are under. | Know what an input is for. |
 | `ButtonMapping`, `ControllerSetup` | What a page of buttons works by: the button pressed, which input takes it and which give it up, the buttons no row is given, a button's name in the game's words; and the making of a layout for a controller that reports its controls wrongly. A game one of whose schemes is bound another way says how. | Draw anything, or know what an input is for. |
 | `TouchScheme` (base), `ScriptedScheme`, `ScriptedTouchScheme`, `SchemeCode` (base), `InstalledSchemes` (base) | A scheme with controls of its own laid over play; a mod's scheme, its data and its code; the schemes there are to choose from, the game's own and the mods', and the one in use. | Say which schemes are a game's own, or what code is told of its player: the game's classes made from them do. |
-| `SchemeManners`, `HeldAway` | Manners of control a scheme may use as it settles: running unasked, one button that uses a thing, standing still to aim, keeping to an aim's diagonal, and the way away from a wall held after a launch from it. | Know a game's own intents or states: the scheme that uses one names them. |
+| `SchemeRules`, `HeldAway` | Rules of control a scheme may use as it settles: standing still to aim, keeping to an aim's diagonal, and the way away from a wall held after a launch from it. | Know a game's own intents or states: the scheme that uses one names them. |
+| `DeclaredIntents`, `ControlRules`, `ControlRuleCode` (base) | The intents the mods declare; the mods' rules of the controls, laid over whichever scheme is in use, and the code of one, which adds intents to what the player asks for. | Take away what is asked for, or act on the player. |
 | `ControlScheme` (base), `ControlSchemes` | Settling what the player intends from a scheme's inputs, Samus's state and the player's configuration, into the commands of one `GameInput`; reading the schemes in use beside each other. | Act on Samus or the game itself: it gives commands, and they are carried out. |
 
 **Content** (`engine/content/`)
@@ -741,7 +743,7 @@ in `game/pause/`, its HUD in `game/hud/`, and what each setting is in `game/sett
 | Type | Job | Does not |
 | --- | --- | --- |
 | `LookHost`, `LiveLook`, `LookPen` | The looks of a room; one mod's look, with its code; what a look draws with at one depth. | Change anything of play, draw from play's chance, or run within an update but to load in the place of a thing being made in it. |
-| `SeenRoom`, `SeenPlayer`, `SeenEnemy`, `SeenLiquid`, `SeenObject`, `SeenEffect`, `SeenShot`, `SeenPickup`, `SeenRemains`, `SeenPosition`, `SeenPicture`, `SeenMap`; the game's `SeenRain`, `SeenFog`, `SeenDrips`, `SeenCrumbleDust`, `SeenPowerBomb`, `SeenSteamVent`, `SeenGlassTube`, `SeenCountdown`, `SeenEnergy` | One thing of the game as a look sees it. A view is the engine's where the thing is, and else beside the thing in `game/`. | Offer anything that changes the thing, keep anything of it in play, or read a picture back from the graphics card. |
+| `SeenRoom`, `SeenPlayer`, `SeenEnemy`, `SeenLiquid`, `SeenObject`, `SeenEffect`, `SeenShot`, `SeenPickup`, `SeenRemains`, `SeenPosition`, `SeenPicture`, `SeenMap`; the game's `SeenRain`, `SeenFog`, `SeenDrips`, `SeenCrumbleDust`, `SeenPowerBomb`, `SeenShinespark`, `SeenSteamVent`, `SeenGlassTube`, `SeenCountdown`, `SeenEnergy` | One thing of the game as a look sees it. A view is the engine's where the thing is, and else beside the thing in `game/`. | Offer anything that changes the thing, keep anything of it in play, or read a picture back from the graphics card. |
 | `ILiquidStirred`; the game's `LiquidStir`, `SwimTrail` | What goes through a room's liquid, worked out by the game once an update: the splashes, what they throw up, the bodies at it and the player's way, for the game's own look of the liquid and for a mod's, which is told it through `SeenLiquid`. | Follow which of them draws the liquid, or change anything of play. |
 | `LookLightKinds` | The kinds of the game's light that fall on what a pen or a kind of bit draws, by the names its data gives. | Light anything itself, or name one thing's light. |
 | `LookShaders`, `LookPieces` | A look's shaders, made through `KeptShaders`, and the parts each may take in: the engine's, and those the game offers through its definition (`GameDefinition.LookPieces`), as this game's liquids' (`LiquidParts`). | Compile anything in play that the start could draw before it. |
@@ -823,6 +825,8 @@ answers it itself (`GameDefinition.OwnAnswers`) or data or a mod's code answers 
 player does only because the cartridge's did is a decision the game answers the cartridge's way. The engine's are `PlayerDecisions`, the game's `game/data/Decisions.cs`. What asks knows
 both answers. A new rule a mod switches on is a decision asked where the rule is, and never a setting passed about, a virtual
 member added for it, or a test of which mod is on.
+A rule that goes thing by thing, as what the grapple beam takes hold of, is a decision asked about each thing, with the plain answer for that
+thing; a mod's code is given the thing and that answer.
 
 **Difficulty.** A fact a file records as it begins, and what is scaled while it holds: the damage the player takes, the
 damage their hits do, what a drop gives (`Difficulty`, from the game's `difficulties.json`). What a game's difficulty
@@ -830,7 +834,8 @@ does beyond scaling is the game's (`game/settings/HardModeRules.cs`).
 
 **Moment.** A named point of the update at which something has happened (`Moment`), answered by rules of data (`MomentRule`),
 a room's own or the game's, and then by each mod's own function of its name. The engine's are `RoomMoments`, the game's
-`game/data/StoryMoments.cs`.
+`game/data/StoryMoments.cs`. What a mod does on every update is no moment: it is the function `step` of the same file of its
+code, `code/events.luau`, which is given the room.
 
 **Figure.** A number of the game so far that the words of a screen may write, by its name in braces. The common ones are
 the engine's (`Figures`: the share of items found, the time played); a game adds its own (`GameDefinition.AddFigures`). A screen gives them to the words it lays (`PlacedWords.Lay`, `GameText.Fill`).
@@ -844,7 +849,7 @@ both, and no member of one gives or takes a thing of the other.
 
 **Code.** A class that stands in for what a mod's code is (`[ModStandIn]`, `engine/mods/`): `ScriptedEnemy`, `ScriptedShot`,
 `ScriptedObject`, `ScriptedSequence`, `ScriptedState`, and in the game, whose menus they are part of, `ScriptedMode` and
-`ScriptedPage`. A control scheme's code (`SchemeCode`, and the game's class of it, which is the kind and says what code is told of the player) is given and gives tables, which it calls through code of its own. Each is a thin class on its kind's base, and holds nothing of any one mod. Code plugs into the parts above
+`ScriptedPage`. A control scheme's code and that of a rule of the controls (`SchemeCode`, `ControlRuleCode`, and the game's class of each, which is the kind and says what code is told of the player) is given and gives tables, which it calls through code of its own. Each is a thin class on its kind's base, and holds nothing of any one mod. Code plugs into the parts above
 and nowhere else: a definition names it, a room places it, a decision or a moment is answered by it.
 
 - **What code is offered** is a member of the thing's own class marked `[ForMods]`, or, where what there is does not cross as
@@ -881,7 +886,8 @@ section 2.
 - **A rule that may go another way:** a `Decision`, asked where the rule is.
 - **A data file of a new kind:** its class in the core, and a line in `DataForms` naming the class, or `[NotForMods]` with the reason.
 - **A way to play with the controls:** a class deriving `ControlScheme` in `game/schemes/`, or a mod's `controls/<name>.json` and
-  its code. A command it gives that nothing yet carries out is a new intent in `game/data/Actions.cs`, which the scheme
+  its code. What the player can newly ask for is an intent in `game/data/Actions.cs`, and what only the settling says a command in
+  `game/data/Commands.cs`; how a scheme's inputs are read is a rule (`SchemeRule`), and neither. The scheme
   settles and Samus carries out.
 - **A Samus state:** a class deriving `PlayerState` in `game/samus/`.
 - **A mechanic any game would want:** in the engine first, as a property, state, setting or component of the type

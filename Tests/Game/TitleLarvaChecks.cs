@@ -68,7 +68,7 @@ public sealed class TitleLarvaChecks
         Directory.CreateDirectory(saves);
         GameDefinition definition = ProjectDefinition.Loaded;
         Options options = Options.Load(Path.Combine(saves, "options.json"), definition.StandardBindings);
-        options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { Lights = lights });
+        new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).Lights = lights;
         var loop = new GameLoop { Name = "TitleLarvaLoop" };
         loop.Start(definition, new NothingPressed(), ContentLibrary.ForProject(), InstalledMods.None, new SaveFile(saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(loop);

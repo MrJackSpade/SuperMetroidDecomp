@@ -1,7 +1,7 @@
 # Data: shared
 
 Written by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand.
-[All of the reference](README.md) · [How mods are made](../making-mods.md)
+[All of the reference](README.md) · [How mods are made](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/How-mods-are-made)
 
 Each section is something a data file is written as, named as the game's source names it, with every value it has. A value that may be left out says so; a mod that changes a file gives only what it changes.
 
@@ -750,6 +750,7 @@ A timed sequence of pictures and cues, as a data file writes it.
 | `loops_to` | a whole number; may be left out | The step played after the last one; none when the timeline ends there. |
 | `offset` | a [Point](#point); may be left out | Where the top-left corner of each picture lies from the place of the thing shown; none for where the thing puts them. |
 | `turn` | a whole number; may be left out | How every step is shown turned about the place of the thing shown, as the number of a turn's flags (turn), where the step gives none of its own; none, as it is. |
+| `tilt` | a whole number; may be left out | How far each picture is shown turned about its own middle, in degrees clockwise, by any amount, after any turn; none for not at all. |
 
 ## TimelinePieceData
 

@@ -27,9 +27,8 @@ public sealed class ChozoScriptChecks
     /// <summary>When the caret begins, in updates since the band first showed, as the pull request has it.</summary>
     private const int Begins = 45;
 
-    /// <summary>A game played with no mod, or with those given.</summary>
-    private static ModPlaying Playing(params ProjectMod[] mods) =>
-        Begun(mods.Length == 0 ? new ModPlaying(ModPlaying.NewGame, static _ => { }) : new ModPlaying(ModPlaying.NewGame, mods[0], mods[1..]));
+    /// <summary>A game played with no mod.</summary>
+    private static ModPlaying Playing() => Begun(new ModPlaying(ModPlaying.NewGame));
 
     /// <summary>A game played with a look of a message whose code is <paramref name="code"/>: with one that draws nothing the band draws its own words, and what the look is told of them says where the band has each.</summary>
     private static ModPlaying Looked(string code = "return {}") =>
@@ -37,7 +36,7 @@ public sealed class ChozoScriptChecks
 
     private static ModPlaying Begun(ModPlaying play)
     {
-        play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = false });
+        new PlayerChoices(play.Session.Configuration).TasSync = false;
         play.Enter(Room, Entry);
         play.Run(2);
         return play;
@@ -236,7 +235,7 @@ public sealed class ChozoScriptChecks
         foreach (string language in new[] { "english", "french", "italian", "spanish", "brazilian_portuguese" })
         {
             using ModPlaying play = Looked();
-            play.Session.Configuration.Update<TextSettings>(text => text with { Language = language });
+            new PlayerChoices(play.Session.Configuration).Language = language;
             var script = new Script();
             foreach (string message in Messages(play))
             {
@@ -303,7 +302,7 @@ public sealed class ChozoScriptChecks
         foreach ((string language, string message) in new[] { ("english", Item), ("english", "space_jump"), ("french", "space_jump"), ("spanish", "space_jump"), ("english", "missile_tank") })
         {
             using ModPlaying play = Looked();
-            play.Session.Configuration.Update<TextSettings>(text => text with { Language = language });
+            new PlayerChoices(play.Session.Configuration).Language = language;
             var script = new Script();
             using VisorBand band = Opened(play, message);
             SeenMessage seen = LooksOf(band).Message;
@@ -411,7 +410,7 @@ public sealed class ChozoScriptChecks
         foreach (string language in new[] { "english", "french", "spanish" })
         {
             using ModPlaying play = Looked();
-            play.Session.Configuration.Update<TextSettings>(text => text with { Language = language });
+            new PlayerChoices(play.Session.Configuration).Language = language;
             var script = new Script();
             using VisorBand band = Opened(play, "space_jump");
             IReadOnlyList<MessageLine> lines = LooksOf(band).Message.Lines;
@@ -432,7 +431,7 @@ public sealed class ChozoScriptChecks
     public void WithLessMotionTheWordsTurnAtOnceAndABriefMessageIsReadFromTheFirst()
     {
         using ModPlaying still = Playing();
-        still.Session.Configuration.Update<DisplaySettings>(group => group with { ReducedMotion = true });
+        new PlayerChoices(still.Session.Configuration).ReducedMotion = true;
         VisorBand band = Show(still);
         StepTo(still, band, Begins - 1);
         Expect.False(ShowsItsOwn(band));
@@ -469,10 +468,10 @@ public sealed class ChozoScriptChecks
     [Check]
     public void ItIsShownUnderEachStyleOfTheHud()
     {
-        foreach (string style in new[] { HudStyles.Classic, HudStyles.Floating, VisorModChecks.Visor })
+        foreach (string style in new[] { HudStyles.Classic, HudStyles.Floating, MadeHud.Style })
         {
-            using ModPlaying play = Playing(new ProjectMod("visor"));
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style });
+            using ModPlaying play = Begun(new ModPlaying(ModPlaying.NewGame, MadeHud.Install));
+            new PlayerChoices(play.Session.Configuration).HudStyle = style;
             play.Run(2);
             Expect.Equal(style, HudStyles.Of(play.Session).Chosen(play.Session));
             VisorBand band = Show(play);
@@ -517,7 +516,7 @@ public sealed class ChozoScriptChecks
         foreach (bool on in new[] { true, false })
         {
             using ModPlaying play = Playing();
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { ModernBanners = on });
+            new PlayerChoices(play.Session.Configuration).ModernBanners = on;
             play.Session.RequestMessage(Item, holdUpdates: Hold);
             var modes = new System.Text.StringBuilder();
             var places = new System.Text.StringBuilder();

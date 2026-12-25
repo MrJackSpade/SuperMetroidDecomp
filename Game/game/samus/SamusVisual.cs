@@ -201,6 +201,17 @@ public partial class SamusVisual : PlayerVisual
         return turned < 0 ? turned + steps : turned;
     }
 
+    /// <summary>
+    /// Where her head is in the turn her picture shows, from -1, looking back the way she turns from, through 0, looking out of the
+    /// screen, to 1, looking the way she turns to: by which of the turn's pictures she is shown in, a third of them each way and
+    /// one facing out. Null while her picture shows no turn.
+    /// </summary>
+    internal float? HeadTurn => Played is { } played && Shown is not null && TurningLooks.Any(look => Playing.StartsWith(look, StringComparison.Ordinal))
+        ? (2 * played.StepIndex + 1f) / played.Timeline.Steps.Count - 1 : null;
+
+    /// <summary>The looks that show her turning about, on the ground, in the air and out of a walk backwards, which their timelines' names begin with.</summary>
+    private static readonly string[] TurningLooks = ["turning_", "air_turning_", "moonwalk_jump_turn"];
+
     /// <summary>Play's own step of her is drawn for the way she faces, unmirrored, and takes her colours.</summary>
     /// <inheritdoc/>
     protected override void Colour(Player player, ActorVisual picture)
@@ -298,7 +309,7 @@ public partial class SamusVisual : PlayerVisual
         {
             if (GetNodeOrNull<ActorVisual>($"Echo{echo + 1}") is not { } shown)
                 continue;
-            if (_echoes[echo] is not { } at)
+            if (_echoes[echo] is not { } at || !samus.ShowsEchoes)
             {
                 shown.Show("");
                 continue;
@@ -371,7 +382,7 @@ public partial class SamusVisual : PlayerVisual
             ShowStepOn(samus, picture, Shown);
         }
 
-        Flicker(picture, flickers: false, flashes: samus.Flashes, onOddCount: false);
+        Flicker(picture, flickers: false, flashes: samus.Flashing, onOddCount: false);
         picture.Tint(Colors.White);
         _cover?.Show("");
         ClearEchoes();
@@ -391,8 +402,9 @@ public partial class SamusVisual : PlayerVisual
     {
         if (_cover is null)
             return;
-        if (samus.Selected != _coverSelected)
-            (_coverSelected, _coverUnsteady) = (samus.Selected, _coverSteadyUpdates - 1);
+        string armed = samus.Room.Session.Service<Schemes.SamusSchemes>().Armed(samus.Room.Session).Selected;
+        if (armed != _coverSelected)
+            (_coverSelected, _coverUnsteady) = (armed, _coverSteadyUpdates - 1);
         else if (_coverUnsteady > 0)
             _coverUnsteady--;
 

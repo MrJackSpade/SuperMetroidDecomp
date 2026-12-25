@@ -28,12 +28,12 @@ public partial class Samus
     }
 
     /// <summary>
-    /// Her death's last pass of play is done: she holds her beam alone, a hurt's flicker ends, and a knockback that
+    /// Her death's last pass of play is done, which the controls are told of: a hurt's flicker ends, and a knockback that
     /// carried her through that pass carries her no further.
     /// </summary>
     public void SettleForDeath()
     {
-        SelectBeam();
+        Follower?.SettledForDeath();
         BeInvincibleFor(0);
         EndThrow();
         (State as DyingState)?.EndMovement();

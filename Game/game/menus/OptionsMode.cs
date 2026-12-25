@@ -280,7 +280,7 @@ public partial class OptionsMode : GameMode
             case "english_text" or "japanese_text":
                 // Either row changes the language to the next of the game's, and the cursor goes back to the top: with
                 // the cartridge's two, to the other one (#4834).
-                Session.Configuration.Update<Settings.TextSettings>(text => text.WithLanguageStepped(Session.Languages, 1));
+                new Settings.PlayerSettings(Configuration).StepLanguage(Session.Languages, 1);
                 Session.Options.Save();
                 Show(Page.Primary);
                 break;
@@ -409,12 +409,20 @@ public partial class OptionsMode : GameMode
     /// <summary>The row of the special page for ICON CANCEL, and for MOONWALK, by the names the options' data gives them.</summary>
     private const string IconCancelRow = "icon_cancel", MoonwalkRow = "moonwalk";
 
+    /// <summary>ICON CANCEL, the cartridge's special setting.</summary>
+    [Configuration("Gameplay:IconCancel")]
+    private partial bool IconCancel { get; set; }
+
+    /// <summary>MOONWALK, the cartridge's other special setting.</summary>
+    [Configuration("Gameplay:Moonwalk")]
+    private partial bool Moonwalk { get; set; }
+
     /// <summary>Whether the special setting of the row named <paramref name="name"/> is on.</summary>
     /// <param name="name"><see cref="IconCancelRow"/> or <see cref="MoonwalkRow"/>; any other is an error of the data's.</param>
     private bool SpecialOn(string name) => name switch
     {
-        IconCancelRow => Session.Configuration.Get<Settings.PlaySettings>().IconCancel,
-        MoonwalkRow => Session.Configuration.Get<Settings.ControlSettings>().Moonwalk,
+        IconCancelRow => IconCancel,
+        MoonwalkRow => Moonwalk,
         _ => throw NoSpecial(name),
     };
 
@@ -425,10 +433,10 @@ public partial class OptionsMode : GameMode
         switch (name)
         {
             case IconCancelRow:
-                Session.Configuration.Update<Settings.PlaySettings>(play => play with { IconCancel = !play.IconCancel });
+                IconCancel = !IconCancel;
                 break;
             case MoonwalkRow:
-                Session.Configuration.Update<Settings.ControlSettings>(controls => controls with { Moonwalk = !controls.Moonwalk });
+                Moonwalk = !Moonwalk;
                 break;
             default:
                 throw NoSpecial(name);
@@ -568,7 +576,7 @@ public partial class OptionsMode : GameMode
         OptionsMenuData data = ScreenData();
         // The pages are those of the cartridge's language the language set is built on, in its words, with that one's
         // row marked (#4834).
-        string language = Game.Settings.TextSettings.CartridgeLanguageOf(Session);
+        string language = Game.Settings.CartridgeLanguage.Of(Session);
         Node2D laid = _laidOver ?? throw NotShown();
         foreach (Node old in laid.GetChildren())
         {

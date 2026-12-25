@@ -267,8 +267,8 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
         bool facesRight = owner.Facing == Facing.Right;
         bool ahead = input.IsHeld(facesRight ? GameAction.Right : GameAction.Left);
         bool behind = input.IsHeld(facesRight ? GameAction.Left : GameAction.Right);
-        bool aims = input.IsHeld(GameAction.Up) || input.IsHeld(GameAction.Down) || input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AngleDown);
-        bool keeps = !behind && !aims && (ahead || (!input.IsHeld(GameAction.Jump) && !input.IsHeld(GameAction.Attack)));
+        bool aims = input.IsHeld(GameAction.Up) || input.IsHeld(GameAction.Down) || Samus.IsAngleHeld(input);
+        bool keeps = !behind && !aims && (ahead || (!input.IsHeld(GameAction.Jump) && !owner.IsShotHeld(input)));
         if (keeps)
         {
             // Kept with the way ahead held, the jump pose keeps itself; kept with nothing that it reads, it takes its

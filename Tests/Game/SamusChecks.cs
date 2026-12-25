@@ -145,7 +145,7 @@ public sealed class SamusChecks
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.GrappleBeam);
             samus.Inventory.Switch(Equipment.GrappleBeam, true);
-            samus.Select(Equipment.GrappleBeam);
+            samus.Arm(Equipment.GrappleBeam);
             for (int update = 0; update < 10; update++)
                 play.Step();
             var cover = samus.GetNode<ActorVisual>("Visual/ArmCannon");
@@ -175,7 +175,7 @@ public sealed class SamusChecks
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.GrappleBeam);
             samus.Inventory.Switch(Equipment.GrappleBeam, true);
-            samus.Select(Equipment.GrappleBeam);
+            samus.Arm(Equipment.GrappleBeam);
             for (int update = 0; update < 10; update++)
                 play.Step(held);
             SamusGrapple line = samus.Grapple ?? throw new CheckFailedException("Samus has no grapple beam.");

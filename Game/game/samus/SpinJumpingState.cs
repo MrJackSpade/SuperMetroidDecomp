@@ -16,7 +16,7 @@ namespace Game;
 /// <remarks>
 /// What the input asks of a spin is the first of these that holds, as the cartridge has it: the attack pressed afresh
 /// straightens her out with her arm held out level, whatever else is held, unless the control scheme has her shoot as she is
-/// asked to aim (<see cref="Samus.ShootsAsAimed"/>); the attack held with up, with down, with
+/// asked to aim (<see cref="Commands.ShootAsAimed"/>); the attack held with up, with down, with
 /// the angle-up action or with the angle-down action straightens her out aiming up, down, diagonally up or diagonally
 /// down; the jump and the way she faces held keep the spin; up, the angle-up action, the angle-down action or down
 /// straightens her out aiming so; the way she faces keeps the spin; the other way turns it.
@@ -204,18 +204,18 @@ public sealed class SpinJumpingState : PlayerState, IPlayerLook
     public override PlayerState? Asked(Player owner)
     {
         GameInput input = owner.Input;
-        bool attack = input.IsHeld(GameAction.Attack), up = input.IsHeld(GameAction.Up), down = input.IsHeld(GameAction.Down);
-        bool angleUp = input.IsHeld(Actions.AngleUp), angleDown = input.IsHeld(Actions.AngleDown);
+        bool attack = owner.IsShotHeld(input), up = input.IsHeld(GameAction.Up), down = input.IsHeld(GameAction.Down);
+        bool angleUp = input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AimUp), angleDown = input.IsHeld(Actions.AngleDown);
         bool forward = input.IsHeld(owner.ActionAhead);
         bool backward = input.IsHeld(owner.ActionBehind);
         _turnAsked = false;
 
         // Straightened out, she is in a jump once this update is done.
-        if (input.WasPressed(GameAction.Attack))
+        if (owner.IsShotPressed(input))
         {
             Aim asked = up ? (forward || backward ? Aim.DiagonalUp : Aim.Up) : down ? (forward || backward ? Aim.DiagonalDown : Aim.Down)
                 : angleUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : Aim.Forward;
-            return Straightened(asked != Aim.Forward && ((Samus)owner).ShootsAsAimed ? new AirStance(asked) : new AirStance(Aim.Forward, AirArm.Out));
+            return Straightened(asked != Aim.Forward && input.WasPressed(Commands.ShootAsAimed) ? new AirStance(asked) : new AirStance(Aim.Forward, AirArm.Out));
         }
 
         if (attack && up)
@@ -280,9 +280,10 @@ public sealed class SpinJumpingState : PlayerState, IPlayerLook
     }
 
     /// <summary>
-    /// Turns the spin: the dash is added into her speed, her momentum ends, and she reverses. The spin's pictures
-    /// come round from the first of its turn again, as the cartridge's do with the change of pose ($91:F634), so a spin
-    /// that was ready to jump off a wall no longer is until it finds one again.
+    /// Turns the spin: the dash is added into her speed, her momentum ends unless a rule keeps it
+    /// (<see cref="Samus.EndMomentumTurningInSpin"/>), and she reverses. The spin's pictures come round from the first
+    /// of its turn again, as the cartridge's do with the change of pose ($91:F634), so a spin that was ready to jump
+    /// off a wall no longer is until it finds one again.
     /// </summary>
     /// <param name="owner">Samus, faced the other way and reversing the speed she has.</param>
     private void Turn(Player owner)
@@ -374,7 +375,7 @@ public sealed class SpinJumpingState : PlayerState, IPlayerLook
 
         // With the touch controls, toward a wall: launched at once, turned from it, whether or not the spin looks for
         // walls, as one held steadily toward the wall from the ground does not, and on a touch screen the stick is.
-        if (owner.JumpPressed && WallJumpsByTouch(samus)
+        if (WallJumpIsAsked(owner)
             && FeelForWall(owner, owner.Facing, out Enemy? ahead) is { } toward && toward < samus.Values.WallJumpReach)
         {
             OffWall turned = Launch(owner, ahead);
@@ -420,9 +421,12 @@ public sealed class SpinJumpingState : PlayerState, IPlayerLook
         return OffWall.Launched;
     }
 
-    /// <summary>Whether a jump spinning toward a wall jumps off it, as the scheme commands for the touch controls' jump (#4853, #5254).</summary>
-    /// <param name="samus">Samus, by what the scheme has commanded on this update.</param>
-    private static bool WallJumpsByTouch(Samus samus) => samus.WallJumpsEasily;
+    /// <summary>
+    /// Whether she is told to jump off the wall she spins toward (<see cref="Actions.WallJump"/>, #4853): pressed, or held on an update
+    /// on which her own kept jump counts, as in a spin begun out of a turn with the jump already held.
+    /// </summary>
+    /// <param name="owner">Samus, by what she is told.</param>
+    private static bool WallJumpIsAsked(Player owner) => owner.Input.WasPressed(Actions.WallJump) || (owner.JumpIsKept && owner.Input.IsHeld(Actions.WallJump));
 
     /// <summary>
     /// Whether <paramref name="samus"/>, spinning, faces a wall within reach of a jump off it, as a move across toward it
@@ -542,7 +546,7 @@ public sealed class SpinJumpingState : PlayerState, IPlayerLook
         Pixels falling = owner.Velocity.Y;
         // The least speed is the medium's she was in as her last update ended, as the cartridge remembers it.
         bool inWindow = falling >= ((Samus)owner).MediumLastEntered.Speed(SpaceJumpLeastFall) && falling < owner.Medium.Speed(SpaceJumpMostFall);
-        if (!inWindow && !Game.Settings.CartridgePlay.Allows(owner.Room.Session, owner.Room.Session.Configuration.Get<Game.Settings.PlaySettings>().InfiniteSpaceJump))
+        if (!inWindow && !Game.Settings.CartridgePlay.Allows(owner.Room.Session, ((Samus)owner).InfiniteSpaceJump))
             return;
         owner.Rise(owner.LaunchSpeed(offWall: false, owner.Form));
         if (_spin == "space_jumping")

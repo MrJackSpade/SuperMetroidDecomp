@@ -39,7 +39,7 @@ public sealed class SteamJetLookChecks
         Expect.Equal(0f, pictures.Modulate.A);
         Expect.True(StreamsWithin(play, steam), "and its jet streams as the vent shows its jet");
 
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+        new PlayerChoices(play.Session.Configuration).Effects3D = false;
         Game.Settings.ShownSettings.Apply(play.Session);
         play.Session.DrawLooks();
         Expect.False(steam.IsShown, "with the 3D effects off, the steam is not shown");

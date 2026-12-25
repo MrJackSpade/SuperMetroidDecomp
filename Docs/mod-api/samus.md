@@ -1,7 +1,7 @@
 # Data: samus
 
 Written by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand.
-[All of the reference](README.md) · [How mods are made](../making-mods.md)
+[All of the reference](README.md) · [How mods are made](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/How-mods-are-made)
 
 Each section is something a data file is written as, named as the game's source names it, with every value it has. A value that may be left out says so; a mod that changes a file gives only what it changes.
 
@@ -236,12 +236,13 @@ The numbers of the grapple beam's swing, as the cartridge has them. Speeds of tu
 
 ## HandItemData
 
-Something Samus can take in her hand: what firing with it fires.
+Something the controls can be armed with: what a shot with it armed fires.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `fires` | text; may be left out | The weapon fired with it in her hand; empty for none, and the beam when not given. |
-| `fires_in_ball` | text; may be left out | The weapon laid with it chosen in the morph ball; empty for none, and the bomb when not given. |
+| `used_by` | text; may be left out | The intent that uses it, by name: what its own button gives, and what the shot is with it armed. An item with none cannot be used. |
+| `fires` | text; may be left out | The weapon fired with it armed; empty for none, and the beam when not given. |
+| `fires_in_ball` | text; may be left out | The weapon laid with it armed in the morph ball; empty for none, and the bomb when not given. |
 
 ## MoveData
 
@@ -442,7 +443,7 @@ It has all a [PlayerValues](#playervalues) has, and:
 | `spark_glow_updates` | a whole number | How many updates a shinespark's glow lasts from each update it flies or crashes. |
 | `spark_finished_glow_updates` | a whole number | How many updates a shinespark's glow lasts from the end of its crash. |
 | `weapons` | an object, each name with text | The data files of her weapons, each by the weapon's name. |
-| `hand_items` | an object, each name with a [HandItemData](#handitemdata); may be left out | What she can take in her hand, by name, equipment or an amount she carries, in the order the choice goes round them, with what each fires. With nothing in her hand she fires the beam, and lays bombs in the ball. |
+| `hand_items` | an object, each name with a [HandItemData](#handitemdata); may be left out | What the controls can be armed with, by name, equipment or an amount she carries, in the order the choice goes round them, with what each fires. With nothing armed she fires the beam, and lays bombs in the ball. |
 | `varia_damage_over` | a whole number | With the Varia suit on, a hit does its damage over this many. |
 | `gravity_damage_over` | a whole number | With the Gravity suit on, a hit does its damage over this many. |
 | `run_stride_updates` | a list, each a whole number | How many updates each picture of her running stride lasts, from its first to its last. |

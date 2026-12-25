@@ -1,0 +1,23 @@
+{
+  "markers": [
+    {"column":28,"row":3,"picture":"areas/marks/remaining.png","x":224,"y":24,"facts":["plasma_chozo_plasma_beam"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":12,"row":7,"picture":"areas/marks/remaining.png","x":96,"y":56,"facts":["watering_hole_exposed_missile_tank","watering_hole_exposed_super_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":20,"row":7,"picture":"areas/marks/remaining.png","x":160,"y":56,"facts":["pseudo_plasma_spark_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":42,"row":8,"picture":"areas/marks/remaining.png","x":336,"y":64,"facts":["the_precious_shot_block_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":29,"row":9,"picture":"areas/marks/remaining.png","x":232,"y":72,"facts":["botwoon_energy_tank_exposed_energy_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":24,"row":10,"picture":"areas/marks/remaining.png","x":192,"y":80,"facts":["aqueduct_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":25,"row":10,"picture":"areas/marks/remaining.png","x":200,"y":80,"facts":["aqueduct_exposed_super_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":38,"row":11,"picture":"areas/marks/remaining.png","x":304,"y":88,"facts":["space_jump_chozo_space_jump"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":11,"row":12,"picture":"areas/marks/remaining.png","x":88,"y":96,"facts":["main_street_exposed_super_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":10,"row":13,"picture":"areas/marks/remaining.png","x":80,"y":104,"facts":["main_street_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":18,"row":13,"picture":"areas/marks/remaining.png","x":144,"y":104,"facts":["mama_turtle_exposed_energy_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":19,"row":14,"picture":"areas/marks/remaining.png","x":152,"y":112,"facts":["mama_turtle_shot_block_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":20,"row":15,"picture":"areas/marks/remaining.png","x":160,"y":120,"facts":["west_sand_hole_chozo_reserve_tank","west_sand_hole_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":23,"row":15,"picture":"areas/marks/remaining.png","x":184,"y":120,"facts":["east_sand_hole_exposed_missile_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":24,"row":16,"picture":"areas/marks/remaining.png","x":192,"y":128,"facts":["east_sand_hole_exposed_power_bomb_tank"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":33,"row":17,"picture":"areas/marks/remaining.png","x":264,"y":136,"facts":["springball_chozo_spring_ball"],"changed_picture":"areas/marks/found.png","when":"explored"},
+    {"column":38,"row":9,"when":"explored","picture":"menus/save_map/areas/markers/station_missile.png","x":305,"y":72},
+    {"column":42,"row":7,"when":"explored","picture":"menus/save_map/areas/markers/station_energy.png","x":337,"y":56},
+    {"column":17,"row":18,"when":"explored","picture":"areas/markers/station_map.png","x":137,"y":144}
+  ]
+}

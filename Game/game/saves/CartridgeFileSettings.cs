@@ -9,8 +9,8 @@ namespace Game.Saves;
 /// game (#4647).
 /// </summary>
 /// <param name="Language">The language, by the name of its file of words.</param>
-/// <param name="Moonwalk">MOONWALK (<see cref="ControlSettings.Moonwalk"/>).</param>
-/// <param name="IconCancel">ICON CANCEL (<see cref="PlaySettings.IconCancel"/>).</param>
+/// <param name="Moonwalk">MOONWALK (<see cref="PlayerSettings.Moonwalk"/>).</param>
+/// <param name="IconCancel">ICON CANCEL (<see cref="PlayerSettings.IconCancel"/>).</param>
 public sealed record CartridgeFileSettings(string Language, bool Moonwalk, bool IconCancel)
 {
     /// <summary>These settings as the player's configuration has them.</summary>
@@ -18,7 +18,8 @@ public sealed record CartridgeFileSettings(string Language, bool Moonwalk, bool 
     public static CartridgeFileSettings Of(IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        return new(configuration.Get<TextSettings>().LanguageNow, configuration.Get<ControlSettings>().Moonwalk, configuration.Get<PlaySettings>().IconCancel);
+        var settings = new PlayerSettings(configuration);
+        return new(settings.LanguageNow, settings.Moonwalk, settings.IconCancel);
     }
 
     /// <summary>Makes these settings the player's in <paramref name="configuration"/>.</summary>
@@ -26,8 +27,9 @@ public sealed record CartridgeFileSettings(string Language, bool Moonwalk, bool 
     public void ApplyTo(IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        configuration.Update<TextSettings>(text => text with { Language = Language });
-        configuration.Update<ControlSettings>(controls => controls with { Moonwalk = Moonwalk });
-        configuration.Update<PlaySettings>(play => play with { IconCancel = IconCancel });
+        var settings = new PlayerSettings(configuration);
+        settings.Language = Language;
+        settings.Moonwalk = Moonwalk;
+        settings.IconCancel = IconCancel;
     }
 }

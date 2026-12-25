@@ -155,6 +155,12 @@ flowchart TD
   moment is one of its own. There is no queue, nothing subscribes while the game runs, and with no rule and no mod's
   function for it a moment costs one look. The game's own things do not talk to each other by moments: they call each
   other's methods.
+- **A mod's step** is a function `step` in the same `code/events.luau`, given the room (#4798): every mod's is called once on
+  each update a room is played, in the order a moment's are, for what a mod does all the time and no moment tells of. It is
+  called once the player has moved and met the triggers and exits, just before the enemies' shots and the drops take their
+  turns, so what it moves of those is met where it now is on the same update. It is not called while those are held still,
+  nor in a passage between rooms. It can go through what is in the room (`room:enemies()`, `room:shots()`, `room:objects()`,
+  `room:pickups()`), each a list made as it is asked for, and move it.
 - Only complete updates run. Gameplay never takes elapsed time, never interpolates its own positions and never
   skips a phase. When the host falls behind it runs whole updates to catch up, up to a cap.
 - Do not replace Godot's `MainLoop`, and do not move gameplay to a worker thread, unless a specific need is shown.
@@ -246,14 +252,16 @@ requires it.
 - Dependencies are handed over when an object is built. No service locator, and no "world" object that exposes
   everything.
 - **Configuration.** All configuration is accessed from an instance of `IConfiguration` handed over by dependency
-  injection. Nothing reads configuration any other way. A distinct group of settings is a record of its own whose
-  properties are the settings, each with its default as its initial value, and it is the section named for its class:
-  `configuration.Get<DisplaySettings>()` reads it whole, and `configuration.Update<DisplaySettings>(...)` writes back what
-  a change of it changes, so that a setting never set keeps following its default. The settings every game has are the
-  engine's records (`Engine.Settings`: `DisplaySettings`, `AudioSettings`, `ControlSettings`, `TextSettings`), which it
-  applies (`StandardSettings.Apply`) and the definition answers from unless a game says otherwise. A game's own settings
-  of the same kind are a record made from the engine's, which is the same section: the engine reads its part and the game
-  the whole. A value is never fetched by its name
+  injection. Nothing reads configuration any other way. A setting is a partial property of the class that goes by it,
+  marked `[Configuration("Page:Setting")]`, and nothing else declares it: the engine's generator (`Shared/Generators/Configuration`)
+  writes the property's body, the record the setting is kept in and the list menus' rows are made from. The property reads
+  from the `Configuration` its class has, each time it is asked; one with a setter writes back what it changes, so that a
+  setting never set keeps following its default. The path says where the setting is shown and may change freely. Where the
+  player's file keeps it is its `Key`: the class's full name and the property's unless one is given, and a key players'
+  files hold never changes. Several properties may read one setting, by its path, one of them giving its key and default;
+  two that differ do not build. What is handed a configuration and has none of its own reads through a small struct of such
+  properties: the engine's `StandardSettings`, which holds what every game has and applies it (`StandardSettings.Apply`),
+  and a game's own. A value is never fetched by its name
   for the game to go by. A value kept by a name it had before is read once at its group's path, the game saying where
   (`GameDefinition.SettingNow`).
 - Shared code does not mean shared state. A movement routine can serve every actor while each keeps its own
@@ -389,102 +397,8 @@ it is remembered.
 
 ## Input
 
-What the player does becomes what they want in five layers, each of which knows only the one before it, except that the
-scheme is also given Samus's state and the player's configuration (#5088):
-
-| Layer | What it is | Where |
-| --- | --- | --- |
-| Hardware | Which keys, buttons, axes and fingers are down, and which went down since the last update. | `DeviceInputSource`, Godot's own state of a controller (`GodotPad`) |
-| Layout | Those as named buttons, whatever the controller: the layout the player made for it, its face buttons where they lie, its sticks as one push each. For a touch screen, where each control laid over play stands, and its size, as the player has them. | `ControllerInput`, `TouchLayout` |
-| Mapping | The player's buttons for each input of the control scheme. | `InputMapping`, `TouchScheme.InputsOf` |
-| Scheme | What the player intends by those inputs, in the state Samus is in and with the player's configuration: the commands. | `ControlScheme`, run by `ControlSchemes` |
-| Consumer | Whatever carries out the commands: Samus, the menus, the pause screen, messages. | `GameInput` |
-
-- **Nothing past the schemes knows a button.** Play and the menus read intents (`GameAction`) alone. Only a page that binds
-  buttons, or learns a controller, reads an earlier layer, and a screen shown while the game is not running.
-- **A control scheme** (`ControlScheme`) defines the inputs, which is what the Mapping page lists, and what the player
-  means by them. Once an update it is given what each input is doing, Samus's state, and the player's configuration
-  (`IConfiguration`, section Shared state and services), and it settles from them what the player intends: which presses,
-  in which state, trigger which action. The intent is the player's: down pressed while Samus is crouched means the player
-  wants the ball, and the scheme turns that into the command to roll up. It keeps what state of its own it needs.
-- **Samus does what the scheme tells her, and settles nothing of the controls.** She tracks her own state and carries out
-  the commands she is given; what a press does is the scheme's to decide. A command is not a suggestion she weighs. Were
-  Samus to settle input, the rules of the scheme and rules of her own would be reconciled inside the entity they control,
-  two responsibilities in one place; keeping every rule of the controls in the scheme is why the scheme is a layer of its own.
-- **A scheme works in two steps** (#5254). `ControlScheme.Step` answers what the player wants as the update's input is read;
-  `ControlScheme.Settle` settles that answer, with any touch scheme's laid over it, into the commands, asked once each played
-  update as the player's update begins, with `SchemeSituation`: what the game says of the player then (state, aim, facing,
-  form), which is what the rules of the controls are settled by. The engine's holds what any player has; a game gives a
-  record derived from it for what is its own player's (`SamusSituation`: whether a wall is within reach, what is in her hand). The game's schemes and a
-  mod's share the settling (`SamusScheme`), which is made of the engine's manners (`SchemeManners`) and what is hers alone; the scheme that settles an update is the one that read its input. Where the
-  cartridge has a press of down roll her up, the scheme commands `morph`, and the states roll up on that command.
-- A scheme that answers an intent it does not hold (`GameInput.Answers`) says something too: ammunition a scheme can ready is put away
-  while it does not.
-- **Some intents say how she is played** (`Actions.Manners`), as that she runs unasked, and ask her for nothing themselves. They
-  are the scheme's to settle into the commands it gives, as the rest of the player's configuration is, and they are not among
-  what is held, so that they break no code of actions held together. The game
-  names them to the engine (`GameDefinition.Manners`), and whatever asks whether the player holds or pressed anything at
-  all (`GameInput.AnyHeld`, `AnyPressed`), as a message waiting for a press does, leaves them out (#5230).
-- This game's own are CLASSIC, the cartridge's controls, and MODERN, for the player's buttons and for a touch screen
-  (`game/schemes/`); the rest are mods' (`ScriptedScheme`, section Mods), and the engine keeps which there are and which is
-  chosen (`InstalledSchemes`, of which the game's own service says its schemes and where the choice is kept). Each keeps buttons of its own
-  (`Options.SchemeBindings`), and begins on the player's for each input the game's own controls have too. CLASSIC is on the
-  controls of the cartridge's controller, which the cartridge's own page of buttons sets, and is what TAS SYNC, the demos and
-  the recorded movies are played by.
-- **The menus have a scheme of their own** (`GameDefinition.MenuScheme`), read beside the one of play. It answers each intent of
-  the menus the other has no input for, so a mod's may take its place. The screen a mod's failure is told on goes by the game's
-  own alone (`GameMode.IsOnGameControls`), and a scheme whose code fails is set aside with its mod.
-- **An input may be fixed** (`SchemeInput.Fixed`): always on its own buttons, which no binding of the player's changes. The menus'
-  L, R and SELECT are so, on the controller's own L, R and Select (#5227): a controller has one of each, and one that reports
-  them wrongly is set right by its layout, not by a second mapping. A scheme's buttons, whatever play reads, do not move them.
-- The player moves and resizes the touch controls on a screen of their own (`TouchLayoutScreen`, #5084), opened from the TOUCH
-  page's LAYOUT. It knows no scheme: whatever controls the one chosen lays, a mod's too, are moved there, and each the player
-  changed is kept as a setting of that scheme's (`TouchPlaceSetting`), from the corner its scheme places it from. One not changed
-  stands where its scheme says, and RESET TO DEFAULT there puts all of the scheme's back so. What a control gives is a share of
-  its size, so a stick's zones grow and shrink with it.
-- The touch controls' scheme is read beside the player's buttons' one, as play is played (`GameHud.WithTouchControls`), and
-  what both want is wanted.
-- A recording is of the schemes' inputs, so that one played again goes through the scheme again, and it carries the mods that
-  give schemes. A demo and a recorded movie hold intents, or the inputs of CLASSIC, and no choice of the player's reaches them.
-
-- Held buttons and presses are kept until the update that samples them, so a tap between two updates is not lost.
-- Input is sampled once per update. A rendered frame may contain several updates or none; rendering never consumes
-  or duplicates a press.
-- The pointer is part of an update's input (`GameInput.Pointer`, #4627): the pixel of the display it stands in, whether
-  it moved to another since the update before, whether it was pressed, whether it asked to go back, and its wheel's
-  steps. A mouse drives it first, and a touch screen's taps come to it from the device source, below; touch controls are built on it too (#4814). Nothing reads a mouse or a touch but the device source
-  (`DeviceInputSource`); everything else reads the pointer, so a recording plays it as a player does.
-- What the pointer is over is found from the layout that draws it: the item that lays a choice out says which choice
-  stands at the pointer, the pointer being carried into the item's own coordinates through every transform between
-  the display and it (`Pointer.On`). No layout is copied for the pointer.
-- A menu's choice the pointer moves onto is marked as moving onto it with the buttons marks it, through the same move,
-  with its cursor, its look and its sound; a press on a choice marks it and takes it, as confirming it does
-  (`Pointer.Asks`). A pointer at rest asks nothing, so it never takes a choice back from the buttons. Asking to go back
-  is cancel's (`GameInput.AsksBack`).
-- The fingers on a touch screen are part of an update's input too (`GameInput.Touches`, #4814): the pixel of the
-  display each stands in, and one that touched and let go between two updates is still given once. Recordings write
-  them as they change.
-- The parts of the HUD the pointer presses are `ScreenControl`s: each presses its intents for the update the pointer is
-  pressed on it, and play is played with them (`GameHud.WithControlsHeld`).
-- A finger is the pointer's too (#4836-#4838, #4844): let go soon and hardly moved, a tap, which presses where it let go
-  (`Pointer.Tapped`); as it moves, a swipe a step the way it has moved most each time it has moved a step's length, an
-  update at a time (`Pointer.Swiped`), which asks for the menus' direction that way (`GameInput.WasAsked`, which the menus
-  read their directions by), so the selection moves with the finger. Each finger keeps its number while it stays down
-  (`Touch`), and a control pushed from its middle keeps the finger that came onto it however far it slides off (#4846). Godot's own turning of touches into the
-  mouse's clicks is off, as a click the moment a finger touched would take what a swipe is begun on. A held finger is
-  neither, and counts as a button held where a screen asks for one, as the intro's hold to skip does.
-- A choice taken by a tap flashes (`TapFlash`), and the menu takes it once the flash has played (`TapTake`), so the
-  player sees what they tapped before the menu acts; a click takes at once and does not flash.
-- Play the player does not play, a demo, shows no controls on the screen (`PlayingMode.PlayerPlays`,
-  `GameHud.ShowsControls`).
-- With the touch controls' jump, as Samus spins toward a wall within reach she jumps off it, turned from it, with no press
-  of the way away to ready the spin (#4853): too hard on a touch screen. The scheme settles it from her state, whether she
-  spins toward a wall within reach, and commands the jump (`easy_wall_jump`). For 300 ms after, the scheme commands the way
-  away in place of whatever is held across (#4854), so a thumb still toward the wall does not steer her back into it. Not
-  while play is held to the cartridge's.
-- Turning to face a way without moving is an intent of its own (`GameAction.FaceLeft`, `FaceRight`, read as
-  `Player.FaceAsked`): standing or crouched, the player turns as a tap of that way turns them, and does not walk.
-- The system's arrow hides as a controller's button is pressed, and shows again as the mouse moves.
+How what the player does becomes what Samus and the menus are told to do, by the control schemes and the intents, is
+[a document of its own](input.md).
 
 ## Audio
 
@@ -542,7 +456,7 @@ scheme is also given Samus's state and the player's configuration (#5088):
   (`GameSession.GiveLookClock`).
 - **Looks.** A look (`engine/looks/`, #5311) is presentation a mod gives as a folder of its own, `looks/<name>/`. Its data
   (`look.json`, `LookData`) says what it is a look of, rooms, the HUD or a message, and the pens and passes it draws with; its shaders
-  are the mod's; its code, where it has any, is Luau. [Adding to the game](modding-new-things.md#looks-graphics-of-your-own)
+  are the mod's; its code, where it has any, is Luau. [Adding to the game](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/Adding-to-the-game#looks-graphics-of-your-own)
   says how one is made.
   - **When it runs.** A room's looks (`LookHost`) are made as the room is set up, before what stands in it, begin once all of
     it is in it, and go with it. Each whose conditions of the display hold (`GameDefinition.DisplayShows`) steps once for each
@@ -725,6 +639,9 @@ scheme is also given Samus's state and the player's configuration (#5088):
   - A power bomb's blast's oval, apart from the bomb's own picture (`draw_power_bomb_blast`), handed the bomb, its fuse and each step
     of its blast (`SeenPowerBomb`): a part of the bomb made as it is launched, only where a look gives the function, and gone as the
     bomb leaves (`Room.LeaveDrawn`).
+  - Samus's shinespark, apart from her own picture (`draw_shinespark`), handed the way it flies and the picture she shows
+    (`SeenShinespark`): a part of hers in each room she enters, only where a look gives the function. While a look draws it her suit
+    keeps its colours, her echoes are hidden, and `PlayerDoings.ShowingShinespark` is not so, so other looks give off nothing of theirs.
   - A drop by the one name all drops share (`draw_pickup`), handed what it shows and how long it has left (`SeenPickup`).
   - An enemy's remains by the name of the data file of the death they play, handed where they lie and whether the game shows the
     death crumbling to dust in their place (`SeenRemains`). Whether their pictures show is theirs alone to write: they are clear
@@ -867,7 +784,7 @@ scheme is also given Samus's state and the player's configuration (#5088):
   - Nothing is read back from the GPU. A light adds smoothly from pixel to pixel, so the picture is close to
     Godot's and not the same: a shadow's edge is softer by the fields' pixel, and where more than 15 lights reach
     one view, Godot's picture leaves lights out and the fields do not.
-- **SOFT FLASHES.** A setting of the game's, on the lighting's page and off by default (`DisplaySettings.SoftFlashes`),
+- **SOFT FLASHES.** A setting of the game's, on the lighting's page and off by default (`StandardSettings.SoftFlashes`),
   which the world's light holds (`WorldLight.SoftensFlashes`): every light of the game that flashes, flickers or pulses
   moves by a fifth of its peak an update at most, and every colour by a fifth of a full channel, each channel apart
   (`SoftFlashes`), so nothing flashes from dark to full at once. A light asked each frame drawn moves once for each update
@@ -1104,14 +1021,18 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   there. The editor hands such a property a placeholder it cannot take and reports an invalid cast. Such errors are for the
   build to catch, never the editor.
   A script type held by a `[Tool]` class is marked `[Tool]` as well.
-- The scripts find Godot through the `GODOT4_BIN` environment variable, set at user scope to our Godot editor's
-  executable (the main one, not the console launcher, which fails when its path contains a space).
+- The scripts run the Godot editor that `Engine/Tools/godot-editor.ps1` finds: the installed one of the version
+  `GodotSdkVersion` names in the engine's `GodotProject.props`, which is the one place it is set. Where that editor is
+  not installed they stop and say so. It is the main executable, not the console launcher, which fails when its path
+  contains a space.
 - Checks run with `--headless`: no window opens and nothing is drawn, so running them does not use the graphics
   card.
-- A check is a public, parameterless method marked `[Check]`, on a class under `engine/tests/` or `game/tests/` in
-  the folder mirroring what it checks. The one test-runner scene finds every such method, runs each on a fresh
-  instance, prints every failure in full and exits with a failing code if any failed. `check.ps1` followed by names
-  runs only the checks whose class or method name contains one of them. No third-party test framework.
+- A check is a public, parameterless method marked `[Check]`, on a class under `Engine/Tests/Engine/` or `Tests/Game/` in the
+  folder mirroring what it checks, or, for a check of one of the project's mods, under `Mods/<id>/Tests/Game/`. The
+  one test-runner scene finds every such method, runs each on a fresh instance, prints every failure in full and exits
+  with a failing code if any failed. `check.ps1` followed by names runs only the checks whose class or method name
+  contains one of them, and `--mod=Mods/<id>` those the mod keeps with it, which `Mods/<id>/Tests/check.ps1` asks for.
+  No third-party test framework.
 - `check.ps1` shares the checks among as many runner processes as half the machine's processors, side by side at idle
   priority (`--shard=index/count`, `CheckShard`), and merges what they report: a check passes when every process that
   ran it says so. A check runs whole in one process, in turn, unless it plays many cases and says so

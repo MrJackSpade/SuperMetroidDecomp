@@ -1,0 +1,31 @@
+// What lies behind the words of each message: nothing, or the icon of the item. The save prompt's two are pictures of the mod's own,
+// each its arrow alone.
+{
+  "pictures": {
+    "messages/energy_tank_name.png": { "size": [256, 24], "parts": [] },
+    "messages/missile_tank_name.png": { "size": [256, 48], "parts": [{"picture": "messages/lettering/missile_tank_icon.png", "from": [8, 0, 8, 16], "x": 128, "y": 16}] },
+    "messages/super_missile_tank_name.png": { "size": [256, 48], "parts": [{"picture": "messages/lettering/super_missile_tank_icon.png", "x": 112, "y": 16}] },
+    "messages/power_bomb_tank_name.png": { "size": [256, 48], "parts": [{"picture": "messages/lettering/power_bomb_tank_icon.png", "x": 120, "y": 16}] },
+    "messages/grapple_beam_name.png": { "size": [256, 48], "parts": [{"picture": "hud/hud_grapple_icon_selected.png", "x": 120, "y": 16}] },
+    "messages/xray_scope_name.png": { "size": [256, 48], "parts": [{"picture": "hud/hud_x_ray_icon_selected.png", "x": 120, "y": 16}] },
+    "messages/varia_suit_name.png": { "size": [256, 24], "parts": [] },
+    "messages/spring_ball_name.png": { "size": [256, 24], "parts": [] },
+    "messages/morph_ball_name.png": { "size": [256, 24], "parts": [] },
+    "messages/screw_attack_name.png": { "size": [256, 24], "parts": [] },
+    "messages/hi_jump_boots_name.png": { "size": [256, 24], "parts": [] },
+    "messages/space_jump_name.png": { "size": [256, 24], "parts": [] },
+    "messages/speed_booster_name.png": { "size": [256, 48], "parts": [] },
+    "messages/charge_beam_name.png": { "size": [256, 24], "parts": [] },
+    "messages/ice_beam_name.png": { "size": [256, 24], "parts": [] },
+    "messages/wave_beam_name.png": { "size": [256, 24], "parts": [] },
+    "messages/spazer_beam_name.png": { "size": [256, 24], "parts": [] },
+    "messages/plasma_beam_name.png": { "size": [256, 24], "parts": [] },
+    "messages/bombs_name.png": { "size": [256, 48], "parts": [] },
+    "messages/reserve_tank_name.png": { "size": [256, 24], "parts": [] },
+    "messages/gravity_suit_name.png": { "size": [256, 24], "parts": [] },
+    "messages/map_data_access_completed_redux.png": { "size": [256, 40], "parts": [] },
+    "messages/energy_recharge_completed_redux.png": { "size": [256, 40], "parts": [] },
+    "messages/missile_recharge_completed_redux.png": { "size": [256, 40], "parts": [] },
+    "messages/save_completed_redux.png": { "size": [256, 24], "parts": [] }
+  }
+}

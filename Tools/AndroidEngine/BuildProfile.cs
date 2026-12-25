@@ -6,7 +6,7 @@
 //   dotnet run Tools/AndroidEngine/BuildProfile.cs -- <godot project> <game assembly> <GodotSharp.dll> <profile out>
 //
 // The game assembly is the Android build's Engine.dll (Game/.godot/mono/temp/obj/ExportRelease/linux-bionic-arm64/),
-// GodotSharp.dll the bindings it is built against. Godot itself, the editor GODOT4_BIN names, gives the class tree
+// GodotSharp.dll the bindings it is built against. Godot itself, the editor the projects are built for, gives the class tree
 // (--dump-extension-api) and the project's settings the build options are decided by. The tables below are Godot
 // 4.7.2's: the tool refuses another Godot. See Docs/releases.md.
 using System.Diagnostics;
@@ -247,6 +247,22 @@ internal static partial class BuildProfile
         }
     }
 
+    /// <summary>The path of the Godot editor the projects are built for, which the engine's Tools/godot-editor.ps1 finds.</summary>
+    /// <param name="file">Left out: the compiler gives this file's own path, by which the repository is found.</param>
+    /// <exception cref="InvalidOperationException">It is not installed.</exception>
+    private static string GodotEditor([System.Runtime.CompilerServices.CallerFilePath] string file = "")
+    {
+        string script = Path.Combine(Path.GetDirectoryName(file)!, "..", "..", "Engine", "Tools", "godot-editor.ps1");
+        var start = new ProcessStartInfo("pwsh") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (string argument in new[] { "-NoProfile", "-NonInteractive", "-File", script })
+            start.ArgumentList.Add(argument);
+        using Process run = Process.Start(start) ?? throw new InvalidOperationException("pwsh could not be started.");
+        Task<string> error = run.StandardError.ReadToEndAsync();
+        string output = run.StandardOutput.ReadToEnd();
+        run.WaitForExit();
+        return run.ExitCode == 0 ? output.Trim() : throw new InvalidOperationException($"{script} failed ({run.ExitCode}):\n{error.Result}");
+    }
+
     /// <summary>Finds the classes used, decides the options and the modules by them, and writes the profile.</summary>
     /// <param name="project">The Godot project's folder.</param>
     /// <param name="assembly">The path of the game's compiled C#.</param>
@@ -255,9 +271,7 @@ internal static partial class BuildProfile
     /// <exception cref="InvalidOperationException">The game uses something of a module that is to be left out, or Godot is of another version.</exception>
     private static void Write(string project, string assembly, string godotSharp, string output)
     {
-        string godot = Environment.GetEnvironmentVariable("GODOT4_BIN")
-            ?? Environment.GetEnvironmentVariable("GODOT4_BIN", EnvironmentVariableTarget.User)
-            ?? throw new InvalidOperationException("GODOT4_BIN is not set.");
+        string godot = GodotEditor();
         string work = Directory.CreateTempSubdirectory("build-profile-").FullName;
         try
         {
@@ -430,7 +444,7 @@ internal static partial class BuildProfile
         JsonElement header = api.RootElement.GetProperty("header");
         string version = $"{header.GetProperty("version_major").GetInt32()}.{header.GetProperty("version_minor").GetInt32()}.{header.GetProperty("version_patch").GetInt32()}";
         if (version != GodotVersion)
-            throw new InvalidOperationException($"GODOT4_BIN is Godot {version}; this tool holds the tables of Godot {GodotVersion}'s editor_build_profile.cpp.");
+            throw new InvalidOperationException($"The projects are built for Godot {version}; this tool holds the tables of Godot {GodotVersion}'s editor_build_profile.cpp.");
         var parents = new Dictionary<string, string?>(StringComparer.Ordinal);
         var core = new HashSet<string>(StringComparer.Ordinal);
         foreach (JsonElement type in api.RootElement.GetProperty("classes").EnumerateArray())

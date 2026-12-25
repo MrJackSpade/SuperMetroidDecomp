@@ -44,7 +44,7 @@ public sealed class GateGlitchChecks
                 Samus samus = play.Samus;
                 samus.Inventory.SetCapacity(Amounts.SuperMissiles, 10);
                 samus.Inventory.Fill(Amounts.SuperMissiles);
-                samus.Select(Amounts.SuperMissiles);
+                samus.Arm(Amounts.SuperMissiles);
                 // The switch never opens: it tells its gate, which it toggles.
                 var gate = play.Room.GetNode<Gate>("Gate");
                 bool wasOpen = gate.IsOpen;
@@ -122,8 +122,8 @@ public sealed class GateGlitchChecks
         {
             const string acidStatue = "rooms/norfair/acid_statue.room";
             using var play = new GlitchPlay("rooms/norfair/main_hall.room", PixelPosition.FromWhole(8, 648), Facing.Right, (0, 512));
-            play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = false });
-            play.Session.Configuration.Update<PlaySettings>(group => group with { FastDoors = fast });
+            new PlayerChoices(play.Session.Configuration).TasSync = false;
+            new PlayerChoices(play.Session.Configuration).FastDoors = fast;
             play.Samus.ChangeState(new RunningState());
             GameAction[] held = [GameAction.Left, GameAction.Right];
             play.Step(held);
@@ -177,7 +177,7 @@ public sealed class GateGlitchChecks
             samus.Aim = Aim.DiagonalUp;
             samus.Inventory.SetCapacity(Amounts.Missiles, 10);
             samus.Inventory.Fill(Amounts.Missiles);
-            samus.Select(Amounts.Missiles);
+            samus.Arm(Amounts.Missiles);
             var gate = play.Room.GetNode<Gate>("Gate");
             bool wasOpen = gate.IsOpen, setOff = false;
             var actual = new List<string>();
@@ -273,7 +273,7 @@ public sealed class GateGlitchChecks
                 samus.Inventory.Grant(equipment);
             samus.Inventory.SetCapacity(Amounts.SuperMissiles, 10);
             samus.Inventory.Fill(Amounts.SuperMissiles);
-            samus.Select(Amounts.SuperMissiles);
+            samus.Arm(Amounts.SuperMissiles);
 
             // Every enemy but the first Boyon leaves the room; that one is frozen where the record puts it.
             Enemy boyon = play.Room.Enemies.First(enemy => enemy.Name == "Boyon");
@@ -346,7 +346,7 @@ public sealed class GateGlitchChecks
 
             foreach (string equipment in new[] { Equipment.GrappleBeam, Equipment.SpeedBooster })
                 samus.Inventory.Grant(equipment);
-            samus.Select(Equipment.GrappleBeam);
+            samus.Arm(Equipment.GrappleBeam);
             samus.ChangeState(new RunningState());
             samus.Velocity = new PixelVelocity(Pixels.FromWhole(-baseSpeed), Pixels.Zero);
             samus.BeGivenDash(Pixels.FromWhole(4));

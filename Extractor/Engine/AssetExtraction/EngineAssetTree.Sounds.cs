@@ -91,6 +91,41 @@ internal sealed partial class EngineAssetTree
         Write(path, encoded);
     }
 
+    /// <summary>
+    /// Writes an instrument's sample at <paramref name="path"/>: a WAV file of one channel of 16 bits, with a loop
+    /// marker, by which it is held.
+    /// </summary>
+    /// <param name="path">The sample's path within the tree, ending in <c>.wav</c>.</param>
+    /// <param name="rate">How many frames a second sound the A of 440 Hz.</param>
+    /// <param name="samples">Its frames.</param>
+    /// <param name="loopStart">The frame it goes back to from its end.</param>
+    internal void WriteInstrument(string path, int rate, ReadOnlySpan<short> samples, int loopStart)
+    {
+        using var file = new MemoryStream();
+        using var writer = new BinaryWriter(file);
+        int data = samples.Length * sizeof(short);
+        writer.Write("RIFF"u8);
+        writer.Write(4 + 8 + 16 + 8 + 60 + 8 + data);
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(rate);
+        writer.Write(rate * sizeof(short));
+        writer.Write((short)sizeof(short));
+        writer.Write((short)16);
+        // The marker of a sampler: nine words of its own, of which the frame's length in nanoseconds, the A it
+        // sounds (69) and the count of loops, 1, are told; then the loop's six, its first frame and its last.
+        writer.Write("smpl"u8);
+        foreach (int word in (int[])[60, 0, 0, 1_000_000_000 / rate, 69, 0, 0, 0, 1, 0, 0, 0, loopStart, samples.Length - 1, 0, 0])
+            writer.Write(word);
+        writer.Write("data"u8);
+        writer.Write(data);
+        foreach (short sample in samples)
+            writer.Write(sample);
+        Write(path, file.ToArray());
+    }
+
     /// <summary>Whether every frame of <paramref name="samples"/>, left then right, has its left the same as its right.</summary>
     /// <param name="samples">The sound's samples, two to a frame.</param>
     private static bool SameOnBothSides(ReadOnlySpan<short> samples)

@@ -9,15 +9,16 @@ namespace Fonts;
 /// capital is made of the font's own letter and a mark, by the rules the asset extractor completes the cartridge's
 /// letterings by (Extractor/Engine/AssetExtraction/LetteringCompletion.cs): a mark of two rows where three
 /// lie clear above the letter within the font's height, else of one row, the letter made shorter to leave the mark and a
-/// row between clear; the cedilla below; a mark as wide a stroke as the font's letters. A font without an apostrophe gets the
-/// top two rows of its exclamation mark, and one without a colon its full stop and the full stop again half a capital
-/// higher. One without a slash gets a diagonal of its stroke across its capital E's height and width, rising to the right,
-/// and one without an underscore its E's bottom bar: a GitHub repository is typed and named with them on the page of mods
-/// (#4860). One without square brackets gets, for an opening one, its E's upright stroke and its top and bottom bars cut
-/// to three strokes wide, and the same turned about for a closing one: the page of mods shows a mod's game versions as
-/// NuGet writes a range of them (#4860). One without an upward arrow gets a shaft of its stroke up the middle of its E's
-/// box and a head widening a pixel each side a row from the top to its E's width: the page of mods marks a mod with a
-/// newer version so (#4904). A character the font already has is left as it is, so the tool may be run again.
+/// row between clear (the extractor puts the mark of a letter too low for that above the cell, and these are tall enough); the
+/// cedilla below; a mark as wide a stroke as the font's letters. A font without an apostrophe gets the top two rows of
+/// its exclamation mark, and one without a colon its full stop and the full stop again half a capital higher. One without
+/// a slash gets a diagonal of its stroke across its capital E's height and width, rising to the right, and one without an
+/// underscore its E's bottom bar: a GitHub repository is typed and named with them on the page of mods (#4860). One
+/// without square brackets gets, for an opening one, its E's upright stroke and its top and bottom bars cut to three
+/// strokes wide, and the same turned about for a closing one: the page of mods shows a mod's game versions as NuGet
+/// writes a range of them (#4860). One without an upward arrow gets a shaft of its stroke up the middle of its E's box
+/// and a head widening a pixel each side a row from the top to its E's width: the page of mods marks a mod with a newer
+/// version so (#4904). A character the font already has is left as it is, so the tool may be run again.
 /// <code>dotnet run --project Tools/Fonts -- add-accents</code>
 /// </remarks>
 internal static class AddAccents

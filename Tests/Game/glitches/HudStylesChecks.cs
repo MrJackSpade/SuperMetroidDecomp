@@ -42,8 +42,8 @@ public sealed class HudStylesChecks
         using var play = new GlitchPlay(GlitchRoom.Open("styles_floor", 32, 16, (_, row) => row >= 14), PixelPosition.FromWhole(256, 176), Engine.Shared.Facing.Right);
         play.Steps(4);
         HudStyles styles = HudStyles.Of(play.Session);
-        DisplaySettings display = play.Session.Configuration.Get<DisplaySettings>();
-        Expect.Equal(0L, Made(() => styles.ShownBy(play.Session, display)), "the style shown, and what its look says");
+        string style = new PlayerSettings(play.Session.Configuration).HudStyle;
+        Expect.Equal(0L, Made(() => styles.ShownBy(play.Session, style)), "the style shown, and what its look says");
 
         // The two are measured turn about and the least of each compared: measured one after the other, the second
         // once came out less than the first, the whole less than its part, as the runtime made the same work of less.
@@ -51,6 +51,17 @@ public sealed class HudStylesChecks
         for (int round = 0; round < 5; round++)
             (rooms, whole) = (Math.Min(rooms, Made(play.Room.Looks!.DrawFrame)), Math.Min(whole, Made(play.Session.DrawLooks)));
         Expect.Equal(rooms, whole, "a frame's looks, beyond what the room's own make");
+    }
+
+    /// <summary>With a mod's style chosen and the mod not installed, FLOATING is the style shown while the setting still holds the mod's.</summary>
+    [Check]
+    public void AStyleWhoseModIsNotThereIsKeptAndFloatingShownMeanwhile()
+    {
+        using var play = new GlitchPlay(GlitchRoom.Open("hud_floor", 32, 16, (_, row) => row >= 14), PixelPosition.FromWhole(256, 176), Engine.Shared.Facing.Right);
+        new PlayerChoices(play.Session.Configuration).HudStyle = MadeHud.Style;
+        play.Steps(2);
+        Expect.Equal(HudStyles.Floating, HudStyles.Of(play.Session).Chosen(play.Session));
+        Expect.Equal(MadeHud.Style, new Game.Settings.PlayerSettings(play.Session.Configuration).HudStyle);
     }
 
     /// <summary>The bytes <paramref name="act"/> allocates each time, once it has been done before.</summary>
@@ -72,7 +83,8 @@ public sealed class HudStylesChecks
     private static string Shown(string style, bool selector, bool escaping)
     {
         using var play = new GlitchPlay("rooms/brinstar/green_brinstar_missile_refill.room", PixelPosition.FromWhole(130, 150), Engine.Shared.Facing.Left, tasSync: false);
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style, WeaponSelect = selector ? WeaponSelectStyle.Modern : WeaponSelectStyle.Classic });
+        new PlayerChoices(play.Session.Configuration).HudStyle = style;
+        new PlayerChoices(play.Session.Configuration).WeaponSelect = selector ? WeaponSelectStyle.Modern : WeaponSelectStyle.Classic;
         Engine.Actors.Inventory inventory = play.Samus.Inventory;
         inventory.SetCapacity(Engine.Actors.Inventory.Energy, 399);
         inventory.Restore(Engine.Actors.Inventory.Energy, 151);

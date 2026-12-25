@@ -1,4 +1,5 @@
 using Engine.Actors.Components;
+using Engine.Content;
 using Engine.Tests;
 using Game.Effects;
 
@@ -43,8 +44,8 @@ public sealed class ChainsawSpinLookChecks
     public void AFailureOfAModsLoadChainsawSpinStopsPlayAtTheFailureScreen()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, mods => ModPlaying.InstallLook(mods, "return { load_chainsaw_spin = function(self, shot) error('the look broke') end }"));
-        string told = BeamShooting.FailureAsFired(play, charged: false, Chainsaw);
-        Expect.True(told.Contains("the look broke", StringComparison.Ordinal), $"play stops at the look's failure, and the failure screen is told \"{told}\"");
+        ModFailure failure = BeamShooting.FailureAsFired(play, charged: false, Chainsaw);
+        Expect.True(failure.Problem?.Contains("the look broke", StringComparison.Ordinal) == true, $"the failure screen is told {failure}");
     }
 
     /// <summary>How far the picture of the first shot of the Chainsaw she fires is turned, once a frame is drawn after the update it was fired on.</summary>

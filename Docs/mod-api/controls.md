@@ -1,7 +1,7 @@
 # Data: controls
 
 Written by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand.
-[All of the reference](README.md) · [How mods are made](../making-mods.md)
+[All of the reference](README.md) · [How mods are made](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/How-mods-are-made)
 
 Each section is something a data file is written as, named as the game's source names it, with every value it has. A value that may be left out says so; a mod that changes a file gives only what it changes.
 
@@ -15,6 +15,7 @@ A way to play with the controls that is a mod's code: which inputs it has, and t
 | `for` | one of [SchemeFor](#schemefor) | What it is worked by. |
 | `code` | text | The file of code that plays it, by its path in the mod: one in `controls/`, beside this. |
 | `inputs` | an object, each name with a [SchemeInputData](#schemeinputdata) | Its inputs, each by its name, in the order the Mapping page lists them. One named as one of the game's own starts on the buttons the player has for that. A scheme that moves about the menus too has all of `menu_up`, `menu_down`, `menu_left`, `menu_right`, `confirm` and `cancel`. |
+| `rules` | a list, each text; may be left out | The rules it plays by, each by its name: how its inputs are read and how the player is played under it, for as long as it is in use. They are the game's to name. None where not given. |
 | `screen` | an object, each name with a [ScreenControlData](#screencontroldata); may be left out | For a touch screen, where each of its inputs is laid over play, by the input's name. |
 
 ## SchemeFor
@@ -34,7 +35,7 @@ One input of a control scheme.
 | --- | --- | --- |
 | `name` | text | What the player knows it by: the name of some of the game's words, or the words themselves. |
 | `kind` | one of [SchemeInputKind](#schemeinputkind); may be left out | What kind of input it is; a button where not given. |
-| `buttons` | a list, each text; may be left out | The buttons it has until the player chooses others: a key, `key:X`; a controller's face button by where it lies, `face:0` at the bottom, 1 to the right, 2 to the left and 3 at the top; any other of its buttons by number, `pad:9`; an axis pushed one way, `axis:5+`. Not for a touch screen. |
+| `buttons` | a list, each text; may be left out | The buttons it has until the player chooses others: a key, `key:X`; a controller's face button by where it lies, `face:0` at the bottom, 1 to the right, 2 to the left and 3 at the top; any other of its buttons by number, `pad:9`; an axis pushed one way, `axis:5+`. For an input that is a stick, the whole of one: `stick:0`, the left, or `stick:1`, the right. Not for a touch screen. |
 
 ## SchemeInputKind
 
@@ -43,7 +44,7 @@ What kind of thing an input of a control scheme is.
 | Word | What it is |
 | --- | --- |
 | `button` | Held or not. |
-| `stick` | Pulled some way from its middle, and so far: on a touch screen alone. |
+| `stick` | Pulled some way from its middle, and so far: a stick laid over a touch screen, or the whole of one of a controller's. |
 
 ## ScreenControlData
 

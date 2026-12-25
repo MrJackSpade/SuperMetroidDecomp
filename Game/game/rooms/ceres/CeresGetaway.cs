@@ -11,8 +11,9 @@ namespace Game.Rooms.Ceres;
 
 /// <summary>
 /// Ridley's getaway from Ceres and what follows it. Told to start as he leaves with the capsule, it shows him flying
-/// off over the turning floor toward the screen, throws Samus aside as he passes, and then begins the station's
-/// self-destruct: the warning comes up, the escape music starts, the words are typed out, and the countdown begins.
+/// off over the turning floor toward the screen, throws Samus aside as he passes (unless
+/// <see cref="Decisions.RidleyGetawayLeavesSamusBe"/>), and then begins the station's self-destruct: the warning comes
+/// up, the escape music starts, the words are typed out, and the countdown begins.
 /// The warning stays up, flashing, for as long as the room is there. In the VISOR HUD style the warning is light on
 /// Samus's visor, as the HUD is: the heading powers on as it comes up, and the words power on as they begin to be typed.
 /// Where he was killed instead (<see cref="StoryEvents.CeresRidleyKilled"/>) nobody flies off, and it begins with the self-destruct.
@@ -327,7 +328,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
 
         if (_flown == 0 && GetawaySound.Length > 0)
             room.Session.Sounds.Request(GetawaySound, channel: "room");
-        if (_flown == ShoveUpdate)
+        if (_flown == ShoveUpdate && !room.Player.Decides(Decisions.RidleyGetawayLeavesSamusBe))
             room.Player.ChangeState(new ShovedState());
         (int size, Vector2I drift) = FlightStep(_flown);
         _flown++;
@@ -436,7 +437,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         // The second wording is words, shown only in the languages that have one.
         if (layout.SecondWordings is not { } wordings || !wordings.TryGetValue(Subtitle, out SecondWordingData? second))
             throw new ContentException(layoutFile, $"gives no second wording \"{Subtitle}\".");
-        if (!second.Languages.Contains(Game.Settings.TextSettings.CartridgeLanguageOf(room.Session)))
+        if (!second.Languages.Contains(Game.Settings.CartridgeLanguage.Of(room.Session)))
             return;
         _subtitle = new Node2D { Name = "Subtitle", Visible = false };
         PlacedWords.Lay(_subtitle, second.Words, room.Content, room.Session.Text);

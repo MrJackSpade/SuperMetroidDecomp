@@ -22,9 +22,9 @@ public sealed class TitleMenuChecks
     {
         foreach (bool tasSync in (bool[])[true, false])
         {
-            Expect.Equal(typeof(OptionsMenuMode), LeftFor(ProjectDefinition.Loaded, tasSync, button: Controls.X));
-            Expect.Equal(typeof(ModsMode), LeftFor(ProjectDefinition.Loaded, tasSync, button: Controls.L));
-            Expect.Equal(typeof(FileSelectMode), LeftFor(ProjectDefinition.Loaded, tasSync, button: null));
+            Expect.Equal(typeof(OptionsMenuMode), LeftFor(ProjectDefinition.Loaded, tasSync, asked: Actions.MenuThird));
+            Expect.Equal(typeof(ModsMode), LeftFor(ProjectDefinition.Loaded, tasSync, asked: Actions.MenuPageLeft));
+            Expect.Equal(typeof(FileSelectMode), LeftFor(ProjectDefinition.Loaded, tasSync, asked: null));
         }
     }
 
@@ -33,25 +33,25 @@ public sealed class TitleMenuChecks
     public void TheTitleOffersNothingInAMovie()
     {
         using AttractMovieGame movie = AttractMovieGame.Of(ProjectDefinition.Loaded, int.MaxValue);
-        Expect.Equal(typeof(FileSelectMode), LeftFor(movie, tasSync: false, button: Controls.X, thenConfirm: true));
+        Expect.Equal(typeof(FileSelectMode), LeftFor(movie, tasSync: false, asked: Actions.MenuThird, thenConfirm: true));
     }
 
     /// <summary>
-    /// What <paramref name="definition"/>'s title, its opening cut short, is left for at its rest by the button bound to the
-    /// game's own <paramref name="button"/>, or by confirm where there is none or <paramref name="thenConfirm"/>; the player's
+    /// What <paramref name="definition"/>'s title, its opening cut short, is left for at its rest by the menus' own
+    /// input for <paramref name="asked"/>, or by confirm where there is none or <paramref name="thenConfirm"/>; the player's
     /// TAS SYNC as <paramref name="tasSync"/> has it.
     /// </summary>
     /// <param name="definition">The game, the project's own or one played as a movie.</param>
     /// <param name="tasSync">Whether the player's TAS SYNC is on.</param>
-    /// <param name="button">The game's own control whose button is pressed; null for none.</param>
+    /// <param name="asked">The menus' own intent whose input is pressed; null for none.</param>
     /// <param name="thenConfirm">Whether confirm is pressed after it, the title being still at rest.</param>
     /// <returns>The class of the mode the title gives way to.</returns>
-    private static Type LeftFor(GameDefinition definition, bool tasSync, string? button, bool thenConfirm = false)
+    private static Type LeftFor(GameDefinition definition, bool tasSync, GameAction? asked, bool thenConfirm = false)
     {
         string saves = Path.Combine(Path.GetTempPath(), "title-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(saves);
         Options options = Options.Load(Path.Combine(saves, "options.json"), definition.StandardBindings);
-        options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.PlaySettings>(play => play with { TasSync = tasSync });
+        new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).TasSync = tasSync;
         var loop = new GameLoop { Name = "TitleLoop" };
         loop.Start(definition, new NothingPressed(), ContentLibrary.ForProject(), InstalledMods.None, new SaveFile(saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(loop);
@@ -61,13 +61,14 @@ public sealed class TitleMenuChecks
         session.Step(new GameInput([], []));
         Press(session, GameAction.Confirm);
         StepUntil(session, () => session.Mode is TitleMode { IsAtRest: true }, "the title comes to rest");
-        if (button is not null)
+        if (asked is { } menus)
         {
-            session.Step(new GameInput([], [], options.ButtonsOf(button)));
+            HashSet<string> given = [menus.Name];
+            session.Step(InputSample.None with { Down = given, Pressed = given });
             session.Step(new GameInput([], []));
         }
 
-        if (button is null || thenConfirm)
+        if (asked is null || thenConfirm)
         {
             Expect.True(session.Mode is TitleMode { IsAtRest: true }, "the title is still at rest");
             Press(session, GameAction.Confirm);

@@ -73,7 +73,7 @@ public static class MovieStart
         // In the state she was in, and then into the snapshot's room, at her place, facing as she faced: her state is
         // taken first, as its form is fitted where she is, so that the room puts her where the snapshot has her.
         CarrySamus(session.Player, Word);
-        ((Samus)session.Player).Select(Cartridge.SelectableItems[Word(Cartridge.SelectedItem)]);
+        session.Service<Schemes.SamusSchemes>().Armed(session).Select(Cartridge.SelectableItems[Word(Cartridge.SelectedItem)]);
         Facing facing = (memory[Cartridge.SamusFacing] & 0xff) == 4 ? Facing.Left : Facing.Right;
         var at = new PixelPosition(
             Pixels.FromParts(Word(Cartridge.SamusX), Word(Cartridge.SamusXPart)),

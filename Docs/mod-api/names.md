@@ -1,7 +1,7 @@
 # The names
 
 Written by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand.
-[All of the reference](README.md) · [How mods are made](../making-mods.md)
+[All of the reference](README.md) · [How mods are made](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/How-mods-are-made)
 
 What data and code call things by.
 
@@ -130,7 +130,7 @@ The questions a condition can ask.
 
 The decisions of how a player moves (decision). Each is answered the plain way (plainly) unless the game answers it itself (own answers) or a mod answers it.
 
-The decisions of play that are this game's own (decision), beside those of any player's (player decisions). Each is answered no by the game itself, which is the cartridge's way; Super Metroid Redux, a mod, answers yes to them all, each in the option it belongs to.
+The decisions of play that are this game's own (decision), beside those of any player's (player decisions). Each is answered no by the game itself, which is the cartridge's way, and Super Metroid Redux, a mod, answers yes to them all, each in the option it belongs to; but for stored shine glows, whose plain answer is yes.
 
 | Name | What it is |
 | --- | --- |
@@ -152,9 +152,8 @@ The decisions of play that are this game's own (decision), beside those of any p
 | `speed_glow_kept_to_its_colours` | Her speed booster's glow, taking up the place her screw attack's left in the colourings they share, goes no further than its own last (Redux's $91:DA89). The cartridge's reads on past its four, so leaving a screw attack's spin in the air at full boost she may show for four updates colours that are none of its own. |
 | `heavy_spikes_hurt_unpowered` | A heavy spike of an area without power hurts, as the Wrecked Ship's do before Phantoon is beaten. |
 | `boost_paced_by_stage` | The boost reached, its pace is its stage's, not the one the speed booster's echo picks by how many sounds it found waiting, as Redux's is. |
-| `boost_outlasts_spin_turn` | Her boost outlasts her momentum's end as a spin turns her (Redux's $91:F66F). |
-| `quick_morph` | The item cancel and down held together curl her into the ball out of standing, a run, a jump, a fall or a stop at a wall (Redux's quick morph). |
-| `backflip` | Crouched aiming up, the run and the jump held carry her off backward in a damage boost (Redux's pose 85). |
+| `boost_outlasts_spin_turn` | A spin turning her ends neither her momentum nor her boost (Redux's $91:F66F). |
+| `backflip` | Whether a crouch carries her off backward in a damage boost on this update, as Redux's backflip does (its pose 85): asked on each update she is crouched. What asks for it is the mod's to say. |
 | `damage_boost_lifts` | A damage boost lifts her as it begins and on its updates after, as Redux's backflip does ($A0:FF00). |
 | `respin` | A fresh press of jump in any fall, or in a jump aiming level, spins her on the path she was on (Redux's $91:FC99). |
 | `jump_adds_half_dash` | A jump off the ground with the speed booster adds exactly half her dash, carried as any sum (Redux's $90:9927). |
@@ -164,7 +163,8 @@ The decisions of play that are this game's own (decision), beside those of any p
 | `spark_crash_draws_in` | A shinespark's crash draws its echoes in from the first update they would circle on (Redux's $90:D396). |
 | `spin_free_in_liquid` | A spin wholly under a liquid that hinders her jumps again and hurts as out of any liquid (Redux's $90:A445). |
 | `grapple_lets_go_spinning` | Let go of a grapple swing, she flies in a spin and goes on spinning (Redux's $9B:CB97). |
-| `instant_bomb` | A bomb laid on the ground with down held goes off on the next update, and throws her not (Redux's $90:F750, $A0:F800). |
+| `grapple_attaches` | Whether the grapple beam takes hold of what its end meets, asked about each thing it meets: the room's terrain, an enemy, or one of the room's things. Code answers by `grapple_attaches(room, met, beneath)`, given a `GrappleMet` and the game's own answer, which is yes for the blocks and enemies made to be grappled. A yes has the line hold where it met the thing, moving with it, until it is gone, in place of whatever the line would have done to it; a no has the line do what it does to a thing it cannot hold. |
+| `instant_bomb` | Whether a bomb is an instant one (Redux's $90:F750, $A0:F800): asked as she lays it, when one on the ground goes off on the next update, and as it would throw her, when it does not. What asks for it is the mod's to say. |
 | `super_missile_recoil` | A Super Missile fired straight down in the air sends her up (Redux's $90:FAA0). |
 | `draygon_lets_go_in_damage_boost` | Draygon lets her go in a damage boost away from the way she faces, in place of standing (Redux's $90:E2E9). |
 | `passes_frozen_enemies` | Her body attacking as the speed booster's boost, the shinespark or the screw attack passes through a frozen enemy (Redux's $A0:FFD0). |
@@ -176,6 +176,8 @@ The decisions of play that are this game's own (decision), beside those of any p
 | `scope_sees_through_darkened_rooms` | The X-ray scope sees the blocks of a room its Firefleas darken as of any other, lifting their dark while it looks. The cartridge's sees none there ($91:D143). Such a room draws its rock behind itself, which the scope hides in a room it sees through unless it shows the rock behind too. |
 | `hud_tells_work_done` | A station's message that its work is done goes unsaid where the HUD's style tells of it (a look of the HUD's `tells_done`), and play goes on without waiting for it. Asked only with such a style. |
 | `spit_bursts_with_its_eye` | An eye door's spit bursts as its eye is destroyed (Redux's $86:B704). The cartridge's flies on until it meets terrain, its burst written to another shot ($86:B6B9). |
+| `ridley_getaway_leaves_samus_be` | Ridley flying off from Ceres passes Samus by and throws her not aside. The cartridge's throws her toward the nearer side of the screen as he passes ($A6:AAD7). |
+| `stored_shine_glows` | Whether a stored shine's glow shows on this update, as the cartridge's always does: asked on each update it would colour her, and not for the glow of a shinespark. Answered no, her suit shows its own colours on that update, and the glow goes on beneath from colouring to colouring, as it does when seen. |
 
 ## Display conditions
 
@@ -186,6 +188,7 @@ What a look may ask of the display, by name: each holds as the player has GRAPHI
 | `lighting` | LIGHTING is on, and the game is not held to the cartridge's look. |
 | `effects_3d` | The effects are drawn in depth: 3D EFFECTS is on, with the lighting that lights them. |
 | `reduced_motion` | REDUCED MOTION is on. |
+| `flashing` | FLASHING is on: what flashes in the game comes and goes, where it is shown steady with it off. |
 | `soft_flashes` | SOFT FLASHES is on: every light of the game's that flashes moves by a fifth of its peak an update at most. |
 | `hud_classic` | The HUD's style is CLASSIC, the cartridge's strip. |
 | `hud_floating` | The HUD's style is FLOATING. |
@@ -270,6 +273,18 @@ Where a pen of a look of the HUD draws, by name.
 | `on_hud` | With the HUD, just in front of what the game draws of it: in the HUD's picture, where a pen of the look reads that (`reads_hud`). |
 | `over_hud` | In front of the HUD. |
 
+## Instruments
+
+The names of the cartridge's instruments that hold a note, each the name of its file in the instruments folder, which music written as its notes is played on.
+
+| Name | What it is |
+| --- | --- |
+| `brass` | The brass of the cartridge's fanfares. |
+| `whistle` | A pure, bright tone. |
+| `bass` | A steady tone, which the title screen's music has deep under it. |
+| `flute` | A soft, nearly pure tone. |
+| `choir` | Many voices together, a little apart in pitch. |
+
 ## Intents
 
 The intents this game adds to the engine's own: what play and the menus read, never buttons.
@@ -277,6 +292,7 @@ The intents this game adds to the engine's own: what play and the menus read, ne
 | Name | What it is |
 | --- | --- |
 | `run` | Run. |
+| `toggle_run` | Run from now on without the run held, or, pressed again, stop: with AUTO RUN on, the first press has her walk and the next run again. |
 | `item_select` | Move on to the next item. |
 | `item_cancel` | Put the selected item away. |
 | `angle_up` | Aim diagonally up. |
@@ -291,21 +307,20 @@ The intents this game adds to the engine's own: what play and the menus read, ne
 | `use_power_bomb` | Lay a Power Bomb at once, whatever is chosen. |
 | `use_xray` | Look through the X-ray scope while this is held, whatever is chosen. |
 | `use_grapple` | Fire the grapple beam, and keep it out while this is held, whatever is chosen. |
-| `use_in_hand` | Use whatever is in her hand: the shot, or, for the X-ray scope, looking through it. |
-| `ready_ammunition` | Have ammunition out while this is held, with nothing to choose first: the Power Bombs rolled up in the ball, and otherwise the Missiles or the Super Missiles. Under a scheme that answers it, held or not, the next item is the other of those two, and asked for with a full charge it lets loose the beam's special attack. |
-| `keep_angle` | Keep to the diagonal asked for with this: up and down do not aim her away from it, but crouch her and stand her up once she aims that way already, and a spin jump goes on spinning. Rolled up in the ball it is both diagonals, as a crystal flash asks for. |
-| `aim_running` | With a way held down only aims: pressed, it does not crouch her out of a run or as she sets off. Running at full boost, she crouches and stores a shinespark as the way is let go with down held, pressed afresh then or not. |
-| `shoot_as_aimed` | A shot out of a spin jump leaves the way she is asked to aim, and not always level. |
-| `auto_run` | Run wherever she moves, with no run held. Under a scheme that answers it, held or not, the player's AUTO RUN is not asked. |
-| `no_moonwalk` | Turn round when the way behind her is asked for, whatever is held: she never moonwalks, though the player's MOONWALK is on. |
+| `use_in_hand` | Use what is armed: its shot, the beam's or a bomb with nothing armed, or, for the X-ray scope, looking through it. It is what a scheme's own shot button gives; `attack` fires the beam or lays a bomb, whatever is armed. |
+| `special_attack` | Let loose the special attack of the one beam she carries, fully charged, for a Power Bomb. |
+| `bomb_spread` | Throw a spread of bombs in the ball, her beam charged for one: held, it is wound up to be thrown higher, and pressed, it is thrown. |
+| `crystal_flash` | A crystal flash, asked for as a power bomb's blast ends about her. |
+| `aim_up` | Aim up, and nothing else: straight up on the ground, and as near to it as her pose has elsewhere. Where `up` stands her up out of a crouch too, and with the way she faces held she sets off or stands, this does neither. |
+| `ready_ammunition` | Have ammunition out while this is held: the Power Bombs rolled up in the ball, and otherwise the Missiles or the Super Missiles. |
 | `stand_still` | On the ground, stand and not walk: the directions turn her and aim. In the air she steers as ever. |
-| `easy_wall_jump` | With the jump, jump off a wall within reach that she spins toward, with no turn away from it first. |
-| `moonwalk` | Walk backwards while aiming: the command a scheme gives while the player's MOONWALK has her, and the scheme does not say she never does. |
-| `wall_jump` | With the jump, jump off the wall within reach she spins toward: the command a scheme gives for the touch screen's wall jump (easy wall jump). |
+| `wall_jump` | Jump off the wall within reach that she spins toward, with no turn away from it first. |
 | `pause_on_equipment` | With the pause, pause on the equipment page and not the map. |
 | `menu_page_left` | Turn the pause screen's page back. |
 | `menu_page_right` | Turn the pause screen's page on. |
 | `menu_other` | The menus' other button, the cartridge's SELECT: what it does is each screen's own. |
+| `menu_third` | The menus' third button, the cartridge's X: what it does is each screen's own. |
+| `menu_fourth` | The menus' fourth button, the cartridge's Y: what it does is each screen's own. |
 
 ## Kinds of hit
 
@@ -471,6 +486,19 @@ The pages of words shown in the style of the HUD, by the name a look of the HUD 
 | `ceres_warning` | The warning as an escape begins: its heading, and then the words that are typed under it. |
 | `save_map` | The map of a saved game as it is loaded: the planet, the map of the area saved in, the time played and the player's energy, and the answers. |
 
+## Rules of a control scheme
+
+The rules a control scheme may play by, as a mod's scheme lists them under `rules` in its data: how its inputs are read, and how Samus is played under it, for as long as it is in use. None is an intent: no player asks for one, none is held or has a button, and none reaches Samus. The scheme settles by them (samus scheme).
+
+| Name | What it is |
+| --- | --- |
+| `never_moonwalks` | She never walks backwards, though the player's MOONWALK is on: she turns round when the way behind her is asked for, whatever is held. |
+| `aims_running` | With a way held down only aims: pressed, it does not crouch her out of a run or as she sets off. Running at full boost, she crouches and stores a shinespark as the way is let go with down held, pressed afresh then or not. |
+| `shoots_as_aimed` | A shot out of a spin jump leaves the way she is asked to aim, and not always level. |
+| `keeps_angle` | While a diagonal is asked for she keeps to it: up and down do not aim her away from it, but crouch her and stand her up once she aims that way already, and a spin jump goes on spinning. Rolled up in the ball it is both diagonals, as a crystal flash asks for. |
+| `readies_ammunition` | Ammunition is out only while `ready_ammunition` is held, with nothing to choose first: the next item is then the other of the Missiles and the Super Missiles, and asked for with a full charge it lets loose the beam's special attack. |
+| `settles_running` | The scheme says itself whether she runs, by `run`: the player's AUTO RUN is not added to it. |
+
 ## Sounds
 
 The names of the sounds this game's code asks for, each the name of its file in the sounds folder: the old game's name for the sound, after which of its three libraries it is in ("samus_", "enemy_" or "room_"). A sound a data file names (a weapon's shot, an enemy's cry) is named there and not here.
@@ -537,5 +565,6 @@ What a look may ask Samus is doing, by name (is seen doing): for a look alone, w
 | `spin_jumping` | She spins in the air, as she jumps on the move. |
 | `boosting` | Her Speed Booster runs at its full speed. |
 | `shinesparking` | She flies in a Shinespark, wound up and not yet crashed. |
+| `showing_shinespark` | She flies in a Shinespark the game shows: not one a look shows in its place (`draw_shinespark`), which gives off what it does of its own. |
 | `screw_attacking` | Her Screw Attack strikes what touches her. |
 | `crystal_flashing` | She gathers a Crystal Flash, before it ends. |

@@ -38,7 +38,7 @@ public sealed class ParticleRainLookChecks
         string order = string.Join(" ", room.GetChildren().Select(child => child.Name.ToString()).Where(name => name is "Arriving" or "Rain"));
         Expect.Equal("Arriving Rain", order);
 
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+        new PlayerChoices(play.Session.Configuration).Effects3D = false;
         Game.Settings.ShownSettings.Apply(play.Session);
         play.Session.DrawLooks();
         Expect.False(rain.IsShown, "with the 3D effects off, the rain's look is not shown");
@@ -97,7 +97,7 @@ public sealed class ParticleRainLookChecks
     [Check]
     public void TheExampleModsMistStillTakesTheRainsPlace()
     {
-        using var play = new ModPlaying(ModPlaying.NewGame);
+        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("example"));
         Room room = play.Enter(Room, Entry);
         play.Session.DrawLooks();
         Expect.True(room.GetNodeOrNull("Rain") is null, "the game's rain is not made, as the example's mist gives load_particle_rain");
@@ -206,7 +206,7 @@ public sealed class ParticleRainLookChecks
         foreach (bool shown in new[] { true, false })
         {
             using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
-            play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = shown });
+            new PlayerChoices(play.Session.Configuration).Effects3D = shown;
             Game.Settings.ShownSettings.Apply(play.Session);
             Awake(play);
             Weather(play, true);
@@ -381,7 +381,7 @@ public sealed class ParticleRainLookChecks
         foreach (bool soft in new[] { true, false })
         {
             using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
-            play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { SoftFlashes = soft });
+            new PlayerChoices(play.Session.Configuration).SoftFlashes = soft;
             Game.Settings.ShownSettings.Apply(play.Session);
             Room room = Awake(play);
             Weather(play, true);

@@ -1,7 +1,7 @@
 # The data files
 
 Written by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand.
-[All of the reference](README.md) · [How mods are made](../making-mods.md)
+[All of the reference](README.md) · [How mods are made](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/How-mods-are-made)
 
 Every data file the game reads, by its path, a `*` standing for any part of one, and what it is written as. A mod gives a file at its path to change the game's, or a new one of its own. Any of them may be `made_from` another, by its path: it then has all the other has, with its own values over them, and a value given as `null` taken away.
 
@@ -17,6 +17,8 @@ Every data file the game reads, by its path, a `*` standing for any part of one,
 | `rules.json` | [MomentRule](rooms.md#momentrule) | The data file in which mods say what follows the moments of every room: rules, each by a name of its own. Empty for a game with none. |
 | `languages/*.json` |  | The folder, within the assets tree, of the game's words: one file per language, named for it, and nothing else. The languages the game offers are the files there: a language is added by adding its file. |
 | `` | [SoundRulesValues](world.md#soundrulesvalues) | The data file of the rules the plain way with sound goes by (sound rules values): which sounds hold their channel, and each area's music. Plainly none: no sound holds its channel, and a room with no music is silent. A game with a flow of its own has no use for it. |
+| `controls/rules.json` |  | The data file mods give their rules of the controls in. |
+| `controls/intents.json` |  | The data file mods declare their intents in. |
 | anywhere, holding `every` | [ProjectileTrailData](shared.md#projectiletraildata) | What a projectile leaves behind it as it flies: a rocket its smoke, a beam its sparkles. |
 | anywhere, holding `steps` | [TimelineData](shared.md#timelinedata) | A timed sequence of pictures and cues, as a data file writes it. |
 | anywhere, holding `projectile` | [ShotData](shared.md#shotdata) | A kind of shot something fires: the hit it delivers and the projectile that carries it. |
@@ -49,6 +51,8 @@ Every data file the game reads, by its path, a `*` standing for any part of one,
 | `tiles/*/door_lit.json` | [DoorLitData](world.md#doorlitdata) | The colours a set of graphics keeps lit through a door's transition. |
 | `tiles/*/colourings.json` | [GraphicsColouringsData](world.md#graphicscolouringsdata) | Which colouring of each thing a set of graphics shows: several sets draw a thing in the same colours, and its pictures are named for the colouring. |
 | `*.layers.json` | [SoundLayersData](world.md#soundlayersdata) | The layers of a sound played as several at once. |
+| `music/*.notes.json` | [MusicNotesData](world.md#musicnotesdata) | A piece of music written as its notes, which the game plays on the game's instruments or the mod's own. Its times are in seconds, not in updates: sound goes on by its own clock, and a note's coming is far shorter than an update. |
+| `instruments/*.json` | [InstrumentData](world.md#instrumentdata) | How one of the instruments music written as its notes is played on sounds, beside its sample's file and named as it is. An instrument needs none. |
 | `backdrops/scrolling_sky_bands.json` | [BackdropBandsData](world.md#backdropbandsdata) | The bands of a banded backdrop, from the top down. |
 | `backdrops/*.json` | [MovingBackdropData](world.md#movingbackdropdata) | The pictures a backdrop moves through, in turn. |
 | `rooms/scroll_layouts.json` | [ScrollLayoutsData](world.md#scrolllayoutsdata) | The scroll states the game keeps past some rooms' own screens. |
@@ -84,6 +88,8 @@ Every data file the game reads, by its path, a `*` standing for any part of one,
 | `audio/music_sets.json` | [MusicSetsData](sounds.md#musicsetsdata) | The cartridge's sets of music. |
 | `audio/music_sound_effects.json` | [MusicSoundEffectsData](sounds.md#musicsoundeffectsdata) | The pieces of music that sound as sound effects do. |
 | `audio/music_versions.json` | [MusicVersionsData](sounds.md#musicversionsdata) | The sets of music that hold a version of each piece of their own. |
+| `music/*.notes.json` | [MusicNotesData](world.md#musicnotesdata) | A piece of music written as its notes, which the game plays on the game's instruments or the mod's own. Its times are in seconds, not in updates: sound goes on by its own clock, and a note's coming is far shorter than an update. |
+| `instruments/*.json` | [InstrumentData](world.md#instrumentdata) | How one of the instruments music written as its notes is played on sounds, beside its sample's file and named as it is. An instrument needs none. |
 | `audio/sound_hearing.json` | [SoundHearingData](sounds.md#soundhearingdata) | How the cartridge's sound libraries hear the sounds asked of them. |
 | `audio/sound_versions.json` | [SoundVersionsData](sounds.md#soundversionsdata) | The sets of music that hold a version of each sound of their own. |
 | `bosses/torizo_shot.json` | [CuedProjectileValues](bosses.md#cuedprojectilevalues) | What the data file of a projectile that changes as its timelines cue it gives it. |

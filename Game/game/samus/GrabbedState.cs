@@ -28,7 +28,7 @@ public sealed class GrabbedState : PlayerState, IPlayerLook
     private static string HoldOf(Player owner)
     {
         GameInput input = owner.Input;
-        bool attack = input.IsHeld(GameAction.Attack), up = input.IsHeld(GameAction.Up), down = input.IsHeld(GameAction.Down);
+        bool attack = owner.IsShotHeld(input), up = input.IsHeld(GameAction.Up), down = input.IsHeld(GameAction.Down);
         bool left = input.IsHeld(GameAction.Left), right = input.IsHeld(GameAction.Right);
         bool outward = owner.Facing == Facing.Right ? right : left;
         if (attack && outward && up)
@@ -37,7 +37,7 @@ public sealed class GrabbedState : PlayerState, IPlayerLook
             return "diagonal_down";
         if (attack && outward)
             return "firing";
-        if (input.IsHeld(Actions.AngleUp))
+        if (input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AimUp))
             return "diagonal_up";
         if (input.IsHeld(Actions.AngleDown))
             return "diagonal_down";
@@ -94,10 +94,10 @@ public sealed class GrabbedState : PlayerState, IPlayerLook
         // Her grapple beam still works: it holds while the button is held, though she does not swing from it.
         if (samus.Grapple is { } grapple)
         {
-            bool wanted = samus.InHand(Abilities.Grapple) && input.IsHeld(GameAction.Attack);
+            bool wanted = input.IsHeld(Actions.UseGrapple);
             if (grapple.IsLatched && !wanted)
                 grapple.Release();
-            else if (wanted && input.WasPressed(GameAction.Attack))
+            else if (wanted && Samus.GrappleAskedAfresh(input))
                 grapple.Fire(samus);
         }
 

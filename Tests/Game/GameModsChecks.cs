@@ -13,7 +13,7 @@ namespace Game.Tests;
 public sealed class GameModsChecks
 {
     /// <summary>The decisions of a mod that changes play: its <c>decisions.json</c>, turning the quick morph on.</summary>
-    private const string Physics = "{\"quick_morph\": true}";
+    private const string Physics = "{\"respin\": true}";
 
     /// <summary>A mod that needs another, or cannot be beside one, or whose code is for another version of what the game offers, is told of and left out until that is put right.</summary>
     [Check]
@@ -35,6 +35,169 @@ public sealed class GameModsChecks
         Expect.Equal("later mod_other_api", Told(play));
 
         static string Told(ModPlay play) => string.Join(" ", play.Session.Mods.AllSetAside.Select(wrong => $"{wrong.Mod} {wrong.Words?.Name}"));
+    }
+
+    /// <summary>Each of the cartridge's instruments plays A4 at A4, held far past its sample, and all but the whistle fall as they are held.</summary>
+    [Check]
+    public void TheCartridgesInstrumentsAreInTuneAndFallAsTheyAreHeld()
+    {
+        string[] names = [.. typeof(Data.Instruments).GetFields().Select(name => (string)name.GetRawConstantValue()!)];
+        Expect.Equal(5, names.Length);
+        using var play = new ModPlay();
+        play.Install("tunes", folder =>
+        {
+            foreach (string name in names)
+                File.WriteAllText(InstalledMods.PlaceIn(folder, $"music/a_{name}.notes.json"),
+                    $$"""{ "length": 1, "voices": { "a": { "instrument": "{{name}}" } }, "notes": [{ "voice": "a", "pitch": "A4", "at": 0, "lasts": 1 }] }""");
+        });
+        play.Start();
+        foreach (string name in names)
+        {
+            byte[] data = ((Godot.AudioStreamWav)play.Session.Content.LoadMusic($"music/a_{name}.ogg", loops: false)).Data;
+            double[] heard = [.. Enumerable.Range(0, data.Length / 4).Select(frame => (double)BitConverter.ToInt16(data, frame * 4))];
+
+            // How strongly each pitch near A4 is heard in the first half second, a third of a semitone apart, over three octaves.
+            double At(double hertz) => Math.Sqrt(
+                Math.Pow(Enumerable.Range(0, 16000).Sum(frame => heard[frame] * Math.Cos(2 * Math.PI * hertz * frame / 32000)), 2)
+                + Math.Pow(Enumerable.Range(0, 16000).Sum(frame => heard[frame] * Math.Sin(2 * Math.PI * hertz * frame / 32000)), 2));
+            int nearest = Enumerable.Range(-15, 31).MaxBy(step => At(440 * Math.Pow(2, step / 36.0)));
+            Expect.True(Math.Abs(nearest) <= 1, $"the {name} plays A4 {nearest} thirds of a semitone from it");
+            Expect.True(At(220) < At(440) && (name == Data.Instruments.Brass || At(880) < At(440)), $"the {name} plays A4 in its own octave");
+
+            double left = heard[15000..16000].Max(Math.Abs) / heard[..1000].Max(Math.Abs);
+            Expect.True(name == Data.Instruments.Whistle ? left > 0.9 : left < 0.5, $"the {name} held half a second has {left} left");
+        }
+    }
+
+    /// <summary>A mod whose music's notes cannot be played is set aside as it is laid, its file named, not as the piece is first heard.</summary>
+    [Check]
+    public void AModWhoseNotesCannotBePlayedIsSetAsideAsItIsLaid()
+    {
+        using var play = new ModPlay();
+        play.Install("wrong", folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "music/wrong.notes.json"),
+            """
+            { "length": 1, "voices": {}, "notes": [
+              { "voice": "horn", "pitch": "A4", "at": 0, "lasts": 1 }] }
+            """));
+        play.Start();
+        ModFailure wrong = play.Session.Mods.AllSetAside.Single();
+        Expect.Equal("wrong music/wrong.notes.json", $"{wrong.Mod} {wrong.File}");
+        Expect.True(wrong.Problem!.Contains("none of its voices", StringComparison.Ordinal), wrong.Problem);
+        Expect.Equal(2, wrong.Line);
+    }
+
+    /// <summary>A mod whose piece is played on an instrument there is none of is set aside, and the game starts without it.</summary>
+    [Check]
+    public void AModWhosePieceNamesNoInstrumentIsSetAside()
+    {
+        using var play = new ModPlay();
+        play.Install("wrong", folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "music/wrong.notes.json"),
+            """
+            { "length": 1, "voices": {
+              "lead": {
+                "instrument": "bras" } },
+              "notes": [{ "voice": "lead", "pitch": "A4", "at": 0, "lasts": 1 }] }
+            """));
+        play.Start();
+        ModFailure wrong = play.Session.Mods.AllSetAside.Single();
+        Expect.Equal("wrong music/wrong.notes.json", $"{wrong.Mod} {wrong.File}");
+        Expect.True(wrong.Problem!.Contains("instruments/bras.wav", StringComparison.Ordinal), wrong.Problem);
+        Expect.Equal(3, wrong.Line);
+    }
+
+    /// <summary>Of two mods that both give a piece as its notes, the upper's file is played whole: what it leaves out is not the lower's, and no voice of the lower's is looked for.</summary>
+    [Check]
+    public void OfTwoModsNotesForAPieceTheUppersArePlayedWhole()
+    {
+        const string plain = """{ "length": 1, "voices": {}, "notes": [] }""", wrong = """{ "length": 1, "voices": { "lead": { "instrument": "bras" } }, "notes": [] }""";
+        string SetAside(params (string Mod, string Notes)[] mods)
+        {
+            using var play = new ModPlay();
+            foreach ((string mod, string notes) in mods)
+                play.Install(mod, folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "music/both.notes.json"), notes));
+            play.Start();
+            return string.Join(", ", play.Session.Mods.AllSetAside.Select(failure => $"{failure.Mod} {failure.File}"));
+        }
+
+        // Whichever of the two their order has uppermost, one way round the wrong one is beneath and is not read.
+        string[] told = [SetAside(("a", plain), ("b", wrong)), SetAside(("a", wrong), ("b", plain))];
+        Expect.Equal(1, told.Count(failures => failures.Length == 0));
+        Expect.Equal(1, told.Count(failures => failures is "a music/both.notes.json" or "b music/both.notes.json"));
+    }
+
+    /// <summary>A mod whose piece has a track of another form beside it is set aside as it is laid, not as the piece is first heard.</summary>
+    [Check]
+    public void AModWhosePieceHasTwoTracksIsSetAsideAsItIsLaid()
+    {
+        using var play = new ModPlay();
+        play.Install("twice", folder =>
+        {
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "music/twice.notes.json"), """{ "length": 1, "voices": {}, "notes": [] }""");
+            File.WriteAllBytes(InstalledMods.PlaceIn(folder, "music/twice.pcm"), []);
+        });
+        play.Start();
+        ModFailure twice = play.Session.Mods.AllSetAside.Single();
+        Expect.Equal("twice music/twice.pcm", $"{twice.Mod} {twice.File}");
+        Expect.True(twice.Problem!.Contains("music/twice.notes.json", StringComparison.Ordinal), twice.Problem);
+    }
+
+    /// <summary>A mod that gives a piece two tracks is the one set aside, though another beneath it gives the piece's notes.</summary>
+    [Check]
+    public void AModWithTwoTracksOverAnothersNotesIsTheOneSetAside()
+    {
+        string SetAside(params string[] order)
+        {
+            using var play = new ModPlay();
+            foreach (string mod in order)
+            {
+                play.Install(mod, folder =>
+                {
+                    if (mod == "notes")
+                    {
+                        File.WriteAllText(InstalledMods.PlaceIn(folder, "music/twice.notes.json"), """{ "length": 1, "voices": {}, "notes": [] }""");
+                        return;
+                    }
+
+                    File.WriteAllBytes(InstalledMods.PlaceIn(folder, "music/twice.pcm"), []);
+                    File.WriteAllBytes(InstalledMods.PlaceIn(folder, "music/twice.wav"), []);
+                });
+            }
+
+            play.Start();
+            return string.Join(", ", play.Session.Mods.AllSetAside.Select(failure => $"{failure.Mod} {failure.File}"));
+        }
+
+        // Beneath the notes, the two tracks are not played, and nothing is wrong.
+        Expect.Equal(", twice music/twice.pcm", string.Join(", ", new[] { SetAside("notes", "twice"), SetAside("twice", "notes") }.Order(StringComparer.Ordinal)));
+    }
+
+    /// <summary>Of two mods that give a piece a track each, of two forms, the one laid over the other is heard and neither is set aside.</summary>
+    [Check]
+    public void OfTwoModsTracksForAPieceTheUpperIsHeard()
+    {
+        int Heard(params string[] order)
+        {
+            using var play = new ModPlay();
+            foreach (string mod in order)
+            {
+                play.Install(mod, folder =>
+                {
+                    if (mod == "notes")
+                        File.WriteAllText(InstalledMods.PlaceIn(folder, "music/twice.notes.json"), """{ "length": 1, "voices": {}, "notes": [] }""");
+                    else
+                        File.WriteAllBytes(InstalledMods.PlaceIn(folder, "music/twice.pcm"), [.. "MSU1"u8, .. new byte[4 + 400]]);
+                });
+            }
+
+            play.Start();
+            Expect.Equal(0, play.Session.Mods.AllSetAside.Count);
+            Engine.Content.ContentLibrary content = play.Session.Content;
+            int rate = ((Godot.AudioStreamWav)content.LoadMusic("music/twice.ogg", loops: false)).MixRate;
+            Expect.Equal(content.RankOf("music/twice.notes.json") < content.RankOf("music/twice.pcm") ? 32000 : 44100, rate);
+            return rate;
+        }
+
+        Expect.True(Heard("notes", "pack") != Heard("pack", "notes"), "their order says which is heard");
     }
 
     /// <summary>
@@ -129,17 +292,17 @@ public sealed class GameModsChecks
         using var play = new ModPlay();
         play.Install("mine", folder =>
         {
-            File.WriteAllText(InstalledMods.PlaceIn(folder, "decisions.json"), "{ \"quick_morph\": { \"code\": \"code/mine.luau\" } }");
-            File.WriteAllText(InstalledMods.PlaceIn(folder, "code/mine.luau"), "return { quick_morph = function() return true end }");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "decisions.json"), "{ \"respin\": { \"code\": \"code/mine.luau\" } }");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "code/mine.luau"), "return { respin = function() return true end }");
         });
         play.Start();
         GameSession session = play.Session;
         string file = session.Content.ModFileOf("code/mine.luau");
-        File.WriteAllText(file, "return { quick_morph = 1 }");
+        File.WriteAllText(file, "return { respin = 1 }");
         session.ReadModsAgain();
         ModFailure wrong = FailureOfDecisions(session);
-        Expect.Equal("code/mine.luau quick_morph", $"{wrong.File} {(wrong.Problem?.Contains("quick_morph", StringComparison.Ordinal) == true ? "quick_morph" : wrong.Problem)}");
-        File.WriteAllText(file, "return { quick_morph = function() return false end }");
+        Expect.Equal("code/mine.luau respin", $"{wrong.File} {(wrong.Problem?.Contains("respin", StringComparison.Ordinal) == true ? "respin" : wrong.Problem)}");
+        File.WriteAllText(file, "return { respin = function() return false end }");
         session.ReadModsAgain();
         Expect.True(session.Decisions is not null, "the code is read as it is now");
     }
@@ -173,9 +336,9 @@ public sealed class GameModsChecks
         string list = Path.Combine(play.Folder, InstalledMods.Folder, "installed.json"), listed = File.ReadAllText(list);
         string lies = Path.Combine(play.Folder, "made", "mine");
         File.WriteAllText(InstalledMods.PlaceIn(lies, "mod.json"), "{ \"id\": \"mine\", \"name\": \"Mine Here\", \"api\": 1 }");
-        File.WriteAllText(InstalledMods.PlaceIn(lies, "decisions.json"), "{ \"quick_morph\": { \"code\": \"code/mine.luau\" } }");
+        File.WriteAllText(InstalledMods.PlaceIn(lies, "decisions.json"), "{ \"respin\": { \"code\": \"code/mine.luau\" } }");
         string code = InstalledMods.PlaceIn(lies, "code/mine.luau");
-        File.WriteAllText(code, "return { quick_morph = function() return true end }");
+        File.WriteAllText(code, "return { respin = function() return true end }");
         Expect.Equal(lies, InstalledMods.AskedFolder(["--record", $"--mod={lies}"]));
         Expect.Equal(null, InstalledMods.AskedFolder([$"--assets={lies}"]));
 
@@ -185,11 +348,11 @@ public sealed class GameModsChecks
         Expect.Equal($"mine Mine Here {code}", $"{string.Join(" ", session.Mods.ForRecording().Select(mod => $"{mod.Id} {mod.Name}"))} {Path.GetFullPath(session.Content.ModFileOf("code/mine.luau"))}");
         Expect.Equal(listed, File.ReadAllText(list));
 
-        File.WriteAllText(code, "return { quick_morph = 1 }");
+        File.WriteAllText(code, "return { respin = 1 }");
         session.ReadModsAgain();
         ModFailure wrong = FailureOfDecisions(session);
         Expect.Equal("mine code/mine.luau", $"{wrong.Mod} {wrong.File}");
-        File.WriteAllText(code, "return { quick_morph = function() return true end }");
+        File.WriteAllText(code, "return { respin = function() return true end }");
         session.ReadModsAgain();
 
         play.Mods.CopyTo(Path.Combine(play.Folder, "copied"), play.Mods.ForRecording());
@@ -243,11 +406,11 @@ public sealed class GameModsChecks
 
         /// <summary>A play with the project's own mods <paramref name="mods"/> installed, and none where none is given.</summary>
         /// <param name="mods">The mods of the project's own, each with the options it is played with.</param>
-        public ModPlay(params Glitches.ProjectMod[] mods)
+        public ModPlay(params ProjectMod[] mods)
         {
             Saves = new SaveFile(Path.Combine(Folder, "saves"), ProjectDefinition.Loaded.SaveSlots);
             string folder = Path.Combine(Folder, InstalledMods.Folder);
-            Mods = mods.Length > 0 ? Glitches.ProjectMods.InstallInto(folder, mods) : new InstalledMods(folder, ProjectDefinition.Loaded.IsLookOrSound);
+            Mods = mods.Length > 0 ? ProjectMods.InstallInto(folder, mods) : new InstalledMods(folder, ProjectDefinition.Loaded.IsLookOrSound);
         }
 
         /// <summary>The saved games.</summary>

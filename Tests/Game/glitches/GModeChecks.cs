@@ -87,7 +87,7 @@ public sealed class GModeChecks
 
         // Looked through and let go, the scope is put away, and the room with it is its own again. A new room finds
         // her with the beam alone selected, as the old option of icon cancel has it: she chooses the scope again.
-        samus.Select(Equipment.XrayScope);
+        samus.Arm(Equipment.XrayScope);
         play.Step();
         play.Step();
         play.Step([Actions.Run]);
@@ -146,7 +146,7 @@ public sealed class GModeChecks
                 play.Step([GameAction.Left]);
             Expect.True(samus.BodyRect.Right < 112, $"she walks through where the gate stands (her right edge at {samus.BodyRect.Right})");
 
-            samus.Select(Equipment.XrayScope);
+            samus.Arm(Equipment.XrayScope);
             play.Step();
             play.Step();
             play.Step([Actions.Run]);
@@ -370,7 +370,7 @@ public sealed class GModeChecks
                 if (update == restoredOn)
                 {
                     // The scope, chosen again, is taken up: the stranded beam is finished, and the room let go.
-                    samus.Select(Equipment.XrayScope);
+                    samus.Arm(Equipment.XrayScope);
                     held.Add(Actions.Run);
                 }
 
@@ -425,7 +425,7 @@ public sealed class GModeChecks
         samus.Inventory.Grant(Equipment.ReserveTank);
         samus.Inventory.SetCapacity(Amounts.ReserveEnergy, 100);
         samus.Inventory.Add(Amounts.ReserveEnergy, Reserves);
-        samus.Select(Equipment.XrayScope);
+        samus.Arm(Equipment.XrayScope);
         play.Step();
         play.Step();
         Expect.True(samus.State is StandingState);

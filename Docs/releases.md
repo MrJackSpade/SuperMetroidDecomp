@@ -109,9 +109,9 @@ turned out to be the device's GPU hanging on one of our shaders, not Godot.)
 ### The Windows game's export template (#4864)
 
 **What it is.** Godot's C# Windows release template, x86_64, built from the branch `engine-4.7.2-windows-template` of our
-fork, MrJackSpade/godot: Godot's `4.7.2-stable` with four changes. A native file dialog is modal to the window that
+fork, MrJackSpade/godot: Godot's `4.7.2-stable` with five changes. A native file dialog is modal to the window that
 opened it. Godot showed it over a hidden window owned by no window of the game's, so the game's window stayed enabled and in
-front, and the dialog could open unseen behind it. And godot's OpenGL 2D renderer gave a material's textures the units its own textures used: on a GPU with 16, a RetroArch pass of nine pictures or more read Godot's default normal and specular maps in place of two of its own (#4918, #4919). Godot's own canvas textures now have the lowest units and a material's follow them. And its SDL lets go of a removed controller: it counted a removed joystick's buttons with a `Uint8` as it let them go, which never ended for a joystick of 256 or more, and the game froze for good as an 8BitDo pad went to sleep (#4754; SDL's own fix, #15304, came in SDL 3.4.4, and Godot 4.7.2 carries 3.2.28). And its integer stretch, keeping the aspect, works out the letterboxed size in whole numbers: in floats it could fall short of a whole width or height and lose a scale that fits, so a 1604x720 screen showed the game at 2x with black bars where 3x fits (#5341). It is built as Godot builds its official one, with every renderer
+front, and the dialog could open unseen behind it. And godot's OpenGL 2D renderer gave a material's textures the units its own textures used: on a GPU with 16, a RetroArch pass of nine pictures or more read Godot's default normal and specular maps in place of two of its own (#4918, #4919). Godot's own canvas textures now have the lowest units and a material's follow them. And its SDL lets go of a removed controller: it counted a removed joystick's buttons with a `Uint8` as it let them go, which never ended for a joystick of 256 or more, and the game froze for good as an 8BitDo pad went to sleep (#4754; SDL's own fix, #15304, came in SDL 3.4.4, and Godot 4.7.2 carries 3.2.28). And its integer stretch, keeping the aspect, works out the letterboxed size in whole numbers: in floats it could fall short of a whole width or height and lose a scale that fits, so a 1604x720 screen showed the game at 2x with black bars where 3x fits (#5341). And every button of a controller sends an event of its own, `InputEventJoypadRawButton`, by the controller's own number and with whether its layout uses it: Godot passed on only what the layout names, so a button it leaves out was lost to the game (#5679). It is built as Godot builds its official one, with every renderer
 the official one carries: OpenGL, Direct3D 11 through ANGLE, Vulkan and Direct3D 12, which the game's RENDERER offers
 (#4875). Godot's build leaves out quietly a driver whose files it does not find (v1.4.0's template had neither ANGLE
 nor Direct3D 12), so the workflow fetches each as Godot's own CI does, and a fetch that fails fails the build.
@@ -166,7 +166,7 @@ pictures are in the formats ARM's graphics chips have, as Android's are.
 ### The Linux game's export template (#4946)
 
 **What it is.** Godot's C# Linux release template, for x86_64 and for ARM64, built from the branch `engine-4.7.2-linux-template` of our
-fork: the Windows template's branch, so it carries the same SDL fix (#4754) and stretch fix (#5341), with a workflow of its own. Godot reads
+fork: the Windows template's branch, so it carries the same SDL fix (#4754), stretch fix (#5341) and event for a controller's raw buttons (#5679), with a workflow of its own. Godot reads
 controllers through SDL on Linux as on Windows, and the official template froze the same way. It is built against
 glibc 2.28, as Godot's official one is, in the manylinux 2.28 image, so it runs wherever the official one does (the
 game compiled ahead of time asks for the runner's newer glibc in any case, #4708).
@@ -184,7 +184,7 @@ file as its release template; its debug template names a file the fork does not 
 **What it is.** One build, for Apple Silicon (arm64), published untested: nobody here runs macOS. The zip holds
 `Super Metroid Rebirth.app`, with the asset extractor beside the game's program in it (`Contents/MacOS`) and the setup
 notes and credits beside the application. It is signed ad hoc, which arm64 code must be to run, with no Apple developer
-account, no notarization and no key: players let it past Gatekeeper themselves (`Game/REBIRTH-SETUP.md`). The workflow
+account, no notarization and no key: players let it past Gatekeeper themselves ([Setting up](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/Setting-up)). The workflow
 signs it, after the extractor is put in, so the preset signs nothing.
 
 **Where it keeps its files.** In Godot's user folder, `~/Library/Application Support/Godot/app_userdata/Super Metroid
@@ -195,7 +195,7 @@ may run a downloaded one from a copy that cannot be written to, so nothing is ke
 branch, and one cut before the macOS build releases as it did.
 
 **Its export template.** Godot's C# macOS release template, arm64, built from the branch `engine-4.7.2-macos-template` of
-our fork: the Linux template's branch, so it carries the same SDL fix (#4754) and stretch fix (#5341), with a workflow of
+our fork: the Linux template's branch, so it carries the same SDL fix (#4754), stretch fix (#5341) and event for a controller's raw buttons (#5679), with a workflow of
 its own, `engine_macos_template.yml`, which a pushed `engine-<Godot version>-macos-template-<n>` tag runs, on an
 Intel runner, as GitHub often has no arm64 one free. It has the renderers Godot's official one has, MoltenVK among them,
 which the branch's `install_vulkan_sdk_macos.sh` names to the Vulkan SDK's installer, as Godot's own now does. `Tools/MacTemplate` names its release and keeps its sum, and `fetch-template macos`
@@ -350,16 +350,16 @@ builds the editor for Windows x86_64 and Linux x86_64 and ARM64, the machines th
 with its C# assemblies, and Godot's four C# packages (`Godot.NET.Sdk`, `Godot.SourceGenerators`, `GodotSharp`,
 `GodotSharpEditor`) at the version `<Godot version>-engine.<n>`, and publishes them as the tag's release with their
 SHA-256. The numbers go on from the GodotSharp packages built before the editor was (`4.7.2-rebirth.1` to `.4`): the
-first editor tag was `rebirth-4.7.2-editor-5`, the last named for the game `rebirth-4.7.2-editor-7`, and the one in use is `engine-4.7.2-editor-8`, which carries the desktop templates' stretch fix (#5341), and whose Linux editors are built on
+first editor tag was `rebirth-4.7.2-editor-5`, the last named for the game `rebirth-4.7.2-editor-7`, and the one in use is `engine-4.7.2-editor-10`, which leaves a project's `.csproj` as it is and carries the desktop templates' stretch fix (#5341) and event for a controller's raw buttons (#5679), and whose Linux editors are built on
 the oldest runners, as the game's Linux releases are, an editor running only on its glibc or a later one. A changed
 package always takes a new version, as NuGet caches a version
 once. Godot's own version stays `4.7.2.stable`, by which the editor finds its export templates.
 
 **Where it is used.** The packages are in `Engine/packages`, in the engine's repository, which the repository's `NuGet.config` names as a package
-source, and every Godot project names the SDK at that version (`Godot.NET.Sdk/4.7.2-engine.8`) and its own
-`TargetFramework`: the editor rewrites a project file whose SDK is not its own or that names no target framework
-itself. The editor goes where `GODOT4_BIN` names it, at user scope. A new editor: tag the fork, put the release's
-packages in `Engine/packages` in place of the last ones, name their version in the projects, and install the editor. The
+source, and the engine's `GodotProject.props`, which every Godot project imports, takes the SDK at the version its `GodotSdkVersion`
+names: the one place it is set. A project names its own `TargetFramework` and no SDK, and our editor leaves a project file
+as it is, where Godot's writes its own SDK's version into it. The editor is unpacked into a folder of its own in `tools/godot` of the user's folder, where `Engine/Tools/godot-editor.ps1` finds it by the version `GodotSdkVersion` names in the engine's `GodotProject.props`. A new editor: tag the fork, put the release's
+packages in `Engine/packages` in place of the last ones, name their version in `GodotProject.props`, and install the editor. The
 release workflow takes the editor the projects' SDK names (`release.py layout`).
 
 **Moving to a new Godot release** means a new branch from that release with these changes, and a tag of that version.

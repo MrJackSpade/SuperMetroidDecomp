@@ -37,7 +37,7 @@ public sealed class BoilingLiquidLookChecks
         string order = string.Join(" ", room.GetChildren().Select(child => child.Name.ToString()).Where(name => name is "Liquid" or "BoilingLook" or "Backdrop"));
         Expect.Equal("Liquid BoilingLook Backdrop", order);
 
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+        new PlayerChoices(play.Session.Configuration).Effects3D = false;
         Game.Settings.ShownSettings.Apply(play.Session);
         play.Session.DrawLooks();
         Expect.False(drawn.Visible, "with the 3D effects off, the hot liquid is not drawn");
@@ -141,8 +141,8 @@ public sealed class BoilingLiquidLookChecks
         foreach ((string scene, string entry, string lit) in new[] { (AcidRoom, AcidEntry, AcidLamps), (LavaRoom, LavaEntry, LavaLamps) })
         {
             using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
-            Room room = Shown(play, scene, entry);
-            Expect.Equal(lit.ReplaceLineEndings("\n"), LampsOf(room.GetNode<BoilingLiquid>("BoilingLook")));
+            Room room = LiquidRuns.Shown(play, scene, entry);
+            Expect.Equal(lit.ReplaceLineEndings("\n"), LiquidRuns.LampsOf(room.GetNode<BoilingLiquid>("BoilingLook")));
         }
     }
 
@@ -167,10 +167,10 @@ public sealed class BoilingLiquidLookChecks
                 if liquid:kind() ~= "liquids/acid.json" then error("the liquid is " .. liquid:kind()) end
             end }
             """));
-        Room room = Shown(play, AcidRoom, AcidEntry);
+        Room room = LiquidRuns.Shown(play, AcidRoom, AcidEntry);
         Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
         (BoilingLiquid hot, Node2D drawn, Liquid liquid) = HotOf(room);
-        Expect.Equal("", LampsOf(hot));
+        Expect.Equal("", LiquidRuns.LampsOf(hot));
         Expect.True(hot.Visible && drawn.Visible && !liquid.Visible, "the game's hot liquid is drawn in the liquid's place still");
     }
 
@@ -181,8 +181,8 @@ public sealed class BoilingLiquidLookChecks
         foreach ((string scene, string entry, string lit) in new[] { (AcidRoom, AcidEntry, AcidLamps), (LavaRoom, LavaEntry, LavaLamps) })
         {
             using var play = new ModPlaying(ModPlaying.NewGame, mods => ModPlaying.InstallLook(mods, "return { load_liquid_lamps = function(self, liquid) self:draw_base() end }"));
-            Room room = Shown(play, scene, entry);
-            Expect.Equal(lit.ReplaceLineEndings("\n"), LampsOf(room.GetNode<BoilingLiquid>("BoilingLook")));
+            Room room = LiquidRuns.Shown(play, scene, entry);
+            Expect.Equal(lit.ReplaceLineEndings("\n"), LiquidRuns.LampsOf(room.GetNode<BoilingLiquid>("BoilingLook")));
         }
     }
 
@@ -199,7 +199,7 @@ public sealed class BoilingLiquidLookChecks
                 if asked == 3 then self:draw_base() end
             end }
             """, """{ "of": "rooms", "display": { "effects_3d": true }, "pens": {}, "code": "looks/probe/look.luau" }"""));
-        Room room = Shown(play, AcidRoom, AcidEntry);
+        Room room = LiquidRuns.Shown(play, AcidRoom, AcidEntry);
         var hot = room.GetNode<BoilingLiquid>("BoilingLook");
         Expect.Equal(0, LampsLit(hot));
         ShowIn3D(play, false);
@@ -218,7 +218,7 @@ public sealed class BoilingLiquidLookChecks
     /// <param name="on">Whether the 3D effects are to be on.</param>
     private static void ShowIn3D(ModPlaying play, bool on)
     {
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = on });
+        new PlayerChoices(play.Session.Configuration).Effects3D = on;
         Game.Settings.ShownSettings.Apply(play.Session);
         play.Session.DrawLooks();
     }
@@ -238,26 +238,9 @@ public sealed class BoilingLiquidLookChecks
             """));
         play.Enter("rooms/brinstar/skree_boost.room", "ToRedTower");
         play.Session.Progress.Record(Game.Data.StoryEvents.LowerNorfairAcidLowered);
-        Room room = Shown(play, AcidStatue, "ToMainHall");
+        Room room = LiquidRuns.Shown(play, AcidStatue, "ToMainHall");
         Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "no look is asked for the lamps");
         Expect.False(room.GetChildren().OfType<BoilingLiquid>().Any(), "the room has no hot liquid");
-    }
-
-    /// <summary>
-    /// Puts Samus in <paramref name="scene"/>, come in by <paramref name="entry"/>, shown on a display of the standard screen,
-    /// whatever a check before left the window, and draws a frame, plays three updates and draws another.
-    /// </summary>
-    /// <param name="play">The game, begun with the check's mods on.</param>
-    /// <param name="scene">The room's scene.</param>
-    /// <param name="entry">The name of the way in.</param>
-    internal static Room Shown(ModPlaying play, string scene, string entry)
-    {
-        Room room = play.Enter(scene, entry);
-        play.Session.Shown.Resize(Engine.Core.GameSession.StandardScreen);
-        play.Session.DrawLooks();
-        play.Run(3);
-        play.Session.DrawLooks();
-        return room;
     }
 
     /// <summary>At every pixel of a room, and one past each edge, what a look is told of light's being stopped is what the game's lamps go by, and somewhere it is not the same as the room's being solid.</summary>
@@ -265,7 +248,7 @@ public sealed class BoilingLiquidLookChecks
     public void ALookSeesWhereLightMeetsRockAsTheGamesLampsAndShadowsHaveItWhichIsNotWhereTheRoomIsSolid()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
-        Room room = Shown(play, AcidRoom, AcidEntry);
+        Room room = LiquidRuns.Shown(play, AcidRoom, AcidEntry);
         Terrain terrain = room.Terrain;
         Expect.True(terrain.HasShadows, "the room's light meets its rock");
         var seen = new Engine.Looks.SeenRoom(room);
@@ -289,12 +272,6 @@ public sealed class BoilingLiquidLookChecks
 
         Expect.True(unlike > 0, "light meets rock somewhere the room is not solid, or passes where it is");
     }
-
-    /// <summary>Each lamp <paramref name="hot"/> has made, with all that is written to it, one a line.</summary>
-    /// <param name="hot">The room's hot liquid, whose lamps are directly under it.</param>
-    internal static string LampsOf(BoilingLiquid hot) => string.Join("\n", hot.GetChildren().OfType<PointLight2D>().Select(lamp =>
-        string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"{lamp.Name} {lamp.Enabled} {lamp.Position.X:R},{lamp.Position.Y:R} {lamp.Color.R:R},{lamp.Color.G:R},{lamp.Color.B:R},{lamp.Color.A:R} {lamp.Energy:R} {lamp.ShadowEnabled} {lamp.ShadowFilter} {lamp.ShadowItemCullMask} {lamp.RangeItemCullMask} {lamp.Height:R} {lamp.TextureScale:R} {lamp.Texture == LightPictures.Round}")));
 
     /// <summary>A room's hot liquid, the node that draws it, and the liquid it draws in the place of.</summary>
     /// <param name="room">A room with one of each.</param>

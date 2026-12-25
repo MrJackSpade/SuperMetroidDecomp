@@ -30,10 +30,6 @@ public sealed class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneath
 
     /// <summary>The kinds of ammunition the flash turns into energy, in the order it takes them.</summary>
     private static readonly string[] Ammunition = [Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs];
-
-    /// <summary>The actions that start a crystal flash: these held, and nothing else.</summary>
-    private static readonly GameInput Chord = new([Actions.AngleUp, Actions.AngleDown, GameAction.Down, GameAction.Attack], []);
-
     /// <summary>How many more updates she rises for.</summary>
     private int _rising;
 
@@ -70,15 +66,14 @@ public sealed class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneath
     public bool IsInTheFrontView => _inTheFrontView;
 
     /// <summary>
-    /// Whether a crystal flash can start, as a power bomb's blast ends where she lies: the angle actions, down and the
-    /// attack are held and nothing else, she is moving neither up nor down, her energy is low, her reserves are empty,
+    /// Whether a crystal flash can start, as a power bomb's blast ends where she lies: she is asked for one, she is moving neither up nor down, her energy is low, her reserves are empty,
     /// and she has enough of every ammunition. What she is doing does not matter.
     /// </summary>
     /// <param name="samus">Samus, whose values say how little energy and how much ammunition it takes.</param>
     public static bool CanStart(Samus samus)
     {
         Inventory inventory = samus.Inventory;
-        return samus.Input.HoldsSameAs(Chord) &&
+        return samus.Input.IsHeld(Actions.CrystalFlash) &&
             samus.Velocity.Y.IsZero &&
             inventory.Amount(Amounts.Energy) < samus.Values.CrystalFlashEnergyBelow &&
             inventory.Amount(Amounts.ReserveEnergy) == 0 &&

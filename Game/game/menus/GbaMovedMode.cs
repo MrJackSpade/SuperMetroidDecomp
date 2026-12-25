@@ -37,14 +37,18 @@ public partial class GbaMovedMode : RowsScreen
     public static bool IsDue(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return session.Configuration.Get<ControlSettings>().ControlStyle == Before;
+        return new PlayerSettings(session.Configuration).ControlStyle == Before;
     }
+
+    /// <summary>The control STYLE the player has chosen.</summary>
+    [Configuration("Controls:Style")]
+    private partial string ControlStyle { get; set; }
 
     /// <inheritdoc/>
     protected override Laid Lay()
     {
         // They are put on CLASSIC as they are told of it.
-        Session.Configuration.Update<ControlSettings>(group => group with { ControlStyle = ClassicScheme.Called });
+        ControlStyle = ClassicScheme.Called;
         Session.Options.Save();
         OptionsMenuData data = _data = Session.Content.Data<OptionsMenuData>(OptionsMenuLook.DataFile);
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);

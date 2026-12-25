@@ -1,17 +1,3 @@
---!strict
--- A state of Samus's own: she rises, spinning, until something is in her way or she has risen 64 pixels.
-local Lifted = {}
-
-function Lifted.enter(self)
-	self.left = 32
-	self:set_look("jumping")
-end
-
-function Lifted.move(self)
-	self.left -= 1
-	if self:player():move_down(-2) or self.left == 0 then
-		self:finish()
-	end
-end
-
-return Lifted
+version https://git-lfs.github.com/spec/v1
+oid sha256:e3c33c9b89db845a133ae37e0382aa0cee72b4153e956bebc1f41cbfb696c3d7
+size 365

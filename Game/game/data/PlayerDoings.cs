@@ -24,6 +24,9 @@ public static class PlayerDoings
     /// <summary>She flies in a Shinespark, wound up and not yet crashed.</summary>
     public const string Shinesparking = "shinesparking";
 
+    /// <summary>She flies in a Shinespark the game shows: not one a look shows in its place (<c>draw_shinespark</c>), which gives off what it does of its own.</summary>
+    public const string ShowingShinespark = "showing_shinespark";
+
     /// <summary>Her Screw Attack strikes what touches her.</summary>
     public const string ScrewAttacking = "screw_attacking";
 

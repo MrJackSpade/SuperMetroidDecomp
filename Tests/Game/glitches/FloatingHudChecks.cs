@@ -20,21 +20,20 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class FloatingHudChecks
 {
-    private const string Visor = Looks.VisorModChecks.Visor;
-
     /// <summary>Play on a floor in <paramref name="style"/>, she at rest on it.</summary>
     private static GlitchPlay Standing(string style, WeaponSelectStyle weapon = WeaponSelectStyle.Modern, bool still = false)
     {
         var play = new GlitchPlay(GlitchRoom.Open("floating_floor", 48, 28, (_, row) => row >= 24), PixelPosition.FromWhole(256, 24 * 16 - 21), Facing.Right,
-            projectMods: style == Visor ? [new ProjectMod("visor")] : null, tasSync: false);
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style, WeaponSelect = weapon, ReducedMotion = still });
+            projectMods: [], tasSync: false);
+        play.InstallMade(MadeHud.Files());
+        new PlayerChoices(play.Session.Configuration).HudStyle = style;
+        new PlayerChoices(play.Session.Configuration).WeaponSelect = weapon;
+        new PlayerChoices(play.Session.Configuration).ReducedMotion = still;
         play.Steps(60);
         return play;
     }
 
-    private static Hud HudOf(GlitchPlay play) => (Hud)(((PlayingMode)play.Session.Mode).Hud ?? throw new CheckFailedException("Play shows no HUD."));
-
-    private static List<HudDrawing.Drawn> DrawnOn(GlitchPlay play) => ((HudCanvas)HudOf(play).FindChild("Canvas", recursive: true, owned: false)).Shown;
+    private static List<HudDrawing.Drawn> DrawnOn(GlitchPlay play) => ((HudCanvas)play.Hud.FindChild("Canvas", recursive: true, owned: false)).Shown;
 
     /// <summary>The value a roll shows on each update, the first the one the change came on.</summary>
     private static double[] Rolled(EnergyRoll roll, int energy, long from, int updates) => [.. Enumerable.Range(0, updates).Select(update => roll.Step(energy, from + update))];
@@ -87,7 +86,7 @@ public sealed class FloatingHudChecks
         foreach ((string style, WeaponSelectStyle weapon, bool still, bool turns) in new[]
         {
             (HudStyles.Floating, WeaponSelectStyle.Modern, false, true), (HudStyles.Floating, WeaponSelectStyle.Classic, false, true), (HudStyles.Floating, WeaponSelectStyle.Modern, true, false),
-            (HudStyles.Classic, WeaponSelectStyle.Modern, false, false), (Visor, WeaponSelectStyle.Modern, false, true), (Visor, WeaponSelectStyle.Classic, false, true), (Visor, WeaponSelectStyle.Modern, true, false),
+            (HudStyles.Classic, WeaponSelectStyle.Modern, false, false), (MadeHud.Style, WeaponSelectStyle.Modern, false, true), (MadeHud.Style, WeaponSelectStyle.Classic, false, true), (MadeHud.Style, WeaponSelectStyle.Modern, true, false),
         })
         {
             using GlitchPlay play = Standing(style, weapon, still);
@@ -138,7 +137,7 @@ public sealed class FloatingHudChecks
     {
         Engine.Content.ContentLibrary content = play.Session.Content;
         if (weapon == WeaponSelectStyle.Classic)
-            return DrawnOn(play).Count(drawn => drawn.Picture == content.LoadTexture(Hud.StylesOf(content).Pictures[HudOf(play).Values.TankFull]));
+            return DrawnOn(play).Count(drawn => drawn.Picture == content.LoadTexture(Hud.StylesOf(content).Pictures[play.Hud.Values.TankFull]));
         ReadoutLook look = ReadoutLook.Read(content);
         return DrawnOn(play).Count(drawn => drawn.Picture is null && drawn.Area.Size == new Vector2I(look.Data.Energy.Square, look.Data.Energy.Square) && drawn.Colour == WeaponReadoutRules.Snap(new Color(look.Data.Tank)));
     }
@@ -150,7 +149,7 @@ public sealed class FloatingHudChecks
         using GlitchPlay play = Standing(HudStyles.Floating);
         play.Samus.Inventory.Spend(Inventory.Energy, 60);
         play.Steps(10);
-        Hud hud = HudOf(play);
+        Hud hud = play.Hud;
         HudAnswers floating = AnswersOf(play) ?? throw new CheckFailedException("FLOATING answers nothing.");
         hud.Refresh(play.Session, play.Room);
         double once = floating.Energy;
@@ -164,12 +163,12 @@ public sealed class FloatingHudChecks
     [Check]
     public void EachNewSecondOfTheCountdownFlashesItBright()
     {
-        foreach ((string style, bool still, bool flashes) in new[] { (HudStyles.Floating, false, true), (HudStyles.Floating, true, true), (HudStyles.Classic, false, false), (Visor, false, false) })
+        foreach ((string style, bool still, bool flashes) in new[] { (HudStyles.Floating, false, true), (HudStyles.Floating, true, true), (HudStyles.Classic, false, false), (MadeHud.Style, false, false) })
         {
             using GlitchPlay play = Standing(style, still: still);
             Escape escape = play.Session.Service<Escape>();
             escape.Begin(18000);
-            Texture2D label = play.Session.Content.LoadTexture(HudOf(play).Values.Timer.Label);
+            Texture2D label = play.Session.Content.LoadTexture(play.Hud.Values.Timer.Label);
             var wrong = new List<string>();
             int? before = null;
             int clicks = 0, left = 0;
@@ -182,7 +181,7 @@ public sealed class FloatingHudChecks
                 if (second is null)
                     continue;
                 float bright = flashes && left > 0 ? 1.6f : 1;
-                Color shown = DrawnOn(play).Find(drawn => drawn.Picture == label).Colour, figures = ((Node2D)HudOf(play).FindChild("Timer", recursive: true, owned: false)).Modulate;
+                Color shown = DrawnOn(play).Find(drawn => drawn.Picture == label).Colour, figures = ((Node2D)play.Hud.FindChild("Timer", recursive: true, owned: false)).Modulate;
                 if (shown != new Color(bright, bright, bright) || figures != shown)
                     wrong.Add($"update {update}: {shown} {figures}");
             }
@@ -200,11 +199,11 @@ public sealed class FloatingHudChecks
     [Check]
     public void ThePartsMoveWithHerEachByItsDepth()
     {
-        foreach ((string style, bool still) in new[] { (HudStyles.Floating, false), (HudStyles.Floating, true), (HudStyles.Classic, false), (Visor, false) })
+        foreach ((string style, bool still) in new[] { (HudStyles.Floating, false), (HudStyles.Floating, true), (HudStyles.Classic, false), (MadeHud.Style, false) })
         {
             using GlitchPlay play = Standing(style, still: still);
             Vector2I[] rest = Places(play, style);
-            Vector2 control = ((Control)HudOf(play).FindChild("EnergyControl", recursive: true, owned: false)).Position;
+            Vector2 control = ((Control)play.Hud.FindChild("EnergyControl", recursive: true, owned: false)).Position;
             var moved = new List<string>();
             for (int update = 0; update < 150; update++)
             {
@@ -217,7 +216,7 @@ public sealed class FloatingHudChecks
                 else
                     play.Step();
                 moved.Add(string.Join(" ", Places(play, style).Zip(rest).Select(place => place.First - place.Second)));
-                Expect.Equal(control, ((Control)HudOf(play).FindChild("EnergyControl", recursive: true, owned: false)).Position, "her energy's control stays where it is");
+                Expect.Equal(control, ((Control)play.Hud.FindChild("EnergyControl", recursive: true, owned: false)).Position, "her energy's control stays where it is");
             }
 
             if (style != HudStyles.Floating || still)
@@ -256,10 +255,10 @@ public sealed class FloatingHudChecks
     [Check]
     public void EveryStyleButClassicAnswersPlay()
     {
-        using GlitchPlay play = Standing(Visor);
-        foreach (string style in new[] { Visor, HudStyles.Classic, HudStyles.Floating, HudStyles.Classic, HudStyles.Floating, Visor })
+        using GlitchPlay play = Standing(MadeHud.Style);
+        foreach (string style in new[] { MadeHud.Style, HudStyles.Classic, HudStyles.Floating, HudStyles.Classic, HudStyles.Floating, MadeHud.Style })
         {
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style });
+            new PlayerChoices(play.Session.Configuration).HudStyle = style;
             play.Steps(2);
             Expect.Equal(style != HudStyles.Classic, AnswersOf(play) is not null, style);
         }
@@ -270,7 +269,7 @@ public sealed class FloatingHudChecks
     public void HerEnergyRollsOnToNoughtAsSheDies()
     {
         using GlitchPlay play = Standing(HudStyles.Floating);
-        Hud hud = HudOf(play);
+        Hud hud = play.Hud;
         HudAnswers answers = AnswersOf(play) ?? throw new CheckFailedException("FLOATING answers nothing.");
         var canvas = (HudCanvas)hud.FindChild("Canvas", recursive: true, owned: false);
         play.Samus.Inventory.Spend(Inventory.Energy, 99);
@@ -286,39 +285,15 @@ public sealed class FloatingHudChecks
         Expect.False(canvas.Shown.Exists(drawn => drawn.Text?.Coming is not null), "her figures are drawn at rest on nought");
     }
 
-    private static HudAnswers? AnswersOf(GlitchPlay play) => (HudAnswers?)typeof(Hud).GetField("_answers", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(HudOf(play));
+    private static HudAnswers? AnswersOf(GlitchPlay play) => (HudAnswers?)typeof(Hud).GetField("_answers", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(play.Hud);
 
-    /// <summary>Play goes the same with FLOATING, the mod Visor HUD's style and CLASSIC: the game's random number and where she is, update by update, as she runs, jumps, is hit and escapes.</summary>
+    /// <summary>Play goes the same with FLOATING, a mod's style and CLASSIC: the game's random number and where she is, update by update, as she runs, jumps, is hit and escapes.</summary>
     [Check]
     public void PlayGoesTheSameWhateverTheStyle()
     {
-        string Played(string style)
-        {
-            using var play = new GlitchPlay("rooms/brinstar/big_pink.room", PixelPosition.FromWhole(400, 1100), Facing.Right, projectMods: style == Visor ? [new ProjectMod("visor", "visor_names")] : null, tasSync: false,
-                configured: settings => settings.Update<DisplaySettings>(group => group with { HudStyle = style }));
-            play.Samus.Inventory.SetCapacity(Inventory.Energy, 399);
-            play.Samus.Inventory.Restore(Inventory.Energy, 300);
-            var told = new System.Text.StringBuilder();
-            for (int update = 0; update < 600; update++)
-            {
-                if (update == 200)
-                    play.Session.Service<Escape>().Begin(18000);
-                if (update == 260)
-                    play.Samus.TakeHit(new Hit(60, HitSide.Enemies, new HitKind("contact")), play.Samus.GetChildren().OfType<Engine.Collision.Collider>().First());
-                GameAction going = update / 150 % 2 == 0 ? GameAction.Right : GameAction.Left;
-                if (update % 60 is >= 20 and < 40)
-                    play.Step(going, GameAction.Jump);
-                else
-                    play.Step(going);
-                told.Append(play.Session.Random.Last).Append(' ').Append(play.Samus.Position).Append(' ').Append(play.Samus.Inventory.Amount(Inventory.Energy)).Append('\n');
-            }
-
-            return told.ToString();
-        }
-
-        string floating = Played(HudStyles.Floating);
+        string floating = HudStyleRuns.Played(HudStyles.Floating);
         Expect.True(floating.Split('\n').Distinct().Count() > 300, "she goes about");
-        Expect.True(floating == Played(HudStyles.Classic), "play goes the same with CLASSIC");
-        Expect.True(floating == Played(Visor), "play goes the same with the visor");
+        Expect.True(floating == HudStyleRuns.Played(HudStyles.Classic), "play goes the same with CLASSIC");
+        Expect.True(floating == HudStyleRuns.Played(MadeHud.Style), "play goes the same with a mod's style");
     }
 }

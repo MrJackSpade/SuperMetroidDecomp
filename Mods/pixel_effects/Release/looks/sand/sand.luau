@@ -1,7 +1,8 @@
 --!strict
 -- Maridia's falling sand, as benwolfram's pull request #5256 draws it (its RealSand): the cartridge's falling sand, a still
 -- dither, drawn solid and set falling straight down, slower than it pulls Samus, round, churning where it lands, a lip where it
--- pours over an edge, its sides wavering, breaking over Samus's head and an enemy's and thinner below them (falls.gdshader);
+-- pours over an edge, its sides wavering, breaking over Samus's head and an enemy's and thinner below them (falls.gdshader), who
+-- are seen over it in their own colours, the enemies drawn again (in_falls.gdshader) and she by the fall itself;
 -- silt clouding the water or air where it lands, and puffing up where Samus lands in sand or wades through it (silt.gdshader);
 -- and grains splashing up where it lands, off the heads it breaks over, and where Samus lands in sand, wades through it or sinks
 -- in it, which the engine moves. Still and sinking sand is drawn solid (bed.gdshader), laid by the passes from the room's tiles
@@ -18,12 +19,24 @@ type Colour = { red: number, green: number, blue: number }
 type Kind = { falls: number, sinks: number, holds: boolean }
 
 -- A tile of falling sand as the look draws it: where its top left corner lies, the picture it shows (the last it showed where it
--- shows none now), how it falls, how many tiles of falling sand lie beside it each way, up to eight, and whether it pours over an
--- edge, lands, and lies at the fall's left or right side.
-type Fall = { x: number, y: number, picture: string, pace: number, left_of: number, right_of: number, top: boolean, lands: boolean, left: boolean, right: boolean }
+-- shows none now), how it falls, how many tiles of falling sand lie beside it each way and below it, up to eight, and whether it
+-- pours over an edge, lands, and lies at the fall's left or right side.
+type Fall = { x: number, y: number, picture: string, pace: number, left_of: number, right_of: number, below: number, top: boolean, lands: boolean, left: boolean, right: boolean }
+
+-- The one enemy that both meets falling sand and is drawn in front of Samus.
+local MOCHTROID = "enemies/mochtroid.json"
 
 -- A tile's size, in the room's pixels.
 local TILE = 16
+
+-- How far past its body an enemy's pictures may reach, for those about the falling sand shown to be drawn again.
+local PICTURED = 64
+
+-- How far past her body Samus's pictures may reach: to her sides, above and below.
+local HER_SIDE, HER_ABOVE, HER_BELOW = 24, 14, 4
+
+-- How bright the colour laid behind her is, of the sand's middle shade.
+local LAID = 0.3
 
 -- The updates in a second: how the pull request's grains and puffs, counted in seconds, are counted in updates.
 local PACE = 60
@@ -43,6 +56,9 @@ local MOST_PLACES, MOST_PRESSING = 48, 16
 
 -- The most the still sand's top is raised over where it lies, in pixels: its pens draw that far over it.
 local MOST_LIFT = 4
+
+-- How far about what is in falling sand its shader draws the room without its tiles in front: to its sides and above, and below.
+local VEILED_SIDE, VEILED_BELOW = 8, 21
 
 -- The passes worked out once, as the look is laid, and kept after.
 local LAID_PASSES = { "palette", "bed", "source", "lift" }
@@ -292,7 +308,7 @@ local function lay(look)
 						used[picture] = 0
 					end
 					used[picture] += 1
-					local left_of, right_of = 0, 0
+					local left_of, right_of, below_it = 0, 0, 0
 					for i = 1, 8 do
 						if not falls_at(column - i, row) then
 							break
@@ -305,8 +321,14 @@ local function lay(look)
 						end
 						right_of = i
 					end
+					for i = 1, 8 do
+						if not falls_at(column, row + i) then
+							break
+						end
+						below_it = i
+					end
 					table.insert(falls, {
-						x = x, y = y, picture = picture, pace = kind.falls, left_of = left_of, right_of = right_of,
+						x = x, y = y, picture = picture, pace = kind.falls, left_of = left_of, right_of = right_of, below = below_it,
 						top = not falls_at(column, row - 1), lands = not falls_at(column, row + 1),
 						left = not falls_at(column - 1, row), right = not falls_at(column + 1, row),
 					})
@@ -400,9 +422,9 @@ local function puff(look, x: number, y: number, big: number)
 	table.insert(laid.puffs, { x = x, y = y, born = look:updates(), big = big })
 end
 
--- Each body whose head is in falling sand, Samus first, the most the shader takes: left, top, right and bottom.
+-- Each body whose head is in falling sand, Samus first, the most the shader takes.
 local function in_falls(look): { { number } }
-	local bodies = {}
+	local bodies: { { number } } = {}
 	if #laid.falls == 0 then
 		return bodies
 	end
@@ -537,8 +559,8 @@ function Sand.step(self)
 		end
 	end
 
-	-- Falling sand breaking over Samus or an enemy throws grains off their head to either side.
-	if update % 3 == 0 then
+	-- Falling sand breaking over Samus or an enemy throws grains off their head to either side; with REDUCED MOTION, none.
+	if update % 3 == 0 and not self:shows("reduced_motion") then
 		for _, box in in_falls(self) do
 			if not (box[3] < view.x or box[1] > view.x + view.width or box[4] < view.y or box[2] > view.y + view.height) then
 				local side = if self:random_below(2) == 0 then -1 else 1
@@ -631,9 +653,74 @@ local function draw_bed(look, view)
 	end
 end
 
+-- Where Samus is drawn again over the falling sand shown, however little of her is in it: left, top, right and bottom; nil where
+-- none of her is.
+local function about_her(samus, shown: { Fall }): { number }?
+	local left, top, right, bottom = samus.x - HER_SIDE, samus.y - HER_ABOVE, samus.x + samus.width + HER_SIDE, samus.y + samus.height + HER_BELOW
+	for _, fall in shown do
+		if left < fall.x + TILE and right > fall.x and top < fall.y + TILE and bottom > fall.y then
+			return { left, top, right, bottom }
+		end
+	end
+	return nil
+end
+
+-- The enemies in falling sand, however little of them, drawn again over the fall in their own colours: each picture they show now,
+-- the part of it in each tile of falling sand the display shows, seen through as much as it is; those the game draws in front of
+-- Samus last.
+local function draw_in_falls(look, shown: { Fall })
+	local pen = look:pen("in_falls")
+	local middle = laid.shades[2]
+	pen:set("grain", middle.red, middle.green, middle.blue)
+	pen:set("steady", if look:shows("reduced_motion") or look:shows("soft_flashes") then 1 else 0)
+	local function draw(picture)
+		pen:tint(1, 1, 1, picture:solidity())
+		local left, top = picture:x(), picture:y()
+		local right, bottom = left + picture:width(), top + picture:height()
+		for _, fall in shown do
+			local from_x, from_y = math.max(left, fall.x), math.max(top, fall.y)
+			local to_x, to_y = math.min(right, fall.x + TILE), math.min(bottom, fall.y + TILE)
+			if to_x > from_x and to_y > from_y then
+				pen:carry("beside", fall.left_of, fall.right_of)
+				pen:picture_seen_part(picture, from_x - left, from_y - top, to_x - from_x, to_y - from_y)
+			end
+		end
+	end
+	-- Where the falling sand shown lies: an enemy whose pictures cannot reach it is not asked for them.
+	local first = shown[1]
+	local from_x, from_y, to_x, to_y = first.x, first.y, first.x + TILE, first.y + TILE
+	for _, fall in shown do
+		from_x, from_y = math.min(from_x, fall.x), math.min(from_y, fall.y)
+		to_x, to_y = math.max(to_x, fall.x + TILE), math.max(to_y, fall.y + TILE)
+	end
+	local function reaches(body): boolean
+		return body.x - PICTURED < to_x and body.x + body.width + PICTURED > from_x
+			and body.y - PICTURED < to_y and body.y + body.height + PICTURED > from_y
+	end
+	local room = look:room()
+	local in_front = {}
+	for _, enemy in room:enemies() do
+		local body = enemy:body()
+		if body == nil or reaches(body) then
+			if enemy:definition() == MOCHTROID then
+				table.insert(in_front, enemy)
+			else
+				for _, picture in enemy:pictures() do
+					draw(picture)
+				end
+			end
+		end
+	end
+	for _, enemy in in_front do
+		for _, picture in enemy:pictures() do
+			draw(picture)
+		end
+	end
+end
+
 -- A frame: the still sand; each tile of falling sand the display shows drawn by its pen's shader from the picture it shows now,
--- what is in it drawn whole under it first; and the silt over each stretch where it lands and each puff, the display's part of
--- each.
+-- what is in it and about it drawn whole under it first, and what is in it again over it; and the silt over each stretch where it
+-- lands and each puff, the display's part of each.
 function Sand.draw(self)
 	if laid == nil or laid_room ~= self:room() or not laid.shown then
 		return
@@ -661,6 +748,7 @@ function Sand.draw(self)
 			falls:set("body" .. (b - 1), box[1], box[2], box[3], box[4])
 		end
 		falls:set("body_count", #bodies)
+		falls:set("steady", if self:shows("reduced_motion") then 1 else 0)
 		local veil = self:pen("fall_veil")
 		for b = 1, MOST_BODIES do
 			local box = bodies[b] or { 0, 0, 0, 0 }
@@ -674,22 +762,52 @@ function Sand.draw(self)
 			falls:set("surface", math.floor(surface))
 			falls:set("surfaced", if math.floor(surface) > TILE then 1 else 0)
 		end
+		local shown: { Fall } = {}
 		for _, fall: Fall in laid.falls do
 			if fall.x + TILE > view.x and fall.x < view.x + view.width and fall.y + TILE > view.y and fall.y < view.y + view.height then
-				local picture = room:tile_picture_at(fall.x, fall.y)
-				if picture ~= "" then
-					fall.picture = picture
+				table.insert(shown, fall)
+			end
+		end
+		local her = about_her(samus, shown)
+		local at = her or { 0, 0, 0, 0 }
+		-- The fall's own colour, as lit as the darkness leaves it: were any of it seen, it would be sand.
+		local hers_first = if her ~= nil and is_fall(samus.x + samus.width / 2, samus.y) then 1 else 0
+		for _, pen in { falls, veil, self:pen("behind_her") } do
+			pen:set("behind_her", middle.red * LAID, middle.green * LAID, middle.blue * LAID)
+		end
+		falls:set("her", at[1], at[2], at[3], at[4])
+		falls:set("hers_first", hers_first)
+		veil:set("hers_first", hers_first)
+		falls:set("grains_still", if self:shows("reduced_motion") or self:shows("soft_flashes") then 1 else 0)
+		veil:set("her", at[1], at[2], at[3], at[4])
+		local behind_her = self:pen("behind_her")
+		for _, fall in shown do
+			local picture = room:tile_picture_at(fall.x, fall.y)
+			if picture ~= "" then
+				fall.picture = picture
+			end
+			falls:carry("fall", fall.pace, fall.left_of, fall.right_of, fall.below)
+			falls:carry("sides", if fall.top then 1 else 0, if fall.lands then 1 else 0, if fall.left then 1 else 0, if fall.right then 1 else 0)
+			falls:picture_part(fall.picture, fall.x, fall.y, 0, 0, TILE, TILE)
+			local left, top = math.max(at[1], fall.x), math.max(at[2], fall.y)
+			local right, bottom = math.min(at[3], fall.x + TILE), math.min(at[4], fall.y + TILE)
+			local hers = right > left and bottom > top
+			if hers then
+				behind_her:rect(left, top, right - left, bottom - top)
+				veil:rect(fall.x, fall.y, TILE, TILE)
+			end
+			for _, box in bodies do
+				if hers then
+					break
 				end
-				falls:carry("fall", fall.pace, fall.left_of, fall.right_of, 0)
-				falls:carry("sides", if fall.top then 1 else 0, if fall.lands then 1 else 0, if fall.left then 1 else 0, if fall.right then 1 else 0)
-				falls:picture_part(fall.picture, fall.x, fall.y, 0, 0, TILE, TILE)
-				for _, box in bodies do
-					if box[1] < fall.x + TILE and box[3] > fall.x and box[2] < fall.y + TILE and box[4] > fall.y then
-						veil:rect(fall.x, fall.y, TILE, TILE)
-						break
-					end
+				if box[1] - VEILED_SIDE < fall.x + TILE and box[3] + VEILED_SIDE > fall.x and box[2] - VEILED_SIDE < fall.y + TILE and box[4] + VEILED_BELOW > fall.y then
+					veil:rect(fall.x, fall.y, TILE, TILE)
+					break
 				end
 			end
+		end
+		if #shown > 0 then
+			draw_in_falls(self, shown)
 		end
 	end
 

@@ -640,6 +640,22 @@ export type CrumblePiece = {
     ends: number,
 }
 
+-- What the end of the grapple beam's line met, as a mod's code is asked whether the line takes hold of it (grapple attaches).
+export type GrappleMet = {
+    -- 
+    type: "terrain" | "enemy" | "object",
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    definition: string?,
+    -- 
+    enemy: Enemy?,
+    -- 
+    object: Object?,
+}
+
 -- A cell of a map, as a column and a row.
 export type Cell = {
     -- 
@@ -945,6 +961,17 @@ export type Enemy = {
     [string]: any,
 }
 
+-- A temporary drop lying in a room. It gives itself to the player when they touch it, and is gone when its time runs out; taken or run out, the place it held is held a pause longer (hold place of). It records nothing in progress; a permanent upgrade is an item, not a pickup.
+export type Pickup = {
+    -- Where its middle is, exactly.
+    position: (self: Pickup) -> (number, number),
+    -- Sets it: where its middle is, exactly.
+    --   x: Where its middle is, exactly. Across.
+    --   y: Where its middle is, exactly. Down.
+    set_position: (self: Pickup, x: number, y: number) -> (),
+    [string]: any,
+}
+
 -- The engine's player controller: what a metroidvania's player character is. It owns the player's place and speed, facing and aim, what they are doing, their inventory and weapons, and their hurt and invincible state. It turns input into movement and actions, moves with the room's mover, fires, takes hits, collects, and applies to itself what the room reports. It knows no enemy, room object or item by type. A game's player is this, plus what is its own.
 export type Player = {
     -- Whether the equipment the player has on lets them do `ability`.
@@ -989,6 +1016,10 @@ export type Player = {
     pressed: (self: Player, action: string) -> boolean,
     -- The player's speed across and down, an update.
     speed: (self: Player) -> (number, number),
+    -- Sets it: the player's speed across and down, an update.
+    --   x: The player's speed across and down, an update. Across.
+    --   y: The player's speed across and down, an update. Down.
+    set_speed: (self: Player, x: number, y: number) -> (),
     -- Moves the player across by `distance` as far as the room lets them, and says whether it stopped them: for a state of code's.
     --   distance: How far, in pixels; less than nothing for leftward.
     --   Gives: Whether something stopped them short.
@@ -997,6 +1028,8 @@ export type Player = {
     --   distance: How far, in pixels; less than nothing for upward.
     --   Gives: Whether something stopped them short.
     move_down: (self: Player, distance: number) -> boolean,
+    -- Whether the player is in control of themselves, one thrown up by their own bomb among them: not while a hit throws them, they are dying, or a move of theirs runs its course whatever they press. Held by something, whether they were as it took hold; a hit's throw is stopped by the hold, and does not count.
+    is_in_control: (self: Player) -> boolean,
     -- Puts the player in the state that is the code `file`, a path in the mod, until it finishes.
     --   file: The file of code, by its path in the mod, as "code/lifted.luau".
     enter_state: (self: Player, file: string) -> (),
@@ -1143,6 +1176,10 @@ export type Look = {
     --   line: The line, by its place among the message's lines, the first being 1.
     --   right: How far across the standard screen it reaches, as the line's own place is told.
     reaches: (self: Look, line: number, right: number) -> (),
+    -- Has a piece of music heard once from its start, over play's own, which goes on much quieter and comes back as the piece ends, at the volume the player set for music. One is heard at a time: it is in place of any a look played before it. Nothing of play waits on it or is changed by it, and TAS SYNC leaves it on. It stops as the look goes, and where play's music changes, as for a boss or an item's fanfare.
+    --   music: The piece, [one of the game's](names.md#music) or of the mod's own, by its name: its file is `music/`, the name, and `.ogg`, or [`.notes.json`](world.md#musicnotesdata) for one written as its notes, or a player's own track of it.
+    --   gain: How many times as loud as it is it is heard.
+    play_music: (self: Look, music: string, gain: number?) -> (),
     -- Some of the game's words, or of the mod's own from its `languages` folder, in the player's language.
     --   name: The words, by their name.
     --   Gives: The words.
@@ -1255,6 +1292,11 @@ export type LookCode = {
 
 -- A pass of a look's: a picture of its own, so many cells across and down, that its shader draws anew from what it drew before, each frame in which play has moved on, as a surface's waves or a trail are worked out. It is two pictures taken in turn, the one drawn last read as `last` while the other is drawn; nothing of it is read back from the graphics card. Its shader is given what every look's is (inputs), `steps`, the updates of the look clock since it was last drawn, `pass_area`, the part of the room it lies over now (x, y, width, height), and `last_area`, the part it lay over as it was last drawn, so that what moves with the view is carried with it; and the pictures of the other passes of its look its data says it reads, as a pen's shader is.
 export type Pass = {
+    -- Whether it rests: it is not drawn, and what reads it reads a clear picture, from the next frame in which play has moved on. Set to false it is drawn again from then on, beginning from a clear picture. A pass whose work shows only at times, as a blast's gas, rests between them, as a pass is otherwise drawn all the while its room is in play. As the room is entered it is what the look's data says (`at_rest`).
+    resting: (self: Pass) -> boolean,
+    -- Sets it: whether it rests: it is not drawn, and what reads it reads a clear picture, from the next frame in which play has moved on. Set to false it is drawn again from then on, beginning from a clear picture. A pass whose work shows only at times, as a blast's gas, rests between them, as a pass is otherwise drawn all the while its room is in play. As the room is entered it is what the look's data says (`at_rest`).
+    --   resting: Whether it rests: it is not drawn, and what reads it reads a clear picture, from the next frame in which play has moved on. Set to false it is drawn again from then on, beginning from a clear picture. A pass whose work shows only at times, as a blast's gas, rests between them, as a pass is otherwise drawn all the while its room is in play. As the room is entered it is what the look's data says (`at_rest`).
+    set_resting: (self: Pass, resting: boolean) -> (),
     -- Gives the pass's shader a value, until it is given another.
     --   name: The name of the shader's uniform.
     --   first: The value, or its first number.
@@ -1298,6 +1340,13 @@ export type Pen = {
     -- Draws a picture a thing of the game showed where it was drawn, as the game showed it: its colours changed as the game changed them and mirrored as it was, in the tint set (`tint`), this frame.
     --   picture: The picture, as a look is handed it, as one of an enemy's as it died.
     picture_seen: (self: Pen, picture: SeenPicture) -> (),
+    -- Draws a part of a picture a thing of the game showed where that part was drawn, as the game showed it (`picture_seen`), in the tint set (`tint`), this frame.
+    --   picture: The picture, as a look is handed it.
+    --   from_x: How far across the picture, as it was drawn, the part begins.
+    --   from_y: How far down it the part begins.
+    --   width: How wide the part is.
+    --   height: How high it is.
+    picture_seen_part: (self: Pen, picture: SeenPicture, from_x: number, from_y: number, width: number, height: number) -> (),
     -- Draws a picture the look made of its own (`self:make_picture`) whole, in the tint set (`tint`), this frame: its shader reads it as it reads any picture it draws, a texel a pixel, and may stretch it over as much of the room as it needs.
     --   picture: The picture, as the look made it.
     --   x: How far across the room its left edge is.
@@ -1423,15 +1472,15 @@ export type SeenLiquid = {
     average_colour: (self: SeenLiquid) -> Colour?,
     -- How it is thrown up, for the shader part of its splashes (`look:liquid_splash`); nil where the game has no look of its own for it.
     splashing: (self: SeenLiquid) -> LiquidSplashing?,
-    -- The last splashes thrown up of it by the player and the enemies: sixteen, each in the place the shader part of the splashes takes it (`look:liquid_splash`, the first as `splash0` and `crossing0`), the first four plunges and the rest spray. None where the game has no look of its own for it. None are thrown with the 3D effects off or with REDUCED MOTION.
+    -- The last splashes thrown up of it by the player and the enemies: sixteen, each in the place the shader part of the splashes takes it (`look:liquid_splash`, the first as `splash0` and `crossing0`), the first four plunges and the rest spray. None where the game has no look of its own for it. None are thrown with the 3D effects off or with REDUCED MOTION, and the player throws none while the liquid is held back from them, as behind glass.
     splashes: (self: SeenLiquid) -> {LiquidSplash},
     -- When the last of its splashes is over, by the look clock in seconds, for that shader part (`rings_until`); -1 where none has been thrown.
     splashes_until: (self: SeenLiquid) -> number,
     -- What its splashes threw up that has yet to land back on it, or has landed within the last four updates.
     drops: (self: SeenLiquid) -> {LiquidDrop},
-    -- The bodies at it, the player's first and then the enemies' near its surface: where each lies in it now, and lay as the frame before was drawn. One that was not there then is not among them until the next frame.
+    -- The bodies at it, the player's first and then the enemies' near its surface: where each lies in it now, and lay as the frame before was drawn. One that was not there then is not among them until the next frame, and the player is not while the liquid is held back from them, as behind glass.
     bodies: (self: SeenLiquid) -> {LiquidBody},
-    -- The last points of the player's way under it, where it is water: thirty-two, each in the place the shader part of the water takes it (`look:water_body`, the first as `trail0`). None for any other liquid.
+    -- The last points of the player's way under it, where it is water: thirty-two, each in the place the shader part of the water takes it (`look:water_body`, the first as `trail0`). None for any other liquid, and none is laid while the water is held back from the player, as behind glass.
     way: (self: SeenLiquid) -> {LiquidWayPoint},
     -- When the last of what the player left along that way is over, by the look clock in seconds, for that shader part (`trail_until`); -1 where no point has been laid.
     way_until: (self: SeenLiquid) -> number,
@@ -1512,7 +1561,7 @@ export type SeenPickup = {
     [string]: any,
 }
 
--- A picture a thing of the game showed, as a look sees it: one of an enemy's as it died, fixed as it was then, since the thing is gone by the time a look is told, or one a thing shows as a look asks. A pen draws it as the game showed it (`pen:picture_seen`), and it says the colour of each of its pixels as shown (`pixels`), both worked out on the computer from the picture's file, its colours changed as the game changed them and mirrored as it was, never read from the graphics card.
+-- A picture a thing of the game showed, as a look sees it: one of an enemy's as it died, fixed as it was then, since the thing is gone by the time a look is told, or one a thing shows as a look asks. A pen draws it as the game showed it (`pen:picture_seen`), and it says the colour of each of its pixels as shown (`pixels`), both worked out on the computer from the picture's file, its colours changed as the game changed them, and turned and mirrored as it was, never read from the graphics card.
 export type SeenPicture = {
     -- The picture, by its path, as `enemies/crawler/crawling_1.png`.
     picture: (self: SeenPicture) -> string,
@@ -1552,6 +1601,8 @@ export type SeenPlayer = {
     does: (self: SeenPlayer, doing: string) -> boolean,
     -- The picture of the charge the player's weapon gathers, as it shows at the weapon's muzzle now, the one in front of those it shows, as a picture a look is handed (`seen_picture`), fixed as it is now; nil while no charge shows.
     charge_shown: (self: SeenPlayer) -> SeenPicture?,
+    -- The pictures of the player's body and of the charge at the weapon's muzzle shown now, in the order they are drawn; none while none shows.
+    pictures: (self: SeenPlayer) -> {SeenPicture},
     -- Whether the player's feet are in the room's liquid.
     feet_in_liquid: (self: SeenPlayer) -> boolean,
     -- The rectangle of a block about the player's feet that pulls them down, as quicksand does; nil where none is.
@@ -1918,6 +1969,14 @@ export type Room = {
     --   name: Its name in the room's file, or the one it was brought in by.
     --   Gives: The enemy, or nil.
     enemy: (self: Room, name: string) -> Enemy?,
+    -- The enemies alive in the room now, in the order they take their turns: a list of your own, made as you ask for it.
+    enemies: (self: Room) -> {Enemy},
+    -- The shots in the room now, the player's and the enemies', in the order they were launched: a list of your own, made as you ask for it.
+    shots: (self: Room) -> {Shot},
+    -- The room's objects there now, as a gate or an item, in the order they came into it: a list of your own, made as you ask for it.
+    objects: (self: Room) -> {Object},
+    -- The drops lying in the room now, in the order they were left: a list of your own, made as you ask for it.
+    pickups: (self: Room) -> {Pickup},
     -- The thing named `name` in the room that is no enemy; nil where none is.
     --   name: Its name in the room's file.
     --   Gives: The thing, or nil.
@@ -2166,6 +2225,37 @@ export type SeenGlassTube = {
     [string]: any,
 }
 
+-- What colours her. Once an update, after she has moved and just before she is shown, each of her glows moves on while what makes it glow holds, and the colouring her suit shows is chosen from what she is doing: the first that holds of her suit's glow as she appears where a saved game is taken up, a drained Samus's glow in the hyper beam's colours, the flash of whatever drains her, a hurt's flash, the shine's glow, the screw attack's glow, the speed booster's, a shot's glow and a full charge's pulse; with none, the colours of the suit she wears. Nothing sets her suit's colouring anywhere else while she is played. A hurt's flash is read from the hurt's own count.
+export type Samus = Player & {
+    -- How many updates the shot has been held toward a charged shot; 0 while she charges none.
+    charged_for: (self: Samus) -> number,
+    -- How far a shinespark of Samus's has got: "winding_up" as she waits to be launched, "flying", or "crashing" as she is held where the flight ended; nil while she is in none.
+    shinespark: (self: Samus) -> string?,
+    -- Launches Samus in a shinespark at once, whatever she is doing, with no shine stored needed and no windup: she first moves in it on her next update. A shine she has stored is spent. The way she faces is left as it is.
+    --   across: The way she flies across: 1 right, -1 left, 0 neither.
+    --   down: The way she flies up or down: -1 up, 0 neither.
+    launch_shinespark: (self: Samus, across: number, down: number) -> (),
+    -- How many updates are left before the shine Samus has stored is lost; 0 while she has none.
+    shine_left: (self: Samus) -> number,
+    -- Has the glow of a shinespark go on for so many updates more, begun where it is not going, whatever she is doing: counted each time her colours are chosen, as the game counts it, her suit is back in its own colours on the last of them. With 0 it ends at once, and her suit is back as her colours are next chosen. A shinespark sets the time its glow has left itself, on each update it flies or crashes; one whose glow is ended with 0 as it flies or crashes goes on setting it with none of it seen, and what is left of it reads as a shine held, as the cartridge has it of a glow that ran out in a windup.
+    --   updates: How many updates it has left, in place of what it had; 0 to end it.
+    set_spark_glow: (self: Samus, updates: number) -> (),
+    [string]: any,
+}
+
+-- A rule of the controls that is a mod's code, laid over whichever scheme the player uses: it says which presses, as Samus then is, ask for a thing, and gives the intent of it. What you keep in `self` is there on the next update.
+export type ControlRule = {
+    [string]: any,
+}
+
+-- What the code of a rule of the controls gives.
+export type ControlRuleCode = {
+    -- Once each played update: the intents to add to what the player asks for, by every intent there is and whether it is held and pressed, Samus as her update begins, and which of the scheme's inputs have a button, each by its name.
+    -- What the player asks for is the schemes' own answer, before the game settles anything of it: the player's AUTO RUN is not in it. It adds, and takes nothing away. It is not asked while play is held to the cartridge's.
+    settle: (self: ControlRule, intents: { [string]: SchemeInput }, situation: SchemeSituation, scheme: { [string]: boolean }) -> SchemeIntents,
+    [string]: any,
+}
+
 -- A way to play with the controls that is a mod's code. Its data says which inputs it has; once an update its code is given what each is doing, and gives what the player wants. What you keep in `self` is there on the next update.
 export type Scheme = {
     [string]: any,
@@ -2174,11 +2264,11 @@ export type Scheme = {
 -- What an input of the scheme is doing: whether it is down, whether it went down on this update, and for a stick how far it is pulled each way, from -1 to 1, right and down being more.
 export type SchemeInput = { held: boolean, pressed: boolean, x: number, y: number }
 
--- What the player wants, by the names of the game's intents: an input passed on as it is, or true or false. One left out is not answered.
+-- What the player wants, by the names of the intents, the game's and those the mods declare: an input passed on as it is, or true or false. One left out is not asked for.
 export type SchemeIntents = { [string]: SchemeInput | boolean }
 
--- Samus as she stands as the update's input is read (#5254): her state ("standing", "crouching", "spin_jumping" and the rest, "" with no one in play), her form, her aim ("forward", "up", "down", "diagonal_up" or "diagonal_down"), the way she faces ("left" or "right"), whether she is on the ground, in another's hands or boosting, whether she may crawl, which she needs to roll up, the item in her hand ("" for none), whether she spins toward a wall within reach, and whether play is held to the cartridge's.
-export type SchemeSituation = { state: string, form: string, aim: string, facing: string, on_ground: boolean, in_anothers_hands: boolean, boosting: boolean, may_crawl: boolean, in_hand: string, spins_toward_wall: boolean, held_to_cartridge: boolean }
+-- Samus as she stands as the update's input is read (#5254): her state ("standing", "crouching", "spin_jumping" and the rest, "" with no one in play), her form, her aim ("forward", "up", "down", "diagonal_up" or "diagonal_down"), the way she faces ("left" or "right"), whether she is on the ground, in another's hands or boosting, whether she may crawl, which she needs to roll up, how her arm is held in a jump or a fall ("at_rest", "out" or "forward"), what the controls have armed ("" for the beam alone), whether she spins toward a wall within reach, and whether play is held to the cartridge's.
+export type SchemeSituation = { state: string, form: string, aim: string, facing: string, on_ground: boolean, in_anothers_hands: boolean, boosting: boolean, may_crawl: boolean, arm: string, in_hand: string, spins_toward_wall: boolean, held_to_cartridge: boolean }
 
 -- The player's settings of the controls (#5253): the control style and the touch screen's scheme, how solid the touch controls are, the sticks' deadzone and diagonal, AUTO RUN, MOONWALK, HAPTICS and BACKGROUND INPUT.
 export type SchemeConfiguration = { control_style: string, touch_scheme: string, touch_opacity: number, deadzone: number, diagonal: number, auto_run: boolean, moonwalk: boolean, haptics: boolean, background_input: boolean }
@@ -2186,7 +2276,7 @@ export type SchemeConfiguration = { control_style: string, touch_scheme: string,
 -- What the code of a control scheme gives.
 export type SchemeCode = {
     -- One update: what the player wants, by what the scheme's own inputs are doing, each by its name. One the scheme does not declare is an error to ask for.
-    -- It is given Samus as she stands and the player's settings of the controls too, and what it answers is settled into what Samus does as the game's own schemes' answers are: AUTO RUN and MOONWALK by the player's settings, unless it answers auto_run or no_moonwalk.
+    -- It is given Samus as she stands and the player's settings of the controls too, and what it answers is settled into what Samus does as the game's own schemes' answers are: AUTO RUN and MOONWALK by the player's settings, unless the rules its data lists say otherwise.
     step: (self: Scheme, inputs: { [string]: SchemeInput }, situation: SchemeSituation, configuration: SchemeConfiguration) -> SchemeIntents,
     [string]: any,
 }
@@ -2246,6 +2336,29 @@ export type SeenPowerBomb = {
     down_of: (self: SeenPowerBomb, across: number) -> number,
     -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
     gone: (self: SeenPowerBomb) -> boolean,
+    [string]: any,
+}
+
+-- Samus's shinespark as a look sees it, as the look that shows it in the game's place does (`draw_shinespark`): whether it winds up, flies or has crashed, the way it flies, where she is and the picture she shows; and nothing to change.
+export type SeenShinespark = {
+    -- Where she is in the room.
+    position: (self: SeenShinespark) -> (number, number),
+    -- The rectangle of her body in the room.
+    body: (self: SeenShinespark) -> Rect,
+    -- Whether a shinespark of hers is winding up, waiting to be launched.
+    winding_up: (self: SeenShinespark) -> boolean,
+    -- Whether she is flying in one.
+    flying: (self: SeenShinespark) -> boolean,
+    -- Whether one has ended and its crash plays out.
+    crashing: (self: SeenShinespark) -> boolean,
+    -- The way it flies across, or flew before it crashed: 1 right, -1 left, 0 for straight up, as it winds up, and while she is in none.
+    across: (self: SeenShinespark) -> number,
+    -- The way it flies up or down, or flew before it crashed: -1 up, and as it winds up; 0 for level and while she is in none.
+    down: (self: SeenShinespark) -> number,
+    -- The picture her body shows, as a picture a look is handed (`seen_picture`), fixed as it is now; nil while she shows none.
+    picture: (self: SeenShinespark) -> SeenPicture?,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenShinespark) -> boolean,
     [string]: any,
 }
 

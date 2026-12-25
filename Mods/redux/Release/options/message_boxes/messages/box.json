@@ -1,0 +1,442 @@
+// How Redux shows its messages: an item's name alone, and a station's or the save's words, with no box behind them, in the menus'
+// shadowed letters. Those have no apostrophe, so the two names that have one in French or Italian are the mod's own words.
+{
+  "notices": {
+    "energy_tank": {
+      "picture": "messages/energy_tank_name.png",
+      "words": "redux_energy_tank_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 80,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "missile_tank": {
+      "picture": "messages/missile_tank_name.png",
+      "words": "missile_tank_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 104,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "super_missile_tank": {
+      "picture": "messages/super_missile_tank_name.png",
+      "words": "super_missile_tank_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 72,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "power_bomb_tank": {
+      "picture": "messages/power_bomb_tank_name.png",
+      "words": "power_bomb_tank_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 88,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "grapple_beam": {
+      "picture": "messages/grapple_beam_name.png",
+      "words": "grapple_beam_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 72,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "xray_scope": {
+      "picture": "messages/xray_scope_name.png",
+      "words": "xray_scope_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 88,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "varia_suit": {
+      "picture": "messages/varia_suit_name.png",
+      "words": "varia_suit_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 80,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "spring_ball": {
+      "picture": "messages/spring_ball_name.png",
+      "words": "spring_ball_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 80,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "morph_ball": {
+      "picture": "messages/morph_ball_name.png",
+      "words": "morph_ball_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 72,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "screw_attack": {
+      "picture": "messages/screw_attack_name.png",
+      "words": "screw_attack_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 72,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "hi_jump_boots": {
+      "picture": "messages/hi_jump_boots_name.png",
+      "words": "hi_jump_boots_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 72,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "space_jump": {
+      "picture": "messages/space_jump_name.png",
+      "words": "space_jump_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 80,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "speed_booster": {
+      "picture": "messages/speed_booster_name.png",
+      "words": "speed_booster_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 72,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "charge_beam": {
+      "picture": "messages/charge_beam_name.png",
+      "words": "charge_beam_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 80,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "ice_beam": {
+      "picture": "messages/ice_beam_name.png",
+      "words": "ice_beam_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 88,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "wave_beam": {
+      "picture": "messages/wave_beam_name.png",
+      "words": "wave_beam_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 88,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "spazer_beam": {
+      "picture": "messages/spazer_beam_name.png",
+      "words": "spazer_beam_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 96,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "plasma_beam": {
+      "picture": "messages/plasma_beam_name.png",
+      "words": "plasma_beam_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 80,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "bombs": {
+      "picture": "messages/bombs_name.png",
+      "words": "bombs_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 112,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "reserve_tank": {
+      "picture": "messages/reserve_tank_name.png",
+      "words": "redux_reserve_tank_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 72,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "gravity_suit": {
+      "picture": "messages/gravity_suit_name.png",
+      "words": "gravity_suit_title",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 72,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "map_data_access_completed": {
+      "picture": "messages/map_data_access_completed_redux.png",
+      "words": "map_data_access_completed",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 64,
+          "y": 8
+        },
+        {
+          "x": 88,
+          "y": 24
+        }
+      ],
+      "answers": []
+    },
+    "energy_recharge_completed": {
+      "picture": "messages/energy_recharge_completed_redux.png",
+      "words": "energy_recharge_completed",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 64,
+          "y": 8
+        },
+        {
+          "x": 88,
+          "y": 24
+        }
+      ],
+      "answers": []
+    },
+    "missile_recharge_completed": {
+      "picture": "messages/missile_recharge_completed_redux.png",
+      "words": "missile_recharge_completed",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 64,
+          "y": 8
+        },
+        {
+          "x": 80,
+          "y": 24
+        }
+      ],
+      "answers": []
+    },
+    "save_completed": {
+      "picture": "messages/save_completed_redux.png",
+      "words": "save_completed",
+      "lettering": "messages/lettering/shadowed_notice_ffb500.json",
+      "lines": [
+        {
+          "x": 64,
+          "y": 8
+        }
+      ],
+      "answers": []
+    },
+    "save_confirmation_yes": {
+      "picture": "messages/save_confirmation_yes_redux.png",
+      "words": "save_confirmation",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 64,
+          "y": 8
+        },
+        {
+          "x": 64,
+          "y": 16
+        }
+      ],
+      "answers": [
+        {
+          "x": 80,
+          "y": 32,
+          "words": "message_yes",
+          "lettering": "messages/lettering/shadowed_notice_ffb500.json",
+          "centred": false
+        },
+        {
+          "x": 152,
+          "y": 32,
+          "words": "message_no",
+          "lettering": "messages/lettering/shadowed_notice_29398c.json",
+          "centred": false
+        }
+      ]
+    },
+    "save_confirmation_no": {
+      "picture": "messages/save_confirmation_no_redux.png",
+      "words": "save_confirmation",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 64,
+          "y": 8
+        },
+        {
+          "x": 64,
+          "y": 16
+        }
+      ],
+      "answers": [
+        {
+          "x": 80,
+          "y": 32,
+          "words": "message_yes",
+          "lettering": "messages/lettering/shadowed_notice_29398c.json",
+          "centred": false
+        },
+        {
+          "x": 152,
+          "y": 32,
+          "words": "message_no",
+          "lettering": "messages/lettering/shadowed_notice_ffb500.json",
+          "centred": false
+        }
+      ]
+    },
+    "gunship_save_confirmation_yes": {
+      "picture": "messages/save_confirmation_yes_redux.png",
+      "words": "gunship_save_confirmation",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 64,
+          "y": 8
+        },
+        {
+          "x": 64,
+          "y": 16
+        }
+      ],
+      "answers": [
+        {
+          "x": 80,
+          "y": 32,
+          "words": "message_yes",
+          "lettering": "messages/lettering/shadowed_notice_ffb500.json",
+          "centred": false
+        },
+        {
+          "x": 152,
+          "y": 32,
+          "words": "message_no",
+          "lettering": "messages/lettering/shadowed_notice_29398c.json",
+          "centred": false
+        }
+      ]
+    },
+    "gunship_save_confirmation_no": {
+      "picture": "messages/save_confirmation_no_redux.png",
+      "words": "gunship_save_confirmation",
+      "lettering": "messages/lettering/shadowed_title_font.json",
+      "lines": [
+        {
+          "x": 64,
+          "y": 8
+        },
+        {
+          "x": 64,
+          "y": 16
+        }
+      ],
+      "answers": [
+        {
+          "x": 80,
+          "y": 32,
+          "words": "message_yes",
+          "lettering": "messages/lettering/shadowed_notice_29398c.json",
+          "centred": false
+        },
+        {
+          "x": 152,
+          "y": 32,
+          "words": "message_no",
+          "lettering": "messages/lettering/shadowed_notice_ffb500.json",
+          "centred": false
+        }
+      ]
+    }
+  }
+}

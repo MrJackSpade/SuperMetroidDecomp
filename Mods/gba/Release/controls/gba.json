@@ -1,11 +1,13 @@
 // GBA, a way to play with the controls as Metroid Fusion and Zero Mission have them: one button aims diagonally, one has the missiles
 // out, or the Power Bombs in the ball, for as long as it is held, and she runs without being asked. An input named as one of the
 // game's own starts on the buttons the player has for that: "run" is the game's run button, which here has her walk. MORPH rolls
-// her up, or out, at a press, and is on no button until the player gives it one.
+// her up, or out, at a press, and is on no button until the player gives it one. Its rules are how it is played for as long as it is in
+// use: no player asks for one, and none has a button.
 {
   "name": "GBA",
   "for": "physical",
   "code": "controls/gba.luau",
+  "rules": ["never_moonwalks", "aims_running", "shoots_as_aimed", "keeps_angle", "readies_ammunition", "settles_running"],
   "inputs": {
     "up": { "name": "mapping_up", "buttons": ["key:Up", "pad:11", "axis:1-"] },
     "down": { "name": "mapping_down", "buttons": ["key:Down", "pad:12", "axis:1+"] },

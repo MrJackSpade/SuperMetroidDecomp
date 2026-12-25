@@ -1,7 +1,7 @@
 # Data: world
 
 Written by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand.
-[All of the reference](README.md) · [How mods are made](../making-mods.md)
+[All of the reference](README.md) · [How mods are made](https://github.com/MrJackSpade/SuperMetroidDecomp/wiki/How-mods-are-made)
 
 Each section is something a data file is written as, named as the game's source names it, with every value it has. A value that may be left out says so; a mod that changes a file gives only what it changes.
 
@@ -247,6 +247,14 @@ Which colouring of each thing a set of graphics shows: several sets draw a thing
 | --- | --- | --- |
 | `colourings` | an object, each name with text | The colouring's name, by the thing's. |
 
+## InstrumentData
+
+How one of the instruments music written as its notes is played on sounds, beside its sample's file and named as it is. An instrument needs none.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `decay` | a number; may be left out | How long a note held takes to fall to a fifth of itself, in seconds, 10 at most; 0, as loud for as long as it is held, if left out. |
+
 ## ItemEffectData
 
 What an item does to the one who uses or buys it, named in data: each thing it does is given or left out, and those given are done in the order they stand here.
@@ -375,6 +383,7 @@ A pass of a look's: a picture of its own, so many cells across and down, that it
 | `reads_tiles` | true or false; may be left out | Whether its shader is given the room's tiles and the picture laid behind it as the game draws them (`look:tiles`), made for the room once and shared by every pass that asks; not where it is left out. |
 | `values` | an object, each name with a list, each a number; may be left out | What its shader is given at first, each by the name of its uniform, as a pen's are. |
 | `rounds` | a whole number; may be left out | How many rounds it is drawn for each update of the look clock, each round from the picture the round before drew, its shader told which round of the frame it is (`pass_round`, from nought) and how many the frame draws (`pass_rounds`): as a simulation that settles a field takes several steps a frame. Where it is left out it is drawn once a frame, however many updates the frame played (`steps`). |
+| `at_rest` | true or false; may be left out | Whether it rests until its look's code has it drawn (`pass:set_resting`): its pictures are not made as the room is entered, and it is not drawn. Where it is left out it is drawn from the first. |
 | `reads` | a list, each text; may be left out | The other passes of its look whose pictures its shader reads, each by its name, as `pass_<name>` and the part of the room it lies over as `pass_<name>_area`, as a pen's does: one before it in the look's data as drawn this frame, one after it as drawn the frame before. None where it reads none. |
 
 ## LookPenData
@@ -450,6 +459,53 @@ The pictures a backdrop moves through, in turn.
 | `pictures` | a list, each text | Its pictures, in turn. |
 | `updates` | a whole number | How many updates each shows. |
 
+## MusicEchoData
+
+The echo of a piece written as its notes: each side's is heard on the other, duller each time.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `after` | a number | How long after what is played it is heard, in seconds, from 0.001 to 10. |
+| `gain` | a number | How many times as loud as what is played it is, 1 at most. |
+| `again` | a number; may be left out | How much of it is echoed again, less than 1; 0 if left out. |
+
+## MusicNoteData
+
+A note of a piece written as its notes.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `voice` | text | The voice that plays it, by the piece's name for it. |
+| `pitch` | text | Its pitch: its letter, `#` or `b` if it is sharp or flat, and its octave, as `A4` (440 Hz), `F#5` or `Bb2`. |
+| `at` | a number | When it begins, in seconds from the piece's start. |
+| `lasts` | a number | How long it is held, in seconds. |
+| `gain` | a number; may be left out | How many times as loud it is as a note that leaves this out, 100 at most. It tells only how loud the notes are against each other: the whole piece is played so that its loudest moment is half of the most a sound can be, and a quieter piece is asked for with less gain as it is played. |
+| `pan` | a number; may be left out | Which side it is heard on: -1 the left, 1 the right, and 0, the middle, if left out. |
+
+## MusicNotesData
+
+A piece of music written as its notes, which the game plays on the game's instruments or the mod's own. Its times are in seconds, not in updates: sound goes on by its own clock, and a note's coming is far shorter than an update.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `length` | a number | How long the piece is, in seconds, more than 0 and 10 at most. Whatever still sounds then is cut off. |
+| `fade` | a number; may be left out | How long it fades for at its end, in seconds, 10 at most; 0, not at all, if left out. Leave it out of a piece that loops, which would fade before each time round. |
+| `echo` | a [MusicEchoData](#musicechodata); may be left out | The echo of the whole piece; none if left out. |
+| `voices` | an object, each name with a [MusicVoiceData](#musicvoicedata) | What plays the notes, by the names the piece's notes call them: each an instrument and the way it is played, so one instrument may be several voices. |
+| `notes` | a list, each a [MusicNoteData](#musicnotedata) | The notes, in any order. |
+
+## MusicVoiceData
+
+One of the voices of a piece written as its notes: an instrument, and the way it is played.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `instrument` | text | What it sounds as: one of the game's instruments or the mod's own, by its name. Its file is `instruments/`, the name, and `.wav`: one channel of 16 bits, which at its own rate sounds the A of 440 Hz, A4. It is held by its loop; one with none is played once. |
+| `attack` | a number; may be left out | How long a note takes to come, in seconds, 10 at most; 0.004 if left out. |
+| `decay` | a number; may be left out | How long a note held takes to fall to a fifth of itself, in seconds, 10 at most, 0 for one as loud for as long as it is held; as [the instrument's own](#instrumentdata) if left out. |
+| `release` | a number; may be left out | How long a note takes to fall to a fifth of itself once let go, in seconds, 10 at most; 0.12 if left out. |
+| `waver` | a number; may be left out | How far the pitch of a note held for more than a moment wavers, as a share of it, 1 at most; 0, not at all, if left out. |
+
 ## OverlayBlend
 
 How a layer drawn over what lies behind it mixes with it.
@@ -508,7 +564,7 @@ A name of a picture: the file that holds what it shows, how that is turned, and 
 | `id` | text; may be left out | The id of the file, as sixteen hexadecimal digits; none for a picture drawn from parts. |
 | `turn` | a whole number; may be left out | The turn that makes what it shows from the file, as the number of its flags; none for one drawn from parts. |
 | `size` | a list, each a whole number | Its width and height in the game's pixels. |
-| `parts` | a list, each a [PicturePartData](#picturepartdata); may be left out | The pictures it is drawn from, each over those before it, within its size; none for a picture stored in a file. |
+| `parts` | a list, each a [PicturePartData](#picturepartdata); may be left out | The pictures it is drawn from, each over those before it, within its size, clear where none lies (an empty list draws a clear picture); none for a picture stored in a file. |
 
 ## PictureNamesData
 

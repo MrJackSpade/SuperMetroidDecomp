@@ -18,6 +18,9 @@ public static class DisplayConditions
     /// <summary>REDUCED MOTION is on.</summary>
     public const string ReducedMotion = "reduced_motion";
 
+    /// <summary>FLASHING is on: what flashes in the game comes and goes, where it is shown steady with it off.</summary>
+    public const string Flashing = "flashing";
+
     /// <summary>SOFT FLASHES is on: every light of the game's that flashes moves by a fifth of its peak an update at most.</summary>
     public const string SoftFlashes = "soft_flashes";
 

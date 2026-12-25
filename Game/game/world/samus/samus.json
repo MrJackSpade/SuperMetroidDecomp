@@ -1,9 +1,9 @@
 {
  "hand_items": {
-  "missiles": { "fires": "missile" },
-  "super_missiles": { "fires": "super_missile" },
-  "power_bombs": { "fires_in_ball": "power_bomb" },
-  "grapple_beam": { "fires": "" },
-  "xray_scope": {}
+  "missiles": { "used_by": "use_missile", "fires": "missile" },
+  "super_missiles": { "used_by": "use_super_missile", "fires": "super_missile" },
+  "power_bombs": { "used_by": "use_power_bomb", "fires_in_ball": "power_bomb" },
+  "grapple_beam": { "used_by": "use_grapple", "fires": "" },
+  "xray_scope": { "used_by": "use_xray" }
  }
 }

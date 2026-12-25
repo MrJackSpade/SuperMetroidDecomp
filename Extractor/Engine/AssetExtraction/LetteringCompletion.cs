@@ -23,15 +23,20 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// <para>
 /// An accented capital is its letter with the mark above it, or the cedilla below, in the lettering's look: a mark of two
 /// rows where three rows lie clear above the letter, else of one row, the letter made shorter, by the rows
-/// <see cref="Shape.Rows"/> takes out, to leave the mark and a row between clear. A mark is as wide a stroke as the
-/// lettering's letters; a mark of one row tells the accents apart by where it stands: the grave left of the middle, the
-/// acute right of it, the circumflex on it, the tilde across it and the diaeresis either side.
+/// <see cref="Shape.Rows"/> takes out, to leave the mark and a row between clear. A letter is not made shorter than
+/// <see cref="ShapeRows"/> rows so: its foot stays on the line, and the mark stands above the cell. A mark is as wide a
+/// stroke as the lettering's letters; a mark of one row tells the accents apart by where it stands: the grave left of the
+/// middle, the acute right of it, the circumflex on it, the tilde across it and the diaeresis either side.
 /// </para>
 /// </remarks>
 internal static class LetteringCompletion
 {
     /// <summary>The capitals a lettering with any of them gets the rest of.</summary>
     private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    /// <summary>The fewest rows an accented capital is made shorter to: an E's three bars and the two gaps between them. An E of four reads as a C.</summary>
+    private const int ShapeRows = 5;
+
     /// <summary>The figures a lettering with any of them gets the rest of.</summary>
     private const string Figures = "0123456789";
 
@@ -234,15 +239,21 @@ internal static class LetteringCompletion
                 // A mark of two rows where three lie clear above the letter, else of one; a clear row under it.
                 bool tall = top >= 3 && mark != Mark.Diaeresis;
                 int need = tall ? 3 : 2;
-                if (top < need)
+                int by = Math.Min(need - top, bottom - top + 1 - ShapeRows);
+                if (by > 0)
                 {
-                    cell = Shortened(cell, width, top, bottom, need - top, keepTop: false, look);
-                    top = need;
+                    cell = Shortened(cell, width, top, bottom, by, keepTop: false, look);
+                    top += by;
                 }
 
                 pixels = tall ? Marks[mark].Tall : Marks[mark].Short;
                 firstRow = top - need;
             }
+
+            // A mark above the cell has the rows it needs there, with one for its outline.
+            int above = firstRow < 0 ? 1 - firstRow : 0;
+            cell = [.. new RgbaPixel[above * width], .. cell];
+            height += above;
 
             int stroke = Math.Clamp(look.Stroke, 1, 2);
             int middle = shape.Left + (shape.Width - 1) / 2 - (stroke - 1) / 2;
@@ -286,8 +297,8 @@ internal static class LetteringCompletion
                 width = advance;
             }
 
-            look.Draw(cell, width, height, marked);
-            lettering.Add(accented, cell, lettering.IsProportional ? advance : null);
+            look.Draw(cell, width, height, marked, above);
+            lettering.Add(accented, cell, lettering.IsProportional ? advance : null, above);
         }
     }
 
@@ -446,12 +457,13 @@ internal static class LetteringCompletion
         /// <param name="width">The cell's width in pixels.</param>
         /// <param name="height">The cell's height in pixels.</param>
         /// <param name="marked">The shape's pixels, by column and row of the cell; any outside it are left out.</param>
-        public void Draw(RgbaPixel[] cell, int width, int height, IReadOnlyList<(int X, int Y)> marked)
+        /// <param name="above">How many of the height's rows lie above the cell's first, which is row 0 to the marked pixels and to the look's colours.</param>
+        public void Draw(RgbaPixel[] cell, int width, int height, IReadOnlyList<(int X, int Y)> marked, int above = 0)
         {
             foreach ((int x, int y) in marked)
             {
-                if (x >= 0 && x < width && y >= 0 && y < height)
-                    cell[y * width + x] = Nearest(_shapeColours, y);
+                if (x >= 0 && x < width && y >= -above && y < height - above)
+                    cell[(y + above) * width + x] = Nearest(_shapeColours, y);
             }
 
             var drawn = new HashSet<(int, int)>(marked);
@@ -460,8 +472,8 @@ internal static class LetteringCompletion
                 foreach ((int acrossBy, int downBy) in _outline)
                 {
                     int outX = x + acrossBy, outY = y + downBy;
-                    if (outX >= 0 && outX < width && outY >= 0 && outY < height && !drawn.Contains((outX, outY)) && cell[outY * width + outX].A == 0)
-                        cell[outY * width + outX] = Nearest(_outlineColours, outY);
+                    if (outX >= 0 && outX < width && outY >= -above && outY < height - above && !drawn.Contains((outX, outY)) && cell[(outY + above) * width + outX].A == 0)
+                        cell[(outY + above) * width + outX] = Nearest(_outlineColours, outY);
                 }
             }
         }

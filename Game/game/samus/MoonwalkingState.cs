@@ -48,7 +48,7 @@ public sealed class MoonwalkingState : PlayerState, IPlayerLook
         if (owner.JumpPressed)
             return Turning(owner, walked, TurnWithJump());
         int backward = Backward(owner);
-        if (owner.Input.IsHeld(GameAction.Attack) && owner.Intent == backward)
+        if (owner.Input.IsHeld(Commands.Moonwalk))
             return this;
 
         // With the attack let go she turns to go the way she walked, with the jump if it is held; steering the way
@@ -77,7 +77,10 @@ public sealed class MoonwalkingState : PlayerState, IPlayerLook
     /// <param name="angleDownFirst">Whether angle-down wins where both are held.</param>
     public static Aim AimOf(Player owner, bool angleDownFirst)
     {
-        bool angleUp = owner.Input.IsHeld(Actions.AngleUp), angleDown = owner.Input.IsHeld(Actions.AngleDown);
+        // Aiming up stands for both angles here, and is whichever of them is tested first: diagonally down as the moonwalk is taken
+        // up and while she faces left, as the cartridge has it.
+        bool aimUp = owner.Input.IsHeld(Actions.AimUp);
+        bool angleUp = aimUp || owner.Input.IsHeld(Actions.AngleUp), angleDown = aimUp || owner.Input.IsHeld(Actions.AngleDown);
         if (angleUp && angleDown)
             return angleDownFirst ? Aim.DiagonalDown : Aim.DiagonalUp;
         return angleUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : Aim.Forward;
@@ -118,5 +121,5 @@ public sealed class MoonwalkingState : PlayerState, IPlayerLook
     /// </summary>
     /// <param name="owner">Samus, by the way she faces and whether she holds the attack.</param>
     /// <returns>-1 for left, 1 for right.</returns>
-    public override int ReadsBothAcross(Player owner) => owner.Input.IsHeld(GameAction.Attack) ? -Forward(owner) : Forward(owner);
+    public override int ReadsBothAcross(Player owner) => owner.IsShotHeld(owner.Input) ? -Forward(owner) : Forward(owner);
 }

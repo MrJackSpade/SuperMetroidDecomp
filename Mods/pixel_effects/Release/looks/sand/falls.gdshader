@@ -1,11 +1,12 @@
 // Falling sand, as benwolfram's pull request #5256 draws it (its RealSand's near look): the cartridge's falling sand, a still
 // dither, set falling straight down, slower than it pulls Samus. It is solid, one shade of the sand's own colour, with one grain
 // in ten, a pixel wide and two tall, a little lighter (more so in a dark room), half its columns falling faster than the rest. It
-// is round: a little lighter down its middle than at its sides, and it churns where it lands. It breaks over Samus's head and
-// over an enemy's, and falls thinner below them; what is in it shows through it evenly, half veiled. A lip a little lighter shows where it pours over an edge, and its sides waver
-// as it falls. Water it lies in bends it no more than it falls. It is lit as the tiles it is drawn over were lit: the picture
-// beneath over the cartridge's picture, about each pixel. Each drawing of it is one of its tiles, the picture the tile shows now
-// (pen:picture_part), carrying how it falls there and what lies about it.
+// is round: a little lighter down its middle than at its sides, and it churns where it lands. It breaks over Samus's head and over
+// an enemy's, bends out about them as it passes and falls thinner below them; the enemies are drawn again over it, in their
+// own colours (in_falls.gdshader), and she is drawn in it here, in hers, told by the colour laid behind her (behind_her.gdshader). A lip a little lighter shows where it pours over an edge, and its sides waver as it falls. Water it lies in
+// bends it no more than it falls. It is lit as the tiles it is drawn over were lit: the picture beneath over the cartridge's
+// picture, about each pixel. Each drawing of it is one of its tiles, the picture the tile shows now (pen:picture_part), carrying
+// how it falls there and what lies about it.
 shader_type canvas_item;
 // It is lit as what lies beneath it was lit, which it reads: neither the room's lights nor its dark fall on it again.
 render_mode unshaded;
@@ -13,8 +14,18 @@ render_mode unshaded;
 #include "look:time"
 #include "look:beneath"
 
-// How it falls on its tile: how many pixels an update it pulls, and how many tiles of falling sand lie beside it, to its left and
-// to its right, up to eight.
+// Where Samus is drawn again over the fall: about her body, as far as her pictures reach; nowhere where she is in none.
+uniform vec4 her = vec4(0.0);
+// Whether the first of the bodies is hers, and the colour laid behind her where she is drawn again (behind_her.gdshader).
+uniform float hers_first = 0.0;
+uniform vec3 behind_her;
+// How much of the light the world's darkness leaves, given to every look's shader.
+uniform float light_left = 1.0;
+// 1 with REDUCED MOTION or SOFT FLASHES: no grains pass in front of her.
+uniform float grains_still = 0.0;
+
+// How it falls on its tile: how many pixels an update it pulls, and how many tiles of falling sand lie beside it, to its left, to
+// its right and below it, up to eight.
 instance uniform vec4 fall = vec4(0.0);
 // Whether its tile pours over an edge (no falling sand above it), lands (none below it), and lies at the fall's left or right
 // side (none beside it), each 1 where it does.
@@ -33,11 +44,17 @@ uniform vec4 body5;
 uniform vec4 body6;
 uniform vec4 body7;
 uniform float body_count = 0.0;
+// 1 with REDUCED MOTION: the band over their heads holds still.
+uniform float steady = 0.0;
 // Whether water the sand lies in bends what lies in it as it moves, where its surface lies, and whether that lies within the
 // room: the sand is drawn bent the other way, so that it falls straight down.
 uniform float warble = 0.0;
 uniform float surface = 0.0;
 uniform float surfaced = 1.0;
+
+// How far about what is in it the pen fall_veil draws the picture beneath without the room's tiles in front (fall_veil.gdshader).
+const float VEILED_SIDE = 8.0;
+const float VEILED_BELOW = 21.0;
 
 varying vec2 world;
 
@@ -58,6 +75,31 @@ float bright(vec3 c) {
 // A pixel of the tile's picture, at a point in its tile, the picture going on above, below and beside it.
 vec4 picture(sampler2D tile, vec2 p) {
     return texelFetch(tile, ivec2(int(mod(p.x, 16.0)), int(mod(p.y, 16.0))), 0);
+}
+
+// Whether a pixel lies where Samus is drawn again.
+bool about_her(vec2 at) {
+    return at.x >= her.x && at.x < her.z && at.y >= her.y && at.y < her.w;
+}
+
+// Whether what lies beneath at a place on the display is the colour laid behind her.
+bool is_laid(vec2 uv) {
+    return distance(texture(look_beneath, uv).rgb, behind_her) < 0.02;
+}
+
+// Whether a pixel where Samus is drawn again is her, and not the colour laid behind her. Where the sand's own pixel is left there
+// (fall_veil.gdshader) she is told by the pixels over it, under it and beside it.
+bool is_her(sampler2D tile, vec2 at, vec2 in_tile, vec2 uv, vec2 one) {
+    if (is_laid(uv)) {
+        return false;
+    }
+    vec2 left_at = mod(at, 4.0);
+    if (left_at.y > 0.5 || left_at.x > 1.5 || picture(tile, in_tile).a < 0.5) {
+        return true;
+    }
+    float side = left_at.x < 0.5 ? -one.x : one.x;
+    int laid = int(is_laid(uv + vec2(0.0, one.y))) + int(is_laid(uv - vec2(0.0, one.y))) + int(is_laid(uv + vec2(side, 0.0)));
+    return laid < 2;
 }
 
 // Smooth noise, from nothing to one, changing over about one unit.
@@ -100,26 +142,27 @@ vec3 grains(vec2 at, float pace, float layer) {
     return mix(shade_dark, shade_middle, hash(cell + layer * 31.0) < 0.1 ? 0.9 : 0.4) * 0.55;
 }
 
-// What is behind the fall at this pixel beside one in it (left, top, right, bottom): of the pixels just outside the box on this
-// row, an even number of columns away (so on the same square of a checkered layer), the one closest to it.
-vec3 beside(vec3 on, vec2 uv, vec2 one, vec2 at, vec4 box) {
-    float left = floor(box.x) - 2.0 - at.x;
-    left -= mod(left, 2.0);
-    float right = floor(box.z) + 1.0 - at.x;
-    right += mod(right, 2.0);
-    vec3 best = texture(look_beneath, uv + vec2(left, 0.0) * one).rgb;
-    for (int k = 1; k < 4; k++) {
-        float dx = k == 1 ? left - 2.0 : (k == 2 ? right : right + 2.0);
-        vec3 c = texture(look_beneath, uv + vec2(dx, 0.0) * one).rgb;
-        if (distance(on, c) < distance(on, best)) {
-            best = c;
-        }
-    }
-    return best;
-}
-
 vec4 body_at(int b) {
     return b == 0 ? body0 : b == 1 ? body1 : b == 2 ? body2 : b == 3 ? body3 : b == 4 ? body4 : b == 5 ? body5 : b == 6 ? body6 : body7;
+}
+
+// Whether the tile so many pixels across from this one's left edge is falling sand too, as far as the fall is counted.
+bool falls_beside(float across) {
+    float tile = floor(across / 16.0);
+    return tile >= -fall.y && tile <= fall.z;
+}
+
+// The part of the room drawn without its tiles in front about a body in the fall: about hers, only what lies below her
+// (fall_veil.gdshader).
+vec4 veiled_about(int b) {
+    vec4 about = body_at(b) + vec4(-VEILED_SIDE, -VEILED_SIDE, VEILED_SIDE, VEILED_BELOW);
+    about.y = b == 0 && hers_first > 0.5 ? her.w : about.y;
+    return about;
+}
+
+// Whether a pixel lies on a body in the fall or so near about it that the picture beneath may not hold the sand there.
+bool veiled(vec2 at, vec4 about) {
+    return about.z > about.x && at.x >= about.x - 1.0 && at.x < about.z + 1.0 && at.y >= about.y - 1.0 && at.y < about.w + 1.0;
 }
 
 void fragment() {
@@ -137,25 +180,64 @@ void fragment() {
     // covers: the picture beneath at its gaps about this one.
     vec3 seen = vec3(0.0);
     vec3 drawn = vec3(0.0);
+    // The same of those that lie about no one and on the display, which are taken instead where there are any.
+    vec3 seen_clear = vec3(0.0);
+    vec3 drawn_clear = vec3(0.0);
     vec3 behind = vec3(0.0);
     float gaps = 0.0;
     for (int i = -2; i <= 2; i++) {
         for (int j = -2; j <= 2; j++) {
-            // Every other column, nine across, and every third row, thirteen down; where Samus or an enemy is over them, from
-            // just beside them instead: they are on the picture beneath.
+            // Every other column, nine across, and every third row, thirteen down; where Samus or an enemy is over them, or the
+            // picture without the tiles in front drawn about her (fall_veil), from just past that instead: the sand's own picture
+            // is not beneath there.
             vec2 o = vec2(float(i) * 2.0, float(j) * 3.0);
+            bool moved = false;
             for (int b = 0; b < int(body_count); b++) {
-                vec4 box = body_at(b);
+                vec4 box = veiled_about(b);
                 vec2 q = at + o;
-                if (q.x >= box.x - 1.0 && q.x < box.z + 1.0 && q.y >= box.y - 1.0 && q.y < box.w + 1.0) {
-                    o.x = q.x - box.x < box.z - q.x ? box.x - 2.0 - at.x - float(i + 2) * 2.0 : box.z + 1.0 - at.x + float(i + 2) * 2.0;
+                if (veiled(q, box)) {
+                    moved = true;
+                    // To the nearer side if that is still falling sand and on the display, else the other, else below, else above:
+                    // past a narrow fall's sides lies rock, not sand, and so it does below where it lands.
+                    float to_left = box.x - 2.0 - at.x - float(i + 2) * 2.0;
+                    float to_right = box.z + 1.0 - at.x + float(i + 2) * 2.0;
+                    bool left_falls = falls_beside(in_tile.x + to_left) && uv.x + to_left * one.x > 0.0;
+                    bool right_falls = falls_beside(in_tile.x + to_right) && uv.x + to_right * one.x < 1.0;
+                    if (left_falls && (q.x - box.x < box.z - q.x || !right_falls)) {
+                        o.x = to_left;
+                    } else if (right_falls) {
+                        o.x = to_right;
+                    } else {
+                        float to_below = box.w + 1.0 - at.y + float(j + 2) * 3.0;
+                        bool below_falls = floor((in_tile.y + to_below) / 16.0) <= fall.w && uv.y + to_below * one.y < 1.0;
+                        o.y = below_falls ? to_below : box.y - 2.0 - at.y - float(j + 2) * 3.0;
+                    }
                 }
             }
+            // Moved from about one, it may lie about another beside them, or past the display's edge, where nothing is beneath.
+            vec2 beneath_at = uv + o * one;
+            bool clear = all(greaterThan(beneath_at, vec2(0.0))) && all(lessThan(beneath_at, vec2(1.0)));
+            for (int b = 0; moved && b < int(body_count); b++) {
+                clear = clear && !veiled(at + o, veiled_about(b));
+            }
+            // About Samus the sand's own pixels are left only two in every four of every fourth row, where she does not hide them: one
+            // of those is taken, with the colour behind her over it and under it.
+            if (about_her(at + o)) {
+                vec2 q = floor((at + o) / 4.0) * 4.0;
+                q.x += picture(TEXTURE, in_tile + q - at).a > 0.5 ? 0.0 : 1.0;
+                o = q - at;
+                beneath_at = uv + o * one;
+                clear = clear && about_her(q) && is_laid(beneath_at + vec2(0.0, one.y)) && is_laid(beneath_at - vec2(0.0, one.y));
+            }
             vec4 p = picture(TEXTURE, in_tile + o);
-            vec3 s = texture(look_beneath, uv + o * one).rgb;
+            vec3 s = texture(look_beneath, beneath_at).rgb;
             if (p.a > 0.5) {
                 seen += s;
                 drawn += p.rgb;
+                if (clear) {
+                    seen_clear += s;
+                    drawn_clear += p.rgb;
+                }
             }
             vec2 near = vec2(float(i), float(j));
             if (abs(i) <= 1 && abs(j) <= 1 && picture(TEXTURE, in_tile + near).a < 0.5) {
@@ -166,6 +248,10 @@ void fragment() {
     }
     if (bright(drawn) < 0.1) {
         discard;
+    }
+    if (bright(drawn_clear) >= 0.1) {
+        seen = seen_clear;
+        drawn = drawn_clear;
     }
     vec3 light = seen / max(drawn, vec3(0.03));
     behind = gaps > 0.0 ? behind / gaps : texture(look_beneath, uv).rgb;
@@ -178,11 +264,29 @@ void fragment() {
     // Solid, every pixel a grain: half its columns fall at six tenths of its pull and half at a third, straight down.
     float frame = round(game_time * 60.0);
     float pace = fall.x;
-    vec3 colour = hash(vec2(still.x, 91.0)) < 0.5 ? grains(still, pace * 0.6, 1.0) : grains(still, pace * 0.35, 2.0);
+    // Its grains bend out about Samus and the enemies in it as they pass: up to six pixels, from ten above them, closing again over
+    // fourteen below, and nearer their middle no more than half way to it, so that none cross it. Where they crowd at their sides,
+    // a little lighter.
+    vec2 flow = still;
+    float bent = 0.0;
+    for (int b = 0; b < int(body_count); b++) {
+        vec4 box = body_at(b);
+        float half_ = (box.z - box.x) * 0.5;
+        float off = at.x + 0.5 - (box.x + half_);
+        float reach = half_ + 7.0;
+        float down = clamp((at.y - (box.y - 10.0)) / 10.0, 0.0, 1.0) * clamp(1.0 - (at.y - box.w) / 14.0, 0.0, 1.0);
+        if (abs(off) < reach && down > 0.0) {
+            float push = min(floor((reach - abs(off)) / reach * 6.0 * down + 0.5), floor(abs(off) * 0.5));
+            flow.x -= sign(off) * push;
+            bent = max(bent, push / 6.0 * step(half_ - 1.0, abs(off)));
+        }
+    }
+    vec3 colour = hash(vec2(flow.x, 91.0)) < 0.5 ? grains(flow, pace * 0.6, 1.0) : grains(flow, pace * 0.35, 2.0);
     bool gap = false;
     vec3 body = mix(shade_dark, shade_middle, 0.4) * 0.55;
     // In a dark room its lighter grains stand out more, so it is still seen to fall.
     colour = body + (colour - body) * mix(6.0, 1.0, clamp(bright(light), 0.0, 1.0));
+    colour *= 1.0 + bent * 0.25;
     // It is round: a little lighter down its middle and a little darker toward its sides.
     float across = (fall.y * 16.0 + in_tile.x + 0.5) / ((fall.y + fall.z + 1.0) * 16.0) * 2.0 - 1.0;
     float round_ = 1.12 - 0.32 * across * across;
@@ -228,7 +332,7 @@ void fragment() {
         }
         float over_head = box.y - at.y;
         float inset = at.x < box.x + 1.0 || at.x >= box.z - 1.0 ? 1.0 : 0.0;
-        if (!gap && over_head > 0.0 && over_head <= 1.0 + floor(soft(vec2(at.x / 3.0, frame / 12.0 + float(b) * 7.0)) * 3.0) - inset) {
+        if (!gap && over_head > 0.0 && over_head <= 1.0 + floor(soft(vec2(at.x / 3.0, (steady > 0.5 ? 0.0 : frame / 12.0) + float(b) * 7.0)) * 3.0) - inset) {
             colour = body * 1.45;
         }
         float under = at.y - box.w;
@@ -239,21 +343,19 @@ void fragment() {
     }
     colour = gap ? behind : colour * light;
     colour = mix(colour, behind, shadow * 0.5);
-    // What is in it shows through it evenly, half veiled, as through still sand: the pen fall_veil drew every pixel of it over the
-    // cartridge's dither first, so here it is what the picture beneath shows, where that is neither the fall's own picture, lit as
-    // it is about here, nor what lies behind the fall beside it.
-    for (int b = 0; b < int(body_count); b++) {
-        vec4 box = body_at(b);
-        if (gap || at.x < box.x || at.x >= box.z || at.y < box.y || at.y >= box.w) {
-            continue;
-        }
+    // Samus, and what lies in front of her as her shots do: whatever hides the colour laid behind her. She is seen in her own
+    // colours, warmed a little by the sand, as lit as the darkness and the light here had not dimmed her, with a grain passing in
+    // front of her now and then.
+    if (about_her(at)) {
         vec3 on = texture(look_beneath, uv).rgb;
-        vec4 own = picture(TEXTURE, in_tile);
-        vec3 expected = own.a > 0.5 ? own.rgb * light : beside(on, uv, one, at, box);
-        if (distance(on, expected) > 0.05 + 0.15 * bright(expected)) {
-            colour = mix(on, colour, 0.5);
+        if (!is_her(TEXTURE, at, in_tile, uv, one)) {
+            // At the fall's sides the colour behind her is not what lies behind the fall: the fall goes on there.
+            colour = gap ? body * light : colour;
+        } else if (grains_still > 0.5 || hash(vec2(at.x, floor((at.y - frame) / 3.0))) >= 0.1) {
+            vec3 own = on / clamp(light_left, 0.3, 1.0);
+            own /= max(1.0, max(own.r, max(own.g, own.b)));
+            colour = own * vec3(1.0, 0.965, 0.902);
         }
-        break;
     }
     COLOR = vec4(colour, 1.0);
 }

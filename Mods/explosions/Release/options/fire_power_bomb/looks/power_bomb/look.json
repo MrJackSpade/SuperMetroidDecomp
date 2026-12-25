@@ -11,8 +11,8 @@
     "blast": { "depth": "overlay", "shader": "looks/power_bomb/fire.gdshader", "reads_solid": false }
   },
   "passes": {
-    "gas": { "shader": "looks/power_bomb/gas.gdshader", "width": 512, "height": 224, "covers": "view", "precise": true, "rounds": 19 },
-    "fire": { "shader": "looks/power_bomb/blur.gdshader", "width": 256, "height": 224, "covers": "view", "precise": true, "reads": ["gas"] }
+    "gas": { "shader": "looks/power_bomb/gas.gdshader", "width": 512, "height": 224, "covers": "view", "precise": true, "rounds": 19, "at_rest": true },
+    "fire": { "shader": "looks/power_bomb/blur.gdshader", "width": 256, "height": 224, "covers": "view", "precise": true, "reads": ["gas"], "at_rest": true }
   },
   "code": "looks/power_bomb/fire.luau"
 }

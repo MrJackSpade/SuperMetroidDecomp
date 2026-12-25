@@ -439,7 +439,7 @@ public partial class DoorTransitionMode : GameMode
         // in, the stop of a spin her last played update ended is asked for once more.
         if (_stage is Stage.Entering or Stage.WaitingForSounds or Stage.FadingOut or Stage.FadingIn)
         {
-            samus.BeShownUnplayed(input);
+            samus.BeShownUnplayed(HoldsShot(input));
             samus.SeeInput(input);
         }
 
@@ -739,7 +739,11 @@ public partial class DoorTransitionMode : GameMode
     /// Whether VARIA's fast doors (#3025) hold: the view squared two pixels an update and the scroll taken twice as
     /// fast. The fades, the door's own opening and closing and the room's load are as they are.
     /// </summary>
-    private bool FastDoors => Game.Settings.CartridgePlay.Allows(Session, Session.Configuration.Get<Game.Settings.PlaySettings>().FastDoors);
+    private bool FastDoors => Game.Settings.CartridgePlay.Allows(Session, FastDoorsSet);
+
+    /// <summary>VARIA's fast doors (#3025): a door's view squared and its scroll taken twice as fast. Off by default.</summary>
+    [Configuration("Gameplay:FastDoors", Key = "PlaySettings:FastDoors")]
+    private partial bool FastDoorsSet { get; }
 
     /// <summary>
     /// Whether the scroll's step is taken twice an update: by VARIA's fast doors, over the cartridge's own pace alone.
@@ -902,6 +906,10 @@ public partial class DoorTransitionMode : GameMode
     /// <summary>The sounds waiting get no turn on an update that leaves the next room's load running: the load's own, and the scroll's.</summary>
     public override ClosingSoundWork SoundWorkAtClose => _closing;
 
+    /// <summary>Whether a shot is held in <paramref name="input"/>, which no scheme has settled, as she is not played through a door.</summary>
+    /// <param name="input">What the player asks for on this update.</param>
+    private bool HoldsShot(GameInput input) => Session.Service<Schemes.SamusSchemes>().Armed(Session).HoldsShot(input);
+
     /// <summary>
     /// Tells Samus's sounds and the enemies' to stop as the door is entered: her spin's alone while she spins, and
     /// otherwise all of hers unless the attack is held or a charge has begun to sound. The attack is as
@@ -914,7 +922,7 @@ public partial class DoorTransitionMode : GameMode
     {
         if (samus.State is SpinJumpingState or Engine.Actors.WallJumpingState)
             Session.Sounds.Request(Sounds.SpinJumpStop, channel: "samus", priority: SoundPriority.Essential);
-        else if (!input.IsHeld(GameAction.Attack) && !samus.ChargeIsSounding)
+        else if (!HoldsShot(input) && !samus.ChargeIsSounding)
             Session.Sounds.Request(Sounds.SamusStop, channel: "samus", priority: SoundPriority.Essential);
         Session.Sounds.Request(Sounds.EnemyStop, channel: "enemies", priority: SoundPriority.Essential);
     }

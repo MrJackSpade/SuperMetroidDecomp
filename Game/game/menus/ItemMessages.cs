@@ -57,7 +57,7 @@ public static partial class ItemMessages
         if (!text.Has(message + "_description"))
             return null;
         string title = text.Get(message + "_title");
-        if (!session.Configuration.Get<TextSettings>().ItemDescriptions
+        if (!new PlayerSettings(session.Configuration).ItemDescriptions
             || (FirstOnly.TryGetValue(message, out string? typeFile) && !FirstOfItsKind(session, typeFile)))
         {
             return new Said(title, [], text.Has(message + "_cartridge") ? [text.Get(message + "_cartridge")] : []);
@@ -182,12 +182,14 @@ public static partial class ItemMessages
     {
         GameText text = session.Text;
         ControlScheme scheme = session.Schemes.Play;
+        // CUSTOM has every input of CLASSIC's and begins on its buttons, so an item is told of as it is under CLASSIC.
+        string style = scheme is Schemes.CustomScheme ? Schemes.ClassicScheme.Called : scheme.Name;
         string autoRun = message + "_controls_auto_run", morph = message + "_controls_morph";
         string[] names =
         [
-            .. CartridgePlay.Allows(session, session.Configuration.Get<Game.Settings.ControlSettings>().AutoRun) ? [autoRun] : (string[])[],
+            .. CartridgePlay.Allows(session, new PlayerSettings(session.Configuration).AutoRun) ? [autoRun] : (string[])[],
             .. scheme is Schemes.SamusScheme { MorphIsMapped: true } ? [morph] : (string[])[],
-            $"{message}_controls_{scheme.Name.ToLowerInvariant()}", message + "_controls",
+            $"{message}_controls_{style.ToLowerInvariant()}", message + "_controls",
         ];
         return names.FirstOrDefault(name => text.Has(name) && MessageLettering.Named(text.Get(name)).All(input => input == IconName || scheme.Has(input) || session.Schemes.Menus.Has(input)));
     }

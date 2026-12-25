@@ -273,7 +273,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
             case Phase.WaitingForSamus:
                 GameInput input = samus.Input;
                 bool acted = input.WasPressed(Actions.Run) || input.WasPressed(Actions.ItemCancel) || input.WasPressed(GameAction.Left)
-                    || input.WasPressed(GameAction.Right) || input.WasPressed(GameAction.Jump) || input.WasPressed(GameAction.Attack);
+                    || input.WasPressed(GameAction.Right) || input.WasPressed(GameAction.Jump) || samus.IsShotPressed(input);
                 if (!acted)
                     break;
 

@@ -4,11 +4,11 @@
 -- the burst, each drawn over what the game draws; the air the tube holds kept out of the water, and as it bursts its pressure
 -- wave running out through the water, the water rushing in as a fluid worked out by the look's pass flow, clouded and full of
 -- light as it comes, its edge against the air silvered; and what rides it, the glass's chips and powder, the froth and the
--- bubbles the air leaves as, each worked out by a pass of its own and drawn by the pen tube_pieces. What the burst starts with
--- is the pull request's own chance, baked (tube_start.luau). The look's code hands the passes the updates of the look clock as
--- they are played and the update the tube burst on, and the water's shader the tube's air. The crack is heard
--- running from its first picture, and the water from the burst; the glass shattering is the mod's file in place of the game's sound
--- of it (sounds/red_brinstar), and so is heard with the look not shown too.
+-- bubbles the air leaves as, each worked out by a pass of its own, laid out over the room by the pass picture and drawn by the pen
+-- tube_pieces. What the burst starts with is the pull request's own chance, baked (tube_start.luau). The look's code hands the
+-- passes the updates of the look clock as they are played and the update the tube burst on, and the water's shader the tube's air.
+-- The crack is heard running from its first picture, and the water from the burst; the glass shattering is the mod's file in place
+-- of the game's sound of it (sounds/red_brinstar), and so is heard with the look not shown too.
 local start = require("looks/liquids/tube_start.luau")
 
 local GlassTube = {}
@@ -35,9 +35,18 @@ local ROWS = HEIGHT + ABOVE
 local CLEAR_BY = 96
 local LAST = CLEAR_BY + 304
 
--- The passes the burst is worked out by, and those of them that start from what the pull request's chance drew.
-local PASSES = { "flow", "chips", "haze", "froth", "bubbles" }
-local STARTED = { "flow", "chips", "haze" }
+-- How many updates after the water has come the flow is worked out: as many as one frame may play, so that the frame its last
+-- update is played in still works it out.
+local FLOW_RESTS = CLEAR_BY + 8
+
+-- The passes the burst is worked out by, and those of them that start from what the pull request's chance drew. They rest until
+-- the tube cracks: each sets itself out afresh on the update it bursts, so that nothing it would draw before is ever used, and
+-- what they are drawn in is made while the crack spreads, not all at once as it bursts.
+local PASSES = { "flow", "chips", "haze", "froth", "bubbles", "picture" }
+local STARTED = { "flow", "chips", "haze", "picture" }
+
+-- A pixel of the tube's floor, solid until the tube bursts.
+local FLOOR_X, FLOOR_Y = 128, 424
 
 -- The colour of the tube's glass where none of its pixels is drawn, as the pull request has it: 110, 118, 170.
 local GLASS = { red = 110 / 255, green = 118 / 255, blue = 170 / 255 }
@@ -49,11 +58,15 @@ function GlassTube.here(look): boolean
 	return look:room():name() == ROOM
 end
 
--- The look's own of the tube, made the first time it is asked for in the tube's room: whether it has seen the tube, whether the
--- crack has been heard, the burst, and what the passes start from.
+-- How many updates after the tube is first seen what its burst starts from is worked out: not on the frame the room is entered
+-- in, which has the most to do of any, and long before the tube can crack.
+local START_AFTER = 30
+
+-- The look's own of the tube, made the first time it is asked for in the tube's room: whether it has seen the tube, and on
+-- which update, whether the crack has been heard, the burst, whether the last of it is gone, and what the passes start from.
 local function state(look)
 	if look.tube == nil then
-		look.tube = { seen = false, cracked = false, burst = nil, start = nil }
+		look.tube = { seen = false, seen_at = 0, cracked = false, burst = nil, over = false, start = nil }
 	end
 	return look.tube
 end
@@ -198,8 +211,28 @@ function GlassTube.tell_water(look)
 	end
 end
 
+-- Has what the burst starts from worked out and handed to the passes, once.
+local function make_start(look)
+	local tube = state(look)
+	if tube.start ~= nil then
+		return
+	end
+	tube.start = start_picture(look)
+	for _, name in STARTED do
+		look:pass(name):set_picture("start", tube.start)
+	end
+end
+
+-- Has every pass of the burst drawn from now on, from what it starts from.
+local function wake(look)
+	make_start(look)
+	for _, name in PASSES do
+		look:pass(name):set_resting(false)
+	end
+end
+
 -- The tube bursts: where its crack is, and the update of the look clock and the time it burst at, as the look is told after it;
--- each pass told the update, and those of the glass where the crack is. The water is heard from here, in
+-- each pass woken and told the update, and those of the glass where the crack is. The water is heard from here, in
 -- place of the crack, what is left ringing of the crack being in its sound.
 function GlassTube.on_cue(look, cue, x, y)
 	if cue ~= "glass_tube_shattered" or not GlassTube.here(look) then
@@ -211,18 +244,29 @@ function GlassTube.on_cue(look, cue, x, y)
 	for _, name in PASSES do
 		look:pass(name):set("burst_at", at)
 	end
+	wake(look)
 	look:pass("chips"):set("crack", x, y)
 	look:pass("haze"):set("crack", x, y)
 end
 
--- An update of the look clock has been played: each pass is told it.
+-- An update of the look clock has been played: each pass is told it. The flow rests again once the water has come, and the others
+-- once the last of what rides it is gone, when nothing more is told to any.
 function GlassTube.step(look)
 	if not GlassTube.here(look) then
 		return
 	end
+	local tube = state(look)
+	if tube.over then
+		return
+	end
 	local now = look:updates()
+	local since = since_burst(look)
+	tube.over = since ~= nil and since > LAST
 	for _, name in PASSES do
 		look:pass(name):set("updates_to", now)
+		if since ~= nil and since > (if name == "flow" then FLOW_RESTS else LAST) then
+			look:pass(name):set_resting(true)
+		end
 	end
 end
 
@@ -244,7 +288,6 @@ function GlassTube.draw(look)
 	if since <= LAST and tube.start ~= nil then
 		local pen = look:pen("tube_pieces")
 		local view = look:room():view()
-		pen:set("since", since)
 		pen:set("over", view.x, view.y, view.width, view.height)
 		pen:picture_made(tube.start, view.x, view.y)
 	end
@@ -262,6 +305,7 @@ function GlassTube.draw_crack(look, effect)
 	local tube = state(look)
 	if not tube.cracked and effect:step() == 0 then
 		tube.cracked = true
+		wake(look)
 		look:play_sound("glass_tube_crack")
 	end
 	if not look:shows("lighting") then
@@ -279,8 +323,9 @@ function GlassTube.draw_crack(look, effect)
 	end
 end
 
--- The tube, drawn by the game: seen, it holds its air, and the first time it is seen what its burst starts from is worked out and
--- handed to the passes; with the lights on, each of its shards, and the mirror image of each shown at both, is held dark.
+-- The tube, drawn by the game: seen with its floor whole, it holds its air, and a while after it is first seen what its burst
+-- starts from is worked out and handed to the passes. One broken before the room was entered is drawn until the room's first update
+-- takes it out, and is not seen. With the lights on, each of its shards, and the mirror image of each shown at both, is held dark.
 function GlassTube.draw_glass_tube(look, seen_tube)
 	look:draw_base()
 	if not GlassTube.here(look) then
@@ -288,12 +333,14 @@ function GlassTube.draw_glass_tube(look, seen_tube)
 	end
 	local tube = state(look)
 	if not tube.seen then
-		tube.seen = true
-		tube.start = start_picture(look)
-		for _, name in STARTED do
-			look:pass(name):set_picture("start", tube.start)
+		if not look:room():solid_at(FLOOR_X, FLOOR_Y) then
+			return
 		end
+		tube.seen = true
+		tube.seen_at = look:updates()
 		GlassTube.tell_water(look)
+	elseif look:updates() - tube.seen_at >= START_AFTER then
+		make_start(look)
 	end
 	if not look:shows("lighting") then
 		return

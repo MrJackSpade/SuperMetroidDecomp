@@ -68,9 +68,9 @@ public partial class Bomb : Projectile
     /// <param name="fuseLeft">How many updates its fuse has left once this one is over.</param>
     internal static void ThrowBall(Projectile bomb, int fuseLeft)
     {
-        // With the instant bomb, down held keeps the bomb from throwing her ($A0:F800).
+        // An instant bomb does not throw her ($A0:F800).
         if (bomb.Launcher is Samus samus && fuseLeft == samus.Values.BombJumpFuseLeft && bomb.Area.Overlaps(samus.BodyRect)
-            && !(samus.Decides(Decisions.InstantBomb) && samus.Input.IsHeld(GameAction.Down)))
+            && !samus.Decides(Decisions.InstantBomb))
             samus.BombJump(bomb.Position);
     }
 

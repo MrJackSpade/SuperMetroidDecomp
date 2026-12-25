@@ -1,5 +1,3 @@
-{
-  "name": "Example boss",
-  "description": "The example mod's boss alone, with as many missiles as you choose.",
-  "code": "code/practice.luau",
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:da84f0d3b1df34c2eba76ff89d26a34e4481f4492e620c6cdac69b465ca2e1a3
+size 154

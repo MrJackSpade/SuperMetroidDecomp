@@ -28,9 +28,9 @@ public sealed class AutoRunChecks
     private static int MovedRight(string style, bool autoRun, params GameAction[] held)
     {
         using var play = new GlitchPlay(Floor(), PixelPosition.FromWhole(64, 176), Facing.Right);
-        play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = false });
-        play.Session.Configuration.Update<ControlSettings>(group => group with { ControlStyle = style });
-        play.Session.Configuration.Update<ControlSettings>(group => group with { AutoRun = autoRun });
+        new PlayerChoices(play.Session.Configuration).TasSync = false;
+        new PlayerChoices(play.Session.Configuration).ControlStyle = style;
+        new PlayerChoices(play.Session.Configuration).AutoRun = autoRun;
         play.Steps(4);
         for (int update = 0; update < Updates; update++)
             play.Step([GameAction.Right, .. held]);
@@ -49,5 +49,36 @@ public sealed class AutoRunChecks
             Expect.True(ran > walked, $"{style}: with the run button held she went no farther ({ran}) than walking ({walked}).");
             Expect.Equal(ran, autoRan, $"{style}: with AUTO RUN on she reached {autoRan}, not {ran} as with the run button held (walking reached {walked}).");
         }
+    }
+
+    /// <summary>The run toggled, she runs with nothing held but the way she goes until it is toggled again; and with AUTO RUN on, she walks until then. TAS SYNC sets it aside.</summary>
+    [Check]
+    public void TheRunIsToggledByAPress()
+    {
+        int walked = Toggled(autoRun: false, presses: 0), ran = Toggled(autoRun: true, presses: 0);
+        Expect.True(ran > walked, $"she runs farther ({ran}) than she walks ({walked})");
+        Expect.Equal(ran, Toggled(autoRun: false, presses: 1), "toggled, she runs");
+        Expect.Equal(walked, Toggled(autoRun: false, presses: 2), "toggled again, she walks");
+        Expect.Equal(walked, Toggled(autoRun: true, presses: 1), "toggled with AUTO RUN on, she walks");
+        Expect.Equal(ran, Toggled(autoRun: true, presses: 2), "and again, she runs");
+        Expect.Equal(walked, Toggled(autoRun: false, presses: 1, tasSync: true), "under TAS SYNC, she walks");
+    }
+
+    /// <summary>Where she is after <see cref="Updates"/> updates moving right in CUSTOM, the run toggled <paramref name="presses"/> times before.</summary>
+    private static int Toggled(bool autoRun, int presses, bool tasSync = false)
+    {
+        using var play = new GlitchPlay(Floor(), PixelPosition.FromWhole(64, 176), Facing.Right);
+        _ = new PlayerChoices(play.Session.Configuration) { TasSync = tasSync, ControlStyle = "CUSTOM", AutoRun = autoRun };
+        play.Steps(4);
+        // As many updates pass before she sets off however often it is pressed.
+        for (int press = 0; press < 2; press++)
+        {
+            play.Step([.. press < presses ? new[] { Actions.ToggleRun } : []]);
+            play.Step();
+        }
+
+        for (int update = 0; update < Updates; update++)
+            play.Step(GameAction.Right);
+        return play.Samus.Position.X.Whole;
     }
 }

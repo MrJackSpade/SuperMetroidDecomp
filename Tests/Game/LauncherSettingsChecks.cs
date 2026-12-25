@@ -28,12 +28,12 @@ public sealed class LauncherSettingsChecks
         {
             string id = row.GetProperty("id").GetString() ?? "";
             (string path, string fallback) = Default(row.GetProperty("defaults"));
-            Expect.Equal(ReadAs(path, new Dictionary<string, string>()), fallback);
+            Expect.Equal(KeptSetting.Read(new ConfigurationRoot(new Dictionary<string, string>(), SettingNames.Now), path), fallback);
             foreach (JsonElement choice in row.GetProperty("choices").EnumerateArray())
             {
                 (string chosenPath, string value) = Default(choice.GetProperty("set"));
                 Expect.Equal(path, chosenPath);
-                Expect.Equal(value, ReadAs(path, new Dictionary<string, string> { [path] = value }), $"{id}: \"{value}\" is not a value the game keeps as {path}.");
+                Expect.Equal(value, KeptSetting.Read(new ConfigurationRoot(new Dictionary<string, string> { [path] = value }, SettingNames.Now), path), $"{id}: \"{value}\" is not a value the game keeps as {path}.");
             }
         }
     }
@@ -49,7 +49,7 @@ public sealed class LauncherSettingsChecks
             string file = Path.Combine(folder, "options.json");
             File.WriteAllText(file, """{ "Settings": { "DisplaySettings:Resolution": "1080", "DisplaySettings:FullScreen": "true", "DisplaySettings:Darkness": "35" } }""");
             Options options = Options.Load(file, new Dictionary<string, List<string>>());
-            DisplaySettings display = options.ConfigurationOf(SettingNames.Now).Get<DisplaySettings>();
+            var display = new PlayerChoices(options.ConfigurationOf(SettingNames.Now));
             Expect.Equal(1080, display.Resolution);
             Expect.True(display.FullScreen);
             Expect.Equal(35, display.Darkness);
@@ -80,34 +80,5 @@ public sealed class LauncherSettingsChecks
         JsonElement written = JsonDocument.Parse(only.Value.GetString() ?? "").RootElement;
         Expect.Equal(JsonValueKind.String, written.ValueKind);
         return (only.Name[Layer.Length..], written.GetString() ?? "");
-    }
-
-    /// <summary>The setting at <paramref name="path"/>, a group and a setting of it, as the game reads it from <paramref name="kept"/>, written as text.</summary>
-    /// <param name="path">The group's name and the setting's, with a colon between.</param>
-    /// <param name="kept">The settings the player has set, by their paths, as text; empty for the defaults.</param>
-    /// <returns>"true" or "false" for a switch, a number's figures, a choice's name, and nothing for a setting with no value.</returns>
-    private static string ReadAs(string path, Dictionary<string, string> kept)
-    {
-        var configuration = new ConfigurationRoot(kept, SettingNames.Now);
-        string[] parts = path.Split(':');
-        Expect.Equal(2, parts.Length);
-        object group = parts[0] switch
-        {
-            nameof(DisplaySettings) => configuration.Get<DisplaySettings>(),
-            nameof(Engine.Settings.AudioSettings) => configuration.Get<Engine.Settings.AudioSettings>(),
-            nameof(ControlSettings) => configuration.Get<ControlSettings>(),
-            nameof(PlaySettings) => configuration.Get<PlaySettings>(),
-            nameof(TextSettings) => configuration.Get<TextSettings>(),
-            _ => throw new CheckFailedException($"The game has no group of settings named {parts[0]}."),
-        };
-        PropertyInfo setting = group.GetType().GetProperty(parts[1], BindingFlags.Public | BindingFlags.Instance)
-            ?? throw new CheckFailedException($"The game's {parts[0]} has no setting named {parts[1]}.");
-        return setting.GetValue(group) switch
-        {
-            bool flag => flag ? "true" : "false",
-            int whole => whole.ToString(CultureInfo.InvariantCulture),
-            { } other => other.ToString() ?? "",
-            null => "",
-        };
     }
 }

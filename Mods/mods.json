@@ -4,9 +4,19 @@
       "name": "GBA Controls",
       "author": "MrJackSpade",
       "description": "Controls as in Metroid Fusion and Zero Mission: hold ARM to have missiles ready. Switch the mod on, then choose GBA as the STYLE in OPTIONS, CONTROLS.",
-      "revision": 1,
+      "revision": 3,
       "tags": [
         "controls",
+        "code"
+      ]
+    },
+    "grapple_anywhere": {
+      "name": "Grapple Anywhere",
+      "author": "MrJackSpade",
+      "description": "The Grapple Beam takes hold of any wall, ceiling or floor.",
+      "revision": 2,
+      "tags": [
+        "weapons",
         "code"
       ]
     },
@@ -14,7 +24,7 @@
       "name": "Super Metroid Redux",
       "author": "ShadowOne333",
       "description": "The Redux patch's changes.",
-      "revision": 8,
+      "revision": 13,
       "options": [
         {
           "id": "heavy_physics",
@@ -103,7 +113,7 @@
         {
           "id": "message_boxes",
           "name": "Message Boxes",
-          "description": "A press closes an item's message box after half a second, as in Redux.",
+          "description": "Messages are their words alone, with no box behind them, an item's its name and icon, and a press closes an item's after half a second, as in Redux.",
           "on": true
         },
         {
@@ -183,11 +193,25 @@
           "name": "Green Brinstar Power Bomb",
           "description": "The Power Bomb in Green Brinstar's main shaft lies in the open, not in a Chozo ball, as in Redux.",
           "on": true
+        },
+        {
+          "id": "map_item_circles",
+          "name": "Map Item Circles",
+          "description": "The map marks items in white, a circle while one is still to be taken and a dot once all are, only where she has been, and the HUD's map marks none, as in Redux.",
+          "on": true
+        },
+        {
+          "id": "ceres_getaway",
+          "name": "Ceres Getaway",
+          "description": "Ridley flies off from Ceres past Samus without throwing her aside, as in Redux.",
+          "on": true
         }
       ],
       "tags": [
         "physics",
         "weapons",
+        "controls",
+        "code",
         "redux"
       ]
     },
@@ -203,8 +227,16 @@
     "pixel_effects": {
       "name": "Pixel Effects",
       "author": "benwolfram",
-      "description": "The 3D effects drawn on the game's pixels: the surfaces of water, lava and acid moving as liquids do, splashes spreading along them, bouncing off rock and settling, pushed aside by Samus and the enemies as they go in, wade, come out and swim just under, lava thick and oozing back, and water's a faint line a pixel high that steps with its waves and glints; heat shimmering through the room itself as the view moves, and Maridia's falling sand pouring solid and round, churning and clouding the water where it lands and breaking over Samus's head, and its still and sinking sand solid, heaped up about what stands in it; and Maridia's glass tube holding the water out of its air, its crack glowing faintly as it spreads, its shards dark glass with the lights on, a flash as it bursts, and the water rushing in as the air rises out in bubbles, clouded with froth and the powder and chips of its glass, heard cracking and bursting as glass and water; and the void the Murder Beam's charged shot tears in space drawing in what is about it by whole pixels.",
-      "revision": 8,
+      "description": "The 3D effects drawn on the game's pixels: the surfaces of water, lava and acid moving as liquids do, splashes spreading along them, bouncing off rock and settling, pushed aside by Samus and the enemies as they go in, wade, come out and swim just under, lava thick and oozing back, and water's a faint line a pixel high that steps with its waves and glints; heat shimmering through the room itself as the view moves, and Maridia's falling sand pouring solid and round, churning and clouding the water where it lands and breaking over Samus's head, and its still and sinking sand solid, heaped up about what stands in it; and Maridia's glass tube holding the water out of its air, its crack glowing faintly as it spreads, its shards dark glass with the lights on, a flash as it bursts, and the water rushing in as the air rises out in bubbles, clouded with froth and the powder and chips of its glass, heard cracking and bursting as glass and water, and sweeping Samus along as it does; and the void the Murder Beam's charged shot tears in space drawing in what is about it by whole pixels.",
+      "revision": 9,
+      "options": [
+        {
+          "id": "tube_inrush",
+          "name": "Tube Inrush Physics",
+          "description": "As Maridia's glass tube bursts, Samus drops as its floor gives way and is swept along by the water rushing in, and sinks on from there once the tube lets her go. This changes play.",
+          "on": true
+        }
+      ],
       "tags": [
         "graphics"
       ]
@@ -213,7 +245,7 @@
       "name": "Explosions",
       "author": "benwolfram",
       "description": "Samus's weapons' blasts drawn anew on the game's pixels, with the 3D effects on or off: her missiles and bombs burst in pixel-art fire that flashes white-hot and burns down into smoke, throwing sparks, hot chips, embers and chips of the ground, and her beams burst in a ring of their own energy, each lighting the room about it; and what enemies leave to be taken forms of what is left of their deaths lies glowing faintly in a breathing outline in place of its flash, and goes in its own pixels, drawn into her as she takes it, or blinking and lifting away as its time runs out; and a power bomb pulses as it waits, pinches the room in toward it and goes off in a bleach of the whole room in its own hue, the blocks it breaks flying apart. With the 3D effects on, her beam shots and the flare of her charge show their own pictures in place of 3D ones, a checkered glow about each shot and a pulsing ring of light about the flare.",
-      "revision": 3,
+      "revision": 5,
       "options": [
         {
           "id": "fire_power_bomb",

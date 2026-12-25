@@ -57,12 +57,13 @@ public partial class Ending : Cinematic
     {
         ArgumentNullException.ThrowIfNull(session);
         // The settings may give the ending a clear time of their own; the time played is not changed.
-        int? setTime = session.Configuration.Get<PlaySettings>().EndingTime;
+        var settings = new PlayerSettings(session.Configuration);
+        int? setTime = settings.EndingTime;
         return new Ending
         {
             ClearTime = setTime is { } minutes ? TimeSpan.FromMinutes(minutes) : Figures.Played(session),
             // ACCURATE TIME shows every update the game was under way, to the second, at sixty updates a second.
-            ShownTime = setTime is null && session.Configuration.Get<PlaySettings>().AccurateTime
+            ShownTime = setTime is null && settings.AccurateTime
                 ? TimeSpan.FromSeconds(session.Progress.GameUpdates / 60) : null,
             ItemsFound = CountItems(session.Player.Inventory),
             AnimalsEscaped = session.Progress.Has(StoryEvents.AnimalsEscaped),
@@ -525,7 +526,7 @@ public partial class Ending : Cinematic
     /// <summary>Whether shoot or start is held to skip: never under TAS SYNC or in a movie, where the ending plays through as on the cartridge.</summary>
     private bool HoldsToSkip() =>
         !Settings.CartridgePlay.HoldsThroughout(Session)
-        && (Input.IsHeld(Engine.Input.GameAction.Attack) || Input.IsHeld(Engine.Input.GameAction.Pause));
+        && (Session.Service<Schemes.SamusSchemes>().Armed(Session).HoldsShot(Input) || Input.IsHeld(Engine.Input.GameAction.Pause));
 
     /// <summary>
     /// Puts up something the data has a timeline for, at a place, with the way it moves: behind every other thing put up,

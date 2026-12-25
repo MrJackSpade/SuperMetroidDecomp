@@ -37,17 +37,18 @@ public sealed class GunshipLoadChecks
     }
 
     /// <summary>
-    /// With the mod Visor HUD's style, its station bar telling, and play not held to the cartridge's, the gunship saves in play as she answers yes, its work
+    /// With a mod's style of the HUD that tells of a station's work, and play not held to the cartridge's, the gunship saves in play as she answers yes, its work
     /// shown meanwhile and no message after it; with TAS SYNC on its message tells of it, with no work shown, as on the
     /// cartridge.
     /// </summary>
     [Check]
-    public void TheGunshipSavesInPlayWhereTheVisorTellsOfIt()
+    public void TheGunshipSavesInPlayWhereAModsHudTellsOfIt()
     {
         foreach (bool held in new[] { false, true })
         {
-            using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Facing.Right, projectMods: [new ProjectMod("visor", "station_bar_tells")], tasSync: held);
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = Looks.VisorModChecks.Visor });
+            using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Facing.Right, projectMods: [], tasSync: held);
+            play.InstallMade(MadeHud.Files(tellsWork: true));
+            new PlayerChoices(play.Session.Configuration).HudStyle = MadeHud.Style;
             play.RestartThrough(play.Room.GetNode<Gunship>("Gunship").SavesAt, Facing.Right);
             Gunship ship = play.Room.GetNode<Gunship>("Gunship");
             play.Samus.Appear();
@@ -66,7 +67,7 @@ public sealed class GunshipLoadChecks
                     play.Step();
             }
 
-            // Where the visor tells of it the question alone stopped play, and the ship is at work in it.
+            // Where the look tells of it the question alone stopped play, and the ship is at work in it.
             int worked = 0;
             float last = 0;
             for (; ship.WorkDone is { } done; worked++)

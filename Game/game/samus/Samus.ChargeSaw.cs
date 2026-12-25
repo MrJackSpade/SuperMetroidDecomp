@@ -36,9 +36,13 @@ public partial class Samus
     /// </summary>
     private void StrikeWithCharge()
     {
-        if (Flare is not { GlowShown: true } || !CartridgePlay.Allows(Room.Session, Room.Session.Configuration.Get<Game.Settings.PlaySettings>().ChargeSaw)
+        if (Flare is not { GlowShown: true } || !CartridgePlay.Allows(Room.Session, ChargeSaw)
             || Power(HitKinds.ChargedSpin) is not { } spin)
             return;
         Room.Spawn(Projectile.Of(spin.Hit, FlarePoint, PixelVelocity.Zero, ChargeSawSettings, this));
     }
+
+    /// <summary>The charge as a saw (#4687): while the charge's glow is shown at the end of the arm cannon, it strikes what it touches as the charged spin does. Off by default.</summary>
+    [Configuration("Gameplay:ChargeSaw", Key = "PlaySettings:ChargeSaw")]
+    private partial bool ChargeSaw { get; }
 }

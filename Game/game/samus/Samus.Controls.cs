@@ -7,44 +7,46 @@ using Game.Settings;
 namespace Game;
 
 /// <summary>
-/// Samus's part of how the player asks for things: she carries out the commands the control scheme gives (#5254), which
-/// settles them from the player's intents, her situation (<see cref="SituationOf"/>) and the player's configuration; and she
-/// keeps the items chosen and used by more than the cartridge's item select (#4295).
+/// Samus's part of how the player asks for things: she carries out the commands the control scheme gives (#5254), and settles
+/// nothing of the controls. She tells the scheme how she stands (<see cref="SituationOf"/>), and the controls what happens to her
+/// (<see cref="Follower"/>). What she is armed with is theirs, and she knows nothing of it (#5684).
 /// </summary>
 public partial class Samus
 {
-    /// <summary>Which of the Missiles and the Super Missiles a button that readies ammunition has out when she is not in the ball.</summary>
-    private string _missiles = Amounts.Missiles;
-
     /// <summary>The way she was launched away from a wall by the jump off it the scheme asked for, on this update; none otherwise.</summary>
     private Facing? _launchedAway;
 
-    /// <summary>Whether the scheme has a button that readies ammunition (<see cref="Actions.ReadyAmmunition"/>).</summary>
-    private bool CanReady => Input.Answers(Actions.ReadyAmmunition);
+    /// <summary>Whether her charge has been forgotten since the scheme was last told how she stands.</summary>
+    private bool _chargeForgotten;
 
-    /// <summary>Whether the scheme's button that readies ammunition is held.</summary>
-    private bool Readies => Input.IsHeld(Actions.ReadyAmmunition);
+    /// <summary>Whether her weapons took the shot of her last update, held or let go.</summary>
+    private bool _tookShot;
 
-    /// <summary>Whether a shot out of a spin leaves the way she is asked to aim (<see cref="Actions.ShootAsAimed"/>).</summary>
-    internal bool ShootsAsAimed => Input.IsHeld(Actions.ShootAsAimed);
+    /// <inheritdoc/>
+    public override bool IsShotHeld(GameInput input) => new Shots(HandItems).AreHeld(input);
 
-    /// <summary>Whether she may walk backwards: the scheme's command, given while the player's MOONWALK has her (<see cref="Actions.Moonwalk"/>).</summary>
-    internal bool MayMoonwalk => Input.IsHeld(Actions.Moonwalk);
+    /// <inheritdoc/>
+    public override bool IsShotPressed(GameInput input) => new Shots(HandItems).ArePressedAfresh(input);
 
-    /// <summary>Whether a jump off the wall she spins toward is asked for, as the touch controls' jump asks (#4853, <see cref="Actions.WallJump"/>).</summary>
-    internal bool WallJumpsEasily => Input.IsHeld(Actions.WallJump);
-
-    /// <summary>
-    /// Whether the run action is held: as the player holds it, or unasked, as the scheme commands where the player's AUTO RUN or
-    /// the scheme itself has her run (<see cref="Actions.AutoRun"/>). The X-ray scope still goes by the run button itself.
-    /// </summary>
-    public override bool DashIsHeld => base.DashIsHeld || Input.IsHeld(Actions.AutoRun);
+    /// <summary>The scheme says which shot a press of the update before comes to now, and marks it as kept.</summary>
+    /// <inheritdoc/>
+    public override bool IsShotKept(GameInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        return input.WasPressed(Commands.ShotKept);
+    }
 
     /// <summary>
     /// Notes that the jump off a wall the scheme asked for launched her away from it, the way she now faces: the scheme holds that
     /// way for her for a while (#4854), from what it is told of her on the next update.
     /// </summary>
     internal void HoldAwayFromWall() => _launchedAway = Facing;
+
+    /// <summary>Whether her beam is the weapon she last fired by, charged as far as its special attack asks for.</summary>
+    private bool IsChargedForSpecialAttack => Weapons.Selected?.Name == Arsenal.Beam && Weapons.ChargedFor >= Values.SpecialAttackUpdates;
+
+    /// <summary>Whether she can throw a spread of bombs: she can lay bombs and none of hers is out, a Power Bomb as much as a bomb.</summary>
+    private bool CanThrowSpread => Inventory.Can(Abilities.LayBombs) && Weapons.PlacesHeld(Weapons.Named(Arsenal.Bomb).Pool) == 0;
 
     /// <summary>
     /// What the control schemes are given of her as she stands now (#5254), with play held to the cartridge's where
@@ -60,63 +62,44 @@ public partial class Samus
         InAnothersHands = State.InAnothersHands,
         Boosting = IsBoosting,
         MayCrawl = MayCrawl,
-        InHand = Selected,
-        QuickMorphs = QuickMorphs(State),
+        Arm = State switch { JumpingState jump => jump.Arm, FallingState fall => fall.Arm, _ => AirArm.AtRest },
         SpinsTowardWall = State is SpinJumpingState && !heldToCartridge && SpinJumpingState.SpinsTowardWall(this),
         LaunchedAway = _launchedAway,
+        BothWaysReadAsOne = Decides(PlayerDecisions.BothAcrossReadAsOneWay),
+        LineIsOut = Grapple is { IsOut: true },
+        ScopeIsOpen = Xray is { IsOpen: true },
+        ChargedForSpecialAttack = IsChargedForSpecialAttack,
+        HasSpecialAttack = SpecialAttackBeam() is not null,
+        // The spread asks for its own full charge, which need not be the beam's: a mod may charge the beam sooner.
+        ChargedForSpread = Weapons.Selected is { Name: Arsenal.Beam, ChargeUpdates: > 0 } && ChargeReaches(Values.BombSpreadChargeUpdates),
+        CanThrowSpread = Weapons.All.Any(weapon => weapon.Name == Arsenal.Bomb) && CanThrowSpread,
+        ChargeWasForgotten = _chargeForgotten,
+        TookShot = _tookShot,
+        InputBefore = InputBefore,
+        ShotIsHanded = _shotHanded,
         HeldToCartridge = heldToCartridge,
     };
 
-    /// <summary>Forgets the launch away from a wall noted on the update before, which the scheme has been told of as this one began.</summary>
-    private void ForgetLaunch() => _launchedAway = null;
-
-    /// <summary>What the HUD shows as selected: what is in her hand, or with nothing there, the missiles a button of the scheme's would ready.</summary>
-    public string ShownSelected => Selected.Length == 0 && CanReady && CanSelect(_missiles) ? _missiles : Selected;
-
-    /// <summary>The other of the two kinds of missiles.</summary>
-    private string OtherMissiles => _missiles == Amounts.Missiles ? Amounts.SuperMissiles : Amounts.Missiles;
+    /// <summary>What the scheme was told of her last update is done with: it has settled this one by it, and what happens from here on it is told next.</summary>
+    protected override void OnUpdateBegun() => (_launchedAway, _chargeForgotten, _tookShot) = (null, false, false);
 
     /// <summary>
-    /// Which missiles a button that readies ammunition has out: the next item is the other kind, an item chosen that is one of them
-    /// is that one, and a kind she has none of gives way to the other for good, as in Zero Mission.
+    /// What the scheme tells her of her items is taken. In another's hands by now, or looking through her scope unless play is held
+    /// to the cartridge's, she takes none of it, and the controls are told so.
     /// </summary>
-    private void ChooseMissiles()
+    private void TakeItemCommands()
     {
-        if (ChosenItem() is Amounts.Missiles or Amounts.SuperMissiles)
-            _missiles = ChosenItem()!;
-        if ((Input.WasPressed(Actions.ItemSelect) || !CanSelect(_missiles)) && CanSelect(OtherMissiles))
-            _missiles = OtherMissiles;
-    }
-
-    /// <summary>The ammunition readied now: in the ball the Power Bombs, otherwise her missiles; none where none is asked for, or she has none.</summary>
-    private string? ReadiedAmmunition()
-    {
-        string ammunition = Form == Crawling ? Amounts.PowerBombs : _missiles;
-        return Readies && CanSelect(ammunition) ? ammunition : null;
-    }
-
-    /// <summary>
-    /// The next item, asked for with a full charge by a scheme that readies ammunition, puts the Power Bombs in her hand for the
-    /// update, which lets loose the special attack of the one beam she carries, and keeps the charge for it: no choice of such a scheme's has them in
-    /// her hand as she stands. Returns whether it did: not where she has no such attack, or no Power Bomb.
-    /// </summary>
-    private bool AsksSpecialAttack()
-    {
-        if (!Input.WasPressed(Actions.ItemSelect) || !Input.IsHeld(GameAction.Attack) || Form == Crawling || WeaponInHand() != Arsenal.Beam
-            || Weapons.ChargedFor < Values.SpecialAttackUpdates || !CanSelect(Amounts.PowerBombs) || SpecialAttackBeam() is null)
-            return false;
-        Hand.TakeForNow(Amounts.PowerBombs);
-        return true;
-    }
-
-    /// <summary>
-    /// The items used at once: one whose use is held, or ammunition readied, is in her hand, and as it is let go what was there
-    /// before comes back. Returns whether what is in her hand changed.
-    /// </summary>
-    private bool UseItems()
-    {
-        if (CartridgePlay.Holds(Room.Session))
-            return false;
-        return Hand.HoldToUse(Actions.ItemUses.Where(use => Input.IsHeld(use.Action) && CanSelect(use.Item)).Select(use => use.Item).FirstOrDefault() ?? ReadiedAmmunition());
+        if (State.InAnothersHands || (State is XrayState && !CartridgePlay.Holds(Room.Session)))
+        {
+            Follower?.RefusedItems();
+        }
+        else if (Input.WasPressed(Commands.ForgetCharge))
+        {
+            // As the cartridge's HUD does, the charge is dropped with no sound, and with it the marks of a charge that a bomb
+            // spread and the morph ball read: its sound is not hushed now or later. Her suit's colours are put back with it,
+            // whatever glowed ($90:C545-$90:C5AE).
+            ForgetCharge();
+            ShowSuitColours();
+        }
     }
 }

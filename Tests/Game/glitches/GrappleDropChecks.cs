@@ -25,7 +25,7 @@ public sealed class GrappleDropChecks
         using var play = new GlitchPlay(new GlitchRoom("grapple_drop_held", rows), PixelPosition.FromWhole(64, 235), Facing.Right);
         Samus samus = play.Samus;
         samus.Inventory.Grant(Equipment.GrappleBeam);
-        samus.Select(Equipment.GrappleBeam);
+        samus.Arm(Equipment.GrappleBeam);
         SamusGrapple line = samus.Grapple ?? throw new CheckFailedException("Samus has no grapple beam.");
 
         // Up in a jump, she fires the line.

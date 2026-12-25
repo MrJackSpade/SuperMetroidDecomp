@@ -1260,13 +1260,13 @@ public partial class Torizo : Boss
         : throw new InvalidOperationException($"The Torizo \"{Name}\" has no colouring named \"{name}\".");
 
     /// <summary>
-    /// Holding jump, run, fire and item cancel and nothing else as the golden one's room begins fills Samus's energy and
+    /// The golden one's code held as its room begins (<see cref="Commands.GoldenTorizoCode"/>), jump, run, fire and item cancel and nothing else, fills Samus's energy and
     /// ammunition to set amounts and gives her most of her equipment, as the cartridge does.
     /// </summary>
     private void GrantSecretCode()
     {
         Player samus = Room.Player;
-        if (!samus.Input.HoldsSameAs(new GameInput([GameAction.Jump, Actions.Run, GameAction.Attack, Actions.ItemCancel], [])))
+        if (!samus.Input.IsHeld(Commands.GoldenTorizoCode))
             return;
         Inventory inventory = samus.Inventory;
         foreach ((string amount, int quantity) in new[] { (Amounts.Energy, 700), (Amounts.ReserveEnergy, 300), (Amounts.Missiles, 100), (Amounts.SuperMissiles, 20), (Amounts.PowerBombs, 20) })

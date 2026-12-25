@@ -27,8 +27,8 @@ public sealed class HudLookChecks
     private static ModPlaying Playing(string pens, string code = "return {}")
     {
         var play = new ModPlaying(ModPlaying.NewGame, mods => ModPlaying.InstallLook(mods, code, Data(pens)));
-        play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = false });
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = Probe });
+        new PlayerChoices(play.Session.Configuration).TasSync = false;
+        new PlayerChoices(play.Session.Configuration).HudStyle = Probe;
         play.Enter(PlayedRoom, Entry);
         play.Run(2);
         play.Session.DrawLooks();
@@ -238,7 +238,7 @@ public sealed class HudLookChecks
         {
             using ModPlaying play = Playing(""" "glass": { "depth": "on_hud" } """);
             GameSession session = play.Session;
-            session.Configuration.Update<DisplaySettings>(group => group with { WeaponSelect = weapon });
+            new PlayerChoices(session.Configuration).WeaponSelect = weapon;
             Inventory inventory = session.Player.Inventory;
             inventory.SetCapacity(Inventory.Energy, 299);
             inventory.SetCapacity(Game.Data.Amounts.ReserveEnergy, reserves * 100);
@@ -280,7 +280,7 @@ public sealed class HudLookChecks
         inventory.SetCapacity(Game.Data.Amounts.Missiles, 5);
         foreach (WeaponSelectStyle weapon in new[] { WeaponSelectStyle.Modern, WeaponSelectStyle.Classic })
         {
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { WeaponSelect = weapon });
+            new PlayerChoices(play.Session.Configuration).WeaponSelect = weapon;
             play.Run(1);
             Expect.Equal("missiles grapple_beam", string.Join(" ", hud.Facts.Carried));
         }
@@ -344,10 +344,30 @@ public sealed class HudLookChecks
         Expect.True(sounds.TakeMade().Single() is (_, null, _, _, _, _) gone && gone.Channel == channel, "it stops as the look goes");
     }
 
+    /// <summary>A look's music is heard over play's, as loud as it says; it goes on as another of the same look that had none heard goes, and stops as its own does.</summary>
+    [Check]
+    public void ALooksMusicIsHeardOverPlaysAndGoesWithIt()
+    {
+        using ModPlaying play = Playing(""" "glass": { "depth": "over_hud" } """, "return { draw = function(self) self:play_music('samus_fanfare', 0.5) end }");
+        SoundRequests sounds = play.Session.Sounds;
+        sounds.TakeMade();
+        play.Session.DrawLooks();
+        (string channel, AudioStream? piece, bool music, float gain, _, _) = sounds.TakeMade().Single();
+        Expect.True(piece is not null && music, "it is a piece of music");
+        Expect.Equal(("look_music:" + Probe, 0.5f), (channel, gain));
+
+        var other = new HudStage(HudOf(play), play.Session.RoomInPlay!, Probe);
+        HudOf(play).AddChild(other);
+        other.Free();
+        Expect.Equal(0, sounds.TakeMade().Count);
+        StageOf(play).Free();
+        Expect.True(sounds.TakeMade().Single() is (_, null, _, _, _, _) gone && gone.Channel == channel, "it stops as the look goes");
+    }
+
     /// <summary>What draws the HUD's things onto one of its canvases, read from the canvas's private field.</summary>
     /// <param name="canvas">The canvas, which must have been given its drawing.</param>
     private static HudDrawing DrawingOf(HudCanvas canvas) =>
-        (HudDrawing)typeof(HudCanvas).GetField("_drawing", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(canvas)!;
+        LookReading.Read<HudDrawing>(canvas, "_drawing");
 
     /// <summary>A look that draws the energy is handed its tanks as the game would draw them, in the weapon readout and off the strip, and its figures as the game draws them; and the HUD draws the rest, the figures among it, without the tanks in the same frame unless the look asks for them.</summary>
     [Check]
@@ -356,7 +376,7 @@ public sealed class HudLookChecks
         foreach ((WeaponSelectStyle weapon, bool asks) in new[] { (WeaponSelectStyle.Modern, false), (WeaponSelectStyle.Classic, false), (WeaponSelectStyle.Modern, true) })
         {
             using ModPlaying play = Playing(""" "glass": { "depth": "on_hud" } """, $"return {{ draw_energy = function(self, energy) {(asks ? "self:draw_base()" : "")} end }}");
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { WeaponSelect = weapon });
+            new PlayerChoices(play.Session.Configuration).WeaponSelect = weapon;
             Inventory inventory = play.Session.Player.Inventory;
             inventory.SetCapacity(Inventory.Energy, 299);
             inventory.Restore(Inventory.Energy, 107);
@@ -439,14 +459,14 @@ public sealed class HudLookChecks
         Expect.True(facts[^1].Countdown is not null && facts[^1].Name is null, "none is told while the countdown shows");
 
         using ModPlaying classic = Playing(""" "glass": { "depth": "on_hud" } """);
-        classic.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Classic });
+        new PlayerChoices(classic.Session.Configuration).HudStyle = HudStyles.Classic;
         classic.Run(2);
         Expect.True(AnswersOf(HudOf(classic)) is null, "CLASSIC has none of it");
     }
 
     /// <summary>What the HUD works out as it answers play; null with CLASSIC.</summary>
     /// <param name="hud">The HUD over play.</param>
-    private static HudAnswers? AnswersOf(Hud hud) => (HudAnswers?)typeof(Hud).GetField("_answers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(hud);
+    private static HudAnswers? AnswersOf(Hud hud) => LookReading.Read<HudAnswers?>(hud, "_answers");
 
     /// <summary>What is told, or drawn, of the HUD's answers on each update of one play, she losing energy, hit, jumping and escaping, in one form for both.</summary>
     /// <param name="style">The look's style, whose facts are told, or FLOATING, whose HUD is read as it is drawn.</param>
@@ -456,10 +476,10 @@ public sealed class HudLookChecks
     private static List<string> Played(string style, string room, string entry, out List<HudFacts> facts)
     {
         using ModPlaying play = Playing(""" "glass": { "depth": "on_hud" } """);
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Classic });
+        new PlayerChoices(play.Session.Configuration).HudStyle = HudStyles.Classic;
         play.Enter(room, entry);
         play.Run(30);
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style });
+        new PlayerChoices(play.Session.Configuration).HudStyle = style;
         play.Enter(room, entry);
         Hud hud = HudOf(play);
         Player samus = play.Session.Player;
@@ -512,11 +532,11 @@ public sealed class HudLookChecks
     {
         using ModPlaying play = Playing(""" "glass": { "depth": "over_hud", "reads_hud": true } """, "return { draw_energy = function(self, energy) end }");
         Hud hud = HudOf(play);
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Floating });
+        new PlayerChoices(play.Session.Configuration).HudStyle = HudStyles.Floating;
         play.Run(2);
         play.Session.DrawLooks();
         string[] kept = [.. new[] { "_stage", "_countdown", "_energyDrawn", "_drawnTanks", "_diedAt", "_map" }
-            .Where(name => typeof(Hud).GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(hud) is not null)];
+            .Where(name => LookReading.Read<object?>(hud, name) is not null)];
         Expect.Equal("", string.Join(" ", kept));
         var canvas = (HudCanvas)hud.FindChild("Canvas", recursive: true, owned: false);
         Expect.True(ReferenceEquals(DrawingOf(canvas).All, canvas.Shown), "the HUD draws all of itself");

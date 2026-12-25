@@ -9,5 +9,5 @@ namespace Game.Rooms;
 public partial class TypedWarning : TypedWords
 {
     /// <inheritdoc/>
-    protected override bool ShowsIn(Room room, IReadOnlyList<string> languages) => languages.Contains(Settings.TextSettings.CartridgeLanguageOf(room.Session));
+    protected override bool ShowsIn(Room room, IReadOnlyList<string> languages) => languages.Contains(Game.Settings.CartridgeLanguage.Of(room.Session));
 }

@@ -51,7 +51,7 @@ public static class NoItemFanfare
 
     /// <summary>Whether the option holds for <paramref name="session"/> now.</summary>
     /// <param name="session">The game, by its player's settings and whether its play is held to the cartridge's.</param>
-    private static bool Holds(GameSession session) => CartridgePlay.Allows(session, session.Configuration.Get<Game.Settings.PlaySettings>().NoItemFanfare);
+    private static bool Holds(GameSession session) => CartridgePlay.Allows(session, new PlayerSettings(session.Configuration).NoItemFanfare);
 
     /// <summary>How <paramref name="type"/>'s collection is announced in <paramref name="session"/>.</summary>
     /// <param name="session">The game, by whether the option holds in it.</param>

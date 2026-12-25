@@ -115,8 +115,8 @@ public partial class Beetom : Enemy
     /// <summary>Whether it has hold of her: its next touch is then no fresh taking hold.</summary>
     private bool _clings;
 
-    /// <summary>What she held down when that last counted against it, or as it came into the room.</summary>
-    private GameInput _lastInput = GameInput.None;
+    /// <summary>Her struggle against it, counted from what was held as it came into the room; null before it did.</summary>
+    private Schemes.HeldTogether.Struggle? _struggle;
 
     /// <summary>
     /// The way the Beetom whose place it takes last faced; null for the first of its place, which faces left. The
@@ -134,7 +134,7 @@ public partial class Beetom : Enemy
         _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         Facing = _facingLeftToIt ?? Facing.Left;
         _shakesLeft = Values.ShakeOffCount;
-        _lastInput = Room.Player.Input;
+        _struggle = Room.Session.Service<Schemes.SamusSchemes>().Held(Room.Session).Begin();
         Random.Restart(23);
         Play(TowardPlayer == Facing.Left ? "crawling_left" : "crawling_right");
     }
@@ -429,12 +429,8 @@ public partial class Beetom : Enemy
         {
             // Only its whole pixels follow her: the part of a pixel it is at stays.
             Position = new PixelPosition(Position.X.WithWhole(Target.X.Whole), Position.Y.WithWhole(Target.Y.Whole - Values.ClingAbove));
-            GameInput input = Room.Player.Input;
-            if (!input.HoldsSameAs(_lastInput))
-            {
-                _lastInput = input;
+            if (_struggle!.Shakes())
                 _shakesLeft--;
-            }
 
             return;
         }

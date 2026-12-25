@@ -1,4 +1,4 @@
-<Project Sdk="Godot.NET.Sdk/4.7.2-engine.8">
+<Project>
   <!-- The checks, on a computer: the engine's and the game's (res://engine_tests, res://game_tests), the capture scenes and
        the recorded movies, run against the shared engine and the game, which are folders of its res:// (project.godot,
        filesystem/resource_folders). The game's own start is the game's: the checks start the loop themselves. -->
@@ -25,6 +25,8 @@
     <Compile Include="../../Engine/Tests/Engine/**/*.cs" />
     <!-- The device's movie is the Android tests' own. -->
     <Compile Include="../Game/**/*.cs" Exclude="../Game/movies/AndroidMovie.cs" />
+    <!-- The checks each of the project's mods keeps of itself in play (Mods/README.md): plain C#, which no scene names. -->
+    <Compile Include="../../Mods/*/Tests/Game/**/*.cs" />
     <!-- The checks of the diagnostic (Tests/Diagnostic), and what they check of it: plain C#, which no scene names. -->
     <Compile Include="../Diagnostic/**/*.cs" />
     <Compile Include="../../Diagnostic/Shared/FrameTime.cs;../../Diagnostic/Shared/FrameSummary.cs;../../Diagnostic/Windows/DiagnosticWords.cs;../../Diagnostic/Windows/DiagnosticHost.cs" />
@@ -33,6 +35,6 @@
     <ProjectReference Include="../../Engine/Shared/Scripting/Engine.Scripting.csproj" />
   </ItemGroup>
   <Import Project="../../Engine/Shared/Scripting/Engine.Luau.targets" />
-  <Import Project="../../Engine/Godot/GodotProject.targets" />
   <Import Project="../../Game/ModVersions.targets" />
+  <Import Project="../../Engine/Godot/GodotProject.targets" />
 </Project>

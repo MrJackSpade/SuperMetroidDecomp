@@ -35,7 +35,7 @@ public sealed class FallingSporesLookChecks
         string order = string.Join(" ", room.GetChildren().Select(child => child.Name.ToString()).Where(name => name is "Arriving6" or "Spores" or "Backdrop"));
         Expect.Equal("Arriving6 Spores Backdrop", order);
 
-        play.Session.Configuration.Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
+        new PlayerChoices(play.Session.Configuration).Effects3D = false;
         Game.Settings.ShownSettings.Apply(play.Session);
         play.Session.DrawLooks();
         Expect.False(spores.IsShown, "with the 3D effects off, the spores' own look is not shown");

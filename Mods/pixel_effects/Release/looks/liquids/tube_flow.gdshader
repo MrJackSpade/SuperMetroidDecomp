@@ -1,17 +1,21 @@
 // The water and the air in Maridia's glass tube as it bursts, as benwolfram's pull request #5266 works them out on the computer
 // (its TubeFlow), worked out here as a pass: a small fluid simulation a pixel of the room a cell, 148 cells across the tube's
 // inside and 115 down, from 52 rows over it to its floor, on a staggered grid. Its left part holds each cell's flow across (at
-// its left side) and down (at its top), how much of it is air and how clouded its water is; its right part each cell's
-// pressure, how its flow turns, and what of its air and clouding is carried along before it is settled; the row under them,
-// what air left the top of the water worked out this step and this frame. Until the tube bursts it holds the tube full of air
-// under still water. On the update it bursts the glass gives way (TubeFlow.Break), from what the look's code hands it of the
-// pull request's chance (the picture start). On each update after it takes the pull request's two steps of half an update,
-// each in 68 rounds: carried along its flow and rising where it is air (round 0), its turning worked out (1) and kept up (2),
-// its pressure settled in sixty rounds (3 to 62), its flow made to neither pile up nor thin out (63), its air and clouding
-// carried along and back (64, 65), a film of air too thin for the grid let go (66), and air held against the walls let slip
-// off them (67); after the last, from 70 updates after the burst, the last of the air drained. From 96 updates after the
-// burst, when the water has come, it is left as it is. Every number is the pull request's. Its pressure is settled red and
-// black, each round all the cells of one colour and then the other, where the pull request settles them one after another.
+// its left side) and down (at its top), how much of it is air and how clouded its water is. Its right part holds two things
+// apart: in red and green, two cells to a pixel, each cell's pressure in its left half and how much its flow spreads in its
+// right half; in blue and alpha, a pixel a cell, how its flow turns, then what of its air and clouding is carried along before
+// it is settled, and last what of its air drained. The row under them holds what air left the top of the water worked out this
+// step and this frame. Until the tube bursts it holds the tube full of air under still water. On the update it bursts the glass
+// gives way (TubeFlow.Break), from what the look's code hands it of the pull request's chance (the picture start). On each
+// update after it takes the pull request's two steps of half an update, each in 20 rounds: carried along its flow and rising
+// where it is air (round 0), its turning worked out (1) and kept up (2), how much it spreads worked out (3), its pressure
+// settled in sixty sweeps, five to a round (4 to 15), its flow made to neither pile up nor thin out (16), its air and clouding
+// carried along (17) and back (18), and a film of air too thin for the grid let go and air held against the walls
+// let slip off them (19); after the last, from 70 updates after the burst, the last of the air drained. From 96 updates after
+// the burst, when the water has come, it is left as it is. Every number is the pull request's. Its pressure is settled red and
+// black, each sweep all the cells of one colour and then the other, where the pull request settles them one after another. A
+// round costs the computer far more than its cells cost the graphics card, so a round settles as many sweeps as it can: each of
+// its pixels takes the cells about it that its own two follow from, ten away at the most, and settles them itself.
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 
@@ -30,7 +34,14 @@ const int W = 148;
 const int H = 115;
 // How many rows over the tube are open water, open at their sides too.
 const int OPEN = 52;
-const int ROUNDS = 68;
+const int ROUNDS = 20;
+// The first round that settles the pressure, how many sweeps of all the cells each does, and the first round after them.
+const int SETTLES = 4;
+const int SWEEPS = 5;
+const int SETTLED = SETTLES + 60 / SWEEPS;
+// How far from its own cells a round that settles the pressure reads: a cell for each colour of each sweep.
+const int REACH = SWEEPS * 2;
+const int ACROSS = REACH * 2 + 2;
 const float DT = 0.5;
 const float SWIRL = 0.3;
 const float OVER = 1.8;
@@ -43,7 +54,7 @@ vec4 a_at(int i, int j) {
 	return texelFetch(last, ivec2(i, j), 0);
 }
 
-// The right part: its pressure, how its flow turns, and its air and clouding carried along.
+// The right part: a cell's turning, or its air, in blue, and its clouding in alpha, carried along.
 vec4 b_at(int i, int j) {
 	return texelFetch(last, ivec2(W + 1 + i, j), 0);
 }
@@ -179,7 +190,7 @@ float curl_of(int i, int j) {
 }
 
 float curl_at(int i, int j) {
-	return b_at(i, j).g;
+	return b_at(i, j).b;
 }
 
 // What keeps a cell's turning up, across and down: none at the grid's edge.
@@ -212,64 +223,53 @@ float spread(int i, int j) {
 	return a_at(i + 1, j).r - a_at(i, j).r + a_at(i, j + 1).g - a_at(i, j).g;
 }
 
+// Two cells to a pixel, the even one in red.
 float pressure(int i, int j) {
-	return b_at(i, j).r;
+	vec4 two = b_at(i / 2, j);
+	return i % 2 == 0 ? two.r : two.g;
 }
 
-// A cell's pressure settled from its neighbours': the open top's water at no pressure, or the cell above; the open rows' sides
-// at no pressure; the floor a wall.
-float settled_red(int i, int j) {
-	float sum = 0.0;
-	float n = 1.0;
-	if (j > 0) {
-		sum += pressure(i, j - 1);
+// The pressure of the two cells of pixel pair of row j after SWEEPS sweeps: a cell of one colour is settled from its neighbours of
+// the other as they were last settled. The open top's water is at no pressure, and the open rows' sides; the floor is a wall, and
+// the ends below the open rows. Each colour settled needs one cell less about the two than the one before it.
+vec2 settled(int pair, int j) {
+	float p[ACROSS * (REACH * 2 + 1)];
+	int left = pair * 2;
+	for (int y = -REACH; y <= REACH; y++) {
+		for (int x = -REACH; x <= REACH; x += 2) {
+			int at = (y + REACH) * ACROSS + x + REACH;
+			bool within = j + y >= 0 && j + y < H && left + x >= 0 && left + x < W;
+			vec2 two = within ? b_at((left + x) / 2, j + y).rg : vec2(0.0);
+			p[at] = two.r;
+			p[at + 1] = two.g;
+		}
 	}
-	if (i > 0) {
-		sum += pressure(i - 1, j);
+	for (int done = 0; done < REACH; done++) {
+		int reach = REACH - 1 - done;
+		for (int y = max(-reach, -j); y <= min(reach, H - 1 - j); y++) {
+			int wide_by = reach - abs(y);
+			int x = -wide_by;
+			// Red cells are those whose column and row are even together, settled first.
+			x += (left + x + j + y + done) & 1;
+			for (; x <= wide_by + 1; x += 2) {
+				int i = left + x;
+				if (i < 0 || i >= W) {
+					continue;
+				}
+				int at = (y + REACH) * ACROSS + x + REACH;
+				bool open = j + y < OPEN;
+				float n = 1.0 + (i > 0 || open ? 1.0 : 0.0) + (i < W - 1 || open ? 1.0 : 0.0) + (j + y < H - 1 ? 1.0 : 0.0);
+				vec2 spreads = b_at(W / 2 + i / 2, j + y).rg;
+				float sum = p[at - 1] + p[at + 1] + p[at - ACROSS] + p[at + ACROSS];
+				p[at] = (1.0 - OVER) * p[at] + OVER * (sum - (i % 2 == 0 ? spreads.r : spreads.g)) / n;
+			}
+		}
 	}
-	if (i > 0 || j < OPEN) {
-		n += 1.0;
-	}
-	if (i < W - 1) {
-		sum += pressure(i + 1, j);
-	}
-	if (i < W - 1 || j < OPEN) {
-		n += 1.0;
-	}
-	if (j < H - 1) {
-		sum += pressure(i, j + 1);
-		n += 1.0;
-	}
-	return (1.0 - OVER) * pressure(i, j) + OVER * (sum - spread(i, j)) / n;
+	int middle = REACH * ACROSS + REACH;
+	return vec2(p[middle], p[middle + 1]);
 }
 
-// A black cell, settled from its red neighbours as they were just settled.
-float settled_black(int i, int j) {
-	float sum = 0.0;
-	float n = 1.0;
-	if (j > 0) {
-		sum += settled_red(i, j - 1);
-	}
-	if (i > 0) {
-		sum += settled_red(i - 1, j);
-	}
-	if (i > 0 || j < OPEN) {
-		n += 1.0;
-	}
-	if (i < W - 1) {
-		sum += settled_red(i + 1, j);
-	}
-	if (i < W - 1 || j < OPEN) {
-		n += 1.0;
-	}
-	if (j < H - 1) {
-		sum += settled_red(i, j + 1);
-		n += 1.0;
-	}
-	return (1.0 - OVER) * pressure(i, j) + OVER * (sum - spread(i, j)) / n;
-}
-
-// Round 63: the flow less how its pressure pushes, so that it neither piles up nor thins out.
+// Round 16: the flow less how its pressure pushes, so that it neither piles up nor thins out.
 vec4 projected(int i, int j, vec4 kept) {
 	float u = kept.r;
 	float v = kept.g;
@@ -288,7 +288,7 @@ vec4 projected(int i, int j, vec4 kept) {
 	return vec4(u, v, kept.b, kept.a);
 }
 
-// Round 64: a cell's air and clouding carried along its flow.
+// Round 17: a cell's air and clouding carried along its flow.
 vec4 carried(int i, int j, vec4 kept) {
 	float x = float(i) + 0.5;
 	float y = float(j) + 0.5;
@@ -301,7 +301,7 @@ float broken_up(int j) {
 	return j < 10 ? 0.3 * DT * float(10 - j) / 10.0 : 0.0;
 }
 
-// Round 65: carried there and back again, so the edge between water and air stays sharp; held between its neighbours'; pulled
+// Round 18: carried there and back again, so the edge between water and air stays sharp; held between its neighbours'; pulled
 // back toward water or air; clouded where it churns; and near the top, broken up.
 vec4 sharpened(int i, int j, vec4 kept) {
 	float x = float(i) + 0.5;
@@ -323,7 +323,7 @@ vec4 sharpened(int i, int j, vec4 kept) {
 	return vec4(kept.r, kept.g, a, cloud);
 }
 
-// Round 66: a film of air under water three cells deep or less, not at the top, rises at once.
+// Round 19: a film of air under water three cells deep or less, not at the top, rises at once.
 float thinned(int i, int j, float air) {
 	if (air < 0.5) {
 		return air;
@@ -339,13 +339,14 @@ float thinned(int i, int j, float air) {
 	return up + down + 1 <= 3 && j - up > 0 ? air * (1.0 - 0.35 * DT) : air;
 }
 
-// Round 67: air held still against the walls slips off them once the water beside it has come.
-float slipped(int i, int j, float air) {
+// Round 19 too, after that: air held still against the walls slips off them once the water beside it has come.
+float slipped(int i, int j) {
+	float air = thinned(i, j, a_at(i, j).b);
 	int inward = j < OPEN ? -1 : i == 0 ? 1 : i == W - 1 ? W - 2 : -1;
-	if (inward >= 0 && a_at(inward, j).b < 0.5) {
+	if (inward >= 0 && thinned(inward, j, a_at(inward, j).b) < 0.5) {
 		air *= 1.0 - 0.4 * DT;
 	}
-	if (j == H - 1 && a_at(i, j - 1).b < 0.5) {
+	if (j == H - 1 && thinned(i, j - 1, a_at(i, j - 1).b) < 0.5) {
 		air *= 1.0 - 0.4 * DT;
 	}
 	return air;
@@ -381,31 +382,28 @@ void fragment() {
 			if (stage == 0 && pass_round == 0) {
 				COLOR = vec4(kept.r, 0.0, 0.0, 0.0);
 			}
-			if (stage == 63 && i < W) {
+			if (stage == SETTLED && i < W) {
 				float v = a_at(i, 0).g - pressure(i, 0);
 				COLOR.r = a_at(i, 0).b * max(0.0, -v) * DT;
-			} else if (stage == 66 && i < W) {
-				for (int row = 0; row < 10; row++) {
+			} else if (stage == SETTLED + 3) {
+				for (int row = 0; row < 10 && i < W; row++) {
 					float share = broken_up(row);
 					COLOR.r += a_at(i, row).b * share / (1.0 - share);
 				}
-			} else if (stage == 67) {
-				COLOR.g += kept.r;
+				COLOR.g += COLOR.r;
 			}
 		} else if (!right && j <= H) {
 			if (stage == 0) {
 				COLOR = advected_flow(i, j, kept, buoyancy);
 			} else if (stage == 2) {
 				COLOR = swirled(i, j, kept);
-			} else if (stage == 63) {
+			} else if (stage == SETTLED) {
 				COLOR = projected(i, j, kept);
 			} else if (i < W && j < H) {
-				if (stage == 65) {
+				if (stage == SETTLED + 2) {
 					COLOR = sharpened(i, j, kept);
-				} else if (stage == 66) {
-					COLOR.b = thinned(i, j, kept.b);
-				} else if (stage == 67) {
-					float air = slipped(i, j, kept.b);
+				} else if (stage == SETTLED + 3) {
+					float air = slipped(i, j);
 					if (second && since > FILLED_BY && air >= 0.02) {
 						air -= air * drained(since);
 					}
@@ -414,14 +412,17 @@ void fragment() {
 			}
 		} else if (right && i < W && j < H) {
 			if (stage == 1) {
-				COLOR.g = curl_of(i, j);
-			} else if (stage >= 3 && stage <= 62) {
-				COLOR.r = (i + j) % 2 == 0 ? settled_red(i, j) : settled_black(i, j);
-			} else if (stage == 64) {
+				COLOR.b = curl_of(i, j);
+			} else if (stage == SETTLES - 1 && i >= W / 2) {
+				int first = (i - W / 2) * 2;
+				COLOR.rg = vec2(spread(first, j), spread(first + 1, j));
+			} else if (stage >= SETTLES && stage < SETTLED && i < W / 2) {
+				COLOR.rg = settled(i, j);
+			} else if (stage == SETTLED + 1) {
 				COLOR = carried(i, j, kept);
-			} else if (stage == 67) {
+			} else if (stage == SETTLED + 3) {
 				// What drained of its air on the update, for the bubbles it leaves as.
-				float air = slipped(i, j, a_at(i, j).b);
+				float air = slipped(i, j);
 				COLOR.b = second && since > FILLED_BY && air >= 0.02 ? air * drained(since) : 0.0;
 			}
 		}

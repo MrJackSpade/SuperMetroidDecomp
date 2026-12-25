@@ -40,7 +40,7 @@ public sealed class RumbleChecks
         samus.ChangeState(new CrawlingState());
         samus.Inventory.SetCapacity(Amounts.PowerBombs, 5);
         samus.Inventory.Fill(Amounts.PowerBombs);
-        samus.Select(Amounts.PowerBombs);
+        samus.Arm(Amounts.PowerBombs);
         play.Step(GameAction.Attack);
         PowerBomb bomb = Descendants(play.Room).OfType<PowerBomb>().Single();
         int laid = 0;
@@ -64,7 +64,7 @@ public sealed class RumbleChecks
         Samus samus = play.Samus;
         samus.Inventory.SetCapacity(ammunition, 10);
         samus.Inventory.Fill(ammunition);
-        samus.Select(ammunition);
+        samus.Arm(ammunition);
         play.Step(GameAction.Attack);
         for (int update = 0; update < 120; update++)
         {

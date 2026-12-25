@@ -101,7 +101,7 @@ public sealed class GrappleLockedState : PlayerState, IPlayerLook
 
         var samus = (Samus)owner;
         SamusGrapple? grapple = samus.Grapple;
-        if (grapple is { IsLatched: true } && owner.Input.IsHeld(GameAction.Attack) && samus.InHand(Abilities.Grapple))
+        if (grapple is { IsLatched: true } && owner.Input.IsHeld(Actions.UseGrapple))
             return null;
 
         // Let go, or the line lost: the line ends on the update after, and so does her hold, which keeps her where

@@ -23,12 +23,14 @@ public sealed class HudNamesChecks
 
     private const string Missiles = "rooms/brinstar/green_brinstar_missile_refill.room", MissilesEntry = "ToGreenBrinstarFirefleas";
 
-    /// <summary>Play with no mod, in <paramref name="style"/>, she just come into Brinstar from Crateria and the first update of its name shown.</summary>
+    /// <summary>Play in <paramref name="style"/>, she just come into Brinstar from Crateria and the first update of its name shown.</summary>
     private static ModPlaying InBrinstar(string style = HudStyles.Floating, WeaponSelectStyle weapon = WeaponSelectStyle.Modern, bool still = false, Action<Inventory>? has = null)
     {
-        ModPlaying play = style == Looks.VisorModChecks.Visor ? new ModPlaying(ModPlaying.NewGame, new ProjectMod("visor")) : new ModPlaying(ModPlaying.NewGame, static _ => { });
-        play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = false });
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style, WeaponSelect = weapon, ReducedMotion = still });
+        ModPlaying play = new(ModPlaying.NewGame, MadeHud.Install);
+        new PlayerChoices(play.Session.Configuration).TasSync = false;
+        new PlayerChoices(play.Session.Configuration).HudStyle = style;
+        new PlayerChoices(play.Session.Configuration).WeaponSelect = weapon;
+        new PlayerChoices(play.Session.Configuration).ReducedMotion = still;
         play.Enter(Room, Entry);
         has?.Invoke(play.Session.Player.Inventory);
         play.Session.Sounds.TakeMade();
@@ -36,16 +38,8 @@ public sealed class HudNamesChecks
         return play;
     }
 
-    private static Hud HudOf(ModPlaying play)
-    {
-        GameMode? mode = play.Session.Mode;
-        while (mode is not null and not PlayingMode)
-            mode = mode.Keeps;
-        return (Hud)((mode as PlayingMode)?.Hud ?? throw new CheckFailedException("Play shows no HUD."));
-    }
-
     /// <summary>The name shown now; none while none is.</summary>
-    private static HudName? Shown(ModPlaying play) => HudOf(play).GetChildren().OfType<HudName>().SingleOrDefault(name => name.Visible && !name.IsQueuedForDeletion());
+    private static HudName? Shown(ModPlaying play) => play.Hud.GetChildren().OfType<HudName>().SingleOrDefault(name => name.Visible && !name.IsQueuedForDeletion());
 
     /// <summary>The words shown now, a line after another; empty while none are.</summary>
     private static string Words(ModPlaying play) => string.Join("|", Shown(play)?.Lines.Select(line => line.Text) ?? []);
@@ -147,7 +141,7 @@ public sealed class HudNamesChecks
             Engine.World.ShownView display = play.Session.Shown;
             Expect.Equal(-display.Margin.X + display.Size.X / 2, name.Lines[0].At.X + 32, "it is in the display's middle");
             // What else is drawn beside it at the top, by its middle: her energy to the left and the map to the right.
-            var canvas = (HudCanvas)HudOf(play).FindChild("Canvas", recursive: true, owned: false);
+            var canvas = (HudCanvas)play.Hud.FindChild("Canvas", recursive: true, owned: false);
             foreach (HudDrawing.Drawn drawn in canvas.Shown.Where(drawn => drawn.Area.Position.Y < down + 11 && drawn.Area.End.Y > down - 1))
                 Expect.True(drawn.Area.End.X <= left - 6 || drawn.Area.Position.X >= end + 6, $"{told}: {drawn.Area} is clear of the name from {left} to {end}");
         }
@@ -311,20 +305,20 @@ public sealed class HudNamesChecks
     [Check]
     public void WithNoOtherStyleTheGameDrawsOrSoundsAName()
     {
-        foreach (string style in new[] { HudStyles.Classic, Looks.VisorModChecks.Visor })
+        foreach (string style in new[] { HudStyles.Classic, MadeHud.Style })
         {
             using ModPlaying play = InBrinstar(style);
             for (int update = 0; update < 60; update++)
             {
                 play.Run(1);
-                Expect.True(HudOf(play).FindChild("AreaName", recursive: true, owned: false) is null, style);
+                Expect.True(play.Hud.FindChild("AreaName", recursive: true, owned: false) is null, style);
                 Expect.False(play.Session.Sounds.TakeMade().Any(made => made.Channel == "hud_name"), style);
             }
 
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Floating });
+            new PlayerChoices(play.Session.Configuration).HudStyle = HudStyles.Floating;
             play.Run(40);
             Expect.Equal("BRINSTAR", Words(play));
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style });
+            new PlayerChoices(play.Session.Configuration).HudStyle = style;
             play.Run(1);
             Expect.Equal("", Words(play), style);
         }

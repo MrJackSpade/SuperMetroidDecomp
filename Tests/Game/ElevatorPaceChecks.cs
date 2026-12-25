@@ -8,7 +8,7 @@ using Game.Tests.Glitches;
 
 namespace Game.Tests;
 
-/// <summary>The pace of an elevator's ride, the cartridge's and the fast elevators', which are Super Metroid Redux's (#3027).</summary>
+/// <summary>The pace of an elevator's ride, the cartridge's and the fast elevators' (#3027).</summary>
 public sealed class ElevatorPaceChecks
 {
     /// <summary>Without fast elevators, leaving down or up, going on behind the door and arriving are all at the speed given, up being less than nothing.</summary>
@@ -23,7 +23,7 @@ public sealed class ElevatorPaceChecks
 
     /// <summary>With fast elevators, one leaves upward and arrives at 2.5 pixels an update, leaves downward at 2, and goes on down behind its door at 1.</summary>
     [Check]
-    public void FastElevatorsMoveAsReduxs()
+    public void FastElevatorsLeaveArriveAndGoOnDownAtPacesOfTheirOwn()
     {
         Expect.Equal(-2.5, ElevatorPace.Leaving(1.5, fast: true, goesDown: false, intoDoor: false));
         Expect.Equal(2.5, ElevatorPace.Arriving(1.5, fast: true));
@@ -76,7 +76,7 @@ public sealed class ElevatorPaceChecks
     private static Ride RideDown(bool fast)
     {
         using var play = new GlitchPlay("rooms/crateria/green_brinstar_elevator.room", PixelPosition.FromWhole(128, 136), Facing.Right,
-            tasSync: false, configured: configuration => configuration.Update<Game.Settings.PlaySettings>(play => play with { FastElevators = fast }));
+            tasSync: false, configured: configuration => new PlayerChoices(configuration).FastElevators = fast);
         Samus samus = play.Samus;
         var journey = play.Session.Service<ElevatorJourney>();
         Elevator elevator = play.Room.Objects.OfType<Elevator>().Single();

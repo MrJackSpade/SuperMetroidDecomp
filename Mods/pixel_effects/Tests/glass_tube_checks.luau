@@ -8,10 +8,10 @@ local TUBE_ROOM = "rooms/maridia/glass_tunnel.room"
 
 -- A look shown in a room, the lights off: what it is asked to play is in heard, in order.
 local function look_in(room: string)
-	local pass = { set = function() end }
+	local pass = { set = function() end, set_picture = function() end, set_resting = function() end }
 	local look = { heard = {} }
 	function look:room()
-		return { name = function() return room end }
+		return { name = function() return room end, colour_at = function() return nil end }
 	end
 	function look:updates()
 		return 50
@@ -26,6 +26,9 @@ local function look_in(room: string)
 		return false
 	end
 	function look:draw_base() end
+	function look:make_picture()
+		return {}
+	end
 	function look:play_sound(sound: string)
 		table.insert(self.heard, sound)
 	end

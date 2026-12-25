@@ -1,1 +1,3 @@
-{ "example_boss_dies": { "on": "enemy_died", "by": "ExampleBoss", "runs": "code/moments.luau" } }
+version https://git-lfs.github.com/spec/v1
+oid sha256:20cdf95bf87115cc253594ab5dcbc9e1c4618955c5347f55dc9d76879d972145
+size 99

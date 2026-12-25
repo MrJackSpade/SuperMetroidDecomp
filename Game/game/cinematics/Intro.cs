@@ -331,7 +331,7 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt
         // held on a touch screen, a long press (#4842); under TAS SYNC and in a movie the hold does nothing, and the
         // opening plays through as on the cartridge.
         bool holding = !Settings.CartridgePlay.HoldsThroughout(Session) &&
-            (Input.IsHeld(Engine.Input.GameAction.Attack) || Input.IsHeld(Engine.Input.GameAction.Pause) || Input.Touches.Count > 0);
+            (Session.Service<Schemes.SamusSchemes>().Armed(Session).HoldsShot(Input) || Input.IsHeld(Engine.Input.GameAction.Pause) || Input.Touches.Count > 0);
         if ((_skip ?? throw NotEntered()).Step(holding))
             return true;
 
@@ -756,7 +756,7 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt
     private int LastPage => Data().Pages.Count - 1;
 
     /// <summary>Whether the language set is one of those the opening has subtitles in, by the cartridge's language it is built on.</summary>
-    private bool IsSubtitled => Data().SubtitledLanguages?.Contains(Game.Settings.TextSettings.CartridgeLanguageOf(Session)) ?? false;
+    private bool IsSubtitled => Data().SubtitledLanguages?.Contains(Game.Settings.CartridgeLanguage.Of(Session)) ?? false;
 
     /// <summary>A sprite playing one of the opening's timelines at the place the data gives a name.</summary>
     /// <param name="timeline">The name of its timeline.</param>

@@ -50,6 +50,7 @@ internal static class Words
         ["game/menus/TitleRestLook.cs"] = "title_menu_",
         ["game/schemes/PlayInputs.cs"] = "mapping_",
         ["game/schemes/ClassicScheme.cs"] = "mapping_item_",
+        ["game/schemes/CustomScheme.cs"] = "mapping_",
         ["game/schemes/SamusSchemes.cs"] = "menu_",
         ["game/schemes/TouchSchemes.cs"] = "touch_",
         ["../Engine/Godot/ui/TouchLayoutScreen.cs"] = "menu_",

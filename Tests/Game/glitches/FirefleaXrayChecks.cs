@@ -25,12 +25,12 @@ public sealed class FirefleaXrayChecks
         {
             Furnishing = () => [new Backdrop { Name = "Backdrop" }, new FirefleaDarkness { Name = "Darkness" }],
         };
-        using var play = ReduxPhysicsChecks.Play(room, PixelPosition.FromWhole(128, 171));
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right, tasSync: false);
         play.Room.GetChildren().OfType<FirefleaDarkness>().Single().Triggered("darken");
         Backdrop backdrop = play.Room.GetChildren().OfType<Backdrop>().Single();
         Samus samus = play.Samus;
         samus.Inventory.Grant(Equipment.XrayScope);
-        samus.Select(Equipment.XrayScope);
+        samus.Arm(Equipment.XrayScope);
         play.Step();
         play.Step();
         SamusXray xray = samus.Xray ?? throw new CheckFailedException("Samus has no X-ray scope.");

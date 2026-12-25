@@ -1,0 +1,7 @@
+// The HUD's map marks no items: Redux's tiles for it carry none.
+{
+  "pictures": {
+    "hud/hud_varia_minimap_mark_remaining.png": { "size": [8, 8], "parts": [] },
+    "hud/hud_varia_minimap_mark_found.png": { "size": [8, 8], "parts": [] }
+  }
+}

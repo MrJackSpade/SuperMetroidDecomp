@@ -199,7 +199,7 @@ public sealed class PauseMapChecks
     {
         GlitchRoom room = GlitchRoom.Open("pause_map_switch", 16, 16, (_, row) => row == 12);
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
-        play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = tasSync });
+        new PlayerChoices(play.Session.Configuration).TasSync = tasSync;
         Area brinstar = Area.Read(play.Session.Content, "areas/brinstar.json");
         AreaCell explored = brinstar.Cells.First(cell => !cell.Secret);
         play.Session.Progress.MarkExplored(brinstar.Name, explored.Place.X, explored.Place.Y);

@@ -207,7 +207,7 @@ public sealed class WeaponReadoutChecks
     {
         var readout = new WeaponReadout();
         readout.Step(Input(Amounts.Missiles, 20));
-        List<HudDrawing.Drawn> Sized(ReadoutSize weapon) => DrawnBy((on, look) => readout.Draw(on, look, Vector2I.Zero, new DisplaySettings { WeaponReadout = weapon }.ReadoutScale, _ => false, moves: true));
+        List<HudDrawing.Drawn> Sized(ReadoutSize weapon) => DrawnBy((on, look) => readout.Draw(on, look, Vector2I.Zero, weapon == ReadoutSize.Large ? 2 : 1, _ => false, moves: true));
         List<HudDrawing.Drawn> small = Sized(ReadoutSize.Small), large = Sized(ReadoutSize.Large);
         Expect.Equal(small.Count, large.Count);
         Expect.True(small.Zip(large).All(pair => pair.Second.Area == new Rect2I(pair.First.Area.Position * 2, pair.First.Area.Size * 2)), "each thing drawn is twice as large and twice as far");
@@ -226,7 +226,9 @@ public sealed class WeaponReadoutChecks
             ?? throw new CheckFailedException("Play shows no HUD.");
         (bool Readout, Vector2 Size, bool Items) Shown(string style, ReadoutSize weapon, WeaponSelectStyle select = WeaponSelectStyle.Modern)
         {
-            play.Session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = style, WeaponReadout = weapon, WeaponSelect = select });
+            new PlayerChoices(play.Session.Configuration).HudStyle = style;
+            new PlayerChoices(play.Session.Configuration).WeaponReadout = weapon;
+            new PlayerChoices(play.Session.Configuration).WeaponSelect = select;
             play.Steps(2);
             var readout = hud.GetNode<Control>("ReadoutControl");
             if (readout.Visible)
@@ -284,43 +286,8 @@ public sealed class WeaponReadoutChecks
     {
         using var play = new GlitchPlay(GlitchRoom.Open("looks", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Engine.Shared.Facing.Right);
         ReadoutLook look = Look();
-        foreach (string item in ((IHoldsItems)play.Samus).HandItems.Keys)
+        foreach (string item in play.Samus.HandItems.Keys)
             Expect.True(look.PictureOf(item, true, _ => false).GetWidth() > 0 && look.ColourOf(item, _ => false).A == 1, $"{item} has its pictures and colour");
-    }
-
-    /// <summary>
-    /// In VISOR the escape's countdown is in place from its first frame: at the top of the display's middle with the
-    /// readout shown, at either size, and with WEAPON SELECT CLASSIC, whose items lie there, clear of them and under the map.
-    /// </summary>
-    [Check]
-    public void TheCountdownIsClearOfTheStripsItemsWhateverWeaponIsSet()
-    {
-        using var play = new GlitchPlay(GlitchRoom.Open("countdown", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Engine.Shared.Facing.Right, projectMods: [new ProjectMod("visor")]);
-        play.Samus.Inventory.SetCapacity(Amounts.Missiles, 10);
-        GameHud hud = (play.Session.Mode as PlayingMode ?? throw new CheckFailedException("The game is not in play.")).Hud
-            ?? throw new CheckFailedException("Play shows no HUD.");
-        play.Session.Service<Escape>().Begin(18000);
-
-        Vector2 Placed(ReadoutSize weapon, WeaponSelectStyle select = WeaponSelectStyle.Modern)
-        {
-            play.Session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = Looks.VisorModChecks.Visor, WeaponReadout = weapon, WeaponSelect = select });
-            play.Steps(2);
-            Node2D timer = hud.FindChild("Timer", true, false) as Node2D ?? throw new CheckFailedException("The HUD shows no countdown.");
-            Expect.True(timer.IsVisibleInTree(), $"the countdown shows with WEAPON {weapon}");
-            return timer.Position;
-        }
-
-        float middle = play.Session.Shown.Size.X / 2f - play.Session.Shown.Margin.X;
-        Vector2 small = Placed(ReadoutSize.Small);
-        Expect.Equal(middle, small.X);
-        Expect.Equal(small, Placed(ReadoutSize.Large));
-        // With WEAPON SELECT CLASSIC its area, from 20 pixels above its place, lies under the strip's items and the map, its
-        // light (6 pixels larger) clear of theirs.
-        Vector2 off = Placed(ReadoutSize.Small, WeaponSelectStyle.Classic);
-        Control missiles = hud.GetNode<Control>($"{Amounts.Missiles}Control");
-        Expect.True(missiles.Visible, "WEAPON SELECT CLASSIC shows the strip's items");
-        Expect.True(off.Y - 20 - 6 >= 32 + 6, $"the countdown at {off} lies under the strip");
-        Expect.True(off.X > middle, $"the countdown at {off} lies toward the map");
     }
 
     /// <summary>
@@ -334,17 +301,19 @@ public sealed class WeaponReadoutChecks
         play.Samus.Inventory.SetCapacity(Amounts.Missiles, 10);
         GameHud hud = (play.Session.Mode as PlayingMode ?? throw new CheckFailedException("The game is not in play.")).Hud
             ?? throw new CheckFailedException("Play shows no HUD.");
-        Expect.Equal(WeaponSelectStyle.Modern, play.Session.Configuration.Get<DisplaySettings>().WeaponSelect);
+        Expect.Equal(WeaponSelectStyle.Modern, new PlayerChoices(play.Session.Configuration).WeaponSelect);
         bool ItemsShown(bool modern)
         {
-            play.Session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = HudStyles.Floating, WeaponReadout = ReadoutSize.Large, WeaponSelect = modern ? WeaponSelectStyle.Modern : WeaponSelectStyle.Classic });
+            new PlayerChoices(play.Session.Configuration).HudStyle = HudStyles.Floating;
+            new PlayerChoices(play.Session.Configuration).WeaponReadout = ReadoutSize.Large;
+            new PlayerChoices(play.Session.Configuration).WeaponSelect = modern ? WeaponSelectStyle.Modern : WeaponSelectStyle.Classic;
             play.Steps(2);
             return hud.GetNode<Control>($"{Amounts.Missiles}Control").Visible;
         }
 
         Expect.False(ItemsShown(modern: true), "with WEAPON SELECT MODERN the readout shows the items, not the strip");
         Expect.True(ItemsShown(modern: false), "with CLASSIC the strip's items show");
-        Expect.False(play.Session.Configuration.Get<DisplaySettings>().ShowsReadout, "with CLASSIC no readout is shown");
+        Expect.False(new Game.Settings.PlayerSettings(play.Session.Configuration).ShowsReadout, "with CLASSIC no readout is shown");
     }
 
     /// <summary>

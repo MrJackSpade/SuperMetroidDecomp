@@ -301,7 +301,7 @@ public partial class SamusXray : Node2D
             return;
         }
 
-        if (!samus.Input.IsHeld(Actions.Run))
+        if (!samus.Input.IsHeld(Actions.UseXray) && !samus.Input.IsHeld(Commands.HoldScopeOpen))
         {
             _closing = samus.Values.XrayClosingUpdates;
             return;

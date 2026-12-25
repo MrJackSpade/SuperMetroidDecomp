@@ -24,8 +24,8 @@ public sealed partial class SamusValues : PlayerValues
     public Dictionary<string, string> WeaponFiles { get; set; } = [];
 
     /// <summary>
-    /// What she can take in her hand, by name, equipment or an amount she carries, in the order the choice goes round them,
-    /// with what each fires. With nothing in her hand she fires the beam, and lays bombs in the ball.
+    /// What the controls can be armed with, by name, equipment or an amount she carries, in the order the choice goes round them,
+    /// with what each fires. With nothing armed she fires the beam, and lays bombs in the ball.
     /// </summary>
     public Dictionary<string, HandItemData>? HandItems { get; set; }
 

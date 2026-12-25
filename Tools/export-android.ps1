@@ -61,6 +61,14 @@ try {
     $work = Join-Path $folder '.godot\android-export'
     New-Item -ItemType Directory -Force $work | Out-Null
 
+    # The editor that exports reads the project's resources by its scripts as they were last built for the editor, and leaves
+    # out of the package whatever those do not know: a setting named since would be missing from it. They are built first,
+    # and what an earlier export kept of the resources, which it goes by whatever the scripts are, is made again.
+    & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'build-godot.ps1') -Project $Project
+    if ($LASTEXITCODE -ne 0) { throw "The build of $Project failed ($LASTEXITCODE)." }
+    $kept = Join-Path $folder '.godot\exported'
+    if (Test-Path $kept) { Remove-Item -Recurse -Force $kept }
+
     # The build template, Godot's installed one with the game's engine in it.
     $installed = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Godot\export_templates'
     $versions = @(Get-ChildItem $installed -Directory -Filter "$version.*.mono" -ErrorAction Stop)

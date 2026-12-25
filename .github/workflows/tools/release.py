@@ -205,20 +205,23 @@ SYMBOLS = {
 }
 # Where in an APK Godot packs the files the game's .NET build publishes, which must hold no symbols or documentation.
 ANDROID_PUBLISHED = "assets/.godot/mono/publish/"
+# How to set the game up is on the wiki. A branch from before the guides were there carries it as a file, which its desktop
+# builds must hold.
+SETUP_GUIDE = ("REBIRTH-SETUP.md",) if (GAME / "REBIRTH-SETUP.md").is_file() else ()
 # recomplauncher.json tells RecompLauncher how to start Rebirth and where its saves are (#4669); the launcher reads it
 # only from the top of the release's download, never from the repository.
 REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "SuperMetroidRebirthDiagnostic.exe",
-                         "REBIRTH-SETUP.md", "CREDITS.md",
+                         *SETUP_GUIDE, "CREDITS.md",
                          "recomplauncher.json")
 # In the new layout the Windows diagnostic's launcher starts the diagnostic's own build of the game, shipped beside it.
 if NEW_LAYOUT:
     REBIRTH_WINDOWS_FILES += ("SuperMetroidRebirthDemos.exe",)
 # What each of Rebirth's computer builds must carry.
 REBIRTH_DESKTOP_FILES = {"rebirth-windows": REBIRTH_WINDOWS_FILES} | {
-    f"rebirth-{kind}-{machine}": (*linux_programs(machine), "REBIRTH-SETUP.md", "CREDITS.md",
+    f"rebirth-{kind}-{machine}": (*linux_programs(machine), *SETUP_GUIDE, "CREDITS.md",
                                   *(("recomplauncher.json",) if LAUNCHER_ON_LINUX else ()))
     for kind in ("linux", "appimage") for machine in LINUX_MACHINES} | {
-    "rebirth-macos": (*MACOS_PROGRAMS, "REBIRTH-SETUP.md", "CREDITS.md")}
+    "rebirth-macos": (*MACOS_PROGRAMS, *SETUP_GUIDE, "CREDITS.md")}
 
 
 # What a desktop build carries if its game runs on .NET's JIT. Every exported game is compiled ahead of time (NativeAOT,

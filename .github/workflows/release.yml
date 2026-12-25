@@ -210,7 +210,8 @@ jobs:
             if ($LASTEXITCODE) { throw "the diagnostic's export failed with $LASTEXITCODE" }
             if (-not (Test-Path out/rebirth-windows/SuperMetroidRebirthDemos.exe)) { throw "The diagnostic's export made no build." }
           }
-          Copy-Item "$env:GAME_DIR/REBIRTH-SETUP.md" out/rebirth-windows/
+          # How to set the game up is on the wiki; a branch from before it was carries it as a file, which goes beside the game.
+          if (Test-Path "$env:GAME_DIR/REBIRTH-SETUP.md") { Copy-Item "$env:GAME_DIR/REBIRTH-SETUP.md" out/rebirth-windows/ }
           # The fonts' credits go beside the game, as their license asks.
           Copy-Item "$env:GAME_DIR/CREDITS.md" out/rebirth-windows/
           # RecompLauncher reads how to start the game from the top of its zip (#4669).
@@ -320,7 +321,9 @@ jobs:
           [ -s out/rebirth-linux/SuperMetroidRebirth.${{ matrix.machine }} ]
           dotnet publish "$ASSETS_PROJECT" -c Release -r ${{ matrix.runtime }} -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
           cp out/rebirth-assets-tool-linux/SuperMetroidRebirthAssets out/rebirth-linux/
-          cp "$GAME_DIR/REBIRTH-SETUP.md" "$GAME_DIR/CREDITS.md" out/rebirth-linux/
+          cp "$GAME_DIR/CREDITS.md" out/rebirth-linux/
+          # A branch from before the guides were on the wiki carries how to set the game up as a file.
+          if [ -f "$GAME_DIR/REBIRTH-SETUP.md" ]; then cp "$GAME_DIR/REBIRTH-SETUP.md" out/rebirth-linux/; fi
           # RecompLauncher reads how to start the game from the top of the archive and of the AppImage, on a branch whose
           # Linux build it starts.
           if [ "$LAUNCHER_ON_LINUX" = true ]; then cp "$GAME_DIR/recomplauncher.json" out/rebirth-linux/; fi
@@ -412,7 +415,9 @@ jobs:
           find "$app" -name '*.dylib' -exec codesign --force --sign - {} +
           codesign --force --sign - "$app/Contents/MacOS/SuperMetroidRebirthAssets"
           codesign --force --sign - "$app"
-          cp "$GAME_DIR/REBIRTH-SETUP.md" "$GAME_DIR/CREDITS.md" out/rebirth-macos/
+          cp "$GAME_DIR/CREDITS.md" out/rebirth-macos/
+          # A branch from before the guides were on the wiki carries how to set the game up as a file.
+          if [ -f "$GAME_DIR/REBIRTH-SETUP.md" ]; then cp "$GAME_DIR/REBIRTH-SETUP.md" out/rebirth-macos/; fi
           python3 .github/workflows/tools/release.py package-rebirth-macos out/rebirth-macos out/artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

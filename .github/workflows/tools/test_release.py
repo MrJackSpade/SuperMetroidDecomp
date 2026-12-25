@@ -27,7 +27,8 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing SuperMetroidRebirthDiagnostic.exe"):
                 release.package("rebirth-windows", source, Path(root) / "out")
             (source / "SuperMetroidRebirthDiagnostic.exe").write_bytes(b"synthetic diagnostic")
-            (source / "REBIRTH-SETUP.md").write_text("setup")
+            for name in release.SETUP_GUIDE:
+                (source / name).write_text("setup")
             (source / "CREDITS.md").write_text("credits")
             with self.assertRaisesRegex(ValueError, "missing recomplauncher.json"):
                 release.package("rebirth-windows", source, Path(root) / "out")
@@ -55,7 +56,8 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing SuperMetroidRebirthAssets"):
                 release.package("rebirth-linux-x86_64", source, Path(root) / "out")
             (source / "SuperMetroidRebirthAssets").write_bytes(b"synthetic tool")
-            (source / "REBIRTH-SETUP.md").write_text("setup")
+            for name in release.SETUP_GUIDE:
+                (source / name).write_text("setup")
             (source / "CREDITS.md").write_text("credits")
             launcher = ["recomplauncher.json"] if release.LAUNCHER_ON_LINUX else []
             for name in launcher:
@@ -70,7 +72,7 @@ class ReleaseTests(unittest.TestCase):
                 "data_Engine_linuxbsd_x86_64": 0o755,
                 "data_Engine_linuxbsd_x86_64/SuperMetroidRebirth.dll": 0o644,
                 "SuperMetroidRebirth.x86_64": 0o755, "SuperMetroidRebirthAssets": 0o755,
-                "REBIRTH-SETUP.md": 0o644, "CREDITS.md": 0o644} | {name: 0o644 for name in launcher})
+                "CREDITS.md": 0o644} | {name: 0o644 for name in (*launcher, *release.SETUP_GUIDE)})
             (source / "assets").mkdir()
             (source / "assets/room.json").write_text("{}")
             with self.assertRaisesRegex(ValueError, "never ship"):
@@ -80,7 +82,7 @@ class ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root, patch.dict(release.ARTIFACTS, {"rebirth-macos": release.MACOS_ARTIFACT}):
             source = Path(root) / "export"
             for name in (*release.MACOS_PROGRAMS, "Super Metroid Rebirth.app/Contents/Resources/data_Engine_macos_arm64/Engine.dylib",
-                         "REBIRTH-SETUP.md"):
+                         *release.SETUP_GUIDE):
                 (source / name).parent.mkdir(parents=True, exist_ok=True)
                 (source / name).write_bytes(b"synthetic")
             with self.assertRaisesRegex(ValueError, "missing CREDITS.md"):

@@ -136,15 +136,22 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
         /// <param name="room">The room it is laid over.</param>
         /// <param name="shown">What the display shows of the room, in the room's pixels.</param>
         /// <param name="window">How large the display is on the window, in the window's pixels.</param>
-        public void Cover(Room room, PixelRect shown, Vector2I window)
+        /// <param name="withinRoom">Whether it is cut off at the room's edges, past which a display larger than the room shows black, as rock.</param>
+        public void Cover(Room room, PixelRect shown, Vector2I window, bool withinRoom = false)
         {
             if (Scene.Size != window)
                 Scene.Size = window;
             Shown.Visible = true;
             // What is drawn gives off its own light: the world's dark does not dim it.
             Shown.SelfModulate = room.Session.Light.Shining;
-            Shown.GlobalPosition = room.ToGlobal(new Vector2(shown.Left, shown.Top));
-            Shown.Scale = new Vector2((float)shown.Width / window.X, (float)shown.Height / window.Y);
+            var scale = new Vector2((float)shown.Width / window.X, (float)shown.Height / window.Y);
+            var laid = new Rect2(shown.Left, shown.Top, shown.Width, shown.Height);
+            if (withinRoom)
+                laid = laid.Intersection(new Rect2(0, 0, room.Terrain.WidthInPixels, room.Terrain.HeightInPixels));
+            Shown.RegionEnabled = withinRoom;
+            Shown.RegionRect = new Rect2((laid.Position - new Vector2(shown.Left, shown.Top)) / scale, laid.Size / scale);
+            Shown.GlobalPosition = room.ToGlobal(laid.Position);
+            Shown.Scale = scale;
             // The scene is the room's, a unit to a pixel, its Y turned up; the camera looks at the part on the display, so
             // what is thrown into the scene stays where it is in the room as the display moves (#4509).
             Camera.Size = shown.Height;
@@ -450,9 +457,10 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
         // for the cartridge's pictures, and shows whatever it.
         float given = room.Session.Light.Given;
         Vector2I window = GamePicture.PixelsAround(this);
-        _shotsLayer.Cover(room, view, window);
+        // A shot no wall stops flies on past the room's edges, and is not seen there. A blast may be seen past them.
+        _shotsLayer.Cover(room, view, window, withinRoom: true);
         _blastsLayer.Cover(room, view, window);
-        _spitsLayer.Cover(room, view, window);
+        _spitsLayer.Cover(room, view, window, withinRoom: true);
         foreach (Layer standing in _standingLayers.Values)
             standing.Cover(room, view, window);
 

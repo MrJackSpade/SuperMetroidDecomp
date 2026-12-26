@@ -31,6 +31,45 @@
    "at": [32, 352],
    "doorway_of": "ToBubbleMountain"
   },
+  "HiddenTop": {
+   "kind": "hidden_area",
+   "hides": [[0, 0, 256, 256]],
+   "reveals": [[0, 0, 256, 256]],
+   "revealed_when": {
+    "any": [
+     {
+      "block_broken": "144,272"
+     },
+     {
+      "block_broken": "160,160"
+     },
+     {
+      "entered_at": "ToSpeedBoosterHall"
+     }
+    ]
+   },
+   "remembered_as": "bat_cave_hidden_top"
+  },
+  "HiddenShaft": {
+   "kind": "hidden_area",
+   "hides": [[144, 256, 32, 16]],
+   "reveals": [[0, 0, 256, 256]],
+   "revealed_when": {
+    "any": [
+     {
+      "block_broken": "144,272"
+     },
+     {
+      "block_broken": "160,160"
+     },
+     {
+      "entered_at": "ToSpeedBoosterHall"
+     }
+    ]
+   },
+   "cover_from": [176, 256, 32, 16],
+   "remembered_as": "bat_cave_hidden_shaft"
+  },
   "Gamet": {
    "definition": "enemies/gamet.json",
    "at": [96, 176],

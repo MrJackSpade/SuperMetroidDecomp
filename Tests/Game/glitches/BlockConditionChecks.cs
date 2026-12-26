@@ -40,4 +40,29 @@ public sealed class BlockConditionChecks
         Expect.True(broken.IsTrue(play.Room), "the block shot is not broken");
         Expect.True(!rock.IsTrue(play.Room), "the rock beside it is broken");
     }
+
+    /// <summary>
+    /// Bat Cave's way up is hidden as Samus comes in below it, until either of the shot blocks across it breaks, and not at all as
+    /// she comes in above by the Speed Booster's hall.
+    /// </summary>
+    [Check]
+    public void BatCavesWayUpIsHiddenUntilEitherBlockAcrossItBreaks()
+    {
+        foreach ((string entry, PixelRect? shot, bool hidden, bool after) in new (string, PixelRect?, bool, bool)[]
+        {
+            ("ToBubbleMountain", null, true, true), ("ToBubbleMountain", new PixelRect(144, 300, 16, 8), true, false),
+            ("ToBubbleMountain", new PixelRect(160, 160, 16, 8), true, false), ("ToSpeedBoosterHall", null, false, false),
+        })
+        {
+            using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
+            Room room = play.Enter("rooms/norfair/bat_cave.room", entry);
+            bool Hidden(string name) => !room.Session.Progress.Has($"bat_cave_hidden_{name}");
+            play.Run(2);
+            Expect.True(Hidden("top") == hidden && Hidden("shaft") == hidden, $"come in {entry}, hidden: {hidden}");
+            if (shot is { } at)
+                room.Terrain.TakeHit(new Hit(1, HitSide.Player, new HitKind("beam")), at);
+            play.Run(30);
+            Expect.True(Hidden("top") == after && Hidden("shaft") == after, $"come in {entry}, shot at {shot}, hidden after: {after}");
+        }
+    }
 }

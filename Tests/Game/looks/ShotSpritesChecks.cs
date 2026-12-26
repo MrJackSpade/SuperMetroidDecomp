@@ -1,3 +1,5 @@
+using Engine.Collision;
+using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Shared;
@@ -226,5 +228,39 @@ public sealed class ShotSpritesChecks
         string name = visual.ShownName;
         visual.Free();
         return name;
+    }
+
+    /// <summary>
+    /// A shot no wall stops is seen until its picture reaches the edge of the room it goes out over, and it goes on unseen, what it
+    /// leaves with it; one that comes in over an edge is seen all the way.
+    /// </summary>
+    [Check]
+    public void AShotIsNotSeenPastTheRoomsEdges()
+    {
+        const string beam = "enemies/walking_pirate_green/laser_left.json";
+        using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
+        Engine.World.Room room = play.Enter("rooms/crateria/green_pirates_shaft.room", "ToTerminator");
+        Projectile Sent(int x, int across)
+        {
+            Projectile shot = Projectiles.Of(new Hit(1, HitSide.Player, new HitKind("beam")), PixelPosition.FromWhole(x, 1200), new PixelVelocity(Pixels.FromWhole(across), Pixels.Zero),
+                new ProjectileSettings { Timeline = beam, MeetingTerrain = ProjectileTerrain.PassesThrough, ViewMargin = -1 }, room.Player);
+            room.Spawn(shot);
+            return shot;
+        }
+
+        Projectile goes = Sent(60, -2), comes = Sent(-40, 2);
+        bool seen = false;
+        for (int update = 0; update < 60; update++)
+        {
+            play.Run(1);
+            Expect.False(goes.HasEnded || comes.HasEnded, "they fly on");
+            var shown = goes.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().Single();
+            double left = goes.Position.X.Whole + shown.ShownMiddle.X - (shown.ShownPicture?.GetWidth() ?? 0) / 2.0;
+            Expect.Equal(left >= 0, shown.Visible, $"going out, its picture's edge at {left}");
+            Expect.True(comes.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().Single().Visible, $"coming in, at {comes.Position.X.Whole}");
+            seen |= shown.Visible;
+        }
+
+        Expect.True(seen && goes.Position.X.Whole < -40, "it is seen in the room, and goes on past it");
     }
 }

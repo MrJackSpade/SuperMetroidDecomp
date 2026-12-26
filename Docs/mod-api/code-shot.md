@@ -381,6 +381,10 @@ Called once as the projectile enters its room.
 
 Plays one update: the projectile changes speed as its motion says, moves, and meets what is in its way. A size a step of its timeline gave it on this update is its own once it has moved.
 
+#### `self:hide_past_edges()`
+
+Hides what it shows as soon as any of its picture is past an edge of the room it is going out over: a display wider or taller than the room shows black there, as rock, which a shot that no wall stops would be seen to fly through. One that comes in over an edge is shown. It goes on as it would, unseen.
+
 #### `self:play_update()`
 
 Plays the update itself: its timeline's step, its move and what it meets.
@@ -1419,6 +1423,20 @@ Sets it: how many of its updates are left to the next thing it leaves behind it;
 | --- | --- | --- |
 | `trail_left` | whole number | How many of its updates are left to the next thing it leaves behind it; 0 for one that leaves nothing. |
 
+#### `self:past_edges()`
+
+Whether what it shows is hidden, as it has gone out over an edge of the room.
+
+**Gives** boolean.
+
+#### `self:set_past_edges(past_edges)`
+
+Sets it: whether what it shows is hidden, as it has gone out over an edge of the room.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `past_edges` | boolean | Whether what it shows is hidden, as it has gone out over an edge of the room. |
+
 #### `self:size_to_come()`
 
 The size a step of its timeline gave it on this update, which it has yet to take: the update's move is made, and the terrain met, by the size it had as the update began.
@@ -1820,6 +1838,10 @@ Called once as the projectile enters its room.
 #### `take_turn(self)`
 
 Plays one update: the projectile changes speed as its motion says, moves, and meets what is in its way. A size a step of its timeline gave it on this update is its own once it has moved.
+
+#### `hide_past_edges(self)`
+
+Hides what it shows as soon as any of its picture is past an edge of the room it is going out over: a display wider or taller than the room shows black there, as rock, which a shot that no wall stops would be seen to fly through. One that comes in over an edge is shown. It goes on as it would, unseen.
 
 #### `play_update(self)`
 

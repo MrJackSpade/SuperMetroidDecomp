@@ -2915,6 +2915,8 @@ export type Shot = {
     on_launched: (self: Shot, room: Room) -> (),
     -- Plays one update: the projectile changes speed as its motion says, moves, and meets what is in its way. A size a step of its timeline gave it on this update is its own once it has moved.
     take_turn: (self: Shot) -> (),
+    -- Hides what it shows as soon as any of its picture is past an edge of the room it is going out over: a display wider or taller than the room shows black there, as rock, which a shot that no wall stops would be seen to fly through. One that comes in over an edge is shown. It goes on as it would, unseen.
+    hide_past_edges: (self: Shot) -> (),
     -- Plays the update itself: its timeline's step, its move and what it meets.
     play_update: (self: Shot) -> (),
     -- Plays one update of its timeline: the step's cues, and the step's picture. A cue that turns it to another timeline leaves the rest of its step's cues behind, and the first update of the timeline it turns to is this one: it goes on from where it was sent at once. Returns false when a cue ended it.
@@ -3357,6 +3359,11 @@ export type Shot = {
     -- Sets it: how many of its updates are left to the next thing it leaves behind it; 0 for one that leaves nothing.
     --   trail_left: How many of its updates are left to the next thing it leaves behind it; 0 for one that leaves nothing.
     set_trail_left: (self: Shot, trail_left: number) -> (),
+    -- Whether what it shows is hidden, as it has gone out over an edge of the room.
+    past_edges: (self: Shot) -> boolean,
+    -- Sets it: whether what it shows is hidden, as it has gone out over an edge of the room.
+    --   past_edges: Whether what it shows is hidden, as it has gone out over an edge of the room.
+    set_past_edges: (self: Shot, past_edges: boolean) -> (),
     -- The size a step of its timeline gave it on this update, which it has yet to take: the update's move is made, and the terrain met, by the size it had as the update began.
     size_to_come: (self: Shot) -> (number?, number?),
     -- Sets it: the size a step of its timeline gave it on this update, which it has yet to take: the update's move is made, and the terrain met, by the size it had as the update began.
@@ -3517,6 +3524,8 @@ export type ShotCode = {
     on_launched: ((self: Shot, room: Room) -> ())?,
     -- Plays one update: the projectile changes speed as its motion says, moves, and meets what is in its way. A size a step of its timeline gave it on this update is its own once it has moved.
     take_turn: ((self: Shot) -> ())?,
+    -- Hides what it shows as soon as any of its picture is past an edge of the room it is going out over: a display wider or taller than the room shows black there, as rock, which a shot that no wall stops would be seen to fly through. One that comes in over an edge is shown. It goes on as it would, unseen.
+    hide_past_edges: ((self: Shot) -> ())?,
     -- Plays the update itself: its timeline's step, its move and what it meets.
     play_update: ((self: Shot) -> ())?,
     -- Plays one update of its timeline: the step's cues, and the step's picture. A cue that turns it to another timeline leaves the rest of its step's cues behind, and the first update of the timeline it turns to is this one: it goes on from where it was sent at once. Returns false when a cue ended it.

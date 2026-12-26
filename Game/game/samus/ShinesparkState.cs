@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Collision;
 using Engine.Core;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 
@@ -17,10 +18,11 @@ namespace Game;
 /// her shots' places, the second while one is free and the first only while two are, and one with no place is gone.
 /// As it ends it shows her looks (#5311) the cue "shinespark_crashed" at the middle of her body.
 /// </summary>
-public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
+[ModOverridable]
+public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
 {
     /// <summary>How far the spark has got.</summary>
-    private enum Stage
+    protected internal enum Stage
     {
         /// <summary>She hangs where she is, waiting for a direction to be launched in.</summary>
         WindingUp,
@@ -33,7 +35,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     }
 
     /// <summary>What the crash's two echoes are doing.</summary>
-    private enum Crash
+    protected internal enum Crash
     {
         /// <summary>They move out from her.</summary>
         Expanding,
@@ -61,20 +63,8 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// <param name="lifted">Whether its windup starts lifted off where she is, as one begun out of a jump does.</param>
     public ShinesparkState(bool lifted) => _lifted = lifted;
 
-    /// <summary>A shinespark launched as it begins, with no wait for a direction.</summary>
-    /// <param name="launched">The way it flies: across 1 right, -1 left, 0 neither, and down -1 up, 0 neither.</param>
-    private ShinesparkState((int Across, int Down) launched) => _launched = launched;
-
-    /// <summary>
-    /// The spark a windup that went on beneath her pose launches as it runs out (<see cref="WindupBeneathAPose"/>):
-    /// straight up, as any windup that runs out does, at once. The suit's light laid over the windup left the gain its
-    /// flight rises by at nought, as the cartridge's light leaves the words the windup set it in, so it rises from rest
-    /// by the pull of gravity alone.
-    /// </summary>
-    public static ShinesparkState LaunchedOutOfAWindupBeneathAPose() => new((0, -1)) { _gainLost = true };
-
-    /// <summary>Whether a suit's light took the gain its flight rises by (<see cref="LaunchedOutOfAWindupBeneathAPose"/>).</summary>
-    private bool _gainLost;
+    /// <summary>Whether a suit's light took the gain its flight rises by.</summary>
+    private readonly bool _gainLost;
 
     /// <summary>
     /// A shinespark already launched as it begins: its windup is set up and at once left for the flight, with no
@@ -82,7 +72,18 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// </summary>
     /// <param name="across">The way it flies across: 1 right, -1 left, 0 neither.</param>
     /// <param name="down">The way it flies down: -1 up, 0 neither.</param>
-    public static ShinesparkState Launched(int across, int down) => new((across, down));
+    /// <param name="gainLost">
+    /// Whether a suit's light took the gain its flight rises by, so that it rises from rest by the pull of gravity alone: that
+    /// of a windup which went on beneath her pose and ran out (<see cref="WindupBeneathAPose"/>). The light laid over the windup
+    /// left the gain at nought, as the cartridge's leaves the words the windup set it in.
+    /// </param>
+    /// <exception cref="ArgumentException">It is no way a shinespark flies.</exception>
+    public ShinesparkState(int across, int down, bool gainLost = false)
+    {
+        if (across is not (-1 or 0 or 1) || down is not (-1 or 0) || (across, down) is (0, 0))
+            throw new ArgumentException($"A shinespark is launched across by 1, -1 or 0 and down by -1 or 0, not both 0; {across} and {down} were given.");
+        (_launched, _gainLost) = ((across, down), gainLost);
+    }
 
     /// <summary>
     /// Whether its windup is left standing: begun on the very update a knockback ran out, the throw that carried her
@@ -126,35 +127,37 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// <summary>How much faster a flight upward rises each update, which itself grows by gravity.</summary>
     private Pixels _riseGain;
 
-    /// <inheritdoc/>
-    public string Look => _stage switch
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => _stage switch
     {
         Stage.WindingUp => "shinespark_windup",
         _ => _across == 0 ? "shinespark_vertical" : _down == 0 ? "shinespark_horizontal" : "shinespark_diagonal",
     };
 
     /// <summary>Whether she is still winding up.</summary>
-    public bool IsWindingUp => _stage == Stage.WindingUp;
+    public virtual bool IsWindingUp => _stage == Stage.WindingUp;
 
     /// <summary>The way it flies or flew: 1 right, -1 left or 0 across, and -1 up or 0 down; straight up as it winds up, the way it goes with none asked for.</summary>
-    internal (int Across, int Down) Way => IsWindingUp ? (0, -1) : (_across, _down);
+    internal virtual (int Across, int Down) Way => IsWindingUp ? (0, -1) : (_across, _down);
 
     /// <summary>Its windup goes on beneath a suit.</summary>
-    public bool GoesOnBeneathASuit => IsWindingUp;
+    public virtual bool GoesOnBeneathASuit => IsWindingUp;
 
     /// <summary>
     /// The windup goes on beneath the poses her input gives her (<see cref="WindupBeneathAPose"/>), as the cartridge's suit
     /// leaves the windup's movement in place and her input free. She is let go in the front view's body she was put in,
     /// nothing of her place changed.
     /// </summary>
-    public PlayerState? GoOnFromSuit(Samus samus)
+    /// <param name="samus">Samus.</param>
+    /// <returns>The state; null for none.</returns>
+    public virtual PlayerState? GoOnFromSuit(Samus samus)
     {
         samus.MovedInsteadBy = new WindupBeneathAPose(_left);
-        return new StandingForwardState(turns: false);
+        return StandingForwardState.Of(samus, turns: false);
     }
 
     /// <summary>Whether it has crashed and its crash is playing out.</summary>
-    public bool IsCrashing => _stage == Stage.Crashed;
+    public virtual bool IsCrashing => _stage == Stage.Crashed;
 
     /// <summary>The updates left before she falls drained out of the crash, when she has been let fall in it; none otherwise.</summary>
     private int? _fallsDrainedIn;
@@ -166,7 +169,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// they have passed, she falls drained.
     /// </summary>
     /// <param name="updates">How many of her updates pass until she falls, the one she falls on counted; one at least.</param>
-    public void LetFallDrained(int updates)
+    public virtual void LetFallDrained(int updates)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(updates);
         if (!IsCrashing)
@@ -178,7 +181,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// Whether her speed echoes have been sent off as she winds up: from the first update of the windup that launches
     /// nothing, as the cartridge lets her run's momentum go on each such update.
     /// </summary>
-    public bool SendsEchoesOff { get; private set; }
+    public virtual bool SendsEchoesOff { get; private set; }
 
     /// <summary>Whether she had her run's momentum as the windup began, which the first update of it that launches nothing lets go.</summary>
     private bool _momentumToLetGo;
@@ -187,7 +190,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// Where she stood before she moved this update, while she flies; none on the update she launches and once she
     /// has crashed. Her speed echoes are left from here.
     /// </summary>
-    public PixelPosition? FlownFrom { get; private set; }
+    public virtual PixelPosition? FlownFrom { get; private set; }
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -298,7 +301,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
                 if (!over)
                 {
                     if (_fallsDrainedIn is int left && (_fallsDrainedIn = left - 1) == 0)
-                        return new DrainedState(DrainedState.Pose.Kneeling, canStand: false);
+                        return DrainedState.Of(owner, DrainedState.Pose.Kneeling, canStand: false);
                     return null;
                 }
 
@@ -307,7 +310,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
                 // She stands in the plain pose of her facing, aiming ahead, whatever way the spark flew.
                 samus.TakeFormOutright(Player.Standing, feetKept: true, atOnce: true);
                 samus.Aim = Aim.Forward;
-                return new StandingState();
+                return StandingState.Of(owner);
             default:
                 throw new InvalidOperationException($"Undefined shinespark stage {_stage}.");
         }
@@ -322,7 +325,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// out: only a direction launches her from it.
     /// </summary>
     /// <param name="samus">Samus, by what she holds and which way she faces.</param>
-    private void WindUp(Samus samus)
+    protected virtual void WindUp(Samus samus)
     {
         if (!_leftStanding)
         {
@@ -336,31 +339,8 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
 
         GameInput input = samus.Input;
         int forward = samus.Facing == Facing.Right ? 1 : -1;
-        if (samus.Decides(Decisions.SparkLaunchedAsHeld))
-        {
-            if (LaunchAsReduxAsks(samus, input, forward))
-                return;
-        }
-        else if (input.IsHeld(GameAction.Jump))
-        {
-            if (input.IsHeld(GameAction.Up))
-            {
-                Launch(samus, 0, -1);
-                return;
-            }
-
-            if (input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AimUp))
-            {
-                Launch(samus, forward, -1);
-                return;
-            }
-
-            if (input.IsHeld(forward > 0 ? GameAction.Right : GameAction.Left))
-            {
-                Launch(samus, forward, 0);
-                return;
-            }
-        }
+        if (LaunchAsHeld(samus, input, forward))
+            return;
 
         // An update that launches nothing lets her run's momentum go, as the cartridge's windup does when her input
         // matches none of its launches: her boost ends with it, if she had it as the windup began, and her speed
@@ -375,24 +355,18 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     }
 
     /// <summary>
-    /// Launches her as Redux's windup asks, the first of these that holds (poses C7 and C8): the way behind her pressed
-    /// afresh turns her and launches her across that way; up with the jump straight up; the angle-up action, with the
-    /// jump or without, diagonally the way she faces; and the way she faces, with the jump or without, across. Says
-    /// whether it launched her.
+    /// Launches her as her input asks in the windup, with the jump held: with up, straight up; with an aim up, diagonally
+    /// the way she faces; and with the way she faces, across.
     /// </summary>
-    /// <param name="samus">Samus, who may be turned round first.</param>
+    /// <param name="samus">Samus, winding up.</param>
     /// <param name="input">What she holds and has pressed on this update.</param>
     /// <param name="forward">The way she faces: 1 for right, -1 for left.</param>
-    private bool LaunchAsReduxAsks(Samus samus, GameInput input, int forward)
+    /// <returns>Whether she was launched.</returns>
+    protected virtual bool LaunchAsHeld(Samus samus, GameInput input, int forward)
     {
-        if (input.WasPressed(forward > 0 ? GameAction.Left : GameAction.Right))
-        {
-            samus.Facing = samus.Facing.Opposite();
-            Launch(samus, -forward, 0);
-            return true;
-        }
-
-        if (input.IsHeld(GameAction.Up) && input.IsHeld(GameAction.Jump))
+        if (!input.IsHeld(GameAction.Jump))
+            return false;
+        if (input.IsHeld(GameAction.Up))
             Launch(samus, 0, -1);
         else if (input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AimUp))
             Launch(samus, forward, -1);
@@ -407,7 +381,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// <param name="samus">Samus, whose game the launch is heard in; she first moves on her next update.</param>
     /// <param name="across">The way she flies across: 1 right, -1 left, 0 neither.</param>
     /// <param name="down">The way she flies down: -1 up, 0 neither.</param>
-    private void Launch(Samus samus, int across, int down)
+    protected virtual void Launch(Samus samus, int across, int down)
     {
         _across = across;
         _down = down;
@@ -419,12 +393,13 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// <summary>
     /// Flies one update: she moves, hurts what she touches, pays energy, and crashes if stopped or spent. Her body is
     /// an attack from an update she has flown until her next move, and only then: wound up and crashed she is hit as
-    /// in any other state, as the cartridge makes her body an attack in the spark's flight alone. Under Redux it costs
-    /// her nothing ($90:D0CE), and a flight across that a slope lifts her onto, the way it flies held, turns into a run
-    /// (<see cref="Samus.RunOnFromSpark"/>), which is what it answers; otherwise null.
+    /// in any other state, as the cartridge makes her body an attack in the spark's flight alone. A flight
+    /// across that a slope lifts her onto may become something else (<see cref="LiftedOntoSlope"/>), which is what it answers;
+    /// otherwise null.
     /// </summary>
     /// <param name="samus">Samus, moved, charged an energy, and left held where she is if the flight ends.</param>
-    private PlayerState? Fly(Samus samus)
+    /// <returns>The state; null for none.</returns>
+    protected virtual PlayerState? Fly(Samus samus)
     {
         if (samus.Power(HitKinds.Shinespark) is { } power)
             power.IsActive = true;
@@ -448,9 +423,8 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
             Pixels height = samus.Position.Y;
             MoveResult across = samus.MoveAcrossBy(samus.Slowed(samus.DashSpeed) * _across);
             stoppedAcross = across.Blocked;
-            if (samus.Decides(Decisions.SparkRunsOnFromSlopes) && _down == 0 && across.PutOnSlope && samus.Position.Y < height
-                && samus.Input.IsHeld(_across > 0 ? GameAction.Right : GameAction.Left))
-                return samus.RunOnFromSpark();
+            if (_down == 0 && across.PutOnSlope && samus.Position.Y < height && LiftedOntoSlope(samus) is { } instead)
+                return instead;
 
             // Flown straight across, what pulls her down, as quicksand does, does not move her: the cartridge's flight
             // across moves her by its own speed and what carries her across, and only its flights upward take the pull.
@@ -481,7 +455,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
             // What a block that pulls gave her this update is part of the rise, as it is of any move of hers up or
             // down; the solid thing felt for is felt for over the same distance.
             Pixels climb = rise * _down + samus.TakeBlockPull();
-            stoppedDown = samus.TryBodyDown(climb, samus.BodyMoves with { StoppedByTerrain = false }, out _).Blocked
+            stoppedDown = samus.TryBodyDown(climb, samus.BodyMoves with { StoppedByTerrain = false }).Tried.Blocked
                 || samus.MoveDownBy(climb, clearsWay: true).Blocked;
 
             // And her flight upward by fourteen.
@@ -496,8 +470,8 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
         bool cannotDie = samus.Room.Session.Service<Assists.TesterAssists>().Now(samus.Room.Session).Invincible;
         int energy = samus.Inventory.Amount(Amounts.Energy);
         bool spent = !cannotDie && energy < samus.Values.ShinesparkLeastEnergy;
-        if (!samus.Decides(Decisions.SparkCostsNothing) && (cannotDie ? energy > 1 : !spent))
-            samus.Inventory.Lose(Amounts.Energy, 1);
+        if (cannotDie ? energy > 1 : !spent)
+            PayForFlight(samus);
         if (!stopped && !spent)
             return null;
         _stage = Stage.Crashed;
@@ -555,7 +529,7 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// <param name="samus">Samus, among whose shots they take their places.</param>
     /// <param name="firstAngle">The way the first flies, clockwise from straight up in 256ths of a turn.</param>
     /// <param name="secondAngle">The way the second flies, opposite the first's.</param>
-    private void LetGo(Samus samus, int firstAngle, int secondAngle)
+    protected virtual void LetGo(Samus samus, int firstAngle, int secondAngle)
     {
         if (_firstEcho is not { } first || _secondEcho is not { } second)
             return;
@@ -593,7 +567,8 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
     /// <param name="samus">Samus, whose echo it is.</param>
     /// <param name="shot">The shot her data names for echoes; one that makes anything else throws.</param>
     /// <param name="angle">The way it moves out, clockwise from straight up in 256ths of a turn.</param>
-    private static ShinesparkEcho Echo(Samus samus, ShotType shot, int angle)
+    /// <returns>The echo.</returns>
+    protected virtual ShinesparkEcho Echo(Samus samus, ShotType shot, int angle)
     {
         var echo = shot.Launch(samus.Position, PixelVelocity.Zero, HitSide.Player, samus, samus) as ShinesparkEcho
             ?? throw new InvalidOperationException($"The shot \"{samus.Values.ShinesparkEchoShot}\" is not a shinespark echo's.");
@@ -602,13 +577,33 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
         return echo;
     }
 
+    /// <summary>What becomes of a flight straight across as the ground lifts her onto a slope: it goes on.</summary>
+    /// <param name="samus">Samus, moved.</param>
+    /// <returns>The state she is in instead; null to fly on.</returns>
+    protected virtual PlayerState? LiftedOntoSlope(Samus samus) => null;
+
+    /// <summary>Takes from her what an update of the flight costs: one of her energy, which she has.</summary>
+    /// <param name="samus">Samus, flying.</param>
+    protected virtual void PayForFlight(Samus samus) => samus.Inventory.Lose(Amounts.Energy, 1);
+
+    /// <summary>
+    /// Has the crash's echoes go round her by an update, until they are to be drawn in: facing left they turn toward greater
+    /// angles, facing right toward lesser ones.
+    /// </summary>
+    /// <param name="samus">Samus, whom they circle.</param>
+    protected virtual void CircleEchoes(Samus samus)
+    {
+        int turn = samus.Facing == Facing.Left ? CrashTurn : -CrashTurn;
+        (_firstAngle, _secondAngle) = (_firstAngle + turn, _secondAngle + turn);
+        if (samus.OrbitTravel.Advance())
+            _crash = Crash.Contracting;
+    }
+
     /// <summary>Plays one update of the crash and returns whether it is over.</summary>
     /// <param name="samus">Samus, whom the echoes circle by the way she faces.</param>
-    private bool StepCrash(Samus samus)
+    /// <returns>Whether it is so.</returns>
+    protected virtual bool StepCrash(Samus samus)
     {
-        // Under Redux each update of the echoes going out, round and in marks the backflip's count ($90:D34C).
-        if (samus.Decides(Decisions.DamageBoostLifts) && _crash != Crash.Holding)
-            samus.MarkCrashForBackflip();
         switch (_crash)
         {
             case Crash.Expanding:
@@ -619,17 +614,8 @@ public sealed class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathAS
                     _crash = Crash.Circling;
                 break;
 
-            case Crash.Circling when samus.Decides(Decisions.SparkCrashDrawsIn):
-                // Under Redux they draw in from the first update they would circle on ($90:D396).
-                _crash = Crash.Contracting;
-                break;
-
             case Crash.Circling:
-                // Facing left they turn toward greater angles, facing right toward lesser ones.
-                int turn = samus.Facing == Facing.Left ? CrashTurn : -CrashTurn;
-                (_firstAngle, _secondAngle) = (_firstAngle + turn, _secondAngle + turn);
-                if (samus.OrbitTravel.Advance())
-                    _crash = Crash.Contracting;
+                CircleEchoes(samus);
                 break;
 
             case Crash.Contracting:

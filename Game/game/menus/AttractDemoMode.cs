@@ -144,19 +144,19 @@ public partial class AttractDemoMode : DemoMode
             case "standing":
                 break;
             case "facing_forward":
-                samus.ChangeState(new StandingForwardState());
+                samus.ChangeState(StandingForwardState.Of(samus));
                 break;
             case "rolling":
-                Begin(samus, new CrawlingState());
+                Begin(samus, CrawlingState.Of(samus));
                 break;
             case "falling":
-                Begin(samus, new FallingState());
+                Begin(samus, FallingState.Of(samus));
                 break;
             case "shinespark_across":
-                samus.ChangeState(ShinesparkState.Launched(forward, 0));
+                ((Samus)samus).LaunchShinespark(forward, 0);
                 break;
             case "shinespark_diagonal":
-                samus.ChangeState(ShinesparkState.Launched(forward, -1));
+                ((Samus)samus).LaunchShinespark(forward, -1);
                 break;
             default:
                 throw new ContentException(_file, $"starts Samus as \"{_data.Start.As}\", where she must start \"standing\", \"facing_forward\", \"rolling\", \"falling\", \"shinespark_across\" or \"shinespark_diagonal\".");

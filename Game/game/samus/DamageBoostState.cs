@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 
 namespace Game;
@@ -16,7 +17,8 @@ namespace Game;
 /// the jump with right, each keeping the boost when it is the way the boost carries her and otherwise leaving it for a
 /// jump in the stance of steering the way she faced; anything else leaves it for a jump with her arm at rest.
 /// </remarks>
-public sealed class DamageBoostState : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class DamageBoostState : PlayerState, IPlayerLook
 {
     /// <summary>The name of the move values a damage boost goes by.</summary>
     public const string Moves = "damage_boost";
@@ -28,7 +30,7 @@ public sealed class DamageBoostState : PlayerState, IPlayerLook
     private Countdown _knockbackLeft;
 
     /// <summary>Whether the knockback she left for the boost still has time to run.</summary>
-    public bool KnockbackRuns => _knockbackLeft.IsRunning;
+    public virtual bool KnockbackRuns => _knockbackLeft.IsRunning;
 
     /// <summary>A damage boost carrying her <paramref name="toward"/>, out of a knockback with <paramref name="knockbackLeft"/> updates still to come.</summary>
     /// <param name="toward">The way it carries her, which she is turned to face.</param>
@@ -39,8 +41,8 @@ public sealed class DamageBoostState : PlayerState, IPlayerLook
         _knockbackLeft = Countdown.Of(knockbackLeft);
     }
 
-    /// <inheritdoc/>
-    public string Look => "damage_boost";
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => "damage_boost";
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -63,11 +65,11 @@ public sealed class DamageBoostState : PlayerState, IPlayerLook
     /// knockback while that one is unfinished, and its time is counted from her next update.
     /// </summary>
     /// <param name="updates">How many updates a hit's knockback lasts.</param>
-    public void RenewKnockbackTime(int updates) => _knockbackLeft = Countdown.Of(updates);
+    public virtual void RenewKnockbackTime(int updates) => _knockbackLeft = Countdown.Of(updates);
 
     /// <summary>Leaves the knockback she left for the boost no more than <paramref name="updates"/> updates still to come.</summary>
     /// <param name="updates">The most it may have left; one with fewer is left as it is.</param>
-    public void EndKnockbackWithin(int updates)
+    public virtual void EndKnockbackWithin(int updates)
     {
         if (_knockbackLeft.Remaining > updates)
             _knockbackLeft = Countdown.Of(updates);
@@ -90,12 +92,13 @@ public sealed class DamageBoostState : PlayerState, IPlayerLook
 
         // Her move as the boost has counted this update of the knockback already.
         ((Samus)owner).CarryKnockbackOn(_knockbackLeft, countedThisUpdate: true);
-        return new JumpingState(new AirStance(Aim.Forward, FirstChord(owner) == before ? AirArm.Forward : AirArm.AtRest));
+        return JumpingState.Of(owner, new AirStance(Aim.Forward, FirstChord(owner) == before ? AirArm.Forward : AirArm.AtRest));
     }
 
     /// <summary>The direction of the first chord held, the jump with left before the jump with right; null when neither is.</summary>
     /// <param name="owner">Samus, whose held actions are looked at.</param>
-    private static Facing? FirstChord(Player owner)
+    /// <returns>The direction; null for none.</returns>
+    protected virtual Facing? FirstChord(Player owner)
     {
         if (!owner.Input.IsHeld(GameAction.Jump))
             return null;
@@ -106,7 +109,7 @@ public sealed class DamageBoostState : PlayerState, IPlayerLook
     public override PlayerState? Move(Player owner)
     {
         owner.StepDash(building: false);
-        JumpingState.CutShort(owner);
+        CutShort(owner);
         owner.SteerAndMoveInAir(owner.Moves(Moves));
 
         // On the knockback's last update its end outranks a landing, as the cartridge's end of a hurt outranks the

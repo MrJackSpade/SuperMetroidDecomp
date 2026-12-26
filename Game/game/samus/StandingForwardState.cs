@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 
 namespace Game;
@@ -9,18 +10,28 @@ namespace Game;
 /// nothing, until right or left is held, which turns her to face that way, right before left. Nothing else she
 /// presses changes it. She makes no step down in it, so she does not stand at an elevator's door.
 /// </summary>
-/// <param name="look">
-/// The look she stands in: the front view's own, or the one she is already shown in, which then goes on unbroken, as
-/// the last picture of her appearance does where a saved game is taken up.
-/// </param>
-/// <param name="turns">
-/// Whether she is turned to face the screen as she is put in it. Not when an elevator lets her go: she faces it
-/// already, in the body she boarded with, and nothing of her place changes.
-/// </param>
-public sealed class StandingForwardState(string look = "facing_forward", bool turns = true) : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class StandingForwardState : PlayerState, IPlayerLook
 {
-    /// <inheritdoc/>
-    public string Look => look;
+    /// <summary>The look she is shown in.</summary>
+    private readonly string _look;
+
+    /// <summary>Whether she is turned to face the screen as she is put in it.</summary>
+    private readonly bool _turns;
+
+    /// <summary>Standing facing the screen.</summary>
+    /// <param name="look">
+    /// The look she stands in: the front view's own, or the one she is already shown in, which then goes on unbroken, as
+    /// the last picture of her appearance does where a saved game is taken up.
+    /// </param>
+    /// <param name="turns">
+    /// Whether she is turned to face the screen as she is put in it. Not when an elevator lets her go: she faces it
+    /// already, in the body she boarded with, and nothing of her place changes.
+    /// </param>
+    public StandingForwardState(string look = "facing_forward", bool turns = true) => (_look, _turns) = (look, turns);
+
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => _look;
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -40,7 +51,7 @@ public sealed class StandingForwardState(string look = "facing_forward", bool tu
         // Facing the screen she aims nowhere: the aim she had is let go, and the turn out of it ends with her arm level,
         // as the cartridge's turn from the front view ends in the plain standing pose.
         owner.Aim = Aim.Forward;
-        if (turns)
+        if (_turns)
             ((Samus)owner).TurnToFaceForward();
     }
 
@@ -56,20 +67,10 @@ public sealed class StandingForwardState(string look = "facing_forward", bool tu
         // floor by the difference, and the turn's own press to the ground brings her down as it goes.
         owner.Facing = right ? Facing.Left : Facing.Right;
         owner.TrySetForm(Player.Standing, aroundMiddle: true);
-        return new TurningState();
+        return TurningState.Of(owner);
     }
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner) => null;
 
-    /// <summary>
-    /// Lets her fall from rest out of the front view, for a movement that goes on beneath it and finds no ground: she faces
-    /// right, as the cartridge's fall faces left only out of a pose that does, and the front view faces neither way.
-    /// </summary>
-    public static FallingState LetFall(Player owner)
-    {
-        owner.Facing = Facing.Right;
-        owner.FallFromRest();
-        return new FallingState();
-    }
 }

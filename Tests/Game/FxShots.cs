@@ -398,7 +398,7 @@ public partial class HyperThen(Func<GameMode> next) : GameMode
     public override GameMode Step(GameInput input)
     {
         Game.Assists.TesterAssists.GrantEquipment(Session);
-        Game.DrainedState.GiveHyperBeam(Session.Player);
+        ((Samus)Session.Player).GiveHyperBeam();
         return next();
     }
 }
@@ -1862,7 +1862,7 @@ public partial class FxShots : Node
 
             // A row "_hyper" gives Samus the hyper beam on its second update.
             if (name.Contains("_hyper", StringComparison.Ordinal) && _frames == 2)
-                Game.DrainedState.GiveHyperBeam(_loop.Session.Player);
+                ((Samus)_loop.Session.Player).GiveHyperBeam();
 
             // A row "_breakcannons" breaks every Draygon cannon on its second update.
             if (name.Contains("_breakcannons", StringComparison.Ordinal) && _frames == 2)

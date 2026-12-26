@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Game.Data;
@@ -13,7 +14,8 @@ namespace Game;
 /// attack is held and the line holds. Then, on the update after, the line ends and she stands or crouches again with
 /// her speeds cleared; she does not move meanwhile.
 /// </summary>
-public sealed class GrappleLockedState : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class GrappleLockedState : PlayerState, IPlayerLook
 {
     /// <summary>Whether she is held crouched, and not standing.</summary>
     private readonly bool _crouched;
@@ -38,8 +40,8 @@ public sealed class GrappleLockedState : PlayerState, IPlayerLook
     /// <param name="aim">The way she aims while she is held.</param>
     public GrappleLockedState(bool crouched, PixelPosition at, Aim aim) => (_crouched, _at, _aim) = (crouched, at, aim);
 
-    /// <inheritdoc/>
-    public string Look => _crouched ? "grapple_crouching" : "grapple_standing";
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => _crouched ? "grapple_crouching" : "grapple_standing";
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -96,7 +98,7 @@ public sealed class GrappleLockedState : PlayerState, IPlayerLook
         {
             owner.Velocity = PixelVelocity.Zero;
             owner.FallFromRest();
-            return _crouched ? new CrouchingState() : new StandingState();
+            return _crouched ? CrouchingState.Of(owner) : StandingState.Of(owner);
         }
 
         var samus = (Samus)owner;

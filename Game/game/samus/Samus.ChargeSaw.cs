@@ -34,7 +34,7 @@ public partial class Samus
     /// every enemy takes by its own table: a saw of one update at the glow, made again each update the glow is shown.
     /// Off while play is held to the cartridge's.
     /// </summary>
-    private void StrikeWithCharge()
+    protected virtual void StrikeWithCharge()
     {
         if (Flare is not { GlowShown: true } || !CartridgePlay.Allows(Room.Session, ChargeSaw)
             || Power(HitKinds.ChargedSpin) is not { } spin)
@@ -44,5 +44,5 @@ public partial class Samus
 
     /// <summary>The charge as a saw (#4687): while the charge's glow is shown at the end of the arm cannon, it strikes what it touches as the charged spin does. Off by default.</summary>
     [Configuration("Gameplay:ChargeSaw", Key = "PlaySettings:ChargeSaw")]
-    private partial bool ChargeSaw { get; }
+    protected virtual partial bool ChargeSaw { get; }
 }

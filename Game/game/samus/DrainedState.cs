@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 
@@ -16,26 +17,10 @@ namespace Game;
 /// Her looks are "drained_pinned", "drained", "drained_struggling", "drained_getting_up", "drained_released",
 /// "drained_standing" and "drained_frozen". Rising, being released and struggling last as long as their timelines.
 /// </remarks>
-public sealed class DrainedState : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class DrainedState : PlayerState, IPlayerLook
 {
-    /// <summary>
-    /// How many updates the cartridge's drained collapse, begun on its third picture as she is let fall, takes to bring
-    /// her fall, facing left and facing right: what something else carrying her meanwhile has to end in for her to be
-    /// taken back from it, and how long one let fall on her knees is held still (<see cref="LetFall"/>).
-    /// </summary>
-    /// <param name="facing">The way she faces as she is let fall.</param>
-    public static int LetFallUpdates(Facing facing) => facing == Facing.Left ? 16 : 18;
-
-    /// <summary>
-    /// Samus let fall on her knees, facing <paramref name="facing"/>: her collapse holds her still for its updates
-    /// (<see cref="LetFallUpdates"/>), and from then she falls by herself, whatever else is moving her, as the
-    /// cartridge's collapse hands her her fall with its cue.
-    /// </summary>
-    /// <param name="facing">The way she faces, which says how long her collapse holds her.</param>
-    /// <param name="canStand">Whether she has the strength to get up when Up is pressed.</param>
-    public static DrainedState LetFall(Facing facing, bool canStand) => new(Pose.Kneeling, canStand) { _collapseLeft = LetFallUpdates(facing) };
-
-    /// <summary>The updates of her collapse still to come as she is let fall (<see cref="LetFall"/>), through which she is held still.</summary>
+    /// <summary>The updates of her collapse still to come as she is let fall (<see cref="Samus.LetFallDrained"/>), through which she is held still.</summary>
     private int _collapseLeft;
 
     /// <summary>
@@ -88,8 +73,13 @@ public sealed class DrainedState : PlayerState, IPlayerLook
     /// a state of its own, a wall jump's, she is in it and the drain is over. With none, she is taken from rest and
     /// moved as the drained are.
     /// </param>
-    public DrainedState(Pose pose, bool canStand, PlayerState? movesAs = null)
+    /// <param name="collapseLeft">
+    /// How many updates her collapse holds her still, let fall on her knees: from then she falls by herself, whatever else is
+    /// moving her, as the cartridge's collapse hands her her fall with its cue. None for one not let fall.
+    /// </param>
+    public DrainedState(Pose pose, bool canStand, PlayerState? movesAs = null, int collapseLeft = 0)
     {
+        _collapseLeft = collapseLeft;
         Posed = pose;
         CanStand = canStand;
         _movesAs = movesAs;
@@ -99,22 +89,22 @@ public sealed class DrainedState : PlayerState, IPlayerLook
     private readonly PlayerState? _movesAs;
 
     /// <summary>How she is.</summary>
-    public Pose Posed { get; private set; }
+    public virtual Pose Posed { get; private set; }
 
     /// <summary>Whether she has the strength to get up when Up is pressed.</summary>
-    public bool CanStand { get; set; }
+    public virtual bool CanStand { get; set; }
 
     /// <summary>Whether she glows with every colour in turn.</summary>
-    public bool Glows { get; set; }
+    public virtual bool Glows { get; set; }
 
     /// <summary>How many updates each colour of her glow is held.</summary>
-    public int GlowHold { get; set; } = 1;
+    public virtual int GlowHold { get; set; } = 1;
 
     /// <summary>Which colour of her glow shows.</summary>
-    public int GlowStep { get; private set; }
+    public virtual int GlowStep { get; private set; }
 
-    /// <inheritdoc/>
-    public string Look => Posed switch
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => Posed switch
     {
         Pose.Pinned => "drained_pinned",
         Pose.Kneeling => "drained",
@@ -153,7 +143,7 @@ public sealed class DrainedState : PlayerState, IPlayerLook
 
     /// <summary>Puts her in a pose.</summary>
     /// <param name="pose">The pose; one that passes by itself begins its timeline from the start.</param>
-    public void Put(Pose pose)
+    public virtual void Put(Pose pose)
     {
         Posed = pose;
         _passing = null;
@@ -164,7 +154,7 @@ public sealed class DrainedState : PlayerState, IPlayerLook
     /// the cartridge pins her in, ended (<see cref="KnockedBackState.MoveOnceOver"/>), and she leaves this state for it.
     /// </summary>
     /// <exception cref="InvalidOperationException">She is not pinned.</exception>
-    public void Release()
+    public virtual void Release()
     {
         if (Posed != Pose.Pinned)
             throw new InvalidOperationException($"A drained Samus {Posed} is let go from no beam.");
@@ -173,31 +163,6 @@ public sealed class DrainedState : PlayerState, IPlayerLook
 
     /// <summary>Whether the beam that pinned her has let her go (<see cref="Release"/>).</summary>
     private bool _released;
-
-    /// <summary>
-    /// Gives her the hyper beam: her beam becomes it, with the charge, wave and plasma beams on and the others off. Her
-    /// charge is kept as it stands, as the cartridge keeps it, until her flare, which the hyper beam counts back from
-    /// where it stands, has counted its fast ring of sparks back onto its first picture (<see cref="SamusFlare"/>).
-    /// </summary>
-    /// <param name="samus">Samus, whose beams are switched; the ice beam and the spazer only where she has them.</param>
-    public static void GiveHyperBeam(Player samus)
-    {
-        ArgumentNullException.ThrowIfNull(samus);
-        Inventory inventory = samus.Inventory;
-        // They are switched on, not collected: the cartridge's gift equips them and leaves what she has collected as it
-        // was.
-        foreach (string beam in new[] { Equipment.ChargeBeam, Equipment.WaveBeam, Equipment.PlasmaBeam, Equipment.HyperBeam })
-            inventory.Lend(beam);
-
-        foreach (string beam in new[] { Equipment.IceBeam, Equipment.Spazer })
-        {
-            if (inventory.Owns(beam))
-                inventory.Switch(beam, false);
-        }
-
-        // The gift takes back the asking again of a charge's sound, as a beam shot does.
-        (samus as Samus)?.ForgetChargingSoundResume();
-    }
 
     /// <inheritdoc/>
     public override void Enter(Player owner)
@@ -237,7 +202,7 @@ public sealed class DrainedState : PlayerState, IPlayerLook
         }
 
         if (_released)
-            return KnockedBackState.MoveOnceOver(owner);
+            return SetDown(owner);
         if (Glows && --_glowWait <= 0)
         {
             _glowWait = Math.Max(1, GlowHold);
@@ -295,7 +260,8 @@ public sealed class DrainedState : PlayerState, IPlayerLook
 
     /// <summary>The name of the timeline of the passing pose she is in, as her picture chooses it.</summary>
     /// <param name="owner">Samus, whose timeline for the way she faces comes before one for either way.</param>
-    private string PassingTimeline(Player owner)
+    /// <returns>The timeline's name.</returns>
+    protected virtual string PassingTimeline(Player owner)
     {
         var samus = (Samus)owner;
         string facing = owner.Facing.Word();

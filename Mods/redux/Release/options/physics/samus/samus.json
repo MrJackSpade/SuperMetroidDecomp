@@ -1,4 +1,10 @@
 {
+  "code": "code/redux_samus.luau",
+  "states": {
+    "shinespark_state": "code/redux_shinespark.luau",
+    "spin_jumping_state": "code/redux_spin.luau",
+    "grapple_released_state": "code/redux_grapple_release.luau"
+  },
   "wall_jump_reach": 10,
   "knockback_updates": 8,
   "shinespark_windup_updates": 58,

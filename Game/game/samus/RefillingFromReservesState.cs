@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Core;
+using Engine.Mods;
 using Engine.World;
 using Game.Data;
 
@@ -17,13 +18,14 @@ namespace Game;
 /// anything of it is decided, and that whole update is played, she and the enemies moving, as the cartridge's refill
 /// lets time run again before its last update's play.
 /// </summary>
-public sealed class RefillingFromReservesState : PlayerState, IUntouchable, IPlayerLook
+[ModOverridable]
+public partial class RefillingFromReservesState : PlayerState, IUntouchable, IPlayerLook
 {
     /// <summary>The look she is refilled in, by her body and her footing as it began: "morph_ball", "standing" or "falling".</summary>
     private string _look = "standing";
 
-    /// <inheritdoc/>
-    public string Look => _look;
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => _look;
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -63,40 +65,36 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, IPla
     {
         var samus = (Samus)owner;
         Inventory inventory = owner.Inventory;
-        bool keepsTheRest = owner.Decides(Decisions.ReservesKeepTheRest);
-        if (owner.Decides(Decisions.RefillHoldsSafety))
-            owner.HoldInvincibleAnUpdate();
-        int wanted = Math.Min(samus.Values.ReserveRefillPerUpdate, inventory.Capacity(Amounts.Energy) - inventory.Amount(Amounts.Energy));
+        int wanted = Math.Min(MostGiven(samus), inventory.Capacity(Amounts.Energy) - inventory.Amount(Amounts.Energy));
         int given = Math.Min(wanted, inventory.Amount(Amounts.ReserveEnergy));
-        // Tanks that keep the rest ask for the refill's sound on every update of it, its last too: such a refill sounds
-        // before it looks at the tanks.
-        if (keepsTheRest)
-            SoundRefill(owner);
         if (given <= 0)
         {
-            End(samus);
+            Finish(samus);
             return null;
         }
 
         inventory.Spend(Amounts.ReserveEnergy, given);
         inventory.Add(Amounts.Energy, given);
-        // Once she is full, whatever is left in the tanks is lost, unless they keep it.
-        if (!keepsTheRest && inventory.Amount(Amounts.Energy) >= inventory.Capacity(Amounts.Energy))
+        // Once she is full, whatever is left in the tanks is lost.
+        if (inventory.Amount(Amounts.Energy) >= inventory.Capacity(Amounts.Energy))
             inventory.Spend(Amounts.ReserveEnergy, inventory.Amount(Amounts.ReserveEnergy));
-        if (!keepsTheRest)
-            SoundRefill(owner);
+        SoundRefill(owner);
 
         // The refill is over on the update that leaves the tanks empty: she is her own again, and the room goes on,
-        // on this same update. Tanks that keep the rest end it on the next, which gives her nothing: such a refill ends
-        // only once it finds the tanks empty or her full.
-        if (!keepsTheRest && inventory.Amount(Amounts.ReserveEnergy) == 0)
-            End(samus);
+        // on this same update.
+        if (inventory.Amount(Amounts.ReserveEnergy) == 0)
+            Finish(samus);
         return null;
     }
 
+    /// <summary>The most the refill gives her on one update.</summary>
+    /// <param name="samus">Samus, whose data says it.</param>
+    /// <returns>How much energy.</returns>
+    protected virtual int MostGiven(Samus samus) => samus.Values.ReserveRefillPerUpdate;
+
     /// <summary>Asks for the refill's sound on every eighth update of the game's clock.</summary>
     /// <param name="owner">Samus, whose game's clock and sounds are used.</param>
-    private static void SoundRefill(Player owner)
+    protected virtual void SoundRefill(Player owner)
     {
         if (owner.Room.Session.Clock.IsEvery(8))
             owner.Room.Session.Sounds.Request(Sounds.EnergyRefill, channel: "samus", priority: SoundPriority.Low);
@@ -114,7 +112,7 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, IPla
     /// end of the scope puts her pose and her movement at rest whatever she was doing, and keeps her boost and her speed
     /// across: Reserve Mode's way into the Blue Suit (https://wiki.supermetroid.run/Shinespark_Suit#Reserve_Mode).
     /// </summary>
-    public void StandHerUpBeneath() => _stoodUp = true;
+    public virtual void StandHerUpBeneath() => _stoodUp = true;
 
     /// <summary>
     /// Ends the refill as an update begins: she goes on in what she was doing as it began, as she was then, a landing
@@ -124,20 +122,20 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, IPla
     /// refill, she stands, or crouches in a crouching body (<see cref="StandHerUpBeneath"/>).
     /// </summary>
     /// <param name="samus">Samus, given back to what the refill covered.</param>
-    private void End(Samus samus)
+    protected virtual void Finish(Samus samus)
     {
         samus.NoteRefillEnded();
         samus.Release();
         if (samus.State is XrayState scope)
         {
             scope.LeaveBeamOn();
-            samus.ChangeState(XrayState.AtRest(samus));
+            samus.ChangeState(samus.AtRestFromScope());
         }
         else if (_stoodUp)
         {
             // Stood up, never let fall: the cartridge sets a standing pose, or a crouch for a crouching one, wherever
             // she is, and her movement finds the ground gone afterwards.
-            samus.ChangeState(samus.Form == Player.Crouching ? new CrouchingState() : new StandingState());
+            samus.ChangeState(samus.Form == Player.Crouching ? CrouchingState.Of(samus) : StandingState.Of(samus));
         }
     }
 }

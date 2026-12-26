@@ -460,8 +460,8 @@ public partial class SuperMetroid : GameDefinition
     /// a pixel beside what she has not yet run into, rests at the far end of her pixel on the ground and against a
     /// wall to her right, passes what a fast move steps over, and is put on a slope's surface under her middle. The
     /// blocks under a move up or down are tried from her left on the clock's even updates and from her right on its
-    /// odd ones, as the cartridge's scans alternate. Where her rules have her pass frozen enemies, she passes through one
-    /// as her body attacks (<see cref="SwitchedRules.PassesFrozenEnemy"/>).
+    /// odd ones, as the cartridge's scans alternate. What enemies she passes through is
+    /// hers to say (<see cref="Samus.PassesThrough"/>).
     /// </summary>
     /// <param name="session">The session played, whose clock says which side the blocks are tried from.</param>
     /// <param name="plain">The engine's own moves of a player's body, whose treatment of slopes is kept.</param>
@@ -470,6 +470,6 @@ public partial class SuperMetroid : GameDefinition
         {
             Tries = Engine.Collision.WayTried.WhereItEnds,
             TriesFromRight = session.Clock.Updates % 2 != 0,
-            PassesSolid = SwitchedRules.PassesFrozenEnemy,
+            PassesSolid = static (solid, downward) => solid.CollisionOwner is Engine.Actors.Enemy enemy && enemy.Room.Player is Samus samus && samus.PassesThrough(enemy, downward),
         };
 }

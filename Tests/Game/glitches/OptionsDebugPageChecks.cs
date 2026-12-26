@@ -105,7 +105,7 @@ public sealed class OptionsDebugPageChecks
         Expect.Equal(hers, Hers());
 
         // Given her as the last fight gives it, it is switched off and on all the same.
-        DrainedState.GiveHyperBeam(play.Session.Player);
+        ((Samus)play.Session.Player).GiveHyperBeam();
         Press(play, GameAction.MenuRight);
         Expect.False(inventory.Can(Abilities.HyperShots), "the game's gift is held off");
         Press(play, GameAction.MenuRight);

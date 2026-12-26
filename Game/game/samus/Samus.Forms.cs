@@ -21,7 +21,8 @@ public partial class Samus
 
     /// <summary>The middle of the block step a change of <paramref name="distance"/> whole pixels ends in: where its first go is tried to.</summary>
     /// <param name="distance">How far the body changes, in whole pixels; less than nothing for up.</param>
-    private static int MiddleOfBlockStep(int distance) =>
+    /// <returns>How far it is, in whole pixels; less than nothing for up.</returns>
+    protected virtual int MiddleOfBlockStep(int distance) =>
         distance - (((distance % BlockSize) + BlockSize) % BlockSize) + (BlockSize / 2);
 
     /// <summary>
@@ -38,7 +39,7 @@ public partial class Samus
         if (drop >= TwoGoGrowth)
         {
             Pixels middle = Pixels.FromWhole(MiddleOfBlockStep(drop));
-            if (TryBodyDown(middle, blocks, out _).Blocked)
+            if (TryBodyDown(middle, blocks).Tried.Blocked)
             {
                 MoveBodyDown(middle, blocks);
                 return;
@@ -161,7 +162,7 @@ public partial class Samus
         // after a try against something solid always, after one against the blocks when they stopped it.
         MoveResult Feel(int distance, MoveOptions options, PixelRect? shapedAs, bool marksAlways, bool stillUp = false)
         {
-            MoveResult tried = TryBodyDown(Pixels.FromWhole(distance), options, out PixelPosition rest, shapedAs, stillUp);
+            (MoveResult tried, PixelPosition rest) = TryBodyDown(Pixels.FromWhole(distance), options, shapedAs, stillUp);
             if (marksAlways || tried.Blocked)
                 Position = Position with { Y = Pixels.FromParts(Position.Y.Whole, rest.Y.Fraction) };
             return tried;

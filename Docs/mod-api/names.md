@@ -130,7 +130,7 @@ The questions a condition can ask.
 
 The decisions of how a player moves (decision). Each is answered the plain way (plainly) unless the game answers it itself (own answers) or a mod answers it.
 
-The decisions of play that are this game's own (decision), beside those of any player's (player decisions). Each is answered no by the game itself, which is the cartridge's way, and Super Metroid Redux, a mod, answers yes to them all, each in the option it belongs to; but for stored shine glows, whose plain answer is yes.
+The decisions of play that are this game's own (decision), beside those of any player's (player decisions). Each is answered no by the game itself, which is the cartridge's way. What Samus or a state of hers does another way is none of these: a mod's code takes the place of the member that does it.
 
 | Name | What it is |
 | --- | --- |
@@ -147,36 +147,15 @@ The decisions of play that are this game's own (decision), beside those of any p
 | `thrown_answers_input` | A jump or the low form that a throw carries, its input asking nothing, answers that of its speed across on each update of the throw but the last, as it does moving by itself. Otherwise the throw alone moves it. |
 | `jump_at_rest_lets_aim_go` | A jump asked nothing, by a player who had no speed across as the update began, lets an aim up or on a slant go for the stance of steering the way they face. Otherwise it keeps the aim it has. |
 | `knockback_low_holding_ahead` | A knockback is kept low when the player was holding the way they face as it began. |
-| `wall_jump_strikes_at_once` | A wall jump strikes with the screw attack or a charged spin from its first update (Redux's $90:A734). |
-| `body_attack_breaks_bomb_blocks` | A bomb block breaks to her body whenever it is an attack of the speed booster, the shinespark or the screw attack, a wall jump's screw attack among them (Redux's $84:CE83). The cartridge's breaks only to her spin jump's screw attack, a shinespark or the speed booster's full count. |
-| `speed_glow_kept_to_its_colours` | Her speed booster's glow, taking up the place her screw attack's left in the colourings they share, goes no further than its own last (Redux's $91:DA89). The cartridge's reads on past its four, so leaving a screw attack's spin in the air at full boost she may show for four updates colours that are none of its own. |
 | `heavy_spikes_hurt_unpowered` | A heavy spike of an area without power hurts, as the Wrecked Ship's do before Phantoon is beaten. |
-| `boost_paced_by_stage` | The boost reached, its pace is its stage's, not the one the speed booster's echo picks by how many sounds it found waiting, as Redux's is. |
-| `boost_outlasts_spin_turn` | A spin turning her ends neither her momentum nor her boost (Redux's $91:F66F). |
-| `backflip` | Whether a crouch carries her off backward in a damage boost on this update, as Redux's backflip does (its pose 85): asked on each update she is crouched. What asks for it is the mod's to say. |
-| `damage_boost_lifts` | A damage boost lifts her as it begins and on its updates after, as Redux's backflip does ($A0:FF00). |
-| `respin` | A fresh press of jump in any fall, or in a jump aiming level, spins her on the path she was on (Redux's $91:FC99). |
-| `jump_adds_half_dash` | A jump off the ground with the speed booster adds exactly half her dash, carried as any sum (Redux's $90:9927). |
-| `spark_launched_as_held` | A shinespark's windup launches it as Redux's does (poses C7 and C8): the way behind her pressed afresh turns her and launches her across that way; up with the jump, straight up; the angle-up action, diagonally the way she faces; and the way she faces, across, with the jump or without. |
-| `spark_runs_on_from_slopes` | A horizontal shinespark lifted onto a slope the way it flies held turns into a run at full boost (Redux's $94:B1F0). |
-| `spark_costs_nothing` | A shinespark costs her no energy as it flies. |
-| `spark_crash_draws_in` | A shinespark's crash draws its echoes in from the first update they would circle on (Redux's $90:D396). |
-| `spin_free_in_liquid` | A spin wholly under a liquid that hinders her jumps again and hurts as out of any liquid (Redux's $90:A445). |
-| `grapple_lets_go_spinning` | Let go of a grapple swing, she flies in a spin and goes on spinning (Redux's $9B:CB97). |
 | `grapple_attaches` | Whether the grapple beam takes hold of what its end meets, asked about each thing it meets: the room's terrain, an enemy, or one of the room's things. Code answers by `grapple_attaches(room, met, beneath)`, given a `GrappleMet` and the game's own answer, which is yes for the blocks and enemies made to be grappled. A yes has the line hold where it met the thing, moving with it, until it is gone, in place of whatever the line would have done to it; a no has the line do what it does to a thing it cannot hold. |
-| `instant_bomb` | Whether a bomb is an instant one (Redux's $90:F750, $A0:F800): asked as she lays it, when one on the ground goes off on the next update, and as it would throw her, when it does not. What asks for it is the mod's to say. |
-| `super_missile_recoil` | A Super Missile fired straight down in the air sends her up (Redux's $90:FAA0). |
-| `draygon_lets_go_in_damage_boost` | Draygon lets her go in a damage boost away from the way she faces, in place of standing (Redux's $90:E2E9). |
-| `passes_frozen_enemies` | Her body attacking as the speed booster's boost, the shinespark or the screw attack passes through a frozen enemy (Redux's $A0:FFD0). |
 | `reserves_keep_the_rest` | Her reserves keep what is left once she is full: a refill, by itself or poured on the pause screen, takes from them only what she needed and ends on the update after the last it gave, the first to give her nothing. The cartridge's empties them of the rest as she becomes full ($82:DC31, $82:AF4F). |
-| `refill_holds_safety` | A refill from her reserves holds what is left of her safety from a hurt: every update of it, its last too, adds one to the count of it before the count is taken down, so she comes out of it as safe as she went in. The cartridge's lets the count run down beneath the refill ($82:DC31, $A0:9169). |
 | `pouring_can_stop` | The pouring of her reserves on the pause screen can be stopped: it stops as the selector leaves its line, not to go on by itself when the selector comes back, and at a press of confirm while it pours, the selector going back to the line above. The cartridge's goes on where it left off, and a press does nothing to it ($82:AF4F). |
 | `suit_search_reaches_last` | Looking down the pause screen's suits for something she has can find the last of them, the Screw Attack. The cartridge's search gives up before it once it passes one she has not got ($82:B4C4). |
 | `scope_shows_rock_behind` | The X-ray scope shows in its cone, under the room's tiles, the backdrops that scroll with the room, the rock a room draws behind itself, in any room whose blocks it sees. The cartridge's shows none. |
 | `scope_sees_through_darkened_rooms` | The X-ray scope sees the blocks of a room its Firefleas darken as of any other, lifting their dark while it looks. The cartridge's sees none there ($91:D143). Such a room draws its rock behind itself, which the scope hides in a room it sees through unless it shows the rock behind too. |
 | `hud_tells_work_done` | A station's message that its work is done goes unsaid where the HUD's style tells of it (a look of the HUD's `tells_done`), and play goes on without waiting for it. Asked only with such a style. |
 | `ridley_getaway_leaves_samus_be` | Ridley flying off from Ceres passes Samus by and throws her not aside. The cartridge's throws her toward the nearer side of the screen as he passes ($A6:AAD7). |
-| `stored_shine_glows` | Whether a stored shine's glow shows on this update, as the cartridge's always does: asked on each update it would colour her, and not for the glow of a shinespark. Answered no, her suit shows its own colours on that update, and the glow goes on beneath from colouring to colouring, as it does when seen. |
 
 ## Display conditions
 

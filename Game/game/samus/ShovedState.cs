@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 
 namespace Game;
@@ -8,13 +9,14 @@ namespace Game;
 /// the screen as a knockback carries her, falling fast, until a wall stops her, and is then set down as a knockback
 /// sets her down. Only her movement is taken: she is still in control, and chooses what she has selected as ever.
 /// </summary>
-public sealed class ShovedState : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class ShovedState : PlayerState, IPlayerLook
 {
     /// <summary>How fast she falls, in pixels each update.</summary>
     private const int FallSpeed = 5;
 
     /// <summary>How far the shove has got.</summary>
-    private enum Stage
+    protected internal enum Stage
     {
         /// <summary>Its first update, which chooses its side and carries her nowhere.</summary>
         Starting,
@@ -41,8 +43,8 @@ public sealed class ShovedState : PlayerState, IPlayerLook
     /// <summary>Whether this update's movement was the shove's first, which only sets it up.</summary>
     private bool _started;
 
-    /// <inheritdoc/>
-    public string Look => "knocked_back";
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => "knocked_back";
 
     /// <summary>She cannot attack, as the cartridge's knockback pose she is shoved in does not shoot.</summary>
     public override bool CanAttack => false;
@@ -120,9 +122,9 @@ public sealed class ShovedState : PlayerState, IPlayerLook
                 // Stopped, she is still in the knockback's pose, which sets her down as a knockback that has run out
                 // does: pressed down once, and standing if that met ground, or falling.
                 if (!owner.MoveDownBy(owner.SpeedAcross.Abs() + Pixels.FromWhole(1)).Blocked)
-                    return new FallingState(offFloor: true);
+                    return FallingState.Of(owner, offFloor: true);
                 owner.Land(Pixels.Zero);
-                return new StandingState();
+                return StandingState.Of(owner);
 
             default:
                 throw new InvalidOperationException($"The shove has no stage {_stage}.");

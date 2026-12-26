@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 
@@ -12,7 +13,8 @@ namespace Game;
 /// that way, or turns her where walking backwards is switched off; up or an angle action alone stands her aiming;
 /// back turns her; forward runs, aiming ahead. Anything else leaves her as she is.
 /// </summary>
-public sealed class WallStoppedState : PlayerState
+[ModOverridable]
+public partial class WallStoppedState : PlayerState
 {
     /// <inheritdoc/>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing);
@@ -28,40 +30,41 @@ public sealed class WallStoppedState : PlayerState
         bool angleUp = aimUp || input.IsHeld(Actions.AngleUp), angleDown = aimUp || input.IsHeld(Actions.AngleDown);
 
         if (owner.JumpPressed)
-            return new JumpingState();
+            return JumpingState.Of(owner);
         if (forward && input.IsHeld(GameAction.Up))
-            return Aiming(owner, Aim.DiagonalUp, new RunningState());
+            return Aiming(owner, Aim.DiagonalUp, RunningState.Of(owner));
         if (forward && input.IsHeld(GameAction.Down))
-            return Aiming(owner, Aim.DiagonalDown, new RunningState());
+            return Aiming(owner, Aim.DiagonalDown, RunningState.Of(owner));
         if (input.WasPressed(GameAction.Down) && owner.Values.CanCrouch)
             return owner.Crouch();
         if (back && (angleDown || angleUp))
         {
             // Not told to walk backwards, the chord turns her as back alone does.
             if (!input.IsHeld(Commands.Moonwalk))
-                return new TurningState();
-            return Aiming(owner, angleDown ? Aim.DiagonalDown : Aim.DiagonalUp, new MoonwalkingState());
+                return TurningState.Of(owner);
+            return Aiming(owner, angleDown ? Aim.DiagonalDown : Aim.DiagonalUp, MoonwalkingState.Of(owner));
         }
 
         if (input.IsHeld(GameAction.Up))
-            return Aiming(owner, Aim.Up, new StandingState());
+            return Aiming(owner, Aim.Up, StandingState.Of(owner));
         if (angleUp)
-            return Aiming(owner, Aim.DiagonalUp, new StandingState());
+            return Aiming(owner, Aim.DiagonalUp, StandingState.Of(owner));
         if (angleDown)
-            return Aiming(owner, Aim.DiagonalDown, new StandingState());
+            return Aiming(owner, Aim.DiagonalDown, StandingState.Of(owner));
         if (back)
-            return new TurningState();
+            return TurningState.Of(owner);
 
         // Forward alone runs with her arm level, whatever the wall-stop aimed: the cartridge's aimed wall-stop poses
         // name the plain run for it.
-        return forward ? Aiming(owner, Aim.Forward, new RunningState()) : this;
+        return forward ? Aiming(owner, Aim.Forward, RunningState.Of(owner)) : this;
     }
 
     /// <summary>What she goes into, taken up aiming a given way.</summary>
     /// <param name="owner">Samus, whose aim is set.</param>
     /// <param name="aim">The way she is to aim.</param>
     /// <param name="state">What she goes into, given back.</param>
-    private static PlayerState Aiming(Player owner, Aim aim, PlayerState state)
+    /// <returns>The state.</returns>
+    protected virtual PlayerState Aiming(Player owner, Aim aim, PlayerState state)
     {
         owner.Aim = aim;
         return state;
@@ -74,7 +77,7 @@ public sealed class WallStoppedState : PlayerState
         owner.MoveAcross();
         bool grounded = owner.PressToGround();
         owner.StopAcross();
-        return grounded ? null : new FallingState(offFloor: true);
+        return grounded ? null : FallingState.Of(owner, offFloor: true);
     }
 
     /// <summary>Left and right held together are read as the way behind: she turns from the wall.</summary>

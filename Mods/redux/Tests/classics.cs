@@ -2,7 +2,8 @@
 // above Physics, or Physics would be laid over it and it would do nothing, and is off until asked for. Each rule one answers
 // is one Physics answers yes, answered no, and each value one gives is the cartridge's where Physics gives another. A rule or
 // value of Physics that no Classic option gives back is named here as one that stays: one added to Physics fails until it is
-// given a place. The exit code is 0 when all pass. From the repository's folder:
+// given a place. What Physics' own code does (options/physics/code) goes by the Classic options itself, and is checked in play
+// (Tests/Game/ReduxSamusCodeChecks.cs). The exit code is 0 when all pass. From the repository's folder:
 //
 //   dotnet run Mods/redux/Tests/classics.cs
 using System.Runtime.CompilerServices;
@@ -15,8 +16,7 @@ List<string> failures = [];
 HashSet<string> stays =
 [
     "landing_holds_still", "fall_keeps_speed_off_floor", "rolling_builds_dash", "low_form_falls_as_jump", "jump_gathers_unheard",
-    "wall_jump_steered", "body_attack_breaks_bomb_blocks", "speed_glow_kept_to_its_colours", "boost_paced_by_stage",
-    "jump_adds_half_dash", "spin_free_in_liquid",
+    "wall_jump_steered", "code", "states",
     "wall_jump_reach", "landing_pictures", "spin_landing_pictures", "standing_turn_pictures", "turn_pictures", "mediums",
 ];
 

@@ -129,7 +129,7 @@ public sealed class BossChecks
     /// </summary>
     [Check]
     public void BotwoonHyperXPlasmaMatchesTheCartridge() =>
-        RunBossFights("botwoon-hyper-native-1.csv", 3, BotwoonFight with { Equip = samus => { BotwoonFight.Equip(samus); DrainedState.GiveHyperBeam(samus); } });
+        RunBossFights("botwoon-hyper-native-1.csv", 3, BotwoonFight with { Equip = samus => { BotwoonFight.Equip(samus); ((Samus)samus).GiveHyperBeam(); } });
 
     /// <summary>
     /// Charged Plasma let go at 1574 to 1581 updates into Draygon's room, from 256,443 facing right with the Gravity

@@ -598,7 +598,7 @@ public partial class MotherBrainBaby : Enemy
                     drained.Put(DrainedState.Pose.Released);
                 }
 
-                DrainedState.GiveHyperBeam(samus);
+                ((Samus)samus).GiveHyperBeam();
                 Vanish();
                 return false;
 
@@ -688,7 +688,7 @@ public partial class MotherBrainBaby : Enemy
         if (samus.State is DrainedState drained)
             drained.Put(pose);
         else
-            samus.ChangeState(new DrainedState(pose, canStand: false, movesAs: samus.State));
+            samus.ChangeState(DrainedState.Of(samus, pose, canStand: false, movesAs: samus.State));
     }
 
     /// <summary>Draws it toward a place.</summary>

@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 
@@ -13,7 +14,8 @@ namespace Game;
 /// direction, facing the way it turned. Stopped by her hand at one of the exact angles the swing's data names, she is
 /// left in that angle's pose: held crouched, or against a wall.
 /// </summary>
-public sealed class GrapplingState : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class GrapplingState : PlayerState, IPlayerLook
 {
     /// <summary>
     /// While the swing turns fast, either way, the view follows her three pixels an update toward keeping her between
@@ -30,8 +32,8 @@ public sealed class GrapplingState : PlayerState, IPlayerLook
     /// <inheritdoc/>
     public override SlowFollowing? ViewFollowsSlowly(Player owner) => _swing is { TurnsFast: true } ? FastSwingView : null;
 
-    /// <inheritdoc/>
-    public string Look
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look
     {
         get
         {
@@ -43,7 +45,7 @@ public sealed class GrapplingState : PlayerState, IPlayerLook
     }
 
     /// <summary>Where the line ends by her as she swings, which her body hangs from: none before she is first placed.</summary>
-    public PixelPosition? RopeStart => _swing?.RopeStart;
+    public virtual PixelPosition? RopeStart => _swing?.RopeStart;
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -88,7 +90,7 @@ public sealed class GrapplingState : PlayerState, IPlayerLook
             // standing pose; what its standing then makes of that was not read, so it is not carried.)
             owner.Velocity = PixelVelocity.Zero;
             owner.FallFromRest();
-            return new StandingState();
+            return StandingState.Of(owner);
         }
 
         if (grapple is null || !SamusGrapple.HoldsOn(samus, grapple))
@@ -109,24 +111,7 @@ public sealed class GrapplingState : PlayerState, IPlayerLook
             return flight;
         }
 
-        return swing.Step(samus, grapple) is { } stop ? StopAt(owner, grapple, swing, stop) : null;
-    }
-
-    /// <summary>
-    /// Leaves her in the pose of a stop her hand came to on the swing, at its place from what holds the line: held
-    /// crouched aiming diagonally down, or against a wall. The line swings her no more.
-    /// </summary>
-    /// <param name="owner">Samus, turned the way the stop has her face.</param>
-    /// <param name="grapple">Her beam, whose line stays out but no longer swings.</param>
-    /// <param name="swing">The swing that stopped, by what holds its line.</param>
-    /// <param name="stop">The stop it came to.</param>
-    /// <returns>What she is in from then: against a wall, or held crouched.</returns>
-    internal static PlayerState StopAt(Player owner, SamusGrapple grapple, GrappleSwing swing, GrappleSwingRules.Stop stop)
-    {
-        grapple.EndSwing();
-        owner.Facing = stop.FacesLeft ? Facing.Left : Facing.Right;
-        PixelPosition at = swing.PlaceOf(stop);
-        return stop.GrabsWall ? new GrappleWallGrabState(at) : new GrappleLockedState(crouched: true, at, Aim.DiagonalDown);
+        return swing.Step(samus, grapple) is { } stop ? grapple.StopAt(owner, swing, stop) : null;
     }
 
     /// <summary>
@@ -137,12 +122,13 @@ public sealed class GrapplingState : PlayerState, IPlayerLook
     /// <param name="swing">The swing she let go of, not hanging still.</param>
     /// <param name="look">The look the swing had her in.</param>
     /// <param name="view">How slowly the view followed her on it; null where it followed as ever.</param>
-    internal static GrappleReleasedState FlyOff(Player owner, GrappleSwing swing, string look, SlowFollowing? view)
+    /// <returns>The flight.</returns>
+    internal virtual GrappleReleasedState FlyOff(Player owner, GrappleSwing swing, string look, SlowFollowing? view)
     {
         (PixelVelocity velocity, Facing facing) = swing.Release();
         owner.Facing = facing;
         owner.Aim = Aim.Forward;
         owner.Velocity = velocity;
-        return new GrappleReleasedState(look, view);
+        return GrappleReleasedState.Of(owner, look, view);
     }
 }

@@ -329,7 +329,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         if (_flown == 0 && GetawaySound.Length > 0)
             room.Session.Sounds.Request(GetawaySound, channel: "room");
         if (_flown == ShoveUpdate && !room.Player.Decides(Decisions.RidleyGetawayLeavesSamusBe))
-            room.Player.ChangeState(new ShovedState());
+            room.Player.ChangeState(ShovedState.Of(room.Player));
         (int size, Vector2I drift) = FlightStep(_flown);
         _flown++;
         _scroll = new Vector2I(_scroll.X - drift.X, _scroll.Y + drift.Y);

@@ -405,7 +405,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
             throw new ArgumentException($"The gunship can be told to \"land\", not \"{what}\".", nameof(what));
         // It starts about Samus, where she arrives high over the landing site, with her aboard.
         Player samus = Room.Player;
-        samus.ChangeState(new FacingForwardState());
+        samus.ChangeState(FacingForwardState.Of(samus));
         PlaceAbout(samus);
         (_phase, _hoverWait) = (Phase.DescendToLand, 1);
     }
@@ -471,7 +471,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
                 _phase = Phase.Idle;
 
                 // She is let go still in the front view.
-                samus.ChangeState(new StandingForwardState());
+                samus.ChangeState(StandingForwardState.Of(samus));
                 // Having landed, the game is saved.
                 Save();
                 break;
@@ -548,7 +548,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
                 if (--_timer > 0)
                     break;
                 _phase = Phase.Idle;
-                samus.ChangeState(new StandingForwardState());
+                samus.ChangeState(StandingForwardState.Of(samus));
                 break;
 
             case Phase.WaitForEngines:
@@ -606,7 +606,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         PixelOffset from = samus.Position - Position;
         if (from.X.Whole <= -8 || from.X.Whole > 8 || from.Y.Whole <= -64 || from.Y.Whole > 0)
             return;
-        samus.ChangeState(new FacingForwardState(turned: true));
+        samus.ChangeState(FacingForwardState.Of(samus, turned: true));
 
         // Going aboard ends an elevator's ride and disarms its door.
         Room.Session.Service<ElevatorJourney>().End();

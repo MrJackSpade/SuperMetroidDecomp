@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 
 namespace Game;
@@ -9,7 +10,8 @@ namespace Game;
 /// given back to herself, standing as she is (<see cref="StandingForwardState"/>) and still shown as her appearance
 /// left her, until she is turned.
 /// </summary>
-public sealed class AppearingState : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class AppearingState : PlayerState, IPlayerLook
 {
     /// <summary>The look she appears in, which her standing after it goes on showing.</summary>
     public const string Appearance = "appearing";
@@ -20,8 +22,8 @@ public sealed class AppearingState : PlayerState, IPlayerLook
     /// <summary>How many more of her updates the appearance lasts; none once she has been given back to herself.</summary>
     private int _updatesLeft = Updates;
 
-    /// <inheritdoc/>
-    public string Look => Appearance;
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => Appearance;
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -57,6 +59,6 @@ public sealed class AppearingState : PlayerState, IPlayerLook
     {
         owner.Velocity = PixelVelocity.Zero;
         _updatesLeft--;
-        return _updatesLeft == 0 ? new StandingForwardState(Appearance) : null;
+        return _updatesLeft == 0 ? StandingForwardState.Of(owner, Appearance) : null;
     }
 }

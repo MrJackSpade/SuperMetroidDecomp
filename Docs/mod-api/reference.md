@@ -5,11 +5,13 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 A place, a speed and a distance are numbers of the game's pixels, held to a 65536th; right and down are more. Times are in updates, sixty to a second.
 
+`option(id)` says whether an option of the mod's own is on: `option("physics")`. Any file of its code may ask; an id the mod has no option of is an error.
+
 | Thing | What it is |
 | --- | --- |
 | [enemy](code-enemy.md) | What an enemy is. The base owns what every enemy has: health, reacting to a hit, being hurt and stunned, statuses such as frozen, dying and what it leaves, hurting the player on contact, its timelines and its shots, and being stepped by its room. A particular enemy adds only its own behaviour. A boss is an enemy too: one scene, its parts child nodes with their own hurtboxes. |
 | [pickup](code-pickup.md) | A temporary drop lying in a room. It gives itself to the player when they touch it, and is gone when its time runs out; taken or run out, the place it held is held a pause longer (hold place of). It records nothing in progress; a permanent upgrade is an item, not a pickup. |
-| [player](#player) | The engine's player controller: what a metroidvania's player character is. It owns the player's place and speed, facing and aim, what they are doing, their inventory and weapons, and their hurt and invincible state. It turns input into movement and actions, moves with the room's mover, fires, takes hits, collects, and applies to itself what the room reports. It knows no enemy, room object or item by type. A game's player is this, plus what is its own. |
+| [player](code-player.md) | The engine's player controller: what a metroidvania's player character is. It owns the player's place and speed, facing and aim, what they are doing, their inventory and weapons, and their hurt and invincible state. It turns input into movement and actions, moves with the room's mover, fires, takes hits, collects, and applies to itself what the room reports. It knows no enemy, room object or item by type. A game's player is this, plus what is its own. |
 | [shot](code-shot.md) | Something launched to deliver a hit, living on its own once launched. It moves, hits what it meets, and removes itself. It never decides what its target does about the hit, and never knows what its target is. How it behaves is its projectile settings; a projectile with behaviour no setting gives is a class on this one. |
 | [look](#look) | A mod's look shown in a room, with the HUD or with a message: its pens, at their depths among the room's pictures, and its code, where it has any, which is asked to `step` once for each update of the look clock, after the update has been played and never within it, and to `draw` once for each frame shown, however many updates the frame played. It sees the game, and cannot touch it: all it is given is a look's, its chance is its own, and its clock is the look clock. |
 | [pass](#pass) | A pass of a look's: a picture of its own, so many cells across and down, that its shader draws anew from what it drew before, each frame in which play has moved on, as a surface's waves or a trail are worked out. It is two pictures taken in turn, the one drawn last read as `last` while the other is drawn; nothing of it is read back from the graphics card. Its shader is given what every look's is (inputs), `steps`, the updates of the look clock since it was last drawn, `pass_area`, the part of the room it lies over now (x, y, width, height), and `last_area`, the part it lay over as it was last drawn, so that what moves with the view is carried with it; and the pictures of the other passes of its look its data says it reads, as a pen's shader is. |
@@ -47,15 +49,34 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [mode](#mode) | A way to play that is a mod's code: chosen as a new game begins (ways to play mode), it has the screen until it begins a game of its own, with what it has given her and in the room it says, or goes to the title. Its code may write on a black screen, or add rows as a mod's page does (scripted rows), headed by its name, whose BACK goes to the ways to play again. It may read the world and the content's data, and do its work as a job off the game's own thread (mode job); the game it begins may be laid out anew (mode layout), which is all play reads of it: play never calls the code. |
 | [page](#page) | A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again. |
 | [seen_glass_tube](#seen_glass_tube) | Maridia's glass tube as a look that draws in its place sees it: the pictures its shards show now, as the tube shows them, and nothing to change. |
-| [samus](#samus) | What colours her. Once an update, after she has moved and just before she is shown, each of her glows moves on while what makes it glow holds, and the colouring her suit shows is chosen from what she is doing: the first that holds of her suit's glow as she appears where a saved game is taken up, a drained Samus's glow in the hyper beam's colours, the flash of whatever drains her, a hurt's flash, the shine's glow, the screw attack's glow, the speed booster's, a shot's glow and a full charge's pulse; with none, the colours of the suit she wears. Nothing sets her suit's colouring anywhere else while she is played. A hurt's flash is read from the hurt's own count. |
+| [samus](code-samus.md) | What colours her. Once an update, after she has moved and just before she is shown, each of her glows moves on while what makes it glow holds, and the colouring her suit shows is chosen from what she is doing: the first that holds of her suit's glow as she appears where a saved game is taken up, a drained Samus's glow in the hyper beam's colours, the flash of whatever drains her, a hurt's flash, the shine's glow, the screw attack's glow, the speed booster's, a shot's glow and a full charge's pulse; with none, the colours of the suit she wears. Nothing sets her suit's colouring anywhere else while she is played. A hurt's flash is read from the hurt's own count. |
 | [control_rule](#control_rule) | A rule of the controls that is a mod's code, laid over whichever scheme the player uses: it says which presses, as Samus then is, ask for a thing, and gives the intent of it. What you keep in `self` is there on the next update. |
 | [scheme](#scheme) | A way to play with the controls that is a mod's code. Its data says which inputs it has; once an update its code is given what each is doing, and gives what the player wants. What you keep in `self` is there on the next update. |
 | [seen_energy](#seen_energy) | Her energy as a look of the HUD sees it that draws its tanks in the game's place: the tanks the game would have drawn, the two figures it draws, and nothing to change. |
 | [seen_power_bomb](#seen_power_bomb) | A power bomb as a look sees it, as the look that draws its blast in the game's place does (`draw_power_bomb_blast`): where it lies, its fuse, its blast's step and the oval, colour and reach of each step of the blast it plays, and nothing to change. |
 | [seen_shinespark](#seen_shinespark) | Samus's shinespark as a look sees it, as the look that shows it in the game's place does (`draw_shinespark`): whether it winds up, flies or has crashed, the way it flies, where she is and the picture she shows; and nothing to change. |
+| [air_turning_state](code-air_turning_state.md) | Turning around in the air. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's move values; each update of the turn ends their momentum. The turn does not land, is not cut short, and does not lose its upward speed against a ceiling; when its time is up the jump or the fall it came from goes on, a jump aiming level in the stance of steering the way the player now faces, and one begun aiming diagonally down aiming straight down. |
 | [boss](code-boss.md) | A boss: an enemy whose fight has music of its own, and music for when it is won. Each is asked for by the boss at the moment of its fight that is its own (ask fight music, ask victory music); one not named is not asked for, and the music playing goes on. |
+| [changing_posture_state](code-changing_posture_state.md) | Passing from one posture to another: crouching down, standing up, taking the low form or leaving it, where the game gives the change a length. The body takes its new form at once. For as long as the change lasts the input is not asked and the player moves across only as far as a dash carries them. Through a change between crouching and standing they can attack, aiming as they did when it began; through one into or out of the low form they cannot. A change into or out of the low form made in the air goes on falling, unless the player is adrift, who is pressed down as one on the ground is. Then the state it leads to follows. |
+| [crawling_state](code-crawling_state.md) | The low form: a small body that fits low gaps, moving on the ground and through the air. Up changes back to a crouch where there is room, and so does the jump for a player who cannot jump in this form. On the ground it rolls while a direction is held and stops dead when it is let go. Coming down fast it bounces, twice, before it is on the ground again. Where the game allows it, the low form can jump, and one that lands with the jump held jumps again. |
+| [crouching_state](code-crouching_state.md) | Crouched on the ground: shorter, and keeping no speed across. Down again takes the low form; up stands; a press of the direction behind turns the player round, still crouched; the direction ahead held stands them at once. A stand asked for where there is no room to stand is refused, and the player stays as they are: it was asked all the same, so nothing else is asked that update and their momentum is not ended. |
 | [cued_projectile](code-cued_projectile.md) | A projectile its timelines drive. By itself it is a burst that plays out where it is; it is also the base of those that fly their own way. It moves itself, at its own speed, and meets terrain its own way, so its settings let it through terrain. Its timelines' cues turn its harm on and off and move it about. |
+| [dodging_state](code-dodging_state.md) | Dodging: a short burst straight ahead, at the speed and for the updates the player's values give (dodge speed, dodge updates), out of their control and with no gravity, during which no hit lands on them (i untouchable). It ends when its time is up or something stops it; then they fall from rest, which on a floor is to stand. |
+| [dying_state](code-dying_state.md) | Dying: the player's energy is gone and nothing saved them. They neither move of themselves nor act, and time stands still for everything else. A throw that was carrying them as they began to die goes on carrying them (throw), and so does the movement of a state that says its movement goes on (moves on while dying), for as long as the game playing the death lets it. The state has no end of its own: the game plays the death, in the mode its definition makes for it (create death mode), which is handed play on the update the player begins to die and says what comes after. |
+| [falling_state](code-falling_state.md) | Falling through the air, having walked off a floor or been let go in the air, until landing. Steering against the way the player faces turns them in the air. |
+| [gripped_state](code-gripped_state.md) | Held in a grip (grip): the player goes where they are taken and cannot move themselves. Their own speed is at rest while they are held, and they come out of it neither rising nor falling. A knockback waits while they are held. A game whose player does more in a grip, as aiming, gives a state of its own (seized in). |
+| [held_state](code-held_state.md) | Held in place by something: the player does not move or act until whatever holds them lets go. |
+| [jumping_state](code-jumping_state.md) | A jump, from its start until the player lands: it keeps the jump's own move values through its rise and its fall. A jump from the ground may first gather itself, moving nothing. Letting go of the jump while rising cuts the rise short; steering against the way the player faces turns them in the air. |
+| [knocked_back_state](code-knocked_back_state.md) | Knocked back by a hit: an upright player thrown away from it for a moment, out of their control, still facing as they were and aiming level whatever they aimed at. The throw itself (throw) moves them; this is what they are meanwhile. The throw is kept low when the player was holding the way they face as it began. Each update they are steered again and their momentum ends. When the throw's time is up they spend one update more being set down, and then stand or fall. The low form is not put in this state: it is thrown as it is, in its own (admit). |
+| [launched_state](code-launched_state.md) | Launched by a dash that was stored (store dash): the player flies in a straight line at the speed their values give (stored dash launch speed), out of their control and with no gravity, until something stops them; then they fall from rest. |
+| [player_state](code-player_state.md) | One of the things the player can be doing. The engine provides the standard ones; a game adds its own. |
+| [running_state](code-running_state.md) | Running along the ground. Holding the dash action builds a dash on top of the run. A runner whose input asks for nothing goes on running unsteered, slowing, and stands once at rest; one who only aims stands at once. |
+| [standing_state](code-standing_state.md) | Standing upright on the ground. Standing keeps none of the player's speed across: on each update a dash's speed alone still carries them, and then everything across is at rest. |
+| [swinging_state](code-swinging_state.md) | Swinging: the player's blow, struck from where they stand, as their values give it (swing). It goes through its poses, each held for its updates, and in each strikes whatever can be hit in that pose's box, which lies ahead of them whichever way they face. A thing is struck once in a swing. What it hurts is pushed back, where the swing pushes (knockback), and play stops for a few updates as it lands, where the swing stops it (stop briefly). The player stands where they are through it, and stands again when it ends. |
+| [turning_state](code-turning_state.md) | Turning around on the ground, standing or crouched. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's own move values; each update of the turn ends their momentum. When its time is up they stand, or crouch as they were, unless the turn was given something else to lead to. A crouched turn made aiming anywhere but level moves up and down as a turn in the air does (move down): gravity builds on the player's speed down through it, and the ground stops the move but not the speed, which stays with them until something sets it afresh. |
+| [using_station_state](code-using_station_state.md) | Standing at a station while it works: the player does not move or act until the station is done. |
 | [valued_projectile](code-valued_projectile.md) | A projectile with values of its own kind in a data file: the base of every kind that reads one. It reads them as it is launched, before its kind is told so (on launched), so a kind only says what class its values are and uses them. |
+| [wall_jumping_state](code-wall_jumping_state.md) | Jumping off a wall: the player leaves it with no speed of their own across, facing as they did, gains speed by the wall jump's own move values without having to steer, and carries on so for as long as the jump is held. The game's player says when a wall has been found to jump from, and enters it. The jump's taller body is fitted as the state is entered, as any taller form is. |
 | [barrier](code-barrier.md) | A solid object with health that only certain damage wears down, or that opens when told to. It stands wherever something must be got through and knows nothing about exits. Door caps, gates, shutters, breakable walls and the shell around a held item are all barriers with different settings. It can be told to "open" and "close", and can tell others when it opens. |
 | [boss_encounter](code-boss_encounter.md) | What is special about a boss fight, kept apart from the boss. When the player enters its region it wakes the boss; when the boss is gone, or has recorded its fight won while it stays (`Boss.RecordWon`), it records the defeat. It asks for no music: the music of a fight and of its end is the boss's own to ask for. It does not touch the room's barriers: they hold themselves shut on a condition about this fight's fact. The boss itself knows nothing of any of this. |
 | [carrier](code-carrier.md) | Something that carries the player: a lift, a platform that takes them across, a vehicle. It takes the player when they stand in its area, at once or when they ask, holds them at a place on itself, moves along a line at a pace, and at the line's end lets them go or hands them to a way out. Left at its far end, it carries them back the next time. |
@@ -67,12 +88,18 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [spawner](code-spawner.md) | Something that produces enemies by a rule: one every so often, up to so many alive at once. Its first is there as the room is set up, among the room's enemies from its first update, as enemies placed in the room are. It makes them at its own place, or, given several places, at one of them it chooses by its rule and holds while its enemy lives. What it made may come home to it and be made again (take back). |
 | [station](code-station.md) | A station: it holds the player while it works, then grants or records its result. What it does is a setting: save the game, reveal the area's map, or refill listed inventory amounts. How the player comes to use it is another: standing in it, or running against one of its sides. It may ask first, show itself working, and say when it is done. |
 | [steam_vent](code-steam_vent.md) | A steam vent: a hazard whose timeline puffs a jet of steam one way and rests. It is the one owner of whether it jets now and which way (jetting, way), which its steam in depth draws by (steam jet) and a look that draws in its place is handed (seen steam vent, #5311). Whether it jets is read from the name of the picture its timeline shows now, here alone: a picture whose name says "jet" (bursting, lengthening, full) is its jet. The way it points is its scene's to say (points), one for each way. |
+| [appearing_state](code-appearing_state.md) | Appearing where a saved game is taken up: she faces out of the screen, still, answering nothing she is asked, while her suit comes to its colours and her fanfare plays, for a set number of her updates. On the last of them she is given back to herself, standing as she is (standing forward state) and still shown as her appearance left her, until she is turned. |
 | [armed_station](code-armed_station.md) | A station Samus runs against, with an arm on either side of it: a map station, an energy station or a missile station. The one on the side she uses reaches out to her cannon as the station works, and draws in again. |
 | [bomb](code-bomb.md) | One of Samus's bombs: it lies where it was laid until its time runs out, and then bursts. Its settings do all of that. What is its own is the bomb jump, which throws the morph ball lying against it a little before it bursts; what its burst does to the room's blocks, which is to strike the block it lies in and the four beside that one, and whatever stands there as part of the room, a door's cap or a gate, as the cartridge's blocks those are: its blast meets nothing of the room; and being thrown, as the five of a spread are: a thrown bomb falls by the gravity Samus has as it flies, bounces off the floor as high as it was thrown, turns back from walls and stops rising at a ceiling. It meets the room by its middle point alone, as the cartridge's does: the room's edge, a solid tile or block, sloped ground that holds by the middle at or under its surface, and any other slope's whole tile. |
 | [bomb_burst](code-bomb_burst.md) | The burst one of Samus's bombs leaves. Its settings do all it does where it burst. What is its own is what becomes of it where a Reflec sends it on: a burst flying to the right as the explosion of her beam, or down as the explosion of her missile. That one flies as a missile does and strikes the room as one, for as long as the explosion plays, and hits as the bomb did. It holds the bomb's place, and leaves nothing. |
+| [bomb_jumping_state](code-bomb_jumping_state.md) | A bomb jump: one of her own bombs going off against her throws her upward, and to one side when the bomb was off to the other. The morph ball is thrown as it is; upright, she is thrown in the pose of a jump with her arm level, facing as she did; thrown back by a hurt, she is thrown in the knockback's pose once it has run out. Its first update only sets the rise. Then she rises out of her control: thrown to a side she takes up whatever speed across she had and gains by the throw's own move values; a wall stops that speed and not the rise. The throw is over at the top of the rise, the update after gravity has slowed it past rest, or at a ceiling, and she is her own again: the ball, or in the jump she was thrown in. Ended by a ceiling she is still rising, at the speed the throw had. Near the top her input is asked again, and input that asks her for another pose ends the throw too: nothing moves her on that update, and from the next she is what it asked for. |
 | [chainsaw_shot](code-chainsaw_shot.md) | A shot of the Chainsaw (Wave, Spazer and Plasma switched on together, uncharged): still, showing the charge flare's starburst in the Chainsaw's colours, spinning, it meets what it lies in as it is fired, its Wave scan opening a blue door there, and from its next update on it is gone on any update no power bomb is exploding through, as the cartridge's overread callback falls into the power bomb's. While one is, it strikes what it touches, again each time it can be struck, and strikes the blast's border with its own hit after the blast does, as the cartridge's Chainsaw runs the Power Bomb's own step. |
 | [intro_egg](code-intro_egg.md) | The Metroid egg Samus finds, in the opening's flashback. When she comes near it rocks and hatches, its shell flying apart; the larva rises out of it, shedding slime, hangs a while above her, and then follows her about, crying. Once the egg's remains have lain long enough it asks for the next page, and it is gone once that has come. |
 | [intro_mother_brain](code-intro_mother_brain.md) | Mother Brain as Samus remembers her, in the opening's flashback. She pulses in her tank while rings appear and drift down at Samus, one of them striking her. The fourth missile to reach her sets her blowing up, the room shaking; when that has gone on long enough she asks for the next page, and she is gone once it has come. |
+| [collecting_suit_state](code-collecting_suit_state.md) | Collecting a suit: she is put at a fixed place of the screen and held there, bathed in light, while the suit is put on, and then let go from there, still facing the screen (standing forward state). Laid over a state whose movement goes on (i goes on beneath a suit), it lets her go in that movement. It lasts as long as the light (samus suit light), as the cartridge's pickup does, and the suit is first seen on her on the update the light shows it. Nothing can hurt her meanwhile, and everything else in the room waits. |
+| [crystal_flash_state](code-crystal_flash_state.md) | A crystal flash: at the edge of death, lying where a power bomb of hers lay as its blast ends, with the right actions held, her ammunition is turned into energy. She is upright from its start, where she is and whatever is around her; she rises a little, through anything; one piece of ammunition at a time, missiles, then super missiles, then power bombs, becomes energy; and it finishes with her standing where it left her, in the air or not. It is no shield: what a hurt left her is ended as it begins, as its rise ends, on every update of the taking and as it lets her go, so whatever touches her while her ammunition is taken hurts her on every update, and nothing knocks her back. |
+| [damage_boost_state](code-damage_boost_state.md) | A damage boost: holding the jump and the direction behind her in a knockback turns her that way and carries her off, steered like a jump by the boost's own move values, with whatever speed the knockback had given her. It lasts while the jump and that direction stay held; let go, she faces as she did and is in a plain jump. When the knockback's time runs out her rise ends, and she flies on level and falls. If she has left the boost by then, for a jump or the ground, the knockback still runs out, and ends whatever rise she is then in. |
+| [drained_state](code-drained_state.md) | Drained of her strength, as Mother Brain's beam and the giant Metroid leave her. Whatever drains her says how she is: pinned in the beam, fallen to her knees, stood up, or frozen as she takes in the hyper beam. On her knees she tries to rise when Up is pressed: able to, she gets to her feet and is her own again; unable, she sinks back. She cannot move or fire until she is. |
 | [elevator](code-elevator.md) | An elevator, update for update as the cartridge's. Samus arms it by standing on the blocks it rests on; a press of its way on its next turn starts the ride. It then moves each turn with Samus held above it until her own step down meets the door of its shaft. In the room the ride reaches, the elevator there starts from where rides arrive, with Samus on it, and comes back to rest before she is let go, still facing forward. One whose door the world's layout leads nowhere, which the room walls up as it comes in, takes no ride: it would carry her into a shaft no door leaves. It lays the door of its shaft and the place play begins at on it (lays), which a room's file does not place. |
 | [alcoon](code-alcoon.md) | An Alcoon: a fire-breather that hides below the floor. When Samus comes near, it leaps up out of its hiding place, lands, and paces back and forth, stopping to breathe three fireballs at her when she is in front of it. Once it has paced far enough from where it hides, it hops back down. |
 | [alcoon_fireball](code-alcoon_fireball.md) | One of an Alcoon's fireballs: it leaves fast and slows, across only, to a steady speed, keeping whatever rise or fall it was breathed with. Its settings do the rest. |
@@ -198,7 +225,14 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [yard](code-yard.md) | A Yard: a snail that crawls round whatever it clings to, stopping at each corner to turn. When Samus looks its way it shuts itself in its shell. She can stand on it; running into it kicks it flying, and a shot knocks it into the air too. Kicked, it bounces to rest and then comes after her in a temper, crawling fast, until it has touched her. |
 | [zebetite](code-zebetite.md) | The Zebetites: the living barriers before Mother Brain. Only one stands at a time. It mends itself a little every update, so it falls only to a quick run of missiles. A hit that empties its health fells it, and it falls on its next turn of its own, which the hit's hurt holds off, standing as it is until then; then the next one along takes its place, and how many have fallen is remembered for good. Some are a single column, some a pair of stubs, one above and one below: the upper is the Zebetite, and it makes the lower on its first turn, as an enemy of its own, as the cartridge's makes its linked half. The two share their health: a hit on either leaves both at what it left the one struck, and both mend; the lower, emptied, simply falls, and the upper's fall brings on the next. |
 | [zoa](code-zoa.md) | A Zoa: it lies hidden until Samus comes near across, rises until it is level with her, and then shoots across the room the way she was, faster and faster. Once its middle has left the enemies' view it is back where it started, hidden again. Nothing in the room stops it. |
+| [facing_forward_state](code-facing_forward_state.md) | Facing forward and still, in the hands of something else: in her gunship or on her way into or out of it, or on the pad that sets her down in Ceres. She does nothing and goes where she is put until she is let go. |
+| [grabbed_state](code-grabbed_state.md) | Seized and carried by something, as Draygon carries her: she goes where she is taken and cannot move, but can still aim and fire. Her struggle against what holds her is the grip's, which goes on whatever she does in it (grip). |
+| [grapple_locked_state](code-grapple_locked_state.md) | Held in place by the grapple beam, as the cartridge holds her when the line takes hold fired level or downward from a body that is not moving up or down: she does not swing. She is put where the line's end is, less where a line fired so leaves a standing body, and stays there, standing or crouched as she was, for as long as the attack is held and the line holds. Then, on the update after, the line ends and she stands or crouches again with her speeds cleared; she does not move meanwhile. |
+| [grapple_released_state](code-grapple_released_state.md) | Her flight after letting go of a swing on the grapple beam, as the cartridge flies her: it is not a jump. It begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her speed across only slows, by the release's own move values, whatever is held; her speed up wears away under gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update it begins she is still shown as she swung, and the view still follows her as it followed the swing's last update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits through the swing, and through those two her body is still the swing's. |
+| [grapple_wall_grab_state](code-grapple_wall_grab_state.md) | Holding onto a wall with the grapple beam, as the cartridge has it: a swing stopped by her hand at one of the angles its data names leaves her against the wall, in the wall's own pose. She stays while the attack is held and the line holds. Let go, the pose and the line stay for a window of updates more, in each of which a fresh press of the jump with a wall within the probe's reach on the side she faces is a wall jump, away from it. The update that finds the window run out drops her, and feels for no wall. A wall jump or a drop is made on the update after it is decided, as the line ends; she does not move meanwhile. Dropped, she is crouched aiming diagonally down, as the wall's pose is. |
+| [grappling_state](code-grappling_state.md) | Swinging on the grapple beam in her swinging pose: she is nothing but the end of the line, which the line's swing puts where it turns to (grapple swing); nothing moves her body through the room. Letting go of the attack, or losing what the line held, lets go: hanging still and straight down she drops, standing, on the update after, and otherwise she flies off at twice the swing's speed along the line's own direction, facing the way it turned. Stopped by her hand at one of the exact angles the swing's data names, she is left in that angle's pose: held crouched, or against a wall. |
 | [missile](code-missile.md) | One of Samus's missiles. Its settings do all it does as she fires it. What is its own is how it sets off where something turns it another way, a Reflec or a gold ninja pirate: faster than one she fires, and gaining speed from there as any missile does. |
+| [moonwalking_state](code-moonwalking_state.md) | Moonwalking: walking slowly backwards while the attack is held, still facing and firing the way she was. A jump turns her round, and the turn becomes a spin jump while the jump and the way she walked stay held; a turn made with the jump that runs out leaves her adrift in a spin with no jump begun. |
 | [murder_shot](code-murder_shot.md) | The charged shot of the Murder Beam (every beam switched on together): a shot as any other, whose look (murder beam look, #4622) is made as it is launched. |
 | [ceres_elevator_door](code-ceres_elevator_door.md) | The blocked way to Ceres's elevator. It stands shut until the station's self-destruct has begun; then it is blown apart, blast after blast, and once it is gone the shaft is free to tilt and the elevator to take Samus. While it is whole, and again once it is gone, it keeps the elevator's platform and the room's glow flickering. |
 | [dachora](code-dachora.md) | The Dachora, the bird that shows Samus the shinespark. It stands until she comes near, blinks at her, and then runs: back and forth along its corridor, faster and faster until it glows; at the foot of the shaft it crouches, gathers itself and shoots straight up to the ceiling, then falls and runs again. |
@@ -212,245 +246,22 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [morph_ball_eye](code-morph_ball_eye.md) | The eye set in the wall near the Morph Ball. Once the world has given Samus the Morph Ball (not one she carried over from another, the Spacetime Beam's reset) it opens when she comes near, turns to follow her and plays a beam of light on her, and closes again when she goes. It does nothing else. |
 | [placed_item](code-placed_item.md) | An item of this game as a room places it: one that may lie in a Chozo ball. The ball is a barrier around it, which it lays in the room beside itself (lays), and is there until the item has been taken. |
 | [power_bomb](code-power_bomb.md) | One of Samus's power bombs: it lies where it was laid until its fuse runs out, and then its blast spreads out from it as an oval wider than it is tall. On every update of the blast its hit lands on everything the blast reaches that it has not hit lately, and on the blocks along the border of its reach; so what stays inside a blast long enough is hit twice. An enemy is reached by its middle, as the cartridge's sweep of the enemies reaches it; a door or gate only as the border of the reach passes over it, as the cartridge's react to the blocks the blast bombs; anything else by the rectangle of the reach, but that what the enemies have launched is passed by: the few of those the cartridge's blast catches ask it themselves (catches). |
+| [refilling_from_reserves_state](code-refilling_from_reserves_state.md) | Being refilled from the reserve tanks after her energy ran out: energy comes back a little each update until she is full, which empties the tanks of what is left, or the tanks are empty. Where her reserves keep the rest (reserves keep the rest), being full leaves in them what she did not need, and the refill ends on the update after its last, the first that gives her nothing. She neither moves nor can be hit meanwhile, and everything else in the room waits. Her safety from a hurt runs down beneath it, unless the refill holds it (refill holds safety): then every update of it, its last too, keeps what is left of it. What she was doing is kept beneath it, neither left nor played, and she goes on in it once the refill is over. The energy is given as each update begins: on the update that leaves the tanks empty she is her own again before anything of it is decided, and that whole update is played, she and the enemies moving, as the cartridge's refill lets time run again before its last update's play. |
+| [riding_elevator_state](code-riding_elevator_state.md) | Riding an elevator: facing forward, out of the player's hands, held above the elevator as it takes its turn. Her own movement is a step down of one pixel on each update the ride moves her, which the terrain under her feet stops. While the ride is leaving, that step is what meets the door of the shaft and the blocks the elevator rests on; otherwise she is carried past both. She meets no exit by overlapping it. |
 | [tiles_beside](code-tiles_beside.md) | What lies beside a room past its edges, shown on a display wider than the camera's view: another room's look, its backdrop and then its tiles, drawn where that room lies beside this one, within the areas it shows. For a room the cartridge draws as running through others, narrower than the display, whose sides would otherwise be black: The Toilet, a tube through the rooms of Maridia, shows the rock of the rooms it passes on either side. It reads the other room's layout and set of graphics, and draws its tiles as they lie in it, still, whatever that room's state in play. Presentation alone: nothing of play reads it. |
 | [save_station](code-save_station.md) | A save station: a station that saves the game. Its data may give amounts it fills before it asks to save (fills before asking, save refill); in hard mode, given none, it fills what VARIA's refill does. Otherwise it asks at once, as the cartridge's does. Its data is a station's, but a refill station's keys (`refills`, `works_when_full`) are refused in it: a save station fills only what it fills before it asks. Through the escape of a randomizer game it does not work, as Map Rando has it: a game saved then would be taken up with no countdown. It is set in the room's rock (i set in rock), which it was drawn as a part of, and shakes with it. It lays the place a game saved at it resumes at (lays), which a room's file does not place. |
 | [shinespark_echo](code-shinespark_echo.md) | One of the two echoes of Samus thrown off as a shinespark ends. While she is held where she crashed they circle her, out and round and back in, doing no harm; then they are let go, and fly straight out from her, hurting what they pass through, until they have left the screen. One still on the screen when it has flown 256 pixels out is back on her and flies out again, as the cartridge places it by its distance counted within 256. It has no picture of its own: it repeats the whole picture her body last showed, in her colours, and only on the clock's odd updates. |
+| [shinespark_state](code-shinespark_state.md) | A shinespark: with a shine stored, a jump taken up aiming level with her arm at rest, up or diagonally up winds her up and then launches her in a straight line, across, up or diagonally, faster and faster, hurting what she passes through and costing her energy as she goes. It ends against something solid, or when her energy runs low. There she is held while two echoes of her circle out, round and back in; then, after a moment, the echoes are let go and fly off, and she is free. How long they circle is counted on from what the last crash left (crash orbit travel). The circling echoes are no shots of hers; let go, each takes one of her shots' places, the second while one is free and the first only while two are, and one with no place is gone. As it ends it shows her looks the cue "shinespark_crashed" at the middle of her body. |
+| [shoved_state](code-shoved_state.md) | Samus thrown aside by Ridley as he leaves Ceres, in the knockback's look: she is carried toward the nearer side of the screen as a knockback carries her, falling fast, until a wall stops her, and is then set down as a knockback sets her down. Only her movement is taken: she is still in control, and chooses what she has selected as ever. |
 | [spacetime_shot](code-spacetime_shot.md) | A shot of the Spacetime Beam (Ice, Spazer and Plasma switched on together): as it is launched, on the press, it asks for the beam's travel (spacetime travel), whose gathering tears space about Samus (spacetime fold, #4623). |
 | [special_attack](code-special_attack.md) | One of the four lights of a special attack: what a full charge lets loose when power bombs are selected and Samus carries just one of the wave, ice, spazer and plasma beams. Each kind moves its lights its own way about her: the ice ones circle her and then fly outward; the plasma ones swell out, draw in and burst away; the spazer ones wheel overhead, meet and rain down; the wave ones swing to and fro through her like weights on springs. While any is out she can neither fire nor charge. |
+| [spin_jumping_state](code-spin_jumping_state.md) | A spin jump: the somersault a jump from a run is. It keeps its speed across only while its top speed caps it, while she is reversing, or while the way she faces is held; a dash still carries her whatever is held. It can jump off walls, jumps again in mid-air with the space jump, and hurts what it touches with the screw attack, or with a fully charged beam. Aiming or firing straightens her out of it into a jump; steering the other way turns the spin. |
+| [standing_forward_state](code-standing_forward_state.md) | Standing in the front view in her own hands, as an elevator leaves her: she stays so, moving nothing and firing nothing, until right or left is held, which turns her to face that way, right before left. Nothing else she presses changes it. She makes no step down in it, so she does not stand at an elevator's door. |
 | [super_missile](code-super_missile.md) | One of Samus's super missiles. Its settings fly it and try its middle against the terrain where each move ends, and turned another way it sets off as a turned missile does. What is its own is a second point. A super missile gains speed on every update, until one move carries its middle over a whole block; so once it moves fast from whole pixels or more along an axis, it also tries, after its middle, the point lead pixels on from where that move began (the cartridge's unseen link, SuperMissileDefinitions.FastLinkSpeed and FastLinkShortfall). A block there is struck as its middle strikes one, on the move that ended the missile too, and felt as terrain then a second time. Where the block stops a missile and the missile itself flies on, it bursts there, and from then on has no second point. |
 | [var_beam_shot](code-var_beam_shot.md) | A shot of the VAR Beam (Spazer and Plasma switched on together): a shot as any other, whose look (var beam look, #4624) is made as it is launched. |
+| [wall_stopped_state](code-wall_stopped_state.md) | Stopped against a wall she ran into, as the cartridge's wall-stop pose: she moves as she does standing, and her input is asked in an order of its own. A jump from it is always a plain one, whatever is held. Forward with up or down runs again aiming that way; down pressed crouches; back with an angle action walks her backwards aiming that way, or turns her where walking backwards is switched off; up or an angle action alone stands her aiming; back turns her; forward runs, aiming ahead. Anything else leaves her as she is. |
 | [wave_shot](code-wave_shot.md) | A shot of the beams that pass through walls and strike what they pass, the Wave Beam's and the Hyper Beam's. It moves and strikes as any such shot does, but the blocks it strikes as it moves up or down are the ones the cartridge's Wave scan reads (its $94:A3E4): those its leading strip spans, taken in the room's reading order from the strip's first block. A strip past the room's right edge runs on into the next row's first blocks; one starting left of the room starts at the last column of the cartridge's count of columns, rows below. So a shot by a side edge strikes blocks along the far side of the room that it never comes near, and what stands on them, as a door's cap: the cartridge's scan reaches a door cap's block as it reaches any other (Classic #409). |
-
-## player
-
-The engine's player controller: what a metroidvania's player character is. It owns the player's place and speed, facing and aim, what they are doing, their inventory and weapons, and their hurt and invincible state. It turns input into movement and actions, moves with the room's mover, fires, takes hits, collects, and applies to itself what the room reports. It knows no enemy, room object or item by type. A game's player is this, plus what is its own.
-
-### player: what you can call
-
-#### `self:can(ability)`
-
-Whether the equipment the player has on lets them do `ability`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `ability` | text | The ability, by its name, as "high_jump". |
-
-**Gives** boolean: whether they can.
-
-#### `self:owns(equipment)`
-
-Whether the player owns `equipment`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `equipment` | text | The equipment, by its name, as "double_jump". |
-
-**Gives** boolean: whether they own it, switched on or not.
-
-#### `self:grant(equipment)`
-
-Gives the player `equipment`, switched on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `equipment` | text | The equipment, by its name, as "double_jump". |
-
-#### `self:amount(what)`
-
-How much of `what` the player has: "energy", "rockets" and the others their data names.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `what` | text | The amount, by its name, as "rockets". |
-
-**Gives** whole number: how much of it they have now.
-
-#### `self:capacity(what)`
-
-The most of `what` the player can hold.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `what` | text | The amount, by its name, as "rockets". |
-
-**Gives** whole number: the most of it they can hold.
-
-#### `self:add(what, quantity)`
-
-Gives the player `quantity` of `what`, up to the most they can hold.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `what` | text | The amount, by its name, as "rockets". |
-| `quantity` | whole number | How much is given. |
-
-#### `self:expand(what, by)`
-
-Makes the most of `what` the player can hold `by` more, and gives them as much.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `what` | text | The amount, by its name, as "rockets". |
-| `by` | whole number | How many more can be held, and are given. |
-
-#### `self:spend(what, quantity)`
-
-Takes `quantity` of `what` from the player, and says whether they had it: where they had not, none is taken.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `what` | text | The amount, by its name, as "rockets". |
-| `quantity` | whole number | How much is taken. |
-
-**Gives** boolean: whether they had it, and it was taken.
-
-#### `self:holds(action)`
-
-Whether the player holds `action`: "left", "jump", "attack" and the others their bindings name.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `action` | text | The action, by its name, as "jump". |
-
-**Gives** boolean: whether it is held on this update.
-
-#### `self:pressed(action)`
-
-Whether the player began to hold `action` on this update.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `action` | text | The action, by its name, as "jump". |
-
-**Gives** boolean: whether it was pressed on this update and not before.
-
-#### `self:speed()`
-
-The player's speed across and down, an update.
-
-**Gives** x: number, y: number.
-
-#### `self:set_speed(x, y)`
-
-Sets it: the player's speed across and down, an update.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `x` | number | The player's speed across and down, an update. Across. |
-| `y` | number | The player's speed across and down, an update. Down. |
-
-#### `self:move_across(distance)`
-
-Moves the player across by `distance` as far as the room lets them, and says whether it stopped them: for a state of code's.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | number | How far, in pixels; less than nothing for leftward. |
-
-**Gives** boolean, whether it was stopped: whether something stopped them short.
-
-#### `self:move_down(distance)`
-
-Moves the player down by `distance`, or up where that is less than nothing, as far as the room lets them, and says whether it stopped them: for a state of code's.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | number | How far, in pixels; less than nothing for upward. |
-
-**Gives** boolean, whether it was stopped: whether something stopped them short.
-
-#### `self:is_in_control()`
-
-Whether the player is in control of themselves, one thrown up by their own bomb among them: not while a hit throws them, they are dying, or a move of theirs runs its course whatever they press. Held by something, whether they were as it took hold; a hit's throw is stopped by the hold, and does not count.
-
-**Gives** boolean.
-
-#### `self:enter_state(file)`
-
-Puts the player in the state that is the code `file`, a path in the mod, until it finishes.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `file` | text | The file of code, by its path in the mod, as "code/lifted.luau". |
-
-#### `self:position()`
-
-Where the player is, exactly.
-
-**Gives** x: number, y: number.
-
-#### `self:set_position(x, y)`
-
-Sets it: where the player is, exactly.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `x` | number | Where the player is, exactly. Across. |
-| `y` | number | Where the player is, exactly. Down. |
-
-#### `self:rise(speed)`
-
-Starts the player rising at `speed`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `speed` | number | The speed upward, in pixels an update. |
-
-#### `self:facing()`
-
-The way the player faces.
-
-**Gives** one of "left", "right".
-
-#### `self:set_facing(facing)`
-
-Sets it: the way the player faces.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `facing` | one of "left", "right" | The way the player faces. |
-
-#### `self:form()`
-
-The form the player's body is in, by name.
-
-**Gives** text.
-
-#### `self:room()`
-
-The room the player is in.
-
-**Gives** room.
-
-#### `self:is_dying()`
-
-Whether the player is dying: their energy is gone, nothing saved them, and the game plays their death.
-
-**Gives** boolean.
-
-#### `self:is_invincible()`
-
-Whether the player cannot be hurt just now, having just been hurt.
-
-**Gives** boolean.
-
-#### `self:is_on_ground()`
-
-Whether the player stands on terrain or a solid.
-
-**Gives** boolean.
-
-#### `self:be_invincible_for(updates)`
-
-Makes the player unable to be hurt for `updates` updates, as after a hit.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `updates` | whole number | For how many updates, sixty to a second; 0 ends it. |
-
-#### `self:come_to_rest()`
-
-Brings the player's own speed across to rest and makes them steered. A dash is left as it is.
+| [xray_state](code-xray_state.md) | Looking through the X-ray scope: taken up with the scope selected, while the run action is held she stands, or crouches, still; up and down swing the scope's cone, and what the cone passes over is shown for what it is. Everything else in the room waits. The way behind her held turns her round in it, as she turns standing or crouched, and the cone keeps its swing the other way. |
 
 ## look
 
@@ -1800,6 +1611,8 @@ A whole number from 0 up to, and not, `count`.
 
 A state of the player's that is a mod's code, the file `file`, which other code puts the player in: nothing moves them in it but what the code does, until it is finished with and they are at rest again.
 
+It has all a [player_state](code-player_state.md) has.
+
 ### state: what you can call
 
 #### `self:player()`
@@ -2537,49 +2350,6 @@ The picture each of its shards shows now where it is drawn, and the mirror image
 Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
 
 **Gives** boolean.
-
-## samus
-
-What colours her. Once an update, after she has moved and just before she is shown, each of her glows moves on while what makes it glow holds, and the colouring her suit shows is chosen from what she is doing: the first that holds of her suit's glow as she appears where a saved game is taken up, a drained Samus's glow in the hyper beam's colours, the flash of whatever drains her, a hurt's flash, the shine's glow, the screw attack's glow, the speed booster's, a shot's glow and a full charge's pulse; with none, the colours of the suit she wears. Nothing sets her suit's colouring anywhere else while she is played. A hurt's flash is read from the hurt's own count.
-
-It has all a [player](#player) has.
-
-### samus: what you can call
-
-#### `self:charged_for()`
-
-How many updates the shot has been held toward a charged shot; 0 while she charges none.
-
-**Gives** whole number.
-
-#### `self:shinespark()`
-
-How far a shinespark of Samus's has got: "winding_up" as she waits to be launched, "flying", or "crashing" as she is held where the flight ended; nil while she is in none.
-
-**Gives** text or nil.
-
-#### `self:launch_shinespark(across, down)`
-
-Launches Samus in a shinespark at once, whatever she is doing, with no shine stored needed and no windup: she first moves in it on her next update. A shine she has stored is spent. The way she faces is left as it is.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `across` | whole number | The way she flies across: 1 right, -1 left, 0 neither. |
-| `down` | whole number | The way she flies up or down: -1 up, 0 neither. |
-
-#### `self:shine_left()`
-
-How many updates are left before the shine Samus has stored is lost; 0 while she has none.
-
-**Gives** whole number.
-
-#### `self:set_spark_glow(updates)`
-
-Has the glow of a shinespark go on for so many updates more, begun where it is not going, whatever she is doing: counted each time her colours are chosen, as the game counts it, her suit is back in its own colours on the last of them. With 0 it ends at once, and her suit is back as her colours are next chosen. A shinespark sets the time its glow has left itself, on each update it flies or crashes; one whose glow is ended with 0 as it flies or crashes goes on setting it with none of it seen, and what is left of it reads as a shine held, as the cartridge has it of a glow that ran out in a windup.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `updates` | whole number | How many updates it has left, in place of what it had; 0 to end it. |
 
 ## control_rule
 

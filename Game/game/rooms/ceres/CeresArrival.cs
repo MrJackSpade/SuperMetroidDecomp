@@ -57,7 +57,7 @@ public partial class CeresArrival : RoomSequence
     protected override void OnStarted()
     {
         var room = (Room)GetParent();
-        room.Player.ChangeState(new FacingForwardState());
+        room.Player.ChangeState(FacingForwardState.Of(room.Player));
 
         // The shaft is set up level as she arrives, as whenever its room is entered.
         CeresShaft.LeaveLevelStep(room.Session);
@@ -106,7 +106,7 @@ public partial class CeresArrival : RoomSequence
         covered.SetShown(true);
 
         // She is let go still in the front view, and stays so until she is turned.
-        samus.ChangeState(new StandingForwardState());
+        samus.ChangeState(StandingForwardState.Of(samus));
         return true;
     }
 

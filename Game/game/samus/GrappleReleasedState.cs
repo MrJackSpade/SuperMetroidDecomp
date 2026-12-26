@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Collision;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 
@@ -16,7 +17,8 @@ namespace Game;
 /// update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits
 /// through the swing, and through those two her body is still the swing's.
 /// </summary>
-public sealed class GrappleReleasedState : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class GrappleReleasedState : PlayerState, IPlayerLook
 {
     /// <summary>The name of the move values the flight slows by, the same in every medium.</summary>
     public const string Moves = "grapple_release";
@@ -33,25 +35,15 @@ public sealed class GrappleReleasedState : PlayerState, IPlayerLook
     /// <summary>Whether the flight was over on the update it began.</summary>
     private bool _overAtOnce;
 
-    /// <summary>
-    /// With the rule (<see cref="Data.Decisions.GrappleLetsGoSpinning"/>), the spin the flight is shown in
-    /// from its second update and goes on in once it is over ($9B:CB97, poses 19 and 1A): she lets go of a swing into a
-    /// spin jump. Null on the cartridge, which lets her go into a jump.
-    /// </summary>
-    private string? _spin;
-
-    /// <inheritdoc/>
-    public override void Enter(Player owner) =>
-        _spin = owner.Decides(Decisions.GrappleLetsGoSpinning) ? SpinJumpingState.LookFor(owner) : null;
-
-    /// <summary>The body she flies in from the flight's second update: a spin's under Redux, else a jump's.</summary>
+    /// <summary>The body she flies in from the flight's second update: a jump's.</summary>
     /// <param name="owner">Samus, whose forms are looked for by name.</param>
-    private string FlightForm(Player owner) => owner.FormOr(_spin is null ? Player.Jumping : Samus.Spinning);
+    /// <returns>The form's name.</returns>
+    protected virtual string FlightForm(Player owner) => owner.FormOr(Player.Jumping);
 
-    /// <summary>What she is in once the flight is over: a spin on the path she flew under Redux, else a jump that only takes her moving.</summary>
-    private PlayerState Released() => _spin is null
-        ? new JumpingState(keepsSpeed: true, keepsSteering: true)
-        : new SpinJumpingState(SpinJumpingState.Start.Respin);
+    /// <summary>What she is in once the flight is over: a jump that only takes her moving.</summary>
+    /// <param name="owner">Samus, let go.</param>
+    /// <returns>The state.</returns>
+    protected virtual PlayerState Released(Player owner) => JumpingState.Of(owner, keepsSpeed: true, keepsSteering: true);
 
     /// <summary>
     /// A flight out of a swing that was shown as <paramref name="swingLook"/> and whose view followed her as
@@ -70,8 +62,8 @@ public sealed class GrappleReleasedState : PlayerState, IPlayerLook
     /// <returns>How it follows on the first update; null from the next, when it follows as ever.</returns>
     public override SlowFollowing? ViewFollowsSlowly(Player owner) => _updates <= 1 ? _swingView : null;
 
-    /// <summary>The swing's look on the update the flight begins, and a jump's from the next, or under Redux a spin's.</summary>
-    public string Look => _updates <= 1 ? _swingLook : _spin ?? "jumping";
+    /// <summary>The swing's look on the update the flight begins, and a jump's from the next.</summary>
+    public virtual string Look => _updates <= 1 ? _swingLook : "jumping";
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -117,10 +109,10 @@ public sealed class GrappleReleasedState : PlayerState, IPlayerLook
         if (_overAtOnce)
         {
             owner.TakeFormOutright(FlightForm(owner), atOnce: true);
-            return Released();
+            return Released(owner);
         }
 
-        bool over = Fly(owner);
+        bool over = ((Samus)owner).FlyFromLine();
         if (over && _updates == 1)
         {
             _overAtOnce = true;
@@ -132,24 +124,7 @@ public sealed class GrappleReleasedState : PlayerState, IPlayerLook
 
         // The jump that takes over only takes her moving: her speed across goes on carried, unsteered, as the
         // cartridge leaves it when it hands her movement back to the pose she is already in.
-        return over ? Released() : null;
-    }
-
-    /// <summary>
-    /// Moves her through one update of the flight, and says whether it is over: a rise gravity has slowed past rest
-    /// becomes a fall from rest, and the flight is over, though this update of it is still played; her speed across
-    /// always slows, and slowed past rest it is at rest; and only a free move upward keeps the flight for another update.
-    /// </summary>
-    /// <param name="owner">Samus, moved across and then down by the speeds she has.</param>
-    internal static bool Fly(Player owner)
-    {
-        bool over = owner.TurnAtTop();
-        owner.Steering = Steering.Unsteered;
-        owner.Steer(owner.Moves(Moves));
-        owner.MoveAcross();
-        bool rising = owner.IsRising;
-        MoveResult moved = owner.MoveDownUnderGravity();
-        return over || !rising || moved.Blocked;
+        return over ? Released(owner) : null;
     }
 
     /// <summary>

@@ -1,0 +1,6 @@
+{
+  "timelines": {
+    "shinespark_vertical_right": { "offset": { "y": -23 } },
+    "shinespark_vertical_left": { "offset": { "y": -23 } }
+  }
+}

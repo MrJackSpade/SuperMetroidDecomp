@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Core;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 
@@ -14,7 +15,8 @@ namespace Game;
 /// is ended as it begins, as its rise ends, on every update of the taking and as it lets her go, so whatever touches
 /// her while her ammunition is taken hurts her on every update, and nothing knocks her back.
 /// </summary>
-public sealed class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
+[ModOverridable]
+public partial class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
 {
     /// <summary>How many updates she rises for as the flash begins.</summary>
     private const int RiseUpdates = 10;
@@ -29,7 +31,7 @@ public sealed class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneath
     private const int FinishUpdates = 9;
 
     /// <summary>The kinds of ammunition the flash turns into energy, in the order it takes them.</summary>
-    private static readonly string[] Ammunition = [Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs];
+    internal static readonly string[] Ammunition = [Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs];
     /// <summary>How many more updates she rises for.</summary>
     private int _rising;
 
@@ -49,10 +51,12 @@ public sealed class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneath
     private bool _inTheFrontView;
 
     /// <summary>A flash goes on beneath a suit however far it has come.</summary>
-    public bool GoesOnBeneathASuit => true;
+    public virtual bool GoesOnBeneathASuit => true;
 
     /// <summary>The suit has left her in the front view, and gives her back to the flash, which goes on in it where it was held.</summary>
-    public PlayerState? GoOnFromSuit(Samus samus)
+    /// <param name="samus">Samus.</param>
+    /// <returns>The state; null for none.</returns>
+    public virtual PlayerState? GoOnFromSuit(Samus samus)
     {
         _inTheFrontView = true;
         samus.Release();
@@ -63,25 +67,10 @@ public sealed class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneath
     /// Whether the flash goes on in the front view a suit left her in: a pose the cartridge counts as standing, so a
     /// bomb's throw takes her out of it as out of a stand (<see cref="Samus.TakesUprightBombJump"/>).
     /// </summary>
-    public bool IsInTheFrontView => _inTheFrontView;
+    public virtual bool IsInTheFrontView => _inTheFrontView;
 
-    /// <summary>
-    /// Whether a crystal flash can start, as a power bomb's blast ends where she lies: she is asked for one, she is moving neither up nor down, her energy is low, her reserves are empty,
-    /// and she has enough of every ammunition. What she is doing does not matter.
-    /// </summary>
-    /// <param name="samus">Samus, whose values say how little energy and how much ammunition it takes.</param>
-    public static bool CanStart(Samus samus)
-    {
-        Inventory inventory = samus.Inventory;
-        return samus.Input.IsHeld(Actions.CrystalFlash) &&
-            samus.Velocity.Y.IsZero &&
-            inventory.Amount(Amounts.Energy) < samus.Values.CrystalFlashEnergyBelow &&
-            inventory.Amount(Amounts.ReserveEnergy) == 0 &&
-            Ammunition.All(kind => inventory.Amount(kind) >= samus.Values.CrystalFlashAmmunition);
-    }
-
-    /// <inheritdoc/>
-    public string Look => _finishing is null ? "crystal_flash" : "crystal_flash_finish";
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => _finishing is null ? "crystal_flash" : "crystal_flash_finish";
 
     /// <summary>The updates left before she falls drained out of the flash, when she has been let fall in it; none otherwise.</summary>
     private int? _fallsDrainedIn;
@@ -95,7 +84,7 @@ public sealed class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneath
     /// </summary>
     /// <param name="updates">How many of her updates pass until she falls, the one she falls on counted; one at least.</param>
     /// <param name="canStand">Whether, once on her knees, she has the strength to get up.</param>
-    public void LetFallDrained(int updates, bool canStand)
+    public virtual void LetFallDrained(int updates, bool canStand)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(updates);
         (_fallsDrainedIn, _standsOnceFallen) = (updates, canStand);
@@ -146,7 +135,7 @@ public sealed class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneath
         if (_fallsDrainedIn is int collapsing)
         {
             if (collapsing == 1)
-                return new DrainedState(DrainedState.Pose.Kneeling, _standsOnceFallen);
+                return DrainedState.Of(owner, DrainedState.Pose.Kneeling, _standsOnceFallen);
             _fallsDrainedIn = collapsing - 1;
         }
 
@@ -169,7 +158,7 @@ public sealed class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneath
             samus.FinishCrystalFlashColouring();
             owner.UnlockInputToState();
             owner.BeInvincibleFor(0);
-            return _inTheFrontView ? new StandingForwardState(turns: false) : new StandingState();
+            return _inTheFrontView ? StandingForwardState.Of(owner, turns: false) : StandingState.Of(owner);
         }
 
         if (_rising > 0)

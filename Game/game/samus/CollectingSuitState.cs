@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 
 namespace Game;
@@ -10,13 +11,14 @@ namespace Game;
 /// long as the light (<see cref="SamusSuitLight"/>), as the cartridge's pickup does, and the suit is first seen on her
 /// on the update the light shows it. Nothing can hurt her meanwhile, and everything else in the room waits.
 /// </summary>
-public sealed class CollectingSuitState : PlayerState, IUntouchable, IPlayerLook
+[ModOverridable]
+public partial class CollectingSuitState : PlayerState, IUntouchable, IPlayerLook
 {
     /// <summary>Where on the screen she is put, in pixels from the view's corner.</summary>
     private static readonly Godot.Vector2I ScreenPlace = new(120, 136);
 
-    /// <inheritdoc/>
-    public string Look => "collecting_suit";
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => "collecting_suit";
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -72,7 +74,7 @@ public sealed class CollectingSuitState : PlayerState, IUntouchable, IPlayerLook
         owner.Room.Session.Service<Compatibility.EscapeAndDrainCount>().TakeSuitLightStage(samus.SuitLight.StageNumber);
         if (!samus.SuitLight.IsDone || samus.WaitsToAnnounceSuit())
             return null;
-        return owner.Covered is IGoesOnBeneathASuit goesOn ? goesOn.GoOnFromSuit(samus) : new StandingForwardState();
+        return owner.Covered is IGoesOnBeneathASuit goesOn ? goesOn.GoOnFromSuit(samus) : StandingForwardState.Of(owner);
     }
 
     /// <summary>However she leaves it, the suit is seen on her from then, and its item announced if that waited for it.</summary>

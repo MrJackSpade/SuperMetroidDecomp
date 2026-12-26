@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -12,10 +13,11 @@ namespace Game;
 /// in the room waits. The way behind her held turns her round in it, as she turns standing or crouched, and the cone
 /// keeps its swing the other way.
 /// </summary>
-public sealed class XrayState : PlayerState, IUntouchable, IPlayerLook
+[ModOverridable]
+public partial class XrayState : PlayerState, IUntouchable, IPlayerLook
 {
-    /// <inheritdoc/>
-    public string Look { get; private set; } = "xray_standing_level";
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look { get; private set; } = "xray_standing_level";
 
     /// <summary>The names of the ways she holds her head as the scope swings, from looking up to looking down.</summary>
     private static readonly string[] Bands = ["up", "raised", "level", "lowered", "down"];
@@ -36,7 +38,7 @@ public sealed class XrayState : PlayerState, IUntouchable, IPlayerLook
     /// Whether she is turning round in the scope. The cartridge turns her in its turning poses, which are no kind of
     /// standing or crouching, so an update that ends in the turn does not count as one she rested on.
     /// </summary>
-    public bool IsTurning => _turn.IsRunning;
+    public virtual bool IsTurning => _turn.IsRunning;
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -76,9 +78,9 @@ public sealed class XrayState : PlayerState, IUntouchable, IPlayerLook
         if (((Samus)owner).Xray is not { HasClosed: true })
             return null;
         if (!_turn.IsRunning)
-            return AtRest(owner);
+            return ((Samus)owner).AtRestFromScope();
         owner.TakeFormOutright(Player.Standing, feetKept: true, atOnce: true);
-        return new StandingState();
+        return StandingState.Of(owner);
     }
 
     /// <summary>
@@ -116,7 +118,7 @@ public sealed class XrayState : PlayerState, IUntouchable, IPlayerLook
     {
         var samus = (Samus)owner;
         if (!owner.IsOnGround)
-            return AtRest(owner);
+            return ((Samus)owner).AtRestFromScope();
 
         Turn(samus);
 
@@ -141,7 +143,7 @@ public sealed class XrayState : PlayerState, IUntouchable, IPlayerLook
     /// that on the update its last picture is on its last count she is back in the scope's own look.
     /// </summary>
     /// <param name="samus">Samus, by the way behind her and whether it is held.</param>
-    private void Turn(Samus samus)
+    protected virtual void Turn(Samus samus)
     {
         if (_turn.IsRunning)
         {
@@ -169,21 +171,14 @@ public sealed class XrayState : PlayerState, IUntouchable, IPlayerLook
     /// Whether the scope's state was taken under its beam already open, holding time still about her own control
     /// (<see cref="UnderItsOpenBeam"/>): the beam is not opened afresh, and her speeds are left as they are.
     /// </summary>
-    private bool _underOpenBeam;
+    private readonly bool _underOpenBeam;
 
-    /// <summary>
-    /// The scope's state taken under its beam already open, holding time still about her own control (X-Mode), as the
-    /// cartridge's frozen time turns her into the scope from a crouch or a wall: its turn begins as it is entered, by
-    /// the way behind her held, and the scope is neither set up again nor heard.
-    /// </summary>
-    internal static XrayState UnderItsOpenBeam() => new() { _underOpenBeam = true };
-
-    /// <summary>The state she is left in as the scope lets go: crouched if she crouched, else at rest.</summary>
-    /// <param name="owner">Samus, by the form her body has.</param>
-    internal static PlayerState AtRest(Player owner) => owner.Form == Player.Crouching ? new CrouchingState() : owner.StateAtRest();
+    /// <summary>Looking through the scope.</summary>
+    /// <param name="underOpenBeam">Whether it is taken up under a beam of it still open.</param>
+    public XrayState(bool underOpenBeam = false) => _underOpenBeam = underOpenBeam;
 
     /// <summary>Lets her go with the beam left on its course, as a refill from the reserves that covered the scope ends.</summary>
-    internal void LeaveBeamOn() => _beamGoesOn = true;
+    internal virtual void LeaveBeamOn() => _beamGoesOn = true;
 
     /// <summary>
     /// Her look with the scope swung so far from level: her head is held one of five ways, changing where the scope's
@@ -191,7 +186,8 @@ public sealed class XrayState : PlayerState, IUntouchable, IPlayerLook
     /// </summary>
     /// <param name="samus">Samus, whose values give those angles.</param>
     /// <param name="swing">How far from level, in 256ths of a turn, less than nothing for up.</param>
-    private string LookAt(Samus samus, int swing)
+    /// <returns>The look's name.</returns>
+    protected virtual string LookAt(Samus samus, int swing)
     {
         int fromUp = 64 + swing;
         int band = samus.Values.XrayAimBands.Count(from => fromUp >= from);

@@ -650,7 +650,7 @@ public partial class DoorTransitionMode : GameMode
                 // the body she rides in being still the one she boarded with.
                 ElevatorJourney ride = Session.Service<ElevatorJourney>();
                 if (ride.DoorArmed && samus.State is not RidingElevatorState)
-                    samus.ChangeState(new RidingElevatorState());
+                    samus.ChangeState(RidingElevatorState.Of(samus));
                 else if (ride.DoorArmed && ride.GoesDown)
                     samus.TurnToFaceForward();
                 room.ShowNow();

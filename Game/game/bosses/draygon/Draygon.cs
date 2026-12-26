@@ -927,7 +927,7 @@ public partial class Draygon : Boss
 
         // The view follows where he carries her by twelve pixels and one more at most. Whatever she does in his grip, a
         // crystal flash too, he carries her until she has broken free of it.
-        Samus.CapViewOfHeld(samus);
+        ((Samus)samus).CapViewAsHeld();
         if (_grip is not { IsBroken: true })
             return;
         (_holds, _grip) = (false, null);

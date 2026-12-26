@@ -55,7 +55,7 @@ public sealed class BombThrowBeneathAPose(BombThrow thrown) : IMovesInStead
             return null;
         }
 
-        return rising ? null : StandingForwardState.LetFall(owner);
+        return rising ? null : ((Samus)owner).FallFromFrontView();
     }
 
     /// <summary>Ends the throw: her pose moves her from her next update, her input is hers, and a throw a bomb has asked for since is lost with it.</summary>

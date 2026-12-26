@@ -269,7 +269,7 @@ public sealed class SoftFlashesChecks
         using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
         Room room = play.Enter("rooms/crateria/statues_hallway.room", "ToGreenPiratesShaft");
         Game.Assists.TesterAssists.GrantEquipment(play.Session);
-        DrainedState.GiveHyperBeam(play.Session.Player);
+        ((Samus)play.Session.Player).GiveHyperBeam();
         new PlayerChoices(play.Session.Configuration).Effects3D = inDepth;
         Soften(play, soft);
         play.Run(2);

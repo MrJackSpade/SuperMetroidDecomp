@@ -16,7 +16,7 @@ public sealed class GrappleReleaseBeneathAPose : IMovesInStead
     public PlayerState? Move(Player owner, PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        if (GrappleReleasedState.Fly(owner))
+        if (((Samus)owner).FlyFromLine())
             owner.MovedInsteadBy = null;
         return null;
     }

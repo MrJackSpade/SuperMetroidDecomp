@@ -17,7 +17,7 @@ public partial class Samus
     /// The look she shows while dying: the one she had as her energy ran out, whose pictures go on while play goes
     /// on beneath her death, until her death takes up its own pose.
     /// </summary>
-    public string DeathLook { get; private set; } = "standing";
+    public virtual string DeathLook { get; private set; } = "standing";
 
     /// <summary>She begins to die out of the state <paramref name="from"/>, whose look she keeps.</summary>
     /// <param name="from">What she was doing as her energy ran out; a spin's sound is stopped later for it.</param>
@@ -31,7 +31,7 @@ public partial class Samus
     /// Her death's last pass of play is done, which the controls are told of: a hurt's flicker ends, and a knockback that
     /// carried her through that pass carries her no further.
     /// </summary>
-    public void SettleForDeath()
+    public virtual void SettleForDeath()
     {
         Follower?.SettledForDeath();
         BeInvincibleFor(0);
@@ -40,7 +40,7 @@ public partial class Samus
     }
 
     /// <summary>Her death takes up its pose, which she shows from now. A spin she died in has its sound stopped.</summary>
-    public void BeginDeathPose()
+    public virtual void BeginDeathPose()
     {
         DeathLook = "dying";
         if (_diedSpinning)
@@ -49,7 +49,7 @@ public partial class Samus
 
     /// <summary>Shows a step of her death's colours: her suit's, in the suit she wears, and those of her body without it.</summary>
     /// <param name="step">Which step, by its place in her death's colours, from 0.</param>
-    public void ShowDeathColours(int step)
+    public virtual void ShowDeathColours(int step)
     {
         Colours.ShowSuit(Colours.DeathSuitOf(SuitWorn, step));
         Colours.ShowSuitless(Colours.DeathSuitlessAt(step));
@@ -57,5 +57,5 @@ public partial class Samus
 
     /// <summary>Shows a step of her death's whiteout in her beams' colours, which whiten with everything about her.</summary>
     /// <param name="step">Which step, by its place in the whiteout, the same as the cover's about her.</param>
-    public void ShowDeathWhiteout(int step) => Colours.ShowBeams(Colours.DeathWhiteoutAt(step));
+    public virtual void ShowDeathWhiteout(int step) => Colours.ShowBeams(Colours.DeathWhiteoutAt(step));
 }

@@ -1,3 +1,4 @@
+using Engine.Actors;
 using Engine.Input;
 using Engine.Mods;
 using Engine.Shared;
@@ -8,60 +9,13 @@ namespace Game.Tests.Glitches;
 
 /// <summary>
 /// What a mod's code may ask and order of Samus's shinespark, her stored shine and her speed (#5497), each asked by code
-/// the check writes: how far a shinespark has got, launching one, how long a stored shine lasts yet, the time a spark's glow has
+/// the check writes: launching one, taking a windup's place, how long a stored shine lasts yet, the time a spark's glow has
 /// left, whether a stored shine's glow shows, and the player's speed.
 /// </summary>
 public sealed class ModShinesparkChecks
 {
     /// <summary>The updates any one wait of a check may take before it is taken to have failed.</summary>
     private const int Most = 400;
-
-    /// <summary>
-    /// Confirms that <c>shinespark()</c> tells a mod's <c>step</c>, on the very update each begins, that she is in none, winds
-    /// up, flies, crashes, and is in none again, through one spark spent from a stored shine.
-    /// </summary>
-    [Check]
-    public void AModsCodeIsToldHowFarAShinesparkHasGot()
-    {
-        using GlitchPlay play = Playing("mod_spark_stage", """
-            local Events = {}
-            local last, changes = "", 0
-            function Events.step(room)
-                local now = room:player():shinespark() or "none"
-                if now ~= last then
-                    last, changes = now, changes + 1
-                    room:record_fact(`{changes}_{now}`)
-                end
-            end
-            return Events
-            """);
-        var stages = new List<string>();
-        play.Step();
-        See();
-        play.Samus.StoreShine();
-        for (int update = 0; update < Most && stages.Count < 5; update++)
-        {
-            play.Step(GameAction.Jump);
-            See();
-        }
-
-        Expect.Equal("none winding_up flying crashing none", string.Join(" ", stages), "how far the spark gets");
-
-        // What she is in now, which the code has been told by the end of the update it began on.
-        void See()
-        {
-            string now = play.Samus.State switch
-            {
-                ShinesparkState { IsWindingUp: true } => "winding_up",
-                ShinesparkState { IsCrashing: true } => "crashing",
-                ShinesparkState => "flying",
-                _ => "none",
-            };
-            if (stages.Count == 0 || stages[^1] != now)
-                stages.Add(now);
-            Expect.True(play.Session.Progress.Has($"{stages.Count}_{now}"), $"the code is told \"{now}\" as it begins, after {string.Join(" ", stages)}");
-        }
-    }
 
     /// <summary>
     /// Confirms that <c>launch_shinespark</c> puts her in flight on the update it is called, with no shine stored and no windup, and
@@ -95,8 +49,7 @@ public sealed class ModShinesparkChecks
     }
 
     /// <summary>
-    /// Confirms that a mod's <c>step</c> that sees "winding_up" can put her in a state of its own before the windup launches her,
-    /// though the jump and a direction are held from the start, which with no mod launch her on the windup's first update; and
+    /// Confirms that a mod's <c>step</c> that sees a windup begin, by its glow, puts her in a state of its own before the windup launches her, though the jump and a direction are held from the start, which with no mod launch her on the windup's first update; and
     /// that this state can then launch her, another way than the one held.
     /// </summary>
     [Check]
@@ -114,10 +67,11 @@ public sealed class ModShinesparkChecks
 
         using GlitchPlay play = Playing("mod_spark_state", """
             local Events = {}
+            local waited = false
             function Events.step(room)
-                local player = room:player()
-                if player:shinespark() == "winding_up" then
-                    player:enter_state("code/waiting.luau")
+                if room:player():spark_glow_counts() and not waited then
+                    waited = true
+                    room:player():enter_state("code/waiting.luau")
                 end
             end
             return Events
@@ -146,7 +100,7 @@ public sealed class ModShinesparkChecks
         Expect.True(play.Samus.Position.X.Whole > from, "she flies to the right");
     }
 
-    /// <summary>Confirms that <c>shine_left()</c> is nought with no shine stored, and then the updates left of the stored one, one fewer each update until it is lost.</summary>
+    /// <summary>Confirms that <c>shine()</c> is nought with no shine stored, and then the updates left of the stored one, one fewer each update until it is lost.</summary>
     [Check]
     public void AModsCodeIsToldHowLongAStoredShineLasts()
     {
@@ -154,7 +108,7 @@ public sealed class ModShinesparkChecks
             local Events = {}
             local before = 0
             function Events.step(room)
-                local left = room:player():shine_left()
+                local left = room:player():shine()
                 room:record_fact(`left_{before}_{left}`)
                 before = left
             end
@@ -174,7 +128,7 @@ public sealed class ModShinesparkChecks
     }
 
     /// <summary>
-    /// Confirms that <c>set_spark_glow</c> begins the spark's glow where none was going and has it go on for the updates given, her
+    /// Confirms that code setting her glow's fields begins the spark's glow where none was going and has it go on for the updates given, her
     /// suit back in its own colours on the last of them; and that with 0 it ends a glow going, her suit's own colours back on
     /// the next update and no shine left to read as held.
     /// </summary>
@@ -188,7 +142,10 @@ public sealed class ModShinesparkChecks
                 for _, updates in { 6, 0 } do
                     if room:has_fact(`glow_{updates}`) and not done[updates] then
                         done[updates] = true
-                        room:player():set_spark_glow(updates)
+                        local samus = room:player()
+                        samus:set_spark_glow(updates)
+                        samus:set_spark_glow_counts(updates > 0)
+                        samus:set_shine_glow_place(0)
                     end
                 end
             end
@@ -224,21 +181,6 @@ public sealed class ModShinesparkChecks
         Expect.False(samus.ReadsAsHoldingShine, "and nothing of it reads as a shine held");
     }
 
-    /// <summary>Confirms that <c>set_spark_glow</c> given a negative number stops play at the mod's failure.</summary>
-    [Check]
-    public void AModsCodeSetsNoNegativeTimeOfTheSparksGlow()
-    {
-        using GlitchPlay play = Playing("mod_spark_glow_wrong", """
-            local Events = {}
-            function Events.step(room)
-                room:player():set_spark_glow(-1)
-            end
-            return Events
-            """);
-        string? problem = play.FailureOf(() => play.Step()).Problem;
-        Expect.True(problem?.Contains("non-negative", StringComparison.Ordinal) == true, $"told {problem}");
-    }
-
     /// <summary>
     /// Confirms that a mod's answer to <c>stored_shine_glows</c> says on each update whether the stored shine's glow shows: her suit's
     /// own colours where it answers no, and where it answers yes the very colouring she shows with no mod on that update, the
@@ -250,10 +192,9 @@ public sealed class ModShinesparkChecks
     {
         List<(string Suit, string Doing, bool Sparks)> plain = Shown(null), answered = Shown("""
             local Answers = {}
-            function Answers.stored_shine_glows(room, answer)
-                local player = room:player()
-                room:record_fact(`asked_{player:shinespark() or "none"}`)
-                return answer and player:shine_left() % 4 >= 2
+            function Answers.stored_shine_glows(player)
+                player:room():record_fact(`asked_{player:is_seen_doing("shinesparking")}`)
+                return player:base_stored_shine_glows() and player:shine() % 4 >= 2
             end
             return Answers
             """);
@@ -265,7 +206,7 @@ public sealed class ModShinesparkChecks
         static List<(string Suit, string Doing, bool Sparks)> Shown(string? answers)
         {
             using GlitchPlay play = answers is null ? Playing("mod_shine_glows", events: null)
-                : Playing("mod_shine_glows", events: null, ("decisions.json", """{ "stored_shine_glows": { "code": "code/answers.luau" } }"""), ("code/answers.luau", answers));
+                : Playing("mod_shine_glows", events: null, ("samus/samus.json", """{ "code": "code/answers.luau" }"""), ("code/answers.luau", answers));
             Samus samus = play.Samus;
             var shown = new List<(string, string, bool)>();
             string suit = samus.Colours.SuitOf(samus.SuitWorn);
@@ -290,14 +231,58 @@ public sealed class ModShinesparkChecks
 
             if (answers is not null)
             {
-                Expect.True(play.Session.Progress.Has("asked_none"), "the mod is asked while the shine is stored");
-                Expect.False(play.Session.Progress.Has("asked_winding_up") || play.Session.Progress.Has("asked_flying") || play.Session.Progress.Has("asked_crashing"), "and not in a shinespark");
+                Expect.True(play.Session.Progress.Has("asked_false"), "the mod is asked while the shine is stored");
+                Expect.False(play.Session.Progress.Has("asked_true"), "and not in a shinespark");
             }
 
             return shown;
 
             void Note() => shown.Add((samus.Colours.Suit, $"{samus.Position} {samus.Velocity} {samus.State.GetType().Name} {samus.HasStoredShine} {samus.Inventory.Amount(Amounts.Energy)}", samus.State is ShinesparkState));
         }
+    }
+
+    /// <summary>
+    /// A mod names code for one state of hers alone: her shinespark is made with it by the game, reads what is the state's own,
+    /// calls the game's own of what it takes the place of, and puts her in another state it makes; every other state of hers is the game's.
+    /// </summary>
+    [Check]
+    public void OneStateOfHersTakesWhatAModsCodeGives()
+    {
+        using GlitchPlay play = Playing("mod_one_state", events: null, ("samus/samus.json", """{ "states": { "shinespark_state": "code/spark.luau" } }"""), ("code/spark.luau", """
+            local Spark = {}
+            function Spark.enter(self, samus)
+                self:base_enter(samus)
+                self.flown = 0
+            end
+            function Spark.move(self, samus)
+                if self:stage() == "flying" then
+                    self.flown += 1
+                    samus:room():record_fact(`flown_{self.flown}`)
+                    if self.flown == 5 then
+                        return samus:make_falling_state()
+                    end
+                end
+                return self:base_move(samus)
+            end
+            return Spark
+            """));
+        play.Step();
+        Samus samus = play.Samus;
+        Expect.False(((IModded)samus).Code is not null || samus.State is IModded, "she and the states no code is named for are the game's own");
+        samus.LaunchShinespark(0, -1);
+        Expect.True(samus.State is ShinesparkState and IModded, $"her shinespark is made with the code, in {samus.State.Name}");
+        play.Until(_ => samus.State is not ShinesparkState);
+        Expect.True(play.Session.Progress.Has("flown_5") && !play.Session.Progress.Has("flown_6"), "it flew the updates the code let it");
+        Expect.Equal(typeof(FallingState), samus.State.GetType(), "and ended in the state the code made");
+    }
+
+    /// <summary>Confirms that code named for what is no state of hers stops play at the mod's failure, naming it.</summary>
+    [Check]
+    public void CodeForNoStateOfHersIsAFailure()
+    {
+        using GlitchPlay play = Playing("mod_no_state", events: null, ("samus/samus.json", """{ "states": { "flying_state": "code/x.luau" } }"""));
+        string? problem = play.FailureOf(() => play.Step()).Problem;
+        Expect.True(problem?.Contains("flying_state", StringComparison.Ordinal) == true, $"told {problem}");
     }
 
     /// <summary>Confirms that <c>set_speed</c> sets the player's speed across and down, which <c>speed()</c> then gives.</summary>

@@ -50,7 +50,7 @@ public partial class Samus
     /// The look of the wall jump she is in, the spin it has gone into once its launch has been shown; null with no
     /// wall jump under way.
     /// </summary>
-    public string? WallJumpLook => _wallJumpSeen is null ? null : _wallJumpSpin switch
+    public virtual string? WallJumpLook => _wallJumpSeen is null ? null : _wallJumpSpin switch
     {
         WallJumpSpin.Screw => "wall_jump_screw",
         WallJumpSpin.Space => "wall_jump_space",
@@ -63,7 +63,7 @@ public partial class Samus
     /// jump's is its look's. A wall jump's is the plain spin's through its launch, and from then on that of the spin
     /// it went into.
     /// </summary>
-    public string? SpinSound => State switch
+    public virtual string? SpinSound => State switch
     {
         WallJumpingState when _wallJumpSeen is not null => _wallJumpSpin switch
         {
@@ -81,24 +81,14 @@ public partial class Samus
     /// it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall
     /// jump says so as its movement begins, by how far its pictures have got (Classic: <c>StepWallJump</c>).
     /// </summary>
-    private void StrikeInWallJump()
+    protected virtual void StrikeInWallJump()
     {
         _wallJumpScrews = false;
-        // With the rule the wall jump strikes from its first update, by what is switched on and the charge ($90:A734).
-        if (State is WallJumpingState && Decides(Decisions.WallJumpStrikesAtOnce))
-        {
-            if (Inventory.Can(Abilities.ScrewAttack) && Power(HitKinds.ScrewAttack) is { } screwing)
-                (screwing.IsActive, _wallJumpScrews) = (true, true);
-            else if (!Inventory.Can(Abilities.ScrewAttack) && ChargeReaches(Values.ChargedSpinUpdates) && Power(HitKinds.ChargedSpin) is { } spinning)
-                spinning.IsActive = true;
-            return;
-        }
-
         if (State is not WallJumpingState || _wallJumpSpin == WallJumpSpin.None)
             return;
         if (_wallJumpSpin == WallJumpSpin.Screw && Power(HitKinds.ScrewAttack) is { } screw)
             (screw.IsActive, _wallJumpScrews) = (true, true);
-        else if (_wallJumpSpin != WallJumpSpin.Screw && ChargeReaches(Values.ChargedSpinUpdates) && Power(HitKinds.ChargedSpin) is { } charged)
+        else if (_wallJumpSpin != WallJumpSpin.Screw && ChargeReachesSpin && Power(HitKinds.ChargedSpin) is { } charged)
             charged.IsActive = true;
     }
 
@@ -114,20 +104,21 @@ public partial class Samus
     {
         if (!type.BrokenBy.Contains(new HitKind(HitKinds.Bomb)))
             return true;
-        // With the rule the block goes by whether her body is an attack of the speed booster, the shinespark or the
-        // screw attack, as her movement left it (Redux's $84:CE83: contact damage 1 to 3). So a boost at full count
-        // whose movement stepped no dash, as she stands or falls, no longer breaks one, though it breaks speed blocks.
-        if (Decides(Decisions.BodyAttackBreaksBombBlocks))
-            return power.IsActive;
-        return !(power.Hit.Carries(new HitKind(HitKinds.ScrewAttack)) && _wallJumpScrews);
+        return BodyBreaksBombBlock(power.Name, power.IsActive);
     }
+
+    /// <summary>Whether her body breaks a block a bomb breaks (<see cref="BodyBreaks"/>).</summary>
+    /// <param name="power">What makes her body an attack, by its name.</param>
+    /// <param name="active">Whether it does now, as her movement left it.</param>
+    /// <returns>Whether it does.</returns>
+    protected virtual bool BodyBreaksBombBlock(string power, bool active) => !(power == HitKinds.ScrewAttack && _wallJumpScrews);
 
     /// <summary>
     /// Counts her wall jump on by one update, as her update ends. As its launch runs out the spin it goes into is chosen,
     /// once: the plain one with her head under a liquid and no gravity suit, else the screw attack's, else the space
     /// jump's, by what is switched on.
     /// </summary>
-    private void CountWallJump()
+    protected virtual void CountWallJump()
     {
         if (State is not WallJumpingState jump)
         {
@@ -159,7 +150,7 @@ public partial class Samus
     /// follows it. The handler sets only her picture, so that picture is held for what the one showing had left. From
     /// her next update the spin strikes, glows and sounds as one gone into from the launch does ($90:A734).
     /// </summary>
-    private void RestartWallJumpSpin()
+    protected virtual void RestartWallJumpSpin()
     {
         // The wall jump is the one counted: its count ran at the end of each update, the last before the pause's too.
         if (State is not WallJumpingState)
@@ -184,20 +175,20 @@ public partial class Samus
 
     /// <summary>VARIA's respin (#3028): a fresh press of jump in a plain jump or a fall starts a spin. Off by default.</summary>
     [Configuration("Gameplay:Respin", Key = "PlaySettings:Respin")]
-    private partial bool Respin { get; }
+    protected virtual partial bool Respin { get; }
 
     /// <summary>VARIA's speedkeep (#3029): a landing with speed across runs on at that speed. Off by default.</summary>
     [Configuration("Gameplay:Speedkeep", Key = "PlaySettings:Speedkeep")]
-    private partial bool Speedkeep { get; }
+    protected virtual partial bool Speedkeep { get; }
 
     /// <summary>VARIA's infinite Space Jump (#3030): no window of falling speed for the Space Jump. Off by default.</summary>
     [Configuration("Gameplay:InfiniteSpaceJump", Key = "PlaySettings:InfiniteSpaceJump")]
-    internal partial bool InfiniteSpaceJump { get; }
+    internal virtual partial bool InfiniteSpaceJump { get; }
 
     /// <summary>
     /// Turning in the air with down held (#5401): falling aiming straight down, or with the arm out, down held with the way
     /// behind turns Samus, where the cartridge's falls on the way she faces. On by default.
     /// </summary>
     [Configuration("Gameplay:TurnAimingDown", Key = "PlaySettings:TurnAimingDown", Default = true)]
-    private partial bool TurnAimingDown { get; }
+    protected virtual partial bool TurnAimingDown { get; }
 }

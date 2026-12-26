@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 
@@ -10,22 +11,23 @@ namespace Game;
 /// still aim and fire. Her struggle against what holds her is the grip's, which goes on whatever she does in it
 /// (<see cref="Grip"/>).
 /// </summary>
-public sealed class GrabbedState : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class GrabbedState : PlayerState, IPlayerLook
 {
-    /// <inheritdoc/>
-    public string Look => "grabbed";
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => "grabbed";
 
     /// <summary>
     /// How she holds herself in the grab, by what is held, asked in the cartridge's order: the attack with the way
     /// she faces and up or down aims diagonally; the attack with the way she faces alone fires; then either angle
     /// action aims; then the attack alone fires; then any direction is the moving pose; and nothing held is none.
     /// </summary>
-    public string Hold { get; private set; } = "forward";
+    public virtual string Hold { get; private set; } = "forward";
 
     /// <summary>How she holds herself by what is held now, asked in the order <see cref="Hold"/> gives.</summary>
     /// <param name="owner">Samus, by what she holds and which way she faces.</param>
     /// <returns>"diagonal_up", "diagonal_down", "firing", "moving" or, for nothing held, "forward".</returns>
-    private static string HoldOf(Player owner)
+    protected virtual string HoldOf(Player owner)
     {
         GameInput input = owner.Input;
         bool attack = owner.IsShotHeld(input), up = input.IsHeld(GameAction.Up), down = input.IsHeld(GameAction.Down);
@@ -48,7 +50,8 @@ public sealed class GrabbedState : PlayerState, IPlayerLook
 
     /// <summary>The way each of her holds aims, as the cartridge's grabbed poses do: diagonally where she aims so, else level.</summary>
     /// <param name="hold">One of the names <see cref="Hold"/> takes.</param>
-    private static Aim AimOf(string hold) => hold switch
+    /// <returns>The aim.</returns>
+    protected virtual Aim AimOf(string hold) => hold switch
     {
         "diagonal_up" => Aim.DiagonalUp,
         "diagonal_down" => Aim.DiagonalDown,
@@ -97,7 +100,7 @@ public sealed class GrabbedState : PlayerState, IPlayerLook
             bool wanted = input.IsHeld(Actions.UseGrapple);
             if (grapple.IsLatched && !wanted)
                 grapple.Release();
-            else if (wanted && Samus.GrappleAskedAfresh(input))
+            else if (wanted && samus.GrappleAskedAfresh(input))
                 grapple.Fire(samus);
         }
 

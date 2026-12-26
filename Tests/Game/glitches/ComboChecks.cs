@@ -1149,7 +1149,7 @@ public sealed partial class ComboChecks
                 samus.Inventory.Restore(Amounts.Energy, 29);
                 // The spark's first update of flight finds her energy below what it costs and crashes, as the probe's
                 // contact began the crash: the crash's updates are counted from the next.
-                samus.ChangeState(ShinesparkState.Launched(setup.Key.Left ? -1 : 1, 0));
+                samus.ChangeState(new ShinesparkState(setup.Key.Left ? -1 : 1, 0));
                 StepWithTheViewStill(play);
                 Expect.True(samus.State is ShinesparkState { IsCrashing: true }, "the spark crashes on its first update");
                 for (int update = 1; update <= 200; update++)
@@ -1218,7 +1218,7 @@ public sealed partial class ComboChecks
             samus.Inventory.SetCapacity(Amounts.Energy, 99);
             samus.Inventory.Restore(Amounts.Energy, 29);
             samus.OrbitTravel.LeaveHeight(group.Key.Kept);
-            samus.ChangeState(ShinesparkState.Launched(group.Key.Left ? -1 : 1, 0));
+            samus.ChangeState(new ShinesparkState(group.Key.Left ? -1 : 1, 0));
             StepWithTheViewStill(play);
             Expect.True(samus.State is ShinesparkState { IsCrashing: true }, "the spark crashes on its first update");
             int length = 0;
@@ -1266,7 +1266,7 @@ public sealed partial class ComboChecks
             Samus samus = play.Samus;
             samus.Inventory.SetCapacity(Amounts.Energy, 99);
             samus.Inventory.Restore(Amounts.Energy, 29);
-            samus.ChangeState(ShinesparkState.Launched(across, down));
+            samus.ChangeState(new ShinesparkState(across, down));
             StepWithTheViewStill(play);
             Expect.True(samus.State is ShinesparkState { IsCrashing: true }, "the spark crashes on its first update");
             samus.Position = PixelPosition.FromWhole(128, 128);
@@ -1374,7 +1374,7 @@ public sealed partial class ComboChecks
             record();
             samus.Position = PixelPosition.FromWhole(128, 128);
             samus.Inventory.Restore(Amounts.Energy, 29);
-            samus.ChangeState(ShinesparkState.Launched(left ? -1 : 1, 0));
+            samus.ChangeState(new ShinesparkState(left ? -1 : 1, 0));
             StepWithTheViewStill(play);
             Expect.True(samus.State is ShinesparkState { IsCrashing: true }, "the spark crashes on its first update");
             record();
@@ -1392,7 +1392,7 @@ public sealed partial class ComboChecks
     {
         samus.Position = PixelPosition.FromWhole(128, 128);
         samus.Inventory.Restore(Amounts.Energy, 29);
-        samus.ChangeState(ShinesparkState.Launched(samus.Facing == Facing.Left ? -1 : 1, 0));
+        samus.ChangeState(new ShinesparkState(samus.Facing == Facing.Left ? -1 : 1, 0));
         for (int update = 0; samus.State is ShinesparkState; update++)
         {
             if (update == 200)

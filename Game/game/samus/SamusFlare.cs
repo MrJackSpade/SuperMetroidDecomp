@@ -382,7 +382,7 @@ public partial class SamusFlare : Node2D
             return;
         }
 
-        int held = samus.Weapons.ChargedFor;
+        int held = samus.ChargedFor;
         if (held == 1 || main.Playing is null)
         {
             main.Start();

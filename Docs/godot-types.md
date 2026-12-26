@@ -824,7 +824,7 @@ mod answers them: they are the game's, where a decision is a rule a mod may chan
 answers it itself (`GameDefinition.OwnAnswers`) or data or a mod's code answers it (`Decision`, `DecisionAnswers`). What a
 player does only because the cartridge's did is a decision the game answers the cartridge's way. The engine's are `PlayerDecisions`, the game's `game/data/Decisions.cs`. What asks knows
 both answers. A new rule a mod switches on is a decision asked where the rule is, and never a setting passed about or a test of which mod is
-on; but what one enemy, shot, pickup or thing of a room does another way is that thing's code to change (overridden class), and no
+on; but what the player, a state of theirs, one enemy, shot, pickup or thing of a room does another way is that thing's code to change (overridden class), and no
 decision.
 A rule that goes thing by thing, as what the grapple beam takes hold of, is a decision asked about each thing, with the plain answer for that
 thing; a mod's code is given the thing and that answer.
@@ -848,13 +848,17 @@ no part of play and joins none of the parts above: it is shown after each update
 look's alone (`[ModKind(ForLooks = true)]`, as `SeenRoom`), and has a chance of its own. A kind is a look's or play's, never
 both, and no member of one gives or takes a thing of the other.
 
-**Overridden class.** Every enemy, boss, pickup, shot, room object and creature is marked `[ModOverridable]`, and a mod's code
+**Overridden class.** The player, and every enemy, boss, pickup, shot, room object and creature, is marked `[ModOverridable]`, and a mod's code
 may take the place of any member of it, for each thing whose data names `code` or that is given its own where it is placed.
 The build writes a class deriving from it (`Modded` and its name) that asks the code for each member and does as the class
 does where the code has none, and such a thing is made as that (`ModClass`); every other is made as the class itself. So
 everything the class declares is virtual but its fields, which code reads and sets, and its constructors; it has a comment, and
 its types cross to code; and the build fails on what does not. A helper that several classes share is in a class of its own,
 not a static member of one of them. Of the mods that name code for one thing, the one laid over the rest gives all of it.
+The player's code is named in their data file; as they are made once for a session, they are always made as the generated class,
+which has nothing to ask while no code is named. A mod whose options each change them has one file of code that asks which are on (`option`).
+Their states are such classes too, each with code of its own, named by the state in the same file (`"states"`): so the game makes a
+state by the `Of` the build writes for its class, given the player, and never by `new`.
 `ScriptedEnemy` and `ScriptedObject` are such classes with nothing of their own, for what is wholly a mod's.
 
 **Code.** A class of any other kind that stands in for what a mod's code is (`[ModStandIn]`, `engine/mods/`):

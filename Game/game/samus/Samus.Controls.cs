@@ -40,19 +40,21 @@ public partial class Samus
     /// Notes that the jump off a wall the scheme asked for launched her away from it, the way she now faces: the scheme holds that
     /// way for her for a while (#4854), from what it is told of her on the next update.
     /// </summary>
-    internal void HoldAwayFromWall() => _launchedAway = Facing;
+    internal virtual void HoldAwayFromWall() => _launchedAway = Facing;
 
     /// <summary>Whether her beam is the weapon she last fired by, charged as far as its special attack asks for.</summary>
-    private bool IsChargedForSpecialAttack => Weapons.Selected?.Name == Arsenal.Beam && Weapons.ChargedFor >= Values.SpecialAttackUpdates;
+    protected virtual bool IsChargedForSpecialAttack => Weapons.Selected?.Name == Arsenal.Beam && ChargedFor >= Values.SpecialAttackUpdates;
 
     /// <summary>Whether she can throw a spread of bombs: she can lay bombs and none of hers is out, a Power Bomb as much as a bomb.</summary>
-    private bool CanThrowSpread => Inventory.Can(Abilities.LayBombs) && Weapons.PlacesHeld(Weapons.Named(Arsenal.Bomb).Pool) == 0;
+    protected virtual bool CanThrowSpread => Inventory.Can(Abilities.LayBombs) && Weapons.PlacesHeld(Weapons.Named(Arsenal.Bomb).Pool) == 0;
 
     /// <summary>
     /// What the control schemes are given of her as she stands now (#5254), with play held to the cartridge's where
     /// <paramref name="heldToCartridge"/>: asked as each update's input is read, and as her update begins.
     /// </summary>
-    internal Schemes.SamusSituation SituationOf(bool heldToCartridge) => new()
+    /// <param name="heldToCartridge">Whether play is held to the cartridge's.</param>
+    /// <returns>How she stands.</returns>
+    internal virtual Schemes.SamusSituation SituationOf(bool heldToCartridge) => new()
     {
         State = State,
         Form = Form,
@@ -63,7 +65,7 @@ public partial class Samus
         Boosting = IsBoosting,
         MayCrawl = MayCrawl,
         Arm = State switch { JumpingState jump => jump.Arm, FallingState fall => fall.Arm, _ => AirArm.AtRest },
-        SpinsTowardWall = State is SpinJumpingState && !heldToCartridge && SpinJumpingState.SpinsTowardWall(this),
+        SpinsTowardWall = State is SpinJumpingState && !heldToCartridge && FacesWallWithinReach(),
         LaunchedAway = _launchedAway,
         BothWaysReadAsOne = Decides(PlayerDecisions.BothAcrossReadAsOneWay),
         LineIsOut = Grapple is { IsOut: true },
@@ -87,7 +89,7 @@ public partial class Samus
     /// What the scheme tells her of her items is taken. In another's hands by now, or looking through her scope unless play is held
     /// to the cartridge's, she takes none of it, and the controls are told so.
     /// </summary>
-    private void TakeItemCommands()
+    protected virtual void TakeItemCommands()
     {
         if (State.InAnothersHands || (State is XrayState && !CartridgePlay.Holds(Room.Session)))
         {

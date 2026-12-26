@@ -99,7 +99,7 @@ public sealed partial class ExampleModChecks
         play.Until(static session => session.RoomInPlay is not null);
         Room room = play.Session.RoomInPlay!;
         Player player = play.Session.Player;
-        Expect.True(player.Decides(Data.Decisions.Respin));
+        Expect.True(player.Decides(PlayerDecisions.RollingBuildsDash));
         Expect.False(player.Decides(PlayerDecisions.LandingHoldsStill));
         player.Inventory.Grant(Data.Equipment.GravitySuit);
         Expect.True(player.Decides(PlayerDecisions.LandingHoldsStill));

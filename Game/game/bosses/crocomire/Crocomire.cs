@@ -452,8 +452,10 @@ public partial class Crocomire : Boss, ILatchable
         Room.KeepPlayerInViewAt(Values.SamusInViewFacingRight, Values.SamusInViewFacingLeft);
         Play("idle_sway");
         _tongue = new TimelinePlayer(Timelines.Get("tongue"));
-        // The screens behind its wall are shut while it lives.
-        this.Tell(BehindWallScreens, "close");
+        // The screens behind its wall are shut while it lives, but not in a randomizer game, where she may come in behind it by the
+        // left door, which opens them for her to be seen in, as Map Rando has it (#5761). The room has them shut from the start.
+        if (!Room.Session.Progress.Has(StoryEvents.AllItemsSpawn))
+            this.Tell(BehindWallScreens, "close");
         ShapeSolid();
     }
 

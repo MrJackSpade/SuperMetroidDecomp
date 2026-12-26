@@ -243,7 +243,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
 
         Sound(DepartureSound, "objects");
         Sound(Sounds.SpinJumpStop, "samus");
-        samus.ChangeState(new RidingElevatorState());
+        samus.ChangeState(RidingElevatorState.Of(samus));
 
         // Every shot and bomb of hers is gone, and her charge with them, and the wait her shots and bombs share is over.
         // Each of her shot places keeps the part of a pixel of what held it, as when a room is left.
@@ -329,7 +329,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
 
         // She is let go still facing forward, and stays so until she is turned: nothing turns her afresh, so she is
         // not lifted, though the body she rode in was not the front view's.
-        samus.ChangeState(new StandingForwardState(turns: false));
+        samus.ChangeState(StandingForwardState.Of(samus, turns: false));
     }
 
     /// <summary>Moves it up or down, through whatever is there.</summary>

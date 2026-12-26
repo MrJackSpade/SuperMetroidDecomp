@@ -782,7 +782,7 @@ public partial class SamusGrapple : Node2D
         }
 
         if (swing.Step(samus, this) is { } stop)
-            samus.ChangeState(GrapplingState.StopAt(samus, this, swing, stop));
+            samus.ChangeState(StopAt(samus, swing, stop));
     }
 
     /// <summary>Drops her as the line ends: her speeds cleared and standing, as a swing let go of hanging still drops her.</summary>
@@ -792,7 +792,7 @@ public partial class SamusGrapple : Node2D
         _dropsHerAsItEnds = false;
         samus.Velocity = PixelVelocity.Zero;
         samus.FallFromRest();
-        samus.ChangeState(new StandingState());
+        samus.ChangeState(StandingState.Of(samus));
     }
 
     /// <summary>
@@ -837,11 +837,11 @@ public partial class SamusGrapple : Node2D
         if (samus.State is HeldState)
         {
             samus.TakeFormOutright(low ? Engine.Actors.Player.Crouching : Engine.Actors.Player.Standing);
-            samus.ChangeState(new HeldState(low ? new CrouchingState() : new StandingState()));
+            samus.ChangeState(HeldState.Of(samus, low ? CrouchingState.Of(samus) : StandingState.Of(samus)));
             return;
         }
 
-        samus.Interrupt(low ? new CrouchingState(takenWhereTheyAre: true) : new StandingState(takenWhereTheyAre: true));
+        samus.Interrupt(low ? CrouchingState.Of(samus, takenWhereTheyAre: true) : StandingState.Of(samus, takenWhereTheyAre: true));
     }
 
     /// <summary>
@@ -906,11 +906,11 @@ public partial class SamusGrapple : Node2D
         if (swings)
         {
             Swinging = new GrappleSwing(Swing, samus, Anchor, HoldsBlock, samus.Position, _length);
-            samus.Interrupt(_swingAsked = new GrapplingState());
+            samus.Interrupt(_swingAsked = GrapplingState.Of(samus));
         }
         else
         {
-            samus.Interrupt(new GrappleLockedState(samus.State is CrouchingState, samus.Position));
+            samus.Interrupt(GrappleLockedState.Of(samus, samus.State is CrouchingState, samus.Position));
         }
     }
 
@@ -1007,5 +1007,21 @@ public partial class SamusGrapple : Node2D
         picture.Show(path);
         picture.GlobalPosition = samus.GlobalPosition + new Vector2(x - samus.Position.X.Whole, y - samus.Position.Y.Whole);
         samus.Colours.ShowOn(picture);
+    }
+
+    /// <summary>
+    /// Leaves her in the pose of a stop her hand came to on the swing, at its place from what holds the line: held
+    /// crouched aiming diagonally down, or against a wall. The line swings her no more.
+    /// </summary>
+    /// <param name="owner">Samus, turned the way the stop has her face.</param>
+    /// <param name="swing">The swing that stopped, by what holds its line.</param>
+    /// <param name="stop">The stop it came to.</param>
+    /// <returns>What she is in from then: against a wall, or held crouched.</returns>
+    internal PlayerState StopAt(Player owner, GrappleSwing swing, GrappleSwingRules.Stop stop)
+    {
+        EndSwing();
+        owner.Facing = stop.FacesLeft ? Facing.Left : Facing.Right;
+        PixelPosition at = swing.PlaceOf(stop);
+        return stop.GrabsWall ? GrappleWallGrabState.Of(owner, at) : GrappleLockedState.Of(owner, crouched: true, at, Aim.DiagonalDown);
     }
 }

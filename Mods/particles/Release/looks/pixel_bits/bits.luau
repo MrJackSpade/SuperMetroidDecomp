@@ -360,7 +360,7 @@ end
 
 -- Sparks left streaming behind her while her Speed Booster runs, and embers off her as she flies in a Shinespark.
 local function streak(look, player)
-	local sparking = player:does("shinesparking")
+	local sparking = player:does("shinesparking") and player:does("showing_shinespark")
 	if not sparking and not player:does("boosting") then
 		return
 	end

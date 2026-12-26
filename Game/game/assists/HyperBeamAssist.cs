@@ -11,7 +11,7 @@ namespace Game.Assists;
 /// </summary>
 public static class HyperBeamAssist
 {
-    /// <summary>Her beams as the hyper beam's gift leaves them (<see cref="DrainedState.GiveHyperBeam"/>).</summary>
+    /// <summary>Her beams as the hyper beam's gift leaves them (<see cref="Samus.GiveHyperBeam"/>).</summary>
     private static readonly Dictionary<string, bool> Held = new(StringComparer.Ordinal)
     {
         [Equipment.HyperBeam] = true, [Equipment.ChargeBeam] = true, [Equipment.WaveBeam] = true, [Equipment.PlasmaBeam] = true,

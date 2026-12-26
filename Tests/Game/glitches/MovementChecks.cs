@@ -2149,7 +2149,7 @@ public sealed class MovementChecks
             ["drained-f7"] = (typeof(DrainedState), (play, samus) =>
             {
                 samus.TakeFormOutright(Player.Standing, feetKept: true);
-                samus.ChangeState(DrainedState.LetFall(samus.Facing, canStand: false));
+                samus.ChangeState(new DrainedState(DrainedState.Pose.Kneeling, canStand: false, collapseLeft: samus.Facing == Facing.Left ? 16 : 18));
             }),
             ["ceres-ridley"] = (typeof(ShovedState), (play, samus) => samus.ChangeState(new ShovedState())),
             ["elevator-command"] = (typeof(RidingElevatorState), (play, samus) =>
@@ -2171,7 +2171,7 @@ public sealed class MovementChecks
                 // The probe read her as the teardown left her, before she moved; the check's spark flies along the
                 // floor, so that standing she stays so through the update.
                 samus.Position = PixelPosition.FromWhole(256, play.RestingY(256, 32));
-                samus.ChangeState(ShinesparkState.Launched(1, 0));
+                samus.ChangeState(new ShinesparkState(1, 0));
                 across = samus.DashSpeed;
                 play.Step();
             }),
@@ -2221,7 +2221,7 @@ public sealed class MovementChecks
             samus.Inventory.Grant(Equipment.SpeedBooster);
             samus.Inventory.SetCapacity(Amounts.Energy, 99);
             samus.Inventory.Fill(Amounts.Energy);
-            samus.ChangeState(ShinesparkState.Launched(1, 0));
+            samus.ChangeState(new ShinesparkState(1, 0));
             across = null;
             way.TakeOut(play, samus);
             Pixels dash = across ?? samus.DashSpeed;
@@ -2253,7 +2253,7 @@ public sealed class MovementChecks
         Samus samus = play.Samus;
         samus.Inventory.Grant(Equipment.SpeedBooster);
         StrandTheScopeByARefill(play, samus);
-        samus.ChangeState(ShinesparkState.Launched(1, 0));
+        samus.ChangeState(new ShinesparkState(1, 0));
         samus.Inventory.Restore(Amounts.ReserveEnergy, 5);
         samus.Inventory.Restore(Amounts.Energy, 0);
         samus.CoverWith(new RefillingFromReservesState());
@@ -3357,7 +3357,7 @@ public sealed class MovementChecks
                     (samus.Power(HitKinds.SpeedBoost) ?? throw new CheckFailedException("Her data gives her no speed boost.")).IsActive = true;
                 if (fitting)
                 {
-                    result = samus.TryBodyDown(Pixels.FromWhole(up ? -7 : 7), samus.BodyMoves, out after);
+                    (result, after) = samus.TryBodyDown(Pixels.FromWhole(up ? -7 : 7), samus.BodyMoves);
                 }
                 else
                 {

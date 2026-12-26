@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 
@@ -14,7 +15,8 @@ namespace Game;
 /// after it is decided, as the line ends; she does not move meanwhile. Dropped, she is crouched aiming diagonally
 /// down, as the wall's pose is.
 /// </summary>
-public sealed class GrappleWallGrabState : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class GrappleWallGrabState : PlayerState, IPlayerLook
 {
     /// <summary>Where in the room her middle is put, against the wall.</summary>
     private readonly PixelPosition _at;
@@ -26,8 +28,8 @@ public sealed class GrappleWallGrabState : PlayerState, IPlayerLook
     /// <param name="at">Where in the room her middle is put, as the stop the swing came to gives it.</param>
     public GrappleWallGrabState(PixelPosition at) => _at = at;
 
-    /// <inheritdoc/>
-    public string Look => "grapple_wall_contact";
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => "grapple_wall_contact";
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -71,14 +73,14 @@ public sealed class GrappleWallGrabState : PlayerState, IPlayerLook
                 owner.Velocity = PixelVelocity.Zero;
                 owner.FallFromRest();
                 owner.Aim = Aim.DiagonalDown;
-                return new CrouchingState();
+                return CrouchingState.Of(owner);
             case Ending.WallJump:
                 // She jumps away from the wall she faced: facing right, to the left, and any other way to the right.
                 // The jump lets go of a charge she held.
                 owner.Facing = owner.Facing == Facing.Right ? Facing.Left : Facing.Right;
                 owner.ComeToRest();
                 samus.ForgetCharge();
-                return new WallJumpingState();
+                return WallJumpingState.Of(owner);
         }
 
         if (_window < 0)
@@ -112,7 +114,7 @@ public sealed class GrappleWallGrabState : PlayerState, IPlayerLook
     }
 
     /// <summary>What the hold on the wall ends in on the update after it is decided.</summary>
-    private enum Ending
+    protected internal enum Ending
     {
         /// <summary>Nothing is decided yet.</summary>
         None,

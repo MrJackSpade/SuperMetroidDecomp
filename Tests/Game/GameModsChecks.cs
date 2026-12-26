@@ -13,7 +13,7 @@ namespace Game.Tests;
 public sealed class GameModsChecks
 {
     /// <summary>The decisions of a mod that changes play: its <c>decisions.json</c>, turning the quick morph on.</summary>
-    private const string Physics = "{\"respin\": true}";
+    private const string Physics = "{\"rolling_builds_dash\": true}";
 
     /// <summary>A mod that needs another, or cannot be beside one, or whose code is for another version of what the game offers, is told of and left out until that is put right.</summary>
     [Check]
@@ -310,17 +310,17 @@ public sealed class GameModsChecks
         using var play = new ModPlay();
         play.Install("mine", folder =>
         {
-            File.WriteAllText(InstalledMods.PlaceIn(folder, "decisions.json"), "{ \"respin\": { \"code\": \"code/mine.luau\" } }");
-            File.WriteAllText(InstalledMods.PlaceIn(folder, "code/mine.luau"), "return { respin = function() return true end }");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "decisions.json"), "{ \"rolling_builds_dash\": { \"code\": \"code/mine.luau\" } }");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "code/mine.luau"), "return { rolling_builds_dash = function() return true end }");
         });
         play.Start();
         GameSession session = play.Session;
         string file = session.Content.ModFileOf("code/mine.luau");
-        File.WriteAllText(file, "return { respin = 1 }");
+        File.WriteAllText(file, "return { rolling_builds_dash = 1 }");
         session.ReadModsAgain();
         ModFailure wrong = FailureOfDecisions(session);
-        Expect.Equal("code/mine.luau respin", $"{wrong.File} {(wrong.Problem?.Contains("respin", StringComparison.Ordinal) == true ? "respin" : wrong.Problem)}");
-        File.WriteAllText(file, "return { respin = function() return false end }");
+        Expect.Equal("code/mine.luau rolling_builds_dash", $"{wrong.File} {(wrong.Problem?.Contains("rolling_builds_dash", StringComparison.Ordinal) == true ? "rolling_builds_dash" : wrong.Problem)}");
+        File.WriteAllText(file, "return { rolling_builds_dash = function() return false end }");
         session.ReadModsAgain();
         Expect.True(session.Decisions is not null, "the code is read as it is now");
     }
@@ -350,13 +350,13 @@ public sealed class GameModsChecks
     public void AModIsPlayedWithWhereItLiesAndNothingOfItIsKept()
     {
         using var play = new ModPlay();
-        play.Install("mine", static folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "decisions.json"), "{ \"backflip\": true }"));
+        play.Install("mine", static folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "decisions.json"), "{ \"wall_jump_steered\": true }"));
         string list = Path.Combine(play.Folder, InstalledMods.Folder, "installed.json"), listed = File.ReadAllText(list);
         string lies = Path.Combine(play.Folder, "made", "mine");
         File.WriteAllText(InstalledMods.PlaceIn(lies, "mod.json"), "{ \"id\": \"mine\", \"name\": \"Mine Here\", \"api\": 1 }");
-        File.WriteAllText(InstalledMods.PlaceIn(lies, "decisions.json"), "{ \"respin\": { \"code\": \"code/mine.luau\" } }");
+        File.WriteAllText(InstalledMods.PlaceIn(lies, "decisions.json"), "{ \"rolling_builds_dash\": { \"code\": \"code/mine.luau\" } }");
         string code = InstalledMods.PlaceIn(lies, "code/mine.luau");
-        File.WriteAllText(code, "return { respin = function() return true end }");
+        File.WriteAllText(code, "return { rolling_builds_dash = function() return true end }");
         Expect.Equal(lies, InstalledMods.AskedFolder(["--record", $"--mod={lies}"]));
         Expect.Equal(null, InstalledMods.AskedFolder([$"--assets={lies}"]));
 
@@ -366,11 +366,11 @@ public sealed class GameModsChecks
         Expect.Equal($"mine Mine Here {code}", $"{string.Join(" ", session.Mods.ForRecording().Select(mod => $"{mod.Id} {mod.Name}"))} {Path.GetFullPath(session.Content.ModFileOf("code/mine.luau"))}");
         Expect.Equal(listed, File.ReadAllText(list));
 
-        File.WriteAllText(code, "return { respin = 1 }");
+        File.WriteAllText(code, "return { rolling_builds_dash = 1 }");
         session.ReadModsAgain();
         ModFailure wrong = FailureOfDecisions(session);
         Expect.Equal("mine code/mine.luau", $"{wrong.Mod} {wrong.File}");
-        File.WriteAllText(code, "return { respin = function() return true end }");
+        File.WriteAllText(code, "return { rolling_builds_dash = function() return true end }");
         session.ReadModsAgain();
 
         play.Mods.CopyTo(Path.Combine(play.Folder, "copied"), play.Mods.ForRecording());

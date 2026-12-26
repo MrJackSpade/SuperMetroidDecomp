@@ -38,7 +38,7 @@ public partial class Samus
     /// Has each of her shot places keep the part of a pixel across of what holds it now, for the next shot to take
     /// the place: asked as her shots are all cleared at once, when a room is left and when an elevator takes her.
     /// </summary>
-    public void KeepWhatShotPlacesHold()
+    public virtual void KeepWhatShotPlacesHold()
     {
         string pool = ShotsPool;
         int places = Weapons.PlacesIn(pool);
@@ -58,7 +58,7 @@ public partial class Samus
     /// </summary>
     /// <param name="weapon">What was fired; one whose shots hold none of these places changes nothing.</param>
     /// <param name="shots">What the firing launched, at the muzzle still.</param>
-    private void StartFromShotPlaces(WeaponStats weapon, IReadOnlyList<Projectile> shots)
+    protected virtual void StartFromShotPlaces(WeaponStats weapon, IReadOnlyList<Projectile> shots)
     {
         if (weapon.Pool != ShotsPool)
             return;

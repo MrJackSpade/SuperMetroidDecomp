@@ -179,7 +179,9 @@ What it takes the place of, by a `load_` or `draw_` function, handed the thing a
 - an effect, with the picture it shows, and a shot, by the data file of its kind (`draw_bomb_burst`) or its own
   (`draw_eye_door_spit`), with which of its timelines it plays and the picture it shows;
 - a drop, with the picture it shows (`draw_pickup`), and an enemy's remains, by the file of its death (`draw_enemy_death_small`);
-- the oval of a power bomb's blast, with the bomb's fuse and each step of its blast (`draw_power_bomb_blast`).
+- the oval of a power bomb's blast, with the bomb's fuse and each step of its blast (`draw_power_bomb_blast`);
+- Samus's shinespark, its flashing and its echoes, with how far it has got, the way it goes and the picture she shows
+  (`draw_shinespark`).
 
 A look of the HUD (`"of": "hud"`) is a style the player chooses beside the game's own:
 

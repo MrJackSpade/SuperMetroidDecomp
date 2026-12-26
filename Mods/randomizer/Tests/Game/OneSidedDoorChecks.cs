@@ -93,6 +93,35 @@ public sealed class OneSidedDoorChecks
     }
 
     /// <summary>
+    /// Come through the door a boss's room is not entered by on the cartridge, while the boss lives, Samus is in view and stays in
+    /// it (#5761): Crocomire's by its left door, Kraid's by its right, Spore Spawn's by its top.
+    /// </summary>
+    [Check]
+    public void ABossesRoomEnteredByTheOtherDoorKeepsSamusInView()
+    {
+        foreach ((string from, string door) in new[]
+        {
+            ("norfair/post_crocomire_farming", "ToCrocomire"), ("brinstar/varia_suit", "ToKraid"), ("brinstar/spore_spawn_super", "ToSporeSpawn"),
+        })
+        {
+            using GlitchPlay play = Begun($"rooms/{from}.room", randomized: true);
+            play.RestartThrough(door, Facing.Left);
+            play.Steps(5);
+            Room left = play.Room;
+            left.EnterExit(left.Exits.First(exit => exit.Name == door));
+            play.Until(session => session.Mode is Engine.Core.PlayingMode playing && playing.Room != left);
+            Room arena = play.Room;
+            for (int update = 0; update < 200; update++)
+            {
+                play.Step();
+                PixelRect view = play.Session.Camera.View;
+                Expect.True(play.Room == arena && view.Overlaps(play.Samus.BodyRect),
+                    $"{door}, update {update}: she is in view, at {play.Samus.Position}, the view {view}");
+            }
+        }
+    }
+
+    /// <summary>
     /// In a randomizer game the way through the Tourian statues' room is open from the start, to one who comes up into it and
     /// to the logic (#5067).
     /// </summary>
@@ -143,7 +172,7 @@ public sealed class OneSidedDoorChecks
             Expect.Equal(randomized ? 15 : 0, so.Length);
             if (randomized)
                 EachIsAskedAfter(so);
-            DrainedState.GiveHyperBeam(play.Samus);
+            play.Samus.GiveHyperBeam();
             play.Steps(5);
             play.Step(GameAction.Attack);
             Projectile shot = play.Room.Projectiles.First(shot => shot.Hit.Carries(new HitKind(HitKinds.Beam)));

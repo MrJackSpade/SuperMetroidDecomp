@@ -28,8 +28,8 @@ public sealed class ModApiChecks
         Expect.True(ModApi.IsForLooks("seen_room"), "a room as a look sees it is a look's");
         Expect.False(ModApi.IsForLooks("room"), "the room as play has it is not a look's");
         var room = new Engine.World.Room { Name = "a" };
-        var look = new ModThings("look-checks", static _ => "", static (_, _) => { }, forLooks: true);
-        var plays = new ModThings("play-checks", static _ => "", static (_, _) => { }, forLooks: false);
+        var look = new ModThings("look-checks", static _ => "", static _ => false, static (_, _) => { }, forLooks: true);
+        var plays = new ModThings("play-checks", static _ => "", static _ => false, static (_, _) => { }, forLooks: false);
         Expect.Throws<InvalidOperationException>(() => look.HandleOf(room));
         Expect.Throws<InvalidOperationException>(() => plays.HandleOf(new Engine.Looks.SeenRoom(room)));
         look.Code.Dispose();

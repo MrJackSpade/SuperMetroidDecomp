@@ -2722,6 +2722,10 @@ export type Player = {
     --   action: The action, by its name, as "jump".
     --   Gives: Whether it was pressed on this update and not before.
     pressed: (self: Player, action: string) -> boolean,
+    -- The intent named `action`, which code may ask after.
+    --   action: Its name.
+    --   Gives: The intent.
+    intent_named: (self: Player, action: string) -> any,
     -- The player's speed across and down, an update.
     speed: (self: Player) -> (number, number),
     -- Sets it: the player's speed across and down, an update.
@@ -2741,35 +2745,2690 @@ export type Player = {
     -- Puts the player in the state that is the code `file`, a path in the mod, until it finishes.
     --   file: The file of code, by its path in the mod, as "code/lifted.luau".
     enter_state: (self: Player, file: string) -> (),
+    -- The data file the player's values are read from (values).
+    data_file: (self: Player) -> string,
+    -- Sets it: the data file the player's values are read from (values).
+    --   data_file: The data file the player's values are read from (values).
+    set_data_file: (self: Player, data_file: string) -> (),
+    -- The values the player's data file gives them, of the class their game reads (new values).
+    values: (self: Player) -> any,
+    -- A set of values of the class the game reads the player's data file as: a game with values of its own makes its own.
+    --   Gives: The values, as the class has them before the file is read.
+    new_values: (self: Player) -> any,
+    -- Whether the player has a form named `form`.
+    --   form: The form's name, as aiming down.
+    --   Gives: Whether they have it.
+    has_form: (self: Player, form: string) -> boolean,
+    -- How the player moves in each medium, as their values give them. One of them is named "air".
+    mediums: (self: Player) -> {any},
+    -- Sets it: how the player moves in each medium, as their values give them. One of them is named "air".
+    --   mediums: How the player moves in each medium, as their values give them. One of them is named "air".
+    set_mediums: (self: Player, mediums: {any}) -> (),
+    -- The pictures of the player's settling after landing on their feet out of `from`, by how many updates each is held: those of their landings. A game whose landings differ by what they end says so here.
+    --   from: The state the landing ends.
+    --   Gives: How many updates each picture is held, in order; none for no settling.
+    settling_pictures_after: (self: Player, from: PlayerState) -> {number},
+    -- Lands the player on their feet out of `from`, the state they came down in, and stands them settling for as long as a landing out of it takes (settling pictures after). Where the player holds still landing out of it (landing holds still), their speed across is not brought to rest, and they hold still while they settle.
+    --   from: The state the landing ends.
+    --   Gives: The state to go on into, which the player has yet to enter.
+    landed: (self: Player, from: PlayerState) -> StandingState,
+    -- Whether a landing with speed across out of `from` keeps that speed, running on at it in place of landing and standing (fall and land). None does, unless the game says so.
+    --   from: The state of the air the landing ends.
+    --   Gives: Whether the speed is kept.
+    keeps_speed_landing: (self: Player, from: PlayerState) -> boolean,
+    -- Whether the way behind held with down turns the player in every stance of a fall, those that read up and down before the way behind among them (passes over behind).
+    turns_falling_with_down_held: (self: Player) -> boolean,
+    -- How many updates each picture of `turn` is held: the player's turn pictures (turn pictures), unless the game's rules of movement in force say otherwise.
+    --   turn: The turning state being entered, on the ground or in the air.
+    --   Gives: How many updates each picture is held, in order.
+    turn_pictures_for: (self: Player, turn: PlayerState) -> {number},
+    -- The answer to `decision` as things stand in the player's room (decision answers).
+    --   decision: The question, one of player decisions or of the game's own.
+    --   Gives: The answer.
+    decides: (self: Player, decision: any) -> boolean,
+    -- Whether the player may take the low form now.
+    may_crawl: (self: Player) -> boolean,
+    -- Whether the player may jump while in the low form now.
+    may_jump_while_crawling: (self: Player) -> boolean,
+    -- Whether the player's jumps start with their boosted speeds now.
+    jumps_are_boosted: (self: Player) -> boolean,
+    -- The state that crouches the player down: the crouch, by way of the change into it where that takes time.
+    --   Gives: The state.
+    crouch: (self: Player) -> PlayerState,
+    -- The state that stands the player up from a crouch.
+    --   Gives: The state.
+    stand_up: (self: Player) -> PlayerState,
+    -- The state that puts the player into the low form.
+    --   Gives: The state.
+    take_low_form: (self: Player) -> PlayerState,
+    -- The state that brings the player out of the low form, into a crouch.
+    --   Gives: The state.
+    leave_low_form: (self: Player) -> PlayerState,
+    -- How many updates longer each picture of the player's timed changes is held where they are now: as many as the medium they are in holds them (picture hold), and in a medium that holds them no longer, as out of any liquid, as many as whatever clings to the player halves their speed (speed halvings). A change asks as each of its pictures begins (picture count), and says whether the picture begins the change: a game whose rule differs between the two says so here. A change of posture asks for its first picture by the medium at the lowest row of the form it takes, once that form has been fitted (medium below), as the game sizes the change by the pose it takes.
+    --   as_change_begins: Whether the picture asked for is the first of a change the player now begins.
+    --   in_form: The form the change begun takes, for the first picture of a change of posture; null otherwise.
+    --   Gives: How many updates longer; 0 for no longer.
+    picture_hold: (self: Player, as_change_begins: boolean, in_form: string?) -> number,
+    -- The medium at the lowest row of a body in `form` about the player's middle where it now is: what a launch in that form is reckoned by, and a change into it once the form has been fitted.
+    --   form: The form's name, which need not be the one the player is in.
+    --   Gives: The medium.
+    medium_below: (self: Player, form: string) -> any,
+    -- A posture's state, by way of the change into it where that takes time: where the game gives it pictures.
+    --   form: The form the change takes.
+    --   then: The posture's own state.
+    --   pictures: How many updates each picture of the change is held; none for a posture taken at once.
+    --   falls_in_air: Whether a change made in the air goes on rising and falling.
+    --   attacks: Whether the player can attack through the change.
+    --   Gives: The change into the posture, or the posture's own state where it takes no time.
+    changing: (self: Player, form: string, then: PlayerState, pictures: {number}, falls_in_air: boolean, attacks: boolean) -> PlayerState,
+    -- Whether the player has the ability a mechanic needs; one that needs none is always had.
+    --   ability: The ability, by its name; empty for a mechanic that needs none.
+    --   Gives: Whether they have it.
+    has_what_it_needs: (self: Player, ability: string) -> boolean,
+    -- How the game reads the player's speed, once they have entered a room.
+    readings: (self: Player) -> any,
     -- Where the player is, exactly.
     position: (self: Player) -> (number, number),
     -- Sets it: where the player is, exactly.
     --   x: Where the player is, exactly. Across.
     --   y: Where the player is, exactly. Down.
     set_position: (self: Player, x: number, y: number) -> (),
+    -- The player's speed, apart from any dash. Across, a state that steers keeps it as a size carried the way the player travels (steer); a state that throws the player about sets it outright.
+    velocity: (self: Player) -> (number, number),
+    -- Sets it: the player's speed, apart from any dash. Across, a state that steers keeps it as a size carried the way the player travels (steer); a state that throws the player about sets it outright.
+    --   x: The player's speed, apart from any dash. Across, a state that steers keeps it as a size carried the way the player travels (steer); a state that throws the player about sets it outright. Across.
+    --   y: The player's speed, apart from any dash. Across, a state that steers keeps it as a size carried the way the player travels (steer); a state that throws the player about sets it outright. Down.
+    set_velocity: (self: Player, x: number, y: number) -> (),
+    -- Whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them.
+    is_rising: (self: Player) -> boolean,
+    -- Sets it: whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them.
+    --   is_rising: Whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them.
+    set_is_rising: (self: Player, is_rising: boolean) -> (),
+    -- Whether the player is adrift: left in the air neither rising nor falling, by something that put them there without starting a fall. Gravity draws an adrift player down as it wears a rise away, with no fastest fall, and there is no top for a state to turn into a fall: they are adrift until they land, or until something gives them a rise, a fall or a speed up or down of its own.
+    is_adrift: (self: Player) -> boolean,
+    -- Sets it: whether the player is adrift: left in the air neither rising nor falling, by something that put them there without starting a fall. Gravity draws an adrift player down as it wears a rise away, with no fastest fall, and there is no top for a state to turn into a fall: they are adrift until they land, or until something gives them a rise, a fall or a speed up or down of its own.
+    --   is_adrift: Whether the player is adrift: left in the air neither rising nor falling, by something that put them there without starting a fall. Gravity draws an adrift player down as it wears a rise away, with no fastest fall, and there is no top for a state to turn into a fall: they are adrift until they land, or until something gives them a rise, a fall or a speed up or down of its own.
+    set_is_adrift: (self: Player, is_adrift: boolean) -> (),
+    -- Whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
+    is_falling: (self: Player) -> boolean,
+    -- Sets it: whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
+    --   is_falling: Whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
+    set_is_falling: (self: Player, is_falling: boolean) -> (),
+    -- Leaves the player adrift, at rest up and down.
+    drift: (self: Player) -> (),
+    -- Whether gravity has slowed the player's rise past rest, so that it is due to become a fall.
+    is_past_top: (self: Player) -> boolean,
     -- Starts the player rising at `speed`.
     --   speed: The speed upward, in pixels an update.
     rise: (self: Player, speed: number) -> (),
+    -- Turns the player's way up or down to down, the size of their speed kept: a rise becomes a fall as fast.
+    head_down: (self: Player) -> (),
+    -- Stops the player's speed up and down and leaves them heading as they were: a rise stopped so, by sand, is still a rise.
+    stop_up_and_down: (self: Player) -> (),
+    -- Puts the player at rest up and down, about to fall.
+    fall_from_rest: (self: Player) -> (),
+    -- The speed the player came down onto their feet at on this update, as gravity left it; none when they did not, or came down in some other way.
+    landing_speed: (self: Player) -> number,
+    -- Sets it: the speed the player came down onto their feet at on this update, as gravity left it; none when they did not, or came down in some other way.
+    --   landing_speed: The speed the player came down onto their feet at on this update, as gravity left it; none when they did not, or came down in some other way.
+    set_landing_speed: (self: Player, landing_speed: number) -> (),
+    -- The size of the player's speed up or down the way they are held to be going: a fall's is its speed downward; a rise's, and that of a player adrift, its speed upward, which is less than nothing once gravity has worn it past rest and they come down.
+    held_speed_up_or_down: (self: Player) -> number,
+    -- Whether the player's speed up or down reads as at least `whole` whole pixels an update, as the game reads speeds (reaches whole). What asks how fast they rise or fall asks this.
+    --   whole: The whole pixels an update it must read as.
+    --   Gives: Whether it does.
+    moves_up_or_down_at_least: (self: Player, whole: number) -> boolean,
+    -- Whether the speed the player came down at this update reads as at least `whole` whole pixels an update, read the same way.
+    --   whole: The whole pixels an update it must read as.
+    --   Gives: Whether it does.
+    landed_at_least: (self: Player, whole: number) -> boolean,
+    -- Lands the player on their feet at `speed`: they are at rest up and down and across, steered, and a jump already held may count as pressed afresh on the next update. A dash is left as it is. The rest across is the landing's own: where something interrupts the player on the same update, and they are put in its state and not the landing's, it is not taken (leave landing untaken). With `keeps_speed_across` the speed across is kept, the landing bringing only the fall to rest.
+    --   speed: The speed they came down at, downward, in pixels an update.
+    --   keeps_speed_across: Whether they run on at the speed they have across.
+    land: (self: Player, speed: number, keeps_speed_across: boolean?) -> (),
+    -- Brings the player's own speed across to rest as a landing does, and notes what it was: the rest is the landing's own, and is not taken where something interrupts the player on the same update (leave landing untaken). A state that lands the player in a way of its own, as the low form does, comes to rest by this.
+    come_to_rest_landed: (self: Player) -> (),
+    -- Leaves this update's landing untaken, an interruption having taken the player in its place: their speed across and their steering are as their move left them, for the interruption's state to make of what it will.
+    leave_landing_untaken: (self: Player) -> (),
+    -- Leaves the chance of a jump that this update's landing gave untaken, something outranking the landing: a jump held through it does not count as pressed afresh, and how long it has been held goes on counting, as the landing's pictures, which alone look for one, never begin.
+    leave_landings_jump_untaken: (self: Player) -> (),
+    -- Turns a rise that gravity has slowed past rest into a fall from rest. Returns whether it did.
+    --   Gives: Whether it did.
+    turn_at_top: (self: Player) -> boolean,
+    -- How the player's own speed across stands to the way they face.
+    steering: (self: Player) -> "steered" | "unsteered" | "reversing",
+    -- Sets it: how the player's own speed across stands to the way they face.
+    --   steering: How the player's own speed across stands to the way they face.
+    set_steering: (self: Player, steering: "steered" | "unsteered" | "reversing") -> (),
+    -- The way a steered speed carries the player: the way they face, or against it while they are reversing.
+    travel: (self: Player) -> "left" | "right",
+    -- The way the view leads: the way the player faces, unless they are being carried the other way, by a hit's throw for as long as it has time to run (whatever state they are thrown in, and not on the update after it, when a knockback sets them down) or by the speed a turn has not yet spent. A game with other ways of going backward says so here.
+    view_facing: (self: Player) -> "left" | "right",
+    -- The speed a dash is adding across, in the way the player is going.
+    dash_speed: (self: Player) -> number,
+    -- Sets it: the speed a dash is adding across, in the way the player is going.
+    --   dash_speed: The speed a dash is adding across, in the way the player is going.
+    set_dash_speed: (self: Player, dash_speed: number) -> (),
+    -- Whether the player has built momentum by dashing, which keeps their dash speed until it is lost.
+    has_momentum: (self: Player) -> boolean,
+    -- Sets it: whether the player has built momentum by dashing, which keeps their dash speed until it is lost.
+    --   has_momentum: Whether the player has built momentum by dashing, which keeps their dash speed until it is lost.
+    set_has_momentum: (self: Player, has_momentum: boolean) -> (),
     -- The way the player faces.
     facing: (self: Player) -> "left" | "right",
     -- Sets it: the way the player faces.
     --   facing: The way the player faces.
     set_facing: (self: Player, facing: "left" | "right") -> (),
+    -- The action that asks to go the way the player faces: right or left.
+    action_ahead: (self: Player) -> any,
+    -- The action that asks to go the way behind the player: left or right.
+    action_behind: (self: Player) -> any,
+    -- Where the player's weapon points.
+    aim: (self: Player) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down",
+    -- Sets it: where the player's weapon points.
+    --   aim: Where the player's weapon points.
+    set_aim: (self: Player, aim: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down") -> (),
+    -- The aim the player held as this update began, before its input asked for another: what reads the pose they moved in on this update reads this, as a block that their movement reaches does: their input's change of it comes after the move.
+    aim_as_update_began: (self: Player) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down",
+    -- Sets it: the aim the player held as this update began, before its input asked for another: what reads the pose they moved in on this update reads this, as a block that their movement reaches does: their input's change of it comes after the move.
+    --   aim_as_update_began: The aim the player held as this update began, before its input asked for another: what reads the pose they moved in on this update reads this, as a block that their movement reaches does: their input's change of it comes after the move.
+    set_aim_as_update_began: (self: Player, aim_as_update_began: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down") -> (),
     -- The form the player's body is in, by name.
     form: (self: Player) -> string,
+    -- Sets it: the form the player's body is in, by name.
+    --   form: The form the player's body is in, by name.
+    set_form: (self: Player, form: string) -> (),
+    -- How far the body reaches above and below its middle right now, in pixels.
+    half_height: (self: Player) -> number,
+    -- What the player carries.
+    inventory: (self: Player) -> any,
+    -- The player's weapons.
+    weapons: (self: Player) -> any,
+    -- What counts the shots out of each pool the player's weapons share: plainly a count (shot pools). A game whose count goes another way gives its own. Asked once, as the weapons are first wanted.
+    --   Gives: The count.
+    make_shot_pools: (self: Player) -> any,
+    -- The player's body powers.
+    body_powers: (self: Player) -> {any},
     -- The room the player is in.
     room: (self: Player) -> Room,
+    -- What the settings a player reads are read from (configuration attribute): the configuration of the game they are in.
+    configuration: (self: Player) -> any,
+    -- FLASHING: what is drawn on some updates and not on others, as the player after a hit, is drawn so. Off, it is drawn on them all. Only what is seen changes.
+    flashing: (self: Player) -> boolean,
+    -- The input of the update being played.
+    input: (self: Player) -> any,
+    -- The input of the update before this one on which the player was to be seen in play: an update of their room's, whether or not they were played in it, or one of whatever shows them between rooms and says so (see input): on one they were played in, the input as they were played with it, and otherwise as it was given. What takes a press made an update too soon reads it here.
+    input_before: (self: Player) -> any,
+    -- Sets it: the input of the update before this one on which the player was to be seen in play: an update of their room's, whether or not they were played in it, or one of whatever shows them between rooms and says so (see input): on one they were played in, the input as they were played with it, and otherwise as it was given. What takes a press made an update too soon reads it here.
+    --   input_before: The input of the update before this one on which the player was to be seen in play: an update of their room's, whether or not they were played in it, or one of whatever shows them between rooms and says so (see input): on one they were played in, the input as they were played with it, and otherwise as it was given. What takes a press made an update too soon reads it here.
+    set_input_before: (self: Player, input_before: any) -> (),
+    -- Whether `input` holds a shot of any kind. Plainly the attack; a game with more than one intent that fires says which.
+    --   input: What the player is told on an update.
+    --   Gives: Whether one is held.
+    is_shot_held: (self: Player, input: any) -> boolean,
+    -- Whether a shot of any kind was pressed afresh in `input`.
+    --   input: What the player is told on an update.
+    --   Gives: Whether one was pressed.
+    is_shot_pressed: (self: Player, input: any) -> boolean,
+    -- Whether a shot pressed on the update before, too soon for it, is asked for on this one. Plainly as input before has it.
+    --   input: What the player is told on this update.
+    --   Gives: Whether one is.
+    is_shot_kept: (self: Player, input: any) -> boolean,
+    -- Takes `input` as the input of an update the player was to be seen in play on, once whatever of that update reads the one before has read it. The room does this on each of its updates; a mode that shows the player without playing them does on each of its own.
+    --   input: The input as it was given; one the player was played with is kept as it was played.
+    see_input: (self: Player, input: any) -> (),
+    -- What the player is doing.
+    state: (self: Player) -> PlayerState,
+    -- The state the one the player is in covers, kept beneath it as it was (cover with); null when it covers none.
+    covered: (self: Player) -> PlayerState?,
     -- Whether the player is dying: their energy is gone, nothing saved them, and the game plays their death.
     is_dying: (self: Player) -> boolean,
     -- Whether the player cannot be hurt just now, having just been hurt.
     is_invincible: (self: Player) -> boolean,
+    -- The collider the player moves through terrain with.
+    body: (self: Player) -> string,
+    -- The collider the player is hit on.
+    hurtbox: (self: Player) -> string,
+    -- The pixels the player's body covers, in the room.
+    body_rect: (self: Player) -> (number, number, number, number),
+    -- The middle of the player's feet: the lowest row of their body.
+    feet: (self: Player) -> (number, number),
+    -- The middle of the top of the player's body.
+    head: (self: Player) -> (number, number),
+    -- Which way the player is steering: -1 left, 1 right, 0 neither. Left and right held together are no direction of their own: they are read as neither, or, where the game reads them as one way (both across read as one way), as the state the player is in reads them (reads both across), one way, the other, or neither. The way behind the player held by itself steers them that way unless the state they are in passes over it (passes over behind).
+    intent: (self: Player) -> number,
+    -- Which way the player asks to face without moving: -1 left, 1 right, 0 neither. It is asked by face left or face right held alone, with no way across held; both held ask neither.
+    face_asked: (self: Player) -> number,
+    -- Whether the player asks to face the way behind them without moving (face asked).
+    asks_to_face_behind: (self: Player) -> boolean,
+    -- How the player's body meets terrain: stopped by terrain and solids, held up by sloped ground under its middle column where the slope's tile says it holds things so, and climbing such ground as steeply as the player can, on the ground and in the air alike. Every move and test of the player's body uses it. The game's definition may say more of how its player's body is moved (body moves).
+    body_moves: (self: Player) -> any,
+    -- Moves the player's body across through the room's mover. Every move of the player's body is made by this or by move body down, or tried by try body across or try body down, whoever moves it, so that what the move reached is known (reaches).
+    --   distance: How far, leftward when less than nothing.
+    --   options: How the body meets terrain and solids, as body moves.
+    --   tried_as: The distance the move is tried as, where slopes let it go less far than it is tried; null for the same.
+    --   still_toward: The way a move of no distance feels for solids; null for one that feels for none.
+    --   clears_way: Whether an active body power first clears the way, as every move of the player's own across does.
+    --   felt_toward: The way solids are felt for, where that is not the move's own; null for the move's own.
+    --   Gives: How the move went.
+    move_body_across: (self: Player, distance: number, options: any, tried_as: number?, still_toward: "left" | "right"?, clears_way: boolean?, felt_toward: "left" | "right"?) -> boolean,
+    -- Moves the player's body down through the room's mover, upward when the distance is negative (move body across).
+    --   distance: How far, upward when less than nothing.
+    --   options: How the body meets terrain and solids, as body moves.
+    --   Gives: How the move went.
+    move_body_down: (self: Player, distance: number, options: any) -> boolean,
+    -- Whether something of the game's keeps the player in the state they are in on this update, whatever their movement met or their input asked: only the state's own end still takes them out of it. Asked once they have moved.
+    stays_in_state_this_update: (self: Player) -> boolean,
+    -- How the view follows the player slowly on this update, when it does: as the state they are in says (view follows slowly), and as a game's player says beside it, for something of theirs that moves them whatever their state.
+    view_follows_slowly: (self: Player) -> any?,
+    -- Moves the player's middle down by `drop` whole pixels as they shrink into a smaller form, or as far as the room leaves room for: the smaller body's own drop, which only the room itself stops. A game says how the room is felt for.
+    --   drop: How far, in whole pixels.
+    drop_into_smaller_form: (self: Player, drop: number) -> (),
+    -- Tries a move of the player's body across without making it; what it reached counts as a made move's does.
+    --   distance: How far the move would go, leftward when less than nothing.
+    --   options: How the body meets terrain and solids.
+    --   clears_way: Whether an active body power first clears the way, as a move of the player's own across does: what it breaks is broken, and stops the try no more.
+    --   Gives: How the move would have gone, and where it would have left the player.
+    try_body_across: (self: Player, distance: number, options: any, clears_way: boolean?) -> (boolean, number, number),
+    -- Whether the stretch a move across by `distance` would carry the player's leading edge through holds a block that stops outright the bearer of a body power they have active (stops body powers).
+    --   distance: The move, leftward when less than nothing; one of nothing reaches no block.
+    --   Gives: Whether it does.
+    is_stopped_outright_across: (self: Player, distance: number) -> boolean,
+    -- Tries a move of the player's body down without making it; what it reached counts as a made move's does.
+    --   distance: How far the move would go, upward when less than nothing.
+    --   options: How the body meets terrain and solids.
+    --   shaped_as_left: The rectangle the body is taken to have for the try, about the player's place; null for its own.
+    --   shaped_as_top: The rectangle the body is taken to have for the try, about the player's place; null for its own.
+    --   shaped_as_width: The rectangle the body is taken to have for the try, about the player's place; null for its own.
+    --   shaped_as_height: The rectangle the body is taken to have for the try, about the player's place; null for its own.
+    --   still_up: Whether a try of no distance is tried upward; otherwise downward.
+    --   Gives: How the move would have gone, and where it would have left the player.
+    try_body_down: (self: Player, distance: number, options: any, shaped_as_left: number?, shaped_as_top: number?, shaped_as_width: number?, shaped_as_height: number?, still_up: boolean?) -> (boolean, number, number),
+    -- Says that the player's body met whatever block lies at `point` on this update: for a state that moves the body a way of its own, not through the room's mover, and feels for blocks point by point as a swing on a line does. A block there that acts on contact acts as one that stopped a move of the body does.
+    --   point_x: The point, in the room, by its whole pixel. Across.
+    --   point_y: The point, in the room, by its whole pixel. Down.
+    meet_blocks_at: (self: Player, point_x: number, point_y: number) -> (),
+    -- Notes what a move of the body reached, and the tile that stopped it. A move reaching a block that stops speed up and down (stops vertical speed), made or only tried and whichever way it went, stops the player's speed up and down there and then, at each such block it reaches, and leaves them heading as they were: a move across made before the move down leaves that one only the pull of the blocks. It stops the update's gravity with it (fall), so that a speed stopped before the move down is still at rest after it.
+    --   result: What the mover reported of the move.
+    --   Gives: The same report.
+    noted: (self: Player, result: boolean) -> boolean,
+    -- The blocks the player is in, for what a block does to whoever is in it: those down the middle column of their body at their feet, their middle and their head, whichever of the three the game counts for a body lying as theirs does (i body readings). A block beside that column, or one the body only lies against, is not one they are in; nor is a solid block, whatever of the body lies in it: only a block that is not solid acts on who is in it, and a solid one, a spike's included, acts on whoever meets it of the room's object places for one turn at each of the three it is found at, and is not one they are in there when none is free.
+    --   Gives: The blocks, each once.
+    blocks_stood_in: (self: Player) -> {any},
+    -- The blocks the player's body met on this update: of each move stopped by terrain, the first tile its leading edge was stopped by, and what a state said it met. A solid block that acts on contact, as a spike does, acts on a player who met it so, and on no one who only lies against it.
+    --   Gives: The blocks, each once.
+    blocks_met: (self: Player) -> {any},
+    -- Whether the player reaches into `area`: their body lies in it, or a move of their body on this update was tried into it, though something beside it stopped them short of it. What is taken by being touched is touched so: a thing standing on a block is touched by a player who runs against that block.
+    --   area_left: What may be touched, in room pixels.
+    --   area_top: What may be touched, in room pixels.
+    --   area_width: What may be touched, in room pixels.
+    --   area_height: What may be touched, in room pixels.
+    --   Gives: Whether they do.
+    reaches: (self: Player, area_left: number, area_top: number, area_width: number, area_height: number) -> boolean,
+    -- Whether a move of the player's body on this update, made or only tried, was tried into `area`: whether the body's leading edge, where the move was tried, lay in it before anything stopped the move. A body that only lies in the area, having moved no edge into it on this update, has not.
+    --   area_left: The area, in room pixels.
+    --   area_top: The area, in room pixels.
+    --   area_width: The area, in room pixels.
+    --   area_height: The area, in room pixels.
+    --   Gives: Whether one was.
+    moves_reached: (self: Player, area_left: number, area_top: number, area_width: number, area_height: number) -> boolean,
     -- Whether the player stands on terrain or a solid.
     is_on_ground: (self: Player) -> boolean,
+    -- Whether the player stands on terrain or a solid by the shape of the form they are in, where they are: for a form just taken, whose shape the body has only from their next update on, and whose fitting has already put them where it stands.
+    is_on_ground_in_form: (self: Player) -> boolean,
+    -- Whether the player's feet are in something that holds them up without being solid, as the surface of quicksand does. A fall asks this once it has moved: with the feet left in such a thing it has landed.
+    is_held_up_where_they_stand: (self: Player) -> boolean,
+    -- Whether the player's feet are in a block that pulls down and yet holds up what stands in it, as quicksand does.
+    --   Gives: Whether they are.
+    stands_in_block_that_holds_up: (self: Player) -> boolean,
+    -- Whether `block` acts on the player on this update: one that acts by a room object (acts by room object) does not while every one of the room's object places is held and it took none for them as the update began (blocks stood in): with no place free, there is no object to act.
+    --   block: A block the player is in, meets or stands on.
+    --   Gives: Whether it does.
+    acts_now: (self: Player, block: any) -> boolean,
+    -- The bottom row of the player's body.
+    feet_rect: (self: Player) -> (number, number, number, number),
+    -- The medium the player is moving in: the liquid their feet are in, when it hinders them and they have a medium of its name, and otherwise air. It is settled as it is first asked in an update, by the feet of the form they then have, and again whenever their form changes within the update.
+    medium: (self: Player) -> any,
+    -- Whether the player's feet are in the room's liquid, whatever their equipment makes of it.
+    feet_are_in_liquid: (self: Player) -> boolean,
+    -- Whether a point of the player is in a liquid the player meets: one held back, as behind glass, is not met (is met).
+    --   liquid: The room's liquid.
+    --   point_x: The point, in the room, as the player's feet or head. Across.
+    --   point_y: The point, in the room, as the player's feet or head. Down.
+    --   Gives: Whether it is.
+    is_in: (self: Player, liquid: any, point_x: number, point_y: number) -> boolean,
+    -- The speed the player last came down onto ground at, for a landing that is not on their feet. A state that brings the player down some other way than land says so here.
+    --   speed: The speed downward, in pixels an update.
+    came_down_at: (self: Player, speed: number) -> (),
+    -- Whether the player's feet are in a liquid that hinders them.
+    is_hindered_by_liquid: (self: Player) -> boolean,
+    -- Whether the top of the player's body is in a liquid that hinders them.
+    is_wholly_in_liquid: (self: Player) -> boolean,
+    -- The move values of the state named `state`, in the medium the player is in.
+    --   state: The name of the move values, as running moves.
+    --   Gives: The values.
+    moves: (self: Player, state: string) -> any,
+    -- The heading a weapon's shot leaves along, for a player who aims by any angle; none, as a plain player gives, for one who aims the eight ways of aim direction. A shot fired along it goes at its weapon's own straight speed, with none of the player's movement added (shot velocity), so that it goes where it was aimed.
+    free_heading: (self: Player) -> any?,
+    -- Which way a shot leaves: one step across and one step down, each -1, 0 or 1.
+    aim_direction: (self: Player) -> (number, number),
+    -- Where the player's shots leave them, by stance, facing and aim, as their values give it (muzzles); none before their values are read.
+    muzzles: (self: Player) -> any,
+    -- Sets it: where the player's shots leave them, by stance, facing and aim, as their values give it (muzzles); none before their values are read.
+    --   muzzles: Where the player's shots leave them, by stance, facing and aim, as their values give it (muzzles); none before their values are read.
+    set_muzzles: (self: Player, muzzles: any) -> (),
+    -- Where a shot starts: at the place the player's values give for how they stand (running, or "standing" for all else), face and aim, and with none given at the edge of the body (muzzle at bodys edge).
+    muzzle_point: (self: Player) -> (number, number),
+    -- Where a shot starts with no place given for it: at the edge of the body it leaves from, a third of the way down it.
+    muzzle_at_bodys_edge: (self: Player) -> (number, number),
+    -- Adds to the ongoing damage the player takes this update, from something that is touching them. It is taken with the room's own, unless the player's equipment cancels its source.
+    --   source: What does it, by the name the player's values cancel it by.
+    --   hundredths: How much it does on this update, in hundredths of a point of energy, 0 or more.
+    add_ongoing_damage: (self: Player, source: string, hundredths: number) -> (),
+    -- Gives the player a body power, not yet active.
+    --   power: The power, which the game keeps hold of to make it active.
+    add_body_power: (self: Player, power: any) -> (),
+    -- The player has come into a room: their values are read the first time, and their weapons are reset with the room.
+    --   room: The room.
+    enter_room: (self: Player, room: Room) -> (),
+    -- Reads the player's values from their data file in `content`, and what they keep of them, noting what was laid over the assets as they were read (layings).
+    --   content: The room's content, the mods played with laid over it.
+    read_data_file: (self: Player, content: any) -> (),
+    -- The timelines the player is shown by, by name (player visual); none before their values are read.
+    timelines: (self: Player) -> any,
+    -- Sets it: the timelines the player is shown by, by name (player visual); none before their values are read.
+    --   timelines: The timelines the player is shown by, by name (player visual); none before their values are read.
+    set_timelines: (self: Player, timelines: any) -> (),
+    -- Takes from the player's values, once they are read, what they keep of them in forms of their own. A game that keeps more of its own values takes them here too, after its base.
+    --   content: The room's content, which the files the values name are read from.
+    read_values: (self: Player, content: any) -> (),
+    -- Called once, the first time the player enters a room, after their values are loaded.
+    on_ready: (self: Player) -> (),
+    -- Called each time the player enters a room, the first time after on ready.
+    --   room: The room entered, before the player is put where they arrive in it (arrive).
+    on_entered_room: (self: Player, room: Room) -> (),
+    -- Whether `item`, just taken, is announced (`announced`, with its type's message) only once the player is done taking it, the player then announcing it: its pickup ends at once, and what the player does on taking it plays out before its sound and message. No by default: the item is announced as it is taken, and its pickup ends once its message has been shown.
+    --   item: The item taken.
+    --   announced: How it is announced.
+    --   Gives: Whether the player announces it themselves, later.
+    announces_item_later: (self: Player, item: Item, announced: any) -> boolean,
+    -- Called as an item becomes the player's: what it grants is theirs, and its message, if it has one, has yet to be shown. `item` is the item taken, still showing; none where nothing in the room was taken.
+    --   item: The item taken; null where nothing in the room was.
+    on_item_collected: (self: Player, item: Item?) -> (),
+    -- Called as an item's pickup ends: its message has been shown, and the update it was collected on goes on.
+    on_item_pickup_ended: (self: Player) -> (),
+    -- Asks again for the sounds of what the player is doing, after something cut off every sound: called as play resumes once the messages that cut them off have handed back, and by a game's own screens that cut them off.
+    resume_sounds_after_silence: (self: Player) -> (),
+    -- Whether the player is doing what `doing` names, by one of the game's names for what a look may ask they are doing, as running: for a look alone, which nothing of play asks.
+    --   doing: The name asked about.
+    --   Gives: Whether they are.
+    is_seen_doing: (self: Player, doing: string) -> boolean,
+    -- The visual that shows the charge the player's weapon gathers, at its muzzle, the one in front of those that do; none while no charge shows: for a look alone, which nothing of play asks.
+    charge_shown: (self: Player) -> any?,
+    -- The visuals of the player's body and of the weapon's charge, in the order they are drawn, those hidden now among them: what a mod's look is handed the pictures of. None for a player that does not say which are theirs.
+    visuals: (self: Player) -> any,
+    -- Puts the player where they arrive in a room, with the speed and facing they arrive with.
+    --   place_x: The middle of their body, in the room. Across.
+    --   place_y: The middle of their body, in the room. Down.
+    --   velocity_x: Their speed across and down, in pixels an update. Across.
+    --   velocity_y: Their speed across and down, in pixels an update. Down.
+    --   facing: The way they face.
+    arrive: (self: Player, place_x: number, place_y: number, velocity_x: number, velocity_y: number, facing: "left" | "right") -> (),
+    -- Begins an update the player does not play, as one a room's sequence holds them through: what their body reaches and meets is counted afresh, as on any update, for whatever moves them on it.
+    begin_unplayed_update: (self: Player) -> (),
+    -- An update of the player's has begun with what they are told in it (input), before anything else of it is played. Plainly nothing.
+    on_update_begun: (self: Player) -> (),
+    -- Starts the update's count of what the player's body has reached and met: nothing yet.
+    count_moves_afresh: (self: Player) -> (),
+    -- Plays the first part of an update, which comes before the room's enemies act: weapons fire from the state, the place and the aim the last update left the player in, and then the input is asked what it wants of that state.
+    --   input: What the player wants on this update, as the game settled it for play.
+    begin_update: (self: Player, input: any) -> (),
+    -- Moves the player by `offset` at the word of something outside them, as an enemy that carries or pushes them does. While their own move of this update is still to come the offset is given to it ( block move): they are not moved now, and what comes between, the enemies that take their turns later among them, meets them where they were. At any other time, with them not being played or already moved, they are moved at once, as far as `at_once` lets them go. Given to the move to come, each way it gives takes the place of what was given that way before, a block's carry or another's push: the player has one such move each way, which the last to set it decides.
+    --   offset_x: How far across and down; a part that is nothing gives nothing that way. Across.
+    --   offset_y: How far across and down; a part that is nothing gives nothing that way. Down.
+    --   at_once: What stops them when they are moved at once; not used when it is given to the move to come.
+    move_from_outside: (self: Player, offset_x: number, offset_y: number, at_once: any) -> (),
+    -- Whether this update's attack is played: whether the state the player is in can attack, unless the game's player says otherwise, as one does that still owes a shot from the state it has just left.
+    attacks_now: (self: Player) -> boolean,
+    -- Whether the game holds the player's own movement still on this update: their state answers their input, its changes of state and form among it, but its own movement, and another's in its place, does not run, and they stay where they are with the speeds they have, the state's own time going on as under a throw (while moved in its place). A throw still carries them: what is held still is only their ordinary movement and not a knockback's. None of the engine's own: a game's player says so, as one may who holds time still about their own control.
+    holds_own_movement: (self: Player) -> boolean,
+    -- Plays the rest of an update, which comes after the room's enemies have acted: the player moves as the state they are in, settles, and whatever change is due takes effect; then active body powers hit what the body touches.
+    finish_update: (self: Player) -> (),
+    -- The state the player last moved as: what they were doing through the latest update's movement, whatever they have become since. Nothing before their first.
+    moved_as: (self: Player) -> PlayerState?,
+    -- Sets it: the state the player last moved as: what they were doing through the latest update's movement, whatever they have become since. Nothing before their first.
+    --   moved_as: The state the player last moved as: what they were doing through the latest update's movement, whatever they have become since. Nothing before their first.
+    set_moved_as: (self: Player, moved_as: PlayerState?) -> (),
+    -- Whether the latest update's movement left the player with momentum, whatever what their input then asked of their state has done to it since: what a game times by that movement reads it, as a run may its stride.
+    moved_with_momentum: (self: Player) -> boolean,
+    -- Sets it: whether the latest update's movement left the player with momentum, whatever what their input then asked of their state has done to it since: what a game times by that movement reads it, as a run may its stride.
+    --   moved_with_momentum: Whether the latest update's movement left the player with momentum, whatever what their input then asked of their state has done to it since: what a game times by that movement reads it, as a run may its stride.
+    set_moved_with_momentum: (self: Player, moved_with_momentum: boolean) -> (),
+    -- What the move `state` made in the first part of this update answered (moves before enemies); null when it answered nothing, or made none because the player was put in it since.
+    --   state: The state whose turn to move them it now is.
+    --   Gives: The answer; null for none.
+    take_early_move: (self: Player, state: PlayerState) -> PlayerState?,
+    -- What this update's input asked of `state`, which is about to move the player. A state the player was put into since the input was asked was asked nothing: it carries on.
+    --   state: The state the player is in now.
+    --   Gives: Another state, `state` itself to carry on, or null when the input asked for nothing.
+    take_asked: (self: Player, state: PlayerState) -> PlayerState?,
+    -- Settles the player where this update's movement left them, before any change of state takes effect: they stand on what is under them, land, are moved by the blocks they are in, splash, and take the room's ongoing damage. A hurt taken here interrupts them on this same update.
+    settle_after_moving: (self: Player) -> (),
+    -- Called as the player comes down onto the ground. The engine's player leaves its landing effect at its feet, if its scene names one.
+    on_landed: (self: Player) -> (),
+    -- Called as the player's movement of the update is settled, once they have splashed and before the room's ongoing damage and any change of state the movement met: what of the game's player follows from where the movement left them goes then, as lava may end a boosted run before the fall the run met is taken up.
+    on_movement_settled: (self: Player) -> (),
+    -- Leaves the liquid's splash, and asks for its sound, as the player's feet cross its surface either way.
+    splash: (self: Player) -> (),
+    -- Called as the player's feet have crossed a liquid's surface, once the splash is left and its sound asked for: what a game's player asks for here follows the splash's sound. The engine's player does nothing.
+    --   liquid: The liquid whose surface was crossed.
+    --   entered: Whether the feet went into it; otherwise they came out.
+    on_splashed: (self: Player, liquid: any, entered: boolean) -> (),
+    -- Called at the start of each update, before weapons fire and the input is asked.
+    before_state: (self: Player) -> (),
+    -- Called as the second part of each update begins, after the room's enemies have acted and before the player moves.
+    before_moving: (self: Player) -> (),
+    -- Called at the end of each update, after the player's state, weapons, body powers and ongoing damage.
+    after_state: (self: Player) -> (),
+    -- Lets a game's player ask for a state of its own. Called at the start of each update, before the player moves, with the state the player is in; returns the state the input asks for, which is entered once this update's movement is done unless something outranks it, or null to leave the asking to the state itself.
+    --   current: The state the player is in, which is not asked itself where this answers.
+    --   Gives: The state asked for; null for none.
+    choose_state: (self: Player, current: PlayerState) -> PlayerState?,
+    -- What the input asks of a player who has a swing, plainly: standing or running, with what it needs, the press of its action swings (swinging state). Null where it asks none.
+    --   current: The state the player is in.
+    --   Gives: The swing; null for none.
+    swing_asked: (self: Player, current: PlayerState) -> PlayerState?,
+    -- What the input asks of a player who can dodge, plainly: in control, with what it needs, the press of its action dodges the way they face (dodging state), once in the air until they next stand on the ground. Null where it asks none.
+    --   current: The state the player is in.
+    --   Gives: The dodge; null for none.
+    dodge_asked: (self: Player, current: PlayerState) -> PlayerState?,
+    -- Begins the grace a player's values give them after walking off a floor (ledge grace updates).
+    begin_ledge_grace: (self: Player) -> (),
+    -- Keeps this update's press of the jump for a landing, where the player's values keep one, and counts down one kept.
+    keep_jump_press: (self: Player) -> (),
+    -- The most a dash's speed gets to now, by the player's values and what they can do.
+    dash_cap_now: (self: Player) -> number,
+    -- Whether the player's dash is at its full speed.
+    dash_is_full: (self: Player) -> boolean,
+    -- Whether the player has a dash stored, to be launched by.
+    has_stored_dash: (self: Player) -> boolean,
+    -- Stores the player's dash, where it is at its full speed and their values let them store one (stored dash updates): it is kept for that long, whatever becomes of the dash itself.
+    --   Gives: Whether it was stored.
+    store_dash: (self: Player) -> boolean,
+    -- Spends the dash the player has stored.
+    --   Gives: Whether there was one.
+    spend_stored_dash: (self: Player) -> boolean,
+    -- What the input asks of a player who can store a dash, plainly: running with their dash at its full speed, down pressed stores it, and the state is then asked itself; on the ground with one stored, the jump pressed spends it and launches them (launched state), ahead where the way ahead is held without up, and otherwise straight up. Null where it asks neither.
+    --   current: The state the player is in.
+    --   Gives: The state asked for; null for none.
+    stored_dash_asked: (self: Player, current: PlayerState) -> PlayerState?,
+    -- Whether the player may jump off a wall: their values say so and they have what it needs.
+    may_wall_jump: (self: Player) -> boolean,
+    -- How many more times the player may jump again in the air before they next stand on the ground.
+    air_jumps_left: (self: Player) -> number,
+    -- The side of the player a wall they could jump off is on: one within their reach of it (wall jump reach), the side behind them looked at first. None with no wall so near.
+    --   Gives: The side; null for no wall.
+    wall_to_jump_from: (self: Player) -> "left" | "right"?,
+    -- What the jump pressed in the air asks of a player who is jumping, falling or jumping off a wall, plainly: with a wall within reach and the player able to jump off walls, they turn their back to it and jump off it (wall jumping state); otherwise, with a jump in the air left to them, they jump again where they are (in air). Null where it asks neither, and the state is asked itself. A jump still gathering itself on the ground is not in the air.
+    --   current: The state the player is in.
+    --   Gives: The state asked for; null for none.
+    air_move_asked: (self: Player, current: PlayerState) -> PlayerState?,
+    -- Called as the player, having moved with nothing ended, interrupting or met, is about to be in `to`: the state their input asked for, the state they do unasked, or `from` itself when they carry on. A game whose player does something of its own at that moment does it here, and returns the state to be in.
+    --   from: The state the player moved as.
+    --   to: The state they are about to be in.
+    --   unasked: Whether this update's input asked for nothing.
+    --   Gives: The state to be in.
+    entering: (self: Player, from: PlayerState, to: PlayerState, unasked: boolean) -> PlayerState,
+    -- Tells the game's player that they are about to be in a state, and gives the state to be in.
+    --   from: The state the player moved as.
+    --   to: The state they are about to be in.
+    --   unasked: Whether this update's input asked for nothing.
+    --   Gives: The state to be in.
+    entering_from: (self: Player, from: PlayerState, to: PlayerState, unasked: boolean) -> PlayerState,
+    -- Called as the player leaves `from` for `to`, whatever takes them there: what their input asked for, what their movement met, or something that interrupts them. The state has been admitted, and neither has `from` been left nor `to` entered. A game does here what passing between two of its states does to its player however it comes about; what only an asked change does, and whatever names another state, is entering's.
+    --   from: The state the player is still in.
+    --   to: The state admitted, which they are entered in next.
+    leaving: (self: Player, from: PlayerState, to: PlayerState) -> (),
+    -- Admits a state asked for (admit) and tells the game's player of the change it makes.
+    --   asked: The state the state machine is about to move to.
+    --   Gives: The state to enter; the one the player is in where they stay.
+    admit_and_tell: (self: Player, asked: any) -> any,
+    -- Called as a jump from the ground has gathered itself and is about to rise in the stance it began in. A game whose player does something else at that moment returns the state to be in instead, which takes effect as a state's own end does; null to jump.
+    --   jump: The jump, in the stance it began in.
+    --   Gives: The state to be in instead; null to jump.
+    jump_gathered: (self: Player, jump: JumpingState) -> PlayerState?,
+    -- Tells the game's player that a jump has gathered itself, and gives the state to be in instead, if any.
+    --   jump: The jump whose gathering is over.
+    --   Gives: The state to be in instead; null to jump.
+    after_gathering: (self: Player, jump: JumpingState) -> PlayerState?,
+    -- What the player's input asks of `state`: the game's own answer, and failing that the state's. While the input is locked from the state (is input locked from state) the state is not asked: it is kept as it is.
+    --   state: The state the player is in.
+    --   Gives: The state asked for, the same one to carry on in it, or null where nothing is asked.
+    asked_of: (self: Player, state: PlayerState) -> PlayerState?,
+    -- Whether what the player's input asks of the state they are in goes unasked: they go on in it as they are, and it still moves them by what is held, for something that locks the player's pose against their input. The lock outlasts what set it, until something lets the input ask again (unlock input to state): a throw that runs out, or a jump buffer armed by a landing or a turn's end that is taken, each of which gives their input back.
+    is_input_locked_from_state: (self: Player) -> boolean,
+    -- Sets it: whether what the player's input asks of the state they are in goes unasked: they go on in it as they are, and it still moves them by what is held, for something that locks the player's pose against their input. The lock outlasts what set it, until something lets the input ask again (unlock input to state): a throw that runs out, or a jump buffer armed by a landing or a turn's end that is taken, each of which gives their input back.
+    --   is_input_locked_from_state: Whether what the player's input asks of the state they are in goes unasked: they go on in it as they are, and it still moves them by what is held, for something that locks the player's pose against their input. The lock outlasts what set it, until something lets the input ask again (unlock input to state): a throw that runs out, or a jump buffer armed by a landing or a turn's end that is taken, each of which gives their input back.
+    set_is_input_locked_from_state: (self: Player, is_input_locked_from_state: boolean) -> (),
+    -- Locks what the player's input asks of their state (is input locked from state).
+    lock_input_from_state: (self: Player) -> (),
+    -- Lets the player's input ask of their state again.
+    unlock_input_to_state: (self: Player) -> (),
+    -- What the state this update's input asked for holds still from the asking (stops as it is asked): nothing when nothing was asked. The room reads it once the update's first part has been played.
+    stops_as_asked: (self: Player) -> "nothing" | "player" | "enemies" | "player_shots" | "objects" | "launched" | "animations" | "colours" | "surroundings" | "room" | "projectiles" | "everything",
+    -- What the player holds still in the room: what the state they are in does (stops), and whatever a game's player holds still besides, through whatever state they are in.
+    stops: (self: Player) -> "nothing" | "player" | "enemies" | "player_shots" | "objects" | "launched" | "animations" | "colours" | "surroundings" | "room" | "projectiles" | "everything",
+    -- Lets the state the player is in play its part as an update of play begins (as update begins), and puts the player in the state it gives way to, if it does. Play calls this before it decides anything of the update, and so before the update's first part (begin update). Returns whether the room's opening of this update still waits: a state gave way that holds it as it does (holds opening as it gives way).
+    --   Gives: Whether the room's opening still waits on this update.
+    give_way_as_update_begins: (self: Player) -> boolean,
+    -- Interrupts the player with `state` from outside: they are put into it when they have next moved as the state they are in, ahead of whatever that movement met and whatever their input asked for. Asked for before they move on an update, it has waited nothing when it is taken; asked for once they have moved, it waits for their movement on the next and has waited an update by then.
+    --   state: The state to be put in, which takes the place of any other waiting.
+    interrupt: (self: Player, state: PlayerState) -> (),
+    -- Withdraws `state` if it is still waiting to interrupt the player (interrupt): for whoever asked for it, when what the player does before it is taken undoes the asking. Anything else waiting stays.
+    --   state: The very state that was given to interrupt, not one like it.
+    withdraw_interruption: (self: Player, state: PlayerState) -> (),
+    -- Takes the state waiting to interrupt the player, who has just moved as `from`, leaving none waiting. Null when none was, when `from` holds it off for another update, when it interrupts no longer (still interrupts): it has waited too long, or gives way to what this update's input asked of `from`, `asked`; or when it waits out what they are doing (waits out), which leaves it waiting.
+    --   from: The state the player has just moved as.
+    --   asked: What the input asked of it: another state, itself, or null for nothing.
+    --   Gives: The state that interrupts; null for none.
+    take_interruption: (self: Player, from: PlayerState, asked: PlayerState?) -> PlayerState?,
+    -- Passes an update in a state the player cannot attack in: the wait between their shots counts down all the same. A game with states in which it stands still says so here.
+    wait_to_attack: (self: Player) -> (),
+    -- Uses the player's weapons for one update. A game whose player attacks in ways of its own does so here.
+    --   input: What the player wants on this update.
+    attack: (self: Player, input: any) -> (),
+    -- Puts the player into `state` now. Whatever was waiting to interrupt them is dropped, and a throw carrying them, or anything else moving them in their state's place, is over.
+    --   state: The state asked for; the form it is entered in is still fitted, so the player may end in another.
+    change_state: (self: Player, state: PlayerState) -> (),
+    -- The throw carrying the player, while a hit has thrown them; null otherwise.
+    thrown: (self: Player) -> any?,
+    -- Sets it: the throw carrying the player, while a hit has thrown them; null otherwise.
+    --   thrown: The throw carrying the player, while a hit has thrown them; null otherwise.
+    set_thrown: (self: Player, thrown: any?) -> (),
+    -- Throws the player by a blast of their own at `blast`, plainly: where their values give such a throw a length (own blast throw updates) and nothing throws them already, they are knocked back away from it for that long, unhurt; one right over it is thrown the way behind them.
+    --   blast_x: Where the blast is, in the room. Across.
+    --   blast_y: Where the blast is, in the room. Down.
+    --   Gives: Whether a throw was asked for.
+    be_thrown_by_own_blast: (self: Player, blast_x: number, blast_y: number) -> boolean,
+    -- The grip that holds the player until they break free or it lets them go; none when nothing grips them.
+    grip: (self: Player) -> any?,
+    -- Sets it: the grip that holds the player until they break free or it lets them go; none when nothing grips them.
+    --   grip: The grip that holds the player until they break free or it lets them go; none when nothing grips them.
+    set_grip: (self: Player, grip: any?) -> (),
+    -- Seizes the player in `grip`: they are held (seized in), once the game's player has been told (on seized).
+    --   grip: The grip, which says how many struggles free them.
+    seize: (self: Player, grip: any) -> (),
+    -- Called as a grip takes hold of the player, before they are put in the state they are held in.
+    --   grip: The grip.
+    on_seized: (self: Player, grip: any) -> (),
+    -- The state the player is held in by `grip`: plainly one in which they can do nothing (gripped state).
+    --   grip: The grip that has taken hold of them.
+    --   Gives: The state.
+    seized_in: (self: Player, grip: any) -> PlayerState,
+    -- What the player's struggles against a grip are counted on, where the game keeps that count itself; null for the grip's own.
+    struggle_count: (self: Player) -> any?,
+    -- Lets the player go from `grip`, by their struggle or by what held them: they stand, on the ground or not, aiming ahead, with no speed of their own across and at rest up and down, whatever they were doing in it. A dash's speed is left them. A grip that no longer holds them lets nothing go.
+    --   grip: The grip that lets go or was broken.
+    let_go_of: (self: Player, grip: any) -> (),
+    -- Tries the player's struggle against the grip that holds them, once they have moved on an update, whatever they do in it: free, they stand.
+    struggle_in_grip: (self: Player) -> (),
+    -- What of a game's moves the player in place of the state they are in (i moves in stead), while the game has it do so; null otherwise. A throw moves them ahead of it. Being put into a state from outside (change state) ends it, as it ends a throw.
+    moved_instead_by: (self: Player) -> any?,
+    -- Sets it: what of a game's moves the player in place of the state they are in (i moves in stead), while the game has it do so; null otherwise. A throw moves them ahead of it. Being put into a state from outside (change state) ends it, as it ends a throw.
+    --   moved_instead_by: What of a game's moves the player in place of the state they are in (i moves in stead), while the game has it do so; null otherwise. A throw moves them ahead of it. Being put into a state from outside (change state) ends it, as it ends a throw.
+    set_moved_instead_by: (self: Player, moved_instead_by: any?) -> (),
+    -- Begins a throw: from now it moves the player in place of the state they are in, and they rise by the medium's knockback speed. The state they are in and the game's player are told.
+    --   thrown: The throw, its way and its time set.
+    be_thrown: (self: Player, thrown: any) -> (),
+    -- Ends the throw carrying the player, if one is.
+    end_throw: (self: Player) -> (),
+    -- Whether the throw that carried the player ran out of time on this update: it moved them, and is over. A game whose player takes up something on that very update that a knockback's end bears on asks it here.
+    throw_ran_out: (self: Player) -> boolean,
+    -- Sets it: whether the throw that carried the player ran out of time on this update: it moved them, and is over. A game whose player takes up something on that very update that a knockback's end bears on asks it here.
+    --   throw_ran_out: Whether the throw that carried the player ran out of time on this update: it moved them, and is over. A game whose player takes up something on that very update that a knockback's end bears on asks it here.
+    set_throw_ran_out: (self: Player, throw_ran_out: boolean) -> (),
+    -- Ends the throw carrying the player because its time is up, which gives their input back to their state (unlock input to state).
+    end_throw_run_out: (self: Player) -> (),
+    -- Lets a throw that was carrying the player go on carrying them, as it stands, into the state they have just been put in.
+    --   thrown: The throw, with the time it has left; nothing is told of it and the rise it gave is left alone.
+    go_on_thrown: (self: Player, thrown: any) -> (),
+    -- Called as a throw takes the player. A game whose player does something of its own as a knockback begins does it here.
+    on_thrown: (self: Player) -> (),
+    -- Knocks the player back, away from `from`, once they have next moved.
+    --   from: The side what struck them is on.
+    knock_back: (self: Player, from: "left" | "right") -> (),
+    -- Knocks the player back, away from `from`, for `updates` updates, once they have next moved. A throw already carrying them is renewed with this one's way and time at once, whatever they are doing: a knockback asked for outright renews the one under way. Its time is counted as a fresh one's is, from after their next movement: that movement is a carry of the renewed throw, so the throw is given an update more for it. A knockback the player still carries with no throw is renewed as the game says (renews knockback carried), and none is begun.
+    --   from: The side what struck them is on.
+    --   updates: How long the throw lasts, in place of what knockbacks usually last.
+    knock_back_for: (self: Player, from: "left" | "right", updates: number) -> (),
+    -- Renews, for `updates` updates, a knockback the player is still in though no throw carries them, one whose movement went back to their pose before its time ran out, and says whether there was one. A knockback asked for meanwhile begins none of its own.
+    --   updates: How long the knockback lasts from now.
+    --   Gives: Whether there was one, and it was renewed.
+    renews_knockback_carried: (self: Player, updates: number) -> boolean,
+    -- Whether a knockback is waiting to begin (knock back): what a game's player would ask of their own on the same update, a knockback outranks, as bombs may not throw the player as one begins.
+    knockback_waits: (self: Player) -> boolean,
+    -- Cuts a knockback short: one still waiting to begin is called off, and a throw carrying the player is left no more than `updates` of their movements still to come.
+    --   updates: The most movements the throw may still make; one with fewer left keeps those.
+    end_knockback_within: (self: Player, updates: number) -> (),
+    -- The state a runner is in once a wall has stopped them, which the game names.
+    --   Gives: The state.
+    stopped_by_wall: (self: Player) -> PlayerState,
+    -- Whether the player moved through the latest update as one who has run into a wall: the game says, by the state it has for it. What is used by being run against asks this.
+    moved_against_wall: (self: Player) -> boolean,
+    -- Takes hold of the player: they stay where they are put until released.
+    hold: (self: Player) -> (),
+    -- Takes hold of the player as they are: what they were doing is kept beneath the hold, neither left nor played, with the speed they had, and letting go (release) has them go on in it as though nothing had happened. A player already held stays held as they are.
+    --   shown_still: Whether they are shown still while held (shown still).
+    hold_as_they_are: (self: Player, shown_still: boolean) -> (),
+    -- Puts the player in `over` on top of what they are doing, which is kept as it is beneath it, neither left nor played, as a hold that keeps them as they are does (hold as they are): for a state of a game's that stops the player where they are and has them go on from there. release takes it away again. A player whose state already keeps another beneath it is simply put in the state given.
+    --   over: The covering state; laid over what they do, it is entered with no form fitted for it.
+    cover_with: (self: Player, over: PlayerState) -> (),
+    -- Holds the player at a station until released.
+    --   facing_out: Whether the player turns to face out of the screen while held.
+    --   over_what_they_do: Whether the hold is laid over what they were doing, which is kept beneath it and goes on as they are let go (cover with); otherwise letting go puts them in the state at rest.
+    use_station: (self: Player, facing_out: boolean?, over_what_they_do: boolean?) -> (),
+    -- Turns the player to face out of the screen where they stand, as a station they stand in turns them: into the game's own body for it, with what that turn does to their place. Let go so, they are at rest as the game has one facing out (state at rest).
+    turn_to_face_out: (self: Player) -> (),
+    -- Gives the player back control after being held or at a station: in what they were doing, where the hold kept it (hold as they are), and otherwise in the state at rest.
+    release: (self: Player) -> (),
+    -- The state the player is in when nothing else has hold of them: on the ground or in the air, upright or in the form they are already in.
+    --   Gives: The state.
+    state_at_rest: (self: Player) -> PlayerState,
+    -- Starts the player dying. Play hands over to the game's death on the update the room settles it (create death mode).
+    die: (self: Player) -> (),
+    -- Called as the player begins to die, still in `from`, the state they were in. A game whose player keeps something of what they were doing through their death notes it here.
+    --   from: The state they are in as their energy is found gone.
+    on_dying: (self: Player, from: PlayerState) -> (),
+    -- Whether a hit of `side` is the player's to take.
+    --   side: Whose hit it is.
+    --   Gives: Whether it is: any but the player's own.
+    is_hit_by: (self: Player, side: "player" | "enemies" | "neutral") -> boolean,
+    -- The update a hit last hurt the player on. Energy lost any other way (a room's heat, a drain, a move that costs it) leaves it, so what shows a hit (the visor's shake, the energy readout's flash) shows hits alone.
+    hurt_at: (self: Player) -> number,
+    -- Sets it: the update a hit last hurt the player on. Energy lost any other way (a room's heat, a drain, a move that costs it) leaves it, so what shows a hit (the visor's shake, the energy readout's flash) shows hits alone.
+    --   hurt_at: The update a hit last hurt the player on. Energy lost any other way (a room's heat, a drain, a move that costs it) leaves it, so what shows a hit (the visor's shake, the energy readout's flash) shows hits alone.
+    set_hurt_at: (self: Player, hurt_at: number) -> (),
+    -- Called on each update that any of the player's own shots meets them (turn on launcher), once the player's shots have moved and before the enemies act. The first of them that lies on the player's hurtbox lands as a hit from where it is, and is gone on its next update with nothing left behind; no more than one lands on an update.
+    --   shots: The shots that meet the player this update, in the room's order.
+    meet_own_shots: (self: Player, shots: {Shot}) -> (),
+    -- The first of `shots` whose area lies on the player's hurtbox, by whole pixels; none where none does.
+    --   shots: Shots of the player's own that meet them.
+    --   Gives: The shot; null for none.
+    own_shot_on: (self: Player, shots: {Shot}) -> Shot?,
+    -- The side the player's pose is on, as the game has its poses: the way the player faces, but in a pose that looks one way and goes the other, the way it goes. A hit that says neither where it is nor which way it goes comes from that side, and others that ask which way the player faces may ask it.
+    pose_facing: (self: Player) -> "left" | "right",
+    -- Settles what follows from the player having no energy left. The room asks once in each update, when its sequences have played: until then a player whose energy is gone plays the update on like any other, is hit again, and may be given energy back. With none left they are saved if what they are saves them (survives empty energy), and otherwise die, unless `may_die` is false, as when the update has also taken them into an exit: then they go on with none, to be asked again on a later update.
+    --   may_die: Whether the player may begin to die on this update.
+    --   may_be_saved: Whether what the player is may save them on this update.
+    --   Gives: What was settled.
+    settle_empty_energy: (self: Player, may_die: boolean, may_be_saved: boolean?) -> "not_gone" | "saved" | "dying" | "withheld",
+    -- Whether the enemies' shots are tried against the player on this update. The room asks once, when all the shots have moved and its objects have played, before any is tried; none is, once the player is dead or dying. A game with times at which no shot can reach the player says so here.
+    --   Gives: Whether they are.
+    begin_enemy_shots: (self: Player) -> boolean,
+    -- Called when the enemies' shots have all been tried against the player on this update.
+    end_enemy_shots: (self: Player) -> (),
+    -- What the player's armour divides damage by: that of the first of their armours whose ability they have (armours), and 1 with none.
+    armour_divisor: (self: Player) -> number,
+    -- Whether the player is low on energy: at or below what their values say (low energy).
+    is_low_on_energy: (self: Player) -> boolean,
+    -- Looks at whether the player is low on energy, once an update, and tells of it as that begins and as it ends (on low energy changed). One who is dying is not low.
+    note_low_energy: (self: Player) -> (),
+    -- Forgets that the player was low on energy: one who still is, is told of it again as it is next looked at.
+    forget_low_energy: (self: Player) -> (),
+    -- Called as the player's energy falls low, and as it recovers: a game that warns of it starts and stops its warning here.
+    --   low: Whether it is low now.
+    on_low_energy_changed: (self: Player, low: boolean) -> (),
+    -- Called when the player's energy has run out, before they die. A game that has something to fall back on, such as a reserve, uses it here and returns true.
+    --   Gives: Whether they live on.
+    survives_empty_energy: (self: Player) -> boolean,
     -- Makes the player unable to be hurt for `updates` updates, as after a hit.
     --   updates: For how many updates, sixty to a second; 0 ends it.
     be_invincible_for: (self: Player, updates: number) -> (),
+    -- Gives the player, asked as an update begins (as update begins), one update more of being unable to be hurt, added after the update's count: what is left of it stays as it was over the update, and one already over runs for that update alone, since the count is raised by one before an update's end takes one off.
+    hold_invincible_an_update: (self: Player) -> (),
+    -- The form named `form` when the player has one of that name, and otherwise the upright form.
+    --   form: The form's name, as jumping.
+    --   Gives: The form's name.
+    form_or: (self: Player, form: string) -> string,
+    -- Changes the body's form, if the new form fits (fit form), and returns whether the player is in it. For a change in the midst of a state; the form a state is entered in is the state's to name (enters in).
+    --   form: The form's name; the one they are in is answered yes at once.
+    --   around_middle: Whether the body keeps its middle where it can, on the ground as in the air.
+    --   at_once: Whether the body has the form's shape from this moment, and not from the player's next update.
+    --   Gives: Whether they are in it.
+    try_set_form: (self: Player, form: string, around_middle: boolean?, at_once: boolean?) -> boolean,
+    -- Changes the body's form within a state, as try set form does, but where the fitting answers with another form than the one asked for and the one they have, takes that answer, as entering a state does (admit), and returns the state of that form for the player to go on into, plainly aimed; null otherwise, the form taken or not.
+    --   form: The form's name.
+    --   around_middle: Whether the body keeps its middle where it can, on the ground as in the air.
+    --   Gives: The state to go on into; null for none.
+    take_form_or_its_answer: (self: Player, form: string, around_middle: boolean?) -> PlayerState?,
+    -- Takes `form` where the player is, with no room felt for it, as a pose set outright: the middle of the body stays where it is, or, with `feet_kept`, the foot of the body does and the middle moves by the difference of the two heights. A change of form is no move of the player's: with the feet kept, the view takes them to have stood as much higher or lower. For a change in the midst of a state, or one made just before a state is entered whose form it then already is, so that the state fits nothing (enters in). With `at_once` the body is the new form's from this moment.
+    --   form: The form's name; the one they are in changes nothing.
+    --   feet_kept: Whether the feet stay where they are; otherwise the middle does.
+    --   at_once: Whether the body has the form's shape from this moment, and not from the player's next update.
+    take_form_outright: (self: Player, form: string, feet_kept: boolean?, at_once: boolean?) -> (),
+    -- Whether the body could take `form` where it is, as try set form would place it.
+    --   form: The form's name.
+    --   around_middle: Whether it would be fitted about the middle, on the ground as in the air.
+    --   Gives: Whether it could.
+    can_take_form: (self: Player, form: string, around_middle: boolean?) -> boolean,
+    -- The form the fitting answers with when `form` is asked for where the body is, changing nothing: the form itself where it fits, another where the game's fitting puts the player in one in its place, and null where they would stay as they are. A question meets nothing: what its tries reached and were stopped by is no part of what the body met on this update.
+    --   form: The form's name.
+    --   around_middle: Whether it would be fitted about the middle, on the ground as in the air.
+    --   Gives: The form's name; null where they would stay as they are.
+    form_answered_for: (self: Player, form: string, around_middle: boolean?) -> string?,
+    -- Fits `form` to the body where it is, changing nothing: the form taken, where that leaves the player, and whether the view takes them to have stood there. The engine's own fitting takes the first place the form fits: on the ground with the feet where they are; in the air, or when `around_middle` is asked for, with the middle of the body where it is, or failing that the feet, or failing that the head; and with no such place the player stays as they are. A game whose player fits its forms another way, or is put in another form when one does not fit, fits them here.
+    --   form: The form asked for, another than the one the player is in.
+    --   around_middle: Whether the body keeps its middle where it can, on the ground as in the air.
+    --   Gives: How the form fits.
+    fit_form: (self: Player, form: string, around_middle: boolean) -> any,
+    -- Puts the player where a fitting leaves them, in the form it gives, and returns that form: null when they stay in the form they have.
+    --   fit: What fit form came to; the player goes to its place even where it gives no form.
+    --   Gives: The form's name; null when they stay in the form they have.
+    take_fit: (self: Player, fit: any) -> string?,
+    -- The state the player enters when `asked` is asked for (enters in). A state that names the form it is entered in has that form fitted first: fitted, it is entered; not fitted, the player stays in the state they are in; answered with another form, the player is in the state that goes with that form, or stays in the one they are in when it is of that kind already. A form asked for unfitted (unfitted) is taken where they are and the state entered.
+    --   asked: The state asked for, whoever asks it.
+    --   Gives: The state to enter; the one the player is in where they stay.
+    admit: (self: Player, asked: any) -> any,
+    -- The state that goes with a form the player was put in when the form a state asked for did not fit.
+    --   form: The form they have been put in, by its name.
+    --   Gives: The state.
+    state_for: (self: Player, form: string) -> PlayerState,
+    -- Where the player would be in another form: the first place the form fits, or null when it fits nowhere.
+    --   form: The form's name; one no taller than theirs fits wherever they are.
+    --   around_middle: Whether the middle, the feet and the head are each tried though they stand on the ground.
+    --   Gives: The place; null for none.
+    place_in_form: (self: Player, form: string, around_middle: boolean) -> (number?, number?),
+    -- Changes the player's own speed across for one update on the ground by `moves`. Steered, the speed gains, and the top speed replaces a speed that reads as past it. Unsteered or reversing, it slows, and a speed slowed past rest is at rest and steered again; one slowed exactly to rest keeps its condition for one update more. The speed then carries the player the way they travel.
+    --   moves: The move values of what the player is doing.
+    --   heading: The way the player is headed when that is not the way they face, as walking backwards.
+    steer: (self: Player, moves: any, heading: "left" | "right"?) -> (),
+    -- Changes the player's own speed across for one update in the air by `moves`. Only a reversal slows there: steered or unsteered, the speed gains. Returns whether the top speed replaced it.
+    --   moves: The move values of what the player is doing.
+    --   Gives: Whether it did.
+    steer_in_air: (self: Player, moves: any) -> boolean,
+    -- A speed after one update's gain, the top speed in its place when it reads as past it.
+    --   speed: The speed's size, in pixels an update.
+    --   moves: What gives the gain and the top speed.
+    --   Gives: The speed, and whether the top speed took its place.
+    gained: (self: Player, speed: number, moves: any) -> (number, boolean),
+    -- A speed after one update's slowing; slowed past rest, it is at rest and the player is steered again.
+    --   speed: The speed's size, in pixels an update.
+    --   moves: What gives the slowing.
+    --   Gives: The speed's size.
+    slowed_to_rest: (self: Player, speed: number, moves: any) -> number,
+    -- Sets the player's own speed across to a size, carried the way they travel.
+    --   speed: The speed's size, in pixels an update.
+    --   heading: The way the player is headed, reversed while they reverse; null for the way they face.
+    carry_across: (self: Player, speed: number, heading: "left" | "right"?) -> (),
     -- Brings the player's own speed across to rest and makes them steered. A dash is left as it is.
     come_to_rest: (self: Player) -> (),
+    -- Adds the dash's speed into the player's own speed, the way that speed already goes, and leaves no dash.
+    fold_dash: (self: Player) -> (),
+    -- Turns the player to face the other way. Their dash's speed is added into their own, which goes on carrying them the old way, reversing, until it is slowed to rest.
+    turn_around: (self: Player) -> (),
+    -- Builds or keeps the player's dash for one update. While `building`, which a state says when the player is running freely with the dash action held, the dash gains speed up to its cap and becomes momentum. Otherwise a dash that became momentum is kept, and one that did not is lost.
+    --   building: Whether the dash may gain on this update.
+    step_dash: (self: Player, building: boolean) -> (),
+    -- Whether the dash action is held; a game may hold it for the player.
+    dash_is_held: (self: Player) -> boolean,
+    -- Leaves the player a dash's speed outright, their momentum as it was: for something of a game's that carries them at a speed of its own and, broken off, leaves that speed to carry them on as a dash's does.
+    --   speed: The dash's speed as a size, in pixels an update; less than nothing is an error.
+    be_given_dash: (self: Player, speed: number) -> (),
+    -- Ends the player's momentum and their dash with it.
+    lose_momentum: (self: Player) -> (),
+    -- Ends the player's momentum and their dash with it as a block that takes momentum has them (on momentum taken by block).
+    lose_momentum_to_block: (self: Player) -> (),
+    -- Called as a block that takes momentum (stops momentum) has the player, whether they had momentum or not (`had_momentum`): by default as any other loss of momentum. A game whose blocks end it by a way of their own, leaving out what its other endings of it do, says so here.
+    --   had_momentum: Whether they had momentum.
+    on_momentum_taken_by_block: (self: Player, had_momentum: boolean) -> (),
+    -- How much of `own`, the player's own speed across, a block that takes momentum (stops momentum) leaves them on an update they are in it: plainly none.
+    --   own: Their own speed across.
+    --   Gives: How much of it they keep.
+    speed_kept_where_momentum_is_taken: (self: Player, own: number) -> number,
+    -- Ends the player's momentum and leaves the dash's speed as it is: it still carries them until something that keeps a dash only with momentum next looks at it.
+    end_momentum: (self: Player) -> (),
+    -- Called as a state steps the player's dash (step dash), before the step, building or not, and after a dash that becomes momentum on this update has begun it: on every update whose movement is one that a dash carries on through. A game whose player's dash at full pace does something more for as long as they move so says it here.
+    on_dash_stepped: (self: Player) -> (),
+    -- Called as a dash becomes momentum.
+    on_momentum_began: (self: Player) -> (),
+    -- Called as the player's momentum is lost.
+    on_momentum_lost: (self: Player) -> (),
+    -- Stops the player's movement across, dash and momentum included, and makes them steered.
+    stop_across: (self: Player) -> (),
+    -- Brings the player's own speed across to rest, makes them steered and leaves no dash speed. Their momentum is left as it is, for whatever ends it.
+    clear_speed_across: (self: Player) -> (),
+    -- How far the player moves across this update: their speed, and their dash on top of it in the way they are going, which at rest is the way they travel.
+    speed_across: (self: Player) -> number,
+    -- Adds the medium's gravity to the player's speed: to a fall, up to the fastest they fall; to a rise, however far it takes it, which leaves a rise slowed to rest or past it for the state to turn into a fall; and to the speed of a player adrift as to a rise. Nothing on an update whose moves have reached a block that stops speed up and down (stops vertical speed), after it was reached.
+    fall: (self: Player) -> (),
+    -- The gravity of the medium the player is in, as a pull an update: nothing once a move of this update has reached a block that stops speed up and down (stops vertical speed), which stops the player's gravity with their speed. For a movement of a game's own that gathers speed by gravity.
+    gravity_now: (self: Player) -> number,
+    -- The player's speed downward after one update of `medium`'s gravity: how it gains, and where the gain stops, is the game's to say.
+    --   speed: Their speed downward.
+    --   medium: What they move in.
+    --   Gives: The speed downward after it.
+    after_gravity: (self: Player, speed: number, medium: any) -> number,
+    -- The upward speed a jump from the ground, or off a wall, starts with now, for a body launched in `form`. It is that of the medium the lowest row of that body lies in, about the player's middle, asked afresh: the body a jump is made in is not as tall as the one that stood, so its feet can be clear of a shallow liquid the standing feet were in, and the jump is then one through air.
+    --   off_wall: Whether it is a jump off a wall; otherwise from the ground.
+    --   form: The form the body is launched in, by its name.
+    --   Gives: The speed, upward more than nothing.
+    launch_speed: (self: Player, off_wall: boolean, form: string) -> number,
+    -- Moves the player across by their speed and dash. On the ground they climb slopes, which take their share of the move; the state they are in then presses them to the ground (press to ground). Meeting a wall stops them and ends their momentum.
+    --   by_dash_alone: Whether only a dash's speed carries the player this update, their own speed left as it is.
+    --   Gives: How the move went.
+    move_across_by_speed: (self: Player, by_dash_alone: boolean?) -> boolean,
+    -- Moves the player across by `speed`, leftward when it is negative, as their own speed and dash move them (move across): slowed as they are slowed, and stopped at a wall, which ends their momentum. What carries the player by their speed and dash another way than those would go moves them so: a throw carries both the way they are thrown.
+    --   speed: The speed, in pixels an update, before the liquid and whatever clings to them slow it.
+    --   Gives: How the move went.
+    move_across_at: (self: Player, speed: number) -> boolean,
+    -- Moves the player across by a distance, leftward when it is negative, whatever their speed: every move of their own across is one of these. Slopes ahead take their share of it, an active body power clears the way first, and the body moves as the game has it move. A state that moves the player by a speed of its own, and not their speed across, moves them so.
+    --   reach: How far they set out to go, before slopes and before what a block carries them by.
+    --   Gives: How the move went.
+    move_across_by: (self: Player, reach: number) -> boolean,
+    -- Takes what a block that pulls gave the player to go down by this update, to be part of the move being made: the player's own moves down take it themselves, and a state that moves the player up or down by a distance of its own adds it to that distance.
+    --   Gives: How far down it is; 0 for no pull.
+    take_block_pull: (self: Player) -> number,
+    -- Moves the player by what they were given to move by up or down on this update alone, from rest, for a state in which that outranks their own speed, as a bouncing low form goes by sand's pull and not by its rebound: their speed up and down is let go, and a move given downward goes a pixel further, as a press to the ground does.
+    --   Gives: How the move went, and whether it was down, so that what stopped it is ground; null when nothing was given that way, and nothing is moved.
+    move_by_given_alone: (self: Player) -> (boolean?, boolean?),
+    -- Moves the player by what they were given to move by up or down on this update, and by nothing of their own speed, which is kept: for an update on which their speed does not move them, as the first of a jump. A move given downward goes a pixel further, as a press to the ground does.
+    --   Gives: How the move went, and whether it was down, so that what stopped it is ground; null when nothing was given that way, and nothing is moved.
+    move_by_given: (self: Player) -> (boolean?, boolean?),
+    -- Called as one of the player's own shots ends where it is, leaving what its ending leaves: stopped by terrain, spent on what it struck, or run out. One that only leaves the room, or is spent as a dud, is not told. A game in which that changes something of the player says so here.
+    --   shot: The shot, still in the room where it ends.
+    on_shot_ended: (self: Player, shot: Shot) -> (),
+    -- Called as a shot of `weapon` has been launched from the player's weapons, with the projectiles it launched, which count in their pool by now (shot pools) and have not yet had a turn. A game in which firing changes something of the player, or of the shot as it starts, says so here.
+    --   weapon: The weapon fired.
+    --   shots: The projectiles of the one shot, already in the room.
+    on_fired: (self: Player, weapon: any, shots: {Shot}) -> (),
+    -- Called as something a shot of the player's has hit turns it another way (i turns shots), before the shot is launched anew that way or says what else becomes of it. A game in which a turned shot sets off otherwise than a fired one says so here.
+    --   shot: The shot, where it was turned and not yet sent on.
+    on_shot_turned: (self: Player, shot: Shot) -> (),
+    -- Called as the room the player is in is left, before they are taken out of it: their shots are still in it, and go with it. A game in which something of them outlasts the room says so here.
+    --   room: The room being left, still whole.
+    on_leaving_room: (self: Player, room: Room) -> (),
+    -- Called each time the player's own movement has moved their body along one axis: how far it set out to go, negative leftward or upward, and how far it went. A game that keeps a record of their moves keeps it here.
+    --   across: Whether the move was across; otherwise up or down.
+    --   asked: How far it set out to go.
+    --   moved: How far it went before anything stopped it.
+    on_body_moved: (self: Player, across: boolean, asked: number, moved: number) -> (),
+    -- The speed a shot of `weapon` leaves at, fired the way given (-1, 0 or 1 across and down) with `own` as its own speed, for a weapon whose shots inherit the player's movement: what a shot inherits is the game's rule.
+    --   weapon: The weapon fired.
+    --   own_x: The shot's own speed. Across.
+    --   own_y: The shot's own speed. Down.
+    --   across: The way it is fired across: 1 right, -1 left, 0 neither.
+    --   down: The way it is fired up or down: 1 down, -1 up, 0 neither.
+    --   Gives: The speed it leaves at.
+    shot_velocity: (self: Player, weapon: any, own_x: number, own_y: number, across: number, down: number) -> (number, number),
+    -- Moves the player down by their speed, upward when it is negative.
+    --   Gives: How the move went.
+    move_down_by_speed: (self: Player) -> boolean,
+    -- Moves the player down by a distance, upward when it is negative, whatever their speed: every move of their own up or down is one of these. A move of some distance that no solid stopped ends the hold sloped ground had taken of them.
+    --   distance: How far, negative upward.
+    --   clears_way: Whether an active body power first clears the way, as a move by the player's own speed does.
+    --   Gives: How the move went.
+    move_down_by: (self: Player, distance: number, clears_way: boolean?) -> boolean,
+    -- Presses a player on the ground down onto it once they have moved across: down by as far as they set out to move across this update and one pixel more, stopping at ground. Returns whether ground stopped them; when it did not they have walked off it, and are already that far down. A body power that clears its way clears the press's too, so ground it breaks does not stop them. A block that pulls takes the place of the press: the player goes down by what it gave them this update as one standing still does (standing sink), and is on the ground if that was stopped or the block holds them up. A player standing in something that holds them up without being solid otherwise stays as they are.
+    --   Gives: Whether ground stopped them.
+    press_to_ground: (self: Player) -> boolean,
+    -- The press itself (press to ground), saying both whether the player is on the ground after it and whether the move it made was stopped. The two differ for a player something takes upward: they stand as they stood, on the ground, and the move up is stopped only by what is above them. What goes by whether the player's move met anything, as a throw kept low does, asks the second.
+    --   Gives: Whether they are on the ground after it, and whether the move was stopped.
+    press: (self: Player) -> (boolean, boolean),
+    -- The press itself, before what it found is taken as the player's (press).
+    --   Gives: Whether they are on the ground after it, and whether the move was stopped.
+    press_once: (self: Player) -> (boolean, boolean),
+    -- How far a press down by `distance` goes when it carries the bottom row of the player's body into a block that pulls down and yet holds up what stands in it, as quicksand's surface does, though it is not solid: the press lands there, held to the block's limit for one standing still (standing limit) and by the whole of it for one falling. Null for a press that reaches no such block.
+    --   distance: How far the press would go down; nothing or less reaches no block.
+    --   Gives: How far the press goes; null where no such surface holds it.
+    press_held_by_surface: (self: Player, distance: number) -> number?,
+    -- A distance across after the slopes ahead have taken their share of it. A player with no speed up or down, about to carry the leading edge of their body into sloped ground, moves only the share of the distance each such slope lets through, counted as the slopes count it: in 256ths of a pixel, the finer part dropped, at each slope in turn, one that lets the whole of it through among them. Every move of the player's own across takes it (move across by), and so does one a game's player makes besides, by the body they have as it is made.
+    --   distance: How far they set out to go, leftward when less than nothing.
+    --   Gives: The distance left.
+    over_slopes: (self: Player, distance: number) -> number,
+    -- Whether the player's move under gravity (move down under gravity) would carry them downward now: by the speed they have and what they were given to go down by this update, together, and at rest too. It is the way of the move made that says what stops it, and not the player's own speed: ground stops a move downward, and so lands a player who rises by their own speed while a block pulls them down faster; a ceiling stops a move upward. A state that lands the player or ends their rise asks this before it moves them.
+    goes_down_under_gravity: (self: Player) -> boolean,
+    -- Moves the player down by the speed they have, upward when it is negative, and lets gravity act on that speed for the next update. Stopped by a floor or a ceiling, their speed up and down is at rest. What holds the body up without being solid stops no move, but a move down that leaves the feet in it is stopped there all the same, the move kept, as on quicksand's surface; one on the way up passes through it, whatever a pull takes them down by.
+    --   keeps_speed_when_stopped: Whether a floor or ceiling that stops the move leaves the speed as gravity left it.
+    --   Gives: How the move went.
+    move_down_under_gravity: (self: Player, keeps_speed_when_stopped: boolean?) -> boolean,
+    -- Steers the player for one update in the air by `moves` and moves them across. Steered with neither direction held, they stop across at once and do not move across this update: no move across is made at all, so whatever they were given to move by across (move from outside, a block that carries) is lost with it. Unsteered or reversing, they carry on. Returns the move, or null when there was none.
+    --   moves: The move values of what the player is doing.
+    --   Gives: How the move across went; null where none was made.
+    steer_and_move_in_air: (self: Player, moves: any) -> boolean?,
+    -- Sets the player's steering afresh as they take up a stance in the air: unsteered while a dash still carries them, and otherwise steered. Their speed is left as it is.
+    steer_afresh: (self: Player) -> (),
+    -- Whether the jump counts as pressed this update: pressed since the update before, or still held from a little before a landing or the end of a turn on the last update, where the game gives the player that.
+    jump_pressed: (self: Player) -> boolean,
+    -- Whether a jump held since before this update counts as pressed on it (jump pressed).
+    jump_is_kept: (self: Player) -> boolean,
+    -- Lets a jump already held count as pressed afresh on the next update, if it has not been held too long. Called as the player lands on their feet and as a turn ends, on the ground or in the air. A chance taken starts the count of how long the jump has been held again, whether or not the press then does anything.
+    arm_jump_buffer: (self: Player) -> (),
+    -- Works out, at the start of an update, whether a held jump counts as pressed afresh; the chance is then spent.
+    take_jump_buffer: (self: Player) -> (),
+    -- Notes what is held on an update the player does not play, as a screen laid over play passes it by: whether the jump was held is taken from it for their next update of play, and how long it has been held stands as it was. So a jump held as play is taken up again goes on counting from where it stood, whatever was let go and pressed meanwhile.
+    --   input: What is held on that update.
+    note_held: (self: Player, input: any) -> (),
+    -- Counts what is held on an update the player is shown and does not play, as a passage between rooms shows them on its waits and its fades: how long the jump has been held goes on counting, as at the end of an update of play, and what of the game's player goes on as they are drawn goes on (while shown unplayed).
+    --   input: What is held on that update.
+    count_held_while_shown: (self: Player, input: any) -> (),
+    -- Called on each update the player is shown and does not play (count held while shown): what of the game's player goes on as they are drawn goes on then too, as the effects of their own that they count down.
+    while_shown_unplayed: (self: Player) -> (),
+    -- Counts, at the end of an update, how many updates running the jump has been held beyond its first.
+    count_jump_held: (self: Player) -> (),
+    -- Counts how many updates running the jump has been held beyond its first, by `input`.
+    --   input: What is held on the update counted.
+    count_jump_held_by: (self: Player, input: any) -> (),
+    -- Delivers the hit of each body power that clears its way (clears way) to the blocks in the way of a move, before the player makes it: a body that is a weapon breaks what it can as it meets it, and is not stopped by what it breaks.
+    --   across: How far the move goes across, leftward when less than nothing.
+    --   down: How far it goes down, upward when less than nothing.
+    clear_way: (self: Player, across: number, down: number) -> (),
+    -- Whether a wall lies within `reach` pixels of the player's body on the given side. Sloped ground that holds things up by their middle is no wall.
+    --   side: The side of the player the wall would be on.
+    --   reach: How far from the body's edge it may be, in pixels.
+    --   Gives: Whether one does.
+    is_within_reach_of_wall: (self: Player, side: "left" | "right", reach: number) -> boolean,
+    -- Whether the input holds anything that aims the weapon. A game with aiming actions of its own counts them here.
+    aim_is_held: (self: Player) -> boolean,
+    -- Sets the player's aim from what is held, by the game's own rule for it.
+    aim_from_input: (self: Player) -> (),
+    -- The state machine, once the player has entered a room.
+    states: (self: Player) -> any,
+    -- How far the body reaches above and below its middle in a form.
+    --   form: The form's name; one the player does not have is an error.
+    --   Gives: How far, in pixels.
+    half_height_of: (self: Player, form: string) -> number,
+    -- The body's rectangle in a form, from the player's place at its middle.
+    --   form: The form's name.
+    --   Gives: The rectangle.
+    body_rect_for: (self: Player, form: string) -> (number, number, number, number),
+    -- Takes a form. The body and the hurtbox keep the shape they had for the rest of the update: the form's own shape is theirs from the player's next update on (publish form), so whatever meets the player before then meets the body they had. The medium they move in is asked afresh, though: it goes by the feet of the form they have as it is asked, and those have moved.
+    --   form: The form's name, for which room has been felt already where it had to be.
+    apply_form: (self: Player, form: string) -> (),
+    -- Puts the body and the hurtbox in the shape of the form the player is in.
+    publish_form: (self: Player) -> (),
+    -- Adds a collider the player's scene did not supply.
+    --   name: What its node is called.
+    --   role: The part it plays: to move by, or to be hit on.
+    --   Gives: The collider.
+    add_collider: (self: Player, name: string, role: "body" | "hurtbox" | "hitbox" | "solid") -> string,
+    -- The room's liquid, when `point` is under it and the player's equipment does not let them move in it as in air.
+    --   point_x: The point of the player asked about, in the room. Across.
+    --   point_y: The point of the player asked about, in the room. Down.
+    --   Gives: The liquid; null for none.
+    hindering_liquid: (self: Player, point_x: number, point_y: number) -> any?,
+    -- Works out the medium the player is in.
+    --   Gives: The medium.
+    find_medium: (self: Player) -> any,
+    -- The medium a point of the player is in: the liquid it is under, when that hinders them and they have a medium of its name, and otherwise air.
+    --   point_x: The point of the player asked about, in the room. Across.
+    --   point_y: The point of the player asked about, in the room. Down.
+    --   Gives: The medium.
+    medium_at: (self: Player, point_x: number, point_y: number) -> any,
+    -- The mediums the player moves in now: their own (mediums), unless the game's rules of movement in force give them others of the same names.
+    mediums_in_force: (self: Player) -> {any},
+    -- How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
+    speed_halvings: (self: Player) -> number,
+    -- Sets it: how many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
+    --   speed_halvings: How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
+    set_speed_halvings: (self: Player, speed_halvings: number) -> (),
+    -- The most times the player's speed across can be halved.
+    most_speed_halvings: (self: Player) -> number,
+    -- Sets it: the most times the player's speed across can be halved.
+    --   most_speed_halvings: The most times the player's speed across can be halved.
+    set_most_speed_halvings: (self: Player, most_speed_halvings: number) -> (),
+    -- A distance across moved this update, halved as many times as the player is slowed. Their own move across is (move across); a state that moves them across by a speed of its own asks it of that speed.
+    --   distance: The distance, leftward when less than nothing.
+    --   Gives: The distance left.
+    slowed: (self: Player, distance: number) -> number,
+    -- A distance moved this update, slowed by the liquid the player is in when they have no medium of its name: such a player moves by air's values and the liquid's own share of them.
+    --   distance: The distance along either axis, its sign kept.
+    --   Gives: The distance left.
+    in_liquid: (self: Player, distance: number) -> number,
+    -- Whether an active body power saves the player from the touch of `toucher`: the power's hit is delivered to it there and then. An enemy's touch is then the player's attack on the enemy and never the enemy's on the player, whatever the enemy makes of the hit: one the power cannot harm does not harm them either. Anything else that touches them does nothing only when the hit hurt or destroyed it.
+    --   toucher: What touches the player, struck on its first enabled hurtbox if it has one.
+    --   Gives: Whether it does.
+    body_power_stops: (self: Player, toucher: any) -> boolean,
+    -- Delivers each active body power's hit to whatever the body touches that is no enemy and nothing an enemy has launched. An enemy is struck in its own turn, as its touch is tried against the player (body power stops), and nowhere else: one the player's move has just brought them against is struck on the next update, when its turn comes. The enemies' shots are not struck at all, as none of them lands on a body that is an attack.
+    deliver_body_powers: (self: Player) -> (),
+    -- Whether the hit of `power`, delivered by the body to the terrain, breaks a block of `type` that its kinds break. The engine's player breaks every one; a game's may spare some by how the body is as it meets them.
+    --   power: The body power whose hit it is.
+    --   type: The type of the block the hit's kinds break.
+    --   Gives: Whether it does.
+    body_breaks: (self: Player, power: any, type: any) -> boolean,
+    -- Called each time an active body power's hit has been delivered to something, with what became of it. The engine's player does nothing.
+    --   power: The power whose hit it was.
+    --   target: What it was delivered to.
+    --   result: What became of the hit.
+    on_body_power_landed: (self: Player, power: any, target: any, result: "ignored" | "absorbed" | "dud" | "hurt" | "destroyed" | "turned_back" | "touched") -> (),
+    -- Moves the player by whatever the blocks gave them to move by this update that their state made no move of: a state that moved them neither across nor down is carried and pulled all the same, by a move of its own, and one with no speed up or down is pulled as one standing still is.
+    move_by_what_blocks_left: (self: Player) -> (),
+    -- Notes what the blocks the player is in give them to move by on this update ( block move): one that carries, across, and one that pulls, down; of several, the last of them from their feet up, as the blocks the player is in are asked in turn, each giving them what it gives in place of what the one before gave. What such a block does to their speed and their momentum it does now.
+    note_blocks_stood_in: (self: Player) -> (),
+    -- Whether a move down by `distance` would leave the bottom row of the player's body, or a move up its top row, in a block that stops outright the bearer of a body power they have active (stops body powers).
+    --   distance: The move, upward when less than nothing.
+    --   Gives: Whether it would.
+    is_stopped_outright_below: (self: Player, distance: number) -> boolean,
+    -- How far a player standing still is taken down by a block's pull on one update: the pull and one pixel more, as a standing player is pressed to the ground by one pixel more than they go; held to the limit of whatever block the bottom row of their body would then lie in, where one gives a limit (standing limit), as sand's surface lets one who stands on it sink only a little at a time. An upward pull is as it is.
+    --   pull: What the block gave them to go down by, upward when less than nothing.
+    --   Gives: How far down.
+    standing_sink: (self: Player, pull: number) -> number,
+    -- Takes this update's ongoing damage: what the room does where the player is, and what blocks they touch do, less whatever their equipment cancels. Parts of a point carry over to later updates. The room's liquid harms them by where their feet are: while the lowest row of their body is under its surface. A block that hurts whoever is in it hurts by where they stood as the update began; a solid one, by having stopped a move of theirs on it. The hit of one they stood in has already landed (take hit of blocks stood in); one that stopped a move lands its hit here.
+    take_ongoing_damage: (self: Player) -> (),
+    -- Lands the hit of the blocks the player stands in as the update begins, the hardest of them, before they attack, the enemies act or they move: the blocks the player is in are looked at with their input, and a spike's air there makes them unhittable at once, so what touches them later in the update finds them so. Its knockback is taken as any hurt's is, once they have moved.
+    take_hit_of_blocks_stood_in: (self: Player) -> (),
+    -- Whether a block hurts the player who touches it: it is one that hurts, the player's equipment does not cancel what blocks do, and it does not spare a body that is an attack while theirs is one.
+    --   block: A block the player stands in or has met.
+    --   Gives: Whether it does.
+    harms: (self: Player, block: any) -> boolean,
+    -- Whether a block of `type` hurts the player now: it is one that hurts, under a rule of the game that holds where it names one, and the player's equipment does not cancel what blocks do.
+    --   type: The block's type.
+    --   Gives: Whether it does.
+    hurts: (self: Player, type: any) -> boolean,
+    -- Lands the hit of the blocks a form's fitting was stopped by, those met since there were `met_before`: a block that hits whoever meets it, as a spike does, hits a body fitted against it as it hits one whose move it stopped. It lands as the fitting is done and not with the update's moves: of a state entered as an update ends, the knockback it asks for waits for the player's next move, since a form is fitted only once a knockback has been looked for. What such a block does a little every update is taken with the next ongoing damage.
+    --   met_before: How many tiles the body had met before the fitting; those after are the fitting's, and are taken off the list.
+    take_hit_of_blocks_fitted_against: (self: Player, met_before: number) -> (),
+    -- How many whole points this update's ongoing damage takes, of the hundredths of a point that reached the player. The game says: what it keeps of a part of a point, what its equipment lessens, and when a point is taken.
+    --   hundredths: What reached the player on this update, in hundredths of a point.
+    --   Gives: How many whole points.
+    ongoing_points_taken: (self: Player, hundredths: number) -> number,
+    -- What the room's liquid adds to this update's ongoing damage, in hundredths of a point: it does `hundredths`, and the update has gathered `gathered` before it. The game says.
+    --   gathered: What the update has gathered before it, in hundredths of a point.
+    --   hundredths: What the liquid does, in hundredths of a point.
+    --   Gives: What it adds, in hundredths of a point.
+    liquid_damage_added: (self: Player, gathered: number, hundredths: number) -> number,
+    -- Called on each update for each thing of the room itself that does the player ongoing damage, its heat or its liquid, in the order the room names them. The engine's player does nothing.
+    --   source: What does the damage, by the name it is cancelled by.
+    on_room_damage: (self: Player, source: string) -> (),
+    -- Whether switched-on equipment cancels ongoing damage from a source.
+    --   source: The source, by its name, as a liquid's or "blocks"; one the values say nothing of is never cancelled.
+    --   Gives: Whether it does.
+    is_cancelled: (self: Player, source: string) -> boolean,
+    -- What the data file gave the player, read as they first enter a room and again when what is laid over the assets changes; null until then.
+    values_field: (self: Player) -> any?,
+    -- Sets it: what the data file gave the player, read as they first enter a room and again when what is laid over the assets changes; null until then.
+    --   values_field: What the data file gave the player, read as they first enter a room and again when what is laid over the assets changes; null until then.
+    set_values_field: (self: Player, values_field: any?) -> (),
+    -- The room the player is in, or was last in; null until they have entered one.
+    room_field: (self: Player) -> Room?,
+    -- Sets it: the room the player is in, or was last in; null until they have entered one.
+    --   room_field: The room the player is in, or was last in; null until they have entered one.
+    set_room_field: (self: Player, room_field: Room?) -> (),
+    -- What holds the state the player is in; null until they have entered a room.
+    states_field: (self: Player) -> any?,
+    -- Sets it: what holds the state the player is in; null until they have entered a room.
+    --   states_field: What holds the state the player is in; null until they have entered a room.
+    set_states_field: (self: Player, states_field: any?) -> (),
+    -- What they move through terrain with, their scene's or one made for them; null until they have entered a room.
+    body_field: (self: Player) -> string?,
+    -- Sets it: what they move through terrain with, their scene's or one made for them; null until they have entered a room.
+    --   body_field: What they move through terrain with, their scene's or one made for them; null until they have entered a room.
+    set_body_field: (self: Player, body_field: string?) -> (),
+    -- What hits land on, their scene's or one made for them; null until they have entered a room.
+    hurtbox_field: (self: Player) -> string?,
+    -- Sets it: what hits land on, their scene's or one made for them; null until they have entered a room.
+    --   hurtbox_field: What hits land on, their scene's or one made for them; null until they have entered a room.
+    set_hurtbox_field: (self: Player, hurtbox_field: string?) -> (),
+    -- The input of the update being played, or of the last one played.
+    input_field: (self: Player) -> any,
+    -- Sets it: the input of the update being played, or of the last one played.
+    --   input_field: The input of the update being played, or of the last one played.
+    set_input_field: (self: Player, input_field: any) -> (),
+    -- The updates left for which the player cannot be hurt.
+    invincible: (self: Player) -> number,
+    -- Sets it: the updates left for which the player cannot be hurt.
+    --   invincible: The updates left for which the player cannot be hurt.
+    set_invincible: (self: Player, invincible: number) -> (),
+    -- Whether that count is to be given an update more once the next update has counted it down (hold invincible an update).
+    invincible_held: (self: Player) -> boolean,
+    -- Sets it: whether that count is to be given an update more once the next update has counted it down (hold invincible an update).
+    --   invincible_held: Whether that count is to be given an update more once the next update has counted it down (hold invincible an update).
+    set_invincible_held: (self: Player, invincible_held: boolean) -> (),
+    -- The medium settled for this update; null when it is to be asked for afresh (medium).
+    medium_field: (self: Player) -> any?,
+    -- Sets it: the medium settled for this update; null when it is to be asked for afresh (medium).
+    --   medium_field: The medium settled for this update; null when it is to be asked for afresh (medium).
+    set_medium_field: (self: Player, medium_field: any?) -> (),
+    -- The ongoing damage added this update by what touches the player, in hundredths of a point (add ongoing damage).
+    added_ongoing: (self: Player) -> number,
+    -- Sets it: the ongoing damage added this update by what touches the player, in hundredths of a point (add ongoing damage).
+    --   added_ongoing: The ongoing damage added this update by what touches the player, in hundredths of a point (add ongoing damage).
+    set_added_ongoing: (self: Player, added_ongoing: number) -> (),
+    -- The ongoing damage gathered while the state the player is in holds it (holds ongoing damage), in hundredths of a point.
+    held_ongoing: (self: Player) -> number,
+    -- Sets it: the ongoing damage gathered while the state the player is in holds it (holds ongoing damage), in hundredths of a point.
+    --   held_ongoing: The ongoing damage gathered while the state the player is in holds it (holds ongoing damage), in hundredths of a point.
+    set_held_ongoing: (self: Player, held_ongoing: number) -> (),
+    -- Whether the player has been set up from their values, which is done once, in the first room they enter.
+    values_loaded: (self: Player) -> boolean,
+    -- Sets it: whether the player has been set up from their values, which is done once, in the first room they enter.
+    --   values_loaded: Whether the player has been set up from their values, which is done once, in the first room they enter.
+    set_values_loaded: (self: Player, values_loaded: boolean) -> (),
+    -- How the game reads the player's speed against its limits; null until they have entered a room.
+    readings_field: (self: Player) -> any?,
+    -- Sets it: how the game reads the player's speed against its limits; null until they have entered a room.
+    --   readings_field: How the game reads the player's speed against its limits; null until they have entered a room.
+    set_readings_field: (self: Player, readings_field: any?) -> (),
+    -- How the game reads which blocks the player's body is in; null until they have entered a room.
+    body_readings: (self: Player) -> any?,
+    -- Sets it: how the game reads which blocks the player's body is in; null until they have entered a room.
+    --   body_readings: How the game reads which blocks the player's body is in; null until they have entered a room.
+    set_body_readings: (self: Player, body_readings: any?) -> (),
+    -- For each source of ongoing damage, by its name, the abilities any one of which cancels it.
+    ongoing_cancelled_by: (self: Player) -> {[string]: {string}},
+    -- The body powers the game gave the player, active or not (add body power).
+    body_powers_field: (self: Player) -> {any},
+    -- What velocity says; set here directly where whether the player rises or falls is said beside it.
+    velocity_field: (self: Player) -> (number, number),
+    -- Sets it: what velocity says; set here directly where whether the player rises or falls is said beside it.
+    --   x: What velocity says; set here directly where whether the player rises or falls is said beside it. Across.
+    --   y: What velocity says; set here directly where whether the player rises or falls is said beside it. Down.
+    set_velocity_field: (self: Player, x: number, y: number) -> (),
+    -- The size of the speed the player came down at this update, the way they were held to be going (held speed up or down).
+    landing_held: (self: Player) -> number,
+    -- Sets it: the size of the speed the player came down at this update, the way they were held to be going (held speed up or down).
+    --   landing_held: The size of the speed the player came down at this update, the way they were held to be going (held speed up or down).
+    set_landing_held: (self: Player, landing_held: number) -> (),
+    -- The speed across and the steering a landing brought to rest on this update; none when the player's move landed them nowhere.
+    rested_by_landing: (self: Player) -> (number?, "steered" | "unsteered" | "reversing"?),
+    -- Sets it: the speed across and the steering a landing brought to rest on this update; none when the player's move landed them nowhere.
+    --   across: The speed across and the steering a landing brought to rest on this update; none when the player's move landed them nowhere.
+    --   steering: The speed across and the steering a landing brought to rest on this update; none when the player's move landed them nowhere.
+    set_rested_by_landing: (self: Player, across: number?, steering: "steered" | "unsteered" | "reversing"?) -> (),
+    -- The player's weapons, once they are first asked for.
+    weapons_field: (self: Player) -> any?,
+    -- Sets it: the player's weapons, once they are first asked for.
+    --   weapons_field: The player's weapons, once they are first asked for.
+    set_weapons_field: (self: Player, weapons_field: any?) -> (),
+    -- Whether the player has been played on this update (begin update), so that the input they were played with, as the control scheme settled it (settle), is the one a later update reads as the one before: a press of a scheme's own button that play reads as the attack is a press of the attack there too.
+    played_now: (self: Player) -> boolean,
+    -- Sets it: whether the player has been played on this update (begin update), so that the input they were played with, as the control scheme settled it (settle), is the one a later update reads as the one before: a press of a scheme's own button that play reads as the attack is a press of the attack there too.
+    --   played_now: Whether the player has been played on this update (begin update), so that the input they were played with, as the control scheme settled it (settle), is the one a later update reads as the one before: a press of a scheme's own button that play reads as the attack is a press of the attack there too.
+    set_played_now: (self: Player, played_now: boolean) -> (),
+    -- The stretches of the room that moves of the player's body reached on this update, made or only tried: for each move tried only where it ends, the part of the body's leading edge there that came before whatever stopped it (reached).
+    reached: (self: Player) -> {{left: number, top: number, width: number, height: number}},
+    -- Whether a move of the player's body reached a block that stops speed up and down on this update (stops vertical speed): gravity then adds nothing to their speed for the rest of the update, until their next sets it again.
+    gravity_stopped: (self: Player) -> boolean,
+    -- Sets it: whether a move of the player's body reached a block that stops speed up and down on this update (stops vertical speed): gravity then adds nothing to their speed for the rest of the update, until their next sets it again.
+    --   gravity_stopped: Whether a move of the player's body reached a block that stops speed up and down on this update (stops vertical speed): gravity then adds nothing to their speed for the rest of the update, until their next sets it again.
+    set_gravity_stopped: (self: Player, gravity_stopped: boolean) -> (),
+    -- Where the player's body met blocks on this update: the tile of terrain that stopped each move of the body, made or only tried, and wherever a state that moves the body a way of its own said it met them (meet blocks at).
+    met: (self: Player) -> {{left: number, top: number, width: number, height: number}},
+    -- What was laid over the assets as the player's values were read, counted as layings counts it.
+    values_laying: (self: Player) -> number,
+    -- Sets it: what was laid over the assets as the player's values were read, counted as layings counts it.
+    --   values_laying: What was laid over the assets as the player's values were read, counted as layings counts it.
+    set_values_laying: (self: Player, values_laying: number) -> (),
+    -- Whether the player's own move of this update is still to come: from the end of the update's first part until their state has moved them. What something outside gives them to move by meanwhile is part of that move.
+    own_move_to_come: (self: Player) -> boolean,
+    -- Sets it: whether the player's own move of this update is still to come: from the end of the update's first part until their state has moved them. What something outside gives them to move by meanwhile is part of that move.
+    --   own_move_to_come: Whether the player's own move of this update is still to come: from the end of the update's first part until their state has moved them. What something outside gives them to move by meanwhile is part of that move.
+    set_own_move_to_come: (self: Player, own_move_to_come: boolean) -> (),
+    -- The state that moved the player in the first part of this update, and what its move answered; null when none did.
+    moved_early: (self: Player) -> (PlayerState?, PlayerState??),
+    -- Sets it: the state that moved the player in the first part of this update, and what its move answered; null when none did.
+    --   state: The state that moved the player in the first part of this update, and what its move answered; null when none did.
+    --   met: The state that moved the player in the first part of this update, and what its move answered; null when none did.
+    set_moved_early: (self: Player, state: PlayerState?, met: PlayerState??) -> (),
+    -- What the input asked, in the first part of this update, of the state the player was then in; and that state.
+    asked: (self: Player) -> PlayerState?,
+    -- Sets it: what the input asked, in the first part of this update, of the state the player was then in; and that state.
+    --   asked: What the input asked, in the first part of this update, of the state the player was then in; and that state.
+    set_asked: (self: Player, asked: PlayerState?) -> (),
+    -- The state that was asked: what was asked counts only while the player is still in it. Null once taken.
+    asked_of_field: (self: Player) -> PlayerState?,
+    -- Sets it: the state that was asked: what was asked counts only while the player is still in it. Null once taken.
+    --   asked_of_field: The state that was asked: what was asked counts only while the player is still in it. Null once taken.
+    set_asked_of_field: (self: Player, asked_of_field: PlayerState?) -> (),
+    -- Whether a state said, on this update, that the player came down onto ground.
+    came_down: (self: Player) -> boolean,
+    -- Sets it: whether a state said, on this update, that the player came down onto ground.
+    --   came_down: Whether a state said, on this update, that the player came down onto ground.
+    set_came_down: (self: Player, came_down: boolean) -> (),
+    -- Whether terrain stopped a move down of the player's own on this update, and the tile that last did.
+    ground_stopped_move: (self: Player) -> boolean,
+    -- Sets it: whether terrain stopped a move down of the player's own on this update, and the tile that last did.
+    --   ground_stopped_move: Whether terrain stopped a move down of the player's own on this update, and the tile that last did.
+    set_ground_stopped_move: (self: Player, ground_stopped_move: boolean) -> (),
+    -- The tile that last stopped such a move, in room pixels; null when none has, or it was no single tile.
+    stopped_on_tile: (self: Player) -> (number?, number?, number?, number?),
+    -- Sets it: the tile that last stopped such a move, in room pixels; null when none has, or it was no single tile.
+    --   left: The tile that last stopped such a move, in room pixels; null when none has, or it was no single tile.
+    --   top: The tile that last stopped such a move, in room pixels; null when none has, or it was no single tile.
+    --   width: The tile that last stopped such a move, in room pixels; null when none has, or it was no single tile.
+    --   height: The tile that last stopped such a move, in room pixels; null when none has, or it was no single tile.
+    set_stopped_on_tile: (self: Player, left: number?, top: number?, width: number?, height: number?) -> (),
+    -- Whether the player's feet were on the ground, and in the room's liquid, at the end of the last update.
+    was_on_ground: (self: Player) -> boolean,
+    -- Sets it: whether the player's feet were on the ground, and in the room's liquid, at the end of the last update.
+    --   was_on_ground: Whether the player's feet were on the ground, and in the room's liquid, at the end of the last update.
+    set_was_on_ground: (self: Player, was_on_ground: boolean) -> (),
+    -- Whether the feet were in the room's liquid then; null just after arriving, which crosses no surface.
+    feet_were_in_liquid: (self: Player) -> boolean?,
+    -- Sets it: whether the feet were in the room's liquid then; null just after arriving, which crosses no surface.
+    --   feet_were_in_liquid: Whether the feet were in the room's liquid then; null just after arriving, which crosses no surface.
+    set_feet_were_in_liquid: (self: Player, feet_were_in_liquid: boolean?) -> (),
+    -- Whether the player has dodged in the air since they last stood on the ground: one dodge is theirs until they land.
+    dodged_in_air: (self: Player) -> boolean,
+    -- Sets it: whether the player has dodged in the air since they last stood on the ground: one dodge is theirs until they land.
+    --   dodged_in_air: Whether the player has dodged in the air since they last stood on the ground: one dodge is theirs until they land.
+    set_dodged_in_air: (self: Player, dodged_in_air: boolean) -> (),
+    -- The updates left in which the jump pressed still jumps as from the ground, after walking off a floor.
+    ledge_grace: (self: Player) -> number,
+    -- Sets it: the updates left in which the jump pressed still jumps as from the ground, after walking off a floor.
+    --   ledge_grace: The updates left in which the jump pressed still jumps as from the ground, after walking off a floor.
+    set_ledge_grace: (self: Player, ledge_grace: number) -> (),
+    -- The updates left for which a jump pressed in the air is kept for the landing (jump press buffer updates).
+    jump_press_kept: (self: Player) -> number,
+    -- Sets it: the updates left for which a jump pressed in the air is kept for the landing (jump press buffer updates).
+    --   jump_press_kept: The updates left for which a jump pressed in the air is kept for the landing (jump press buffer updates).
+    set_jump_press_kept: (self: Player, jump_press_kept: number) -> (),
+    -- The updates left for which a stored dash is kept.
+    dash_stored: (self: Player) -> number,
+    -- Sets it: the updates left for which a stored dash is kept.
+    --   dash_stored: The updates left for which a stored dash is kept.
+    set_dash_stored: (self: Player, dash_stored: number) -> (),
+    -- How many times the player has jumped again in the air since they last stood on the ground, as the plain asking counts them.
+    air_jumps_made: (self: Player) -> number,
+    -- Sets it: how many times the player has jumped again in the air since they last stood on the ground, as the plain asking counts them.
+    --   air_jumps_made: How many times the player has jumped again in the air since they last stood on the ground, as the plain asking counts them.
+    set_air_jumps_made: (self: Player, air_jumps_made: number) -> (),
+    -- The state waiting to interrupt the player, if any, and how many updates it has waited: how many have begun with it waiting (begin update).
+    interruption: (self: Player) -> PlayerState?,
+    -- Sets it: the state waiting to interrupt the player, if any, and how many updates it has waited: how many have begun with it waiting (begin update).
+    --   interruption: The state waiting to interrupt the player, if any, and how many updates it has waited: how many have begun with it waiting (begin update).
+    set_interruption: (self: Player, interruption: PlayerState?) -> (),
+    -- How many updates have begun with interruption waiting.
+    interruption_waited: (self: Player) -> number,
+    -- Sets it: how many updates have begun with interruption waiting.
+    --   interruption_waited: How many updates have begun with interruption waiting.
+    set_interruption_waited: (self: Player, interruption_waited: number) -> (),
+    -- Whether the player was low on energy, and not dying, as it was last looked at (note low energy).
+    warned_of_low_energy: (self: Player) -> boolean,
+    -- Sets it: whether the player was low on energy, and not dying, as it was last looked at (note low energy).
+    --   warned_of_low_energy: Whether the player was low on energy, and not dying, as it was last looked at (note low energy).
+    set_warned_of_low_energy: (self: Player, warned_of_low_energy: boolean) -> (),
+    -- What is given the player to move by on this update, over and above their own movement: by the blocks they stood in as it began (across by one that carries, down by one that pulls), and by whatever outside them moves them before their own move (move from outside), each adding to it. Each part is made part of the player's own move that way as it is made, once; what their state made no move of is moved by itself once they have moved.
+    block_move: (self: Player) -> (number, number),
+    -- Sets it: what is given the player to move by on this update, over and above their own movement: by the blocks they stood in as it began (across by one that carries, down by one that pulls), and by whatever outside them moves them before their own move (move from outside), each adding to it. Each part is made part of the player's own move that way as it is made, once; what their state made no move of is moved by itself once they have moved.
+    --   x: What is given the player to move by on this update, over and above their own movement: by the blocks they stood in as it began (across by one that carries, down by one that pulls), and by whatever outside them moves them before their own move (move from outside), each adding to it. Each part is made part of the player's own move that way as it is made, once; what their state made no move of is moved by itself once they have moved. Across.
+    --   y: What is given the player to move by on this update, over and above their own movement: by the blocks they stood in as it began (across by one that carries, down by one that pulls), and by whatever outside them moves them before their own move (move from outside), each adding to it. Each part is made part of the player's own move that way as it is made, once; what their state made no move of is moved by itself once they have moved. Down.
+    set_block_move: (self: Player, x: number, y: number) -> (),
+    -- The blocks the player was in as this update began (blocks stood in), by the body their form had just given them and before they or anything else moved: it is these that carry, pull and hurt them on this update, wherever their move then takes them.
+    stood_in: (self: Player) -> {any},
+    -- Sets it: the blocks the player was in as this update began (blocks stood in), by the body their form had just given them and before they or anything else moved: it is these that carry, pull and hurt them on this update, wherever their move then takes them.
+    --   stood_in: The blocks the player was in as this update began (blocks stood in), by the body their form had just given them and before they or anything else moved: it is these that carry, pull and hurt them on this update, wherever their move then takes them.
+    set_stood_in: (self: Player, stood_in: {any}) -> (),
+    -- How far the player last set out to move across, before any slope took its share.
+    reach_across: (self: Player) -> number,
+    -- Sets it: how far the player last set out to move across, before any slope took its share.
+    --   reach_across: How far the player last set out to move across, before any slope took its share.
+    set_reach_across: (self: Player, reach_across: number) -> (),
+    -- Whether a move across has put the player where sloped ground holds them under their middle, and no move up or down has been made since. Only a body whose moves are tried where they end is ever put so.
+    put_on_slope: (self: Player) -> boolean,
+    -- Sets it: whether a move across has put the player where sloped ground holds them under their middle, and no move up or down has been made since. Only a body whose moves are tried where they end is ever put so.
+    --   put_on_slope: Whether a move across has put the player where sloped ground holds them under their middle, and no move up or down has been made since. Only a body whose moves are tried where they end is ever put so.
+    set_put_on_slope: (self: Player, put_on_slope: boolean) -> (),
+    -- The chance of a held jump counting as pressed afresh: whether it is given for the next update (arm jump buffer), whether the jump counts so on this one, and whether the jump was held on the update before.
+    jump_buffer_armed: (self: Player) -> boolean,
+    -- Sets it: the chance of a held jump counting as pressed afresh: whether it is given for the next update (arm jump buffer), whether the jump counts so on this one, and whether the jump was held on the update before.
+    --   jump_buffer_armed: The chance of a held jump counting as pressed afresh: whether it is given for the next update (arm jump buffer), whether the jump counts so on this one, and whether the jump was held on the update before.
+    set_jump_buffer_armed: (self: Player, jump_buffer_armed: boolean) -> (),
+    -- The chance of a held jump counting as pressed afresh: whether it is given for the next update (arm jump buffer), whether the jump counts so on this one, and whether the jump was held on the update before.
+    jump_buffered: (self: Player) -> boolean,
+    -- Sets it: the chance of a held jump counting as pressed afresh: whether it is given for the next update (arm jump buffer), whether the jump counts so on this one, and whether the jump was held on the update before.
+    --   jump_buffered: The chance of a held jump counting as pressed afresh: whether it is given for the next update (arm jump buffer), whether the jump counts so on this one, and whether the jump was held on the update before.
+    set_jump_buffered: (self: Player, jump_buffered: boolean) -> (),
+    -- The chance of a held jump counting as pressed afresh: whether it is given for the next update (arm jump buffer), whether the jump counts so on this one, and whether the jump was held on the update before.
+    jump_was_held: (self: Player) -> boolean,
+    -- Sets it: the chance of a held jump counting as pressed afresh: whether it is given for the next update (arm jump buffer), whether the jump counts so on this one, and whether the jump was held on the update before.
+    --   jump_was_held: The chance of a held jump counting as pressed afresh: whether it is given for the next update (arm jump buffer), whether the jump counts so on this one, and whether the jump was held on the update before.
+    set_jump_was_held: (self: Player, jump_was_held: boolean) -> (),
+    -- Whether this update's landing gives a jump already held the chance to count as pressed on the next (leave landings jump untaken).
+    landing_arms_jump: (self: Player) -> boolean,
+    -- Sets it: whether this update's landing gives a jump already held the chance to count as pressed on the next (leave landings jump untaken).
+    --   landing_arms_jump: Whether this update's landing gives a jump already held the chance to count as pressed on the next (leave landings jump untaken).
+    set_landing_arms_jump: (self: Player, landing_arms_jump: boolean) -> (),
+    -- How many updates running the jump has been held beyond its first; begun again when a chance is taken.
+    jump_held_for: (self: Player) -> number,
+    -- Sets it: how many updates running the jump has been held beyond its first; begun again when a chance is taken.
+    --   jump_held_for: How many updates running the jump has been held beyond its first; begun again when a chance is taken.
+    set_jump_held_for: (self: Player, jump_held_for: number) -> (),
+    -- The hundredths of a point of ongoing damage kept toward the next whole one, as the plain ongoing points taken keeps them.
+    ongoing_hundredths: (self: Player) -> number,
+    -- Sets it: the hundredths of a point of ongoing damage kept toward the next whole one, as the plain ongoing points taken keeps them.
+    --   ongoing_hundredths: The hundredths of a point of ongoing damage kept toward the next whole one, as the plain ongoing points taken keeps them.
+    set_ongoing_hundredths: (self: Player, ongoing_hundredths: number) -> (),
+    -- Makes one, for `change_state` or an answer that wants one: Turning around in the air. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's move values; each update of the turn ends their momentum. The turn does not land, is not cut short, and does not lose its upward speed against a ceiling; when its time is up the jump or the fall it came from goes on, a jump aiming level in the stance of steering the way the player now faces, and one begun aiming diagonally down aiming straight down.
+    --   from_jump: Whether it comes out of a jump; otherwise out of a fall.
+    --   Gives: It, not begun.
+    make_air_turning_state: (self: Player, from_jump: boolean) -> AirTurningState,
+    -- Makes one, for `change_state` or an answer that wants one: Passing from one posture to another: crouching down, standing up, taking the low form or leaving it, where the game gives the change a length. The body takes its new form at once. For as long as the change lasts the input is not asked and the player moves across only as far as a dash carries them. Through a change between crouching and standing they can attack, aiming as they did when it began; through one into or out of the low form they cannot. A change into or out of the low form made in the air goes on falling, unless the player is adrift, who is pressed down as one on the ground is. Then the state it leads to follows.
+    --   form: The form the body takes as the change begins.
+    --   then: The state the change leads to.
+    --   pictures: How many updates each of the change's pictures is held, at least one picture: the change lasts as long as they do, counted from its entering, once its form is fitted, the first held by the medium at that form's lowest row.
+    --   falls_in_air: Whether a change made in the air goes on rising and falling; otherwise the player hangs for its length.
+    --   attacks: Whether the player can attack for as long as the change lasts.
+    --   Gives: It, not begun.
+    make_changing_posture_state: (self: Player, form: string, then: PlayerState, pictures: {number}, falls_in_air: boolean, attacks: boolean) -> ChangingPostureState,
+    -- Makes one, for `change_state` or an answer that wants one: The low form: a small body that fits low gaps, moving on the ground and through the air. Up changes back to a crouch where there is room, and so does the jump for a player who cannot jump in this form. On the ground it rolls while a direction is held and stops dead when it is let go. Coming down fast it bounces, twice, before it is on the ground again. Where the game allows it, the low form can jump, and one that lands with the jump held jumps again.
+    --   in_air: Whether it is entered in the air whatever lies under the player and whatever speed they have: for a game that has carried the low form through the air and leaves it there, at rest, as at the end of a throw. Entered so within a pixel of the ground it still falls, and lands by its fall.
+    --   Gives: It, not begun.
+    make_crawling_state: (self: Player, in_air: boolean?) -> CrawlingState,
+    -- Makes one, for `change_state` or an answer that wants one: Crouched on the ground: shorter, and keeping no speed across. Down again takes the low form; up stands; a press of the direction behind turns the player round, still crouched; the direction ahead held stands them at once. A stand asked for where there is no room to stand is refused, and the player stays as they are: it was asked all the same, so nothing else is asked that update and their momentum is not ended.
+    --   taken_where_they_are: Whether the crouch's body is taken where the player is, about its middle and into whatever is there (unfitted), as something of the game's that sets them crouching outright asks.
+    --   Gives: It, not begun.
+    make_crouching_state: (self: Player, taken_where_they_are: boolean?) -> CrouchingState,
+    -- Makes one, for `change_state` or an answer that wants one: Dodging: a short burst straight ahead, at the speed and for the updates the player's values give (dodge speed, dodge updates), out of their control and with no gravity, during which no hit lands on them (i untouchable). It ends when its time is up or something stops it; then they fall from rest, which on a floor is to stand.
+    --   across: The way it goes: 1 for right, -1 for left.
+    --   Gives: It, not begun.
+    make_dodging_state: (self: Player, across: number) -> DodgingState,
+    -- Makes one, for `change_state` or an answer that wants one: Dying: the player's energy is gone and nothing saved them. They neither move of themselves nor act, and time stands still for everything else. A throw that was carrying them as they began to die goes on carrying them (throw), and so does the movement of a state that says its movement goes on (moves on while dying), for as long as the game playing the death lets it. The state has no end of its own: the game plays the death, in the mode its definition makes for it (create death mode), which is handed play on the update the player begins to die and says what comes after.
+    --   thrown: The throw that had them, with the time it has left; null for none.
+    --   movement: The state whose move goes on being played; null for none.
+    --   Gives: It, not begun.
+    make_dying_state: (self: Player, thrown: any?, movement: PlayerState?) -> DyingState,
+    -- Makes one, for `change_state` or an answer that wants one: Falling through the air, having walked off a floor or been let go in the air, until landing. Steering against the way the player faces turns them in the air.
+    --   off_floor: Whether the player has walked off a floor, and so falls from rest unless they are rising or keep their speed off a floor (fall keeps speed off floor).
+    --   Gives: It, not begun.
+    make_falling_state: (self: Player, off_floor: boolean?) -> FallingState,
+    -- Makes one, for `change_state` or an answer that wants one: Held in a grip (grip): the player goes where they are taken and cannot move themselves. Their own speed is at rest while they are held, and they come out of it neither rising nor falling. A knockback waits while they are held. A game whose player does more in a grip, as aiming, gives a state of its own (seized in).
+    --   Gives: It, not begun.
+    make_gripped_state: (self: Player) -> GrippedState,
+    -- Makes one, for `change_state` or an answer that wants one: Held in place by something: the player does not move or act until whatever holds them lets go.
+    --   was: What the player was doing as they were taken hold of.
+    --   keeps_speed: Whether the speed the player had stays theirs through the hold: a hold that keeps what they were doing. Nothing moves them by it while they are held, and whether they were on the way up stays as it was, so the view goes on following where they are carried as it follows a rise or a fall.
+    --   shown_still: Whether the player is shown still while held (shown still).
+    --   Gives: It, not begun.
+    make_held_state: (self: Player, was: PlayerState, keeps_speed: boolean?, shown_still: boolean?) -> HeldState,
+    -- Makes one, for `change_state` or an answer that wants one: A jump, from its start until the player lands: it keeps the jump's own move values through its rise and its fall. A jump from the ground may first gather itself, moving nothing. Letting go of the jump while rising cuts the rise short; steering against the way the player faces turns them in the air.
+    --   Gives: It, not begun.
+    make_jumping_state: (self: Player) -> JumpingState,
+    -- Makes one, for `change_state` or an answer that wants one: A jump, from its start until the player lands: it keeps the jump's own move values through its rise and its fall. A jump from the ground may first gather itself, moving nothing. Letting go of the jump while rising cuts the rise short; steering against the way the player faces turns them in the air.
+    --   stance: The stance it begins in, whose aim becomes the player's.
+    --   Gives: It, not begun.
+    make_jumping_state_with_stance: (self: Player, stance: any) -> JumpingState,
+    -- Makes one, for `change_state` or an answer that wants one: A jump, from its start until the player lands: it keeps the jump's own move values through its rise and its fall. A jump from the ground may first gather itself, moving nothing. Letting go of the jump while rising cuts the rise short; steering against the way the player faces turns them in the air.
+    --   keeps_speed: Whether it keeps the upward speed the player has; otherwise it is a jump from the ground, and gathers.
+    --   keeps_steering: Whether the player goes on steered or unsteered as they were.
+    --   launches_in_air: Whether it is a jump made again in the air: the player is launched at once with the speed a jump from the ground starts with, without gathering, in the stance the input asks for.
+    --   Gives: It, not begun.
+    make_jumping_state_with_keeps_speed_and_keeps_steering_and_launches_in_air: (self: Player, keeps_speed: boolean, keeps_steering: boolean?, launches_in_air: boolean?) -> JumpingState,
+    -- Makes one, for `change_state` or an answer that wants one: Knocked back by a hit: an upright player thrown away from it for a moment, out of their control, still facing as they were and aiming level whatever they aimed at. The throw itself (throw) moves them; this is what they are meanwhile. The throw is kept low when the player was holding the way they face as it began. Each update they are steered again and their momentum ends. When the throw's time is up they spend one update more being set down, and then stand or fall. The low form is not put in this state: it is thrown as it is, in its own (admit).
+    --   toward: The way they are thrown, whichever way they face.
+    --   Gives: It, not begun.
+    make_knocked_back_state: (self: Player, toward: "left" | "right") -> KnockedBackState,
+    -- Makes one, for `change_state` or an answer that wants one: Knocked back by a hit: an upright player thrown away from it for a moment, out of their control, still facing as they were and aiming level whatever they aimed at. The throw itself (throw) moves them; this is what they are meanwhile. The throw is kept low when the player was holding the way they face as it began. Each update they are steered again and their momentum ends. When the throw's time is up they spend one update more being set down, and then stand or fall. The low form is not put in this state: it is thrown as it is, in its own (admit).
+    --   toward: The way they are thrown, whichever way they face.
+    --   updates: How long the throw lasts, 0 or more.
+    --   Gives: It, not begun.
+    make_knocked_back_state_with_toward_and_updates: (self: Player, toward: "left" | "right", updates: number) -> KnockedBackState,
+    -- Makes one, for `change_state` or an answer that wants one: Launched by a dash that was stored (store dash): the player flies in a straight line at the speed their values give (stored dash launch speed), out of their control and with no gravity, until something stops them; then they fall from rest.
+    --   across: The way it flies across: 1 for right, -1 for left, 0 for neither.
+    --   down: The way it flies up or down: -1 for up, 1 for down, 0 for neither.
+    --   Gives: It, not begun.
+    make_launched_state: (self: Player, across: number, down: number) -> LaunchedState,
+    -- Makes one, for `change_state` or an answer that wants one: Running along the ground. Holding the dash action builds a dash on top of the run. A runner whose input asks for nothing goes on running unsteered, slowing, and stands once at rest; one who only aims stands at once.
+    --   Gives: It, not begun.
+    make_running_state: (self: Player) -> RunningState,
+    -- Makes one, for `change_state` or an answer that wants one: Standing upright on the ground. Standing keeps none of the player's speed across: on each update a dash's speed alone still carries them, and then everything across is at rest.
+    --   settling: The count of the player's settling, having just landed, begun: when they have stood as long as it runs, a jump already held may once more count as pressed afresh. A player who did not land gives none.
+    --   taken_where_they_are: Whether the standing body is taken where the player is, about its middle and into whatever is there (unfitted), as something of the game's that stands them outright asks.
+    --   holds_still: Whether the player holds still while they settle.
+    --   Gives: It, not begun.
+    make_standing_state: (self: Player, settling: any?, taken_where_they_are: boolean?, holds_still: boolean?) -> StandingState,
+    -- Makes one, for `change_state` or an answer that wants one: Swinging: the player's blow, struck from where they stand, as their values give it (swing). It goes through its poses, each held for its updates, and in each strikes whatever can be hit in that pose's box, which lies ahead of them whichever way they face. A thing is struck once in a swing. What it hurts is pushed back, where the swing pushes (knockback), and play stops for a few updates as it lands, where the swing stops it (stop briefly). The player stands where they are through it, and stands again when it ends.
+    --   Gives: It, not begun.
+    make_swinging_state: (self: Player) -> SwingingState,
+    -- Makes one, for `change_state` or an answer that wants one: Turning around on the ground, standing or crouched. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's own move values; each update of the turn ends their momentum. When its time is up they stand, or crouch as they were, unless the turn was given something else to lead to. A crouched turn made aiming anywhere but level moves up and down as a turn in the air does (move down): gravity builds on the player's speed down through it, and the ground stops the move but not the speed, which stays with them until something sets it afresh.
+    --   crouched: Whether the player turns crouched, and stays so.
+    --   Gives: It, not begun.
+    make_turning_state: (self: Player, crouched: boolean?) -> TurningState,
+    -- Makes one, for `change_state` or an answer that wants one: Turning around on the ground, standing or crouched. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's own move values; each update of the turn ends their momentum. When its time is up they stand, or crouch as they were, unless the turn was given something else to lead to. A crouched turn made aiming anywhere but level moves up and down as a turn in the air does (move down): gravity builds on the player's speed down through it, and the ground stops the move but not the speed, which stays with them until something sets it afresh.
+    --   then: The state that follows the turn.
+    --   Gives: It, not begun.
+    make_turning_state_with_then: (self: Player, then: PlayerState) -> TurningState,
+    -- Makes one, for `change_state` or an answer that wants one: Standing at a station while it works: the player does not move or act until the station is done.
+    --   facing_out: Whether the player has turned to face out of the screen.
+    --   Gives: It, not begun.
+    make_using_station_state: (self: Player, facing_out: boolean?) -> UsingStationState,
+    -- Makes one, for `change_state` or an answer that wants one: Jumping off a wall: the player leaves it with no speed of their own across, facing as they did, gains speed by the wall jump's own move values without having to steer, and carries on so for as long as the jump is held. The game's player says when a wall has been found to jump from, and enters it. The jump's taller body is fitted as the state is entered, as any taller form is.
+    --   Gives: It, not begun.
+    make_wall_jumping_state: (self: Player) -> WallJumpingState,
+    -- Makes one, for `change_state` or an answer that wants one: Appearing where a saved game is taken up: she faces out of the screen, still, answering nothing she is asked, while her suit comes to its colours and her fanfare plays, for a set number of her updates. On the last of them she is given back to herself, standing as she is (standing forward state) and still shown as her appearance left her, until she is turned.
+    --   Gives: It, not begun.
+    make_appearing_state: (self: Player) -> AppearingState,
+    -- Makes one, for `change_state` or an answer that wants one: A bomb jump: one of her own bombs going off against her throws her upward, and to one side when the bomb was off to the other. The morph ball is thrown as it is; upright, she is thrown in the pose of a jump with her arm level, facing as she did; thrown back by a hurt, she is thrown in the knockback's pose once it has run out. Its first update only sets the rise. Then she rises out of her control: thrown to a side she takes up whatever speed across she had and gains by the throw's own move values; a wall stops that speed and not the rise. The throw is over at the top of the rise, the update after gravity has slowed it past rest, or at a ceiling, and she is her own again: the ball, or in the jump she was thrown in. Ended by a ceiling she is still rising, at the speed the throw had. Near the top her input is asked again, and input that asks her for another pose ends the throw too: nothing moves her on that update, and from the next she is what it asked for.
+    --   across: Which side she is thrown to, by its sign: less than nothing for left, more for right, nothing for straight up.
+    --   pose: The pose she is thrown in.
+    --   ball_was_airborne: Whether the ball counted as one in the air; a throw in a jump's pose always does.
+    --   ball: The low form the ball was in as it was thrown, which it goes back into where the top of its rise or a ceiling ends the throw of a ball thrown from the ground.
+    --   out_of_the_front_view: Whether she was thrown out of the front view (out of the front view).
+    --   Gives: It, not begun.
+    make_bomb_jumping_state: (self: Player, across: number, pose: "ball" | "jump" | "hurt"?, ball_was_airborne: boolean?, ball: CrawlingState?, out_of_the_front_view: boolean?) -> BombJumpingState,
+    -- Makes one, for `change_state` or an answer that wants one: Collecting a suit: she is put at a fixed place of the screen and held there, bathed in light, while the suit is put on, and then let go from there, still facing the screen (standing forward state). Laid over a state whose movement goes on (i goes on beneath a suit), it lets her go in that movement. It lasts as long as the light (samus suit light), as the cartridge's pickup does, and the suit is first seen on her on the update the light shows it. Nothing can hurt her meanwhile, and everything else in the room waits.
+    --   Gives: It, not begun.
+    make_collecting_suit_state: (self: Player) -> CollectingSuitState,
+    -- Makes one, for `change_state` or an answer that wants one: A crystal flash: at the edge of death, lying where a power bomb of hers lay as its blast ends, with the right actions held, her ammunition is turned into energy. She is upright from its start, where she is and whatever is around her; she rises a little, through anything; one piece of ammunition at a time, missiles, then super missiles, then power bombs, becomes energy; and it finishes with her standing where it left her, in the air or not. It is no shield: what a hurt left her is ended as it begins, as its rise ends, on every update of the taking and as it lets her go, so whatever touches her while her ammunition is taken hurts her on every update, and nothing knocks her back.
+    --   Gives: It, not begun.
+    make_crystal_flash_state: (self: Player) -> CrystalFlashState,
+    -- Makes one, for `change_state` or an answer that wants one: A damage boost: holding the jump and the direction behind her in a knockback turns her that way and carries her off, steered like a jump by the boost's own move values, with whatever speed the knockback had given her. It lasts while the jump and that direction stay held; let go, she faces as she did and is in a plain jump. When the knockback's time runs out her rise ends, and she flies on level and falls. If she has left the boost by then, for a jump or the ground, the knockback still runs out, and ends whatever rise she is then in.
+    --   toward: The way it carries her, which she is turned to face.
+    --   knockback_left: How many updates of the knockback are to come; none where it is over already.
+    --   Gives: It, not begun.
+    make_damage_boost_state: (self: Player, toward: "left" | "right", knockback_left: number) -> DamageBoostState,
+    -- Makes one, for `change_state` or an answer that wants one: Drained of her strength, as Mother Brain's beam and the giant Metroid leave her. Whatever drains her says how she is: pinned in the beam, fallen to her knees, stood up, or frozen as she takes in the hyper beam. On her knees she tries to rise when Up is pressed: able to, she gets to her feet and is her own again; unable, she sinks back. She cannot move or fire until she is.
+    --   pose: How she starts.
+    --   can_stand: Whether she has the strength to get up when Up is pressed.
+    --   moves_as: What she was doing, where the drain only sets her look over it, as the giant Metroid's does: it goes on moving her beneath the drained look, at the speeds she had and by what she presses, as the cartridge's drained pose, set without its movement, leaves her moving by the movement of the pose before. When that movement puts her in a state of its own, a wall jump's, she is in it and the drain is over. With none, she is taken from rest and moved as the drained are.
+    --   collapse_left: How many updates her collapse holds her still, let fall on her knees: from then she falls by herself, whatever else is moving her, as the cartridge's collapse hands her her fall with its cue. None for one not let fall.
+    --   Gives: It, not begun.
+    make_drained_state: (self: Player, pose: "pinned" | "kneeling" | "struggling" | "getting_up" | "standing" | "frozen" | "released", can_stand: boolean, moves_as: PlayerState?, collapse_left: number?) -> DrainedState,
+    -- Makes one, for `change_state` or an answer that wants one: Facing forward and still, in the hands of something else: in her gunship or on her way into or out of it, or on the pad that sets her down in Ceres. She does nothing and goes where she is put until she is let go.
+    --   turned: Whether she turns to face the screen where she stands, as she does going aboard her gunship, and is lifted as the cartridge's turn lifts her (turn to face forward); otherwise she is put in the front view about her middle, as where Ceres begins and where she lands on Zebes.
+    --   Gives: It, not begun.
+    make_facing_forward_state: (self: Player, turned: boolean?) -> FacingForwardState,
+    -- Makes one, for `change_state` or an answer that wants one: Seized and carried by something, as Draygon carries her: she goes where she is taken and cannot move, but can still aim and fire. Her struggle against what holds her is the grip's, which goes on whatever she does in it (grip).
+    --   Gives: It, not begun.
+    make_grabbed_state: (self: Player) -> GrabbedState,
+    -- Makes one, for `change_state` or an answer that wants one: Held in place by the grapple beam, as the cartridge holds her when the line takes hold fired level or downward from a body that is not moving up or down: she does not swing. She is put where the line's end is, less where a line fired so leaves a standing body, and stays there, standing or crouched as she was, for as long as the attack is held and the line holds. Then, on the update after, the line ends and she stands or crouches again with her speeds cleared; she does not move meanwhile.
+    --   crouched: Whether she was crouched, and is held so, or stood.
+    --   hung_from_x: Where her middle was in the room. Across.
+    --   hung_from_y: Where her middle was in the room. Down.
+    --   Gives: It, not begun.
+    make_grapple_locked_state: (self: Player, crouched: boolean, hung_from_x: number, hung_from_y: number) -> GrappleLockedState,
+    -- Makes one, for `change_state` or an answer that wants one: Held in place by the grapple beam, as the cartridge holds her when the line takes hold fired level or downward from a body that is not moving up or down: she does not swing. She is put where the line's end is, less where a line fired so leaves a standing body, and stays there, standing or crouched as she was, for as long as the attack is held and the line holds. Then, on the update after, the line ends and she stands or crouches again with her speeds cleared; she does not move meanwhile.
+    --   crouched: Whether she is held crouched, and not standing.
+    --   at_x: Where in the room her middle is put. Across.
+    --   at_y: Where in the room her middle is put. Down.
+    --   aim: The way she aims while she is held.
+    --   Gives: It, not begun.
+    make_grapple_locked_state_with_crouched_and_at_and_aim: (self: Player, crouched: boolean, at_x: number, at_y: number, aim: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down") -> GrappleLockedState,
+    -- Makes one, for `change_state` or an answer that wants one: Her flight after letting go of a swing on the grapple beam, as the cartridge flies her: it is not a jump. It begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her speed across only slows, by the release's own move values, whatever is held; her speed up wears away under gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update it begins she is still shown as she swung, and the view still follows her as it followed the swing's last update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits through the swing, and through those two her body is still the swing's.
+    --   swing_look: The swing's look as she let go, "grappling_" and the way the line ran.
+    --   swing_view: How the view follows her on the flight's first update.
+    --   Gives: It, not begun.
+    make_grapple_released_state: (self: Player, swing_look: string, swing_view: any?) -> GrappleReleasedState,
+    -- Makes one, for `change_state` or an answer that wants one: Holding onto a wall with the grapple beam, as the cartridge has it: a swing stopped by her hand at one of the angles its data names leaves her against the wall, in the wall's own pose. She stays while the attack is held and the line holds. Let go, the pose and the line stay for a window of updates more, in each of which a fresh press of the jump with a wall within the probe's reach on the side she faces is a wall jump, away from it. The update that finds the window run out drops her, and feels for no wall. A wall jump or a drop is made on the update after it is decided, as the line ends; she does not move meanwhile. Dropped, she is crouched aiming diagonally down, as the wall's pose is.
+    --   at_x: Where in the room her middle is put, as the stop the swing came to gives it. Across.
+    --   at_y: Where in the room her middle is put, as the stop the swing came to gives it. Down.
+    --   Gives: It, not begun.
+    make_grapple_wall_grab_state: (self: Player, at_x: number, at_y: number) -> GrappleWallGrabState,
+    -- Makes one, for `change_state` or an answer that wants one: Swinging on the grapple beam in her swinging pose: she is nothing but the end of the line, which the line's swing puts where it turns to (grapple swing); nothing moves her body through the room. Letting go of the attack, or losing what the line held, lets go: hanging still and straight down she drops, standing, on the update after, and otherwise she flies off at twice the swing's speed along the line's own direction, facing the way it turned. Stopped by her hand at one of the exact angles the swing's data names, she is left in that angle's pose: held crouched, or against a wall.
+    --   Gives: It, not begun.
+    make_grappling_state: (self: Player) -> GrapplingState,
+    -- Makes one, for `change_state` or an answer that wants one: Moonwalking: walking slowly backwards while the attack is held, still facing and firing the way she was. A jump turns her round, and the turn becomes a spin jump while the jump and the way she walked stay held; a turn made with the jump that runs out leaves her adrift in a spin with no jump begun.
+    --   Gives: It, not begun.
+    make_moonwalking_state: (self: Player) -> MoonwalkingState,
+    -- Makes one, for `change_state` or an answer that wants one: Being refilled from the reserve tanks after her energy ran out: energy comes back a little each update until she is full, which empties the tanks of what is left, or the tanks are empty. Where her reserves keep the rest (reserves keep the rest), being full leaves in them what she did not need, and the refill ends on the update after its last, the first that gives her nothing. She neither moves nor can be hit meanwhile, and everything else in the room waits. Her safety from a hurt runs down beneath it, unless the refill holds it (refill holds safety): then every update of it, its last too, keeps what is left of it. What she was doing is kept beneath it, neither left nor played, and she goes on in it once the refill is over. The energy is given as each update begins: on the update that leaves the tanks empty she is her own again before anything of it is decided, and that whole update is played, she and the enemies moving, as the cartridge's refill lets time run again before its last update's play.
+    --   Gives: It, not begun.
+    make_refilling_from_reserves_state: (self: Player) -> RefillingFromReservesState,
+    -- Makes one, for `change_state` or an answer that wants one: Riding an elevator: facing forward, out of the player's hands, held above the elevator as it takes its turn. Her own movement is a step down of one pixel on each update the ride moves her, which the terrain under her feet stops. While the ride is leaving, that step is what meets the door of the shaft and the blocks the elevator rests on; otherwise she is carried past both. She meets no exit by overlapping it.
+    --   Gives: It, not begun.
+    make_riding_elevator_state: (self: Player) -> RidingElevatorState,
+    -- Makes one, for `change_state` or an answer that wants one: A shinespark: with a shine stored, a jump taken up aiming level with her arm at rest, up or diagonally up winds her up and then launches her in a straight line, across, up or diagonally, faster and faster, hurting what she passes through and costing her energy as she goes. It ends against something solid, or when her energy runs low. There she is held while two echoes of her circle out, round and back in; then, after a moment, the echoes are let go and fly off, and she is free. How long they circle is counted on from what the last crash left (crash orbit travel). The circling echoes are no shots of hers; let go, each takes one of her shots' places, the second while one is free and the first only while two are, and one with no place is gone. As it ends it shows her looks the cue "shinespark_crashed" at the middle of her body.
+    --   lifted: Whether its windup starts lifted off where she is, as one begun out of a jump does.
+    --   Gives: It, not begun.
+    make_shinespark_state: (self: Player, lifted: boolean) -> ShinesparkState,
+    -- Makes one, for `change_state` or an answer that wants one: A shinespark: with a shine stored, a jump taken up aiming level with her arm at rest, up or diagonally up winds her up and then launches her in a straight line, across, up or diagonally, faster and faster, hurting what she passes through and costing her energy as she goes. It ends against something solid, or when her energy runs low. There she is held while two echoes of her circle out, round and back in; then, after a moment, the echoes are let go and fly off, and she is free. How long they circle is counted on from what the last crash left (crash orbit travel). The circling echoes are no shots of hers; let go, each takes one of her shots' places, the second while one is free and the first only while two are, and one with no place is gone. As it ends it shows her looks the cue "shinespark_crashed" at the middle of her body.
+    --   across: The way it flies across: 1 right, -1 left, 0 neither.
+    --   down: The way it flies down: -1 up, 0 neither.
+    --   gain_lost: Whether a suit's light took the gain its flight rises by, so that it rises from rest by the pull of gravity alone: that of a windup which went on beneath her pose and ran out (windup beneath a pose). The light laid over the windup left the gain at nought, as the cartridge's leaves the words the windup set it in.
+    --   Gives: It, not begun.
+    make_shinespark_state_with_across_and_down_and_gain_lost: (self: Player, across: number, down: number, gain_lost: boolean?) -> ShinesparkState,
+    -- Makes one, for `change_state` or an answer that wants one: Samus thrown aside by Ridley as he leaves Ceres, in the knockback's look: she is carried toward the nearer side of the screen as a knockback carries her, falling fast, until a wall stops her, and is then set down as a knockback sets her down. Only her movement is taken: she is still in control, and chooses what she has selected as ever.
+    --   Gives: It, not begun.
+    make_shoved_state: (self: Player) -> ShovedState,
+    -- Makes one, for `change_state` or an answer that wants one: A spin jump: the somersault a jump from a run is. It keeps its speed across only while its top speed caps it, while she is reversing, or while the way she faces is held; a dash still carries her whatever is held. It can jump off walls, jumps again in mid-air with the space jump, and hurts what it touches with the screw attack, or with a fully charged beam. Aiming or firing straightens her out of it into a jump; steering the other way turns the spin.
+    --   Gives: It, not begun.
+    make_spin_jumping_state: (self: Player) -> SpinJumpingState,
+    -- Makes one, for `change_state` or an answer that wants one: A spin jump: the somersault a jump from a run is. It keeps its speed across only while its top speed caps it, while she is reversing, or while the way she faces is held; a dash still carries her whatever is held. It can jump off walls, jumps again in mid-air with the space jump, and hurts what it touches with the screw attack, or with a fully charged beam. Aiming or firing straightens her out of it into a jump; steering the other way turns the spin.
+    --   start: What she comes into the spin out of.
+    --   Gives: It, not begun.
+    make_spin_jumping_state_with_start: (self: Player, start: "from_ground" | "after_wall_jump" | "turning" | "respin" | "adrift") -> SpinJumpingState,
+    -- Makes one, for `change_state` or an answer that wants one: Standing in the front view in her own hands, as an elevator leaves her: she stays so, moving nothing and firing nothing, until right or left is held, which turns her to face that way, right before left. Nothing else she presses changes it. She makes no step down in it, so she does not stand at an elevator's door.
+    --   look: The look she stands in: the front view's own, or the one she is already shown in, which then goes on unbroken, as the last picture of her appearance does where a saved game is taken up.
+    --   turns: Whether she is turned to face the screen as she is put in it. Not when an elevator lets her go: she faces it already, in the body she boarded with, and nothing of her place changes.
+    --   Gives: It, not begun.
+    make_standing_forward_state: (self: Player, look: string?, turns: boolean?) -> StandingForwardState,
+    -- Makes one, for `change_state` or an answer that wants one: Stopped against a wall she ran into, as the cartridge's wall-stop pose: she moves as she does standing, and her input is asked in an order of its own. A jump from it is always a plain one, whatever is held. Forward with up or down runs again aiming that way; down pressed crouches; back with an angle action walks her backwards aiming that way, or turns her where walking backwards is switched off; up or an angle action alone stands her aiming; back turns her; forward runs, aiming ahead. Anything else leaves her as she is.
+    --   Gives: It, not begun.
+    make_wall_stopped_state: (self: Player) -> WallStoppedState,
+    -- Makes one, for `change_state` or an answer that wants one: Looking through the X-ray scope: taken up with the scope selected, while the run action is held she stands, or crouches, still; up and down swing the scope's cone, and what the cone passes over is shown for what it is. Everything else in the room waits. The way behind her held turns her round in it, as she turns standing or crouched, and the cone keeps its swing the other way.
+    --   under_open_beam: Whether it is taken up under a beam of it still open.
+    --   Gives: It, not begun.
+    make_xray_state: (self: Player, under_open_beam: boolean?) -> XrayState,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "player"; each left out does as the game does.
+export type PlayerCode = {
+    -- Whether the equipment the player has on lets them do `ability`.
+    --   ability: The ability, by its name, as "high_jump".
+    --   Gives: Whether they can.
+    can: ((self: Player, ability: string) -> boolean)?,
+    -- Whether the player owns `equipment`.
+    --   equipment: The equipment, by its name, as "double_jump".
+    --   Gives: Whether they own it, switched on or not.
+    owns: ((self: Player, equipment: string) -> boolean)?,
+    -- Gives the player `equipment`, switched on.
+    --   equipment: The equipment, by its name, as "double_jump".
+    grant: ((self: Player, equipment: string) -> ())?,
+    -- How much of `what` the player has: "energy", "rockets" and the others their data names.
+    --   what: The amount, by its name, as "rockets".
+    --   Gives: How much of it they have now.
+    amount: ((self: Player, what: string) -> number)?,
+    -- The most of `what` the player can hold.
+    --   what: The amount, by its name, as "rockets".
+    --   Gives: The most of it they can hold.
+    capacity: ((self: Player, what: string) -> number)?,
+    -- Gives the player `quantity` of `what`, up to the most they can hold.
+    --   what: The amount, by its name, as "rockets".
+    --   quantity: How much is given.
+    add: ((self: Player, what: string, quantity: number) -> ())?,
+    -- Makes the most of `what` the player can hold `by` more, and gives them as much.
+    --   what: The amount, by its name, as "rockets".
+    --   by: How many more can be held, and are given.
+    expand: ((self: Player, what: string, by: number) -> ())?,
+    -- Takes `quantity` of `what` from the player, and says whether they had it: where they had not, none is taken.
+    --   what: The amount, by its name, as "rockets".
+    --   quantity: How much is taken.
+    --   Gives: Whether they had it, and it was taken.
+    spend: ((self: Player, what: string, quantity: number) -> boolean)?,
+    -- Whether the player holds `action`: "left", "jump", "attack" and the others their bindings name.
+    --   action: The action, by its name, as "jump".
+    --   Gives: Whether it is held on this update.
+    holds: ((self: Player, action: string) -> boolean)?,
+    -- Whether the player began to hold `action` on this update.
+    --   action: The action, by its name, as "jump".
+    --   Gives: Whether it was pressed on this update and not before.
+    pressed: ((self: Player, action: string) -> boolean)?,
+    -- The intent named `action`, which code may ask after.
+    --   action: Its name.
+    --   Gives: The intent.
+    intent_named: ((self: Player, action: string) -> any)?,
+    -- The player's speed across and down, an update.
+    speed: ((self: Player) -> (number, number))?,
+    -- Moves the player across by `distance` as far as the room lets them, and says whether it stopped them: for a state of code's.
+    --   distance: How far, in pixels; less than nothing for leftward.
+    --   Gives: Whether something stopped them short.
+    move_across: ((self: Player, distance: number) -> boolean)?,
+    -- Moves the player down by `distance`, or up where that is less than nothing, as far as the room lets them, and says whether it stopped them: for a state of code's.
+    --   distance: How far, in pixels; less than nothing for upward.
+    --   Gives: Whether something stopped them short.
+    move_down: ((self: Player, distance: number) -> boolean)?,
+    -- Whether the player is in control of themselves, one thrown up by their own bomb among them: not while a hit throws them, they are dying, or a move of theirs runs its course whatever they press. Held by something, whether they were as it took hold; a hit's throw is stopped by the hold, and does not count.
+    is_in_control: ((self: Player) -> boolean)?,
+    -- Puts the player in the state that is the code `file`, a path in the mod, until it finishes.
+    --   file: The file of code, by its path in the mod, as "code/lifted.luau".
+    enter_state: ((self: Player, file: string) -> ())?,
+    -- The data file the player's values are read from (values).
+    data_file: ((self: Player) -> string)?,
+    -- The values the player's data file gives them, of the class their game reads (new values).
+    values: ((self: Player) -> any)?,
+    -- A set of values of the class the game reads the player's data file as: a game with values of its own makes its own.
+    --   Gives: The values, as the class has them before the file is read.
+    new_values: ((self: Player) -> any)?,
+    -- Whether the player has a form named `form`.
+    --   form: The form's name, as aiming down.
+    --   Gives: Whether they have it.
+    has_form: ((self: Player, form: string) -> boolean)?,
+    -- How the player moves in each medium, as their values give them. One of them is named "air".
+    mediums: ((self: Player) -> {any})?,
+    -- The pictures of the player's settling after landing on their feet out of `from`, by how many updates each is held: those of their landings. A game whose landings differ by what they end says so here.
+    --   from: The state the landing ends.
+    --   Gives: How many updates each picture is held, in order; none for no settling.
+    settling_pictures_after: ((self: Player, from: PlayerState) -> {number})?,
+    -- Lands the player on their feet out of `from`, the state they came down in, and stands them settling for as long as a landing out of it takes (settling pictures after). Where the player holds still landing out of it (landing holds still), their speed across is not brought to rest, and they hold still while they settle.
+    --   from: The state the landing ends.
+    --   Gives: The state to go on into, which the player has yet to enter.
+    landed: ((self: Player, from: PlayerState) -> StandingState)?,
+    -- Whether a landing with speed across out of `from` keeps that speed, running on at it in place of landing and standing (fall and land). None does, unless the game says so.
+    --   from: The state of the air the landing ends.
+    --   Gives: Whether the speed is kept.
+    keeps_speed_landing: ((self: Player, from: PlayerState) -> boolean)?,
+    -- Whether the way behind held with down turns the player in every stance of a fall, those that read up and down before the way behind among them (passes over behind).
+    turns_falling_with_down_held: ((self: Player) -> boolean)?,
+    -- How many updates each picture of `turn` is held: the player's turn pictures (turn pictures), unless the game's rules of movement in force say otherwise.
+    --   turn: The turning state being entered, on the ground or in the air.
+    --   Gives: How many updates each picture is held, in order.
+    turn_pictures_for: ((self: Player, turn: PlayerState) -> {number})?,
+    -- The answer to `decision` as things stand in the player's room (decision answers).
+    --   decision: The question, one of player decisions or of the game's own.
+    --   Gives: The answer.
+    decides: ((self: Player, decision: any) -> boolean)?,
+    -- Whether the player may take the low form now.
+    may_crawl: ((self: Player) -> boolean)?,
+    -- Whether the player may jump while in the low form now.
+    may_jump_while_crawling: ((self: Player) -> boolean)?,
+    -- Whether the player's jumps start with their boosted speeds now.
+    jumps_are_boosted: ((self: Player) -> boolean)?,
+    -- The state that crouches the player down: the crouch, by way of the change into it where that takes time.
+    --   Gives: The state.
+    crouch: ((self: Player) -> PlayerState)?,
+    -- The state that stands the player up from a crouch.
+    --   Gives: The state.
+    stand_up: ((self: Player) -> PlayerState)?,
+    -- The state that puts the player into the low form.
+    --   Gives: The state.
+    take_low_form: ((self: Player) -> PlayerState)?,
+    -- The state that brings the player out of the low form, into a crouch.
+    --   Gives: The state.
+    leave_low_form: ((self: Player) -> PlayerState)?,
+    -- How many updates longer each picture of the player's timed changes is held where they are now: as many as the medium they are in holds them (picture hold), and in a medium that holds them no longer, as out of any liquid, as many as whatever clings to the player halves their speed (speed halvings). A change asks as each of its pictures begins (picture count), and says whether the picture begins the change: a game whose rule differs between the two says so here. A change of posture asks for its first picture by the medium at the lowest row of the form it takes, once that form has been fitted (medium below), as the game sizes the change by the pose it takes.
+    --   as_change_begins: Whether the picture asked for is the first of a change the player now begins.
+    --   in_form: The form the change begun takes, for the first picture of a change of posture; null otherwise.
+    --   Gives: How many updates longer; 0 for no longer.
+    picture_hold: ((self: Player, as_change_begins: boolean, in_form: string?) -> number)?,
+    -- The medium at the lowest row of a body in `form` about the player's middle where it now is: what a launch in that form is reckoned by, and a change into it once the form has been fitted.
+    --   form: The form's name, which need not be the one the player is in.
+    --   Gives: The medium.
+    medium_below: ((self: Player, form: string) -> any)?,
+    -- A posture's state, by way of the change into it where that takes time: where the game gives it pictures.
+    --   form: The form the change takes.
+    --   then: The posture's own state.
+    --   pictures: How many updates each picture of the change is held; none for a posture taken at once.
+    --   falls_in_air: Whether a change made in the air goes on rising and falling.
+    --   attacks: Whether the player can attack through the change.
+    --   Gives: The change into the posture, or the posture's own state where it takes no time.
+    changing: ((self: Player, form: string, then: PlayerState, pictures: {number}, falls_in_air: boolean, attacks: boolean) -> PlayerState)?,
+    -- Whether the player has the ability a mechanic needs; one that needs none is always had.
+    --   ability: The ability, by its name; empty for a mechanic that needs none.
+    --   Gives: Whether they have it.
+    has_what_it_needs: ((self: Player, ability: string) -> boolean)?,
+    -- How the game reads the player's speed, once they have entered a room.
+    readings: ((self: Player) -> any)?,
+    -- Where the player is, exactly.
+    position: ((self: Player) -> (number, number))?,
+    -- The player's speed, apart from any dash. Across, a state that steers keeps it as a size carried the way the player travels (steer); a state that throws the player about sets it outright.
+    velocity: ((self: Player) -> (number, number))?,
+    -- Whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them.
+    is_rising: ((self: Player) -> boolean)?,
+    -- Whether the player is adrift: left in the air neither rising nor falling, by something that put them there without starting a fall. Gravity draws an adrift player down as it wears a rise away, with no fastest fall, and there is no top for a state to turn into a fall: they are adrift until they land, or until something gives them a rise, a fall or a speed up or down of its own.
+    is_adrift: ((self: Player) -> boolean)?,
+    -- Whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
+    is_falling: ((self: Player) -> boolean)?,
+    -- Leaves the player adrift, at rest up and down.
+    drift: ((self: Player) -> ())?,
+    -- Whether gravity has slowed the player's rise past rest, so that it is due to become a fall.
+    is_past_top: ((self: Player) -> boolean)?,
+    -- Starts the player rising at `speed`.
+    --   speed: The speed upward, in pixels an update.
+    rise: ((self: Player, speed: number) -> ())?,
+    -- Turns the player's way up or down to down, the size of their speed kept: a rise becomes a fall as fast.
+    head_down: ((self: Player) -> ())?,
+    -- Stops the player's speed up and down and leaves them heading as they were: a rise stopped so, by sand, is still a rise.
+    stop_up_and_down: ((self: Player) -> ())?,
+    -- Puts the player at rest up and down, about to fall.
+    fall_from_rest: ((self: Player) -> ())?,
+    -- The speed the player came down onto their feet at on this update, as gravity left it; none when they did not, or came down in some other way.
+    landing_speed: ((self: Player) -> number)?,
+    -- The size of the player's speed up or down the way they are held to be going: a fall's is its speed downward; a rise's, and that of a player adrift, its speed upward, which is less than nothing once gravity has worn it past rest and they come down.
+    held_speed_up_or_down: ((self: Player) -> number)?,
+    -- Whether the player's speed up or down reads as at least `whole` whole pixels an update, as the game reads speeds (reaches whole). What asks how fast they rise or fall asks this.
+    --   whole: The whole pixels an update it must read as.
+    --   Gives: Whether it does.
+    moves_up_or_down_at_least: ((self: Player, whole: number) -> boolean)?,
+    -- Whether the speed the player came down at this update reads as at least `whole` whole pixels an update, read the same way.
+    --   whole: The whole pixels an update it must read as.
+    --   Gives: Whether it does.
+    landed_at_least: ((self: Player, whole: number) -> boolean)?,
+    -- Lands the player on their feet at `speed`: they are at rest up and down and across, steered, and a jump already held may count as pressed afresh on the next update. A dash is left as it is. The rest across is the landing's own: where something interrupts the player on the same update, and they are put in its state and not the landing's, it is not taken (leave landing untaken). With `keeps_speed_across` the speed across is kept, the landing bringing only the fall to rest.
+    --   speed: The speed they came down at, downward, in pixels an update.
+    --   keeps_speed_across: Whether they run on at the speed they have across.
+    land: ((self: Player, speed: number, keeps_speed_across: boolean) -> ())?,
+    -- Brings the player's own speed across to rest as a landing does, and notes what it was: the rest is the landing's own, and is not taken where something interrupts the player on the same update (leave landing untaken). A state that lands the player in a way of its own, as the low form does, comes to rest by this.
+    come_to_rest_landed: ((self: Player) -> ())?,
+    -- Leaves this update's landing untaken, an interruption having taken the player in its place: their speed across and their steering are as their move left them, for the interruption's state to make of what it will.
+    leave_landing_untaken: ((self: Player) -> ())?,
+    -- Leaves the chance of a jump that this update's landing gave untaken, something outranking the landing: a jump held through it does not count as pressed afresh, and how long it has been held goes on counting, as the landing's pictures, which alone look for one, never begin.
+    leave_landings_jump_untaken: ((self: Player) -> ())?,
+    -- Turns a rise that gravity has slowed past rest into a fall from rest. Returns whether it did.
+    --   Gives: Whether it did.
+    turn_at_top: ((self: Player) -> boolean)?,
+    -- How the player's own speed across stands to the way they face.
+    steering: ((self: Player) -> "steered" | "unsteered" | "reversing")?,
+    -- The way a steered speed carries the player: the way they face, or against it while they are reversing.
+    travel: ((self: Player) -> "left" | "right")?,
+    -- The way the view leads: the way the player faces, unless they are being carried the other way, by a hit's throw for as long as it has time to run (whatever state they are thrown in, and not on the update after it, when a knockback sets them down) or by the speed a turn has not yet spent. A game with other ways of going backward says so here.
+    view_facing: ((self: Player) -> "left" | "right")?,
+    -- The speed a dash is adding across, in the way the player is going.
+    dash_speed: ((self: Player) -> number)?,
+    -- Whether the player has built momentum by dashing, which keeps their dash speed until it is lost.
+    has_momentum: ((self: Player) -> boolean)?,
+    -- The way the player faces.
+    facing: ((self: Player) -> "left" | "right")?,
+    -- The action that asks to go the way the player faces: right or left.
+    action_ahead: ((self: Player) -> any)?,
+    -- The action that asks to go the way behind the player: left or right.
+    action_behind: ((self: Player) -> any)?,
+    -- Where the player's weapon points.
+    aim: ((self: Player) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down")?,
+    -- The aim the player held as this update began, before its input asked for another: what reads the pose they moved in on this update reads this, as a block that their movement reaches does: their input's change of it comes after the move.
+    aim_as_update_began: ((self: Player) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down")?,
+    -- The form the player's body is in, by name.
+    form: ((self: Player) -> string)?,
+    -- How far the body reaches above and below its middle right now, in pixels.
+    half_height: ((self: Player) -> number)?,
+    -- What the player carries.
+    inventory: ((self: Player) -> any)?,
+    -- The player's weapons.
+    weapons: ((self: Player) -> any)?,
+    -- What counts the shots out of each pool the player's weapons share: plainly a count (shot pools). A game whose count goes another way gives its own. Asked once, as the weapons are first wanted.
+    --   Gives: The count.
+    make_shot_pools: ((self: Player) -> any)?,
+    -- The player's body powers.
+    body_powers: ((self: Player) -> {any})?,
+    -- The room the player is in.
+    room: ((self: Player) -> Room)?,
+    -- What the settings a player reads are read from (configuration attribute): the configuration of the game they are in.
+    configuration: ((self: Player) -> any)?,
+    -- FLASHING: what is drawn on some updates and not on others, as the player after a hit, is drawn so. Off, it is drawn on them all. Only what is seen changes.
+    flashing: ((self: Player) -> boolean)?,
+    -- The input of the update being played.
+    input: ((self: Player) -> any)?,
+    -- The input of the update before this one on which the player was to be seen in play: an update of their room's, whether or not they were played in it, or one of whatever shows them between rooms and says so (see input): on one they were played in, the input as they were played with it, and otherwise as it was given. What takes a press made an update too soon reads it here.
+    input_before: ((self: Player) -> any)?,
+    -- Whether `input` holds a shot of any kind. Plainly the attack; a game with more than one intent that fires says which.
+    --   input: What the player is told on an update.
+    --   Gives: Whether one is held.
+    is_shot_held: ((self: Player, input: any) -> boolean)?,
+    -- Whether a shot of any kind was pressed afresh in `input`.
+    --   input: What the player is told on an update.
+    --   Gives: Whether one was pressed.
+    is_shot_pressed: ((self: Player, input: any) -> boolean)?,
+    -- Whether a shot pressed on the update before, too soon for it, is asked for on this one. Plainly as input before has it.
+    --   input: What the player is told on this update.
+    --   Gives: Whether one is.
+    is_shot_kept: ((self: Player, input: any) -> boolean)?,
+    -- Takes `input` as the input of an update the player was to be seen in play on, once whatever of that update reads the one before has read it. The room does this on each of its updates; a mode that shows the player without playing them does on each of its own.
+    --   input: The input as it was given; one the player was played with is kept as it was played.
+    see_input: ((self: Player, input: any) -> ())?,
+    -- What the player is doing.
+    state: ((self: Player) -> PlayerState)?,
+    -- The state the one the player is in covers, kept beneath it as it was (cover with); null when it covers none.
+    covered: ((self: Player) -> PlayerState?)?,
+    -- Whether the player is dying: their energy is gone, nothing saved them, and the game plays their death.
+    is_dying: ((self: Player) -> boolean)?,
+    -- Whether the player cannot be hurt just now, having just been hurt.
+    is_invincible: ((self: Player) -> boolean)?,
+    -- The collider the player moves through terrain with.
+    body: ((self: Player) -> string)?,
+    -- The collider the player is hit on.
+    hurtbox: ((self: Player) -> string)?,
+    -- The pixels the player's body covers, in the room.
+    body_rect: ((self: Player) -> (number, number, number, number))?,
+    -- The middle of the player's feet: the lowest row of their body.
+    feet: ((self: Player) -> (number, number))?,
+    -- The middle of the top of the player's body.
+    head: ((self: Player) -> (number, number))?,
+    -- Which way the player is steering: -1 left, 1 right, 0 neither. Left and right held together are no direction of their own: they are read as neither, or, where the game reads them as one way (both across read as one way), as the state the player is in reads them (reads both across), one way, the other, or neither. The way behind the player held by itself steers them that way unless the state they are in passes over it (passes over behind).
+    intent: ((self: Player) -> number)?,
+    -- Which way the player asks to face without moving: -1 left, 1 right, 0 neither. It is asked by face left or face right held alone, with no way across held; both held ask neither.
+    face_asked: ((self: Player) -> number)?,
+    -- Whether the player asks to face the way behind them without moving (face asked).
+    asks_to_face_behind: ((self: Player) -> boolean)?,
+    -- How the player's body meets terrain: stopped by terrain and solids, held up by sloped ground under its middle column where the slope's tile says it holds things so, and climbing such ground as steeply as the player can, on the ground and in the air alike. Every move and test of the player's body uses it. The game's definition may say more of how its player's body is moved (body moves).
+    body_moves: ((self: Player) -> any)?,
+    -- Moves the player's body across through the room's mover. Every move of the player's body is made by this or by move body down, or tried by try body across or try body down, whoever moves it, so that what the move reached is known (reaches).
+    --   distance: How far, leftward when less than nothing.
+    --   options: How the body meets terrain and solids, as body moves.
+    --   tried_as: The distance the move is tried as, where slopes let it go less far than it is tried; null for the same.
+    --   still_toward: The way a move of no distance feels for solids; null for one that feels for none.
+    --   clears_way: Whether an active body power first clears the way, as every move of the player's own across does.
+    --   felt_toward: The way solids are felt for, where that is not the move's own; null for the move's own.
+    --   Gives: How the move went.
+    move_body_across: ((self: Player, distance: number, options: any, tried_as: number?, still_toward: "left" | "right"?, clears_way: boolean, felt_toward: "left" | "right"?) -> boolean)?,
+    -- Moves the player's body down through the room's mover, upward when the distance is negative (move body across).
+    --   distance: How far, upward when less than nothing.
+    --   options: How the body meets terrain and solids, as body moves.
+    --   Gives: How the move went.
+    move_body_down: ((self: Player, distance: number, options: any) -> boolean)?,
+    -- Whether something of the game's keeps the player in the state they are in on this update, whatever their movement met or their input asked: only the state's own end still takes them out of it. Asked once they have moved.
+    stays_in_state_this_update: ((self: Player) -> boolean)?,
+    -- How the view follows the player slowly on this update, when it does: as the state they are in says (view follows slowly), and as a game's player says beside it, for something of theirs that moves them whatever their state.
+    view_follows_slowly: ((self: Player) -> any?)?,
+    -- Moves the player's middle down by `drop` whole pixels as they shrink into a smaller form, or as far as the room leaves room for: the smaller body's own drop, which only the room itself stops. A game says how the room is felt for.
+    --   drop: How far, in whole pixels.
+    drop_into_smaller_form: ((self: Player, drop: number) -> ())?,
+    -- Tries a move of the player's body across without making it; what it reached counts as a made move's does.
+    --   distance: How far the move would go, leftward when less than nothing.
+    --   options: How the body meets terrain and solids.
+    --   clears_way: Whether an active body power first clears the way, as a move of the player's own across does: what it breaks is broken, and stops the try no more.
+    --   Gives: How the move would have gone, and where it would have left the player.
+    try_body_across: ((self: Player, distance: number, options: any, clears_way: boolean) -> (boolean, number, number))?,
+    -- Whether the stretch a move across by `distance` would carry the player's leading edge through holds a block that stops outright the bearer of a body power they have active (stops body powers).
+    --   distance: The move, leftward when less than nothing; one of nothing reaches no block.
+    --   Gives: Whether it does.
+    is_stopped_outright_across: ((self: Player, distance: number) -> boolean)?,
+    -- Tries a move of the player's body down without making it; what it reached counts as a made move's does.
+    --   distance: How far the move would go, upward when less than nothing.
+    --   options: How the body meets terrain and solids.
+    --   shaped_as_left: The rectangle the body is taken to have for the try, about the player's place; null for its own.
+    --   shaped_as_top: The rectangle the body is taken to have for the try, about the player's place; null for its own.
+    --   shaped_as_width: The rectangle the body is taken to have for the try, about the player's place; null for its own.
+    --   shaped_as_height: The rectangle the body is taken to have for the try, about the player's place; null for its own.
+    --   still_up: Whether a try of no distance is tried upward; otherwise downward.
+    --   Gives: How the move would have gone, and where it would have left the player.
+    try_body_down: ((self: Player, distance: number, options: any, shaped_as_left: number?, shaped_as_top: number?, shaped_as_width: number?, shaped_as_height: number?, still_up: boolean) -> (boolean, number, number))?,
+    -- Says that the player's body met whatever block lies at `point` on this update: for a state that moves the body a way of its own, not through the room's mover, and feels for blocks point by point as a swing on a line does. A block there that acts on contact acts as one that stopped a move of the body does.
+    --   point_x: The point, in the room, by its whole pixel. Across.
+    --   point_y: The point, in the room, by its whole pixel. Down.
+    meet_blocks_at: ((self: Player, point_x: number, point_y: number) -> ())?,
+    -- Notes what a move of the body reached, and the tile that stopped it. A move reaching a block that stops speed up and down (stops vertical speed), made or only tried and whichever way it went, stops the player's speed up and down there and then, at each such block it reaches, and leaves them heading as they were: a move across made before the move down leaves that one only the pull of the blocks. It stops the update's gravity with it (fall), so that a speed stopped before the move down is still at rest after it.
+    --   result: What the mover reported of the move.
+    --   Gives: The same report.
+    noted: ((self: Player, result: boolean) -> boolean)?,
+    -- The blocks the player is in, for what a block does to whoever is in it: those down the middle column of their body at their feet, their middle and their head, whichever of the three the game counts for a body lying as theirs does (i body readings). A block beside that column, or one the body only lies against, is not one they are in; nor is a solid block, whatever of the body lies in it: only a block that is not solid acts on who is in it, and a solid one, a spike's included, acts on whoever meets it of the room's object places for one turn at each of the three it is found at, and is not one they are in there when none is free.
+    --   Gives: The blocks, each once.
+    blocks_stood_in: ((self: Player) -> {any})?,
+    -- The blocks the player's body met on this update: of each move stopped by terrain, the first tile its leading edge was stopped by, and what a state said it met. A solid block that acts on contact, as a spike does, acts on a player who met it so, and on no one who only lies against it.
+    --   Gives: The blocks, each once.
+    blocks_met: ((self: Player) -> {any})?,
+    -- Whether the player reaches into `area`: their body lies in it, or a move of their body on this update was tried into it, though something beside it stopped them short of it. What is taken by being touched is touched so: a thing standing on a block is touched by a player who runs against that block.
+    --   area_left: What may be touched, in room pixels.
+    --   area_top: What may be touched, in room pixels.
+    --   area_width: What may be touched, in room pixels.
+    --   area_height: What may be touched, in room pixels.
+    --   Gives: Whether they do.
+    reaches: ((self: Player, area_left: number, area_top: number, area_width: number, area_height: number) -> boolean)?,
+    -- Whether a move of the player's body on this update, made or only tried, was tried into `area`: whether the body's leading edge, where the move was tried, lay in it before anything stopped the move. A body that only lies in the area, having moved no edge into it on this update, has not.
+    --   area_left: The area, in room pixels.
+    --   area_top: The area, in room pixels.
+    --   area_width: The area, in room pixels.
+    --   area_height: The area, in room pixels.
+    --   Gives: Whether one was.
+    moves_reached: ((self: Player, area_left: number, area_top: number, area_width: number, area_height: number) -> boolean)?,
+    -- Whether the player stands on terrain or a solid.
+    is_on_ground: ((self: Player) -> boolean)?,
+    -- Whether the player stands on terrain or a solid by the shape of the form they are in, where they are: for a form just taken, whose shape the body has only from their next update on, and whose fitting has already put them where it stands.
+    is_on_ground_in_form: ((self: Player) -> boolean)?,
+    -- Whether the player's feet are in something that holds them up without being solid, as the surface of quicksand does. A fall asks this once it has moved: with the feet left in such a thing it has landed.
+    is_held_up_where_they_stand: ((self: Player) -> boolean)?,
+    -- Whether the player's feet are in a block that pulls down and yet holds up what stands in it, as quicksand does.
+    --   Gives: Whether they are.
+    stands_in_block_that_holds_up: ((self: Player) -> boolean)?,
+    -- Whether `block` acts on the player on this update: one that acts by a room object (acts by room object) does not while every one of the room's object places is held and it took none for them as the update began (blocks stood in): with no place free, there is no object to act.
+    --   block: A block the player is in, meets or stands on.
+    --   Gives: Whether it does.
+    acts_now: ((self: Player, block: any) -> boolean)?,
+    -- The bottom row of the player's body.
+    feet_rect: ((self: Player) -> (number, number, number, number))?,
+    -- The medium the player is moving in: the liquid their feet are in, when it hinders them and they have a medium of its name, and otherwise air. It is settled as it is first asked in an update, by the feet of the form they then have, and again whenever their form changes within the update.
+    medium: ((self: Player) -> any)?,
+    -- Whether the player's feet are in the room's liquid, whatever their equipment makes of it.
+    feet_are_in_liquid: ((self: Player) -> boolean)?,
+    -- Whether a point of the player is in a liquid the player meets: one held back, as behind glass, is not met (is met).
+    --   liquid: The room's liquid.
+    --   point_x: The point, in the room, as the player's feet or head. Across.
+    --   point_y: The point, in the room, as the player's feet or head. Down.
+    --   Gives: Whether it is.
+    is_in: ((self: Player, liquid: any, point_x: number, point_y: number) -> boolean)?,
+    -- The speed the player last came down onto ground at, for a landing that is not on their feet. A state that brings the player down some other way than land says so here.
+    --   speed: The speed downward, in pixels an update.
+    came_down_at: ((self: Player, speed: number) -> ())?,
+    -- Whether the player's feet are in a liquid that hinders them.
+    is_hindered_by_liquid: ((self: Player) -> boolean)?,
+    -- Whether the top of the player's body is in a liquid that hinders them.
+    is_wholly_in_liquid: ((self: Player) -> boolean)?,
+    -- The move values of the state named `state`, in the medium the player is in.
+    --   state: The name of the move values, as running moves.
+    --   Gives: The values.
+    moves: ((self: Player, state: string) -> any)?,
+    -- The heading a weapon's shot leaves along, for a player who aims by any angle; none, as a plain player gives, for one who aims the eight ways of aim direction. A shot fired along it goes at its weapon's own straight speed, with none of the player's movement added (shot velocity), so that it goes where it was aimed.
+    free_heading: ((self: Player) -> any?)?,
+    -- Which way a shot leaves: one step across and one step down, each -1, 0 or 1.
+    aim_direction: ((self: Player) -> (number, number))?,
+    -- Where the player's shots leave them, by stance, facing and aim, as their values give it (muzzles); none before their values are read.
+    muzzles: ((self: Player) -> any)?,
+    -- Where a shot starts: at the place the player's values give for how they stand (running, or "standing" for all else), face and aim, and with none given at the edge of the body (muzzle at bodys edge).
+    muzzle_point: ((self: Player) -> (number, number))?,
+    -- Where a shot starts with no place given for it: at the edge of the body it leaves from, a third of the way down it.
+    muzzle_at_bodys_edge: ((self: Player) -> (number, number))?,
+    -- Adds to the ongoing damage the player takes this update, from something that is touching them. It is taken with the room's own, unless the player's equipment cancels its source.
+    --   source: What does it, by the name the player's values cancel it by.
+    --   hundredths: How much it does on this update, in hundredths of a point of energy, 0 or more.
+    add_ongoing_damage: ((self: Player, source: string, hundredths: number) -> ())?,
+    -- Gives the player a body power, not yet active.
+    --   power: The power, which the game keeps hold of to make it active.
+    add_body_power: ((self: Player, power: any) -> ())?,
+    -- The player has come into a room: their values are read the first time, and their weapons are reset with the room.
+    --   room: The room.
+    enter_room: ((self: Player, room: Room) -> ())?,
+    -- Reads the player's values from their data file in `content`, and what they keep of them, noting what was laid over the assets as they were read (layings).
+    --   content: The room's content, the mods played with laid over it.
+    read_data_file: ((self: Player, content: any) -> ())?,
+    -- The timelines the player is shown by, by name (player visual); none before their values are read.
+    timelines: ((self: Player) -> any)?,
+    -- Takes from the player's values, once they are read, what they keep of them in forms of their own. A game that keeps more of its own values takes them here too, after its base.
+    --   content: The room's content, which the files the values name are read from.
+    read_values: ((self: Player, content: any) -> ())?,
+    -- Called once, the first time the player enters a room, after their values are loaded.
+    on_ready: ((self: Player) -> ())?,
+    -- Called each time the player enters a room, the first time after on ready.
+    --   room: The room entered, before the player is put where they arrive in it (arrive).
+    on_entered_room: ((self: Player, room: Room) -> ())?,
+    -- Whether `item`, just taken, is announced (`announced`, with its type's message) only once the player is done taking it, the player then announcing it: its pickup ends at once, and what the player does on taking it plays out before its sound and message. No by default: the item is announced as it is taken, and its pickup ends once its message has been shown.
+    --   item: The item taken.
+    --   announced: How it is announced.
+    --   Gives: Whether the player announces it themselves, later.
+    announces_item_later: ((self: Player, item: Item, announced: any) -> boolean)?,
+    -- Called as an item becomes the player's: what it grants is theirs, and its message, if it has one, has yet to be shown. `item` is the item taken, still showing; none where nothing in the room was taken.
+    --   item: The item taken; null where nothing in the room was.
+    on_item_collected: ((self: Player, item: Item?) -> ())?,
+    -- Called as an item's pickup ends: its message has been shown, and the update it was collected on goes on.
+    on_item_pickup_ended: ((self: Player) -> ())?,
+    -- Asks again for the sounds of what the player is doing, after something cut off every sound: called as play resumes once the messages that cut them off have handed back, and by a game's own screens that cut them off.
+    resume_sounds_after_silence: ((self: Player) -> ())?,
+    -- Whether the player is doing what `doing` names, by one of the game's names for what a look may ask they are doing, as running: for a look alone, which nothing of play asks.
+    --   doing: The name asked about.
+    --   Gives: Whether they are.
+    is_seen_doing: ((self: Player, doing: string) -> boolean)?,
+    -- The visual that shows the charge the player's weapon gathers, at its muzzle, the one in front of those that do; none while no charge shows: for a look alone, which nothing of play asks.
+    charge_shown: ((self: Player) -> any?)?,
+    -- The visuals of the player's body and of the weapon's charge, in the order they are drawn, those hidden now among them: what a mod's look is handed the pictures of. None for a player that does not say which are theirs.
+    visuals: ((self: Player) -> any)?,
+    -- Puts the player where they arrive in a room, with the speed and facing they arrive with.
+    --   place_x: The middle of their body, in the room. Across.
+    --   place_y: The middle of their body, in the room. Down.
+    --   velocity_x: Their speed across and down, in pixels an update. Across.
+    --   velocity_y: Their speed across and down, in pixels an update. Down.
+    --   facing: The way they face.
+    arrive: ((self: Player, place_x: number, place_y: number, velocity_x: number, velocity_y: number, facing: "left" | "right") -> ())?,
+    -- Begins an update the player does not play, as one a room's sequence holds them through: what their body reaches and meets is counted afresh, as on any update, for whatever moves them on it.
+    begin_unplayed_update: ((self: Player) -> ())?,
+    -- An update of the player's has begun with what they are told in it (input), before anything else of it is played. Plainly nothing.
+    on_update_begun: ((self: Player) -> ())?,
+    -- Starts the update's count of what the player's body has reached and met: nothing yet.
+    count_moves_afresh: ((self: Player) -> ())?,
+    -- Plays the first part of an update, which comes before the room's enemies act: weapons fire from the state, the place and the aim the last update left the player in, and then the input is asked what it wants of that state.
+    --   input: What the player wants on this update, as the game settled it for play.
+    begin_update: ((self: Player, input: any) -> ())?,
+    -- Moves the player by `offset` at the word of something outside them, as an enemy that carries or pushes them does. While their own move of this update is still to come the offset is given to it ( block move): they are not moved now, and what comes between, the enemies that take their turns later among them, meets them where they were. At any other time, with them not being played or already moved, they are moved at once, as far as `at_once` lets them go. Given to the move to come, each way it gives takes the place of what was given that way before, a block's carry or another's push: the player has one such move each way, which the last to set it decides.
+    --   offset_x: How far across and down; a part that is nothing gives nothing that way. Across.
+    --   offset_y: How far across and down; a part that is nothing gives nothing that way. Down.
+    --   at_once: What stops them when they are moved at once; not used when it is given to the move to come.
+    move_from_outside: ((self: Player, offset_x: number, offset_y: number, at_once: any) -> ())?,
+    -- Whether this update's attack is played: whether the state the player is in can attack, unless the game's player says otherwise, as one does that still owes a shot from the state it has just left.
+    attacks_now: ((self: Player) -> boolean)?,
+    -- Whether the game holds the player's own movement still on this update: their state answers their input, its changes of state and form among it, but its own movement, and another's in its place, does not run, and they stay where they are with the speeds they have, the state's own time going on as under a throw (while moved in its place). A throw still carries them: what is held still is only their ordinary movement and not a knockback's. None of the engine's own: a game's player says so, as one may who holds time still about their own control.
+    holds_own_movement: ((self: Player) -> boolean)?,
+    -- Plays the rest of an update, which comes after the room's enemies have acted: the player moves as the state they are in, settles, and whatever change is due takes effect; then active body powers hit what the body touches.
+    finish_update: ((self: Player) -> ())?,
+    -- The state the player last moved as: what they were doing through the latest update's movement, whatever they have become since. Nothing before their first.
+    moved_as: ((self: Player) -> PlayerState?)?,
+    -- Whether the latest update's movement left the player with momentum, whatever what their input then asked of their state has done to it since: what a game times by that movement reads it, as a run may its stride.
+    moved_with_momentum: ((self: Player) -> boolean)?,
+    -- What the move `state` made in the first part of this update answered (moves before enemies); null when it answered nothing, or made none because the player was put in it since.
+    --   state: The state whose turn to move them it now is.
+    --   Gives: The answer; null for none.
+    take_early_move: ((self: Player, state: PlayerState) -> PlayerState?)?,
+    -- What this update's input asked of `state`, which is about to move the player. A state the player was put into since the input was asked was asked nothing: it carries on.
+    --   state: The state the player is in now.
+    --   Gives: Another state, `state` itself to carry on, or null when the input asked for nothing.
+    take_asked: ((self: Player, state: PlayerState) -> PlayerState?)?,
+    -- Settles the player where this update's movement left them, before any change of state takes effect: they stand on what is under them, land, are moved by the blocks they are in, splash, and take the room's ongoing damage. A hurt taken here interrupts them on this same update.
+    settle_after_moving: ((self: Player) -> ())?,
+    -- Called as the player comes down onto the ground. The engine's player leaves its landing effect at its feet, if its scene names one.
+    on_landed: ((self: Player) -> ())?,
+    -- Called as the player's movement of the update is settled, once they have splashed and before the room's ongoing damage and any change of state the movement met: what of the game's player follows from where the movement left them goes then, as lava may end a boosted run before the fall the run met is taken up.
+    on_movement_settled: ((self: Player) -> ())?,
+    -- Leaves the liquid's splash, and asks for its sound, as the player's feet cross its surface either way.
+    splash: ((self: Player) -> ())?,
+    -- Called as the player's feet have crossed a liquid's surface, once the splash is left and its sound asked for: what a game's player asks for here follows the splash's sound. The engine's player does nothing.
+    --   liquid: The liquid whose surface was crossed.
+    --   entered: Whether the feet went into it; otherwise they came out.
+    on_splashed: ((self: Player, liquid: any, entered: boolean) -> ())?,
+    -- Called at the start of each update, before weapons fire and the input is asked.
+    before_state: ((self: Player) -> ())?,
+    -- Called as the second part of each update begins, after the room's enemies have acted and before the player moves.
+    before_moving: ((self: Player) -> ())?,
+    -- Called at the end of each update, after the player's state, weapons, body powers and ongoing damage.
+    after_state: ((self: Player) -> ())?,
+    -- Lets a game's player ask for a state of its own. Called at the start of each update, before the player moves, with the state the player is in; returns the state the input asks for, which is entered once this update's movement is done unless something outranks it, or null to leave the asking to the state itself.
+    --   current: The state the player is in, which is not asked itself where this answers.
+    --   Gives: The state asked for; null for none.
+    choose_state: ((self: Player, current: PlayerState) -> PlayerState?)?,
+    -- What the input asks of a player who has a swing, plainly: standing or running, with what it needs, the press of its action swings (swinging state). Null where it asks none.
+    --   current: The state the player is in.
+    --   Gives: The swing; null for none.
+    swing_asked: ((self: Player, current: PlayerState) -> PlayerState?)?,
+    -- What the input asks of a player who can dodge, plainly: in control, with what it needs, the press of its action dodges the way they face (dodging state), once in the air until they next stand on the ground. Null where it asks none.
+    --   current: The state the player is in.
+    --   Gives: The dodge; null for none.
+    dodge_asked: ((self: Player, current: PlayerState) -> PlayerState?)?,
+    -- Begins the grace a player's values give them after walking off a floor (ledge grace updates).
+    begin_ledge_grace: ((self: Player) -> ())?,
+    -- Keeps this update's press of the jump for a landing, where the player's values keep one, and counts down one kept.
+    keep_jump_press: ((self: Player) -> ())?,
+    -- The most a dash's speed gets to now, by the player's values and what they can do.
+    dash_cap_now: ((self: Player) -> number)?,
+    -- Whether the player's dash is at its full speed.
+    dash_is_full: ((self: Player) -> boolean)?,
+    -- Whether the player has a dash stored, to be launched by.
+    has_stored_dash: ((self: Player) -> boolean)?,
+    -- Stores the player's dash, where it is at its full speed and their values let them store one (stored dash updates): it is kept for that long, whatever becomes of the dash itself.
+    --   Gives: Whether it was stored.
+    store_dash: ((self: Player) -> boolean)?,
+    -- Spends the dash the player has stored.
+    --   Gives: Whether there was one.
+    spend_stored_dash: ((self: Player) -> boolean)?,
+    -- What the input asks of a player who can store a dash, plainly: running with their dash at its full speed, down pressed stores it, and the state is then asked itself; on the ground with one stored, the jump pressed spends it and launches them (launched state), ahead where the way ahead is held without up, and otherwise straight up. Null where it asks neither.
+    --   current: The state the player is in.
+    --   Gives: The state asked for; null for none.
+    stored_dash_asked: ((self: Player, current: PlayerState) -> PlayerState?)?,
+    -- Whether the player may jump off a wall: their values say so and they have what it needs.
+    may_wall_jump: ((self: Player) -> boolean)?,
+    -- How many more times the player may jump again in the air before they next stand on the ground.
+    air_jumps_left: ((self: Player) -> number)?,
+    -- The side of the player a wall they could jump off is on: one within their reach of it (wall jump reach), the side behind them looked at first. None with no wall so near.
+    --   Gives: The side; null for no wall.
+    wall_to_jump_from: ((self: Player) -> "left" | "right"?)?,
+    -- What the jump pressed in the air asks of a player who is jumping, falling or jumping off a wall, plainly: with a wall within reach and the player able to jump off walls, they turn their back to it and jump off it (wall jumping state); otherwise, with a jump in the air left to them, they jump again where they are (in air). Null where it asks neither, and the state is asked itself. A jump still gathering itself on the ground is not in the air.
+    --   current: The state the player is in.
+    --   Gives: The state asked for; null for none.
+    air_move_asked: ((self: Player, current: PlayerState) -> PlayerState?)?,
+    -- Called as the player, having moved with nothing ended, interrupting or met, is about to be in `to`: the state their input asked for, the state they do unasked, or `from` itself when they carry on. A game whose player does something of its own at that moment does it here, and returns the state to be in.
+    --   from: The state the player moved as.
+    --   to: The state they are about to be in.
+    --   unasked: Whether this update's input asked for nothing.
+    --   Gives: The state to be in.
+    entering: ((self: Player, from: PlayerState, to: PlayerState, unasked: boolean) -> PlayerState)?,
+    -- Tells the game's player that they are about to be in a state, and gives the state to be in.
+    --   from: The state the player moved as.
+    --   to: The state they are about to be in.
+    --   unasked: Whether this update's input asked for nothing.
+    --   Gives: The state to be in.
+    entering_from: ((self: Player, from: PlayerState, to: PlayerState, unasked: boolean) -> PlayerState)?,
+    -- Called as the player leaves `from` for `to`, whatever takes them there: what their input asked for, what their movement met, or something that interrupts them. The state has been admitted, and neither has `from` been left nor `to` entered. A game does here what passing between two of its states does to its player however it comes about; what only an asked change does, and whatever names another state, is entering's.
+    --   from: The state the player is still in.
+    --   to: The state admitted, which they are entered in next.
+    leaving: ((self: Player, from: PlayerState, to: PlayerState) -> ())?,
+    -- Admits a state asked for (admit) and tells the game's player of the change it makes.
+    --   asked: The state the state machine is about to move to.
+    --   Gives: The state to enter; the one the player is in where they stay.
+    admit_and_tell: ((self: Player, asked: any) -> any)?,
+    -- Called as a jump from the ground has gathered itself and is about to rise in the stance it began in. A game whose player does something else at that moment returns the state to be in instead, which takes effect as a state's own end does; null to jump.
+    --   jump: The jump, in the stance it began in.
+    --   Gives: The state to be in instead; null to jump.
+    jump_gathered: ((self: Player, jump: JumpingState) -> PlayerState?)?,
+    -- Tells the game's player that a jump has gathered itself, and gives the state to be in instead, if any.
+    --   jump: The jump whose gathering is over.
+    --   Gives: The state to be in instead; null to jump.
+    after_gathering: ((self: Player, jump: JumpingState) -> PlayerState?)?,
+    -- What the player's input asks of `state`: the game's own answer, and failing that the state's. While the input is locked from the state (is input locked from state) the state is not asked: it is kept as it is.
+    --   state: The state the player is in.
+    --   Gives: The state asked for, the same one to carry on in it, or null where nothing is asked.
+    asked_of: ((self: Player, state: PlayerState) -> PlayerState?)?,
+    -- Whether what the player's input asks of the state they are in goes unasked: they go on in it as they are, and it still moves them by what is held, for something that locks the player's pose against their input. The lock outlasts what set it, until something lets the input ask again (unlock input to state): a throw that runs out, or a jump buffer armed by a landing or a turn's end that is taken, each of which gives their input back.
+    is_input_locked_from_state: ((self: Player) -> boolean)?,
+    -- Locks what the player's input asks of their state (is input locked from state).
+    lock_input_from_state: ((self: Player) -> ())?,
+    -- Lets the player's input ask of their state again.
+    unlock_input_to_state: ((self: Player) -> ())?,
+    -- What the state this update's input asked for holds still from the asking (stops as it is asked): nothing when nothing was asked. The room reads it once the update's first part has been played.
+    stops_as_asked: ((self: Player) -> "nothing" | "player" | "enemies" | "player_shots" | "objects" | "launched" | "animations" | "colours" | "surroundings" | "room" | "projectiles" | "everything")?,
+    -- What the player holds still in the room: what the state they are in does (stops), and whatever a game's player holds still besides, through whatever state they are in.
+    stops: ((self: Player) -> "nothing" | "player" | "enemies" | "player_shots" | "objects" | "launched" | "animations" | "colours" | "surroundings" | "room" | "projectiles" | "everything")?,
+    -- Lets the state the player is in play its part as an update of play begins (as update begins), and puts the player in the state it gives way to, if it does. Play calls this before it decides anything of the update, and so before the update's first part (begin update). Returns whether the room's opening of this update still waits: a state gave way that holds it as it does (holds opening as it gives way).
+    --   Gives: Whether the room's opening still waits on this update.
+    give_way_as_update_begins: ((self: Player) -> boolean)?,
+    -- Interrupts the player with `state` from outside: they are put into it when they have next moved as the state they are in, ahead of whatever that movement met and whatever their input asked for. Asked for before they move on an update, it has waited nothing when it is taken; asked for once they have moved, it waits for their movement on the next and has waited an update by then.
+    --   state: The state to be put in, which takes the place of any other waiting.
+    interrupt: ((self: Player, state: PlayerState) -> ())?,
+    -- Withdraws `state` if it is still waiting to interrupt the player (interrupt): for whoever asked for it, when what the player does before it is taken undoes the asking. Anything else waiting stays.
+    --   state: The very state that was given to interrupt, not one like it.
+    withdraw_interruption: ((self: Player, state: PlayerState) -> ())?,
+    -- Takes the state waiting to interrupt the player, who has just moved as `from`, leaving none waiting. Null when none was, when `from` holds it off for another update, when it interrupts no longer (still interrupts): it has waited too long, or gives way to what this update's input asked of `from`, `asked`; or when it waits out what they are doing (waits out), which leaves it waiting.
+    --   from: The state the player has just moved as.
+    --   asked: What the input asked of it: another state, itself, or null for nothing.
+    --   Gives: The state that interrupts; null for none.
+    take_interruption: ((self: Player, from: PlayerState, asked: PlayerState?) -> PlayerState?)?,
+    -- Passes an update in a state the player cannot attack in: the wait between their shots counts down all the same. A game with states in which it stands still says so here.
+    wait_to_attack: ((self: Player) -> ())?,
+    -- Uses the player's weapons for one update. A game whose player attacks in ways of its own does so here.
+    --   input: What the player wants on this update.
+    attack: ((self: Player, input: any) -> ())?,
+    -- Puts the player into `state` now. Whatever was waiting to interrupt them is dropped, and a throw carrying them, or anything else moving them in their state's place, is over.
+    --   state: The state asked for; the form it is entered in is still fitted, so the player may end in another.
+    change_state: ((self: Player, state: PlayerState) -> ())?,
+    -- The throw carrying the player, while a hit has thrown them; null otherwise.
+    thrown: ((self: Player) -> any?)?,
+    -- Throws the player by a blast of their own at `blast`, plainly: where their values give such a throw a length (own blast throw updates) and nothing throws them already, they are knocked back away from it for that long, unhurt; one right over it is thrown the way behind them.
+    --   blast_x: Where the blast is, in the room. Across.
+    --   blast_y: Where the blast is, in the room. Down.
+    --   Gives: Whether a throw was asked for.
+    be_thrown_by_own_blast: ((self: Player, blast_x: number, blast_y: number) -> boolean)?,
+    -- The grip that holds the player until they break free or it lets them go; none when nothing grips them.
+    grip: ((self: Player) -> any?)?,
+    -- Seizes the player in `grip`: they are held (seized in), once the game's player has been told (on seized).
+    --   grip: The grip, which says how many struggles free them.
+    seize: ((self: Player, grip: any) -> ())?,
+    -- Called as a grip takes hold of the player, before they are put in the state they are held in.
+    --   grip: The grip.
+    on_seized: ((self: Player, grip: any) -> ())?,
+    -- The state the player is held in by `grip`: plainly one in which they can do nothing (gripped state).
+    --   grip: The grip that has taken hold of them.
+    --   Gives: The state.
+    seized_in: ((self: Player, grip: any) -> PlayerState)?,
+    -- What the player's struggles against a grip are counted on, where the game keeps that count itself; null for the grip's own.
+    struggle_count: ((self: Player) -> any?)?,
+    -- Lets the player go from `grip`, by their struggle or by what held them: they stand, on the ground or not, aiming ahead, with no speed of their own across and at rest up and down, whatever they were doing in it. A dash's speed is left them. A grip that no longer holds them lets nothing go.
+    --   grip: The grip that lets go or was broken.
+    let_go_of: ((self: Player, grip: any) -> ())?,
+    -- Tries the player's struggle against the grip that holds them, once they have moved on an update, whatever they do in it: free, they stand.
+    struggle_in_grip: ((self: Player) -> ())?,
+    -- What of a game's moves the player in place of the state they are in (i moves in stead), while the game has it do so; null otherwise. A throw moves them ahead of it. Being put into a state from outside (change state) ends it, as it ends a throw.
+    moved_instead_by: ((self: Player) -> any?)?,
+    -- Begins a throw: from now it moves the player in place of the state they are in, and they rise by the medium's knockback speed. The state they are in and the game's player are told.
+    --   thrown: The throw, its way and its time set.
+    be_thrown: ((self: Player, thrown: any) -> ())?,
+    -- Ends the throw carrying the player, if one is.
+    end_throw: ((self: Player) -> ())?,
+    -- Whether the throw that carried the player ran out of time on this update: it moved them, and is over. A game whose player takes up something on that very update that a knockback's end bears on asks it here.
+    throw_ran_out: ((self: Player) -> boolean)?,
+    -- Ends the throw carrying the player because its time is up, which gives their input back to their state (unlock input to state).
+    end_throw_run_out: ((self: Player) -> ())?,
+    -- Lets a throw that was carrying the player go on carrying them, as it stands, into the state they have just been put in.
+    --   thrown: The throw, with the time it has left; nothing is told of it and the rise it gave is left alone.
+    go_on_thrown: ((self: Player, thrown: any) -> ())?,
+    -- Called as a throw takes the player. A game whose player does something of its own as a knockback begins does it here.
+    on_thrown: ((self: Player) -> ())?,
+    -- Knocks the player back, away from `from`, once they have next moved.
+    --   from: The side what struck them is on.
+    knock_back: ((self: Player, from: "left" | "right") -> ())?,
+    -- Knocks the player back, away from `from`, for `updates` updates, once they have next moved. A throw already carrying them is renewed with this one's way and time at once, whatever they are doing: a knockback asked for outright renews the one under way. Its time is counted as a fresh one's is, from after their next movement: that movement is a carry of the renewed throw, so the throw is given an update more for it. A knockback the player still carries with no throw is renewed as the game says (renews knockback carried), and none is begun.
+    --   from: The side what struck them is on.
+    --   updates: How long the throw lasts, in place of what knockbacks usually last.
+    knock_back_for: ((self: Player, from: "left" | "right", updates: number) -> ())?,
+    -- Renews, for `updates` updates, a knockback the player is still in though no throw carries them, one whose movement went back to their pose before its time ran out, and says whether there was one. A knockback asked for meanwhile begins none of its own.
+    --   updates: How long the knockback lasts from now.
+    --   Gives: Whether there was one, and it was renewed.
+    renews_knockback_carried: ((self: Player, updates: number) -> boolean)?,
+    -- Whether a knockback is waiting to begin (knock back): what a game's player would ask of their own on the same update, a knockback outranks, as bombs may not throw the player as one begins.
+    knockback_waits: ((self: Player) -> boolean)?,
+    -- Cuts a knockback short: one still waiting to begin is called off, and a throw carrying the player is left no more than `updates` of their movements still to come.
+    --   updates: The most movements the throw may still make; one with fewer left keeps those.
+    end_knockback_within: ((self: Player, updates: number) -> ())?,
+    -- The state a runner is in once a wall has stopped them, which the game names.
+    --   Gives: The state.
+    stopped_by_wall: ((self: Player) -> PlayerState)?,
+    -- Whether the player moved through the latest update as one who has run into a wall: the game says, by the state it has for it. What is used by being run against asks this.
+    moved_against_wall: ((self: Player) -> boolean)?,
+    -- Takes hold of the player: they stay where they are put until released.
+    hold: ((self: Player) -> ())?,
+    -- Takes hold of the player as they are: what they were doing is kept beneath the hold, neither left nor played, with the speed they had, and letting go (release) has them go on in it as though nothing had happened. A player already held stays held as they are.
+    --   shown_still: Whether they are shown still while held (shown still).
+    hold_as_they_are: ((self: Player, shown_still: boolean) -> ())?,
+    -- Puts the player in `over` on top of what they are doing, which is kept as it is beneath it, neither left nor played, as a hold that keeps them as they are does (hold as they are): for a state of a game's that stops the player where they are and has them go on from there. release takes it away again. A player whose state already keeps another beneath it is simply put in the state given.
+    --   over: The covering state; laid over what they do, it is entered with no form fitted for it.
+    cover_with: ((self: Player, over: PlayerState) -> ())?,
+    -- Holds the player at a station until released.
+    --   facing_out: Whether the player turns to face out of the screen while held.
+    --   over_what_they_do: Whether the hold is laid over what they were doing, which is kept beneath it and goes on as they are let go (cover with); otherwise letting go puts them in the state at rest.
+    use_station: ((self: Player, facing_out: boolean, over_what_they_do: boolean) -> ())?,
+    -- Turns the player to face out of the screen where they stand, as a station they stand in turns them: into the game's own body for it, with what that turn does to their place. Let go so, they are at rest as the game has one facing out (state at rest).
+    turn_to_face_out: ((self: Player) -> ())?,
+    -- Gives the player back control after being held or at a station: in what they were doing, where the hold kept it (hold as they are), and otherwise in the state at rest.
+    release: ((self: Player) -> ())?,
+    -- The state the player is in when nothing else has hold of them: on the ground or in the air, upright or in the form they are already in.
+    --   Gives: The state.
+    state_at_rest: ((self: Player) -> PlayerState)?,
+    -- Starts the player dying. Play hands over to the game's death on the update the room settles it (create death mode).
+    die: ((self: Player) -> ())?,
+    -- Called as the player begins to die, still in `from`, the state they were in. A game whose player keeps something of what they were doing through their death notes it here.
+    --   from: The state they are in as their energy is found gone.
+    on_dying: ((self: Player, from: PlayerState) -> ())?,
+    -- Whether a hit of `side` is the player's to take.
+    --   side: Whose hit it is.
+    --   Gives: Whether it is: any but the player's own.
+    is_hit_by: ((self: Player, side: "player" | "enemies" | "neutral") -> boolean)?,
+    -- The update a hit last hurt the player on. Energy lost any other way (a room's heat, a drain, a move that costs it) leaves it, so what shows a hit (the visor's shake, the energy readout's flash) shows hits alone.
+    hurt_at: ((self: Player) -> number)?,
+    -- A hit has reached the player, who is hurt by it and knocked back unless something of theirs keeps it off.
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   part: What of the player it reached.
+    --   Gives: What came of it.
+    take_hit: ((self: Player, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?, part: string) -> "ignored" | "absorbed" | "dud" | "hurt" | "destroyed" | "turned_back" | "touched")?,
+    -- Called on each update that any of the player's own shots meets them (turn on launcher), once the player's shots have moved and before the enemies act. The first of them that lies on the player's hurtbox lands as a hit from where it is, and is gone on its next update with nothing left behind; no more than one lands on an update.
+    --   shots: The shots that meet the player this update, in the room's order.
+    meet_own_shots: ((self: Player, shots: {Shot}) -> ())?,
+    -- The first of `shots` whose area lies on the player's hurtbox, by whole pixels; none where none does.
+    --   shots: Shots of the player's own that meet them.
+    --   Gives: The shot; null for none.
+    own_shot_on: ((self: Player, shots: {Shot}) -> Shot?)?,
+    -- The side a hit comes from, which the player is knocked away from. A hit that says where it is, as a shot's does, comes from the side of that place, by whole pixels, one level with the player's own counting as from their left; one that does not comes from behind the way it was travelling; and one with neither, as a spike's, from the side the player's pose is on (pose facing).
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   Gives: The side.
+    side_of: ((self: Player, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> "left" | "right")?,
+    -- The side the player's pose is on, as the game has its poses: the way the player faces, but in a pose that looks one way and goes the other, the way it goes. A hit that says neither where it is nor which way it goes comes from that side, and others that ask which way the player faces may ask it.
+    pose_facing: ((self: Player) -> "left" | "right")?,
+    -- Takes a hit's energy from the player and nothing more: they are not knocked back and not made invincible. For something that feeds on the player while it clings to them.
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    sap: ((self: Player, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> ())?,
+    -- Settles what follows from the player having no energy left. The room asks once in each update, when its sequences have played: until then a player whose energy is gone plays the update on like any other, is hit again, and may be given energy back. With none left they are saved if what they are saves them (survives empty energy), and otherwise die, unless `may_die` is false, as when the update has also taken them into an exit: then they go on with none, to be asked again on a later update.
+    --   may_die: Whether the player may begin to die on this update.
+    --   may_be_saved: Whether what the player is may save them on this update.
+    --   Gives: What was settled.
+    settle_empty_energy: ((self: Player, may_die: boolean, may_be_saved: boolean) -> "not_gone" | "saved" | "dying" | "withheld")?,
+    -- The energy `hit` would take from the player as they are equipped now.
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   Gives: How much energy.
+    energy_lost_to: ((self: Player, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> number)?,
+    -- Whether the enemies' shots are tried against the player on this update. The room asks once, when all the shots have moved and its objects have played, before any is tried; none is, once the player is dead or dying. A game with times at which no shot can reach the player says so here.
+    --   Gives: Whether they are.
+    begin_enemy_shots: ((self: Player) -> boolean)?,
+    -- Called when the enemies' shots have all been tried against the player on this update.
+    end_enemy_shots: ((self: Player) -> ())?,
+    -- Whether a hit is shrugged off because the player was hurt a moment ago. It is while they are invincible, unless the game says otherwise.
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   Gives: Whether it is.
+    shrugs_off: ((self: Player, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> boolean)?,
+    -- Whether a hit can land on the player at the moment: plainly, in any state but one in which they cannot be touched (i untouchable).
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   Gives: Whether it can.
+    accepts_hit: ((self: Player, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> boolean)?,
+    -- The energy a hit takes from the player, which the game says: its equipment may lessen a hit.
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   Gives: How much energy.
+    damage_from: ((self: Player, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> number)?,
+    -- What the player's armour divides damage by: that of the first of their armours whose ability they have (armours), and 1 with none.
+    armour_divisor: ((self: Player) -> number)?,
+    -- Whether the player is low on energy: at or below what their values say (low energy).
+    is_low_on_energy: ((self: Player) -> boolean)?,
+    -- Looks at whether the player is low on energy, once an update, and tells of it as that begins and as it ends (on low energy changed). One who is dying is not low.
+    note_low_energy: ((self: Player) -> ())?,
+    -- Forgets that the player was low on energy: one who still is, is told of it again as it is next looked at.
+    forget_low_energy: ((self: Player) -> ())?,
+    -- Called as the player's energy falls low, and as it recovers: a game that warns of it starts and stops its warning here.
+    --   low: Whether it is low now.
+    on_low_energy_changed: ((self: Player, low: boolean) -> ())?,
+    -- Called when the player's energy has run out, before they die. A game that has something to fall back on, such as a reserve, uses it here and returns true.
+    --   Gives: Whether they live on.
+    survives_empty_energy: ((self: Player) -> boolean)?,
+    -- Called when a hit has hurt the player without killing them: whether it knocks them back, and for how long it leaves them safe if not the usual, is the game's to say.
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   from: The side the hit came from.
+    on_hurt: ((self: Player, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?, from: "left" | "right") -> ())?,
+    -- Makes the player unable to be hurt for `updates` updates, as after a hit.
+    --   updates: For how many updates, sixty to a second; 0 ends it.
+    be_invincible_for: ((self: Player, updates: number) -> ())?,
+    -- Gives the player, asked as an update begins (as update begins), one update more of being unable to be hurt, added after the update's count: what is left of it stays as it was over the update, and one already over runs for that update alone, since the count is raised by one before an update's end takes one off.
+    hold_invincible_an_update: ((self: Player) -> ())?,
+    -- The form named `form` when the player has one of that name, and otherwise the upright form.
+    --   form: The form's name, as jumping.
+    --   Gives: The form's name.
+    form_or: ((self: Player, form: string) -> string)?,
+    -- Changes the body's form, if the new form fits (fit form), and returns whether the player is in it. For a change in the midst of a state; the form a state is entered in is the state's to name (enters in).
+    --   form: The form's name; the one they are in is answered yes at once.
+    --   around_middle: Whether the body keeps its middle where it can, on the ground as in the air.
+    --   at_once: Whether the body has the form's shape from this moment, and not from the player's next update.
+    --   Gives: Whether they are in it.
+    try_set_form: ((self: Player, form: string, around_middle: boolean, at_once: boolean) -> boolean)?,
+    -- Changes the body's form within a state, as try set form does, but where the fitting answers with another form than the one asked for and the one they have, takes that answer, as entering a state does (admit), and returns the state of that form for the player to go on into, plainly aimed; null otherwise, the form taken or not.
+    --   form: The form's name.
+    --   around_middle: Whether the body keeps its middle where it can, on the ground as in the air.
+    --   Gives: The state to go on into; null for none.
+    take_form_or_its_answer: ((self: Player, form: string, around_middle: boolean) -> PlayerState?)?,
+    -- Takes `form` where the player is, with no room felt for it, as a pose set outright: the middle of the body stays where it is, or, with `feet_kept`, the foot of the body does and the middle moves by the difference of the two heights. A change of form is no move of the player's: with the feet kept, the view takes them to have stood as much higher or lower. For a change in the midst of a state, or one made just before a state is entered whose form it then already is, so that the state fits nothing (enters in). With `at_once` the body is the new form's from this moment.
+    --   form: The form's name; the one they are in changes nothing.
+    --   feet_kept: Whether the feet stay where they are; otherwise the middle does.
+    --   at_once: Whether the body has the form's shape from this moment, and not from the player's next update.
+    take_form_outright: ((self: Player, form: string, feet_kept: boolean, at_once: boolean) -> ())?,
+    -- Whether the body could take `form` where it is, as try set form would place it.
+    --   form: The form's name.
+    --   around_middle: Whether it would be fitted about the middle, on the ground as in the air.
+    --   Gives: Whether it could.
+    can_take_form: ((self: Player, form: string, around_middle: boolean) -> boolean)?,
+    -- The form the fitting answers with when `form` is asked for where the body is, changing nothing: the form itself where it fits, another where the game's fitting puts the player in one in its place, and null where they would stay as they are. A question meets nothing: what its tries reached and were stopped by is no part of what the body met on this update.
+    --   form: The form's name.
+    --   around_middle: Whether it would be fitted about the middle, on the ground as in the air.
+    --   Gives: The form's name; null where they would stay as they are.
+    form_answered_for: ((self: Player, form: string, around_middle: boolean) -> string?)?,
+    -- Fits `form` to the body where it is, changing nothing: the form taken, where that leaves the player, and whether the view takes them to have stood there. The engine's own fitting takes the first place the form fits: on the ground with the feet where they are; in the air, or when `around_middle` is asked for, with the middle of the body where it is, or failing that the feet, or failing that the head; and with no such place the player stays as they are. A game whose player fits its forms another way, or is put in another form when one does not fit, fits them here.
+    --   form: The form asked for, another than the one the player is in.
+    --   around_middle: Whether the body keeps its middle where it can, on the ground as in the air.
+    --   Gives: How the form fits.
+    fit_form: ((self: Player, form: string, around_middle: boolean) -> any)?,
+    -- Puts the player where a fitting leaves them, in the form it gives, and returns that form: null when they stay in the form they have.
+    --   fit: What fit form came to; the player goes to its place even where it gives no form.
+    --   Gives: The form's name; null when they stay in the form they have.
+    take_fit: ((self: Player, fit: any) -> string?)?,
+    -- The state the player enters when `asked` is asked for (enters in). A state that names the form it is entered in has that form fitted first: fitted, it is entered; not fitted, the player stays in the state they are in; answered with another form, the player is in the state that goes with that form, or stays in the one they are in when it is of that kind already. A form asked for unfitted (unfitted) is taken where they are and the state entered.
+    --   asked: The state asked for, whoever asks it.
+    --   Gives: The state to enter; the one the player is in where they stay.
+    admit: ((self: Player, asked: any) -> any)?,
+    -- The state that goes with a form the player was put in when the form a state asked for did not fit.
+    --   form: The form they have been put in, by its name.
+    --   Gives: The state.
+    state_for: ((self: Player, form: string) -> PlayerState)?,
+    -- Where the player would be in another form: the first place the form fits, or null when it fits nowhere.
+    --   form: The form's name; one no taller than theirs fits wherever they are.
+    --   around_middle: Whether the middle, the feet and the head are each tried though they stand on the ground.
+    --   Gives: The place; null for none.
+    place_in_form: ((self: Player, form: string, around_middle: boolean) -> (number?, number?))?,
+    -- Changes the player's own speed across for one update on the ground by `moves`. Steered, the speed gains, and the top speed replaces a speed that reads as past it. Unsteered or reversing, it slows, and a speed slowed past rest is at rest and steered again; one slowed exactly to rest keeps its condition for one update more. The speed then carries the player the way they travel.
+    --   moves: The move values of what the player is doing.
+    --   heading: The way the player is headed when that is not the way they face, as walking backwards.
+    steer: ((self: Player, moves: any, heading: "left" | "right"?) -> ())?,
+    -- Changes the player's own speed across for one update in the air by `moves`. Only a reversal slows there: steered or unsteered, the speed gains. Returns whether the top speed replaced it.
+    --   moves: The move values of what the player is doing.
+    --   Gives: Whether it did.
+    steer_in_air: ((self: Player, moves: any) -> boolean)?,
+    -- A speed after one update's gain, the top speed in its place when it reads as past it.
+    --   speed: The speed's size, in pixels an update.
+    --   moves: What gives the gain and the top speed.
+    --   Gives: The speed, and whether the top speed took its place.
+    gained: ((self: Player, speed: number, moves: any) -> (number, boolean))?,
+    -- A speed after one update's slowing; slowed past rest, it is at rest and the player is steered again.
+    --   speed: The speed's size, in pixels an update.
+    --   moves: What gives the slowing.
+    --   Gives: The speed's size.
+    slowed_to_rest: ((self: Player, speed: number, moves: any) -> number)?,
+    -- Sets the player's own speed across to a size, carried the way they travel.
+    --   speed: The speed's size, in pixels an update.
+    --   heading: The way the player is headed, reversed while they reverse; null for the way they face.
+    carry_across: ((self: Player, speed: number, heading: "left" | "right"?) -> ())?,
+    -- Brings the player's own speed across to rest and makes them steered. A dash is left as it is.
+    come_to_rest: ((self: Player) -> ())?,
+    -- Adds the dash's speed into the player's own speed, the way that speed already goes, and leaves no dash.
+    fold_dash: ((self: Player) -> ())?,
+    -- Turns the player to face the other way. Their dash's speed is added into their own, which goes on carrying them the old way, reversing, until it is slowed to rest.
+    turn_around: ((self: Player) -> ())?,
+    -- Builds or keeps the player's dash for one update. While `building`, which a state says when the player is running freely with the dash action held, the dash gains speed up to its cap and becomes momentum. Otherwise a dash that became momentum is kept, and one that did not is lost.
+    --   building: Whether the dash may gain on this update.
+    step_dash: ((self: Player, building: boolean) -> ())?,
+    -- Whether the dash action is held; a game may hold it for the player.
+    dash_is_held: ((self: Player) -> boolean)?,
+    -- Leaves the player a dash's speed outright, their momentum as it was: for something of a game's that carries them at a speed of its own and, broken off, leaves that speed to carry them on as a dash's does.
+    --   speed: The dash's speed as a size, in pixels an update; less than nothing is an error.
+    be_given_dash: ((self: Player, speed: number) -> ())?,
+    -- Ends the player's momentum and their dash with it.
+    lose_momentum: ((self: Player) -> ())?,
+    -- Ends the player's momentum and their dash with it as a block that takes momentum has them (on momentum taken by block).
+    lose_momentum_to_block: ((self: Player) -> ())?,
+    -- Called as a block that takes momentum (stops momentum) has the player, whether they had momentum or not (`had_momentum`): by default as any other loss of momentum. A game whose blocks end it by a way of their own, leaving out what its other endings of it do, says so here.
+    --   had_momentum: Whether they had momentum.
+    on_momentum_taken_by_block: ((self: Player, had_momentum: boolean) -> ())?,
+    -- How much of `own`, the player's own speed across, a block that takes momentum (stops momentum) leaves them on an update they are in it: plainly none.
+    --   own: Their own speed across.
+    --   Gives: How much of it they keep.
+    speed_kept_where_momentum_is_taken: ((self: Player, own: number) -> number)?,
+    -- Ends the player's momentum and leaves the dash's speed as it is: it still carries them until something that keeps a dash only with momentum next looks at it.
+    end_momentum: ((self: Player) -> ())?,
+    -- Called as a state steps the player's dash (step dash), before the step, building or not, and after a dash that becomes momentum on this update has begun it: on every update whose movement is one that a dash carries on through. A game whose player's dash at full pace does something more for as long as they move so says it here.
+    on_dash_stepped: ((self: Player) -> ())?,
+    -- Called as a dash becomes momentum.
+    on_momentum_began: ((self: Player) -> ())?,
+    -- Called as the player's momentum is lost.
+    on_momentum_lost: ((self: Player) -> ())?,
+    -- Stops the player's movement across, dash and momentum included, and makes them steered.
+    stop_across: ((self: Player) -> ())?,
+    -- Brings the player's own speed across to rest, makes them steered and leaves no dash speed. Their momentum is left as it is, for whatever ends it.
+    clear_speed_across: ((self: Player) -> ())?,
+    -- How far the player moves across this update: their speed, and their dash on top of it in the way they are going, which at rest is the way they travel.
+    speed_across: ((self: Player) -> number)?,
+    -- Adds the medium's gravity to the player's speed: to a fall, up to the fastest they fall; to a rise, however far it takes it, which leaves a rise slowed to rest or past it for the state to turn into a fall; and to the speed of a player adrift as to a rise. Nothing on an update whose moves have reached a block that stops speed up and down (stops vertical speed), after it was reached.
+    fall: ((self: Player) -> ())?,
+    -- The gravity of the medium the player is in, as a pull an update: nothing once a move of this update has reached a block that stops speed up and down (stops vertical speed), which stops the player's gravity with their speed. For a movement of a game's own that gathers speed by gravity.
+    gravity_now: ((self: Player) -> number)?,
+    -- The player's speed downward after one update of `medium`'s gravity: how it gains, and where the gain stops, is the game's to say.
+    --   speed: Their speed downward.
+    --   medium: What they move in.
+    --   Gives: The speed downward after it.
+    after_gravity: ((self: Player, speed: number, medium: any) -> number)?,
+    -- The upward speed a jump from the ground, or off a wall, starts with now, for a body launched in `form`. It is that of the medium the lowest row of that body lies in, about the player's middle, asked afresh: the body a jump is made in is not as tall as the one that stood, so its feet can be clear of a shallow liquid the standing feet were in, and the jump is then one through air.
+    --   off_wall: Whether it is a jump off a wall; otherwise from the ground.
+    --   form: The form the body is launched in, by its name.
+    --   Gives: The speed, upward more than nothing.
+    launch_speed: ((self: Player, off_wall: boolean, form: string) -> number)?,
+    -- Moves the player across by their speed and dash. On the ground they climb slopes, which take their share of the move; the state they are in then presses them to the ground (press to ground). Meeting a wall stops them and ends their momentum.
+    --   by_dash_alone: Whether only a dash's speed carries the player this update, their own speed left as it is.
+    --   Gives: How the move went.
+    move_across_by_speed: ((self: Player, by_dash_alone: boolean) -> boolean)?,
+    -- Moves the player across by `speed`, leftward when it is negative, as their own speed and dash move them (move across): slowed as they are slowed, and stopped at a wall, which ends their momentum. What carries the player by their speed and dash another way than those would go moves them so: a throw carries both the way they are thrown.
+    --   speed: The speed, in pixels an update, before the liquid and whatever clings to them slow it.
+    --   Gives: How the move went.
+    move_across_at: ((self: Player, speed: number) -> boolean)?,
+    -- Moves the player across by a distance, leftward when it is negative, whatever their speed: every move of their own across is one of these. Slopes ahead take their share of it, an active body power clears the way first, and the body moves as the game has it move. A state that moves the player by a speed of its own, and not their speed across, moves them so.
+    --   reach: How far they set out to go, before slopes and before what a block carries them by.
+    --   Gives: How the move went.
+    move_across_by: ((self: Player, reach: number) -> boolean)?,
+    -- Takes what a block that pulls gave the player to go down by this update, to be part of the move being made: the player's own moves down take it themselves, and a state that moves the player up or down by a distance of its own adds it to that distance.
+    --   Gives: How far down it is; 0 for no pull.
+    take_block_pull: ((self: Player) -> number)?,
+    -- Moves the player by what they were given to move by up or down on this update alone, from rest, for a state in which that outranks their own speed, as a bouncing low form goes by sand's pull and not by its rebound: their speed up and down is let go, and a move given downward goes a pixel further, as a press to the ground does.
+    --   Gives: How the move went, and whether it was down, so that what stopped it is ground; null when nothing was given that way, and nothing is moved.
+    move_by_given_alone: ((self: Player) -> (boolean?, boolean?))?,
+    -- Moves the player by what they were given to move by up or down on this update, and by nothing of their own speed, which is kept: for an update on which their speed does not move them, as the first of a jump. A move given downward goes a pixel further, as a press to the ground does.
+    --   Gives: How the move went, and whether it was down, so that what stopped it is ground; null when nothing was given that way, and nothing is moved.
+    move_by_given: ((self: Player) -> (boolean?, boolean?))?,
+    -- Called as one of the player's own shots ends where it is, leaving what its ending leaves: stopped by terrain, spent on what it struck, or run out. One that only leaves the room, or is spent as a dud, is not told. A game in which that changes something of the player says so here.
+    --   shot: The shot, still in the room where it ends.
+    on_shot_ended: ((self: Player, shot: Shot) -> ())?,
+    -- Called as a shot of `weapon` has been launched from the player's weapons, with the projectiles it launched, which count in their pool by now (shot pools) and have not yet had a turn. A game in which firing changes something of the player, or of the shot as it starts, says so here.
+    --   weapon: The weapon fired.
+    --   shots: The projectiles of the one shot, already in the room.
+    on_fired: ((self: Player, weapon: any, shots: {Shot}) -> ())?,
+    -- Called as something a shot of the player's has hit turns it another way (i turns shots), before the shot is launched anew that way or says what else becomes of it. A game in which a turned shot sets off otherwise than a fired one says so here.
+    --   shot: The shot, where it was turned and not yet sent on.
+    on_shot_turned: ((self: Player, shot: Shot) -> ())?,
+    -- Called as the room the player is in is left, before they are taken out of it: their shots are still in it, and go with it. A game in which something of them outlasts the room says so here.
+    --   room: The room being left, still whole.
+    on_leaving_room: ((self: Player, room: Room) -> ())?,
+    -- Called each time the player's own movement has moved their body along one axis: how far it set out to go, negative leftward or upward, and how far it went. A game that keeps a record of their moves keeps it here.
+    --   across: Whether the move was across; otherwise up or down.
+    --   asked: How far it set out to go.
+    --   moved: How far it went before anything stopped it.
+    on_body_moved: ((self: Player, across: boolean, asked: number, moved: number) -> ())?,
+    -- The speed a shot of `weapon` leaves at, fired the way given (-1, 0 or 1 across and down) with `own` as its own speed, for a weapon whose shots inherit the player's movement: what a shot inherits is the game's rule.
+    --   weapon: The weapon fired.
+    --   own_x: The shot's own speed. Across.
+    --   own_y: The shot's own speed. Down.
+    --   across: The way it is fired across: 1 right, -1 left, 0 neither.
+    --   down: The way it is fired up or down: 1 down, -1 up, 0 neither.
+    --   Gives: The speed it leaves at.
+    shot_velocity: ((self: Player, weapon: any, own_x: number, own_y: number, across: number, down: number) -> (number, number))?,
+    -- Moves the player down by their speed, upward when it is negative.
+    --   Gives: How the move went.
+    move_down_by_speed: ((self: Player) -> boolean)?,
+    -- Moves the player down by a distance, upward when it is negative, whatever their speed: every move of their own up or down is one of these. A move of some distance that no solid stopped ends the hold sloped ground had taken of them.
+    --   distance: How far, negative upward.
+    --   clears_way: Whether an active body power first clears the way, as a move by the player's own speed does.
+    --   Gives: How the move went.
+    move_down_by: ((self: Player, distance: number, clears_way: boolean) -> boolean)?,
+    -- Presses a player on the ground down onto it once they have moved across: down by as far as they set out to move across this update and one pixel more, stopping at ground. Returns whether ground stopped them; when it did not they have walked off it, and are already that far down. A body power that clears its way clears the press's too, so ground it breaks does not stop them. A block that pulls takes the place of the press: the player goes down by what it gave them this update as one standing still does (standing sink), and is on the ground if that was stopped or the block holds them up. A player standing in something that holds them up without being solid otherwise stays as they are.
+    --   Gives: Whether ground stopped them.
+    press_to_ground: ((self: Player) -> boolean)?,
+    -- The press itself (press to ground), saying both whether the player is on the ground after it and whether the move it made was stopped. The two differ for a player something takes upward: they stand as they stood, on the ground, and the move up is stopped only by what is above them. What goes by whether the player's move met anything, as a throw kept low does, asks the second.
+    --   Gives: Whether they are on the ground after it, and whether the move was stopped.
+    press: ((self: Player) -> (boolean, boolean))?,
+    -- The press itself, before what it found is taken as the player's (press).
+    --   Gives: Whether they are on the ground after it, and whether the move was stopped.
+    press_once: ((self: Player) -> (boolean, boolean))?,
+    -- How far a press down by `distance` goes when it carries the bottom row of the player's body into a block that pulls down and yet holds up what stands in it, as quicksand's surface does, though it is not solid: the press lands there, held to the block's limit for one standing still (standing limit) and by the whole of it for one falling. Null for a press that reaches no such block.
+    --   distance: How far the press would go down; nothing or less reaches no block.
+    --   Gives: How far the press goes; null where no such surface holds it.
+    press_held_by_surface: ((self: Player, distance: number) -> number?)?,
+    -- A distance across after the slopes ahead have taken their share of it. A player with no speed up or down, about to carry the leading edge of their body into sloped ground, moves only the share of the distance each such slope lets through, counted as the slopes count it: in 256ths of a pixel, the finer part dropped, at each slope in turn, one that lets the whole of it through among them. Every move of the player's own across takes it (move across by), and so does one a game's player makes besides, by the body they have as it is made.
+    --   distance: How far they set out to go, leftward when less than nothing.
+    --   Gives: The distance left.
+    over_slopes: ((self: Player, distance: number) -> number)?,
+    -- Whether the player's move under gravity (move down under gravity) would carry them downward now: by the speed they have and what they were given to go down by this update, together, and at rest too. It is the way of the move made that says what stops it, and not the player's own speed: ground stops a move downward, and so lands a player who rises by their own speed while a block pulls them down faster; a ceiling stops a move upward. A state that lands the player or ends their rise asks this before it moves them.
+    goes_down_under_gravity: ((self: Player) -> boolean)?,
+    -- Moves the player down by the speed they have, upward when it is negative, and lets gravity act on that speed for the next update. Stopped by a floor or a ceiling, their speed up and down is at rest. What holds the body up without being solid stops no move, but a move down that leaves the feet in it is stopped there all the same, the move kept, as on quicksand's surface; one on the way up passes through it, whatever a pull takes them down by.
+    --   keeps_speed_when_stopped: Whether a floor or ceiling that stops the move leaves the speed as gravity left it.
+    --   Gives: How the move went.
+    move_down_under_gravity: ((self: Player, keeps_speed_when_stopped: boolean) -> boolean)?,
+    -- Steers the player for one update in the air by `moves` and moves them across. Steered with neither direction held, they stop across at once and do not move across this update: no move across is made at all, so whatever they were given to move by across (move from outside, a block that carries) is lost with it. Unsteered or reversing, they carry on. Returns the move, or null when there was none.
+    --   moves: The move values of what the player is doing.
+    --   Gives: How the move across went; null where none was made.
+    steer_and_move_in_air: ((self: Player, moves: any) -> boolean?)?,
+    -- Sets the player's steering afresh as they take up a stance in the air: unsteered while a dash still carries them, and otherwise steered. Their speed is left as it is.
+    steer_afresh: ((self: Player) -> ())?,
+    -- Whether the jump counts as pressed this update: pressed since the update before, or still held from a little before a landing or the end of a turn on the last update, where the game gives the player that.
+    jump_pressed: ((self: Player) -> boolean)?,
+    -- Whether a jump held since before this update counts as pressed on it (jump pressed).
+    jump_is_kept: ((self: Player) -> boolean)?,
+    -- Lets a jump already held count as pressed afresh on the next update, if it has not been held too long. Called as the player lands on their feet and as a turn ends, on the ground or in the air. A chance taken starts the count of how long the jump has been held again, whether or not the press then does anything.
+    arm_jump_buffer: ((self: Player) -> ())?,
+    -- Works out, at the start of an update, whether a held jump counts as pressed afresh; the chance is then spent.
+    take_jump_buffer: ((self: Player) -> ())?,
+    -- Notes what is held on an update the player does not play, as a screen laid over play passes it by: whether the jump was held is taken from it for their next update of play, and how long it has been held stands as it was. So a jump held as play is taken up again goes on counting from where it stood, whatever was let go and pressed meanwhile.
+    --   input: What is held on that update.
+    note_held: ((self: Player, input: any) -> ())?,
+    -- Counts what is held on an update the player is shown and does not play, as a passage between rooms shows them on its waits and its fades: how long the jump has been held goes on counting, as at the end of an update of play, and what of the game's player goes on as they are drawn goes on (while shown unplayed).
+    --   input: What is held on that update.
+    count_held_while_shown: ((self: Player, input: any) -> ())?,
+    -- Called on each update the player is shown and does not play (count held while shown): what of the game's player goes on as they are drawn goes on then too, as the effects of their own that they count down.
+    while_shown_unplayed: ((self: Player) -> ())?,
+    -- Counts, at the end of an update, how many updates running the jump has been held beyond its first.
+    count_jump_held: ((self: Player) -> ())?,
+    -- Counts how many updates running the jump has been held beyond its first, by `input`.
+    --   input: What is held on the update counted.
+    count_jump_held_by: ((self: Player, input: any) -> ())?,
+    -- Delivers the hit of each body power that clears its way (clears way) to the blocks in the way of a move, before the player makes it: a body that is a weapon breaks what it can as it meets it, and is not stopped by what it breaks.
+    --   across: How far the move goes across, leftward when less than nothing.
+    --   down: How far it goes down, upward when less than nothing.
+    clear_way: ((self: Player, across: number, down: number) -> ())?,
+    -- Whether a wall lies within `reach` pixels of the player's body on the given side. Sloped ground that holds things up by their middle is no wall.
+    --   side: The side of the player the wall would be on.
+    --   reach: How far from the body's edge it may be, in pixels.
+    --   Gives: Whether one does.
+    is_within_reach_of_wall: ((self: Player, side: "left" | "right", reach: number) -> boolean)?,
+    -- Whether the input holds anything that aims the weapon. A game with aiming actions of its own counts them here.
+    aim_is_held: ((self: Player) -> boolean)?,
+    -- Sets the player's aim from what is held, by the game's own rule for it.
+    aim_from_input: ((self: Player) -> ())?,
+    -- The state machine, once the player has entered a room.
+    states: ((self: Player) -> any)?,
+    -- How far the body reaches above and below its middle in a form.
+    --   form: The form's name; one the player does not have is an error.
+    --   Gives: How far, in pixels.
+    half_height_of: ((self: Player, form: string) -> number)?,
+    -- The body's rectangle in a form, from the player's place at its middle.
+    --   form: The form's name.
+    --   Gives: The rectangle.
+    body_rect_for: ((self: Player, form: string) -> (number, number, number, number))?,
+    -- Takes a form. The body and the hurtbox keep the shape they had for the rest of the update: the form's own shape is theirs from the player's next update on (publish form), so whatever meets the player before then meets the body they had. The medium they move in is asked afresh, though: it goes by the feet of the form they have as it is asked, and those have moved.
+    --   form: The form's name, for which room has been felt already where it had to be.
+    apply_form: ((self: Player, form: string) -> ())?,
+    -- Puts the body and the hurtbox in the shape of the form the player is in.
+    publish_form: ((self: Player) -> ())?,
+    -- Adds a collider the player's scene did not supply.
+    --   name: What its node is called.
+    --   role: The part it plays: to move by, or to be hit on.
+    --   Gives: The collider.
+    add_collider: ((self: Player, name: string, role: "body" | "hurtbox" | "hitbox" | "solid") -> string)?,
+    -- The room's liquid, when `point` is under it and the player's equipment does not let them move in it as in air.
+    --   point_x: The point of the player asked about, in the room. Across.
+    --   point_y: The point of the player asked about, in the room. Down.
+    --   Gives: The liquid; null for none.
+    hindering_liquid: ((self: Player, point_x: number, point_y: number) -> any?)?,
+    -- Works out the medium the player is in.
+    --   Gives: The medium.
+    find_medium: ((self: Player) -> any)?,
+    -- The medium a point of the player is in: the liquid it is under, when that hinders them and they have a medium of its name, and otherwise air.
+    --   point_x: The point of the player asked about, in the room. Across.
+    --   point_y: The point of the player asked about, in the room. Down.
+    --   Gives: The medium.
+    medium_at: ((self: Player, point_x: number, point_y: number) -> any)?,
+    -- The mediums the player moves in now: their own (mediums), unless the game's rules of movement in force give them others of the same names.
+    mediums_in_force: ((self: Player) -> {any})?,
+    -- How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
+    speed_halvings: ((self: Player) -> number)?,
+    -- The most times the player's speed across can be halved.
+    most_speed_halvings: ((self: Player) -> number)?,
+    -- A distance across moved this update, halved as many times as the player is slowed. Their own move across is (move across); a state that moves them across by a speed of its own asks it of that speed.
+    --   distance: The distance, leftward when less than nothing.
+    --   Gives: The distance left.
+    slowed: ((self: Player, distance: number) -> number)?,
+    -- A distance moved this update, slowed by the liquid the player is in when they have no medium of its name: such a player moves by air's values and the liquid's own share of them.
+    --   distance: The distance along either axis, its sign kept.
+    --   Gives: The distance left.
+    in_liquid: ((self: Player, distance: number) -> number)?,
+    -- Whether an active body power saves the player from the touch of `toucher`: the power's hit is delivered to it there and then. An enemy's touch is then the player's attack on the enemy and never the enemy's on the player, whatever the enemy makes of the hit: one the power cannot harm does not harm them either. Anything else that touches them does nothing only when the hit hurt or destroyed it.
+    --   toucher: What touches the player, struck on its first enabled hurtbox if it has one.
+    --   Gives: Whether it does.
+    body_power_stops: ((self: Player, toucher: any) -> boolean)?,
+    -- Delivers each active body power's hit to whatever the body touches that is no enemy and nothing an enemy has launched. An enemy is struck in its own turn, as its touch is tried against the player (body power stops), and nowhere else: one the player's move has just brought them against is struck on the next update, when its turn comes. The enemies' shots are not struck at all, as none of them lands on a body that is an attack.
+    deliver_body_powers: ((self: Player) -> ())?,
+    -- Whether the hit of `power`, delivered by the body to the terrain, breaks a block of `type` that its kinds break. The engine's player breaks every one; a game's may spare some by how the body is as it meets them.
+    --   power: The body power whose hit it is.
+    --   type: The type of the block the hit's kinds break.
+    --   Gives: Whether it does.
+    body_breaks: ((self: Player, power: any, type: any) -> boolean)?,
+    -- Called each time an active body power's hit has been delivered to something, with what became of it. The engine's player does nothing.
+    --   power: The power whose hit it was.
+    --   target: What it was delivered to.
+    --   result: What became of the hit.
+    on_body_power_landed: ((self: Player, power: any, target: any, result: "ignored" | "absorbed" | "dud" | "hurt" | "destroyed" | "turned_back" | "touched") -> ())?,
+    -- Moves the player by whatever the blocks gave them to move by this update that their state made no move of: a state that moved them neither across nor down is carried and pulled all the same, by a move of its own, and one with no speed up or down is pulled as one standing still is.
+    move_by_what_blocks_left: ((self: Player) -> ())?,
+    -- Notes what the blocks the player is in give them to move by on this update ( block move): one that carries, across, and one that pulls, down; of several, the last of them from their feet up, as the blocks the player is in are asked in turn, each giving them what it gives in place of what the one before gave. What such a block does to their speed and their momentum it does now.
+    note_blocks_stood_in: ((self: Player) -> ())?,
+    -- Whether a move down by `distance` would leave the bottom row of the player's body, or a move up its top row, in a block that stops outright the bearer of a body power they have active (stops body powers).
+    --   distance: The move, upward when less than nothing.
+    --   Gives: Whether it would.
+    is_stopped_outright_below: ((self: Player, distance: number) -> boolean)?,
+    -- How far a player standing still is taken down by a block's pull on one update: the pull and one pixel more, as a standing player is pressed to the ground by one pixel more than they go; held to the limit of whatever block the bottom row of their body would then lie in, where one gives a limit (standing limit), as sand's surface lets one who stands on it sink only a little at a time. An upward pull is as it is.
+    --   pull: What the block gave them to go down by, upward when less than nothing.
+    --   Gives: How far down.
+    standing_sink: ((self: Player, pull: number) -> number)?,
+    -- Takes this update's ongoing damage: what the room does where the player is, and what blocks they touch do, less whatever their equipment cancels. Parts of a point carry over to later updates. The room's liquid harms them by where their feet are: while the lowest row of their body is under its surface. A block that hurts whoever is in it hurts by where they stood as the update began; a solid one, by having stopped a move of theirs on it. The hit of one they stood in has already landed (take hit of blocks stood in); one that stopped a move lands its hit here.
+    take_ongoing_damage: ((self: Player) -> ())?,
+    -- Lands the hit of the blocks the player stands in as the update begins, the hardest of them, before they attack, the enemies act or they move: the blocks the player is in are looked at with their input, and a spike's air there makes them unhittable at once, so what touches them later in the update finds them so. Its knockback is taken as any hurt's is, once they have moved.
+    take_hit_of_blocks_stood_in: ((self: Player) -> ())?,
+    -- Whether a block hurts the player who touches it: it is one that hurts, the player's equipment does not cancel what blocks do, and it does not spare a body that is an attack while theirs is one.
+    --   block: A block the player stands in or has met.
+    --   Gives: Whether it does.
+    harms: ((self: Player, block: any) -> boolean)?,
+    -- Whether a block of `type` hurts the player now: it is one that hurts, under a rule of the game that holds where it names one, and the player's equipment does not cancel what blocks do.
+    --   type: The block's type.
+    --   Gives: Whether it does.
+    hurts: ((self: Player, type: any) -> boolean)?,
+    -- Lands the hit of the blocks a form's fitting was stopped by, those met since there were `met_before`: a block that hits whoever meets it, as a spike does, hits a body fitted against it as it hits one whose move it stopped. It lands as the fitting is done and not with the update's moves: of a state entered as an update ends, the knockback it asks for waits for the player's next move, since a form is fitted only once a knockback has been looked for. What such a block does a little every update is taken with the next ongoing damage.
+    --   met_before: How many tiles the body had met before the fitting; those after are the fitting's, and are taken off the list.
+    take_hit_of_blocks_fitted_against: ((self: Player, met_before: number) -> ())?,
+    -- How many whole points this update's ongoing damage takes, of the hundredths of a point that reached the player. The game says: what it keeps of a part of a point, what its equipment lessens, and when a point is taken.
+    --   hundredths: What reached the player on this update, in hundredths of a point.
+    --   Gives: How many whole points.
+    ongoing_points_taken: ((self: Player, hundredths: number) -> number)?,
+    -- What the room's liquid adds to this update's ongoing damage, in hundredths of a point: it does `hundredths`, and the update has gathered `gathered` before it. The game says.
+    --   gathered: What the update has gathered before it, in hundredths of a point.
+    --   hundredths: What the liquid does, in hundredths of a point.
+    --   Gives: What it adds, in hundredths of a point.
+    liquid_damage_added: ((self: Player, gathered: number, hundredths: number) -> number)?,
+    -- Called on each update for each thing of the room itself that does the player ongoing damage, its heat or its liquid, in the order the room names them. The engine's player does nothing.
+    --   source: What does the damage, by the name it is cancelled by.
+    on_room_damage: ((self: Player, source: string) -> ())?,
+    -- Whether switched-on equipment cancels ongoing damage from a source.
+    --   source: The source, by its name, as a liquid's or "blocks"; one the values say nothing of is never cancelled.
+    --   Gives: Whether it does.
+    is_cancelled: ((self: Player, source: string) -> boolean)?,
     [string]: any,
 }
 
@@ -4534,7 +7193,7 @@ export type ScriptedObjectCode = CreatureCode & {
 }
 
 -- A state of the player's that is a mod's code, the file `file`, which other code puts the player in: nothing moves them in it but what the code does, until it is finished with and they are at rest again.
-export type State = {
+export type State = PlayerState & {
     -- The player.
     player: (self: State) -> Player,
     -- The look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise.
@@ -4548,7 +7207,7 @@ export type State = {
 }
 
 -- What code may give for a thing of the kind "state"; each left out does as the game does.
-export type StateCode = {
+export type StateCode = PlayerStateCode & {
     -- The player has come into the state.
     enter: ((self: State) -> ())?,
     -- One update of the state: what moves the player in it.
@@ -5210,19 +7869,1599 @@ export type SeenGlassTube = {
 
 -- What colours her. Once an update, after she has moved and just before she is shown, each of her glows moves on while what makes it glow holds, and the colouring her suit shows is chosen from what she is doing: the first that holds of her suit's glow as she appears where a saved game is taken up, a drained Samus's glow in the hyper beam's colours, the flash of whatever drains her, a hurt's flash, the shine's glow, the screw attack's glow, the speed booster's, a shot's glow and a full charge's pulse; with none, the colours of the suit she wears. Nothing sets her suit's colouring anywhere else while she is played. A hurt's flash is read from the hurt's own count.
 export type Samus = Player & {
+    -- While the charge's glow is shown at the end of her arm cannon (glow shown) and CHARGE SAW is on, the glow strikes what it touches with her charged spin's hit, the cartridge's pseudo screw attack, which every enemy takes by its own table: a saw of one update at the glow, made again each update the glow is shown. Off while play is held to the cartridge's.
+    strike_with_charge: (self: Samus) -> (),
+    -- The charge as a saw: while the charge's glow is shown at the end of the arm cannon, it strikes what it touches as the charged spin does. Off by default.
+    charge_saw: (self: Samus) -> boolean,
+    -- The data file her colourings and glows are read from, within the assets tree.
+    colours_file: (self: Samus) -> string,
+    -- Sets it: the data file her colourings and glows are read from, within the assets tree.
+    --   colours_file: The data file her colourings and glows are read from, within the assets tree.
+    set_colours_file: (self: Samus, colours_file: string) -> (),
+    -- Her colours.
+    colours: (self: Samus) -> any,
+    -- Whether something of a spark's glow stands uncounted. It is not seen, and it reads as a shine held for as long as it stands (reads as holding shine): until a windup or a shine stored takes its place.
+    spark_glow_stands: (self: Samus) -> boolean,
+    -- The suit she is seen in, whose colours she shows: the gravity suit's before the varia suit's, and the power suit's with neither on. A suit just collected is not seen until the light that puts it on shows it (show suit put on); what it does for her is hers from the item's touch all the same.
+    suit_worn: (self: Samus) -> string,
+    -- The suit she is seen in once the suit being put on is shown on her.
+    suit_once_shown: (self: Samus) -> string,
+    -- The suit she would be seen in, with one of those she wears left out.
+    --   unseen: The equipment left out, by its name; empty for none.
+    --   Gives: The suit's name: "gravity", "varia" or "power".
+    suit_seen_without: (self: Samus, unseen: string) -> string,
+    -- Shows the colouring of the suit she is seen in on `picture`, a picture of her that is not her, as the pause screen's wireframe is: the colours it gives that picture's place, none if it gives none.
+    --   picture: What draws the picture, recoloured by where in the assets the picture lies.
+    show_suit_colours_on: (self: Samus, picture: any) -> (),
+    -- Whether a scene is showing her, played from a recording, and she is not being played: the opening's flashbacks do. Her hurt is not heard then. What such a scene looks like is the scene's own affair, not hers.
+    is_shown_by_scene: (self: Samus) -> boolean,
+    -- Sets it: whether a scene is showing her, played from a recording, and she is not being played: the opening's flashbacks do. Her hurt is not heard then. What such a scene looks like is the scene's own affair, not hers.
+    --   is_shown_by_scene: Whether a scene is showing her, played from a recording, and she is not being played: the opening's flashbacks do. Her hurt is not heard then. What such a scene looks like is the scene's own affair, not hers.
+    set_is_shown_by_scene: (self: Samus, is_shown_by_scene: boolean) -> (),
+    -- How many of those beams she owns.
+    beams_owned: (self: Samus) -> number,
+    -- Shows the colours of the beams she has switched on, in place of whatever coloured her beams and of whatever was laid over them: as she is made ready, as a beam becomes hers, as a pause ends and as a crystal flash's colouring ends.
+    show_beam_colours: (self: Samus) -> (),
+    -- The name of the beams she has switched on, as her colourings and the folders of her shots' pictures are named for them: the beams' names in their own order, or "power" with none.
+    beams_switched_on: (self: Samus) -> string,
+    -- A crystal flash's colouring, laid over her beams' colours, which her pictures draw on while it lasts: the bubble's colourings turn and the body's pulse, each on its own count, the bubble's laid first on an update that reaches both. On the update the flash is done the colours of the beams she has switched on show again.
+    step_crystal_flash_colouring: (self: Samus) -> (),
+    -- The hyper beam's colours, laid over her beams' colours and so over her shots', from the update after she has it on: each colouring of its cycle in turn, round and round, as the cartridge's colour effect started by the gift of the hyper beam plays from then on.
+    step_hyper_beam_colouring: (self: Samus) -> (),
+    -- Reads her colours and shows the suit she wears. Called as she is made ready.
+    read_colours: (self: Samus) -> (),
+    -- Reads her colours from her room's library and shows the suit she wears and her beams' colours.
+    show_colours_read: (self: Samus) -> (),
+    -- Takes up the sprite laid over the assets as it is chosen: her colours read again and her pictures loaded again, from it or, with none, from the assets.
+    take_up_sprite: (self: Samus) -> (),
+    -- A shinespark's windup begins: its glow colours her for the windup's length.
+    begin_spark_colouring: (self: Samus) -> (),
+    -- A shinespark flying or crashing keeps its glow going for `updates` more updates.
+    --   updates: How long the glow then has left, in place of what it had.
+    keep_spark_glow: (self: Samus, updates: number) -> (),
+    -- A shot of hers starts a glow of her suit: a charged shot's flash, or a hyper shot's rainbow (`rainbow`). It takes the place of one still playing.
+    --   glow: The glow's name in her colours file.
+    --   rainbow: Whether it is the hyper beam's, which makes her body shine too.
+    begin_shot_glow: (self: Samus, glow: string, rainbow: boolean) -> (),
+    -- Has her appear where a saved game is taken up (appearing state): she faces out of the screen in no one's hands but the appearance's, and her suit comes to its colours through the glow of the suit she wears, which plays from her next update.
+    appear: (self: Samus) -> (),
+    -- An elevator's ride setting off ends a charged or hyper shot's glow of her suit where it stands, and starts a full charge's pulse over, as the cartridge's does.
+    end_shot_glow: (self: Samus) -> (),
+    -- The grapple beam's firing, like a beam shot, and the gift of the hyper beam take back the asking again of a charge's sound.
+    forget_charging_sound_resume: (self: Samus) -> (),
+    -- Something that drains her takes hold of her, or lets her go: while it holds her she flashes, bright on one update and in her suit's colours on the next.
+    --   held: Whether it has hold of her; either way the flash starts from its bright colouring.
+    set_drain_flash: (self: Samus, held: boolean) -> (),
+    -- Moves her glows on and shows the colouring her suit takes this update, given the count a hurt stood at as it was counted on (none with no hurt), as the cartridge's handling of her colours does ($91:D6F7). While a suit is being put on she shows that suit's colours and nothing glows.
+    --   hurt_count: How many updates the hurt had been counted for; none where she is not hurt.
+    step_colours: (self: Samus, hurt_count: number) -> (),
+    -- Whether her pose changed since the last update out of one of a spin or a wall jump, with the screw attack on: her pose is her state and the way she faces.
+    --   Gives: Whether it did.
+    leaves_screw_pose: (self: Samus) -> boolean,
+    -- Puts her suit's colours on her at once, as the cartridge's loading of them does ($91:DEBA): play resuming after a pause, and a change of what she has selected that drops her charge. What glowed on her is gone, and a glow that keeps her colours as they are keeps the suit's.
+    show_suit_colours: (self: Samus) -> (),
+    -- The colouring a drained Samus shows while she glows: the hyper beam's colourings, one for each step of her glow, round and round. How long each is held is the drained state's to say.
+    --   step: How many steps of her glow have passed (glow step).
+    --   Gives: The colouring's name.
+    drained_glow_shade: (self: Samus, step: number) -> string,
+    -- A full charge's pulse: with her grapple beam put away, the next colouring of the pulse on every update, in the suit she wears, the charged spin's own while her body is that weapon. Short of a full charge, or with the grapple out, it starts over and shows nothing.
+    --   Gives: The colouring's name; null for none.
+    charge_pulse_shade: (self: Samus) -> string?,
+    -- The glow that handles her colours this update, as the cartridge's does ($91:D6F7): the shine's while it lasts, and otherwise the screw attack's and the speed booster's ($91:D9B2). It puts her suit's colours or another's on her, or none, or keeps her colours as they are, whatever was put on her this update or what she showed last.
+    --   suit: The colouring of the suit she is seen in.
+    --   Gives: What it puts on her; whether her colours are kept as they are; the shine's colouring, null where no shine glows or a stored one's glow is not shown (stored shine glows); and the screw attack's and the speed booster's, each where that is what is put on her.
+    handled_glow_shade: (self: Samus, suit: string) -> (string?, boolean, string?, string?, string?),
+    -- The screw attack's glow: its next colouring, the place going back to the first after the last at once, as the cartridge's does.
+    --   Gives: The colouring's name; null for none.
+    screw_glow_shade: (self: Samus) -> string?,
+    -- The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it.
+    body_glow_shade: (self: Samus) -> string?,
+    -- Sets it: the colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it.
+    --   body_glow_shade: The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it.
+    set_body_glow_shade: (self: Samus, body_glow_shade: string?) -> (),
+    -- Whether her body shines as a lamp does now (the experiment of #3999): through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it.
+    body_shines: (self: Samus) -> boolean,
+    -- Sets it: whether her body shines as a lamp does now (the experiment of #3999): through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it.
+    --   body_shines: Whether her body shines as a lamp does now (the experiment of #3999): through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it.
+    set_body_shines: (self: Samus, body_shines: boolean) -> (),
+    -- The speed booster's glow moving on at full boost: the colouring at its place, held for its updates.
+    --   Gives: The colouring's name.
+    speed_glow_shade: (self: Samus) -> string,
+    -- Whether a stored shine's glow shows on this update, asked on each it would colour her: where it does not, her suit shows its own colours and the glow goes on beneath from colouring to colouring.
+    stored_shine_glows: (self: Samus) -> boolean,
+    -- The shine's glow: the shinespark's from its windup until its glow runs out, and otherwise the stored shine's for as long as a shine is stored, the next colouring on every update.
+    --   Gives: The colouring's name; null for none.
+    shine_glow_shade: (self: Samus) -> string?,
+    -- The flash of something draining her: its bright colouring on one update and her suit's on the next, turn about, for as long as it holds her.
+    --   suit: The colouring of the suit she is seen in, shown on every other update.
+    --   Gives: The colouring for this update; null where nothing drains her.
+    drain_flash_shade: (self: Samus, suit: string) -> string?,
+    -- A hurt's flash, from the count the hurt stood at: through its coloured counts the hurt's colouring and her suit's show turn about, the hurt's on the odd counts; nothing before or after.
+    --   hurt_count: How many updates the hurt had been counted for; none where she is not hurt.
+    --   suit: The colouring of the suit she is seen in, shown on the even counts.
+    --   Gives: The colouring's name; null for none.
+    hurt_flash_shade: (self: Samus, hurt_count: number, suit: string) -> string?,
+    -- What is looked at once she has been shown: energy found lost since the last look starts a hurt if none is running (a knockback has started its own by then, on thrown), and the charge's sound, if armed, is asked for again while the attack is still held, as `input` holds it: the input of the update she is shown on.
+    --   shot_held: Whether a shot is held on that update.
+    look_after_shown: (self: Samus, shot_held: boolean) -> (),
+    -- Notes that the jump off a wall the scheme asked for launched her away from it, the way she now faces: the scheme holds that way for her for a while, from what it is told of her on the next update.
+    hold_away_from_wall: (self: Samus) -> (),
+    -- Whether her beam is the weapon she last fired by, charged as far as its special attack asks for.
+    is_charged_for_special_attack: (self: Samus) -> boolean,
+    -- Whether she can throw a spread of bombs: she can lay bombs and none of hers is out, a Power Bomb as much as a bomb.
+    can_throw_spread: (self: Samus) -> boolean,
+    -- What the control schemes are given of her as she stands now, with play held to the cartridge's where `held_to_cartridge`: asked as each update's input is read, and as her update begins.
+    --   held_to_cartridge: Whether play is held to the cartridge's.
+    --   Gives: How she stands.
+    situation_of: (self: Samus, held_to_cartridge: boolean) -> any,
+    -- What the scheme tells her of her items is taken. In another's hands by now, or looking through her scope unless play is held to the cartridge's, she takes none of it, and the controls are told so.
+    take_item_commands: (self: Samus) -> (),
+    -- The look she shows while dying: the one she had as her energy ran out, whose pictures go on while play goes on beneath her death, until her death takes up its own pose.
+    death_look: (self: Samus) -> string,
+    -- Sets it: the look she shows while dying: the one she had as her energy ran out, whose pictures go on while play goes on beneath her death, until her death takes up its own pose.
+    --   death_look: The look she shows while dying: the one she had as her energy ran out, whose pictures go on while play goes on beneath her death, until her death takes up its own pose.
+    set_death_look: (self: Samus, death_look: string) -> (),
+    -- Her death's last pass of play is done, which the controls are told of: a hurt's flicker ends, and a knockback that carried her through that pass carries her no further.
+    settle_for_death: (self: Samus) -> (),
+    -- Her death takes up its pose, which she shows from now. A spin she died in has its sound stopped.
+    begin_death_pose: (self: Samus) -> (),
+    -- Shows a step of her death's colours: her suit's, in the suit she wears, and those of her body without it.
+    --   step: Which step, by its place in her death's colours, from 0.
+    show_death_colours: (self: Samus, step: number) -> (),
+    -- Shows a step of her death's whiteout in her beams' colours, which whiten with everything about her.
+    --   step: Which step, by its place in the whiteout, the same as the cover's about her.
+    show_death_whiteout: (self: Samus, step: number) -> (),
+    -- The middle of the block step a change of `distance` whole pixels ends in: where its first go is tried to.
+    --   distance: How far the body changes, in whole pixels; less than nothing for up.
+    --   Gives: How far it is, in whole pixels; less than nothing for up.
+    middle_of_block_step: (self: Samus, distance: number) -> number,
+    -- Ends her momentum as a spin turns her, and her boost with it, the dash added into her speed already ($91:DE53).
+    end_momentum_turning_in_spin: (self: Samus) -> (),
+    -- Lets her go as Draygon does: standing.
+    be_released: (self: Samus) -> (),
+    -- Whether she passes through an enemy that would stop a move of hers. The cartridge's never does.
+    --   enemy: What stands in her way.
+    --   downward: Whether the move goes down.
+    --   Gives: Whether she does.
+    passes_through: (self: Samus, enemy: Enemy, downward: boolean) -> boolean,
+    -- Whether her body is an attack of a kind now.
+    --   kind: The kind, one of hit kinds.
+    --   Gives: Whether it is; not where her data gives her no such power.
+    strikes: (self: Samus, kind: string) -> boolean,
+    -- Makes her body an attack of a kind for this update, where her data gives her that power.
+    --   kind: The kind, one of hit kinds.
+    --   Gives: Whether her data does.
+    strike: (self: Samus, kind: string) -> boolean,
+    -- Has her count so many completed strides at a stage of her boost before the stage is done, beginning now.
+    --   stage: The stage, from 0.
+    begin_stage: (self: Samus, stage: number) -> (),
+    -- Moves the spring ball's roll on the ground on by one update where it counts as a run ($90:F6A0, $90:F6DA): each picture lasts three updates less her dash's whole pixels, seven under water without the gravity suit, at least one; it holds while her own speed across has no part of a pixel; and each roll completed counts as a stride of a run toward her boost.
+    step_roll: (self: Samus) -> (),
+    -- How long a picture of the spring ball's roll lasts now.
+    roll_picture_length: (self: Samus) -> number,
+    -- Has each of her shot places keep the part of a pixel across of what holds it now, for the next shot to take the place: asked as her shots are all cleared at once, when a room is left and when an elevator takes her.
+    keep_what_shot_places_hold: (self: Samus) -> (),
+    -- Has each shot just fired use up what its place kept, and starts a beam fired straight left a pixel further left unless its place kept enough of a pixel for the move at the muzzle to stay within it.
+    --   weapon: What was fired; one whose shots hold none of these places changes nothing.
+    --   shots: What the firing launched, at the muzzle still.
+    start_from_shot_places: (self: Samus, weapon: any, shots: {Shot}) -> (),
+    -- The look of the wall jump she is in, the spin it has gone into once its launch has been shown; null with no wall jump under way.
+    wall_jump_look: (self: Samus) -> string?,
+    -- The sound of the spin she is in, as the cartridge picks it to ask for again; null when she is in none. A spin jump's is its look's. A wall jump's is the plain spin's through its launch, and from then on that of the spin it went into.
+    spin_sound: (self: Samus) -> string?,
+    -- A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall jump says so as its movement begins, by how far its pictures have got (Classic: `StepWallJump`).
+    strike_in_wall_jump: (self: Samus) -> (),
+    -- Whether her body breaks a block a bomb breaks (body breaks).
+    --   power: What makes her body an attack, by its name.
+    --   active: Whether it does now, as her movement left it.
+    --   Gives: Whether it does.
+    body_breaks_bomb_block: (self: Samus, power: string, active: boolean) -> boolean,
+    -- Counts her wall jump on by one update, as her update ends. As its launch runs out the spin it goes into is chosen, once: the plain one with her head under a liquid and no gravity suit, else the screw attack's, else the space jump's, by what is switched on.
+    count_wall_jump: (self: Samus) -> (),
+    -- Play resuming in a wall jump puts her in a spin from its first picture, as the cartridge's handler for a wall jump as play resumes sets her picture whatever it was ($91:E633, $91:E894): the screw attack's spin with the screw attack on (picture 23), else the plain spin (picture 3), whatever else is switched on or wherever she is. So a launch is cut short, a space jump's spin turns plain, and one switched on or off on the pause's pages follows it. The handler sets only her picture, so that picture is held for what the one showing had left. From her next update the spin strikes, glows and sounds as one gone into from the launch does ($90:A734).
+    restart_wall_jump_spin: (self: Samus) -> (),
+    -- VARIA's respin: a fresh press of jump in a plain jump or a fall starts a spin. Off by default.
+    respin: (self: Samus) -> boolean,
+    -- VARIA's speedkeep: a landing with speed across runs on at that speed. Off by default.
+    speedkeep: (self: Samus) -> boolean,
+    -- VARIA's infinite Space Jump: no window of falling speed for the Space Jump. Off by default.
+    infinite_space_jump: (self: Samus) -> boolean,
+    -- Turning in the air with down held: falling aiming straight down, or with the arm out, down held with the way behind turns Samus, where the cartridge's falls on the way she faces. On by default.
+    turn_aiming_down: (self: Samus) -> boolean,
+    -- How many updates the cartridge's drained collapse, begun on its third picture as she is let fall, takes to bring her fall, facing left and facing right: what something else carrying her meanwhile has to end in for her to be taken back from it, and how long one let fall on her knees is held still (let fall drained).
+    --   Gives: How many updates.
+    let_fall_updates: (self: Samus) -> number,
+    -- Gives her the hyper beam: her beam becomes it, with the charge, wave and plasma beams on and the others off. Her charge is kept as it stands, as the cartridge keeps it, until her flare, which the hyper beam counts back from where it stands, has counted its fast ring of sparks back onto its first picture (samus flare).
+    give_hyper_beam: (self: Samus) -> (),
+    -- The state she is left in as the scope lets go: crouched if she crouched, else at rest.
+    --   Gives: The state.
+    at_rest_from_scope: (self: Samus) -> PlayerState,
+    -- Whether a crystal flash can start, as a power bomb's blast ends where she lies: she is asked for one, she is moving neither up nor down, her energy is low, her reserves are empty, and she has enough of every ammunition. What she is doing does not matter.
+    --   Gives: Whether it is so.
+    crystal_flash_starts: (self: Samus) -> boolean,
+    -- Moves her through one update of the flight, and says whether it is over: a rise gravity has slowed past rest becomes a fall from rest, and the flight is over, though this update of it is still played; her speed across always slows, and slowed past rest it is at rest; and only a free move upward keeps the flight for another update.
+    --   Gives: Whether it is so.
+    fly_from_line: (self: Samus) -> boolean,
+    -- Her aim in a moonwalk: diagonally as the angle actions ask, level with neither. With both held the one tested first wins: as the cartridge has it, angle-down as a moonwalk is taken up and while she faces left, angle-up while she faces right.
+    --   angle_down_first: Whether angle-down wins where both are held.
+    --   Gives: The aim.
+    moonwalk_aim: (self: Samus, angle_down_first: boolean) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down",
+    -- The spin she takes up now: the plain one wholly under a liquid that hinders her, else the screw attack's, else the space jump's, by what is switched on.
+    --   Gives: "screw_attacking", "space_jumping" or "spin_jumping".
+    spin_look: (self: Samus) -> string,
+    -- Whether she, spinning, faces a wall within reach of a jump off it, as a move across toward it would find, tried and not made: what a scheme commands the touch controls' wall jump by. Nothing of her is changed by it, as her own feel for the wall changes her, which finds the wall she jumps off.
+    --   Gives: Whether it is so.
+    faces_wall_within_reach: (self: Samus) -> boolean,
+    -- Lets her fall from rest out of the front view, for a movement that goes on beneath it and finds no ground: she faces right, as the cartridge's fall faces left only out of a pose that does, and the front view faces neither way.
+    --   Gives: The fall.
+    fall_from_front_view: (self: Samus) -> FallingState,
+    -- What the cartridge's turn to face the screen where she stands does to her place, once she has the front view's form (taken with no feeling for room, as the cartridge sets the front pose outright): unless the body she had was the front view's already, she is lifted three pixels, whatever is above her, and the view takes her to have stood there. Her body keeps the shape it had until her next update, so it still says which she had. The states in which she turns so call it as they are entered.
+    turn_to_face_forward: (self: Samus) -> (),
+    -- The special attacks, by the one beam she must carry for each: the data file of the shot of its four lights.
+    special_attack_shots: (self: Samus) -> {[string]: string},
+    -- How each bomb of a spread is thrown, left to right, across and down, in pixels an update.
+    bomb_spread_throws: (self: Samus) -> {any},
+    -- Sets it: how each bomb of a spread is thrown, left to right, across and down, in pixels an update.
+    --   bomb_spread_throws: How each bomb of a spread is thrown, left to right, across and down, in pixels an update.
+    set_bomb_spread_throws: (self: Samus, bomb_spread_throws: {any}) -> (),
+    -- The special attacks whose last two lights are shots of their own, by the beam: the data file of that shot.
+    special_attack_trail_shots: (self: Samus) -> {[string]: string},
+    -- How far a crash's echoes have turned about her, which one crash leaves for the next.
+    orbit_travel: (self: Samus) -> any,
+    -- What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
+    follower: (self: Samus) -> any?,
+    -- Sets it: what goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
+    --   follower: What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
+    set_follower: (self: Samus, follower: any?) -> (),
+    -- Whether the speed booster has brought her to full speed: she is boosting.
+    is_boosting: (self: Samus) -> boolean,
+    -- How far through the speed booster's stages she is: 0 before the first is done, up to the last when boosting.
+    boost_stage: (self: Samus) -> number,
+    -- The picture of her running stride she is at, counted from nought: the stride the boost is counted by, each picture lasting as her dash and the boost's stage have it.
+    stride_picture: (self: Samus) -> number,
+    -- The last stage of the boost: the one at which she is boosting.
+    full_boost_stage: (self: Samus) -> number,
+    -- Whether she has a shine stored.
+    has_stored_shine: (self: Samus) -> boolean,
+    -- Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
+    scope_withheld: (self: Samus) -> boolean,
+    -- Sets it: whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
+    --   scope_withheld: Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
+    set_scope_withheld: (self: Samus, scope_withheld: boolean) -> (),
+    -- Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a wall: she is told to look through it (use xray); time is not held still, as the cartridge's run handler takes the scope up only while it runs; she was so on her update before as well; she is not settling from a landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no power bomb's blast is under way.
+    --   input: What she is told on this update.
+    --   Gives: Whether it does.
+    scope_starts: (self: Samus, input: any) -> boolean,
+    -- The scope taken up: she looks through it, unless its beam is still open from before, left on its course or stranded beneath her own control, when taking it up only finishes that beam, as the cartridge's second setup under direct G-Mode does, and she goes on as she is.
+    --   Gives: The state she looks through it in; null where she goes on as she is.
+    take_up_scope: (self: Samus) -> XrayState?,
+    -- Stands her up as the scope ends that held time still about her own control: a crouched body is left for the crouch, in the scope's state or out of it, and anything else for standing, at once, as the cartridge's end of the scope puts her pose and her movement at rest whatever she was doing (the stand-up glitch), and leaves her speeds as they are. She takes the form outright, her feet where they were and no room felt for it, as the cartridge's end of the scope lifts her middle by as much as the new pose is taller.
+    stand_up_as_the_scope_ends: (self: Samus) -> (),
+    -- Whether she reads as holding a shine, as a jump into a windup and her body's flicker test it: a stored shine, or a crystal flash's colouring still showing, or what is left of a spark's glow standing uncounted, both of which the cartridge keeps in the stored shine's timer. A finished flash's colouring, ending, is not: the cartridge's finish clears that timer on the update it lets her go.
+    reads_as_holding_shine: (self: Samus) -> boolean,
+    -- A crystal flash's colouring of her begins.
+    begin_crystal_flash_colouring: (self: Samus) -> (),
+    -- The crystal flash is done, and its colouring ends at the end of the update after.
+    finish_crystal_flash_colouring: (self: Samus) -> (),
+    -- A power bomb of hers has ended its blast as this update opens: a crystal flash may start this update, if she lies exactly where it lies, and her sounds are then asked for again. The bomb waits to be told. Beneath a message, on an update she does not play, the flash is offered at once, by what was held on the last update she played, as the cartridge offers it whatever the game is doing; nothing is asked for again then.
+    --   bomb: The bomb, still in the room until it is told whether a flash takes it.
+    power_bomb_blast_ended: (self: Samus, bomb: PowerBomb) -> (),
+    -- The blast a crystal flash of hers started has ended: her sounds are asked for again, unless it ended beneath a message, and no flash is offered.
+    crystal_flash_blast_ended: (self: Samus) -> (),
+    -- The rise of her crystal flash is done: the flash's own blast begins where she has risen to, and the power bomb's hold is let go.
+    begin_crystal_flash_blast: (self: Samus) -> (),
+    -- A crystal flash that ends before its rise is done lets the bomb kept for it go.
+    give_up_crystal_flash_blast: (self: Samus) -> (),
+    -- As a blast ends, the sounds it turned away are asked for again.
+    resume_sounds_after_blast: (self: Samus) -> (),
+    -- Starts a crystal flash if a power bomb's blast ended where she lies as this update opened, as the cartridge offers one only then; she may be doing anything. Her sounds are then asked for again, by what she is doing once the flash has been offered: a flash begun from a spin asks for the charge's sound, not the spin's.
+    start_crystal_flash_if_offered: (self: Samus) -> (),
+    -- Offers her the crystal flash as `bomb`'s blast ends: it starts if she lies exactly where the bomb lies and may start one, and otherwise the bomb leaves.
+    --   bomb: The bomb, by the whole pixel it lies at; kept for the flash's own blast if one starts.
+    offer_crystal_flash: (self: Samus, bomb: PowerBomb) -> (),
+    -- Pinned by a beam that drains her, as Mother Brain's great beam pins her (pinned), able to get up later as `can_stand` says. A crystal flash she is in is held off beneath it, and goes on as the beam lets her go, as the cartridge's beam sets her pose and holds her movement without taking the flash's.
+    --   can_stand: Whether she has the strength to get up when Up is pressed, once she is let go.
+    pin_in_beam: (self: Samus, can_stand: boolean) -> (),
+    -- Lets her fall drained, on her knees with her feet where they were, as the cartridge's drained setup raises her by the difference of the two heights as it lets her fall, in the air as on the ground: as the giant Metroid's drain ends and as Mother Brain's beam lets her go, which come to the same setting of her pose. A shinespark's crash still playing out, or a crystal flash, goes on carrying her until her fall comes, as the cartridge's setup leaves her movement to the drained pose's own later command; a crash that ends first stands her up as any crash's end does, and a flash that has not ends there, its colouring kept.
+    --   can_stand: Whether she has the strength to get up when Up is pressed. A spark's crash takes no notice of it.
+    let_fall_drained: (self: Samus, can_stand: boolean) -> (),
+    -- The body power of the given name, or null when her data gives her none of that name.
+    --   name: The power's name in her data, one of hit kinds.
+    --   Gives: The power; null for none.
+    power: (self: Samus, name: string) -> any?,
+    -- Takes on what is left of the knockback a damage boost was counting as she leaves the boost. It goes on counting at the end of each of her updates, and as it runs out her rise is over, whatever she is doing by then. `counted_this_update` says the boost has counted this update of it already, as one that is let go has and one left by landing has not: it is then next counted on the update after.
+    --   left: The updates of the knockback still to come; one that is over leaves her none to carry.
+    --   counted_this_update: Whether this update is among those already counted off it.
+    carry_knockback_on: (self: Samus, left: number, counted_this_update: boolean) -> (),
+    -- Ends what she carries of a knockback she left a damage boost with, as a shinespark's windup ends a knockback.
+    end_carried_knockback: (self: Samus) -> (),
+    -- Whether the knockback she carries runs out as this update ends: its last update is this one, not yet counted.
+    carried_knockback_ends_now: (self: Samus) -> boolean,
+    -- Whether a knockback she left for a damage boost is still the one she is in. Its movement went back to her pose, but, as the cartridge has it, only its time running out finishes it (or a shinespark's windup, which ends any knockback). Until then no hit knocks her back: a hit's time becomes the time it has left.
+    knockback_is_handed_back: (self: Samus) -> boolean,
+    -- A refill from her reserves has ended as this update begins: she is her own again on it.
+    note_refill_ended: (self: Samus) -> (),
+    -- Whether the end of a knockback she carries is looked for on this update: on an update of her own, and not while she is refilled from her reserves nor on the update that refill ends on. The cartridge's refill does not run the part of her update that finishes a knockback, though the knockback's time is counted through it; so its last update waits, and a hit taken before she is next her own gives it a hit's time to run again.
+    looks_for_knockback_end: (self: Samus) -> boolean,
+    -- Whether her echoes are shown: not in a shinespark a look shows in the game's place.
+    shows_echoes: (self: Samus) -> boolean,
+    -- The medium she was in as her last update ended: that of the liquid her feet were then in, whatever her suit makes of it, or air. The cartridge remembers it as her animation runs, and her space jump reads it.
+    medium_last_entered: (self: Samus) -> any,
+    -- What firing does to her: a beam or a missile holds her own bombs off her for its count.
+    --   weapon: What was fired, by its name in her arsenal; a bomb holds nothing off.
+    --   shots: What the firing launched.
+    fired: (self: Samus, weapon: string, shots: {Shot}) -> (),
+    -- Whether what she is doing is one of the cartridge's movements of the air, which is not whether anything lies under her: a jump, a spin, a fall, a wall jump, the flight out of a swing on the grapple beam, and the ball off the ground. Thrown by a bomb she is as she was thrown (moves as airborne). Thrown back by a hurt or boosted by one, turning about in the air, changing her posture, on the grapple beam, or in any of her special moves she is not, wherever she is. What chooses by her movement and not by her place, as Mother Brain chooses her attacks, asks this.
+    moves_as_airborne: (self: Samus) -> boolean,
+    -- Throws her as a bomb of her own lies against her: straight up when the bomb was beneath her middle, and to the side away from it otherwise. The ball in her control is thrown as it is, and one already being thrown is thrown afresh. Upright she is thrown in a jump's pose from standing, a wall stop, a run, a crouch, a fall, walking backwards, a wall jump or the grapple, where the jump's body fits as the throw is taken (enters in); a jump, a spin, a turn and every other state refuse the throw, an upright throw under way among them. Thrown back by a hurt she is thrown in the knockback's pose once it has run out (waits out).
+    --   bomb_x: Where the bomb lies in the room, by its whole pixel across. Across.
+    --   bomb_y: Where the bomb lies in the room, by its whole pixel across. Down.
+    bomb_jump: (self: Samus, bomb_x: number, bomb_y: number) -> (),
+    -- Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb asks for another loses the asking, as the cartridge's end of a bomb jump clears the bomb's request, made earlier in that update, before her pose changes are taken.
+    withdraw_bomb_throw: (self: Samus) -> (),
+    -- Whether what she is doing takes a bomb's throw upright: standing, in the front view too, stopped at a wall, running, crouching, falling, walking backwards, a wall jump or the grapple; and a crystal flash going on in the front view a suit left her in, as the cartridge goes by her pose, the suit's standing one, and not by the flash's movement. Every other state turns it down.
+    takes_upright_bomb_jump: (self: Samus) -> boolean,
+    -- Whether this update's input, which asked `asked` of the state she is in, asks her for a pose other than the one she is in: another state, the same one aiming another way, or a taller form her crouch had no room for, which is asked for all the same. Input that asks for nothing asks for none.
+    --   asked: What the input asked for; null for nothing, her own state where it goes on.
+    --   Gives: Whether it does.
+    asks_another_pose: (self: Samus, asked: PlayerState?) -> boolean,
+    -- Has the view take her to have moved no more than placed view cap each way on this update, once something has put her where she now is: the view follows the placement by that much and its one pixel more.
+    cap_view_after_placing: (self: Samus) -> (),
+    -- Holds the view to following her by placed view cap and its one pixel more, each way, once a Yapping Maw or Draygon has placed her, as the cartridge's cap for those two does: where she stands that far or further from where the view takes her to have stood, she is taken to have stood that far off, on the side she moved toward, past her and not behind her. Only the distance reaches the view, which goes the way she went; the side decides which of the two parts of a pixel is taken from the other. A view that has tracked nothing since it was placed is left as it is.
+    cap_view_as_held: (self: Samus) -> (),
     -- How many updates the shot has been held toward a charged shot; 0 while she charges none.
     charged_for: (self: Samus) -> number,
-    -- How far a shinespark of Samus's has got: "winding_up" as she waits to be launched, "flying", or "crashing" as she is held where the flight ended; nil while she is in none.
-    shinespark: (self: Samus) -> string?,
-    -- Launches Samus in a shinespark at once, whatever she is doing, with no shine stored needed and no windup: she first moves in it on her next update. A shine she has stored is spent. The way she faces is left as it is.
+    -- Launches her in a shinespark at once, whatever she is doing, with no shine stored needed and no windup: she first moves in it on her next update. A shine she has stored is spent. The way she faces is left as it is.
     --   across: The way she flies across: 1 right, -1 left, 0 neither.
     --   down: The way she flies up or down: -1 up, 0 neither.
     launch_shinespark: (self: Samus, across: number, down: number) -> (),
-    -- How many updates are left before the shine Samus has stored is lost; 0 while she has none.
-    shine_left: (self: Samus) -> number,
-    -- Has the glow of a shinespark go on for so many updates more, begun where it is not going, whatever she is doing: counted each time her colours are chosen, as the game counts it, her suit is back in its own colours on the last of them. With 0 it ends at once, and her suit is back as her colours are next chosen. A shinespark sets the time its glow has left itself, on each update it flies or crashes; one whose glow is ended with 0 as it flies or crashes goes on setting it with none of it seen, and what is left of it reads as a shine held, as the cartridge has it of a glow that ran out in a windup.
-    --   updates: How many updates it has left, in place of what it had; 0 to end it.
-    set_spark_glow: (self: Samus, updates: number) -> (),
+    -- Whether a charge has been held long enough to make a spin an attack.
+    charge_reaches_spin: (self: Samus) -> boolean,
+    -- Whether a charge has been held long enough to have begun to sound.
+    charge_is_sounding: (self: Samus) -> boolean,
+    -- Whether her beam's charge reads as held for at least `updates` updates, as every rule of hers that asks of it reads it: her weapons' charge, or past every count while a hyper shot's count runs. One update asks whether she holds a charge at all.
+    --   updates: How long the attack must have been held charging.
+    --   Gives: Whether it does.
+    charge_reaches: (self: Samus, updates: number) -> boolean,
+    -- Her flare has counted its fast ring of sparks back onto its first picture: a hyper shot's count is over, and a charge kept through the gift of the hyper beam is gone with it, as the cartridge clears it.
+    flare_counted_back: (self: Samus) -> (),
+    -- Where what holds the first of her shots' places stands, a shot or what a shot left there, and the room's corner when nothing holds it. The cartridge's Metroids, struck by a shot or a bomb, are pushed away from here, and not from what struck them.
+    first_shot_stands: (self: Samus) -> (number, number),
+    -- Where what holds the highest of her shots' places that holds anything stands; null when none does. The cartridge's pirates watch that one alone, and look no lower when it is far off: a walking pirate counts a shot and what a shot left, a ninja only a shot still flying (`flying_only`).
+    --   flying_only: Whether a place held only by what a shot left behind it is passed over.
+    --   Gives: The place; null for none.
+    highest_shot_stands: (self: Samus, flying_only: boolean) -> (number?, number?),
+    -- Empties one of her shots' places, counted from nought: what holds it is gone with no ending of its own.
+    --   place: The place, from 0.
+    clear_shot_place: (self: Samus, place: number) -> (),
+    -- The numbered places her shots hold.
+    shot_places: (self: Samus) -> any,
+    -- The pool her beams, missiles and super missiles share their places in.
+    shots_pool: (self: Samus) -> string,
+    -- Where her grapple beam starts: as a shot does, at the places her data gives the line.
+    grapple_point: (self: Samus) -> (number, number),
+    -- Where the grapple's line leaves a standing body from its place, for the way she faces and aims, with nothing taken off for how high her pose holds her: what a line that holds her in place puts her by.
+    standing_grapple_origin: (self: Samus) -> (number, number),
+    -- The place of `origins` for how she stands, faces and aims, raised by how high her pose holds her arm. Her running places hold while she runs, and while she moonwalks aiming diagonally up. Given a `way`, the place is that of its facing and aim in place of hers.
+    --   origins: The places, by stance, facing and aim; where none is given for hers, the engine's own muzzle is taken.
+    --   moonwalk_runs: Whether a moonwalk aiming diagonally up takes the running places.
+    --   way_facing: The facing and aim to take in place of hers; null for hers.
+    --   way_aim: The facing and aim to take in place of hers; null for hers.
+    --   Gives: The place in the room, as she stands now; her own place in the morph ball.
+    origin: (self: Samus, origins: any, moonwalk_runs: boolean?, way_facing: "left" | "right"?, way_aim: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?) -> (number, number),
+    -- Whether her pose holds her arm cannon out, so that what shows at its end shows: standing, running, crouching, in a plain jump or a fall, moonwalking and turning; not in the ball, a spin or a wall jump, nor while she is thrown, held, facing forward or doing anything else that keeps her from firing.
+    holds_arm_out: (self: Samus) -> boolean,
+    -- Where the flare at the end of her arm cannon lies: at the place her data gives it for how she stands, faces and aims, raised as a shot's start is. Its running places hold only while she runs; while she turns it lies at the place of the aim the turn holds, the same whichever way she turns.
+    flare_point: (self: Samus) -> (number, number),
+    -- Where the flare of her grapple beam lies, and its line is laid from. Swinging, it is the point her body hangs from. Held in place by the line, it is the place her data gives the flare for a standing body, as it stands. Otherwise, as the line reaches out, it is that place for how she stands, faces and aims, raised as a shot's start is; the running places hold only while she runs.
+    grapple_flare_point: (self: Samus) -> (number, number),
+    -- A place her data gives from her own, raised by how high her pose holds her arm; for a shot handed to her turn, by the height of the `handed_aim` it was handed with, as the cartridge's turn took its pose from it.
+    --   offset_x: How far right and down of her place it is before it is raised, in pixels. Across.
+    --   offset_y: How far right and down of her place it is before it is raised, in pixels. Down.
+    --   handed_aim: The aim of the shot handed to her turn; null for how she holds her weapon now.
+    --   Gives: The place in the room.
+    raised: (self: Samus, offset_x: number, offset_y: number, handed_aim: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?) -> (number, number),
+    -- Whether she is in a jump's or a fall's pose: jumping, falling, or thrown upright by a bomb, which keeps her jump's pose.
+    in_a_jumps_pose: (self: Samus) -> boolean,
+    -- Whether `input` asks for an aim that is not one of the directions: either angle, or up.
+    --   input: What she is told on an update.
+    --   Gives: Whether it does.
+    is_angle_held: (self: Samus, input: any) -> boolean,
+    -- The pose she runs in next: as she aims; else with her arm out once she has fired, for as long as she runs on without aiming; a run just begun has not fired yet.
+    --   already_running: Whether she was running on the update before.
+    --   Gives: The pose.
+    next_run_pose: (self: Samus, already_running: boolean) -> "plain" | "firing" | "aimed_up" | "aimed_down",
+    -- The aim of the first pose of a jump from the ground, as the cartridge chooses it on the press: from standing, up with up held, else diagonally up with the angle-up action or aiming up held, else diagonally down with the angle-down action held, else level; from anything else, level.
+    --   from: What she jumps from.
+    --   Gives: The aim.
+    first_jump_aim: (self: Samus, from: PlayerState) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down",
+    -- Whether taking up `stance` in a jump spends a stored shine on a shinespark: aiming level with her arm at rest, aiming up, or aiming diagonally up.
+    --   stance: How she aims and holds her arm in the jump.
+    --   Gives: Whether it does.
+    spends_shine: (self: Samus, stance: any) -> boolean,
+    -- Takes one of a count that holds any, as Mother Brain's beam drains her: one run below nought, as a crystal flash can leave it, is emptied, and the controls are told that it was, as the cartridge's drain puts the item away.
+    --   amount: The count's name, one of her ammunition's.
+    lose_one_to_drain: (self: Samus, amount: string) -> (),
+    -- Stores a shine, as crouching at full boost does.
+    store_shine: (self: Samus) -> (),
+    -- Counts the stored shine's time down, once an update, and asks for its sound a while after it is stored. As on the cartridge, neither is done while a drained Samus glows, nor on the update a charged shot's or a hyper shot's glow ends and her suit is shown again.
+    count_stored_shine: (self: Samus) -> (),
+    -- A flying shinespark holds a hurt at its own count: none is heard while it flies, nor colours her.
+    hold_hurt_for_spark: (self: Samus) -> (),
+    -- A shinespark's windup and its crash end a hurt.
+    end_hurt: (self: Samus) -> (),
+    -- Counts a hurt on, once an update, just before her colours are chosen, and says the count it stood at, which her colours read for its flash (none with no hurt): on its count of the sound she is heard to be hurt; the count it reaches for recovery asks again for the sound the hurt cut short; and it ends on reaching its last. While a suit is being put on it is not counted, as nothing but the suit colours her.
+    --   Gives: The count it stood at.
+    count_hurt: (self: Samus) -> number,
+    -- Asks again, at the priority that gives way late, for the sound a hurt cut short: her spin's while she spins, or else arms the charge's sound to be asked for again where a charge has begun to sound and the attack is held; with her grapple beam out, the grapple's own sound and nothing else. A wall jump asks for neither: which of the spin's sounds is its own is not kept.
+    recover_sound_after_hurt: (self: Samus) -> (),
+    -- Ends the stored shine, and with it any crystal flash's colouring that read as one: used up by a shinespark or a crystal flash, or ended as the X-ray's colouring of her takes their place.
+    spend_shine: (self: Samus) -> (),
+    -- Brings her straight to full boost, as a shinespark does.
+    boost_fully: (self: Samus) -> (),
+    -- Ends her boost.
+    end_boost: (self: Samus) -> (),
+    -- What follows, as a pause ends, from what was switched on or off on its pages. Her beams show the colours of those now switched on. With the speed booster switched on, a run that has its momentum and no boost begun begins one; with it switched off her boost and her run's momentum end and her echoes are gone at once. With the spring ball switched either way, the ball is taken to be on the ground where it is.
+    reconcile_after_pause: (self: Samus) -> (),
+    -- Clears the record of her moves that a shot takes its share of her speed from, as the cartridge does once her shots have been fired and have moved, before the enemies act ($90:EB05). It is cleared as she comes to move; what becomes a shot of hers on an enemy's turn before that, turned another way, has it cleared first, and so takes nothing of her movement. Not while her reserves refill her or she is dying: the cartridge clears it only where it handles her firing, which it does not then (it does under the X-ray scope), so what her last moves recorded is still there for the first shot afterwards.
+    forget_moves_shots_take: (self: Samus) -> (),
+    -- The suit being put on is seen on her from now, as its light shows it.
+    show_suit_put_on: (self: Samus) -> (),
+    -- The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
+    suit_item_picture: (self: Samus) -> any?,
+    -- Sets it: the picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
+    --   suit_item_picture: The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
+    set_suit_item_picture: (self: Samus, suit_item_picture: any?) -> (),
+    -- The suit that is hers but not yet seen on her, by its equipment's name; empty when none is.
+    suit_being_put_on: (self: Samus) -> string,
+    -- Shows the colours of the beams she has switched on, if she owns a beam she did not when this last looked.
+    show_new_beam_colours: (self: Samus) -> (),
+    -- Whether she is still held for the suit's item, held until the suit is on: asked each update from the light going out, it counts the light's wait after it (message after) and announces the item as the wait runs out. No when no item is held.
+    --   Gives: Whether she is.
+    waits_to_announce_suit: (self: Samus) -> boolean,
+    -- Announces the suit's item held until it was on, at once, if one is held.
+    announce_suit_now: (self: Samus) -> (),
+    -- What this update's input asks of the state she is in where she answers it in a way of her own; null to leave the asking to the state.
+    --   current: The state she is in.
+    --   Gives: The state asked for; null for none of her own.
+    choose_own_state: (self: Samus, current: PlayerState) -> PlayerState?,
+    -- Whether she keeps, on this update, the aim she landed in: she is settling from a landing she came down aiming up or diagonally in, and nothing is held that the landing's pose answers (no direction, no aim, no fresh jump and no fresh press of down; the attack alone is nothing to it), as the cartridge's aimed landings keep their aim until they end in the aimed stand. On the update the landing's own end falls the standing state asks nothing of her aim itself.
+    --   current: What she is doing; only a stand still settling keeps an aim so.
+    --   Gives: Whether she does.
+    keeps_landing_aim: (self: Samus, current: PlayerState) -> boolean,
+    -- Her grapple beam, when her scene gives her one.
+    grapple: (self: Samus) -> any?,
+    -- Whether her grapple beam's line is out.
+    line_is_out: (self: Samus) -> boolean,
+    -- Whether her X-ray scope's beam is open.
+    xray_is_open: (self: Samus) -> boolean,
+    -- Whether her grapple beam's line has hold of something.
+    line_holds: (self: Samus) -> boolean,
+    -- Has her grapple beam drop her, where she has one.
+    drop_from_line: (self: Samus) -> (),
+    -- The flare at the end of her arm cannon while she holds a charge.
+    flare: (self: Samus) -> any?,
+    -- Her X-ray scope, when her scene gives her one.
+    xray: (self: Samus) -> any?,
+    -- The light that puts a suit on her as she collects it, which her scene must give her: it says how long collecting one lasts.
+    suit_light: (self: Samus) -> any,
+    -- How she is drawn, when her scene gives her a picture.
+    visual: (self: Samus) -> any?,
+    -- Where her head is in the turn her picture shows (head turn); null while it shows none.
+    head_turn: (self: Samus) -> number?,
+    -- Her parts, as her scene gives them: found by name the first time any is asked for, and kept, as they never change. Each was found by its name every time it was asked for, several times an update, a Godot path made from the name each time.
+    parts: (self: Samus) -> any,
+    -- The beam whose special attack she can let loose: she must carry just one of the wave, ice, spazer and plasma beams. Null when she carries none of them or more than one.
+    --   Gives: The beam's name; null for none.
+    special_attack_beam: (self: Samus) -> string?,
+    -- Spends a power bomb on a special attack, as the cartridge spends it before the attack is tried, and puts the attack's lights out: the charge is forgotten when they go. With none to spend the attack is had for nothing, as the cartridge's count stops at nought; with none left the last of them is used, whether or not the lights went.
+    --   beam: The one beam she carries, as special attack beam gives it.
+    let_loose_special_attack: (self: Samus, beam: string) -> (),
+    -- The special attack of `beam` puts its four lights out about her, each taking the place of its part among her shots: an attack with a trailing pair lets its last two loose as that shot. It sets her wait to that of her beams' charged shot and sounds. False, and nothing put out, where its kind is refused while a light of its own holds the first place (refused by).
+    --   beam: The beam whose attack it is, a key of special attack shots.
+    --   Gives: Whether it was put out.
+    put_out_special_attack: (self: Samus, beam: string) -> boolean,
+    -- Throws the five bombs of a spread from where she is, in whole pixels as the cartridge starts them, higher the longer the throw was wound up.
+    throw_bomb_spread: (self: Samus) -> (),
+    -- Whether the morph ball uses up the beam charge carried into it this update, as the cartridge has it: letting the attack go does; with it held, a bomb refused for want of a fresh press does, unless she has no bombs to lay or a power bomb of hers is still out.
+    --   held: Whether a shot is held on this update.
+    --   lays_power_bomb: Whether the shot is a power bomb's.
+    --   Gives: Whether it does.
+    ball_uses_up_charge: (self: Samus, held: boolean, lays_power_bomb: boolean) -> boolean,
+    -- A shinespark's windup uses up her charge; one that had begun to sound stops her sounds, at a priority that gives way late, as the cartridge does.
+    spend_charge_on_shinespark: (self: Samus) -> (),
+    -- Throws the beam's charge away, and everything that remembers it: a charge dropped so is never hushed later, as the cartridge hushes only a charge let go that fires nothing.
+    forget_charge: (self: Samus) -> (),
+    -- The weapon she is told to fire: that of the item whose intent she is told, as she now is, and otherwise bombs in the morph ball and the beam anywhere else. The grapple beam is none; nor does anything fire while she is told to look through her scope. A spin jump and a wall jump fire none and leave the charge as it is, as the cartridge's do: the shot straightens a spin out instead, and the jump it becomes fires.
+    --   input: What she is told on this update.
+    --   Gives: The weapon's name; empty for none.
+    weapon_asked: (self: Samus, input: any) -> string,
+    -- What she can be armed with, in the order the choice goes round it, with the intent that uses each and what it fires.
+    hand_items: (self: Samus) -> {[string]: any},
+    -- What her suit divides damage by: a hit's, her ongoing damage's and a Metroid's drain.
+    suit_divisor: (self: Samus) -> number,
+    -- A jump's launch speed raised by her dash (launch speed).
+    --   speed: The jump's own speed up.
+    --   off_wall: Whether she jumps off a wall, and not off the ground.
+    --   Gives: The speed up, in pixels an update.
+    raised_by_dash: (self: Samus, speed: number, off_wall: boolean) -> number,
+    -- Whether she is told to fire the grapple's line: pressed afresh on this update or kept from the one before, as the cartridge's line, out of reach of the pose a press found her in, as a turn's, fires on the next update if her pose then lets it. A line out takes no second press.
+    --   input: What she is told on this update.
+    --   Gives: Whether she is.
+    grapple_asked: (self: Samus, input: any) -> boolean,
+    -- Whether she is told to fire the grapple's line by a press of this update.
+    --   input: What she is told on this update.
+    --   Gives: Whether she is.
+    grapple_asked_afresh: (self: Samus, input: any) -> boolean,
+    -- Whether `state` is the turn a moonwalk made with the jump.
+    --   state: What she is in, or was: only that very turn is, not another like it.
+    --   Gives: Whether it is.
+    is_moonwalk_jump_turn: (self: Samus, state: PlayerState) -> boolean,
+    -- The way the shot handed to the turn she is in leaves; none when she is in no such turn.
+    handed_way: (self: Samus) -> ("left" | "right"?, "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?),
+    -- Her step down was stopped over `under`, the row of pixels beneath her feet: when what stopped it first is the blocks an elevator rests on, she has stood at its door, which the elevator hears of on its next turn. Her blocks are tried from the left on an even update and from the right on an odd one.
+    --   under_left: That row, a pixel tall and as wide as her body, in the room's pixels.
+    --   under_top: That row, a pixel tall and as wide as her body, in the room's pixels.
+    --   under_width: That row, a pixel tall and as wide as her body, in the room's pixels.
+    --   under_height: That row, a pixel tall and as wide as her body, in the room's pixels.
+    note_elevator_stand: (self: Samus, under_left: number, under_top: number, under_width: number, under_height: number) -> (),
+    -- Whether a crouch the input asked to carry on, `to`, is a stand-up refused for want of room: a fresh press of up, or the way she faces held, asks a crouch to stand.
+    --   to: What the input leaves her in; anything but a crouch was not refused so.
+    --   Gives: Whether it is.
+    stand_up_refused: (self: Samus, to: PlayerState) -> boolean,
+    -- Lets a bubble out, on the clock's cadence, while her mouth is under water and no bubble holds it off: the bubble rises from by her head, and a number is drawn for which of its two sounds is heard. In a room with no water her mouth is under unless it is above the room, as the cartridge reads the water's line there.
+    breathe: (self: Samus) -> (),
+    -- Leaves a wall jump's dust at the bottom row of her body, behind the way she now faces, as the cartridge does; none with her feet in a liquid, whatever her suit.
+    kick_up_wall_jump_dust: (self: Samus) -> (),
+    -- Shows her on an update she is not played on, as a door's waits and fades show her: what is looked at once she has been shown is looked at then too, by whether a shot is held on that update, and by how the last update she was played on began. So a spin that update ended has its sound's stop asked for again on every such update, as the cartridge asks it, and the first of a door's, on which sounds are still let in, puts it in the queue once more.
+    --   shot_held: Whether a shot is held on that update, as the controls say.
+    be_shown_unplayed: (self: Samus, shot_held: boolean) -> (),
+    -- As the cartridge does once she has been shown: on the update her boost ends the speed booster's sound is stopped, and on the update a spin or a wall jump ends the spin's is. Quicksand that stops her momentum forgets the boost's sound without stopping it. The attack is as `input` holds it: the input of the update she is shown on.
+    --   shot_held: Whether a shot is held on that update.
+    stop_ended_sounds: (self: Samus, shot_held: boolean) -> (),
+    -- Asks for her footsteps' sound on the last update of each picture of her stride that brings a foot down, as the cartridge does: not in a boss's room, not while she holds a shine as the game's tests see it, not once the boost is at its full stage, and not while a scene is showing her. The request counts among the sounds waiting whether or not it is heard.
+    step_footsteps: (self: Samus) -> (),
+    -- Moves her running stride on by one update. The speed booster's boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done. How long each picture of the stride lasts depends on what carries her, so the stages come quicker as they go.
+    step_stride: (self: Samus) -> (),
+    -- Counts a completed stride toward the boost, and says how long the first picture of the next lasts before her slowing. The boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done.
+    --   Gives: How many updates it lasts.
+    count_completed_stride: (self: Samus) -> number,
+    -- The stage at whose pace her stride starts again as her boost begins: as many as the sounds the echo's request found waiting.
+    --   admitted: Whether the echo's sound is to be heard, and was not turned away.
+    --   waiting: How many sounds it found waiting.
+    --   Gives: The stage, from 0; one past the last where as many sounds waited as there are stages.
+    pace_as_boost_begins: (self: Samus, admitted: boolean, waiting: number) -> number,
+    -- How many updates a picture of her stride lasts now: by her dash and the boost's stage while her movement left her momentum, and otherwise its own length, each slowed as she is. As the cartridge animates her before it answers her input, a run whose input asks nothing, which ends her momentum, is timed as she moved.
+    --   picture: Which picture of the stride, from 0.
+    --   Gives: How many updates.
+    stride_picture_updates: (self: Samus, picture: number) -> number,
+    -- The updates added to each picture of her stride that follows another: as many as her pictures are then held longer, by the liquid she is in or by what clings to her, as the cartridge adds its delay to every picture of her animation.
+    stride_slowing: (self: Samus) -> number,
+    -- Turns the low-energy warning off and stops what sounds on its channel, as a save station that fills her does as it begins (save refill): while her energy is still low the warning starts again on her next update.
+    silence_low_energy_warning: (self: Samus) -> (),
+    -- The name of how she holds her weapon, for her looks and the heights her shots leave from: her aim's, or, aiming level, how her arm is held where that has pictures of its own. In a jump steering the way she faces it is "moving"; in a jump or a fall with the attack held, or once it has been held in a run, "arm_out"; in a plain fall that has reached its fast-fall speed, "fast". Seized, it is the grab's own.
+    hold_name: (self: Samus) -> string,
+    -- Keeps whether she runs with her arm held out, as the cartridge's running poses do: the attack held with her aim level takes the pose up, and it is kept, whether or not the attack is still held, until the run ends or aims another way.
+    keep_running_arm: (self: Samus) -> (),
+    -- Her colours, read as she is made ready and again as a sprite is taken up; null before.
+    colours_field: (self: Samus) -> any?,
+    -- Sets it: her colours, read as she is made ready and again as a sprite is taken up; null before.
+    --   colours_field: Her colours, read as she is made ready and again as a sprite is taken up; null before.
+    set_colours_field: (self: Samus, colours_field: any?) -> (),
+    -- Her energy when it was last looked at for a loss, after she was shown.
+    energy_at_last_check: (self: Samus) -> number,
+    -- Sets it: her energy when it was last looked at for a loss, after she was shown.
+    --   energy_at_last_check: Her energy when it was last looked at for a loss, after she was shown.
+    set_energy_at_last_check: (self: Samus, energy_at_last_check: number) -> (),
+    -- How many more updates the shinespark's glow lasts.
+    spark_glow: (self: Samus) -> number,
+    -- Sets it: how many more updates the shinespark's glow lasts.
+    --   spark_glow: How many more updates the shinespark's glow lasts.
+    set_spark_glow: (self: Samus, spark_glow: number) -> (),
+    -- Whether the spark's glow is hers to show and count down: from a windup's beginning until the glow runs out. A spark that keeps its glow going after that counts nothing, as the cartridge counts the glow only while its colouring is hers and takes that colouring up only as a windup begins: one launched from a windup left standing longer than its glow lasts goes on setting the glow's time, and what its crash leaves of it stands.
+    spark_glow_counts: (self: Samus) -> boolean,
+    -- Sets it: whether the spark's glow is hers to show and count down: from a windup's beginning until the glow runs out. A spark that keeps its glow going after that counts nothing, as the cartridge counts the glow only while its colouring is hers and takes that colouring up only as a windup begins: one launched from a windup left standing longer than its glow lasts goes on setting the glow's time, and what its crash leaves of it stands.
+    --   spark_glow_counts: Whether the spark's glow is hers to show and count down: from a windup's beginning until the glow runs out. A spark that keeps its glow going after that counts nothing, as the cartridge counts the glow only while its colouring is hers and takes that colouring up only as a windup begins: one launched from a windup left standing longer than its glow lasts goes on setting the glow's time, and what its crash leaves of it stands.
+    set_spark_glow_counts: (self: Samus, spark_glow_counts: boolean) -> (),
+    -- Where the shine's glow stands in its colourings; the stored shine's and the shinespark's each start it over.
+    shine_glow_place: (self: Samus) -> number,
+    -- Sets it: where the shine's glow stands in its colourings; the stored shine's and the shinespark's each start it over.
+    --   shine_glow_place: Where the shine's glow stands in its colourings; the stored shine's and the shinespark's each start it over.
+    set_shine_glow_place: (self: Samus, shine_glow_place: number) -> (),
+    -- Where the screw attack's glow and the speed booster's stand in their colourings: one place for both, as the cartridge keeps one ($0ACE). A spin or a wall jump whose glow has not begun starts it over; the speed booster's goes on from wherever it finds it, and her momentum's beginning starts it over.
+    cycle_place: (self: Samus) -> number,
+    -- Sets it: where the screw attack's glow and the speed booster's stand in their colourings: one place for both, as the cartridge keeps one ($0ACE). A spin or a wall jump whose glow has not begun starts it over; the speed booster's goes on from wherever it finds it, and her momentum's beginning starts it over.
+    --   cycle_place: Where the screw attack's glow and the speed booster's stand in their colourings: one place for both, as the cartridge keeps one ($0ACE). A spin or a wall jump whose glow has not begun starts it over; the speed booster's goes on from wherever it finds it, and her momentum's beginning starts it over.
+    set_cycle_place: (self: Samus, cycle_place: number) -> (),
+    -- The updates the speed booster's glow holds its colouring yet, its first moving on at once ($0ACC).
+    speed_glow_left: (self: Samus) -> number,
+    -- Sets it: the updates the speed booster's glow holds its colouring yet, its first moving on at once ($0ACC).
+    --   speed_glow_left: The updates the speed booster's glow holds its colouring yet, its first moving on at once ($0ACC).
+    set_speed_glow_left: (self: Samus, speed_glow_left: number) -> (),
+    -- The colouring the screw attack's glow or the speed booster's last put on her, which her body glows with while her colours stay as they are.
+    cycle_loaded: (self: Samus) -> string?,
+    -- Sets it: the colouring the screw attack's glow or the speed booster's last put on her, which her body glows with while her colours stay as they are.
+    --   cycle_loaded: The colouring the screw attack's glow or the speed booster's last put on her, which her body glows with while her colours stay as they are.
+    set_cycle_loaded: (self: Samus, cycle_loaded: string?) -> (),
+    -- Her pose as her colours were last handled, her state and the way she faced; none before the first.
+    pose: (self: Samus) -> (any?, "left" | "right"?),
+    -- Sets it: her pose as her colours were last handled, her state and the way she faced; none before the first.
+    --   item1: Her pose as her colours were last handled, her state and the way she faced; none before the first.
+    --   item2: Her pose as her colours were last handled, her state and the way she faced; none before the first.
+    set_pose: (self: Samus, item1: any?, item2: "left" | "right"?) -> (),
+    -- Whether that pose was one of a spin or a wall jump.
+    pose_screws: (self: Samus) -> boolean,
+    -- Sets it: whether that pose was one of a spin or a wall jump.
+    --   pose_screws: Whether that pose was one of a spin or a wall jump.
+    set_pose_screws: (self: Samus, pose_screws: boolean) -> (),
+    -- Whether a glow other than the screw attack's and the speed booster's handled her colours last update, and whether it was the shine's.
+    handled_apart: (self: Samus) -> boolean,
+    -- Sets it: whether a glow other than the screw attack's and the speed booster's handled her colours last update, and whether it was the shine's.
+    --   handled_apart: Whether a glow other than the screw attack's and the speed booster's handled her colours last update, and whether it was the shine's.
+    set_handled_apart: (self: Samus, handled_apart: boolean) -> (),
+    -- Whether a glow other than the screw attack's and the speed booster's handled her colours last update, and whether it was the shine's.
+    handled_by_shine: (self: Samus) -> boolean,
+    -- Sets it: whether a glow other than the screw attack's and the speed booster's handled her colours last update, and whether it was the shine's.
+    --   handled_by_shine: Whether a glow other than the screw attack's and the speed booster's handled her colours last update, and whether it was the shine's.
+    set_handled_by_shine: (self: Samus, handled_by_shine: boolean) -> (),
+    -- Where the pulse of a full charge stands in its colourings; it starts over whenever she is not fully charged.
+    charge_pulse_place: (self: Samus) -> number,
+    -- Sets it: where the pulse of a full charge stands in its colourings; it starts over whenever she is not fully charged.
+    --   charge_pulse_place: Where the pulse of a full charge stands in its colourings; it starts over whenever she is not fully charged.
+    set_charge_pulse_place: (self: Samus, charge_pulse_place: number) -> (),
+    -- The glow a charged shot or a hyper shot started, until it has shown its last colouring; none otherwise.
+    shot_glow: (self: Samus) -> any?,
+    -- Sets it: the glow a charged shot or a hyper shot started, until it has shown its last colouring; none otherwise.
+    --   shot_glow: The glow a charged shot or a hyper shot started, until it has shown its last colouring; none otherwise.
+    set_shot_glow: (self: Samus, shot_glow: any?) -> (),
+    -- Whether the shot's glow is the hyper beam's rainbow, which shines and lights what is about her.
+    shot_glow_is_rainbow: (self: Samus) -> boolean,
+    -- Sets it: whether the shot's glow is the hyper beam's rainbow, which shines and lights what is about her.
+    --   shot_glow_is_rainbow: Whether the shot's glow is the hyper beam's rainbow, which shines and lights what is about her.
+    set_shot_glow_is_rainbow: (self: Samus, shot_glow_is_rainbow: boolean) -> (),
+    -- The hyper beam's colour cycle, played while she has the hyper beam switched on; none otherwise.
+    hyper_beam_cycle: (self: Samus) -> any?,
+    -- Sets it: the hyper beam's colour cycle, played while she has the hyper beam switched on; none otherwise.
+    --   hyper_beam_cycle: The hyper beam's colour cycle, played while she has the hyper beam switched on; none otherwise.
+    set_hyper_beam_cycle: (self: Samus, hyper_beam_cycle: any?) -> (),
+    -- The glow of her suit coming to its colours as she appears where a saved game is taken up, until it has shown its last colouring; none otherwise.
+    appearance_glow: (self: Samus) -> any?,
+    -- Sets it: the glow of her suit coming to its colours as she appears where a saved game is taken up, until it has shown its last colouring; none otherwise.
+    --   appearance_glow: The glow of her suit coming to its colours as she appears where a saved game is taken up, until it has shown its last colouring; none otherwise.
+    set_appearance_glow: (self: Samus, appearance_glow: any?) -> (),
+    -- Whether something that drains her has hold of her, and whether its flash shows its bright colouring this update.
+    drain_flashing: (self: Samus) -> boolean,
+    -- Sets it: whether something that drains her has hold of her, and whether its flash shows its bright colouring this update.
+    --   drain_flashing: Whether something that drains her has hold of her, and whether its flash shows its bright colouring this update.
+    set_drain_flashing: (self: Samus, drain_flashing: boolean) -> (),
+    -- Whether something that drains her has hold of her, and whether its flash shows its bright colouring this update.
+    drain_flash_bright: (self: Samus) -> boolean,
+    -- Sets it: whether something that drains her has hold of her, and whether its flash shows its bright colouring this update.
+    --   drain_flash_bright: Whether something that drains her has hold of her, and whether its flash shows its bright colouring this update.
+    set_drain_flash_bright: (self: Samus, drain_flash_bright: boolean) -> (),
+    -- Whether the charge's sound is to be asked for again at the next look after she is shown.
+    charging_sound_armed: (self: Samus) -> boolean,
+    -- Sets it: whether the charge's sound is to be asked for again at the next look after she is shown.
+    --   charging_sound_armed: Whether the charge's sound is to be asked for again at the next look after she is shown.
+    set_charging_sound_armed: (self: Samus, charging_sound_armed: boolean) -> (),
+    -- How many of those beams she owned when last looked at, to tell one newly hers.
+    beams_owned_field: (self: Samus) -> number,
+    -- Sets it: how many of those beams she owned when last looked at, to tell one newly hers.
+    --   beams_owned_field: How many of those beams she owned when last looked at, to tell one newly hers.
+    set_beams_owned_field: (self: Samus, beams_owned_field: number) -> (),
+    -- The glows of a crystal flash, each counting its own colourings, while one colours her.
+    flash_body: (self: Samus) -> any?,
+    -- Sets it: the glows of a crystal flash, each counting its own colourings, while one colours her.
+    --   flash_body: The glows of a crystal flash, each counting its own colourings, while one colours her.
+    set_flash_body: (self: Samus, flash_body: any?) -> (),
+    -- The glows of a crystal flash, each counting its own colourings, while one colours her.
+    flash_bubble: (self: Samus) -> any?,
+    -- Sets it: the glows of a crystal flash, each counting its own colourings, while one colours her.
+    --   flash_bubble: The glows of a crystal flash, each counting its own colourings, while one colours her.
+    set_flash_bubble: (self: Samus, flash_bubble: any?) -> (),
+    -- Whether quicksand ended her boost and nothing has loaded her suit's colours since: with no boost the cartridge's handler keeps her colours as they are ($91:D9B2), so she shows the boost's until something puts others on her.
+    boost_colours_left: (self: Samus) -> boolean,
+    -- Sets it: whether quicksand ended her boost and nothing has loaded her suit's colours since: with no boost the cartridge's handler keeps her colours as they are ($91:D9B2), so she shows the boost's until something puts others on her.
+    --   boost_colours_left: Whether quicksand ended her boost and nothing has loaded her suit's colours since: with no boost the cartridge's handler keeps her colours as they are ($91:D9B2), so she shows the boost's until something puts others on her.
+    set_boost_colours_left: (self: Samus, boost_colours_left: boolean) -> (),
+    -- The way she was launched away from a wall by the jump off it the scheme asked for, on this update; none otherwise.
+    launched_away: (self: Samus) -> "left" | "right"?,
+    -- Sets it: the way she was launched away from a wall by the jump off it the scheme asked for, on this update; none otherwise.
+    --   launched_away: The way she was launched away from a wall by the jump off it the scheme asked for, on this update; none otherwise.
+    set_launched_away: (self: Samus, launched_away: "left" | "right"?) -> (),
+    -- Whether her charge has been forgotten since the scheme was last told how she stands.
+    charge_forgotten: (self: Samus) -> boolean,
+    -- Sets it: whether her charge has been forgotten since the scheme was last told how she stands.
+    --   charge_forgotten: Whether her charge has been forgotten since the scheme was last told how she stands.
+    set_charge_forgotten: (self: Samus, charge_forgotten: boolean) -> (),
+    -- Whether her weapons took the shot of her last update, held or let go.
+    took_shot: (self: Samus) -> boolean,
+    -- Sets it: whether her weapons took the shot of her last update, held or let go.
+    --   took_shot: Whether her weapons took the shot of her last update, held or let go.
+    set_took_shot: (self: Samus, took_shot: boolean) -> (),
+    -- The bubbles that rise where she steps running under water; none in the editor.
+    step_bubbles: (self: Samus) -> any?,
+    -- Sets it: the bubbles that rise where she steps running under water; none in the editor.
+    --   step_bubbles: The bubbles that rise where she steps running under water; none in the editor.
+    set_step_bubbles: (self: Samus, step_bubbles: any?) -> (),
+    -- The updates left before another bubble may rise.
+    bubble_wait: (self: Samus) -> number,
+    -- Sets it: the updates left before another bubble may rise.
+    --   bubble_wait: The updates left before another bubble may rise.
+    set_bubble_wait: (self: Samus, bubble_wait: number) -> (),
+    -- What may make her body an attack, the screw attack, the boost and the like, by the kind of hit each is named for.
+    powers: (self: Samus) -> {[string]: any},
+    -- Where the grapple beam starts from her place, in pixels: by stance, facing and aim, as shots do.
+    grapple_origins: (self: Samus) -> any,
+    -- Sets it: where the grapple beam starts from her place, in pixels: by stance, facing and aim, as shots do.
+    --   grapple_origins: Where the grapple beam starts from her place, in pixels: by stance, facing and aim, as shots do.
+    set_grapple_origins: (self: Samus, grapple_origins: any) -> (),
+    -- Where the flare at the end of her arm cannon lies from her place: by stance, facing and aim, and while she turns by the aim the turn holds.
+    flare_places: (self: Samus) -> any,
+    -- Sets it: where the flare at the end of her arm cannon lies from her place: by stance, facing and aim, and while she turns by the aim the turn holds.
+    --   flare_places: Where the flare at the end of her arm cannon lies from her place: by stance, facing and aim, and while she turns by the aim the turn holds.
+    set_flare_places: (self: Samus, flare_places: any) -> (),
+    -- Where that flare lies from her place while she turns, by how the turn holds her arm: "up", "neutral" or "down".
+    flare_turning_places: (self: Samus) -> any,
+    -- Where the grapple's flare lies from her place, and so where its line is laid from: by stance, facing and aim.
+    grapple_flare_places: (self: Samus) -> any,
+    -- Sets it: where the grapple's flare lies from her place, and so where its line is laid from: by stance, facing and aim.
+    --   grapple_flare_places: Where the grapple's flare lies from her place, and so where its line is laid from: by stance, facing and aim.
+    set_grapple_flare_places: (self: Samus, grapple_flare_places: any) -> (),
+    -- How many pixels higher than her places say her arm is held, by her look, or by her look and her hold with "_" between.
+    shot_heights: (self: Samus) -> {[string]: number},
+    -- How many more updates a stored shine lasts; over while she has none.
+    shine: (self: Samus) -> number,
+    -- Sets it: how many more updates a stored shine lasts; over while she has none.
+    --   shine: How many more updates a stored shine lasts; over while she has none.
+    set_shine: (self: Samus, shine: number) -> (),
+    -- The stage of the speed booster's boost she is at, from 0; -1 while no boost has begun.
+    boost_stage_field: (self: Samus) -> number,
+    -- Sets it: the stage of the speed booster's boost she is at, from 0; -1 while no boost has begun.
+    --   boost_stage_field: The stage of the speed booster's boost she is at, from 0; -1 while no boost has begun.
+    set_boost_stage_field: (self: Samus, boost_stage_field: number) -> (),
+    -- The picture of her running stride she is at, how many more updates it lasts, and how many strides are left to complete before the boost's stage is done.
+    stride_at: (self: Samus) -> number,
+    -- Sets it: the picture of her running stride she is at, how many more updates it lasts, and how many strides are left to complete before the boost's stage is done.
+    --   stride_at: The picture of her running stride she is at, how many more updates it lasts, and how many strides are left to complete before the boost's stage is done.
+    set_stride_at: (self: Samus, stride_at: number) -> (),
+    -- The picture of her running stride she is at, how many more updates it lasts, and how many strides are left to complete before the boost's stage is done.
+    stride_left: (self: Samus) -> number,
+    -- Sets it: the picture of her running stride she is at, how many more updates it lasts, and how many strides are left to complete before the boost's stage is done.
+    --   stride_left: The picture of her running stride she is at, how many more updates it lasts, and how many strides are left to complete before the boost's stage is done.
+    set_stride_left: (self: Samus, stride_left: number) -> (),
+    -- The picture of her running stride she is at, how many more updates it lasts, and how many strides are left to complete before the boost's stage is done.
+    strides_left: (self: Samus) -> number,
+    -- Sets it: the picture of her running stride she is at, how many more updates it lasts, and how many strides are left to complete before the boost's stage is done.
+    --   strides_left: The picture of her running stride she is at, how many more updates it lasts, and how many strides are left to complete before the boost's stage is done.
+    set_strides_left: (self: Samus, strides_left: number) -> (),
+    -- Whether she was running as the update began, so that her stride moves on though she leaves the run on it.
+    ran_from_start: (self: Samus) -> boolean,
+    -- Sets it: whether she was running as the update began, so that her stride moves on though she leaves the run on it.
+    --   ran_from_start: Whether she was running as the update began, so that her stride moves on though she leaves the run on it.
+    set_ran_from_start: (self: Samus, ran_from_start: boolean) -> (),
+    -- Whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it.
+    low_from_start: (self: Samus) -> boolean,
+    -- Sets it: whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it.
+    --   low_from_start: Whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it.
+    set_low_from_start: (self: Samus, low_from_start: boolean) -> (),
+    -- Whether she was in a spin or a wall jump as the update began, whose sound is stopped if she is then in neither.
+    spun_at_start: (self: Samus) -> boolean,
+    -- Sets it: whether she was in a spin or a wall jump as the update began, whose sound is stopped if she is then in neither.
+    --   spun_at_start: Whether she was in a spin or a wall jump as the update began, whose sound is stopped if she is then in neither.
+    set_spun_at_start: (self: Samus, spun_at_start: boolean) -> (),
+    -- Whether the speed booster's sound was asked for as she reached full boost, and is still to be stopped as the boost ends.
+    boost_sounding: (self: Samus) -> boolean,
+    -- Sets it: whether the speed booster's sound was asked for as she reached full boost, and is still to be stopped as the boost ends.
+    --   boost_sounding: Whether the speed booster's sound was asked for as she reached full boost, and is still to be stopped as the boost ends.
+    set_boost_sounding: (self: Samus, boost_sounding: boolean) -> (),
+    -- For how many updates she has been told to wind a spread of bombs up higher (bomb spread).
+    spread_wound: (self: Samus) -> number,
+    -- Sets it: for how many updates she has been told to wind a spread of bombs up higher (bomb spread).
+    --   spread_wound: For how many updates she has been told to wind a spread of bombs up higher (bomb spread).
+    set_spread_wound: (self: Samus, spread_wound: number) -> (),
+    -- Whether she carries a beam's charge in the morph ball, which the ball has yet to use up.
+    ball_charge: (self: Samus) -> boolean,
+    -- Sets it: whether she carries a beam's charge in the morph ball, which the ball has yet to use up.
+    --   ball_charge: Whether she carries a beam's charge in the morph ball, which the ball has yet to use up.
+    set_ball_charge: (self: Samus, ball_charge: boolean) -> (),
+    -- Whether she owned the Varia suit when that was last looked at, by which one just collected is told.
+    wore_varia: (self: Samus) -> boolean,
+    -- Sets it: whether she owned the Varia suit when that was last looked at, by which one just collected is told.
+    --   wore_varia: Whether she owned the Varia suit when that was last looked at, by which one just collected is told.
+    set_wore_varia: (self: Samus, wore_varia: boolean) -> (),
+    -- Whether she owned the Gravity suit when that was last looked at, by which one just collected is told.
+    wore_gravity: (self: Samus) -> boolean,
+    -- Sets it: whether she owned the Gravity suit when that was last looked at, by which one just collected is told.
+    --   wore_gravity: Whether she owned the Gravity suit when that was last looked at, by which one just collected is told.
+    set_wore_gravity: (self: Samus, wore_gravity: boolean) -> (),
+    -- Whether the sound of a charge she holds was asked for, and is hushed if the charge is let go with nothing fired.
+    charge_sounds: (self: Samus) -> boolean,
+    -- Sets it: whether the sound of a charge she holds was asked for, and is hushed if the charge is let go with nothing fired.
+    --   charge_sounds: Whether the sound of a charge she holds was asked for, and is hushed if the charge is let go with nothing fired.
+    set_charge_sounds: (self: Samus, charge_sounds: boolean) -> (),
+    -- The name of the liquid's type her feet were in as her last update ended; null for the air.
+    liquid_last_entered: (self: Samus) -> string?,
+    -- Sets it: the name of the liquid's type her feet were in as her last update ended; null for the air.
+    --   liquid_last_entered: The name of the liquid's type her feet were in as her last update ended; null for the air.
+    set_liquid_last_entered: (self: Samus, liquid_last_entered: string?) -> (),
+    -- Her aim as the update began, before its input was read: a jump from a crouch and a moonwalk's shot go by it.
+    aim_at_update_start: (self: Samus) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down",
+    -- Sets it: her aim as the update began, before its input was read: a jump from a crouch and a moonwalk's shot go by it.
+    --   aim_at_update_start: Her aim as the update began, before its input was read: a jump from a crouch and a moonwalk's shot go by it.
+    set_aim_at_update_start: (self: Samus, aim_at_update_start: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down") -> (),
+    -- The jump from the ground she is in while it gathers itself; none once it has gathered.
+    gathering_jump: (self: Samus) -> JumpingState?,
+    -- Sets it: the jump from the ground she is in while it gathers itself; none once it has gathered.
+    --   gathering_jump: The jump from the ground she is in while it gathers itself; none once it has gathered.
+    set_gathering_jump: (self: Samus, gathering_jump: JumpingState?) -> (),
+    -- Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
+    at_rest_for_scope: (self: Samus) -> boolean,
+    -- Sets it: whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
+    --   at_rest_for_scope: Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
+    set_at_rest_for_scope: (self: Samus, at_rest_for_scope: boolean) -> (),
+    -- Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
+    at_rest_for_scope_before: (self: Samus) -> boolean,
+    -- Sets it: whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
+    --   at_rest_for_scope_before: Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
+    set_at_rest_for_scope_before: (self: Samus, at_rest_for_scope_before: boolean) -> (),
+    -- Where the colouring of the last crystal flash is: none, running, or running out.
+    crystal_flash_colouring: (self: Samus) -> "none" | "showing" | "ending_next" | "ending",
+    -- Sets it: where the colouring of the last crystal flash is: none, running, or running out.
+    --   crystal_flash_colouring: Where the colouring of the last crystal flash is: none, running, or running out.
+    set_crystal_flash_colouring: (self: Samus, crystal_flash_colouring: "none" | "showing" | "ending_next" | "ending") -> (),
+    -- The power bomb of hers whose blast ended as this update opened; none if none.
+    blast_ended: (self: Samus) -> PowerBomb?,
+    -- Sets it: the power bomb of hers whose blast ended as this update opened; none if none.
+    --   blast_ended: The power bomb of hers whose blast ended as this update opened; none if none.
+    set_blast_ended: (self: Samus, blast_ended: PowerBomb?) -> (),
+    -- The power bomb kept for the crystal flash its blast started, until the flash's own blast begins.
+    flash_bomb: (self: Samus) -> PowerBomb?,
+    -- Sets it: the power bomb kept for the crystal flash its blast started, until the flash's own blast begins.
+    --   flash_bomb: The power bomb kept for the crystal flash its blast started, until the flash's own blast begins.
+    set_flash_bomb: (self: Samus, flash_bomb: PowerBomb?) -> (),
+    -- What is left of a knockback she left a damage boost with, which still runs out.
+    knockback_carried: (self: Samus) -> number,
+    -- Sets it: what is left of a knockback she left a damage boost with, which still runs out.
+    --   knockback_carried: What is left of a knockback she left a damage boost with, which still runs out.
+    set_knockback_carried: (self: Samus, knockback_carried: number) -> (),
+    -- Whether the boost she left has counted this update of the knockback she carries already.
+    knockback_counted_this_update: (self: Samus) -> boolean,
+    -- Sets it: whether the boost she left has counted this update of the knockback she carries already.
+    --   knockback_counted_this_update: Whether the boost she left has counted this update of the knockback she carries already.
+    set_knockback_counted_this_update: (self: Samus, knockback_counted_this_update: boolean) -> (),
+    -- Whether a refill from her reserves ended as this update began.
+    refill_ended_this_update: (self: Samus) -> boolean,
+    -- Sets it: whether a refill from her reserves ended as this update began.
+    --   refill_ended_this_update: Whether a refill from her reserves ended as this update began.
+    set_refill_ended_this_update: (self: Samus, refill_ended_this_update: boolean) -> (),
+    -- Whether the enemies' shots are being tried against her, all of which land once the trying has begun.
+    shots_land: (self: Samus) -> boolean,
+    -- Sets it: whether the enemies' shots are being tried against her, all of which land once the trying has begun.
+    --   shots_land: Whether the enemies' shots are being tried against her, all of which land once the trying has begun.
+    set_shots_land: (self: Samus, shots_land: boolean) -> (),
+    -- Whether the hit being taken lands on her safe or not, for as long as take hit regardless takes it.
+    lands_regardless: (self: Samus) -> boolean,
+    -- Sets it: whether the hit being taken lands on her safe or not, for as long as take hit regardless takes it.
+    --   lands_regardless: Whether the hit being taken lands on her safe or not, for as long as take hit regardless takes it.
+    set_lands_regardless: (self: Samus, lands_regardless: boolean) -> (),
+    -- Her shinespark, as a thing a look shows in the game's place; none where no look gives the function that draws it.
+    drawn_shinespark: (self: Samus) -> any?,
+    -- Sets it: her shinespark, as a thing a look shows in the game's place; none where no look gives the function that draws it.
+    --   drawn_shinespark: Her shinespark, as a thing a look shows in the game's place; none where no look gives the function that draws it.
+    set_drawn_shinespark: (self: Samus, drawn_shinespark: any?) -> (),
+    -- Whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place.
+    shows_own_shinespark: (self: Samus) -> boolean,
+    -- Sets it: whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place.
+    --   shows_own_shinespark: Whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place.
+    set_shows_own_shinespark: (self: Samus, shows_own_shinespark: boolean) -> (),
+    -- What is left of the hold a shot of hers put on her own bombs.
+    bombs_held_off: (self: Samus) -> number,
+    -- Sets it: what is left of the hold a shot of hers put on her own bombs.
+    --   bombs_held_off: What is left of the hold a shot of hers put on her own bombs.
+    set_bombs_held_off: (self: Samus, bombs_held_off: number) -> (),
+    -- The throw her bombs last asked for, which may still wait to be taken (bomb jump).
+    bomb_throw_asked: (self: Samus) -> BombJumpingState?,
+    -- Sets it: the throw her bombs last asked for, which may still wait to be taken (bomb jump).
+    --   bomb_throw_asked: The throw her bombs last asked for, which may still wait to be taken (bomb jump).
+    set_bomb_throw_asked: (self: Samus, bomb_throw_asked: BombJumpingState?) -> (),
+    -- Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go.
+    bomb_throw_waiting: (self: Samus) -> (number?, number?),
+    -- Sets it: where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go.
+    --   x: Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go. Across.
+    --   y: Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go. Down.
+    set_bomb_throw_waiting: (self: Samus, x: number?, y: number?) -> (),
+    -- Whether a hyper shot's count runs: from the shot until her flare has counted its fast ring of sparks back onto its first picture (samus flare), the cartridge counts her as past every charge.
+    hyper_shot_counts: (self: Samus) -> boolean,
+    -- Sets it: whether a hyper shot's count runs: from the shot until her flare has counted its fast ring of sparks back onto its first picture (samus flare), the cartridge counts her as past every charge.
+    --   hyper_shot_counts: Whether a hyper shot's count runs: from the shot until her flare has counted its fast ring of sparks back onto its first picture (samus flare), the cartridge counts her as past every charge.
+    set_hyper_shot_counts: (self: Samus, hyper_shot_counts: boolean) -> (),
+    -- The pose she last ran in.
+    run_pose: (self: Samus) -> "plain" | "firing" | "aimed_up" | "aimed_down",
+    -- Sets it: the pose she last ran in.
+    --   run_pose: The pose she last ran in.
+    set_run_pose: (self: Samus, run_pose: "plain" | "firing" | "aimed_up" | "aimed_down") -> (),
+    -- The count of the updates of a hurt: none while she is not hurt. A knockback starts it at one, and so does energy found lost after she is shown while there is none; a flying shinespark holds it, and its windup and its crash end it.
+    hurt: (self: Samus) -> number,
+    -- Sets it: the count of the updates of a hurt: none while she is not hurt. A knockback starts it at one, and so does energy found lost after she is shown while there is none; a flying shinespark holds it, and its windup and its crash end it.
+    --   hurt: The count of the updates of a hurt: none while she is not hurt. A knockback starts it at one, and so does energy found lost after she is shown while there is none; a flying shinespark holds it, and its windup and its crash end it.
+    set_hurt: (self: Samus, hurt: number) -> (),
+    -- Whether the spring ball was switched on in the last update she played: what a pause's end compares with.
+    spring_ball_was_on: (self: Samus) -> boolean,
+    -- Sets it: whether the spring ball was switched on in the last update she played: what a pause's end compares with.
+    --   spring_ball_was_on: Whether the spring ball was switched on in the last update she played: what a pause's end compares with.
+    set_spring_ball_was_on: (self: Samus, spring_ball_was_on: boolean) -> (),
+    -- Whether an item collected this update gave her a suit, which is put on as the item's message closes.
+    suit_to_put_on: (self: Samus) -> boolean,
+    -- Sets it: whether an item collected this update gave her a suit, which is put on as the item's message closes.
+    --   suit_to_put_on: Whether an item collected this update gave her a suit, which is put on as the item's message closes.
+    set_suit_to_put_on: (self: Samus, suit_to_put_on: boolean) -> (),
+    -- The suit that is hers but is not seen on her yet: one just collected, from the item's touch until the light that puts it on shows it. Empty when every suit she wears is seen.
+    suit_unseen: (self: Samus) -> string,
+    -- Sets it: the suit that is hers but is not seen on her yet: one just collected, from the item's touch until the light that puts it on shows it. Empty when every suit she wears is seen.
+    --   suit_unseen: The suit that is hers but is not seen on her yet: one just collected, from the item's touch until the light that puts it on shows it. Empty when every suit she wears is seen.
+    set_suit_unseen: (self: Samus, suit_unseen: string) -> (),
+    -- The suit's item's message and announcement, held until the suit is on; none when none is held, as where play is held to the cartridge's (cartridge play), which shows the message first and puts the suit on as it closes. Heard from no one place then, as the item is gone by the time it comes.
+    announce_once_on: (self: Samus) -> (string?, any?),
+    -- Sets it: the suit's item's message and announcement, held until the suit is on; none when none is held, as where play is held to the cartridge's (cartridge play), which shows the message first and puts the suit on as it closes. Heard from no one place then, as the item is gone by the time it comes.
+    --   message: The suit's item's message and announcement, held until the suit is on; none when none is held, as where play is held to the cartridge's (cartridge play), which shows the message first and puts the suit on as it closes. Heard from no one place then, as the item is gone by the time it comes.
+    --   announced: The suit's item's message and announcement, held until the suit is on; none when none is held, as where play is held to the cartridge's (cartridge play), which shows the message first and puts the suit on as it closes. Heard from no one place then, as the item is gone by the time it comes.
+    set_announce_once_on: (self: Samus, message: string?, announced: any?) -> (),
+    -- Updates left before the suit's held item is announced; below nought while no count runs.
+    announce_in: (self: Samus) -> number,
+    -- Sets it: updates left before the suit's held item is announced; below nought while no count runs.
+    --   announce_in: Updates left before the suit's held item is announced; below nought while no count runs.
+    set_announce_in: (self: Samus, announce_in: number) -> (),
+    -- The parts found; null until any is first asked for.
+    parts_field: (self: Samus) -> any?,
+    -- Sets it: the parts found; null until any is first asked for.
+    --   parts_field: The parts found; null until any is first asked for.
+    set_parts_field: (self: Samus, parts_field: any?) -> (),
+    -- The part of one energy she holds beyond her whole energy, which ongoing damage is taken from first.
+    energy_fraction: (self: Samus) -> any,
+    -- The record of her moves on this update, which a shot fired takes its share of her speed from.
+    shot_inheritance: (self: Samus) -> any,
+    -- Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
+    shot_handed: (self: Samus) -> boolean,
+    -- Sets it: whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
+    --   shot_handed: Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
+    set_shot_handed: (self: Samus, shot_handed: boolean) -> (),
+    -- Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
+    shot_handed_now: (self: Samus) -> boolean,
+    -- Sets it: whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
+    --   shot_handed_now: Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
+    set_shot_handed_now: (self: Samus, shot_handed_now: boolean) -> (),
+    -- The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+    way_handed: (self: Samus) -> ("left" | "right"?, "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?),
+    -- Sets it: the way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+    --   facing: The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+    --   aim: The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+    set_way_handed: (self: Samus, facing: "left" | "right"?, aim: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?) -> (),
+    -- The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+    way_handed_now: (self: Samus) -> ("left" | "right"?, "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?),
+    -- Sets it: the way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+    --   facing: The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+    --   aim: The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+    set_way_handed_now: (self: Samus, facing: "left" | "right"?, aim: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?) -> (),
+    -- The last turn a moonwalk made with the jump, which has a look of its own and its shots' heights with it.
+    moonwalk_jump_turn: (self: Samus) -> TurningState?,
+    -- Sets it: the last turn a moonwalk made with the jump, which has a look of its own and its shots' heights with it.
+    --   moonwalk_jump_turn: The last turn a moonwalk made with the jump, which has a look of its own and its shots' heights with it.
+    set_moonwalk_jump_turn: (self: Samus, moonwalk_jump_turn: TurningState?) -> (),
+    -- Whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since.
+    runs_arm_out: (self: Samus) -> boolean,
+    -- Sets it: whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since.
+    --   runs_arm_out: Whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since.
+    set_runs_arm_out: (self: Samus, runs_arm_out: boolean) -> (),
+    -- Whether a plain fall has reached that speed, and has been a plain fall since.
+    falls_fast: (self: Samus) -> boolean,
+    -- Sets it: whether a plain fall has reached that speed, and has been a plain fall since.
+    --   falls_fast: Whether a plain fall has reached that speed, and has been a plain fall since.
+    set_falls_fast: (self: Samus, falls_fast: boolean) -> (),
+    -- Whether she was in a spin jump as her energy ran out.
+    died_spinning: (self: Samus) -> boolean,
+    -- Sets it: whether she was in a spin jump as her energy ran out.
+    --   died_spinning: Whether she was in a spin jump as her energy ran out.
+    set_died_spinning: (self: Samus, died_spinning: boolean) -> (),
+    -- The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
+    roll_at: (self: Samus) -> number,
+    -- Sets it: the picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
+    --   roll_at: The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
+    set_roll_at: (self: Samus, roll_at: number) -> (),
+    -- The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
+    roll_left: (self: Samus) -> number,
+    -- Sets it: the picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
+    --   roll_left: The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
+    set_roll_left: (self: Samus, roll_left: number) -> (),
+    -- Whether she began this update rolling on the ground in the spring ball where the roll counts as a run, counting the boost's stages.
+    rolled_from_start: (self: Samus) -> boolean,
+    -- Sets it: whether she began this update rolling on the ground in the spring ball where the roll counts as a run, counting the boost's stages.
+    --   rolled_from_start: Whether she began this update rolling on the ground in the spring ball where the roll counts as a run, counting the boost's stages.
+    set_rolled_from_start: (self: Samus, rolled_from_start: boolean) -> (),
+    -- The part of a pixel across each of her shot places keeps for the next shot to take it, in fractions per pixelths.
+    shot_place_keeps: (self: Samus) -> {number},
+    -- Sets it: the part of a pixel across each of her shot places keeps for the next shot to take it, in fractions per pixelths.
+    --   shot_place_keeps: The part of a pixel across each of her shot places keeps for the next shot to take it, in fractions per pixelths.
+    set_shot_place_keeps: (self: Samus, shot_place_keeps: {number}) -> (),
+    -- The wall jump last counted, to tell a new one from the one going on; null with none under way.
+    wall_jump_seen: (self: Samus) -> WallJumpingState?,
+    -- Sets it: the wall jump last counted, to tell a new one from the one going on; null with none under way.
+    --   wall_jump_seen: The wall jump last counted, to tell a new one from the one going on; null with none under way.
+    set_wall_jump_seen: (self: Samus, wall_jump_seen: WallJumpingState?) -> (),
+    -- Whether her wall jump made her body the screw attack this update: it stays the wall jump's though she lands within the update, as the cartridge's pose did as she met the blocks in her way.
+    wall_jump_screws: (self: Samus) -> boolean,
+    -- Sets it: whether her wall jump made her body the screw attack this update: it stays the wall jump's though she lands within the update, as the cartridge's pose did as she met the blocks in her way.
+    --   wall_jump_screws: Whether her wall jump made her body the screw attack this update: it stays the wall jump's though she lands within the update, as the cartridge's pose did as she met the blocks in her way.
+    set_wall_jump_screws: (self: Samus, wall_jump_screws: boolean) -> (),
+    -- The pictures left of its launch, each held the longer in a liquid as any of hers is.
+    wall_jump_launch: (self: Samus) -> any,
+    -- Sets it: the pictures left of its launch, each held the longer in a liquid as any of hers is.
+    --   wall_jump_launch: The pictures left of its launch, each held the longer in a liquid as any of hers is.
+    set_wall_jump_launch: (self: Samus, wall_jump_launch: any) -> (),
+    -- The spin her wall jump has gone into, chosen once as its launch runs out.
+    wall_jump_spin: (self: Samus) -> "none" | "plain" | "space" | "screw",
+    -- Sets it: the spin her wall jump has gone into, chosen once as its launch runs out.
+    --   wall_jump_spin: The spin her wall jump has gone into, chosen once as its launch runs out.
+    set_wall_jump_spin: (self: Samus, wall_jump_spin: "none" | "plain" | "space" | "screw") -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "samus"; each left out does as the game does.
+export type SamusCode = PlayerCode & {
+    -- While the charge's glow is shown at the end of her arm cannon (glow shown) and CHARGE SAW is on, the glow strikes what it touches with her charged spin's hit, the cartridge's pseudo screw attack, which every enemy takes by its own table: a saw of one update at the glow, made again each update the glow is shown. Off while play is held to the cartridge's.
+    strike_with_charge: ((self: Samus) -> ())?,
+    -- The charge as a saw: while the charge's glow is shown at the end of the arm cannon, it strikes what it touches as the charged spin does. Off by default.
+    charge_saw: ((self: Samus) -> boolean)?,
+    -- The data file her colourings and glows are read from, within the assets tree.
+    colours_file: ((self: Samus) -> string)?,
+    -- Her colours.
+    colours: ((self: Samus) -> any)?,
+    -- Whether something of a spark's glow stands uncounted. It is not seen, and it reads as a shine held for as long as it stands (reads as holding shine): until a windup or a shine stored takes its place.
+    spark_glow_stands: ((self: Samus) -> boolean)?,
+    -- The suit she is seen in, whose colours she shows: the gravity suit's before the varia suit's, and the power suit's with neither on. A suit just collected is not seen until the light that puts it on shows it (show suit put on); what it does for her is hers from the item's touch all the same.
+    suit_worn: ((self: Samus) -> string)?,
+    -- The suit she is seen in once the suit being put on is shown on her.
+    suit_once_shown: ((self: Samus) -> string)?,
+    -- The suit she would be seen in, with one of those she wears left out.
+    --   unseen: The equipment left out, by its name; empty for none.
+    --   Gives: The suit's name: "gravity", "varia" or "power".
+    suit_seen_without: ((self: Samus, unseen: string) -> string)?,
+    -- Shows the colouring of the suit she is seen in on `picture`, a picture of her that is not her, as the pause screen's wireframe is: the colours it gives that picture's place, none if it gives none.
+    --   picture: What draws the picture, recoloured by where in the assets the picture lies.
+    show_suit_colours_on: ((self: Samus, picture: any) -> ())?,
+    -- Whether a scene is showing her, played from a recording, and she is not being played: the opening's flashbacks do. Her hurt is not heard then. What such a scene looks like is the scene's own affair, not hers.
+    is_shown_by_scene: ((self: Samus) -> boolean)?,
+    -- How many of those beams she owns.
+    beams_owned: ((self: Samus) -> number)?,
+    -- Shows the colours of the beams she has switched on, in place of whatever coloured her beams and of whatever was laid over them: as she is made ready, as a beam becomes hers, as a pause ends and as a crystal flash's colouring ends.
+    show_beam_colours: ((self: Samus) -> ())?,
+    -- The name of the beams she has switched on, as her colourings and the folders of her shots' pictures are named for them: the beams' names in their own order, or "power" with none.
+    beams_switched_on: ((self: Samus) -> string)?,
+    -- A crystal flash's colouring, laid over her beams' colours, which her pictures draw on while it lasts: the bubble's colourings turn and the body's pulse, each on its own count, the bubble's laid first on an update that reaches both. On the update the flash is done the colours of the beams she has switched on show again.
+    step_crystal_flash_colouring: ((self: Samus) -> ())?,
+    -- The hyper beam's colours, laid over her beams' colours and so over her shots', from the update after she has it on: each colouring of its cycle in turn, round and round, as the cartridge's colour effect started by the gift of the hyper beam plays from then on.
+    step_hyper_beam_colouring: ((self: Samus) -> ())?,
+    -- Reads her colours and shows the suit she wears. Called as she is made ready.
+    read_colours: ((self: Samus) -> ())?,
+    -- Reads her colours from her room's library and shows the suit she wears and her beams' colours.
+    show_colours_read: ((self: Samus) -> ())?,
+    -- Takes up the sprite laid over the assets as it is chosen: her colours read again and her pictures loaded again, from it or, with none, from the assets.
+    take_up_sprite: ((self: Samus) -> ())?,
+    -- A shinespark's windup begins: its glow colours her for the windup's length.
+    begin_spark_colouring: ((self: Samus) -> ())?,
+    -- A shinespark flying or crashing keeps its glow going for `updates` more updates.
+    --   updates: How long the glow then has left, in place of what it had.
+    keep_spark_glow: ((self: Samus, updates: number) -> ())?,
+    -- A shot of hers starts a glow of her suit: a charged shot's flash, or a hyper shot's rainbow (`rainbow`). It takes the place of one still playing.
+    --   glow: The glow's name in her colours file.
+    --   rainbow: Whether it is the hyper beam's, which makes her body shine too.
+    begin_shot_glow: ((self: Samus, glow: string, rainbow: boolean) -> ())?,
+    -- Has her appear where a saved game is taken up (appearing state): she faces out of the screen in no one's hands but the appearance's, and her suit comes to its colours through the glow of the suit she wears, which plays from her next update.
+    appear: ((self: Samus) -> ())?,
+    -- An elevator's ride setting off ends a charged or hyper shot's glow of her suit where it stands, and starts a full charge's pulse over, as the cartridge's does.
+    end_shot_glow: ((self: Samus) -> ())?,
+    -- The grapple beam's firing, like a beam shot, and the gift of the hyper beam take back the asking again of a charge's sound.
+    forget_charging_sound_resume: ((self: Samus) -> ())?,
+    -- Something that drains her takes hold of her, or lets her go: while it holds her she flashes, bright on one update and in her suit's colours on the next.
+    --   held: Whether it has hold of her; either way the flash starts from its bright colouring.
+    set_drain_flash: ((self: Samus, held: boolean) -> ())?,
+    -- Moves her glows on and shows the colouring her suit takes this update, given the count a hurt stood at as it was counted on (none with no hurt), as the cartridge's handling of her colours does ($91:D6F7). While a suit is being put on she shows that suit's colours and nothing glows.
+    --   hurt_count: How many updates the hurt had been counted for; none where she is not hurt.
+    step_colours: ((self: Samus, hurt_count: number) -> ())?,
+    -- Whether her pose changed since the last update out of one of a spin or a wall jump, with the screw attack on: her pose is her state and the way she faces.
+    --   Gives: Whether it did.
+    leaves_screw_pose: ((self: Samus) -> boolean)?,
+    -- Puts her suit's colours on her at once, as the cartridge's loading of them does ($91:DEBA): play resuming after a pause, and a change of what she has selected that drops her charge. What glowed on her is gone, and a glow that keeps her colours as they are keeps the suit's.
+    show_suit_colours: ((self: Samus) -> ())?,
+    -- The colouring a drained Samus shows while she glows: the hyper beam's colourings, one for each step of her glow, round and round. How long each is held is the drained state's to say.
+    --   step: How many steps of her glow have passed (glow step).
+    --   Gives: The colouring's name.
+    drained_glow_shade: ((self: Samus, step: number) -> string)?,
+    -- A full charge's pulse: with her grapple beam put away, the next colouring of the pulse on every update, in the suit she wears, the charged spin's own while her body is that weapon. Short of a full charge, or with the grapple out, it starts over and shows nothing.
+    --   Gives: The colouring's name; null for none.
+    charge_pulse_shade: ((self: Samus) -> string?)?,
+    -- The glow that handles her colours this update, as the cartridge's does ($91:D6F7): the shine's while it lasts, and otherwise the screw attack's and the speed booster's ($91:D9B2). It puts her suit's colours or another's on her, or none, or keeps her colours as they are, whatever was put on her this update or what she showed last.
+    --   suit: The colouring of the suit she is seen in.
+    --   Gives: What it puts on her; whether her colours are kept as they are; the shine's colouring, null where no shine glows or a stored one's glow is not shown (stored shine glows); and the screw attack's and the speed booster's, each where that is what is put on her.
+    handled_glow_shade: ((self: Samus, suit: string) -> (string?, boolean, string?, string?, string?))?,
+    -- The screw attack's glow: its next colouring, the place going back to the first after the last at once, as the cartridge's does.
+    --   Gives: The colouring's name; null for none.
+    screw_glow_shade: ((self: Samus) -> string?)?,
+    -- The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it.
+    body_glow_shade: ((self: Samus) -> string?)?,
+    -- Whether her body shines as a lamp does now (the experiment of #3999): through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it.
+    body_shines: ((self: Samus) -> boolean)?,
+    -- The speed booster's glow moving on at full boost: the colouring at its place, held for its updates.
+    --   Gives: The colouring's name.
+    speed_glow_shade: ((self: Samus) -> string)?,
+    -- Whether a stored shine's glow shows on this update, asked on each it would colour her: where it does not, her suit shows its own colours and the glow goes on beneath from colouring to colouring.
+    stored_shine_glows: ((self: Samus) -> boolean)?,
+    -- The shine's glow: the shinespark's from its windup until its glow runs out, and otherwise the stored shine's for as long as a shine is stored, the next colouring on every update.
+    --   Gives: The colouring's name; null for none.
+    shine_glow_shade: ((self: Samus) -> string?)?,
+    -- The flash of something draining her: its bright colouring on one update and her suit's on the next, turn about, for as long as it holds her.
+    --   suit: The colouring of the suit she is seen in, shown on every other update.
+    --   Gives: The colouring for this update; null where nothing drains her.
+    drain_flash_shade: ((self: Samus, suit: string) -> string?)?,
+    -- A hurt's flash, from the count the hurt stood at: through its coloured counts the hurt's colouring and her suit's show turn about, the hurt's on the odd counts; nothing before or after.
+    --   hurt_count: How many updates the hurt had been counted for; none where she is not hurt.
+    --   suit: The colouring of the suit she is seen in, shown on the even counts.
+    --   Gives: The colouring's name; null for none.
+    hurt_flash_shade: ((self: Samus, hurt_count: number, suit: string) -> string?)?,
+    -- What is looked at once she has been shown: energy found lost since the last look starts a hurt if none is running (a knockback has started its own by then, on thrown), and the charge's sound, if armed, is asked for again while the attack is still held, as `input` holds it: the input of the update she is shown on.
+    --   shot_held: Whether a shot is held on that update.
+    look_after_shown: ((self: Samus, shot_held: boolean) -> ())?,
+    -- Notes that the jump off a wall the scheme asked for launched her away from it, the way she now faces: the scheme holds that way for her for a while, from what it is told of her on the next update.
+    hold_away_from_wall: ((self: Samus) -> ())?,
+    -- Whether her beam is the weapon she last fired by, charged as far as its special attack asks for.
+    is_charged_for_special_attack: ((self: Samus) -> boolean)?,
+    -- Whether she can throw a spread of bombs: she can lay bombs and none of hers is out, a Power Bomb as much as a bomb.
+    can_throw_spread: ((self: Samus) -> boolean)?,
+    -- What the control schemes are given of her as she stands now, with play held to the cartridge's where `held_to_cartridge`: asked as each update's input is read, and as her update begins.
+    --   held_to_cartridge: Whether play is held to the cartridge's.
+    --   Gives: How she stands.
+    situation_of: ((self: Samus, held_to_cartridge: boolean) -> any)?,
+    -- What the scheme tells her of her items is taken. In another's hands by now, or looking through her scope unless play is held to the cartridge's, she takes none of it, and the controls are told so.
+    take_item_commands: ((self: Samus) -> ())?,
+    -- The look she shows while dying: the one she had as her energy ran out, whose pictures go on while play goes on beneath her death, until her death takes up its own pose.
+    death_look: ((self: Samus) -> string)?,
+    -- Her death's last pass of play is done, which the controls are told of: a hurt's flicker ends, and a knockback that carried her through that pass carries her no further.
+    settle_for_death: ((self: Samus) -> ())?,
+    -- Her death takes up its pose, which she shows from now. A spin she died in has its sound stopped.
+    begin_death_pose: ((self: Samus) -> ())?,
+    -- Shows a step of her death's colours: her suit's, in the suit she wears, and those of her body without it.
+    --   step: Which step, by its place in her death's colours, from 0.
+    show_death_colours: ((self: Samus, step: number) -> ())?,
+    -- Shows a step of her death's whiteout in her beams' colours, which whiten with everything about her.
+    --   step: Which step, by its place in the whiteout, the same as the cover's about her.
+    show_death_whiteout: ((self: Samus, step: number) -> ())?,
+    -- The middle of the block step a change of `distance` whole pixels ends in: where its first go is tried to.
+    --   distance: How far the body changes, in whole pixels; less than nothing for up.
+    --   Gives: How far it is, in whole pixels; less than nothing for up.
+    middle_of_block_step: ((self: Samus, distance: number) -> number)?,
+    -- Ends her momentum as a spin turns her, and her boost with it, the dash added into her speed already ($91:DE53).
+    end_momentum_turning_in_spin: ((self: Samus) -> ())?,
+    -- Lets her go as Draygon does: standing.
+    be_released: ((self: Samus) -> ())?,
+    -- Whether she passes through an enemy that would stop a move of hers. The cartridge's never does.
+    --   enemy: What stands in her way.
+    --   downward: Whether the move goes down.
+    --   Gives: Whether she does.
+    passes_through: ((self: Samus, enemy: Enemy, downward: boolean) -> boolean)?,
+    -- Whether her body is an attack of a kind now.
+    --   kind: The kind, one of hit kinds.
+    --   Gives: Whether it is; not where her data gives her no such power.
+    strikes: ((self: Samus, kind: string) -> boolean)?,
+    -- Makes her body an attack of a kind for this update, where her data gives her that power.
+    --   kind: The kind, one of hit kinds.
+    --   Gives: Whether her data does.
+    strike: ((self: Samus, kind: string) -> boolean)?,
+    -- Has her count so many completed strides at a stage of her boost before the stage is done, beginning now.
+    --   stage: The stage, from 0.
+    begin_stage: ((self: Samus, stage: number) -> ())?,
+    -- Moves the spring ball's roll on the ground on by one update where it counts as a run ($90:F6A0, $90:F6DA): each picture lasts three updates less her dash's whole pixels, seven under water without the gravity suit, at least one; it holds while her own speed across has no part of a pixel; and each roll completed counts as a stride of a run toward her boost.
+    step_roll: ((self: Samus) -> ())?,
+    -- How long a picture of the spring ball's roll lasts now.
+    roll_picture_length: ((self: Samus) -> number)?,
+    -- Has each of her shot places keep the part of a pixel across of what holds it now, for the next shot to take the place: asked as her shots are all cleared at once, when a room is left and when an elevator takes her.
+    keep_what_shot_places_hold: ((self: Samus) -> ())?,
+    -- Has each shot just fired use up what its place kept, and starts a beam fired straight left a pixel further left unless its place kept enough of a pixel for the move at the muzzle to stay within it.
+    --   weapon: What was fired; one whose shots hold none of these places changes nothing.
+    --   shots: What the firing launched, at the muzzle still.
+    start_from_shot_places: ((self: Samus, weapon: any, shots: {Shot}) -> ())?,
+    -- The look of the wall jump she is in, the spin it has gone into once its launch has been shown; null with no wall jump under way.
+    wall_jump_look: ((self: Samus) -> string?)?,
+    -- The sound of the spin she is in, as the cartridge picks it to ask for again; null when she is in none. A spin jump's is its look's. A wall jump's is the plain spin's through its launch, and from then on that of the spin it went into.
+    spin_sound: ((self: Samus) -> string?)?,
+    -- A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall jump says so as its movement begins, by how far its pictures have got (Classic: `StepWallJump`).
+    strike_in_wall_jump: ((self: Samus) -> ())?,
+    -- Whether her body breaks a block a bomb breaks (body breaks).
+    --   power: What makes her body an attack, by its name.
+    --   active: Whether it does now, as her movement left it.
+    --   Gives: Whether it does.
+    body_breaks_bomb_block: ((self: Samus, power: string, active: boolean) -> boolean)?,
+    -- Counts her wall jump on by one update, as her update ends. As its launch runs out the spin it goes into is chosen, once: the plain one with her head under a liquid and no gravity suit, else the screw attack's, else the space jump's, by what is switched on.
+    count_wall_jump: ((self: Samus) -> ())?,
+    -- Play resuming in a wall jump puts her in a spin from its first picture, as the cartridge's handler for a wall jump as play resumes sets her picture whatever it was ($91:E633, $91:E894): the screw attack's spin with the screw attack on (picture 23), else the plain spin (picture 3), whatever else is switched on or wherever she is. So a launch is cut short, a space jump's spin turns plain, and one switched on or off on the pause's pages follows it. The handler sets only her picture, so that picture is held for what the one showing had left. From her next update the spin strikes, glows and sounds as one gone into from the launch does ($90:A734).
+    restart_wall_jump_spin: ((self: Samus) -> ())?,
+    -- VARIA's respin: a fresh press of jump in a plain jump or a fall starts a spin. Off by default.
+    respin: ((self: Samus) -> boolean)?,
+    -- VARIA's speedkeep: a landing with speed across runs on at that speed. Off by default.
+    speedkeep: ((self: Samus) -> boolean)?,
+    -- VARIA's infinite Space Jump: no window of falling speed for the Space Jump. Off by default.
+    infinite_space_jump: ((self: Samus) -> boolean)?,
+    -- Turning in the air with down held: falling aiming straight down, or with the arm out, down held with the way behind turns Samus, where the cartridge's falls on the way she faces. On by default.
+    turn_aiming_down: ((self: Samus) -> boolean)?,
+    -- How many updates the cartridge's drained collapse, begun on its third picture as she is let fall, takes to bring her fall, facing left and facing right: what something else carrying her meanwhile has to end in for her to be taken back from it, and how long one let fall on her knees is held still (let fall drained).
+    --   Gives: How many updates.
+    let_fall_updates: ((self: Samus) -> number)?,
+    -- Gives her the hyper beam: her beam becomes it, with the charge, wave and plasma beams on and the others off. Her charge is kept as it stands, as the cartridge keeps it, until her flare, which the hyper beam counts back from where it stands, has counted its fast ring of sparks back onto its first picture (samus flare).
+    give_hyper_beam: ((self: Samus) -> ())?,
+    -- The state she is left in as the scope lets go: crouched if she crouched, else at rest.
+    --   Gives: The state.
+    at_rest_from_scope: ((self: Samus) -> PlayerState)?,
+    -- Whether a crystal flash can start, as a power bomb's blast ends where she lies: she is asked for one, she is moving neither up nor down, her energy is low, her reserves are empty, and she has enough of every ammunition. What she is doing does not matter.
+    --   Gives: Whether it is so.
+    crystal_flash_starts: ((self: Samus) -> boolean)?,
+    -- Moves her through one update of the flight, and says whether it is over: a rise gravity has slowed past rest becomes a fall from rest, and the flight is over, though this update of it is still played; her speed across always slows, and slowed past rest it is at rest; and only a free move upward keeps the flight for another update.
+    --   Gives: Whether it is so.
+    fly_from_line: ((self: Samus) -> boolean)?,
+    -- Her aim in a moonwalk: diagonally as the angle actions ask, level with neither. With both held the one tested first wins: as the cartridge has it, angle-down as a moonwalk is taken up and while she faces left, angle-up while she faces right.
+    --   angle_down_first: Whether angle-down wins where both are held.
+    --   Gives: The aim.
+    moonwalk_aim: ((self: Samus, angle_down_first: boolean) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down")?,
+    -- The spin she takes up now: the plain one wholly under a liquid that hinders her, else the screw attack's, else the space jump's, by what is switched on.
+    --   Gives: "screw_attacking", "space_jumping" or "spin_jumping".
+    spin_look: ((self: Samus) -> string)?,
+    -- Whether she, spinning, faces a wall within reach of a jump off it, as a move across toward it would find, tried and not made: what a scheme commands the touch controls' wall jump by. Nothing of her is changed by it, as her own feel for the wall changes her, which finds the wall she jumps off.
+    --   Gives: Whether it is so.
+    faces_wall_within_reach: ((self: Samus) -> boolean)?,
+    -- Lets her fall from rest out of the front view, for a movement that goes on beneath it and finds no ground: she faces right, as the cartridge's fall faces left only out of a pose that does, and the front view faces neither way.
+    --   Gives: The fall.
+    fall_from_front_view: ((self: Samus) -> FallingState)?,
+    -- What the cartridge's turn to face the screen where she stands does to her place, once she has the front view's form (taken with no feeling for room, as the cartridge sets the front pose outright): unless the body she had was the front view's already, she is lifted three pixels, whatever is above her, and the view takes her to have stood there. Her body keeps the shape it had until her next update, so it still says which she had. The states in which she turns so call it as they are entered.
+    turn_to_face_forward: ((self: Samus) -> ())?,
+    -- The special attacks, by the one beam she must carry for each: the data file of the shot of its four lights.
+    special_attack_shots: ((self: Samus) -> {[string]: string})?,
+    -- How each bomb of a spread is thrown, left to right, across and down, in pixels an update.
+    bomb_spread_throws: ((self: Samus) -> {any})?,
+    -- The special attacks whose last two lights are shots of their own, by the beam: the data file of that shot.
+    special_attack_trail_shots: ((self: Samus) -> {[string]: string})?,
+    -- How far a crash's echoes have turned about her, which one crash leaves for the next.
+    orbit_travel: ((self: Samus) -> any)?,
+    -- What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
+    follower: ((self: Samus) -> any?)?,
+    -- Whether the speed booster has brought her to full speed: she is boosting.
+    is_boosting: ((self: Samus) -> boolean)?,
+    -- How far through the speed booster's stages she is: 0 before the first is done, up to the last when boosting.
+    boost_stage: ((self: Samus) -> number)?,
+    -- The picture of her running stride she is at, counted from nought: the stride the boost is counted by, each picture lasting as her dash and the boost's stage have it.
+    stride_picture: ((self: Samus) -> number)?,
+    -- The last stage of the boost: the one at which she is boosting.
+    full_boost_stage: ((self: Samus) -> number)?,
+    -- Whether she has a shine stored.
+    has_stored_shine: ((self: Samus) -> boolean)?,
+    -- Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
+    scope_withheld: ((self: Samus) -> boolean)?,
+    -- Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a wall: she is told to look through it (use xray); time is not held still, as the cartridge's run handler takes the scope up only while it runs; she was so on her update before as well; she is not settling from a landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no power bomb's blast is under way.
+    --   input: What she is told on this update.
+    --   Gives: Whether it does.
+    scope_starts: ((self: Samus, input: any) -> boolean)?,
+    -- The scope taken up: she looks through it, unless its beam is still open from before, left on its course or stranded beneath her own control, when taking it up only finishes that beam, as the cartridge's second setup under direct G-Mode does, and she goes on as she is.
+    --   Gives: The state she looks through it in; null where she goes on as she is.
+    take_up_scope: ((self: Samus) -> XrayState?)?,
+    -- Stands her up as the scope ends that held time still about her own control: a crouched body is left for the crouch, in the scope's state or out of it, and anything else for standing, at once, as the cartridge's end of the scope puts her pose and her movement at rest whatever she was doing (the stand-up glitch), and leaves her speeds as they are. She takes the form outright, her feet where they were and no room felt for it, as the cartridge's end of the scope lifts her middle by as much as the new pose is taller.
+    stand_up_as_the_scope_ends: ((self: Samus) -> ())?,
+    -- Whether she reads as holding a shine, as a jump into a windup and her body's flicker test it: a stored shine, or a crystal flash's colouring still showing, or what is left of a spark's glow standing uncounted, both of which the cartridge keeps in the stored shine's timer. A finished flash's colouring, ending, is not: the cartridge's finish clears that timer on the update it lets her go.
+    reads_as_holding_shine: ((self: Samus) -> boolean)?,
+    -- A crystal flash's colouring of her begins.
+    begin_crystal_flash_colouring: ((self: Samus) -> ())?,
+    -- The crystal flash is done, and its colouring ends at the end of the update after.
+    finish_crystal_flash_colouring: ((self: Samus) -> ())?,
+    -- A power bomb of hers has ended its blast as this update opens: a crystal flash may start this update, if she lies exactly where it lies, and her sounds are then asked for again. The bomb waits to be told. Beneath a message, on an update she does not play, the flash is offered at once, by what was held on the last update she played, as the cartridge offers it whatever the game is doing; nothing is asked for again then.
+    --   bomb: The bomb, still in the room until it is told whether a flash takes it.
+    power_bomb_blast_ended: ((self: Samus, bomb: PowerBomb) -> ())?,
+    -- The blast a crystal flash of hers started has ended: her sounds are asked for again, unless it ended beneath a message, and no flash is offered.
+    crystal_flash_blast_ended: ((self: Samus) -> ())?,
+    -- The rise of her crystal flash is done: the flash's own blast begins where she has risen to, and the power bomb's hold is let go.
+    begin_crystal_flash_blast: ((self: Samus) -> ())?,
+    -- A crystal flash that ends before its rise is done lets the bomb kept for it go.
+    give_up_crystal_flash_blast: ((self: Samus) -> ())?,
+    -- As a blast ends, the sounds it turned away are asked for again.
+    resume_sounds_after_blast: ((self: Samus) -> ())?,
+    -- Starts a crystal flash if a power bomb's blast ended where she lies as this update opened, as the cartridge offers one only then; she may be doing anything. Her sounds are then asked for again, by what she is doing once the flash has been offered: a flash begun from a spin asks for the charge's sound, not the spin's.
+    start_crystal_flash_if_offered: ((self: Samus) -> ())?,
+    -- Offers her the crystal flash as `bomb`'s blast ends: it starts if she lies exactly where the bomb lies and may start one, and otherwise the bomb leaves.
+    --   bomb: The bomb, by the whole pixel it lies at; kept for the flash's own blast if one starts.
+    offer_crystal_flash: ((self: Samus, bomb: PowerBomb) -> ())?,
+    -- Pinned by a beam that drains her, as Mother Brain's great beam pins her (pinned), able to get up later as `can_stand` says. A crystal flash she is in is held off beneath it, and goes on as the beam lets her go, as the cartridge's beam sets her pose and holds her movement without taking the flash's.
+    --   can_stand: Whether she has the strength to get up when Up is pressed, once she is let go.
+    pin_in_beam: ((self: Samus, can_stand: boolean) -> ())?,
+    -- Lets her fall drained, on her knees with her feet where they were, as the cartridge's drained setup raises her by the difference of the two heights as it lets her fall, in the air as on the ground: as the giant Metroid's drain ends and as Mother Brain's beam lets her go, which come to the same setting of her pose. A shinespark's crash still playing out, or a crystal flash, goes on carrying her until her fall comes, as the cartridge's setup leaves her movement to the drained pose's own later command; a crash that ends first stands her up as any crash's end does, and a flash that has not ends there, its colouring kept.
+    --   can_stand: Whether she has the strength to get up when Up is pressed. A spark's crash takes no notice of it.
+    let_fall_drained: ((self: Samus, can_stand: boolean) -> ())?,
+    -- The body power of the given name, or null when her data gives her none of that name.
+    --   name: The power's name in her data, one of hit kinds.
+    --   Gives: The power; null for none.
+    power: ((self: Samus, name: string) -> any?)?,
+    -- Takes on what is left of the knockback a damage boost was counting as she leaves the boost. It goes on counting at the end of each of her updates, and as it runs out her rise is over, whatever she is doing by then. `counted_this_update` says the boost has counted this update of it already, as one that is let go has and one left by landing has not: it is then next counted on the update after.
+    --   left: The updates of the knockback still to come; one that is over leaves her none to carry.
+    --   counted_this_update: Whether this update is among those already counted off it.
+    carry_knockback_on: ((self: Samus, left: number, counted_this_update: boolean) -> ())?,
+    -- Ends what she carries of a knockback she left a damage boost with, as a shinespark's windup ends a knockback.
+    end_carried_knockback: ((self: Samus) -> ())?,
+    -- Whether the knockback she carries runs out as this update ends: its last update is this one, not yet counted.
+    carried_knockback_ends_now: ((self: Samus) -> boolean)?,
+    -- Whether a knockback she left for a damage boost is still the one she is in. Its movement went back to her pose, but, as the cartridge has it, only its time running out finishes it (or a shinespark's windup, which ends any knockback). Until then no hit knocks her back: a hit's time becomes the time it has left.
+    knockback_is_handed_back: ((self: Samus) -> boolean)?,
+    -- A refill from her reserves has ended as this update begins: she is her own again on it.
+    note_refill_ended: ((self: Samus) -> ())?,
+    -- Whether the end of a knockback she carries is looked for on this update: on an update of her own, and not while she is refilled from her reserves nor on the update that refill ends on. The cartridge's refill does not run the part of her update that finishes a knockback, though the knockback's time is counted through it; so its last update waits, and a hit taken before she is next her own gives it a hit's time to run again.
+    looks_for_knockback_end: ((self: Samus) -> boolean)?,
+    -- Lands a hit on her whether or not a hit a moment ago has made her safe: the few things of the cartridge that test for her themselves and do not ask, as Mother Brain's rings. She is hurt, safe afresh and knocked back as by any hit.
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   Gives: What came of it.
+    take_hit_regardless: ((self: Samus, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> "ignored" | "absorbed" | "dud" | "hurt" | "destroyed" | "turned_back" | "touched")?,
+    -- Whether her echoes are shown: not in a shinespark a look shows in the game's place.
+    shows_echoes: ((self: Samus) -> boolean)?,
+    -- The medium she was in as her last update ended: that of the liquid her feet were then in, whatever her suit makes of it, or air. The cartridge remembers it as her animation runs, and her space jump reads it.
+    medium_last_entered: ((self: Samus) -> any)?,
+    -- What firing does to her: a beam or a missile holds her own bombs off her for its count.
+    --   weapon: What was fired, by its name in her arsenal; a bomb holds nothing off.
+    --   shots: What the firing launched.
+    fired: ((self: Samus, weapon: string, shots: {Shot}) -> ())?,
+    -- Whether what she is doing is one of the cartridge's movements of the air, which is not whether anything lies under her: a jump, a spin, a fall, a wall jump, the flight out of a swing on the grapple beam, and the ball off the ground. Thrown by a bomb she is as she was thrown (moves as airborne). Thrown back by a hurt or boosted by one, turning about in the air, changing her posture, on the grapple beam, or in any of her special moves she is not, wherever she is. What chooses by her movement and not by her place, as Mother Brain chooses her attacks, asks this.
+    moves_as_airborne: ((self: Samus) -> boolean)?,
+    -- Throws her as a bomb of her own lies against her: straight up when the bomb was beneath her middle, and to the side away from it otherwise. The ball in her control is thrown as it is, and one already being thrown is thrown afresh. Upright she is thrown in a jump's pose from standing, a wall stop, a run, a crouch, a fall, walking backwards, a wall jump or the grapple, where the jump's body fits as the throw is taken (enters in); a jump, a spin, a turn and every other state refuse the throw, an upright throw under way among them. Thrown back by a hurt she is thrown in the knockback's pose once it has run out (waits out).
+    --   bomb_x: Where the bomb lies in the room, by its whole pixel across. Across.
+    --   bomb_y: Where the bomb lies in the room, by its whole pixel across. Down.
+    bomb_jump: ((self: Samus, bomb_x: number, bomb_y: number) -> ())?,
+    -- Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb asks for another loses the asking, as the cartridge's end of a bomb jump clears the bomb's request, made earlier in that update, before her pose changes are taken.
+    withdraw_bomb_throw: ((self: Samus) -> ())?,
+    -- Whether what she is doing takes a bomb's throw upright: standing, in the front view too, stopped at a wall, running, crouching, falling, walking backwards, a wall jump or the grapple; and a crystal flash going on in the front view a suit left her in, as the cartridge goes by her pose, the suit's standing one, and not by the flash's movement. Every other state turns it down.
+    takes_upright_bomb_jump: ((self: Samus) -> boolean)?,
+    -- Whether this update's input, which asked `asked` of the state she is in, asks her for a pose other than the one she is in: another state, the same one aiming another way, or a taller form her crouch had no room for, which is asked for all the same. Input that asks for nothing asks for none.
+    --   asked: What the input asked for; null for nothing, her own state where it goes on.
+    --   Gives: Whether it does.
+    asks_another_pose: ((self: Samus, asked: PlayerState?) -> boolean)?,
+    -- Has the view take her to have moved no more than placed view cap each way on this update, once something has put her where she now is: the view follows the placement by that much and its one pixel more.
+    cap_view_after_placing: ((self: Samus) -> ())?,
+    -- Holds the view to following her by placed view cap and its one pixel more, each way, once a Yapping Maw or Draygon has placed her, as the cartridge's cap for those two does: where she stands that far or further from where the view takes her to have stood, she is taken to have stood that far off, on the side she moved toward, past her and not behind her. Only the distance reaches the view, which goes the way she went; the side decides which of the two parts of a pixel is taken from the other. A view that has tracked nothing since it was placed is left as it is.
+    cap_view_as_held: ((self: Samus) -> ())?,
+    -- How many updates the shot has been held toward a charged shot; 0 while she charges none.
+    charged_for: ((self: Samus) -> number)?,
+    -- Launches her in a shinespark at once, whatever she is doing, with no shine stored needed and no windup: she first moves in it on her next update. A shine she has stored is spent. The way she faces is left as it is.
+    --   across: The way she flies across: 1 right, -1 left, 0 neither.
+    --   down: The way she flies up or down: -1 up, 0 neither.
+    launch_shinespark: ((self: Samus, across: number, down: number) -> ())?,
+    -- Whether a charge has been held long enough to make a spin an attack.
+    charge_reaches_spin: ((self: Samus) -> boolean)?,
+    -- Whether a charge has been held long enough to have begun to sound.
+    charge_is_sounding: ((self: Samus) -> boolean)?,
+    -- Whether her beam's charge reads as held for at least `updates` updates, as every rule of hers that asks of it reads it: her weapons' charge, or past every count while a hyper shot's count runs. One update asks whether she holds a charge at all.
+    --   updates: How long the attack must have been held charging.
+    --   Gives: Whether it does.
+    charge_reaches: ((self: Samus, updates: number) -> boolean)?,
+    -- Her flare has counted its fast ring of sparks back onto its first picture: a hyper shot's count is over, and a charge kept through the gift of the hyper beam is gone with it, as the cartridge clears it.
+    flare_counted_back: ((self: Samus) -> ())?,
+    -- Where what holds the first of her shots' places stands, a shot or what a shot left there, and the room's corner when nothing holds it. The cartridge's Metroids, struck by a shot or a bomb, are pushed away from here, and not from what struck them.
+    first_shot_stands: ((self: Samus) -> (number, number))?,
+    -- Where what holds the highest of her shots' places that holds anything stands; null when none does. The cartridge's pirates watch that one alone, and look no lower when it is far off: a walking pirate counts a shot and what a shot left, a ninja only a shot still flying (`flying_only`).
+    --   flying_only: Whether a place held only by what a shot left behind it is passed over.
+    --   Gives: The place; null for none.
+    highest_shot_stands: ((self: Samus, flying_only: boolean) -> (number?, number?))?,
+    -- Empties one of her shots' places, counted from nought: what holds it is gone with no ending of its own.
+    --   place: The place, from 0.
+    clear_shot_place: ((self: Samus, place: number) -> ())?,
+    -- The numbered places her shots hold.
+    shot_places: ((self: Samus) -> any)?,
+    -- The pool her beams, missiles and super missiles share their places in.
+    shots_pool: ((self: Samus) -> string)?,
+    -- Where her grapple beam starts: as a shot does, at the places her data gives the line.
+    grapple_point: ((self: Samus) -> (number, number))?,
+    -- Where the grapple's line leaves a standing body from its place, for the way she faces and aims, with nothing taken off for how high her pose holds her: what a line that holds her in place puts her by.
+    standing_grapple_origin: ((self: Samus) -> (number, number))?,
+    -- The place of `origins` for how she stands, faces and aims, raised by how high her pose holds her arm. Her running places hold while she runs, and while she moonwalks aiming diagonally up. Given a `way`, the place is that of its facing and aim in place of hers.
+    --   origins: The places, by stance, facing and aim; where none is given for hers, the engine's own muzzle is taken.
+    --   moonwalk_runs: Whether a moonwalk aiming diagonally up takes the running places.
+    --   way_facing: The facing and aim to take in place of hers; null for hers.
+    --   way_aim: The facing and aim to take in place of hers; null for hers.
+    --   Gives: The place in the room, as she stands now; her own place in the morph ball.
+    origin: ((self: Samus, origins: any, moonwalk_runs: boolean, way_facing: "left" | "right"?, way_aim: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?) -> (number, number))?,
+    -- Whether her pose holds her arm cannon out, so that what shows at its end shows: standing, running, crouching, in a plain jump or a fall, moonwalking and turning; not in the ball, a spin or a wall jump, nor while she is thrown, held, facing forward or doing anything else that keeps her from firing.
+    holds_arm_out: ((self: Samus) -> boolean)?,
+    -- Where the flare at the end of her arm cannon lies: at the place her data gives it for how she stands, faces and aims, raised as a shot's start is. Its running places hold only while she runs; while she turns it lies at the place of the aim the turn holds, the same whichever way she turns.
+    flare_point: ((self: Samus) -> (number, number))?,
+    -- Where the flare of her grapple beam lies, and its line is laid from. Swinging, it is the point her body hangs from. Held in place by the line, it is the place her data gives the flare for a standing body, as it stands. Otherwise, as the line reaches out, it is that place for how she stands, faces and aims, raised as a shot's start is; the running places hold only while she runs.
+    grapple_flare_point: ((self: Samus) -> (number, number))?,
+    -- A place her data gives from her own, raised by how high her pose holds her arm; for a shot handed to her turn, by the height of the `handed_aim` it was handed with, as the cartridge's turn took its pose from it.
+    --   offset_x: How far right and down of her place it is before it is raised, in pixels. Across.
+    --   offset_y: How far right and down of her place it is before it is raised, in pixels. Down.
+    --   handed_aim: The aim of the shot handed to her turn; null for how she holds her weapon now.
+    --   Gives: The place in the room.
+    raised: ((self: Samus, offset_x: number, offset_y: number, handed_aim: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?) -> (number, number))?,
+    -- Whether she is in a jump's or a fall's pose: jumping, falling, or thrown upright by a bomb, which keeps her jump's pose.
+    in_a_jumps_pose: ((self: Samus) -> boolean)?,
+    -- Whether `input` asks for an aim that is not one of the directions: either angle, or up.
+    --   input: What she is told on an update.
+    --   Gives: Whether it does.
+    is_angle_held: ((self: Samus, input: any) -> boolean)?,
+    -- The pose she runs in next: as she aims; else with her arm out once she has fired, for as long as she runs on without aiming; a run just begun has not fired yet.
+    --   already_running: Whether she was running on the update before.
+    --   Gives: The pose.
+    next_run_pose: ((self: Samus, already_running: boolean) -> "plain" | "firing" | "aimed_up" | "aimed_down")?,
+    -- The aim of the first pose of a jump from the ground, as the cartridge chooses it on the press: from standing, up with up held, else diagonally up with the angle-up action or aiming up held, else diagonally down with the angle-down action held, else level; from anything else, level.
+    --   from: What she jumps from.
+    --   Gives: The aim.
+    first_jump_aim: ((self: Samus, from: PlayerState) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down")?,
+    -- Whether taking up `stance` in a jump spends a stored shine on a shinespark: aiming level with her arm at rest, aiming up, or aiming diagonally up.
+    --   stance: How she aims and holds her arm in the jump.
+    --   Gives: Whether it does.
+    spends_shine: ((self: Samus, stance: any) -> boolean)?,
+    -- Takes one of a count that holds any, as Mother Brain's beam drains her: one run below nought, as a crystal flash can leave it, is emptied, and the controls are told that it was, as the cartridge's drain puts the item away.
+    --   amount: The count's name, one of her ammunition's.
+    lose_one_to_drain: ((self: Samus, amount: string) -> ())?,
+    -- Stores a shine, as crouching at full boost does.
+    store_shine: ((self: Samus) -> ())?,
+    -- Counts the stored shine's time down, once an update, and asks for its sound a while after it is stored. As on the cartridge, neither is done while a drained Samus glows, nor on the update a charged shot's or a hyper shot's glow ends and her suit is shown again.
+    count_stored_shine: ((self: Samus) -> ())?,
+    -- A flying shinespark holds a hurt at its own count: none is heard while it flies, nor colours her.
+    hold_hurt_for_spark: ((self: Samus) -> ())?,
+    -- A shinespark's windup and its crash end a hurt.
+    end_hurt: ((self: Samus) -> ())?,
+    -- Counts a hurt on, once an update, just before her colours are chosen, and says the count it stood at, which her colours read for its flash (none with no hurt): on its count of the sound she is heard to be hurt; the count it reaches for recovery asks again for the sound the hurt cut short; and it ends on reaching its last. While a suit is being put on it is not counted, as nothing but the suit colours her.
+    --   Gives: The count it stood at.
+    count_hurt: ((self: Samus) -> number)?,
+    -- Asks again, at the priority that gives way late, for the sound a hurt cut short: her spin's while she spins, or else arms the charge's sound to be asked for again where a charge has begun to sound and the attack is held; with her grapple beam out, the grapple's own sound and nothing else. A wall jump asks for neither: which of the spin's sounds is its own is not kept.
+    recover_sound_after_hurt: ((self: Samus) -> ())?,
+    -- Ends the stored shine, and with it any crystal flash's colouring that read as one: used up by a shinespark or a crystal flash, or ended as the X-ray's colouring of her takes their place.
+    spend_shine: ((self: Samus) -> ())?,
+    -- Brings her straight to full boost, as a shinespark does.
+    boost_fully: ((self: Samus) -> ())?,
+    -- Ends her boost.
+    end_boost: ((self: Samus) -> ())?,
+    -- What follows, as a pause ends, from what was switched on or off on its pages. Her beams show the colours of those now switched on. With the speed booster switched on, a run that has its momentum and no boost begun begins one; with it switched off her boost and her run's momentum end and her echoes are gone at once. With the spring ball switched either way, the ball is taken to be on the ground where it is.
+    reconcile_after_pause: ((self: Samus) -> ())?,
+    -- Clears the record of her moves that a shot takes its share of her speed from, as the cartridge does once her shots have been fired and have moved, before the enemies act ($90:EB05). It is cleared as she comes to move; what becomes a shot of hers on an enemy's turn before that, turned another way, has it cleared first, and so takes nothing of her movement. Not while her reserves refill her or she is dying: the cartridge clears it only where it handles her firing, which it does not then (it does under the X-ray scope), so what her last moves recorded is still there for the first shot afterwards.
+    forget_moves_shots_take: ((self: Samus) -> ())?,
+    -- The suit being put on is seen on her from now, as its light shows it.
+    show_suit_put_on: ((self: Samus) -> ())?,
+    -- The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
+    suit_item_picture: ((self: Samus) -> any?)?,
+    -- The suit that is hers but not yet seen on her, by its equipment's name; empty when none is.
+    suit_being_put_on: ((self: Samus) -> string)?,
+    -- Shows the colours of the beams she has switched on, if she owns a beam she did not when this last looked.
+    show_new_beam_colours: ((self: Samus) -> ())?,
+    -- Whether she is still held for the suit's item, held until the suit is on: asked each update from the light going out, it counts the light's wait after it (message after) and announces the item as the wait runs out. No when no item is held.
+    --   Gives: Whether she is.
+    waits_to_announce_suit: ((self: Samus) -> boolean)?,
+    -- Announces the suit's item held until it was on, at once, if one is held.
+    announce_suit_now: ((self: Samus) -> ())?,
+    -- What this update's input asks of the state she is in where she answers it in a way of her own; null to leave the asking to the state.
+    --   current: The state she is in.
+    --   Gives: The state asked for; null for none of her own.
+    choose_own_state: ((self: Samus, current: PlayerState) -> PlayerState?)?,
+    -- Whether she keeps, on this update, the aim she landed in: she is settling from a landing she came down aiming up or diagonally in, and nothing is held that the landing's pose answers (no direction, no aim, no fresh jump and no fresh press of down; the attack alone is nothing to it), as the cartridge's aimed landings keep their aim until they end in the aimed stand. On the update the landing's own end falls the standing state asks nothing of her aim itself.
+    --   current: What she is doing; only a stand still settling keeps an aim so.
+    --   Gives: Whether she does.
+    keeps_landing_aim: ((self: Samus, current: PlayerState) -> boolean)?,
+    -- Her grapple beam, when her scene gives her one.
+    grapple: ((self: Samus) -> any?)?,
+    -- Whether her grapple beam's line is out.
+    line_is_out: ((self: Samus) -> boolean)?,
+    -- Whether her X-ray scope's beam is open.
+    xray_is_open: ((self: Samus) -> boolean)?,
+    -- Whether her grapple beam's line has hold of something.
+    line_holds: ((self: Samus) -> boolean)?,
+    -- Has her grapple beam drop her, where she has one.
+    drop_from_line: ((self: Samus) -> ())?,
+    -- The flare at the end of her arm cannon while she holds a charge.
+    flare: ((self: Samus) -> any?)?,
+    -- Her X-ray scope, when her scene gives her one.
+    xray: ((self: Samus) -> any?)?,
+    -- The light that puts a suit on her as she collects it, which her scene must give her: it says how long collecting one lasts.
+    suit_light: ((self: Samus) -> any)?,
+    -- How she is drawn, when her scene gives her a picture.
+    visual: ((self: Samus) -> any?)?,
+    -- Where her head is in the turn her picture shows (head turn); null while it shows none.
+    head_turn: ((self: Samus) -> number?)?,
+    -- Her parts, as her scene gives them: found by name the first time any is asked for, and kept, as they never change. Each was found by its name every time it was asked for, several times an update, a Godot path made from the name each time.
+    parts: ((self: Samus) -> any)?,
+    -- The beam whose special attack she can let loose: she must carry just one of the wave, ice, spazer and plasma beams. Null when she carries none of them or more than one.
+    --   Gives: The beam's name; null for none.
+    special_attack_beam: ((self: Samus) -> string?)?,
+    -- Spends a power bomb on a special attack, as the cartridge spends it before the attack is tried, and puts the attack's lights out: the charge is forgotten when they go. With none to spend the attack is had for nothing, as the cartridge's count stops at nought; with none left the last of them is used, whether or not the lights went.
+    --   beam: The one beam she carries, as special attack beam gives it.
+    let_loose_special_attack: ((self: Samus, beam: string) -> ())?,
+    -- The special attack of `beam` puts its four lights out about her, each taking the place of its part among her shots: an attack with a trailing pair lets its last two loose as that shot. It sets her wait to that of her beams' charged shot and sounds. False, and nothing put out, where its kind is refused while a light of its own holds the first place (refused by).
+    --   beam: The beam whose attack it is, a key of special attack shots.
+    --   Gives: Whether it was put out.
+    put_out_special_attack: ((self: Samus, beam: string) -> boolean)?,
+    -- Throws the five bombs of a spread from where she is, in whole pixels as the cartridge starts them, higher the longer the throw was wound up.
+    throw_bomb_spread: ((self: Samus) -> ())?,
+    -- Whether the morph ball uses up the beam charge carried into it this update, as the cartridge has it: letting the attack go does; with it held, a bomb refused for want of a fresh press does, unless she has no bombs to lay or a power bomb of hers is still out.
+    --   held: Whether a shot is held on this update.
+    --   lays_power_bomb: Whether the shot is a power bomb's.
+    --   Gives: Whether it does.
+    ball_uses_up_charge: ((self: Samus, held: boolean, lays_power_bomb: boolean) -> boolean)?,
+    -- A shinespark's windup uses up her charge; one that had begun to sound stops her sounds, at a priority that gives way late, as the cartridge does.
+    spend_charge_on_shinespark: ((self: Samus) -> ())?,
+    -- Throws the beam's charge away, and everything that remembers it: a charge dropped so is never hushed later, as the cartridge hushes only a charge let go that fires nothing.
+    forget_charge: ((self: Samus) -> ())?,
+    -- The weapon she is told to fire: that of the item whose intent she is told, as she now is, and otherwise bombs in the morph ball and the beam anywhere else. The grapple beam is none; nor does anything fire while she is told to look through her scope. A spin jump and a wall jump fire none and leave the charge as it is, as the cartridge's do: the shot straightens a spin out instead, and the jump it becomes fires.
+    --   input: What she is told on this update.
+    --   Gives: The weapon's name; empty for none.
+    weapon_asked: ((self: Samus, input: any) -> string)?,
+    -- What she can be armed with, in the order the choice goes round it, with the intent that uses each and what it fires.
+    hand_items: ((self: Samus) -> {[string]: any})?,
+    -- What her suit divides damage by: a hit's, her ongoing damage's and a Metroid's drain.
+    suit_divisor: ((self: Samus) -> number)?,
+    -- A jump's launch speed raised by her dash (launch speed).
+    --   speed: The jump's own speed up.
+    --   off_wall: Whether she jumps off a wall, and not off the ground.
+    --   Gives: The speed up, in pixels an update.
+    raised_by_dash: ((self: Samus, speed: number, off_wall: boolean) -> number)?,
+    -- Whether she is told to fire the grapple's line: pressed afresh on this update or kept from the one before, as the cartridge's line, out of reach of the pose a press found her in, as a turn's, fires on the next update if her pose then lets it. A line out takes no second press.
+    --   input: What she is told on this update.
+    --   Gives: Whether she is.
+    grapple_asked: ((self: Samus, input: any) -> boolean)?,
+    -- Whether she is told to fire the grapple's line by a press of this update.
+    --   input: What she is told on this update.
+    --   Gives: Whether she is.
+    grapple_asked_afresh: ((self: Samus, input: any) -> boolean)?,
+    -- Whether `state` is the turn a moonwalk made with the jump.
+    --   state: What she is in, or was: only that very turn is, not another like it.
+    --   Gives: Whether it is.
+    is_moonwalk_jump_turn: ((self: Samus, state: PlayerState) -> boolean)?,
+    -- The way the shot handed to the turn she is in leaves; none when she is in no such turn.
+    handed_way: ((self: Samus) -> ("left" | "right"?, "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?))?,
+    -- Her step down was stopped over `under`, the row of pixels beneath her feet: when what stopped it first is the blocks an elevator rests on, she has stood at its door, which the elevator hears of on its next turn. Her blocks are tried from the left on an even update and from the right on an odd one.
+    --   under_left: That row, a pixel tall and as wide as her body, in the room's pixels.
+    --   under_top: That row, a pixel tall and as wide as her body, in the room's pixels.
+    --   under_width: That row, a pixel tall and as wide as her body, in the room's pixels.
+    --   under_height: That row, a pixel tall and as wide as her body, in the room's pixels.
+    note_elevator_stand: ((self: Samus, under_left: number, under_top: number, under_width: number, under_height: number) -> ())?,
+    -- Whether a crouch the input asked to carry on, `to`, is a stand-up refused for want of room: a fresh press of up, or the way she faces held, asks a crouch to stand.
+    --   to: What the input leaves her in; anything but a crouch was not refused so.
+    --   Gives: Whether it is.
+    stand_up_refused: ((self: Samus, to: PlayerState) -> boolean)?,
+    -- Lets a bubble out, on the clock's cadence, while her mouth is under water and no bubble holds it off: the bubble rises from by her head, and a number is drawn for which of its two sounds is heard. In a room with no water her mouth is under unless it is above the room, as the cartridge reads the water's line there.
+    breathe: ((self: Samus) -> ())?,
+    -- Leaves a wall jump's dust at the bottom row of her body, behind the way she now faces, as the cartridge does; none with her feet in a liquid, whatever her suit.
+    kick_up_wall_jump_dust: ((self: Samus) -> ())?,
+    -- Shows her on an update she is not played on, as a door's waits and fades show her: what is looked at once she has been shown is looked at then too, by whether a shot is held on that update, and by how the last update she was played on began. So a spin that update ended has its sound's stop asked for again on every such update, as the cartridge asks it, and the first of a door's, on which sounds are still let in, puts it in the queue once more.
+    --   shot_held: Whether a shot is held on that update, as the controls say.
+    be_shown_unplayed: ((self: Samus, shot_held: boolean) -> ())?,
+    -- As the cartridge does once she has been shown: on the update her boost ends the speed booster's sound is stopped, and on the update a spin or a wall jump ends the spin's is. Quicksand that stops her momentum forgets the boost's sound without stopping it. The attack is as `input` holds it: the input of the update she is shown on.
+    --   shot_held: Whether a shot is held on that update.
+    stop_ended_sounds: ((self: Samus, shot_held: boolean) -> ())?,
+    -- Asks for her footsteps' sound on the last update of each picture of her stride that brings a foot down, as the cartridge does: not in a boss's room, not while she holds a shine as the game's tests see it, not once the boost is at its full stage, and not while a scene is showing her. The request counts among the sounds waiting whether or not it is heard.
+    step_footsteps: ((self: Samus) -> ())?,
+    -- Moves her running stride on by one update. The speed booster's boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done. How long each picture of the stride lasts depends on what carries her, so the stages come quicker as they go.
+    step_stride: ((self: Samus) -> ())?,
+    -- Counts a completed stride toward the boost, and says how long the first picture of the next lasts before her slowing. The boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done.
+    --   Gives: How many updates it lasts.
+    count_completed_stride: ((self: Samus) -> number)?,
+    -- The stage at whose pace her stride starts again as her boost begins: as many as the sounds the echo's request found waiting.
+    --   admitted: Whether the echo's sound is to be heard, and was not turned away.
+    --   waiting: How many sounds it found waiting.
+    --   Gives: The stage, from 0; one past the last where as many sounds waited as there are stages.
+    pace_as_boost_begins: ((self: Samus, admitted: boolean, waiting: number) -> number)?,
+    -- How many updates a picture of her stride lasts now: by her dash and the boost's stage while her movement left her momentum, and otherwise its own length, each slowed as she is. As the cartridge animates her before it answers her input, a run whose input asks nothing, which ends her momentum, is timed as she moved.
+    --   picture: Which picture of the stride, from 0.
+    --   Gives: How many updates.
+    stride_picture_updates: ((self: Samus, picture: number) -> number)?,
+    -- The updates added to each picture of her stride that follows another: as many as her pictures are then held longer, by the liquid she is in or by what clings to her, as the cartridge adds its delay to every picture of her animation.
+    stride_slowing: ((self: Samus) -> number)?,
+    -- Turns the low-energy warning off and stops what sounds on its channel, as a save station that fills her does as it begins (save refill): while her energy is still low the warning starts again on her next update.
+    silence_low_energy_warning: ((self: Samus) -> ())?,
+    -- The name of how she holds her weapon, for her looks and the heights her shots leave from: her aim's, or, aiming level, how her arm is held where that has pictures of its own. In a jump steering the way she faces it is "moving"; in a jump or a fall with the attack held, or once it has been held in a run, "arm_out"; in a plain fall that has reached its fast-fall speed, "fast". Seized, it is the grab's own.
+    hold_name: ((self: Samus) -> string)?,
+    -- Keeps whether she runs with her arm held out, as the cartridge's running poses do: the attack held with her aim level takes the pose up, and it is kept, whether or not the attack is still held, until the run ends or aims another way.
+    keep_running_arm: ((self: Samus) -> ())?,
     [string]: any,
 }
 
@@ -5345,6 +9584,25 @@ export type SeenShinespark = {
     [string]: any,
 }
 
+-- Turning around in the air. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's move values; each update of the turn ends their momentum. The turn does not land, is not cut short, and does not lose its upward speed against a ceiling; when its time is up the jump or the fall it came from goes on, a jump aiming level in the stance of steering the way the player now faces, and one begun aiming diagonally down aiming straight down.
+export type AirTurningState = PlayerState & {
+    -- Whether the turn came from a jump, and gives way to one; otherwise from a fall.
+    from_jump: (self: AirTurningState) -> boolean,
+    -- What is left of the turn, counted by its pictures.
+    left: (self: AirTurningState) -> any,
+    -- Sets it: what is left of the turn, counted by its pictures.
+    --   left: What is left of the turn, counted by its pictures.
+    set_left: (self: AirTurningState, left: any) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "air_turning_state"; each left out does as the game does.
+export type AirTurningStateCode = PlayerStateCode & {
+    -- Whether the turn came from a jump, and gives way to one; otherwise from a fall.
+    from_jump: ((self: AirTurningState) -> boolean)?,
+    [string]: any,
+}
+
 -- A boss: an enemy whose fight has music of its own, and music for when it is won. Each is asked for by the boss at the moment of its fight that is its own (ask fight music, ask victory music); one not named is not asked for, and the music playing goes on.
 export type Boss = Enemy & {
     -- The music of the fight, by name; none where it is not named.
@@ -5384,6 +9642,256 @@ export type BossCode = EnemyCode & {
     -- Asks for the music named `music`; nothing for no name.
     --   music: The music's name, as the sound files call it; empty for none.
     ask_music: ((self: Boss, music: string) -> ())?,
+    [string]: any,
+}
+
+-- Passing from one posture to another: crouching down, standing up, taking the low form or leaving it, where the game gives the change a length. The body takes its new form at once. For as long as the change lasts the input is not asked and the player moves across only as far as a dash carries them. Through a change between crouching and standing they can attack, aiming as they did when it began; through one into or out of the low form they cannot. A change into or out of the low form made in the air goes on falling, unless the player is adrift, who is pressed down as one on the ground is. Then the state it leads to follows.
+export type ChangingPostureState = PlayerState & {
+    -- The state the change leads to.
+    then: (self: ChangingPostureState) -> PlayerState,
+    -- Takes the change's form, having first settled whether the change is made in the air ( in air): a taller form where it has been fitted, a smaller one shrunk about the middle and then dropped to where its feet belong. The view takes the player to have stood where this leaves them.
+    --   owner: The player whose posture changes.
+    take_form: (self: ChangingPostureState, owner: Player) -> (),
+    -- The form the body takes as the change begins, by its name.
+    form: (self: ChangingPostureState) -> string,
+    -- Whether a change made in the air goes on rising and falling; otherwise the player hangs for its length.
+    falls_in_air: (self: ChangingPostureState) -> boolean,
+    -- Whether the player can attack through the change.
+    attacks: (self: ChangingPostureState) -> boolean,
+    -- How many updates each of the change's pictures is held.
+    pictures: (self: ChangingPostureState) -> {number},
+    -- What is left of the change, counted by its pictures from the moment it is entered.
+    left: (self: ChangingPostureState) -> any,
+    -- Sets it: what is left of the change, counted by its pictures from the moment it is entered.
+    --   left: What is left of the change, counted by its pictures from the moment it is entered.
+    set_left: (self: ChangingPostureState, left: any) -> (),
+    -- Whether the player is in the air through the change: rising or falling as it began, until ground stops a fall of theirs. One begun on the ground, or come down onto it, presses them to the ground on every update after, ground or none: it does not notice the ground gone from under them, and they go down by the press alone, adrift.
+    in_air: (self: ChangingPostureState) -> boolean,
+    -- Sets it: whether the player is in the air through the change: rising or falling as it began, until ground stops a fall of theirs. One begun on the ground, or come down onto it, presses them to the ground on every update after, ground or none: it does not notice the ground gone from under them, and they go down by the press alone, adrift.
+    --   in_air: Whether the player is in the air through the change: rising or falling as it began, until ground stops a fall of theirs. One begun on the ground, or come down onto it, presses them to the ground on every update after, ground or none: it does not notice the ground gone from under them, and they go down by the press alone, adrift.
+    set_in_air: (self: ChangingPostureState, in_air: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "changing_posture_state"; each left out does as the game does.
+export type ChangingPostureStateCode = PlayerStateCode & {
+    -- The state the change leads to.
+    then: ((self: ChangingPostureState) -> PlayerState)?,
+    -- Takes the change's form, having first settled whether the change is made in the air ( in air): a taller form where it has been fitted, a smaller one shrunk about the middle and then dropped to where its feet belong. The view takes the player to have stood where this leaves them.
+    --   owner: The player whose posture changes.
+    take_form: ((self: ChangingPostureState, owner: Player) -> ())?,
+    [string]: any,
+}
+
+-- The low form: a small body that fits low gaps, moving on the ground and through the air. Up changes back to a crouch where there is room, and so does the jump for a player who cannot jump in this form. On the ground it rolls while a direction is held and stops dead when it is let go. Coming down fast it bounces, twice, before it is on the ground again. Where the game allows it, the low form can jump, and one that lands with the jump held jumps again.
+export type CrawlingState = PlayerState & {
+    -- Whether the low form is off the ground in this state, by what it is doing: fallen off a floor, jumped, or bouncing. It is the state's own account, kept from one update to the next, and not a look at what lies under the player now: a game whose enemies choose by what the player is doing asks it.
+    is_airborne: (self: CrawlingState) -> boolean,
+    -- Whether it does what the low form on the ground does: it is on it, or is taken to be.
+    stands_as_on_ground: (self: CrawlingState) -> boolean,
+    -- Takes a low form that is in the air to be on the ground from here on, without moving it or changing its speed: for a game that puts the player in the low form's pose of the ground wherever they are, as one may as a pause ends in which what lets the low form jump was switched. Until it lands or jumps it rolls across by the ground's rule, may jump as from the ground, and goes on under gravity; a jump of its own or a bounce it was in is over. The first of its moves that is not up and meets nothing leaves it falling from rest and in the air as any low form is, since its movement then reports no rise and no floor. On the ground it changes nothing.
+    take_as_on_ground: (self: CrawlingState) -> (),
+    -- Whether it is rolling along the ground, a direction having been held, and not sitting still.
+    is_rolling: (self: CrawlingState) -> boolean,
+    -- Whether what the input last asked of the low form within the state (asked) changes how it goes: a turn, a jump of its own, or a roll begun from rest as on the ground. Asked only to go on the way it goes, it changes nothing. A game that carries the low form along and gives it up as its input changes it asks this, as a jump by a bomb may.
+    asked_a_change: (self: CrawlingState) -> boolean,
+    -- Says the low form is about to be entered again, as it was left, by a player something of the game's threw off the ground in it and kept in the ground's pose meanwhile. Entered so, it counts as on the ground whatever speed it has, rolling if it rolled, and its first move is the one a throw off the ground leaves it: across by the ground's rule, not pressed down, and falling from rest in the air from there.
+    come_back_off_ground: (self: CrawlingState) -> (),
+    -- Says the low form is about to be entered again by a player something of the game's threw up off the ground in it, kept in the ground's pose meanwhile, and let go while they still rise. Entered so, it is taken as on the ground in the air (take as on ground): it rolls by the ground's rule and goes on rising under gravity at the speed it has.
+    come_back_rising: (self: CrawlingState) -> (),
+    -- Whether it was in the ground's pose as its input was asked on this update, before it moved: on the ground, or taken to be (take as on ground). A throw begun on this update carries it in that pose, whatever its move on the update found under it, since a low form keeps through a knockback the pose it had as the update began: thrown in the ground's pose, it goes by the ground's move values and answers its input by the ground's poses (throw of low form, on thrown).
+    was_in_the_grounds_pose_as_asked: (self: CrawlingState) -> boolean,
+    -- Sets it: whether it was in the ground's pose as its input was asked on this update, before it moved: on the ground, or taken to be (take as on ground). A throw begun on this update carries it in that pose, whatever its move on the update found under it, since a low form keeps through a knockback the pose it had as the update began: thrown in the ground's pose, it goes by the ground's move values and answers its input by the ground's poses (throw of low form, on thrown).
+    --   was_in_the_grounds_pose_as_asked: Whether it was in the ground's pose as its input was asked on this update, before it moved: on the ground, or taken to be (take as on ground). A throw begun on this update carries it in that pose, whatever its move on the update found under it, since a low form keeps through a knockback the pose it had as the update began: thrown in the ground's pose, it goes by the ground's move values and answers its input by the ground's poses (throw of low form, on thrown).
+    set_was_in_the_grounds_pose_as_asked: (self: CrawlingState, was_in_the_grounds_pose_as_asked: boolean) -> (),
+    -- Loses everything across and sits still, no longer rolling: what the low form does on the ground asked nothing, and what a state that carries it in the ground's pose has it do for the same once that state has moved it.
+    --   owner: The player in the low form, whose speed up or down is left alone.
+    come_to_rest_across: (self: CrawlingState, owner: Player) -> (),
+    -- The low form's answer to its input asking nothing: it loses everything across on the ground, and in the air where it can jump, or once it has rolled as on the ground in the air; one that cannot jump keeps falling unsteered while it has speed, its dash added into that speed.
+    --   owner: The player in the low form, already moved on this update.
+    answer_nothing_asked: (self: CrawlingState, owner: Player) -> (),
+    -- Moves across as on the ground: rolling, or sitting still but for a dash. Returns whether it sits still.
+    --   owner: The player in the low form.
+    --   Gives: Whether it is so.
+    roll_across: (self: CrawlingState, owner: Player) -> boolean,
+    -- Rolls along the ground, or sits still. Returns whether it rolled off a floor.
+    --   owner: The player in the low form, on the ground as the update began.
+    --   Gives: Whether it is so.
+    move_on_ground: (self: CrawlingState, owner: Player) -> boolean,
+    -- Moves through the air: in a jump of its own, falling, or bouncing. Returns whether something stopped it, below or above.
+    --   owner: The player in the low form, in the air as the update began.
+    --   Gives: Whether it is so.
+    move_in_air: (self: CrawlingState, owner: Player) -> boolean,
+    -- Goes on up or down under gravity, landing where it comes down on something or into what holds it up, and falling from rest where it rises into something.
+    --   owner: The player in the low form, already moved across on this update.
+    --   Gives: Whether something stopped it, and whether the move was down, or of no distance; false for one up.
+    rise_or_fall: (self: CrawlingState, owner: Player) -> (boolean, boolean),
+    -- Takes back a landing this update's move made, for what takes the player in its place and keeps the low form as it was in the air, as something that throws the low form up again on the update it lands does: the throw outranks the landing. With no landing made on this update it does nothing.
+    take_back_landing: (self: CrawlingState) -> (),
+    -- Comes down: a low form that can jump, with the jump held, jumps again at once; one coming down fast enough bounces, and bounces once more, lower; otherwise it is on the ground, at rest across.
+    --   owner: The player in the low form, whose speed down is still the one they came down at.
+    land: (self: CrawlingState, owner: Player) -> (),
+    -- Whether it is entered in the air whatever lies under the player.
+    enters_in_air: (self: CrawlingState) -> boolean,
+    -- Whether the low form is off the ground: fallen off a floor, jumped, or bouncing.
+    airborne: (self: CrawlingState) -> boolean,
+    -- Sets it: whether the low form is off the ground: fallen off a floor, jumped, or bouncing.
+    --   airborne: Whether the low form is off the ground: fallen off a floor, jumped, or bouncing.
+    set_airborne: (self: CrawlingState, airborne: boolean) -> (),
+    -- Whether, in the air, it is taken to be on the ground (take as on ground): it rolls and may jump as on the ground and goes on rising as it was, until it lands, jumps, or moves other than up.
+    as_on_ground: (self: CrawlingState) -> boolean,
+    -- Sets it: whether, in the air, it is taken to be on the ground (take as on ground): it rolls and may jump as on the ground and goes on rising as it was, until it lands, jumps, or moves other than up.
+    --   as_on_ground: Whether, in the air, it is taken to be on the ground (take as on ground): it rolls and may jump as on the ground and goes on rising as it was, until it lands, jumps, or moves other than up.
+    set_as_on_ground: (self: CrawlingState, as_on_ground: boolean) -> (),
+    -- Whether it is in a jump of its own.
+    jumping: (self: CrawlingState) -> boolean,
+    -- Sets it: whether it is in a jump of its own.
+    --   jumping: Whether it is in a jump of its own.
+    set_jumping: (self: CrawlingState, jumping: boolean) -> (),
+    -- How many times it has bounced since it last fell.
+    bounces: (self: CrawlingState) -> number,
+    -- Sets it: how many times it has bounced since it last fell.
+    --   bounces: How many times it has bounced since it last fell.
+    set_bounces: (self: CrawlingState, bounces: number) -> (),
+    -- Whether it is rolling along the ground, a direction having been held, and not sitting still.
+    rolling: (self: CrawlingState) -> boolean,
+    -- Sets it: whether it is rolling along the ground, a direction having been held, and not sitting still.
+    --   rolling: Whether it is rolling along the ground, a direction having been held, and not sitting still.
+    set_rolling: (self: CrawlingState, rolling: boolean) -> (),
+    -- What this update's input asked for within the state.
+    jump_asked: (self: CrawlingState) -> boolean,
+    -- Sets it: what this update's input asked for within the state.
+    --   jump_asked: What this update's input asked for within the state.
+    set_jump_asked: (self: CrawlingState, jump_asked: boolean) -> (),
+    -- What this update's input asked for within the state.
+    turn_asked: (self: CrawlingState) -> boolean,
+    -- Sets it: what this update's input asked for within the state.
+    --   turn_asked: What this update's input asked for within the state.
+    set_turn_asked: (self: CrawlingState, turn_asked: boolean) -> (),
+    -- What this update's input asked for within the state.
+    roll_asked: (self: CrawlingState) -> boolean,
+    -- Sets it: what this update's input asked for within the state.
+    --   roll_asked: What this update's input asked for within the state.
+    set_roll_asked: (self: CrawlingState, roll_asked: boolean) -> (),
+    -- Whether it had any speed of its own across as this update's input was asked.
+    had_speed: (self: CrawlingState) -> boolean,
+    -- Sets it: whether it had any speed of its own across as this update's input was asked.
+    --   had_speed: Whether it had any speed of its own across as this update's input was asked.
+    set_had_speed: (self: CrawlingState, had_speed: boolean) -> (),
+    -- Whether this update's move rolled it across as on the ground while it was in the air (take as on ground): asked nothing, it then comes to rest: it rolls once more, by the ground's rule, and gives way to its rest after the move, its speed gone.
+    rolled_in_air: (self: CrawlingState) -> boolean,
+    -- Sets it: whether this update's move rolled it across as on the ground while it was in the air (take as on ground): asked nothing, it then comes to rest: it rolls once more, by the ground's rule, and gives way to its rest after the move, its speed gone.
+    --   rolled_in_air: Whether this update's move rolled it across as on the ground while it was in the air (take as on ground): asked nothing, it then comes to rest: it rolls once more, by the ground's rule, and gives way to its rest after the move, its speed gone.
+    set_rolled_in_air: (self: CrawlingState, rolled_in_air: boolean) -> (),
+    -- Whether it is about to be entered again by a player thrown off the ground in it (come back off ground).
+    comes_back_off_ground: (self: CrawlingState) -> boolean,
+    -- Sets it: whether it is about to be entered again by a player thrown off the ground in it (come back off ground).
+    --   comes_back_off_ground: Whether it is about to be entered again by a player thrown off the ground in it (come back off ground).
+    set_comes_back_off_ground: (self: CrawlingState, comes_back_off_ground: boolean) -> (),
+    -- Whether it is about to be entered again by a player still rising in it (come back rising).
+    comes_back_rising: (self: CrawlingState) -> boolean,
+    -- Sets it: whether it is about to be entered again by a player still rising in it (come back rising).
+    --   comes_back_rising: Whether it is about to be entered again by a player still rising in it (come back rising).
+    set_comes_back_rising: (self: CrawlingState, comes_back_rising: boolean) -> (),
+    -- Whether a throw has carried it since it last moved by itself.
+    thrown: (self: CrawlingState) -> boolean,
+    -- Sets it: whether a throw has carried it since it last moved by itself.
+    --   thrown: Whether a throw has carried it since it last moved by itself.
+    set_thrown: (self: CrawlingState, thrown: boolean) -> (),
+    -- Whether its input asked nothing of it on this update (asked answered nothing).
+    asked_nothing: (self: CrawlingState) -> boolean,
+    -- Sets it: whether its input asked nothing of it on this update (asked answered nothing).
+    --   asked_nothing: Whether its input asked nothing of it on this update (asked answered nothing).
+    set_asked_nothing: (self: CrawlingState, asked_nothing: boolean) -> (),
+    -- Whether the throw carrying it took it in the ground's pose: it was on the ground as the update it was thrown on began, whatever its move on that update found under it.
+    thrown_in_ground_pose: (self: CrawlingState) -> boolean,
+    -- Sets it: whether the throw carrying it took it in the ground's pose: it was on the ground as the update it was thrown on began, whatever its move on that update found under it.
+    --   thrown_in_ground_pose: Whether the throw carrying it took it in the ground's pose: it was on the ground as the update it was thrown on began, whatever its move on that update found under it.
+    set_thrown_in_ground_pose: (self: CrawlingState, thrown_in_ground_pose: boolean) -> (),
+    -- What it was in the air before this update's move came down, while that landing may yet be left untaken; null otherwise.
+    before_landing: (self: CrawlingState) -> (boolean?, boolean?, number?, boolean?, boolean?),
+    -- Sets it: what it was in the air before this update's move came down, while that landing may yet be left untaken; null otherwise.
+    --   airborne: What it was in the air before this update's move came down, while that landing may yet be left untaken; null otherwise.
+    --   jumping: What it was in the air before this update's move came down, while that landing may yet be left untaken; null otherwise.
+    --   bounces: What it was in the air before this update's move came down, while that landing may yet be left untaken; null otherwise.
+    --   rolling: What it was in the air before this update's move came down, while that landing may yet be left untaken; null otherwise.
+    --   as_on_ground: What it was in the air before this update's move came down, while that landing may yet be left untaken; null otherwise.
+    set_before_landing: (self: CrawlingState, airborne: boolean?, jumping: boolean?, bounces: number?, rolling: boolean?, as_on_ground: boolean?) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "crawling_state"; each left out does as the game does.
+export type CrawlingStateCode = PlayerStateCode & {
+    -- Whether the low form is off the ground in this state, by what it is doing: fallen off a floor, jumped, or bouncing. It is the state's own account, kept from one update to the next, and not a look at what lies under the player now: a game whose enemies choose by what the player is doing asks it.
+    is_airborne: ((self: CrawlingState) -> boolean)?,
+    -- Whether it does what the low form on the ground does: it is on it, or is taken to be.
+    stands_as_on_ground: ((self: CrawlingState) -> boolean)?,
+    -- Takes a low form that is in the air to be on the ground from here on, without moving it or changing its speed: for a game that puts the player in the low form's pose of the ground wherever they are, as one may as a pause ends in which what lets the low form jump was switched. Until it lands or jumps it rolls across by the ground's rule, may jump as from the ground, and goes on under gravity; a jump of its own or a bounce it was in is over. The first of its moves that is not up and meets nothing leaves it falling from rest and in the air as any low form is, since its movement then reports no rise and no floor. On the ground it changes nothing.
+    take_as_on_ground: ((self: CrawlingState) -> ())?,
+    -- Whether it is rolling along the ground, a direction having been held, and not sitting still.
+    is_rolling: ((self: CrawlingState) -> boolean)?,
+    -- Whether what the input last asked of the low form within the state (asked) changes how it goes: a turn, a jump of its own, or a roll begun from rest as on the ground. Asked only to go on the way it goes, it changes nothing. A game that carries the low form along and gives it up as its input changes it asks this, as a jump by a bomb may.
+    asked_a_change: ((self: CrawlingState) -> boolean)?,
+    -- Says the low form is about to be entered again, as it was left, by a player something of the game's threw off the ground in it and kept in the ground's pose meanwhile. Entered so, it counts as on the ground whatever speed it has, rolling if it rolled, and its first move is the one a throw off the ground leaves it: across by the ground's rule, not pressed down, and falling from rest in the air from there.
+    come_back_off_ground: ((self: CrawlingState) -> ())?,
+    -- Says the low form is about to be entered again by a player something of the game's threw up off the ground in it, kept in the ground's pose meanwhile, and let go while they still rise. Entered so, it is taken as on the ground in the air (take as on ground): it rolls by the ground's rule and goes on rising under gravity at the speed it has.
+    come_back_rising: ((self: CrawlingState) -> ())?,
+    -- Whether it was in the ground's pose as its input was asked on this update, before it moved: on the ground, or taken to be (take as on ground). A throw begun on this update carries it in that pose, whatever its move on the update found under it, since a low form keeps through a knockback the pose it had as the update began: thrown in the ground's pose, it goes by the ground's move values and answers its input by the ground's poses (throw of low form, on thrown).
+    was_in_the_grounds_pose_as_asked: ((self: CrawlingState) -> boolean)?,
+    -- Loses everything across and sits still, no longer rolling: what the low form does on the ground asked nothing, and what a state that carries it in the ground's pose has it do for the same once that state has moved it.
+    --   owner: The player in the low form, whose speed up or down is left alone.
+    come_to_rest_across: ((self: CrawlingState, owner: Player) -> ())?,
+    -- The low form's answer to its input asking nothing: it loses everything across on the ground, and in the air where it can jump, or once it has rolled as on the ground in the air; one that cannot jump keeps falling unsteered while it has speed, its dash added into that speed.
+    --   owner: The player in the low form, already moved on this update.
+    answer_nothing_asked: ((self: CrawlingState, owner: Player) -> ())?,
+    -- Moves across as on the ground: rolling, or sitting still but for a dash. Returns whether it sits still.
+    --   owner: The player in the low form.
+    --   Gives: Whether it is so.
+    roll_across: ((self: CrawlingState, owner: Player) -> boolean)?,
+    -- Rolls along the ground, or sits still. Returns whether it rolled off a floor.
+    --   owner: The player in the low form, on the ground as the update began.
+    --   Gives: Whether it is so.
+    move_on_ground: ((self: CrawlingState, owner: Player) -> boolean)?,
+    -- Moves through the air: in a jump of its own, falling, or bouncing. Returns whether something stopped it, below or above.
+    --   owner: The player in the low form, in the air as the update began.
+    --   Gives: Whether it is so.
+    move_in_air: ((self: CrawlingState, owner: Player) -> boolean)?,
+    -- Goes on up or down under gravity, landing where it comes down on something or into what holds it up, and falling from rest where it rises into something.
+    --   owner: The player in the low form, already moved across on this update.
+    --   Gives: Whether something stopped it, and whether the move was down, or of no distance; false for one up.
+    rise_or_fall: ((self: CrawlingState, owner: Player) -> (boolean, boolean))?,
+    -- Takes back a landing this update's move made, for what takes the player in its place and keeps the low form as it was in the air, as something that throws the low form up again on the update it lands does: the throw outranks the landing. With no landing made on this update it does nothing.
+    take_back_landing: ((self: CrawlingState) -> ())?,
+    -- Comes down: a low form that can jump, with the jump held, jumps again at once; one coming down fast enough bounces, and bounces once more, lower; otherwise it is on the ground, at rest across.
+    --   owner: The player in the low form, whose speed down is still the one they came down at.
+    land: ((self: CrawlingState, owner: Player) -> ())?,
+    [string]: any,
+}
+
+-- Crouched on the ground: shorter, and keeping no speed across. Down again takes the low form; up stands; a press of the direction behind turns the player round, still crouched; the direction ahead held stands them at once. A stand asked for where there is no room to stand is refused, and the player stays as they are: it was asked all the same, so nothing else is asked that update and their momentum is not ended.
+export type CrouchingState = PlayerState & {
+    -- What a taller form asked for that has no room leaves: the plain crouch. The player stays crouched with their aim level for the update, whatever aim the input asked for: the taller pose was picked, and what is fallen back to is the plain crouching one.
+    --   owner: The crouched player.
+    --   Gives: This state, to carry on in.
+    plain_crouch: (self: CrouchingState, owner: Player) -> PlayerState,
+    -- Whether the input last asked of the crouch asked for a taller form, a stand or a jump, that had no room: the player stayed crouched, and was asked for another posture all the same.
+    refused_taller: (self: CrouchingState) -> boolean,
+    -- Sets it: whether the input last asked of the crouch asked for a taller form, a stand or a jump, that had no room: the player stayed crouched, and was asked for another posture all the same.
+    --   refused_taller: Whether the input last asked of the crouch asked for a taller form, a stand or a jump, that had no room: the player stayed crouched, and was asked for another posture all the same.
+    set_refused_taller: (self: CrouchingState, refused_taller: boolean) -> (),
+    -- Whether the crouch's form is taken where the player is, with no feeling for room.
+    taken_where_they_are: (self: CrouchingState) -> boolean,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "crouching_state"; each left out does as the game does.
+export type CrouchingStateCode = PlayerStateCode & {
+    -- What a taller form asked for that has no room leaves: the plain crouch. The player stays crouched with their aim level for the update, whatever aim the input asked for: the taller pose was picked, and what is fallen back to is the plain crouching one.
+    --   owner: The crouched player.
+    --   Gives: This state, to carry on in.
+    plain_crouch: ((self: CrouchingState, owner: Player) -> PlayerState)?,
+    -- Whether the input last asked of the crouch asked for a taller form, a stand or a jump, that had no room: the player stayed crouched, and was asked for another posture all the same.
+    refused_taller: ((self: CrouchingState) -> boolean)?,
     [string]: any,
 }
 
@@ -5476,6 +9984,729 @@ export type CuedProjectileCode = ValuedProjectileCode & {
     [string]: any,
 }
 
+-- Dodging: a short burst straight ahead, at the speed and for the updates the player's values give (dodge speed, dodge updates), out of their control and with no gravity, during which no hit lands on them (i untouchable). It ends when its time is up or something stops it; then they fall from rest, which on a floor is to stand.
+export type DodgingState = PlayerState & {
+    -- The way it goes: 1 for right, -1 for left.
+    across: (self: DodgingState) -> number,
+    -- How many updates it has moved.
+    moved: (self: DodgingState) -> number,
+    -- Sets it: how many updates it has moved.
+    --   moved: How many updates it has moved.
+    set_moved: (self: DodgingState, moved: number) -> (),
+    [string]: any,
+}
+
+-- Dying: the player's energy is gone and nothing saved them. They neither move of themselves nor act, and time stands still for everything else. A throw that was carrying them as they began to die goes on carrying them (throw), and so does the movement of a state that says its movement goes on (moves on while dying), for as long as the game playing the death lets it. The state has no end of its own: the game plays the death, in the mode its definition makes for it (create death mode), which is handed play on the update the player begins to die and says what comes after.
+export type DyingState = PlayerState & {
+    -- Ends whatever movement was still moving the dying player: the game playing the death says when.
+    end_movement: (self: DyingState) -> (),
+    -- The throw that was carrying the player as they began to die, if one was.
+    thrown: (self: DyingState) -> any?,
+    -- The state whose movement goes on moving the player, kept beneath this one; null for none, or once it is over.
+    movement: (self: DyingState) -> PlayerState?,
+    -- Sets it: the state whose movement goes on moving the player, kept beneath this one; null for none, or once it is over.
+    --   movement: The state whose movement goes on moving the player, kept beneath this one; null for none, or once it is over.
+    set_movement: (self: DyingState, movement: PlayerState?) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "dying_state"; each left out does as the game does.
+export type DyingStateCode = PlayerStateCode & {
+    -- Ends whatever movement was still moving the dying player: the game playing the death says when.
+    end_movement: ((self: DyingState) -> ())?,
+    [string]: any,
+}
+
+-- Falling through the air, having walked off a floor or been let go in the air, until landing. Steering against the way the player faces turns them in the air.
+export type FallingState = PlayerState & {
+    -- How the arm is held in the stance the fall is in: at rest before it has one.
+    arm: (self: FallingState) -> "at_rest" | "forward" | "out",
+    -- The stance the player holds in this fall; none before they have held one.
+    stance: (self: FallingState) -> any?,
+    -- The stance the player last held in this fall, once they have held one, and the one this update's input asks for.
+    stance_field: (self: FallingState) -> any?,
+    -- Sets it: the stance the player last held in this fall, once they have held one, and the one this update's input asks for.
+    --   stance_field: The stance the player last held in this fall, once they have held one, and the one this update's input asks for.
+    set_stance_field: (self: FallingState, stance_field: any?) -> (),
+    -- The stance this update's input asks for, taken up once the fall has moved.
+    stance_asked: (self: FallingState) -> any,
+    -- Sets it: the stance this update's input asks for, taken up once the fall has moved.
+    --   stance_asked: The stance this update's input asks for, taken up once the fall has moved.
+    set_stance_asked: (self: FallingState, stance_asked: any) -> (),
+    -- Whether this update's input is read with up and down before the way behind (passes over behind).
+    aims_before_turning: (self: FallingState) -> boolean,
+    -- Sets it: whether this update's input is read with up and down before the way behind (passes over behind).
+    --   aims_before_turning: Whether this update's input is read with up and down before the way behind (passes over behind).
+    set_aims_before_turning: (self: FallingState, aims_before_turning: boolean) -> (),
+    -- Whether the player walked off a floor into this fall, and so begins it from rest.
+    off_floor: (self: FallingState) -> boolean,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "falling_state"; each left out does as the game does.
+export type FallingStateCode = PlayerStateCode & {
+    -- How the arm is held in the stance the fall is in: at rest before it has one.
+    arm: ((self: FallingState) -> "at_rest" | "forward" | "out")?,
+    -- The stance the player holds in this fall; none before they have held one.
+    stance: ((self: FallingState) -> any?)?,
+    [string]: any,
+}
+
+-- Held in a grip (grip): the player goes where they are taken and cannot move themselves. Their own speed is at rest while they are held, and they come out of it neither rising nor falling. A knockback waits while they are held. A game whose player does more in a grip, as aiming, gives a state of its own (seized in).
+export type GrippedState = PlayerState & {
+    [string]: any,
+}
+
+-- Held in place by something: the player does not move or act until whatever holds them lets go.
+export type HeldState = PlayerState & {
+    -- What the player was doing as they were taken hold of, for a game that goes on showing them so while they are held. It is not stepped.
+    was: (self: HeldState) -> PlayerState,
+    -- Whether the player is shown still while held, as they were taken hold of, nothing of their pictures played: a hold that stops them outright, as a boss's grip or a scene that takes them over does, plays none of their pictures. Otherwise their pictures go on as they would, as under an enemy whose hold only locks the player out.
+    shown_still: (self: HeldState) -> boolean,
+    -- Whether the speed the player had stays theirs through the hold.
+    keeps_speed: (self: HeldState) -> boolean,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "held_state"; each left out does as the game does.
+export type HeldStateCode = PlayerStateCode & {
+    -- What the player was doing as they were taken hold of, for a game that goes on showing them so while they are held. It is not stepped.
+    was: ((self: HeldState) -> PlayerState)?,
+    -- Whether the player is shown still while held, as they were taken hold of, nothing of their pictures played: a hold that stops them outright, as a boss's grip or a scene that takes them over does, plays none of their pictures. Otherwise their pictures go on as they would, as under an enemy whose hold only locks the player out.
+    shown_still: ((self: HeldState) -> boolean)?,
+    [string]: any,
+}
+
+-- A jump, from its start until the player lands: it keeps the jump's own move values through its rise and its fall. A jump from the ground may first gather itself, moving nothing. Letting go of the jump while rising cuts the rise short; steering against the way the player faces turns them in the air.
+export type JumpingState = PlayerState & {
+    -- Whether this is a jump from the ground.
+    from_ground: (self: JumpingState) -> boolean,
+    -- Whether the jump is still gathering itself, and has not risen.
+    is_gathering: (self: JumpingState) -> boolean,
+    -- The stance the player holds in this jump.
+    stance: (self: JumpingState) -> any,
+    -- The stance this update's input asks of the jump, which it takes up once it has moved if the body has room. As a gathering ends by its own count it is the stance the jump gathered in; ended early by what is held, it is the stance that was held for.
+    stance_asked: (self: JumpingState) -> any,
+    -- How the arm is held in the stance the jump is in: at rest before it has one.
+    arm: (self: JumpingState) -> "at_rest" | "forward" | "out",
+    -- Whether the player took up another stance within the jump on this update.
+    took_up_stance: (self: JumpingState) -> boolean,
+    -- Sets it: whether the player took up another stance within the jump on this update.
+    --   took_up_stance: Whether the player took up another stance within the jump on this update.
+    set_took_up_stance: (self: JumpingState, took_up_stance: boolean) -> (),
+    -- Whether the jump is on an update of its gathering before the last: what is held on those can end the gathering, and a game whose player listens for more there says so as it is asked (choose state).
+    gathering_listens: (self: JumpingState) -> boolean,
+    -- Moves the gathering player by what they are given up or down, and answers what that move meets, the gathering acting on that move alone: stopped going down they land, as from any fall; stopped going up, a ceiling keeps them as they are, outranking what the input asked on this update. Null when it met nothing.
+    --   owner: The gathering player.
+    --   Gives: The state; null for none.
+    move_gathering_by_given: (self: JumpingState, owner: Player) -> PlayerState?,
+    -- Counts one update of the gathering, and has it over once its pictures have been held.
+    --   owner: The gathering player, whose medium holds the jump's pictures.
+    count_gathering: (self: JumpingState, owner: Player) -> (),
+    -- What a jump whose input asked nothing does with its speed across: one who had speed as the update began, and has it still, becomes unsteered, the dash added into that speed and lost; one with none is steered; and the momentum ends.
+    --   owner: The jumping player, already moved on this update.
+    answer_speed_of_nothing_asked: (self: JumpingState, owner: Player) -> (),
+    -- Whether the jump keeps the upward speed the player already has, as one carried on from a wall jump does.
+    keeps_speed: (self: JumpingState) -> boolean,
+    -- The updates left in which a jump from the ground gathers itself, and whether the gathering ended on this update.
+    gathering: (self: JumpingState) -> any,
+    -- Sets it: the updates left in which a jump from the ground gathers itself, and whether the gathering ended on this update.
+    --   gathering: The updates left in which a jump from the ground gathers itself, and whether the gathering ended on this update.
+    set_gathering: (self: JumpingState, gathering: any) -> (),
+    -- Whether the gathering ended on this update, which the game's player has yet to be told.
+    gathered: (self: JumpingState) -> boolean,
+    -- Sets it: whether the gathering ended on this update, which the game's player has yet to be told.
+    --   gathered: Whether the gathering ended on this update, which the game's player has yet to be told.
+    set_gathered: (self: JumpingState, gathered: boolean) -> (),
+    -- Whether the player had any speed of their own across as this update's input was asked.
+    had_speed: (self: JumpingState) -> boolean,
+    -- Sets it: whether the player had any speed of their own across as this update's input was asked.
+    --   had_speed: Whether the player had any speed of their own across as this update's input was asked.
+    set_had_speed: (self: JumpingState, had_speed: boolean) -> (),
+    -- Whether its input asked nothing of it on this update (asked answered nothing).
+    asked_nothing: (self: JumpingState) -> boolean,
+    -- Sets it: whether its input asked nothing of it on this update (asked answered nothing).
+    --   asked_nothing: Whether its input asked nothing of it on this update (asked answered nothing).
+    set_asked_nothing: (self: JumpingState, asked_nothing: boolean) -> (),
+    -- The stance the player holds in this jump, once it has one, and the one this update's input asks for.
+    stance_field: (self: JumpingState) -> any?,
+    -- Sets it: the stance the player holds in this jump, once it has one, and the one this update's input asks for.
+    --   stance_field: The stance the player holds in this jump, once it has one, and the one this update's input asks for.
+    set_stance_field: (self: JumpingState, stance_field: any?) -> (),
+    -- What stance asked says.
+    stance_asked_field: (self: JumpingState) -> any,
+    -- Sets it: what stance asked says.
+    --   stance_asked_field: What stance asked says.
+    set_stance_asked_field: (self: JumpingState, stance_asked_field: any) -> (),
+    -- Whether the jump begins with the steering the player has, and does not set it afresh.
+    keeps_steering: (self: JumpingState) -> boolean,
+    -- Whether the jump launches the player as it begins, from where they are in the air.
+    launches_in_air: (self: JumpingState) -> boolean,
+    -- Whether this update's movement was the jump's gathering. A gathering is not interrupted, its last update included: what would interrupt the player waits for the jump to have risen once.
+    moved_gathering: (self: JumpingState) -> boolean,
+    -- Sets it: whether this update's movement was the jump's gathering. A gathering is not interrupted, its last update included: what would interrupt the player waits for the jump to have risen once.
+    --   moved_gathering: Whether this update's movement was the jump's gathering. A gathering is not interrupted, its last update included: what would interrupt the player waits for the jump to have risen once.
+    set_moved_gathering: (self: JumpingState, moved_gathering: boolean) -> (),
+    -- Whether what was held ended the gathering on this update, whose movement is still the gathering's.
+    ended_by_input: (self: JumpingState) -> boolean,
+    -- Sets it: whether what was held ended the gathering on this update, whose movement is still the gathering's.
+    --   ended_by_input: Whether what was held ended the gathering on this update, whose movement is still the gathering's.
+    set_ended_by_input: (self: JumpingState, ended_by_input: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "jumping_state"; each left out does as the game does.
+export type JumpingStateCode = PlayerStateCode & {
+    -- Whether this is a jump from the ground.
+    from_ground: ((self: JumpingState) -> boolean)?,
+    -- Whether the jump is still gathering itself, and has not risen.
+    is_gathering: ((self: JumpingState) -> boolean)?,
+    -- The stance the player holds in this jump.
+    stance: ((self: JumpingState) -> any)?,
+    -- The stance this update's input asks of the jump, which it takes up once it has moved if the body has room. As a gathering ends by its own count it is the stance the jump gathered in; ended early by what is held, it is the stance that was held for.
+    stance_asked: ((self: JumpingState) -> any)?,
+    -- How the arm is held in the stance the jump is in: at rest before it has one.
+    arm: ((self: JumpingState) -> "at_rest" | "forward" | "out")?,
+    -- Whether the player took up another stance within the jump on this update.
+    took_up_stance: ((self: JumpingState) -> boolean)?,
+    -- Whether the jump is on an update of its gathering before the last: what is held on those can end the gathering, and a game whose player listens for more there says so as it is asked (choose state).
+    gathering_listens: ((self: JumpingState) -> boolean)?,
+    -- Moves the gathering player by what they are given up or down, and answers what that move meets, the gathering acting on that move alone: stopped going down they land, as from any fall; stopped going up, a ceiling keeps them as they are, outranking what the input asked on this update. Null when it met nothing.
+    --   owner: The gathering player.
+    --   Gives: The state; null for none.
+    move_gathering_by_given: ((self: JumpingState, owner: Player) -> PlayerState?)?,
+    -- Counts one update of the gathering, and has it over once its pictures have been held.
+    --   owner: The gathering player, whose medium holds the jump's pictures.
+    count_gathering: ((self: JumpingState, owner: Player) -> ())?,
+    -- What a jump whose input asked nothing does with its speed across: one who had speed as the update began, and has it still, becomes unsteered, the dash added into that speed and lost; one with none is steered; and the momentum ends.
+    --   owner: The jumping player, already moved on this update.
+    answer_speed_of_nothing_asked: ((self: JumpingState, owner: Player) -> ())?,
+    [string]: any,
+}
+
+-- Knocked back by a hit: an upright player thrown away from it for a moment, out of their control, still facing as they were and aiming level whatever they aimed at. The throw itself (throw) moves them; this is what they are meanwhile. The throw is kept low when the player was holding the way they face as it began. Each update they are steered again and their momentum ends. When the throw's time is up they spend one update more being set down, and then stand or fall. The low form is not put in this state: it is thrown as it is, in its own (admit).
+export type KnockedBackState = PlayerState & {
+    -- How long the knockback lasts from here: its own length, less as long as it has waited.
+    --   owner: The player, whose values say how long a knockback usually lasts.
+    --   Gives: In updates; nothing or less for one that has waited itself out.
+    length: (self: KnockedBackState, owner: Player) -> number,
+    -- The throw this knockback gives a player in the low form, who is thrown as they are: by the low form's own move values, of the ground or of the air by the pose they had as the update it begins on began, and always upward. Which of the two they are is the low form's own account of itself (was in the grounds pose as asked), not a look at what lies under them: one rolling along sloped ground is on the ground, and one that rolled off a floor on the update it is thrown is still in the ground's pose, since the low form keeps the pose it had through the knockback.
+    --   owner: The player in the low form, still in their own state.
+    --   Gives: The throw.
+    throw_of_low_form: (self: KnockedBackState, owner: Player) -> any,
+    -- Renews `under`, the throw already carrying the player, with this knockback's way and time.
+    --   owner: The player it carries.
+    --   under: The throw under way, which goes on as itself.
+    renew: (self: KnockedBackState, owner: Player, under: any) -> (),
+    -- The way the player is thrown.
+    toward: (self: KnockedBackState) -> "left" | "right",
+    -- How long this knockback lasts, where that is not as long as the player's knockbacks usually do.
+    updates: (self: KnockedBackState) -> number?,
+    -- Sets it: how long this knockback lasts, where that is not as long as the player's knockbacks usually do.
+    --   updates: How long this knockback lasts, where that is not as long as the player's knockbacks usually do.
+    set_updates: (self: KnockedBackState, updates: number?) -> (),
+    -- For how many updates it has waited to begin.
+    waited: (self: KnockedBackState) -> number,
+    -- Sets it: for how many updates it has waited to begin.
+    --   waited: For how many updates it has waited to begin.
+    set_waited: (self: KnockedBackState, waited: number) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "knocked_back_state"; each left out does as the game does.
+export type KnockedBackStateCode = PlayerStateCode & {
+    -- How long the knockback lasts from here: its own length, less as long as it has waited.
+    --   owner: The player, whose values say how long a knockback usually lasts.
+    --   Gives: In updates; nothing or less for one that has waited itself out.
+    length: ((self: KnockedBackState, owner: Player) -> number)?,
+    -- The throw this knockback gives a player in the low form, who is thrown as they are: by the low form's own move values, of the ground or of the air by the pose they had as the update it begins on began, and always upward. Which of the two they are is the low form's own account of itself (was in the grounds pose as asked), not a look at what lies under them: one rolling along sloped ground is on the ground, and one that rolled off a floor on the update it is thrown is still in the ground's pose, since the low form keeps the pose it had through the knockback.
+    --   owner: The player in the low form, still in their own state.
+    --   Gives: The throw.
+    throw_of_low_form: ((self: KnockedBackState, owner: Player) -> any)?,
+    -- Renews `under`, the throw already carrying the player, with this knockback's way and time.
+    --   owner: The player it carries.
+    --   under: The throw under way, which goes on as itself.
+    renew: ((self: KnockedBackState, owner: Player, under: any) -> ())?,
+    [string]: any,
+}
+
+-- Launched by a dash that was stored (store dash): the player flies in a straight line at the speed their values give (stored dash launch speed), out of their control and with no gravity, until something stops them; then they fall from rest.
+export type LaunchedState = PlayerState & {
+    -- The way it flies across: 1 for right, -1 for left, 0 for neither.
+    across: (self: LaunchedState) -> number,
+    -- The way it flies up or down: -1 for up, 1 for down, 0 for neither.
+    down: (self: LaunchedState) -> number,
+    [string]: any,
+}
+
+-- One of the things the player can be doing. The engine provides the standard ones; a game adds its own.
+export type PlayerState = {
+    -- What the state is called, for a check, a mod or a log to read: its class's name, unless it says another.
+    name: (self: PlayerState) -> string,
+    -- The player has come into the state.
+    --   owner: The player.
+    enter: (self: PlayerState, owner: Player) -> (),
+    -- The player is leaving the state.
+    --   owner: The player.
+    exit: (self: PlayerState, owner: Player) -> (),
+    -- Whether a landing out of this state is one that may hold `owner` still (landing holds still): a spin's, or one aiming level.
+    --   owner: The player who has come down.
+    --   Gives: Whether it is so.
+    may_land_still: (self: PlayerState, owner: Player) -> boolean,
+    -- Whether the player can use weapons in this state.
+    can_attack: (self: PlayerState) -> boolean,
+    -- Whether a shot the player's weapons would launch in this state leaves at all. Where it does not, the weapons run all the same: a held attack counts its charge, the wait between shots counts down, and only the shot is refused, at no cost. Every state launches unless it says otherwise.
+    launches_shots: (self: PlayerState) -> boolean,
+    -- Whether the player is in control of themselves in this state.
+    in_control: (self: PlayerState) -> boolean,
+    -- Whether the pause may be asked for while the player is in this state. It may be in a state they are not in control in, as while a hit throws them back; a state in which play is in other hands says it may not.
+    lets_pause: (self: PlayerState) -> boolean,
+    -- How the view follows the player slowly in this state, when it does: by so many pixels an update toward keeping them within a part of the view, with the speeds of its ordinary following left as they were. Null for a state the view follows in the ordinary way, as nearly all are.
+    --   owner: The player the view follows.
+    --   Gives: How slowly; null for the ordinary way.
+    view_follows_slowly: (self: PlayerState, owner: Player) -> any?,
+    -- How this state reads left and right held together (intent), where the game reads them as one way at all (both across read as one way): 1 as rightward, -1 as leftward, 0 as neither. A state reads them as neither unless it says otherwise; most of those the player moves in read them as one way, the way ahead or the way behind, and so go on or turn.
+    --   owner: The player holding both, whose facing says which way is ahead (forward).
+    --   Gives: 1 for rightward, -1 for leftward, 0 for neither.
+    reads_both_across: (self: PlayerState, owner: Player) -> number,
+    -- Whether this state passes over the way behind the player held by itself (intent): the player then steers neither way. No state does unless it says so.
+    --   owner: The player holding the way behind them.
+    --   Gives: Whether it is so.
+    passes_over_behind: (self: PlayerState, owner: Player) -> boolean,
+    -- The way the player faces, as a way across: 1 rightward, -1 leftward.
+    --   owner: The player whose facing is read.
+    --   Gives: 1 for rightward, -1 for leftward.
+    forward: (self: PlayerState, owner: Player) -> number,
+    -- Whether the input asks a player in the air to turn: it steers against the way they face. A state asks it before it reads the aim from what is held, so the turn is made with the aim the player had.
+    --   owner: The player in the air whose input is asked.
+    --   Gives: Whether it is so.
+    asks_to_turn_in_air: (self: PlayerState, owner: Player) -> boolean,
+    -- The turn's move up and down, which a crouched turn made aiming does too (turning state): gravity acts on the player's speed, and a floor or ceiling stops the move but leaves the speed as gravity left it. A player adrift is held as one on the ground is: pressed down, gravity left out of it.
+    --   owner: The turning player.
+    move_down_turning: (self: PlayerState, owner: Player) -> (),
+    -- Ends a rise at its top, the update after gravity has slowed it past rest, and cuts a rising jump short once the jump action is no longer held: to the cut speed, or, where that is none, to a fall from rest.
+    --   owner: The jumping player; one not rising is left alone.
+    cut_short: (self: PlayerState, owner: Player) -> (),
+    -- The move of a player whose knockback has ended: they are pressed down once more as one on the ground is, and stand if that met ground, or fall. A game's state that holds the player in a knockback's pose ends so too as it lets them go.
+    --   owner: The player set down.
+    --   Gives: Standing, or falling where no ground was met.
+    set_down: (self: PlayerState, owner: Player) -> PlayerState,
+    -- The form the player is in for this state, taken as the state is entered; null for a state that takes them in the form they have. The player fits the form before anything of the state is entered (fit form): where it fits they are put where the fitting leaves them and the state is entered; where it does not they stay in the state they were in, and nothing of this one happens; and where the fitting answers with another form they are put in the state that goes with that form instead. A state may ask for its form unfitted (unfitted): the player takes it where they are, whatever is around them.
+    --   owner: The player about to enter it, still in the form they had.
+    --   Gives: The form; null for the one they have.
+    enters_in: (self: PlayerState, owner: Player) -> any?,
+    -- Whether the player is in another's hands in this state: held, at a station or dying. A move of their own that takes them out of control, as a knockback does, is not that. What a game runs only while the player plays, as a countdown, reads it.
+    in_anothers_hands: (self: PlayerState) -> boolean,
+    -- Whether what the room's blocks and what carries the player gave them to move by on this update moves them in this state where its own move took none of it. It does unless the state says not: one whose player has no movement of their own at all, and stays exactly where they are whatever is under or around them.
+    moved_from_outside: (self: PlayerState) -> boolean,
+    -- Whether the liquid the player's feet are in harms them in this state. It does unless the state says not: one that holds them as they are, with nothing of theirs playing, may say not, where liquid acts on the player only as their own pictures move on.
+    harmed_by_liquid: (self: PlayerState) -> boolean,
+    -- Whether the ongoing damage that reaches the player in this state is held, not taken: it gathers, and the first update in a state that does not hold it takes all of it at once. None of the engine's states holds it; a game's may, as one that carries the player on a ride does, while the room's heat goes on adding to it.
+    holds_ongoing_damage: (self: PlayerState) -> boolean,
+    -- What of the player the room's triggers are tried against after this state has moved: their body, unless the state says otherwise; nothing for a state in which the player meets no trigger.
+    --   owner: The player, where the update's movement has left them.
+    --   Gives: A rectangle in room pixels; null to meet no trigger.
+    trigger_reach: (self: PlayerState, owner: Player) -> (number?, number?, number?, number?),
+    -- Whether the player enters a room's exit by coming to overlap it in this state. One that does not is taken through an exit only by whoever moves them (enter exit).
+    meets_exits: (self: PlayerState) -> boolean,
+    -- What of the room waits while the player is in this state: nothing, unless the state says otherwise, as one in which time stands still for everything but the player does. Play asks as each update begins.
+    stops: (self: PlayerState) -> "nothing" | "player" | "enemies" | "player_shots" | "objects" | "launched" | "animations" | "colours" | "surroundings" | "room" | "projectiles" | "everything",
+    -- What of the room waits from the moment the input asks for this state, on the update that asks and before the state is entered: nothing, unless the state says otherwise. What was played before the player was asked on that update has been played; what comes after, the player's shots and the enemies first, waits. For a state whose hold on time begins as it is asked for and not an update later.
+    stops_as_it_is_asked: (self: PlayerState) -> "nothing" | "player" | "enemies" | "player_shots" | "objects" | "launched" | "animations" | "colours" | "surroundings" | "room" | "projectiles" | "everything",
+    -- Whether the room's opening still waits on the update this state gives way as it begins (as update begins): the liquid's move and what else opens the room's update. False unless the state says so, and the update is then played whole. For a state whose hold on the room is let go where the player's input is read, which the room's opening comes before.
+    holds_opening_as_it_gives_way: (self: PlayerState) -> boolean,
+    -- What the state does as an update of play begins, before anything of the update is decided: whether a pause that was asked for comes, what the update holds still. It returns the state the player is in for the update: null to stay in this one, or another, in which the whole update is then played. For a state that holds the room still for a count of its own and gives way on the update its count ends, which is then played whole.
+    --   owner: The player in this state, whose input for the update is not read yet.
+    --   Gives: The state; null for none.
+    as_update_begins: (self: PlayerState, owner: Player) -> PlayerState?,
+    -- Whether an interruption has to wait while the player is in this state: it stays waiting, growing older, until a state that does not hold it off has moved.
+    holds_off_interruptions: (self: PlayerState) -> boolean,
+    -- Whether this state, waiting to interrupt the player who has just moved as `from`, waits out what they are doing there for another update: it stays waiting, as one held off does (holds off interruptions), once it still interrupts (still interrupts). A game's interruption that is taken only once what the player is doing is over says so here.
+    --   owner: The player it would interrupt, still in the state they have just moved as.
+    --   from: The state the player has just moved as.
+    --   Gives: Whether it is so.
+    waits_out: (self: PlayerState, owner: Player, from: PlayerState) -> boolean,
+    -- Asked of a state about to interrupt the player after it has waited `waited` updates for states that held it off: whether it still does. A state whose time was running while it waited shortens itself here, and one that gives way to the player's input turns itself down by what that input asked.
+    --   owner: The player it would interrupt, still in the state they have just moved as.
+    --   waited: How many updates it has waited.
+    --   asked: What this update's input asked of the state the player moved as: another state, that state itself to carry on in it, or null when it asked for nothing.
+    --   Gives: Whether it is so.
+    still_interrupts: (self: PlayerState, owner: Player, waited: number, asked: PlayerState?) -> boolean,
+    -- Whether the state's movement goes on moving the player once they have begun to die, for as long as the game playing the death lets it (dying state): a movement that is not their pose's own, which their dying does not take from them. The state is then kept beneath the dying one, not left, and only its move is played. It does not, unless the state says otherwise.
+    moves_on_while_dying: (self: PlayerState) -> boolean,
+    -- Whether the state moves the player in the first part of the update, before the room's enemies act, and not in the second: its move is then played as the first part begins, once the game's player has done what it does before its state and before the weapons, with this update's input, and what it answers takes effect where any move's answer does, in the second part. A state the player is put in later in an update than that does not move them on that update. It does not, unless the state says otherwise.
+    moves_before_enemies: (self: PlayerState) -> boolean,
+    -- Whether the state gives way to `asked`, the other state this update's input asks for, before the update's movement: the player is then in that state from the first part of the update, before the room's enemies act, and moves as it. It does not, unless the state says otherwise: a state asked to give way is otherwise left once it has moved the player.
+    --   owner: The player in this state, not yet moved.
+    --   asked: The state the input asks for; never this one.
+    --   Gives: Whether it is so.
+    gives_way_before_moving: (self: PlayerState, owner: Player, asked: PlayerState) -> boolean,
+    -- Whether, on the update the input asks for this state, the player is taken as they stand: the state they are in does not move them on that update, and this one is entered as the update ends as any state asked for is. It is not so unless the state says otherwise: a state asked for is entered once the player has moved as the state they are in.
+    takes_player_unmoved: (self: PlayerState) -> boolean,
+    -- Whether the player is held still in this state, by whatever holds them: a throw carrying them moves them no further, though its time runs on (count held).
+    holds_still: (self: PlayerState) -> boolean,
+    -- Whether the state, asked for from outside (interrupt) and not entered because the form it is entered in did not fit, goes on waiting to interrupt: it is tried again each time the player has next moved, asked each time whether it still interrupts (still interrupts), until it is entered, says it interrupts no longer, or another interruption takes its place. It does not, unless the state says otherwise; one that does is entered only from outside.
+    waits_when_it_does_not_fit: (self: PlayerState) -> boolean,
+    -- What the player's input asks of this state, decided before the player moves: another state to change to once this update's movement is done; this state, to carry on in it; or null when the input asks for nothing, which leaves the state to do what it does unasked. A state the player does not control carries on.
+    --   owner: The player, whose input for this update is read and who has not moved.
+    --   Gives: The state; null for none.
+    asked: (self: PlayerState, owner: Player) -> PlayerState?,
+    -- Moves the player for one update as this state. Returns the state the movement itself brings about, a landing or a floor walked off, which outranks what the input asked for; this state itself where what the movement met leaves the player as they are, as a ceiling met in the air does; or null when it brings about none.
+    --   owner: The player who is moved.
+    --   Gives: The state; null for none.
+    move: (self: PlayerState, owner: Player) -> PlayerState?,
+    -- The state that follows this one because its own time is up, whatever was met or asked for; null while it lasts. Called after the player has moved.
+    --   owner: The player in this state, moved and settled.
+    --   Gives: The state; null for none.
+    ended: (self: PlayerState, owner: Player) -> PlayerState?,
+    -- Called when the input asked the state to carry on and nothing else changed it, after the player has moved: what of the input's asking takes effect within the state, as a change of stance does. Returns the state the player goes on into where that takes them out of this one, as a form the stance asks for that the fitting answers with another puts them in that form's state; null to stay.
+    --   owner: The player in this state, moved and settled.
+    --   Gives: The state; null for none.
+    carried_on: (self: PlayerState, owner: Player) -> PlayerState?,
+    -- Whether this state's own end gives way to `asked`, another state the input asked for on the update it ends. A state's end outranks the input unless the state says otherwise here.
+    --   asked: The state the input asked for; never this one.
+    --   Gives: Whether it is so.
+    end_gives_way_to: (self: PlayerState, asked: PlayerState) -> boolean,
+    -- What the state does on an update whose input asked for nothing, when nothing else changed it: the state to change to, or null to carry on. Called after the player has moved.
+    --   owner: The player in this state, moved and settled.
+    --   Gives: The state; null for none.
+    unasked: (self: PlayerState, owner: Player) -> PlayerState?,
+    -- Called as a throw takes the player in this state (throw): what the state kept of its own movement that a throw ends, it lets go of here.
+    --   owner: The player who is thrown.
+    on_thrown: (self: PlayerState, owner: Player) -> (),
+    -- The name of the move values a throw carries the player by while they are in this state; null for those the throw began with. A state the player comes to in the middle of a throw, with a pace across of its own, names it here.
+    moves_when_thrown: (self: PlayerState) -> string?,
+    -- Passes an update of the state while a throw, or what else of a game's, moves the player in its place (moved instead by): a state that lasts a length of time of its own goes on counting it here.
+    --   owner: The player something else moves on this update, or holds still.
+    while_moved_in_its_place: (self: PlayerState, owner: Player) -> (),
+    -- Called as a throw that moved the player in this state runs out, leaving them falling from rest (fall from rest) in it: a state that goes by whether the player is in the air takes the fall up here.
+    --   owner: The player the throw has let go.
+    on_throw_over: (self: PlayerState, owner: Player) -> (),
+    -- Has `instead` move the player in this state's place, the state's own time going on.
+    --   owner: The player who is moved.
+    --   instead: What of the game's has the moving of them.
+    --   Gives: What that movement brings about, as move answers.
+    move_instead: (self: PlayerState, owner: Player, instead: any) -> PlayerState?,
+    -- Holds the player where they are in this state's place, the state's own time going on (holds own movement).
+    --   owner: The player who is held.
+    --   Gives: Null always: no movement was made to bring anything about.
+    held_in_its_place: (self: PlayerState, owner: Player) -> PlayerState?,
+    -- Plays one update in the order every state keeps.
+    --   owner: The player in this state.
+    --   Gives: The state they are in as the update ends: this one, or the one that follows.
+    step: (self: PlayerState, owner: Player) -> any,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "player_state"; each left out does as the game does.
+export type PlayerStateCode = {
+    -- What the state is called, for a check, a mod or a log to read: its class's name, unless it says another.
+    name: ((self: PlayerState) -> string)?,
+    -- The player has come into the state.
+    --   owner: The player.
+    enter: ((self: PlayerState, owner: Player) -> ())?,
+    -- The player is leaving the state.
+    --   owner: The player.
+    exit: ((self: PlayerState, owner: Player) -> ())?,
+    -- Whether a landing out of this state is one that may hold `owner` still (landing holds still): a spin's, or one aiming level.
+    --   owner: The player who has come down.
+    --   Gives: Whether it is so.
+    may_land_still: ((self: PlayerState, owner: Player) -> boolean)?,
+    -- Whether the player can use weapons in this state.
+    can_attack: ((self: PlayerState) -> boolean)?,
+    -- Whether a shot the player's weapons would launch in this state leaves at all. Where it does not, the weapons run all the same: a held attack counts its charge, the wait between shots counts down, and only the shot is refused, at no cost. Every state launches unless it says otherwise.
+    launches_shots: ((self: PlayerState) -> boolean)?,
+    -- Whether the player is in control of themselves in this state.
+    in_control: ((self: PlayerState) -> boolean)?,
+    -- Whether the pause may be asked for while the player is in this state. It may be in a state they are not in control in, as while a hit throws them back; a state in which play is in other hands says it may not.
+    lets_pause: ((self: PlayerState) -> boolean)?,
+    -- How the view follows the player slowly in this state, when it does: by so many pixels an update toward keeping them within a part of the view, with the speeds of its ordinary following left as they were. Null for a state the view follows in the ordinary way, as nearly all are.
+    --   owner: The player the view follows.
+    --   Gives: How slowly; null for the ordinary way.
+    view_follows_slowly: ((self: PlayerState, owner: Player) -> any?)?,
+    -- How this state reads left and right held together (intent), where the game reads them as one way at all (both across read as one way): 1 as rightward, -1 as leftward, 0 as neither. A state reads them as neither unless it says otherwise; most of those the player moves in read them as one way, the way ahead or the way behind, and so go on or turn.
+    --   owner: The player holding both, whose facing says which way is ahead (forward).
+    --   Gives: 1 for rightward, -1 for leftward, 0 for neither.
+    reads_both_across: ((self: PlayerState, owner: Player) -> number)?,
+    -- Whether this state passes over the way behind the player held by itself (intent): the player then steers neither way. No state does unless it says so.
+    --   owner: The player holding the way behind them.
+    --   Gives: Whether it is so.
+    passes_over_behind: ((self: PlayerState, owner: Player) -> boolean)?,
+    -- The way the player faces, as a way across: 1 rightward, -1 leftward.
+    --   owner: The player whose facing is read.
+    --   Gives: 1 for rightward, -1 for leftward.
+    forward: ((self: PlayerState, owner: Player) -> number)?,
+    -- Whether the input asks a player in the air to turn: it steers against the way they face. A state asks it before it reads the aim from what is held, so the turn is made with the aim the player had.
+    --   owner: The player in the air whose input is asked.
+    --   Gives: Whether it is so.
+    asks_to_turn_in_air: ((self: PlayerState, owner: Player) -> boolean)?,
+    -- The turn's move up and down, which a crouched turn made aiming does too (turning state): gravity acts on the player's speed, and a floor or ceiling stops the move but leaves the speed as gravity left it. A player adrift is held as one on the ground is: pressed down, gravity left out of it.
+    --   owner: The turning player.
+    move_down_turning: ((self: PlayerState, owner: Player) -> ())?,
+    -- Ends a rise at its top, the update after gravity has slowed it past rest, and cuts a rising jump short once the jump action is no longer held: to the cut speed, or, where that is none, to a fall from rest.
+    --   owner: The jumping player; one not rising is left alone.
+    cut_short: ((self: PlayerState, owner: Player) -> ())?,
+    -- The move of a player whose knockback has ended: they are pressed down once more as one on the ground is, and stand if that met ground, or fall. A game's state that holds the player in a knockback's pose ends so too as it lets them go.
+    --   owner: The player set down.
+    --   Gives: Standing, or falling where no ground was met.
+    set_down: ((self: PlayerState, owner: Player) -> PlayerState)?,
+    -- The form the player is in for this state, taken as the state is entered; null for a state that takes them in the form they have. The player fits the form before anything of the state is entered (fit form): where it fits they are put where the fitting leaves them and the state is entered; where it does not they stay in the state they were in, and nothing of this one happens; and where the fitting answers with another form they are put in the state that goes with that form instead. A state may ask for its form unfitted (unfitted): the player takes it where they are, whatever is around them.
+    --   owner: The player about to enter it, still in the form they had.
+    --   Gives: The form; null for the one they have.
+    enters_in: ((self: PlayerState, owner: Player) -> any?)?,
+    -- Whether the player is in another's hands in this state: held, at a station or dying. A move of their own that takes them out of control, as a knockback does, is not that. What a game runs only while the player plays, as a countdown, reads it.
+    in_anothers_hands: ((self: PlayerState) -> boolean)?,
+    -- Whether what the room's blocks and what carries the player gave them to move by on this update moves them in this state where its own move took none of it. It does unless the state says not: one whose player has no movement of their own at all, and stays exactly where they are whatever is under or around them.
+    moved_from_outside: ((self: PlayerState) -> boolean)?,
+    -- Whether the liquid the player's feet are in harms them in this state. It does unless the state says not: one that holds them as they are, with nothing of theirs playing, may say not, where liquid acts on the player only as their own pictures move on.
+    harmed_by_liquid: ((self: PlayerState) -> boolean)?,
+    -- Whether the ongoing damage that reaches the player in this state is held, not taken: it gathers, and the first update in a state that does not hold it takes all of it at once. None of the engine's states holds it; a game's may, as one that carries the player on a ride does, while the room's heat goes on adding to it.
+    holds_ongoing_damage: ((self: PlayerState) -> boolean)?,
+    -- What of the player the room's triggers are tried against after this state has moved: their body, unless the state says otherwise; nothing for a state in which the player meets no trigger.
+    --   owner: The player, where the update's movement has left them.
+    --   Gives: A rectangle in room pixels; null to meet no trigger.
+    trigger_reach: ((self: PlayerState, owner: Player) -> (number?, number?, number?, number?))?,
+    -- Whether the player enters a room's exit by coming to overlap it in this state. One that does not is taken through an exit only by whoever moves them (enter exit).
+    meets_exits: ((self: PlayerState) -> boolean)?,
+    -- What of the room waits while the player is in this state: nothing, unless the state says otherwise, as one in which time stands still for everything but the player does. Play asks as each update begins.
+    stops: ((self: PlayerState) -> "nothing" | "player" | "enemies" | "player_shots" | "objects" | "launched" | "animations" | "colours" | "surroundings" | "room" | "projectiles" | "everything")?,
+    -- What of the room waits from the moment the input asks for this state, on the update that asks and before the state is entered: nothing, unless the state says otherwise. What was played before the player was asked on that update has been played; what comes after, the player's shots and the enemies first, waits. For a state whose hold on time begins as it is asked for and not an update later.
+    stops_as_it_is_asked: ((self: PlayerState) -> "nothing" | "player" | "enemies" | "player_shots" | "objects" | "launched" | "animations" | "colours" | "surroundings" | "room" | "projectiles" | "everything")?,
+    -- Whether the room's opening still waits on the update this state gives way as it begins (as update begins): the liquid's move and what else opens the room's update. False unless the state says so, and the update is then played whole. For a state whose hold on the room is let go where the player's input is read, which the room's opening comes before.
+    holds_opening_as_it_gives_way: ((self: PlayerState) -> boolean)?,
+    -- What the state does as an update of play begins, before anything of the update is decided: whether a pause that was asked for comes, what the update holds still. It returns the state the player is in for the update: null to stay in this one, or another, in which the whole update is then played. For a state that holds the room still for a count of its own and gives way on the update its count ends, which is then played whole.
+    --   owner: The player in this state, whose input for the update is not read yet.
+    --   Gives: The state; null for none.
+    as_update_begins: ((self: PlayerState, owner: Player) -> PlayerState?)?,
+    -- Whether an interruption has to wait while the player is in this state: it stays waiting, growing older, until a state that does not hold it off has moved.
+    holds_off_interruptions: ((self: PlayerState) -> boolean)?,
+    -- Whether this state, waiting to interrupt the player who has just moved as `from`, waits out what they are doing there for another update: it stays waiting, as one held off does (holds off interruptions), once it still interrupts (still interrupts). A game's interruption that is taken only once what the player is doing is over says so here.
+    --   owner: The player it would interrupt, still in the state they have just moved as.
+    --   from: The state the player has just moved as.
+    --   Gives: Whether it is so.
+    waits_out: ((self: PlayerState, owner: Player, from: PlayerState) -> boolean)?,
+    -- Asked of a state about to interrupt the player after it has waited `waited` updates for states that held it off: whether it still does. A state whose time was running while it waited shortens itself here, and one that gives way to the player's input turns itself down by what that input asked.
+    --   owner: The player it would interrupt, still in the state they have just moved as.
+    --   waited: How many updates it has waited.
+    --   asked: What this update's input asked of the state the player moved as: another state, that state itself to carry on in it, or null when it asked for nothing.
+    --   Gives: Whether it is so.
+    still_interrupts: ((self: PlayerState, owner: Player, waited: number, asked: PlayerState?) -> boolean)?,
+    -- Whether the state's movement goes on moving the player once they have begun to die, for as long as the game playing the death lets it (dying state): a movement that is not their pose's own, which their dying does not take from them. The state is then kept beneath the dying one, not left, and only its move is played. It does not, unless the state says otherwise.
+    moves_on_while_dying: ((self: PlayerState) -> boolean)?,
+    -- Whether the state moves the player in the first part of the update, before the room's enemies act, and not in the second: its move is then played as the first part begins, once the game's player has done what it does before its state and before the weapons, with this update's input, and what it answers takes effect where any move's answer does, in the second part. A state the player is put in later in an update than that does not move them on that update. It does not, unless the state says otherwise.
+    moves_before_enemies: ((self: PlayerState) -> boolean)?,
+    -- Whether the state gives way to `asked`, the other state this update's input asks for, before the update's movement: the player is then in that state from the first part of the update, before the room's enemies act, and moves as it. It does not, unless the state says otherwise: a state asked to give way is otherwise left once it has moved the player.
+    --   owner: The player in this state, not yet moved.
+    --   asked: The state the input asks for; never this one.
+    --   Gives: Whether it is so.
+    gives_way_before_moving: ((self: PlayerState, owner: Player, asked: PlayerState) -> boolean)?,
+    -- Whether, on the update the input asks for this state, the player is taken as they stand: the state they are in does not move them on that update, and this one is entered as the update ends as any state asked for is. It is not so unless the state says otherwise: a state asked for is entered once the player has moved as the state they are in.
+    takes_player_unmoved: ((self: PlayerState) -> boolean)?,
+    -- Whether the player is held still in this state, by whatever holds them: a throw carrying them moves them no further, though its time runs on (count held).
+    holds_still: ((self: PlayerState) -> boolean)?,
+    -- Whether the state, asked for from outside (interrupt) and not entered because the form it is entered in did not fit, goes on waiting to interrupt: it is tried again each time the player has next moved, asked each time whether it still interrupts (still interrupts), until it is entered, says it interrupts no longer, or another interruption takes its place. It does not, unless the state says otherwise; one that does is entered only from outside.
+    waits_when_it_does_not_fit: ((self: PlayerState) -> boolean)?,
+    -- What the player's input asks of this state, decided before the player moves: another state to change to once this update's movement is done; this state, to carry on in it; or null when the input asks for nothing, which leaves the state to do what it does unasked. A state the player does not control carries on.
+    --   owner: The player, whose input for this update is read and who has not moved.
+    --   Gives: The state; null for none.
+    asked: ((self: PlayerState, owner: Player) -> PlayerState?)?,
+    -- Moves the player for one update as this state. Returns the state the movement itself brings about, a landing or a floor walked off, which outranks what the input asked for; this state itself where what the movement met leaves the player as they are, as a ceiling met in the air does; or null when it brings about none.
+    --   owner: The player who is moved.
+    --   Gives: The state; null for none.
+    move: ((self: PlayerState, owner: Player) -> PlayerState?)?,
+    -- The state that follows this one because its own time is up, whatever was met or asked for; null while it lasts. Called after the player has moved.
+    --   owner: The player in this state, moved and settled.
+    --   Gives: The state; null for none.
+    ended: ((self: PlayerState, owner: Player) -> PlayerState?)?,
+    -- Called when the input asked the state to carry on and nothing else changed it, after the player has moved: what of the input's asking takes effect within the state, as a change of stance does. Returns the state the player goes on into where that takes them out of this one, as a form the stance asks for that the fitting answers with another puts them in that form's state; null to stay.
+    --   owner: The player in this state, moved and settled.
+    --   Gives: The state; null for none.
+    carried_on: ((self: PlayerState, owner: Player) -> PlayerState?)?,
+    -- Whether this state's own end gives way to `asked`, another state the input asked for on the update it ends. A state's end outranks the input unless the state says otherwise here.
+    --   asked: The state the input asked for; never this one.
+    --   Gives: Whether it is so.
+    end_gives_way_to: ((self: PlayerState, asked: PlayerState) -> boolean)?,
+    -- What the state does on an update whose input asked for nothing, when nothing else changed it: the state to change to, or null to carry on. Called after the player has moved.
+    --   owner: The player in this state, moved and settled.
+    --   Gives: The state; null for none.
+    unasked: ((self: PlayerState, owner: Player) -> PlayerState?)?,
+    -- Called as a throw takes the player in this state (throw): what the state kept of its own movement that a throw ends, it lets go of here.
+    --   owner: The player who is thrown.
+    on_thrown: ((self: PlayerState, owner: Player) -> ())?,
+    -- The name of the move values a throw carries the player by while they are in this state; null for those the throw began with. A state the player comes to in the middle of a throw, with a pace across of its own, names it here.
+    moves_when_thrown: ((self: PlayerState) -> string?)?,
+    -- Passes an update of the state while a throw, or what else of a game's, moves the player in its place (moved instead by): a state that lasts a length of time of its own goes on counting it here.
+    --   owner: The player something else moves on this update, or holds still.
+    while_moved_in_its_place: ((self: PlayerState, owner: Player) -> ())?,
+    -- Called as a throw that moved the player in this state runs out, leaving them falling from rest (fall from rest) in it: a state that goes by whether the player is in the air takes the fall up here.
+    --   owner: The player the throw has let go.
+    on_throw_over: ((self: PlayerState, owner: Player) -> ())?,
+    -- Has `instead` move the player in this state's place, the state's own time going on.
+    --   owner: The player who is moved.
+    --   instead: What of the game's has the moving of them.
+    --   Gives: What that movement brings about, as move answers.
+    move_instead: ((self: PlayerState, owner: Player, instead: any) -> PlayerState?)?,
+    -- Holds the player where they are in this state's place, the state's own time going on (holds own movement).
+    --   owner: The player who is held.
+    --   Gives: Null always: no movement was made to bring anything about.
+    held_in_its_place: ((self: PlayerState, owner: Player) -> PlayerState?)?,
+    -- Plays one update in the order every state keeps.
+    --   owner: The player in this state.
+    --   Gives: The state they are in as the update ends: this one, or the one that follows.
+    step: ((self: PlayerState, owner: Player) -> any)?,
+    [string]: any,
+}
+
+-- Running along the ground. Holding the dash action builds a dash on top of the run. A runner whose input asks for nothing goes on running unsteered, slowing, and stands once at rest; one who only aims stands at once.
+export type RunningState = PlayerState & {
+    -- Whether the player had any speed of their own as this update's input was asked.
+    had_speed: (self: RunningState) -> boolean,
+    -- Sets it: whether the player had any speed of their own as this update's input was asked.
+    --   had_speed: Whether the player had any speed of their own as this update's input was asked.
+    set_had_speed: (self: RunningState, had_speed: boolean) -> (),
+    -- Where the player aimed as this update's input was asked.
+    aimed: (self: RunningState) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down",
+    -- Sets it: where the player aimed as this update's input was asked.
+    --   aimed: Where the player aimed as this update's input was asked.
+    set_aimed: (self: RunningState, aimed: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down") -> (),
+    [string]: any,
+}
+
+-- Standing upright on the ground. Standing keeps none of the player's speed across: on each update a dash's speed alone still carries them, and then everything across is at rest.
+export type StandingState = PlayerState & {
+    -- Whether the player is still settling from a landing.
+    is_settling: (self: StandingState) -> boolean,
+    -- Whether the player was still settling from a landing through this state's latest move.
+    moved_settling: (self: StandingState) -> boolean,
+    -- Sets it: whether the player was still settling from a landing through this state's latest move.
+    --   moved_settling: Whether the player was still settling from a landing through this state's latest move.
+    set_moved_settling: (self: StandingState, moved_settling: boolean) -> (),
+    -- Whether the landing's own end falls on this update: its last picture's time is up as the state next moves. On that update the end outranks what the input asks of the player's stance, which waits an update; only a jump takes its place.
+    landing_ends_now: (self: StandingState) -> boolean,
+    -- What is left of the player's settling from a landing, counted by its pictures.
+    settling: (self: StandingState) -> any,
+    -- Sets it: what is left of the player's settling from a landing, counted by its pictures.
+    --   settling: What is left of the player's settling from a landing, counted by its pictures.
+    set_settling: (self: StandingState, settling: any) -> (),
+    -- Whether the standing form is taken where the player is, with no feeling for room.
+    taken_where_they_are: (self: StandingState) -> boolean,
+    -- Whether the player holds still while they settle: they neither move nor are pressed to the ground, and keep their speed across, their dash and their momentum (landing holds still).
+    holds_still_field: (self: StandingState) -> boolean,
+    -- Whether an aim taken up on this update ends the settling once the state has moved.
+    aim_ends_settling: (self: StandingState) -> boolean,
+    -- Sets it: whether an aim taken up on this update ends the settling once the state has moved.
+    --   aim_ends_settling: Whether an aim taken up on this update ends the settling once the state has moved.
+    set_aim_ends_settling: (self: StandingState, aim_ends_settling: boolean) -> (),
+    -- Whether the landing's own end fell on this state's latest move.
+    landing_ended: (self: StandingState) -> boolean,
+    -- Sets it: whether the landing's own end fell on this state's latest move.
+    --   landing_ended: Whether the landing's own end fell on this state's latest move.
+    set_landing_ended: (self: StandingState, landing_ended: boolean) -> (),
+    -- The aim the player stood with as this update's input was asked, before it asked for another.
+    aim_as_they_stood: (self: StandingState) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down",
+    -- Sets it: the aim the player stood with as this update's input was asked, before it asked for another.
+    --   aim_as_they_stood: The aim the player stood with as this update's input was asked, before it asked for another.
+    set_aim_as_they_stood: (self: StandingState, aim_as_they_stood: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down") -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "standing_state"; each left out does as the game does.
+export type StandingStateCode = PlayerStateCode & {
+    -- Whether the player is still settling from a landing.
+    is_settling: ((self: StandingState) -> boolean)?,
+    -- Whether the player was still settling from a landing through this state's latest move.
+    moved_settling: ((self: StandingState) -> boolean)?,
+    -- Whether the landing's own end falls on this update: its last picture's time is up as the state next moves. On that update the end outranks what the input asks of the player's stance, which waits an update; only a jump takes its place.
+    landing_ends_now: ((self: StandingState) -> boolean)?,
+    [string]: any,
+}
+
+-- Swinging: the player's blow, struck from where they stand, as their values give it (swing). It goes through its poses, each held for its updates, and in each strikes whatever can be hit in that pose's box, which lies ahead of them whichever way they face. A thing is struck once in a swing. What it hurts is pushed back, where the swing pushes (knockback), and play stops for a few updates as it lands, where the swing stops it (stop briefly). The player stands where they are through it, and stands again when it ends.
+export type SwingingState = PlayerState & {
+    -- Which of its poses it is in, from 0.
+    pose: (self: SwingingState) -> number,
+    -- Sets it: which of its poses it is in, from 0.
+    --   pose: Which of its poses it is in, from 0.
+    set_pose: (self: SwingingState, pose: number) -> (),
+    -- Where a pose strikes for a player standing where `owner` does, facing as they do.
+    --   owner: The player.
+    --   pose: The pose, its box written for one facing right.
+    --   Gives: The box, in the room.
+    area_of: (self: SwingingState, owner: Player, pose: any) -> (number, number, number, number),
+    -- Strikes what can be hit in a pose's box and has not been struck by this swing.
+    --   owner: The player.
+    --   swing: The swing.
+    --   pose: The pose it is in.
+    strike: (self: SwingingState, owner: Player, swing: any, pose: any) -> (),
+    -- What this swing has struck already.
+    struck: (self: SwingingState) -> any,
+    -- How many updates the pose it is in has been held.
+    held_for: (self: SwingingState) -> number,
+    -- Sets it: how many updates the pose it is in has been held.
+    --   held_for: How many updates the pose it is in has been held.
+    set_held_for: (self: SwingingState, held_for: number) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "swinging_state"; each left out does as the game does.
+export type SwingingStateCode = PlayerStateCode & {
+    -- Which of its poses it is in, from 0.
+    pose: ((self: SwingingState) -> number)?,
+    -- Where a pose strikes for a player standing where `owner` does, facing as they do.
+    --   owner: The player.
+    --   pose: The pose, its box written for one facing right.
+    --   Gives: The box, in the room.
+    area_of: ((self: SwingingState, owner: Player, pose: any) -> (number, number, number, number))?,
+    -- Strikes what can be hit in a pose's box and has not been struck by this swing.
+    --   owner: The player.
+    --   swing: The swing.
+    --   pose: The pose it is in.
+    strike: ((self: SwingingState, owner: Player, swing: any, pose: any) -> ())?,
+    [string]: any,
+}
+
+-- Turning around on the ground, standing or crouched. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's own move values; each update of the turn ends their momentum. When its time is up they stand, or crouch as they were, unless the turn was given something else to lead to. A crouched turn made aiming anywhere but level moves up and down as a turn in the air does (move down): gravity builds on the player's speed down through it, and the ground stops the move but not the speed, which stays with them until something sets it afresh.
+export type TurningState = PlayerState & {
+    -- Whether the player turns crouched.
+    crouched: (self: TurningState) -> boolean,
+    -- Whether a jump can be asked for during the turn: not in a standing one that leads to standing, begun in one of the player's jumpless aims (jumpless turn aims). One that leads to a state of its own takes it.
+    takes_jump: (self: TurningState) -> boolean,
+    -- Sets it: whether a jump can be asked for during the turn: not in a standing one that leads to standing, begun in one of the player's jumpless aims (jumpless turn aims). One that leads to a state of its own takes it.
+    --   takes_jump: Whether a jump can be asked for during the turn: not in a standing one that leads to standing, begun in one of the player's jumpless aims (jumpless turn aims). One that leads to a state of its own takes it.
+    set_takes_jump: (self: TurningState, takes_jump: boolean) -> (),
+    -- What is left of the turn, counted by its pictures.
+    left: (self: TurningState) -> any,
+    -- Sets it: what is left of the turn, counted by its pictures.
+    --   left: What is left of the turn, counted by its pictures.
+    set_left: (self: TurningState, left: any) -> (),
+    -- The state the turn leads to, where that is not standing or the crouch it was made in.
+    then: (self: TurningState) -> PlayerState?,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "turning_state"; each left out does as the game does.
+export type TurningStateCode = PlayerStateCode & {
+    -- Whether the player turns crouched.
+    crouched: ((self: TurningState) -> boolean)?,
+    -- Whether a jump can be asked for during the turn: not in a standing one that leads to standing, begun in one of the player's jumpless aims (jumpless turn aims). One that leads to a state of its own takes it.
+    takes_jump: ((self: TurningState) -> boolean)?,
+    [string]: any,
+}
+
+-- Standing at a station while it works: the player does not move or act until the station is done.
+export type UsingStationState = PlayerState & {
+    -- Whether the player has turned to face out of the screen, as in a station they stand in.
+    facing_out: (self: UsingStationState) -> boolean,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "using_station_state"; each left out does as the game does.
+export type UsingStationStateCode = PlayerStateCode & {
+    -- Whether the player has turned to face out of the screen, as in a station they stand in.
+    facing_out: ((self: UsingStationState) -> boolean)?,
+    [string]: any,
+}
+
 -- A projectile with values of its own kind in a data file: the base of every kind that reads one. It reads them as it is launched, before its kind is told so (on launched), so a kind only says what class its values are and uses them.
 export type ValuedProjectile = Shot & {
     -- The data file its values are read from (values).
@@ -5513,6 +10744,11 @@ export type ValuedProjectileCode = ShotCode & {
     may_name_no_data_file: ((self: ValuedProjectile) -> boolean)?,
     -- Called once its values are read from its data file, before its kind is told it is launched; not for one that names no file.
     on_values_read: ((self: ValuedProjectile) -> ())?,
+    [string]: any,
+}
+
+-- Jumping off a wall: the player leaves it with no speed of their own across, facing as they did, gains speed by the wall jump's own move values without having to steer, and carries on so for as long as the jump is held. The game's player says when a wall has been found to jump from, and enters it. The jump's taller body is fitted as the state is entered, as any taller form is.
+export type WallJumpingState = PlayerState & {
     [string]: any,
 }
 
@@ -7044,6 +12280,25 @@ export type SteamVentCode = HazardCode & {
     [string]: any,
 }
 
+-- Appearing where a saved game is taken up: she faces out of the screen, still, answering nothing she is asked, while her suit comes to its colours and her fanfare plays, for a set number of her updates. On the last of them she is given back to herself, standing as she is (standing forward state) and still shown as her appearance left her, until she is turned.
+export type AppearingState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: AppearingState) -> string,
+    -- How many more of her updates the appearance lasts; none once she has been given back to herself.
+    updates_left: (self: AppearingState) -> number,
+    -- Sets it: how many more of her updates the appearance lasts; none once she has been given back to herself.
+    --   updates_left: How many more of her updates the appearance lasts; none once she has been given back to herself.
+    set_updates_left: (self: AppearingState, updates_left: number) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "appearing_state"; each left out does as the game does.
+export type AppearingStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: AppearingState) -> string)?,
+    [string]: any,
+}
+
 -- A station Samus runs against, with an arm on either side of it: a map station, an energy station or a missile station. The one on the side she uses reaches out to her cannon as the station works, and draws in again.
 export type ArmedStation = Station & {
     -- The data file of the timeline of the arm that reaches out, drawn as the left one.
@@ -7178,6 +12433,152 @@ export type BombBurstCode = ShotCode & {
     --   down: 1 where it is sent down, 0 where it is sent right.
     --   Gives: The speed.
     own_speed: ((self: BombBurst, across: number, down: number) -> (number, number))?,
+    [string]: any,
+}
+
+-- A bomb jump: one of her own bombs going off against her throws her upward, and to one side when the bomb was off to the other. The morph ball is thrown as it is; upright, she is thrown in the pose of a jump with her arm level, facing as she did; thrown back by a hurt, she is thrown in the knockback's pose once it has run out. Its first update only sets the rise. Then she rises out of her control: thrown to a side she takes up whatever speed across she had and gains by the throw's own move values; a wall stops that speed and not the rise. The throw is over at the top of the rise, the update after gravity has slowed it past rest, or at a ceiling, and she is her own again: the ball, or in the jump she was thrown in. Ended by a ceiling she is still rising, at the speed the throw had. Near the top her input is asked again, and input that asks her for another pose ends the throw too: nothing moves her on that update, and from the next she is what it asked for.
+export type BombJumpingState = PlayerState & {
+    -- The low form the ball was in as it was thrown; none for a throw of her upright.
+    ball: (self: BombJumpingState) -> CrawlingState?,
+    -- Whether she is thrown upright out of the front view, which faces neither way: the throw's jump faces left only out of a pose that faces left, as the cartridge's does, so out of the front view she is thrown facing right.
+    out_of_the_front_view: (self: BombJumpingState) -> boolean,
+    -- The pose she is thrown in.
+    pose: (self: BombJumpingState) -> "ball" | "jump" | "hurt",
+    -- Whether the throw still has her: not once it is over and she is only to be set down after it.
+    goes_on_beneath_a_suit: (self: BombJumpingState) -> boolean,
+    -- The throw goes on beneath the front view the suit left her in (bomb throw beneath a pose), at rest and heading neither up nor down, her input still the throw's where it had not given it back (exit).
+    --   samus: Samus.
+    --   Gives: The state; null for none.
+    go_on_from_suit: (self: BombJumpingState, samus: Samus) -> PlayerState?,
+    -- Whether she is thrown upright, in a jump's pose.
+    upright: (self: BombJumpingState) -> boolean,
+    -- Whether she counts as moving through the air while thrown (moves as airborne): upright she does, being in a jump's pose; in the knockback's pose she does not, as a knockback does not; the ball does if it did when it was thrown, so that a ball thrown from the ground counts as on it all the way up, unless an update of its rise begins with it exactly at rest: the cartridge moves a speed that is not upward as a fall, a fall of nothing there, which finds no ground under the ground's pose the ball kept and puts it in the air's.
+    moves_as_airborne: (self: BombJumpingState) -> boolean,
+    -- Sets it: whether she counts as moving through the air while thrown (moves as airborne): upright she does, being in a jump's pose; in the knockback's pose she does not, as a knockback does not; the ball does if it did when it was thrown, so that a ball thrown from the ground counts as on it all the way up, unless an update of its rise begins with it exactly at rest: the cartridge moves a speed that is not upward as a fall, a fall of nothing there, which finds no ground under the ground's pose the ball kept and puts it in the air's.
+    --   moves_as_airborne: Whether she counts as moving through the air while thrown (moves as airborne): upright she does, being in a jump's pose; in the knockback's pose she does not, as a knockback does not; the ball does if it did when it was thrown, so that a ball thrown from the ground counts as on it all the way up, unless an update of its rise begins with it exactly at rest: the cartridge moves a speed that is not upward as a fall, a fall of nothing there, which finds no ground under the ground's pose the ball kept and puts it in the air's.
+    set_moves_as_airborne: (self: BombJumpingState, moves_as_airborne: boolean) -> (),
+    -- The look the player is shown in, by its name.
+    look: (self: BombJumpingState) -> string,
+    -- Thrown upright, she keeps the throw's pose only with the way behind her, up, down and both angle buttons let go, and either the way she faces held or neither the jump nor the attack: as the cartridge's jump pose with the arm level keeps itself. Anything else asks for what that jump pose names for it: the turn in the air, where the input asks the jump for one, and otherwise the jump she was thrown in; null where the pose is kept.
+    --   owner: Samus, who takes the aim her input asks where the throw ends in a jump.
+    --   Gives: The state; null for none.
+    asked_upright: (self: BombJumpingState, owner: Player) -> PlayerState?,
+    -- Thrown in the knockback's pose, she is asked as that pose is: the jump and the way behind her held carry her off in a damage boost, the knockback long over, as the cartridge's knockback pose names the boost's; anything else keeps the pose. Null where the pose is kept.
+    --   owner: Samus, by what is held and which way she faces.
+    --   Gives: The state; null for none.
+    asked_in_hurt_pose: (self: BombJumpingState, owner: Player) -> PlayerState?,
+    -- The ball is asked as the low form it was thrown in is, in the pose it was thrown in: leaving the low form, a turn, a jump of its own, or a roll begun from rest in the ground's pose is another pose, and going on the way it goes is not. What is asked within the low form the ball does as the throw ends (move). A ball thrown in the air is then a ball in the air; one thrown in the ground's pose goes back into the low form it was in, off the ground as where the top of the rise ends its throw, unless it jumps. Null where nothing asks for another pose.
+    --   owner: Samus, whose input the low form she was thrown in reads.
+    --   Gives: The state; null for none.
+    asked_of_ball: (self: BombJumpingState, owner: Player) -> PlayerState?,
+    -- What she is once the throw is over: the jump she was thrown in, falling, or the ball, in the air where the throw carried it as one in the air, whatever lies under it. A throw her movement ends leaves her in the pose she was thrown in, so the jump goes on steered or unsteered as the throw had her (`pose_kept`), as the cartridge's jump pose keeps its acceleration mode with no setup of its own; one her input ends puts her in the pose it asks for, whose setup steers her afresh. In the knockback's pose she stays as she is, to be set down on her next update.
+    --   owner: Samus, thrown.
+    --   pose_kept: Whether her movement ended the throw, leaving her in its pose, and not her input.
+    --   Gives: The state.
+    thrown: (self: BombJumpingState, owner: Player, pose_kept: boolean) -> PlayerState,
+    -- The ball's answer to its input asking nothing, once the throw has moved it: in the ground's pose it comes to rest across; in the air's it does what the low form does there when asked nothing, whose change of steering slows the throw's speed across from the next update. The pose is the one it had as the update began.
+    --   owner: Samus, whose speed across it stops or steers.
+    --   in_air: Whether the ball counted as one in the air as the update began.
+    answer_nothing_asked: (self: BombJumpingState, owner: Player, in_air: boolean) -> (),
+    -- What she is once the top of the rise or a ceiling has ended the throw. The ball thrown from the ground has kept the ground's pose it was thrown in, rolling if it rolled, so its next update is the ground's: it rolls on by the ground's values, is not pressed down, and only then falls from rest in the air. So it goes back into the low form it was in, off the ground. Anything else is what any throw's end leaves. A throw a bomb asked for on this update, before she moved, is lost with the throw's end (withdraw bomb throw).
+    --   owner: Samus, who gives up a throw another bomb asked for on this update.
+    --   Gives: The state.
+    rise_ended: (self: BombJumpingState, owner: Player) -> PlayerState,
+    -- The throw, which moves her.
+    throw: (self: BombJumpingState) -> any,
+    -- Whether this update's move set the rise, and so moved her nowhere.
+    set_rise: (self: BombJumpingState) -> boolean,
+    -- Sets it: whether this update's move set the rise, and so moved her nowhere.
+    --   set_rise: Whether this update's move set the rise, and so moved her nowhere.
+    set_set_rise: (self: BombJumpingState, set_rise: boolean) -> (),
+    -- Whether her input is asked again: from the update after the one on which her rise, as it stood before that update's move, was slower than a pixel an update, and once the throw is over.
+    input_back: (self: BombJumpingState) -> boolean,
+    -- Sets it: whether her input is asked again: from the update after the one on which her rise, as it stood before that update's move, was slower than a pixel an update, and once the throw is over.
+    --   input_back: Whether her input is asked again: from the update after the one on which her rise, as it stood before that update's move, was slower than a pixel an update, and once the throw is over.
+    set_input_back: (self: BombJumpingState, input_back: boolean) -> (),
+    -- Whether this update's input has ended the throw: its move moves her nowhere.
+    ended_by_input: (self: BombJumpingState) -> boolean,
+    -- Sets it: whether this update's input has ended the throw: its move moves her nowhere.
+    --   ended_by_input: Whether this update's input has ended the throw: its move moves her nowhere.
+    set_ended_by_input: (self: BombJumpingState, ended_by_input: boolean) -> (),
+    -- Whether this update's input asked nothing of the ball: it takes its pose's own pose for no input once the throw has moved it, as the cartridge sets a pose after the update's movement. In the ground's pose it comes to rest across; in the air's it does what the low form does there when asked nothing, whose change of steering slows the throw's speed across from the next update.
+    unasked_field: (self: BombJumpingState) -> boolean,
+    -- Sets it: whether this update's input asked nothing of the ball: it takes its pose's own pose for no input once the throw has moved it, as the cartridge sets a pose after the update's movement. In the ground's pose it comes to rest across; in the air's it does what the low form does there when asked nothing, whose change of steering slows the throw's speed across from the next update.
+    --   unasked_field: Whether this update's input asked nothing of the ball: it takes its pose's own pose for no input once the throw has moved it, as the cartridge sets a pose after the update's movement. In the ground's pose it comes to rest across; in the air's it does what the low form does there when asked nothing, whose change of steering slows the throw's speed across from the next update.
+    set_unasked_field: (self: BombJumpingState, unasked_field: boolean) -> (),
+    -- Whether, thrown upright, she was asked nothing on this update, and whether she had speed across as it began: the jump pose's own pose for no input then takes her speed as the cartridge's does once she has moved.
+    upright_unasked: (self: BombJumpingState) -> boolean,
+    -- Sets it: whether, thrown upright, she was asked nothing on this update, and whether she had speed across as it began: the jump pose's own pose for no input then takes her speed as the cartridge's does once she has moved.
+    --   upright_unasked: Whether, thrown upright, she was asked nothing on this update, and whether she had speed across as it began: the jump pose's own pose for no input then takes her speed as the cartridge's does once she has moved.
+    set_upright_unasked: (self: BombJumpingState, upright_unasked: boolean) -> (),
+    -- Whether, thrown upright, she was asked nothing on this update, and whether she had speed across as it began: the jump pose's own pose for no input then takes her speed as the cartridge's does once she has moved.
+    had_speed_across: (self: BombJumpingState) -> boolean,
+    -- Sets it: whether, thrown upright, she was asked nothing on this update, and whether she had speed across as it began: the jump pose's own pose for no input then takes her speed as the cartridge's does once she has moved.
+    --   had_speed_across: Whether, thrown upright, she was asked nothing on this update, and whether she had speed across as it began: the jump pose's own pose for no input then takes her speed as the cartridge's does once she has moved.
+    set_had_speed_across: (self: BombJumpingState, had_speed_across: boolean) -> (),
+    -- Whether, thrown in the knockback's pose, she was asked nothing on this update: that pose's own pose for no input is itself, and once she has moved she is steered again and her momentum ends, as the cartridge's does.
+    hurt_unasked: (self: BombJumpingState) -> boolean,
+    -- Sets it: whether, thrown in the knockback's pose, she was asked nothing on this update: that pose's own pose for no input is itself, and once she has moved she is steered again and her momentum ends, as the cartridge's does.
+    --   hurt_unasked: Whether, thrown in the knockback's pose, she was asked nothing on this update: that pose's own pose for no input is itself, and once she has moved she is steered again and her momentum ends, as the cartridge's does.
+    set_hurt_unasked: (self: BombJumpingState, hurt_unasked: boolean) -> (),
+    -- Whether the throw in the knockback's pose is over and she is still in that pose: on this update she is set down as a knockback that has run out sets her down (move once over).
+    setting_down: (self: BombJumpingState) -> boolean,
+    -- Sets it: whether the throw in the knockback's pose is over and she is still in that pose: on this update she is set down as a knockback that has run out sets her down (move once over).
+    --   setting_down: Whether the throw in the knockback's pose is over and she is still in that pose: on this update she is set down as a knockback that has run out sets her down (move once over).
+    set_setting_down: (self: BombJumpingState, setting_down: boolean) -> (),
+    -- Whether the input that ended the throw asked something of the ball within the low form, which the ball then does.
+    ball_carries_on: (self: BombJumpingState) -> boolean,
+    -- Sets it: whether the input that ended the throw asked something of the ball within the low form, which the ball then does.
+    --   ball_carries_on: Whether the input that ended the throw asked something of the ball within the low form, which the ball then does.
+    set_ball_carries_on: (self: BombJumpingState, ball_carries_on: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "bomb_jumping_state"; each left out does as the game does.
+export type BombJumpingStateCode = PlayerStateCode & {
+    -- The low form the ball was in as it was thrown; none for a throw of her upright.
+    ball: ((self: BombJumpingState) -> CrawlingState?)?,
+    -- Whether she is thrown upright out of the front view, which faces neither way: the throw's jump faces left only out of a pose that faces left, as the cartridge's does, so out of the front view she is thrown facing right.
+    out_of_the_front_view: ((self: BombJumpingState) -> boolean)?,
+    -- The pose she is thrown in.
+    pose: ((self: BombJumpingState) -> "ball" | "jump" | "hurt")?,
+    -- Whether the throw still has her: not once it is over and she is only to be set down after it.
+    goes_on_beneath_a_suit: ((self: BombJumpingState) -> boolean)?,
+    -- The throw goes on beneath the front view the suit left her in (bomb throw beneath a pose), at rest and heading neither up nor down, her input still the throw's where it had not given it back (exit).
+    --   samus: Samus.
+    --   Gives: The state; null for none.
+    go_on_from_suit: ((self: BombJumpingState, samus: Samus) -> PlayerState?)?,
+    -- Whether she is thrown upright, in a jump's pose.
+    upright: ((self: BombJumpingState) -> boolean)?,
+    -- Whether she counts as moving through the air while thrown (moves as airborne): upright she does, being in a jump's pose; in the knockback's pose she does not, as a knockback does not; the ball does if it did when it was thrown, so that a ball thrown from the ground counts as on it all the way up, unless an update of its rise begins with it exactly at rest: the cartridge moves a speed that is not upward as a fall, a fall of nothing there, which finds no ground under the ground's pose the ball kept and puts it in the air's.
+    moves_as_airborne: ((self: BombJumpingState) -> boolean)?,
+    -- The look the player is shown in, by its name.
+    look: ((self: BombJumpingState) -> string)?,
+    -- Thrown upright, she keeps the throw's pose only with the way behind her, up, down and both angle buttons let go, and either the way she faces held or neither the jump nor the attack: as the cartridge's jump pose with the arm level keeps itself. Anything else asks for what that jump pose names for it: the turn in the air, where the input asks the jump for one, and otherwise the jump she was thrown in; null where the pose is kept.
+    --   owner: Samus, who takes the aim her input asks where the throw ends in a jump.
+    --   Gives: The state; null for none.
+    asked_upright: ((self: BombJumpingState, owner: Player) -> PlayerState?)?,
+    -- Thrown in the knockback's pose, she is asked as that pose is: the jump and the way behind her held carry her off in a damage boost, the knockback long over, as the cartridge's knockback pose names the boost's; anything else keeps the pose. Null where the pose is kept.
+    --   owner: Samus, by what is held and which way she faces.
+    --   Gives: The state; null for none.
+    asked_in_hurt_pose: ((self: BombJumpingState, owner: Player) -> PlayerState?)?,
+    -- The ball is asked as the low form it was thrown in is, in the pose it was thrown in: leaving the low form, a turn, a jump of its own, or a roll begun from rest in the ground's pose is another pose, and going on the way it goes is not. What is asked within the low form the ball does as the throw ends (move). A ball thrown in the air is then a ball in the air; one thrown in the ground's pose goes back into the low form it was in, off the ground as where the top of the rise ends its throw, unless it jumps. Null where nothing asks for another pose.
+    --   owner: Samus, whose input the low form she was thrown in reads.
+    --   Gives: The state; null for none.
+    asked_of_ball: ((self: BombJumpingState, owner: Player) -> PlayerState?)?,
+    -- What she is once the throw is over: the jump she was thrown in, falling, or the ball, in the air where the throw carried it as one in the air, whatever lies under it. A throw her movement ends leaves her in the pose she was thrown in, so the jump goes on steered or unsteered as the throw had her (`pose_kept`), as the cartridge's jump pose keeps its acceleration mode with no setup of its own; one her input ends puts her in the pose it asks for, whose setup steers her afresh. In the knockback's pose she stays as she is, to be set down on her next update.
+    --   owner: Samus, thrown.
+    --   pose_kept: Whether her movement ended the throw, leaving her in its pose, and not her input.
+    --   Gives: The state.
+    thrown: ((self: BombJumpingState, owner: Player, pose_kept: boolean) -> PlayerState)?,
+    -- The ball's answer to its input asking nothing, once the throw has moved it: in the ground's pose it comes to rest across; in the air's it does what the low form does there when asked nothing, whose change of steering slows the throw's speed across from the next update. The pose is the one it had as the update began.
+    --   owner: Samus, whose speed across it stops or steers.
+    --   in_air: Whether the ball counted as one in the air as the update began.
+    answer_nothing_asked: ((self: BombJumpingState, owner: Player, in_air: boolean) -> ())?,
+    -- What she is once the top of the rise or a ceiling has ended the throw. The ball thrown from the ground has kept the ground's pose it was thrown in, rolling if it rolled, so its next update is the ground's: it rolls on by the ground's values, is not pressed down, and only then falls from rest in the air. So it goes back into the low form it was in, off the ground. Anything else is what any throw's end leaves. A throw a bomb asked for on this update, before she moved, is lost with the throw's end (withdraw bomb throw).
+    --   owner: Samus, who gives up a throw another bomb asked for on this update.
+    --   Gives: The state.
+    rise_ended: ((self: BombJumpingState, owner: Player) -> PlayerState)?,
     [string]: any,
 }
 
@@ -7417,6 +12818,232 @@ export type IntroMotherBrainCode = EnemyCode & {
     step_blasts: ((self: IntroMotherBrain) -> ())?,
     -- Brings in the next wave of rings when it is due, and moves the rings there are until each strikes Samus or is gone.
     step_rings: ((self: IntroMotherBrain) -> ())?,
+    [string]: any,
+}
+
+-- Collecting a suit: she is put at a fixed place of the screen and held there, bathed in light, while the suit is put on, and then let go from there, still facing the screen (standing forward state). Laid over a state whose movement goes on (i goes on beneath a suit), it lets her go in that movement. It lasts as long as the light (samus suit light), as the cartridge's pickup does, and the suit is first seen on her on the update the light shows it. Nothing can hurt her meanwhile, and everything else in the room waits.
+export type CollectingSuitState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: CollectingSuitState) -> string,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "collecting_suit_state"; each left out does as the game does.
+export type CollectingSuitStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: CollectingSuitState) -> string)?,
+    [string]: any,
+}
+
+-- A crystal flash: at the edge of death, lying where a power bomb of hers lay as its blast ends, with the right actions held, her ammunition is turned into energy. She is upright from its start, where she is and whatever is around her; she rises a little, through anything; one piece of ammunition at a time, missiles, then super missiles, then power bombs, becomes energy; and it finishes with her standing where it left her, in the air or not. It is no shield: what a hurt left her is ended as it begins, as its rise ends, on every update of the taking and as it lets her go, so whatever touches her while her ammunition is taken hurts her on every update, and nothing knocks her back.
+export type CrystalFlashState = PlayerState & {
+    -- A flash goes on beneath a suit however far it has come.
+    goes_on_beneath_a_suit: (self: CrystalFlashState) -> boolean,
+    -- The suit has left her in the front view, and gives her back to the flash, which goes on in it where it was held.
+    --   samus: Samus.
+    --   Gives: The state; null for none.
+    go_on_from_suit: (self: CrystalFlashState, samus: Samus) -> PlayerState?,
+    -- Whether the flash goes on in the front view a suit left her in: a pose the cartridge counts as standing, so a bomb's throw takes her out of it as out of a stand (takes upright bomb jump).
+    is_in_the_front_view: (self: CrystalFlashState) -> boolean,
+    -- The look the player is shown in, by its name.
+    look: (self: CrystalFlashState) -> string,
+    -- Lets her fall drained while the flash goes on: it carries her for `updates` updates, its last among them, and then she falls drained (let fall drained).
+    --   updates: How many of her updates pass until she falls, the one she falls on counted; one at least.
+    --   can_stand: Whether, once on her knees, she has the strength to get up.
+    let_fall_drained: (self: CrystalFlashState, updates: number, can_stand: boolean) -> (),
+    -- How many more updates she rises for.
+    rising: (self: CrystalFlashState) -> number,
+    -- Sets it: how many more updates she rises for.
+    --   rising: How many more updates she rises for.
+    set_rising: (self: CrystalFlashState, rising: number) -> (),
+    -- Which of ammunition is being taken; their number once all of them have been.
+    kind: (self: CrystalFlashState) -> number,
+    -- Sets it: which of ammunition is being taken; their number once all of them have been.
+    --   kind: Which of ammunition is being taken; their number once all of them have been.
+    set_kind: (self: CrystalFlashState, kind: number) -> (),
+    -- The height she had risen to as the rise ended, in whole pixels.
+    risen_to: (self: CrystalFlashState) -> number,
+    -- Sets it: the height she had risen to as the rise ended, in whole pixels.
+    --   risen_to: The height she had risen to as the rise ended, in whole pixels.
+    set_risen_to: (self: CrystalFlashState, risen_to: number) -> (),
+    -- How many updates of the finish are left; null until the last of her ammunition is taken.
+    finishing: (self: CrystalFlashState) -> number?,
+    -- Sets it: how many updates of the finish are left; null until the last of her ammunition is taken.
+    --   finishing: How many updates of the finish are left; null until the last of her ammunition is taken.
+    set_finishing: (self: CrystalFlashState, finishing: number?) -> (),
+    -- Whether a suit's collecting, laid over the flash, has left her in the front view: the flash's finish then lets her go in it, as the cartridge's finish leaves the pose she has, the suit's.
+    in_the_front_view: (self: CrystalFlashState) -> boolean,
+    -- Sets it: whether a suit's collecting, laid over the flash, has left her in the front view: the flash's finish then lets her go in it, as the cartridge's finish leaves the pose she has, the suit's.
+    --   in_the_front_view: Whether a suit's collecting, laid over the flash, has left her in the front view: the flash's finish then lets her go in it, as the cartridge's finish leaves the pose she has, the suit's.
+    set_in_the_front_view: (self: CrystalFlashState, in_the_front_view: boolean) -> (),
+    -- The updates left before she falls drained out of the flash, when she has been let fall in it; none otherwise.
+    falls_drained_in: (self: CrystalFlashState) -> number?,
+    -- Sets it: the updates left before she falls drained out of the flash, when she has been let fall in it; none otherwise.
+    --   falls_drained_in: The updates left before she falls drained out of the flash, when she has been let fall in it; none otherwise.
+    set_falls_drained_in: (self: CrystalFlashState, falls_drained_in: number?) -> (),
+    -- Whether she, let fall drained in the flash, has the strength to get up once on her knees.
+    stands_once_fallen: (self: CrystalFlashState) -> boolean,
+    -- Sets it: whether she, let fall drained in the flash, has the strength to get up once on her knees.
+    --   stands_once_fallen: Whether she, let fall drained in the flash, has the strength to get up once on her knees.
+    set_stands_once_fallen: (self: CrystalFlashState, stands_once_fallen: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "crystal_flash_state"; each left out does as the game does.
+export type CrystalFlashStateCode = PlayerStateCode & {
+    -- A flash goes on beneath a suit however far it has come.
+    goes_on_beneath_a_suit: ((self: CrystalFlashState) -> boolean)?,
+    -- The suit has left her in the front view, and gives her back to the flash, which goes on in it where it was held.
+    --   samus: Samus.
+    --   Gives: The state; null for none.
+    go_on_from_suit: ((self: CrystalFlashState, samus: Samus) -> PlayerState?)?,
+    -- Whether the flash goes on in the front view a suit left her in: a pose the cartridge counts as standing, so a bomb's throw takes her out of it as out of a stand (takes upright bomb jump).
+    is_in_the_front_view: ((self: CrystalFlashState) -> boolean)?,
+    -- The look the player is shown in, by its name.
+    look: ((self: CrystalFlashState) -> string)?,
+    -- Lets her fall drained while the flash goes on: it carries her for `updates` updates, its last among them, and then she falls drained (let fall drained).
+    --   updates: How many of her updates pass until she falls, the one she falls on counted; one at least.
+    --   can_stand: Whether, once on her knees, she has the strength to get up.
+    let_fall_drained: ((self: CrystalFlashState, updates: number, can_stand: boolean) -> ())?,
+    [string]: any,
+}
+
+-- A damage boost: holding the jump and the direction behind her in a knockback turns her that way and carries her off, steered like a jump by the boost's own move values, with whatever speed the knockback had given her. It lasts while the jump and that direction stay held; let go, she faces as she did and is in a plain jump. When the knockback's time runs out her rise ends, and she flies on level and falls. If she has left the boost by then, for a jump or the ground, the knockback still runs out, and ends whatever rise she is then in.
+export type DamageBoostState = PlayerState & {
+    -- Whether the knockback she left for the boost still has time to run.
+    knockback_runs: (self: DamageBoostState) -> boolean,
+    -- The look the player is shown in, by its name.
+    look: (self: DamageBoostState) -> string,
+    -- Gives the knockback she left for the boost a hit's time to run out in: a hit taken in the boost starts no knockback while that one is unfinished, and its time is counted from her next update.
+    --   updates: How many updates a hit's knockback lasts.
+    renew_knockback_time: (self: DamageBoostState, updates: number) -> (),
+    -- Leaves the knockback she left for the boost no more than `updates` updates still to come.
+    --   updates: The most it may have left; one with fewer is left as it is.
+    end_knockback_within: (self: DamageBoostState, updates: number) -> (),
+    -- The direction of the first chord held, the jump with left before the jump with right; null when neither is.
+    --   owner: Samus, whose held actions are looked at.
+    --   Gives: The direction; null for none.
+    first_chord: (self: DamageBoostState, owner: Player) -> "left" | "right"?,
+    -- The way the boost carries her and she faces in it: behind her as the knockback had her.
+    toward: (self: DamageBoostState) -> "left" | "right",
+    -- The updates of the knockback still to come.
+    knockback_left: (self: DamageBoostState) -> number,
+    -- Sets it: the updates of the knockback still to come.
+    --   knockback_left: The updates of the knockback still to come.
+    set_knockback_left: (self: DamageBoostState, knockback_left: number) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "damage_boost_state"; each left out does as the game does.
+export type DamageBoostStateCode = PlayerStateCode & {
+    -- Whether the knockback she left for the boost still has time to run.
+    knockback_runs: ((self: DamageBoostState) -> boolean)?,
+    -- The look the player is shown in, by its name.
+    look: ((self: DamageBoostState) -> string)?,
+    -- Gives the knockback she left for the boost a hit's time to run out in: a hit taken in the boost starts no knockback while that one is unfinished, and its time is counted from her next update.
+    --   updates: How many updates a hit's knockback lasts.
+    renew_knockback_time: ((self: DamageBoostState, updates: number) -> ())?,
+    -- Leaves the knockback she left for the boost no more than `updates` updates still to come.
+    --   updates: The most it may have left; one with fewer is left as it is.
+    end_knockback_within: ((self: DamageBoostState, updates: number) -> ())?,
+    -- The direction of the first chord held, the jump with left before the jump with right; null when neither is.
+    --   owner: Samus, whose held actions are looked at.
+    --   Gives: The direction; null for none.
+    first_chord: ((self: DamageBoostState, owner: Player) -> "left" | "right"?)?,
+    [string]: any,
+}
+
+-- Drained of her strength, as Mother Brain's beam and the giant Metroid leave her. Whatever drains her says how she is: pinned in the beam, fallen to her knees, stood up, or frozen as she takes in the hyper beam. On her knees she tries to rise when Up is pressed: able to, she gets to her feet and is her own again; unable, she sinks back. She cannot move or fire until she is.
+export type DrainedState = PlayerState & {
+    -- How she is.
+    posed: (self: DrainedState) -> "pinned" | "kneeling" | "struggling" | "getting_up" | "standing" | "frozen" | "released",
+    -- Sets it: how she is.
+    --   posed: How she is.
+    set_posed: (self: DrainedState, posed: "pinned" | "kneeling" | "struggling" | "getting_up" | "standing" | "frozen" | "released") -> (),
+    -- Whether she has the strength to get up when Up is pressed.
+    can_stand: (self: DrainedState) -> boolean,
+    -- Sets it: whether she has the strength to get up when Up is pressed.
+    --   can_stand: Whether she has the strength to get up when Up is pressed.
+    set_can_stand: (self: DrainedState, can_stand: boolean) -> (),
+    -- Whether she glows with every colour in turn.
+    glows: (self: DrainedState) -> boolean,
+    -- Sets it: whether she glows with every colour in turn.
+    --   glows: Whether she glows with every colour in turn.
+    set_glows: (self: DrainedState, glows: boolean) -> (),
+    -- How many updates each colour of her glow is held.
+    glow_hold: (self: DrainedState) -> number,
+    -- Sets it: how many updates each colour of her glow is held.
+    --   glow_hold: How many updates each colour of her glow is held.
+    set_glow_hold: (self: DrainedState, glow_hold: number) -> (),
+    -- Which colour of her glow shows.
+    glow_step: (self: DrainedState) -> number,
+    -- Sets it: which colour of her glow shows.
+    --   glow_step: Which colour of her glow shows.
+    set_glow_step: (self: DrainedState, glow_step: number) -> (),
+    -- The look the player is shown in, by its name.
+    look: (self: DrainedState) -> string,
+    -- Puts her in a pose.
+    --   pose: The pose; one that passes by itself begins its timeline from the start.
+    put: (self: DrainedState, pose: "pinned" | "kneeling" | "struggling" | "getting_up" | "standing" | "frozen" | "released") -> (),
+    -- Lets her go from the beam that pinned her: her move on this update is her own, that of the knockback whose pose the cartridge pins her in, ended (move once over), and she leaves this state for it.
+    release: (self: DrainedState) -> (),
+    -- The name of the timeline of the passing pose she is in, as her picture chooses it.
+    --   owner: Samus, whose timeline for the way she faces comes before one for either way.
+    --   Gives: The timeline's name.
+    passing_timeline: (self: DrainedState, owner: Player) -> string,
+    -- The updates of her collapse still to come as she is let fall (let fall drained), through which she is held still.
+    collapse_left: (self: DrainedState) -> number,
+    -- Sets it: the updates of her collapse still to come as she is let fall (let fall drained), through which she is held still.
+    --   collapse_left: The updates of her collapse still to come as she is let fall (let fall drained), through which she is held still.
+    set_collapse_left: (self: DrainedState, collapse_left: number) -> (),
+    -- The counts of her landing still to run, once she has landed on her knees; none before she has.
+    landing_left: (self: DrainedState) -> number,
+    -- Sets it: the counts of her landing still to run, once she has landed on her knees; none before she has.
+    --   landing_left: The counts of her landing still to run, once she has landed on her knees; none before she has.
+    set_landing_left: (self: DrainedState, landing_left: number) -> (),
+    -- What plays the pose that passes by itself, struggling, getting up or released; null while she is in none.
+    passing: (self: DrainedState) -> any?,
+    -- Sets it: what plays the pose that passes by itself, struggling, getting up or released; null while she is in none.
+    --   passing: What plays the pose that passes by itself, struggling, getting up or released; null while she is in none.
+    set_passing: (self: DrainedState, passing: any?) -> (),
+    -- How many more updates the colour of her glow is held.
+    glow_wait: (self: DrainedState) -> number,
+    -- Sets it: how many more updates the colour of her glow is held.
+    --   glow_wait: How many more updates the colour of her glow is held.
+    set_glow_wait: (self: DrainedState, glow_wait: number) -> (),
+    -- What she was doing, which goes on moving her beneath the drained look; none where the drain moves her itself.
+    moves_as: (self: DrainedState) -> PlayerState?,
+    -- Whether the beam that pinned her has let her go (release).
+    released: (self: DrainedState) -> boolean,
+    -- Sets it: whether the beam that pinned her has let her go (release).
+    --   released: Whether the beam that pinned her has let her go (release).
+    set_released: (self: DrainedState, released: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "drained_state"; each left out does as the game does.
+export type DrainedStateCode = PlayerStateCode & {
+    -- How she is.
+    posed: ((self: DrainedState) -> "pinned" | "kneeling" | "struggling" | "getting_up" | "standing" | "frozen" | "released")?,
+    -- Whether she has the strength to get up when Up is pressed.
+    can_stand: ((self: DrainedState) -> boolean)?,
+    -- Whether she glows with every colour in turn.
+    glows: ((self: DrainedState) -> boolean)?,
+    -- How many updates each colour of her glow is held.
+    glow_hold: ((self: DrainedState) -> number)?,
+    -- Which colour of her glow shows.
+    glow_step: ((self: DrainedState) -> number)?,
+    -- The look the player is shown in, by its name.
+    look: ((self: DrainedState) -> string)?,
+    -- Puts her in a pose.
+    --   pose: The pose; one that passes by itself begins its timeline from the start.
+    put: ((self: DrainedState, pose: "pinned" | "kneeling" | "struggling" | "getting_up" | "standing" | "frozen" | "released") -> ())?,
+    -- Lets her go from the beam that pinned her: her move on this update is her own, that of the knockback whose pose the cartridge pins her in, ended (move once over), and she leaves this state for it.
+    release: ((self: DrainedState) -> ())?,
+    -- The name of the timeline of the passing pose she is in, as her picture chooses it.
+    --   owner: Samus, whose timeline for the way she faces comes before one for either way.
+    --   Gives: The timeline's name.
+    passing_timeline: ((self: DrainedState, owner: Player) -> string)?,
     [string]: any,
 }
 
@@ -20253,6 +25880,198 @@ export type Zoa = Enemy & {
     [string]: any,
 }
 
+-- Facing forward and still, in the hands of something else: in her gunship or on her way into or out of it, or on the pad that sets her down in Ceres. She does nothing and goes where she is put until she is let go.
+export type FacingForwardState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: FacingForwardState) -> string,
+    -- Whether she turns to face the screen where she stands.
+    turned: (self: FacingForwardState) -> boolean,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "facing_forward_state"; each left out does as the game does.
+export type FacingForwardStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: FacingForwardState) -> string)?,
+    [string]: any,
+}
+
+-- Seized and carried by something, as Draygon carries her: she goes where she is taken and cannot move, but can still aim and fire. Her struggle against what holds her is the grip's, which goes on whatever she does in it (grip).
+export type GrabbedState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: GrabbedState) -> string,
+    -- How she holds herself in the grab, by what is held, asked in the cartridge's order: the attack with the way she faces and up or down aims diagonally; the attack with the way she faces alone fires; then either angle action aims; then the attack alone fires; then any direction is the moving pose; and nothing held is none.
+    hold: (self: GrabbedState) -> string,
+    -- Sets it: how she holds herself in the grab, by what is held, asked in the cartridge's order: the attack with the way she faces and up or down aims diagonally; the attack with the way she faces alone fires; then either angle action aims; then the attack alone fires; then any direction is the moving pose; and nothing held is none.
+    --   hold: How she holds herself in the grab, by what is held, asked in the cartridge's order: the attack with the way she faces and up or down aims diagonally; the attack with the way she faces alone fires; then either angle action aims; then the attack alone fires; then any direction is the moving pose; and nothing held is none.
+    set_hold: (self: GrabbedState, hold: string) -> (),
+    -- How she holds herself by what is held now, asked in the order hold gives.
+    --   owner: Samus, by what she holds and which way she faces.
+    --   Gives: "diagonal_up", "diagonal_down", "firing", "moving" or, for nothing held, "forward".
+    hold_of: (self: GrabbedState, owner: Player) -> string,
+    -- The way each of her holds aims, as the cartridge's grabbed poses do: diagonally where she aims so, else level.
+    --   hold: One of the names hold takes.
+    --   Gives: The aim.
+    aim_of: (self: GrabbedState, hold: string) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down",
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "grabbed_state"; each left out does as the game does.
+export type GrabbedStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: GrabbedState) -> string)?,
+    -- How she holds herself in the grab, by what is held, asked in the cartridge's order: the attack with the way she faces and up or down aims diagonally; the attack with the way she faces alone fires; then either angle action aims; then the attack alone fires; then any direction is the moving pose; and nothing held is none.
+    hold: ((self: GrabbedState) -> string)?,
+    -- How she holds herself by what is held now, asked in the order hold gives.
+    --   owner: Samus, by what she holds and which way she faces.
+    --   Gives: "diagonal_up", "diagonal_down", "firing", "moving" or, for nothing held, "forward".
+    hold_of: ((self: GrabbedState, owner: Player) -> string)?,
+    -- The way each of her holds aims, as the cartridge's grabbed poses do: diagonally where she aims so, else level.
+    --   hold: One of the names hold takes.
+    --   Gives: The aim.
+    aim_of: ((self: GrabbedState, hold: string) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down")?,
+    [string]: any,
+}
+
+-- Held in place by the grapple beam, as the cartridge holds her when the line takes hold fired level or downward from a body that is not moving up or down: she does not swing. She is put where the line's end is, less where a line fired so leaves a standing body, and stays there, standing or crouched as she was, for as long as the attack is held and the line holds. Then, on the update after, the line ends and she stands or crouches again with her speeds cleared; she does not move meanwhile.
+export type GrappleLockedState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: GrappleLockedState) -> string,
+    -- Whether she is held crouched, and not standing.
+    crouched: (self: GrappleLockedState) -> boolean,
+    -- The place a swing that stopped leaves her at; null where she is put by the line's end.
+    at: (self: GrappleLockedState) -> (number?, number?),
+    -- The aim that stop leaves her with; null where she keeps the aim the line was fired with.
+    aim: (self: GrappleLockedState) -> "forward" | "diagonal_up" | "up" | "diagonal_down" | "down"?,
+    -- Where she was as the line took hold: the line's angle is reckoned from there.
+    hung_from: (self: GrappleLockedState) -> (number, number),
+    -- Whether she has let go, to be let go of on the next update.
+    letting_go: (self: GrappleLockedState) -> boolean,
+    -- Sets it: whether she has let go, to be let go of on the next update.
+    --   letting_go: Whether she has let go, to be let go of on the next update.
+    set_letting_go: (self: GrappleLockedState, letting_go: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "grapple_locked_state"; each left out does as the game does.
+export type GrappleLockedStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: GrappleLockedState) -> string)?,
+    [string]: any,
+}
+
+-- Her flight after letting go of a swing on the grapple beam, as the cartridge flies her: it is not a jump. It begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her speed across only slows, by the release's own move values, whatever is held; her speed up wears away under gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update it begins she is still shown as she swung, and the view still follows her as it followed the swing's last update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits through the swing, and through those two her body is still the swing's.
+export type GrappleReleasedState = PlayerState & {
+    -- The body she flies in from the flight's second update: a jump's.
+    --   owner: Samus, whose forms are looked for by name.
+    --   Gives: The form's name.
+    flight_form: (self: GrappleReleasedState, owner: Player) -> string,
+    -- What she is in once the flight is over: a jump that only takes her moving.
+    --   owner: Samus, let go.
+    --   Gives: The state.
+    released: (self: GrappleReleasedState, owner: Player) -> PlayerState,
+    -- The swing's look on the update the flight begins, and a jump's from the next.
+    look: (self: GrappleReleasedState) -> string,
+    -- The look the swing left her in, shown until the flight's second update.
+    swing_look: (self: GrappleReleasedState) -> string,
+    -- How slowly the view followed the swing's last update; null where it followed as ever.
+    swing_view: (self: GrappleReleasedState) -> any?,
+    -- How many updates of the flight have been played, the one it began on counted.
+    updates: (self: GrappleReleasedState) -> number,
+    -- Sets it: how many updates of the flight have been played, the one it began on counted.
+    --   updates: How many updates of the flight have been played, the one it began on counted.
+    set_updates: (self: GrappleReleasedState, updates: number) -> (),
+    -- Whether the flight was over on the update it began.
+    over_at_once: (self: GrappleReleasedState) -> boolean,
+    -- Sets it: whether the flight was over on the update it began.
+    --   over_at_once: Whether the flight was over on the update it began.
+    set_over_at_once: (self: GrappleReleasedState, over_at_once: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "grapple_released_state"; each left out does as the game does.
+export type GrappleReleasedStateCode = PlayerStateCode & {
+    -- The body she flies in from the flight's second update: a jump's.
+    --   owner: Samus, whose forms are looked for by name.
+    --   Gives: The form's name.
+    flight_form: ((self: GrappleReleasedState, owner: Player) -> string)?,
+    -- What she is in once the flight is over: a jump that only takes her moving.
+    --   owner: Samus, let go.
+    --   Gives: The state.
+    released: ((self: GrappleReleasedState, owner: Player) -> PlayerState)?,
+    -- The swing's look on the update the flight begins, and a jump's from the next.
+    look: ((self: GrappleReleasedState) -> string)?,
+    [string]: any,
+}
+
+-- Holding onto a wall with the grapple beam, as the cartridge has it: a swing stopped by her hand at one of the angles its data names leaves her against the wall, in the wall's own pose. She stays while the attack is held and the line holds. Let go, the pose and the line stay for a window of updates more, in each of which a fresh press of the jump with a wall within the probe's reach on the side she faces is a wall jump, away from it. The update that finds the window run out drops her, and feels for no wall. A wall jump or a drop is made on the update after it is decided, as the line ends; she does not move meanwhile. Dropped, she is crouched aiming diagonally down, as the wall's pose is.
+export type GrappleWallGrabState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: GrappleWallGrabState) -> string,
+    -- Where in the room her middle is put, against the wall.
+    at: (self: GrappleWallGrabState) -> (number, number),
+    -- The updates left of the window after she let go; below nothing while she still holds on.
+    window: (self: GrappleWallGrabState) -> number,
+    -- Sets it: the updates left of the window after she let go; below nothing while she still holds on.
+    --   window: The updates left of the window after she let go; below nothing while she still holds on.
+    set_window: (self: GrappleWallGrabState, window: number) -> (),
+    -- What was decided on the update before, to be done on the next.
+    ending: (self: GrappleWallGrabState) -> "none" | "drop" | "wall_jump",
+    -- Sets it: what was decided on the update before, to be done on the next.
+    --   ending: What was decided on the update before, to be done on the next.
+    set_ending: (self: GrappleWallGrabState, ending: "none" | "drop" | "wall_jump") -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "grapple_wall_grab_state"; each left out does as the game does.
+export type GrappleWallGrabStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: GrappleWallGrabState) -> string)?,
+    [string]: any,
+}
+
+-- Swinging on the grapple beam in her swinging pose: she is nothing but the end of the line, which the line's swing puts where it turns to (grapple swing); nothing moves her body through the room. Letting go of the attack, or losing what the line held, lets go: hanging still and straight down she drops, standing, on the update after, and otherwise she flies off at twice the swing's speed along the line's own direction, facing the way it turned. Stopped by her hand at one of the exact angles the swing's data names, she is left in that angle's pose: held crouched, or against a wall.
+export type GrapplingState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: GrapplingState) -> string,
+    -- Where the line ends by her as she swings, which her body hangs from: none before she is first placed.
+    rope_start: (self: GrapplingState) -> (number?, number?),
+    -- She flies off a swing she let go of (release), aiming ahead: the flight is its own movement (grapple released state), shown as `look` on its first update.
+    --   owner: Samus, given the speed and the facing the swing lets her go with.
+    --   swing: The swing she let go of, not hanging still.
+    --   look: The look the swing had her in.
+    --   view: How slowly the view followed her on it; null where it followed as ever.
+    --   Gives: The flight.
+    fly_off: (self: GrapplingState, owner: Player, swing: any, look: string, view: any?) -> GrappleReleasedState,
+    -- The swing of the line that holds her, taken from her beam as she enters; null before.
+    swing: (self: GrapplingState) -> any?,
+    -- Sets it: the swing of the line that holds her, taken from her beam as she enters; null before.
+    --   swing: The swing of the line that holds her, taken from her beam as she enters; null before.
+    set_swing: (self: GrapplingState, swing: any?) -> (),
+    -- Whether she let go hanging still and straight down, to be dropped on the next update.
+    dropping: (self: GrapplingState) -> boolean,
+    -- Sets it: whether she let go hanging still and straight down, to be dropped on the next update.
+    --   dropping: Whether she let go hanging still and straight down, to be dropped on the next update.
+    set_dropping: (self: GrapplingState, dropping: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "grappling_state"; each left out does as the game does.
+export type GrapplingStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: GrapplingState) -> string)?,
+    -- Where the line ends by her as she swings, which her body hangs from: none before she is first placed.
+    rope_start: ((self: GrapplingState) -> (number?, number?))?,
+    -- She flies off a swing she let go of (release), aiming ahead: the flight is its own movement (grapple released state), shown as `look` on its first update.
+    --   owner: Samus, given the speed and the facing the swing lets her go with.
+    --   swing: The swing she let go of, not hanging still.
+    --   look: The look the swing had her in.
+    --   view: How slowly the view followed her on it; null where it followed as ever.
+    --   Gives: The flight.
+    fly_off: ((self: GrapplingState, owner: Player, swing: any, look: string, view: any?) -> GrappleReleasedState)?,
+    [string]: any,
+}
+
 -- One of Samus's missiles. Its settings do all it does as she fires it. What is its own is how it sets off where something turns it another way, a Reflec or a gold ninja pirate: faster than one she fires, and gaining speed from there as any missile does.
 export type Missile = Shot & {
     -- The name of the weapon it is a shot of.
@@ -20271,6 +26090,55 @@ export type Missile = Shot & {
 export type MissileCode = ShotCode & {
     -- The name of the weapon it is a shot of.
     weapon: ((self: Missile) -> string)?,
+    [string]: any,
+}
+
+-- Moonwalking: walking slowly backwards while the attack is held, still facing and firing the way she was. A jump turns her round, and the turn becomes a spin jump while the jump and the way she walked stay held; a turn made with the jump that runs out leaves her adrift in a spin with no jump begun.
+export type MoonwalkingState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: MoonwalkingState) -> string,
+    -- The way she walks: against the way she faces.
+    --   owner: Samus, by the way she faces.
+    --   Gives: -1 for left, 1 for right, as her intent has it.
+    backward: (self: MoonwalkingState, owner: Player) -> number,
+    -- The turn `turn`, made in the aim she `walked` in.
+    --   owner: Samus, whose aim is put back.
+    --   walked: Her aim before this update's input was read.
+    --   turn: The turn she makes, given back.
+    --   Gives: The turn.
+    turning: (self: MoonwalkingState, owner: Player, walked: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down", turn: TurningState) -> TurningState,
+    -- The turn a moonwalk makes with the jump: a turn on the ground that the jump, pressed afresh or held with the way she then faces, makes a real jump of while it lasts, and that otherwise runs out into a spin with no jump begun, as the cartridge's does. She is then adrift in the spin's smaller body, drawn down with no fastest fall.
+    --   owner: Samus, or the player.
+    --   Gives: The turn.
+    turn_with_jump: (self: MoonwalkingState, owner: Player) -> TurningState,
+    -- The turn with the jump this moonwalk asked for, if it asked for one: a turn whose shots leave from heights of its own.
+    jump_turn: (self: MoonwalkingState) -> TurningState?,
+    -- Sets it: the turn with the jump this moonwalk asked for, if it asked for one: a turn whose shots leave from heights of its own.
+    --   jump_turn: The turn with the jump this moonwalk asked for, if it asked for one: a turn whose shots leave from heights of its own.
+    set_jump_turn: (self: MoonwalkingState, jump_turn: TurningState?) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "moonwalking_state"; each left out does as the game does.
+export type MoonwalkingStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: MoonwalkingState) -> string)?,
+    -- The way she walks: against the way she faces.
+    --   owner: Samus, by the way she faces.
+    --   Gives: -1 for left, 1 for right, as her intent has it.
+    backward: ((self: MoonwalkingState, owner: Player) -> number)?,
+    -- The turn `turn`, made in the aim she `walked` in.
+    --   owner: Samus, whose aim is put back.
+    --   walked: Her aim before this update's input was read.
+    --   turn: The turn she makes, given back.
+    --   Gives: The turn.
+    turning: ((self: MoonwalkingState, owner: Player, walked: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down", turn: TurningState) -> TurningState)?,
+    -- The turn a moonwalk makes with the jump: a turn on the ground that the jump, pressed afresh or held with the way she then faces, makes a real jump of while it lasts, and that otherwise runs out into a spin with no jump begun, as the cartridge's does. She is then adrift in the spin's smaller body, drawn down with no fastest fall.
+    --   owner: Samus, or the player.
+    --   Gives: The turn.
+    turn_with_jump: ((self: MoonwalkingState, owner: Player) -> TurningState)?,
+    -- The turn with the jump this moonwalk asked for, if it asked for one: a turn whose shots leave from heights of its own.
+    jump_turn: ((self: MoonwalkingState) -> TurningState?)?,
     [string]: any,
 }
 
@@ -21583,6 +27451,76 @@ export type PowerBombCode = ShotCode & {
     [string]: any,
 }
 
+-- Being refilled from the reserve tanks after her energy ran out: energy comes back a little each update until she is full, which empties the tanks of what is left, or the tanks are empty. Where her reserves keep the rest (reserves keep the rest), being full leaves in them what she did not need, and the refill ends on the update after its last, the first that gives her nothing. She neither moves nor can be hit meanwhile, and everything else in the room waits. Her safety from a hurt runs down beneath it, unless the refill holds it (refill holds safety): then every update of it, its last too, keeps what is left of it. What she was doing is kept beneath it, neither left nor played, and she goes on in it once the refill is over. The energy is given as each update begins: on the update that leaves the tanks empty she is her own again before anything of it is decided, and that whole update is played, she and the enemies moving, as the cartridge's refill lets time run again before its last update's play.
+export type RefillingFromReservesState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: RefillingFromReservesState) -> string,
+    -- The most the refill gives her on one update.
+    --   samus: Samus, whose data says it.
+    --   Gives: How much energy.
+    most_given: (self: RefillingFromReservesState, samus: Samus) -> number,
+    -- Asks for the refill's sound on every eighth update of the game's clock.
+    --   owner: Samus, whose game's clock and sounds are used.
+    sound_refill: (self: RefillingFromReservesState, owner: Player) -> (),
+    -- Stands her up beneath the refill, as the end of an X-ray scope's beam stranded open does as the refill holds time still: what she was doing is left for standing, or a crouch in a crouching body, at its end, as the cartridge's end of the scope puts her pose and her movement at rest whatever she was doing, and keeps her boost and her speed across: Reserve Mode's way into the Blue Suit (https://wiki.supermetroid.run/Shinespark_Suit#Reserve_Mode).
+    stand_her_up_beneath: (self: RefillingFromReservesState) -> (),
+    -- Ends the refill as an update begins: she goes on in what she was doing as it began, as she was then, a landing she was settling from among it, as the cartridge's refill leaves her pose and its count where they were. The X-ray scope does not take her back: the refill gave her its hold, and she is her own again at rest, with time running, while the scope's beam goes on with its course (step beam). Stood up beneath the refill, she stands, or crouches in a crouching body (stand her up beneath).
+    --   samus: Samus, given back to what the refill covered.
+    finish: (self: RefillingFromReservesState, samus: Samus) -> (),
+    -- The look she is refilled in, by her body and her footing as it began: "morph_ball", "standing" or "falling".
+    look_field: (self: RefillingFromReservesState) -> string,
+    -- Sets it: the look she is refilled in, by her body and her footing as it began: "morph_ball", "standing" or "falling".
+    --   look_field: The look she is refilled in, by her body and her footing as it began: "morph_ball", "standing" or "falling".
+    set_look_field: (self: RefillingFromReservesState, look_field: string) -> (),
+    -- Whether the X-ray scope's beam, ending while the refill holds time still, stood her up beneath it (stand her up beneath).
+    stood_up: (self: RefillingFromReservesState) -> boolean,
+    -- Sets it: whether the X-ray scope's beam, ending while the refill holds time still, stood her up beneath it (stand her up beneath).
+    --   stood_up: Whether the X-ray scope's beam, ending while the refill holds time still, stood her up beneath it (stand her up beneath).
+    set_stood_up: (self: RefillingFromReservesState, stood_up: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "refilling_from_reserves_state"; each left out does as the game does.
+export type RefillingFromReservesStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: RefillingFromReservesState) -> string)?,
+    -- The most the refill gives her on one update.
+    --   samus: Samus, whose data says it.
+    --   Gives: How much energy.
+    most_given: ((self: RefillingFromReservesState, samus: Samus) -> number)?,
+    -- Asks for the refill's sound on every eighth update of the game's clock.
+    --   owner: Samus, whose game's clock and sounds are used.
+    sound_refill: ((self: RefillingFromReservesState, owner: Player) -> ())?,
+    -- Stands her up beneath the refill, as the end of an X-ray scope's beam stranded open does as the refill holds time still: what she was doing is left for standing, or a crouch in a crouching body, at its end, as the cartridge's end of the scope puts her pose and her movement at rest whatever she was doing, and keeps her boost and her speed across: Reserve Mode's way into the Blue Suit (https://wiki.supermetroid.run/Shinespark_Suit#Reserve_Mode).
+    stand_her_up_beneath: ((self: RefillingFromReservesState) -> ())?,
+    -- Ends the refill as an update begins: she goes on in what she was doing as it began, as she was then, a landing she was settling from among it, as the cartridge's refill leaves her pose and its count where they were. The X-ray scope does not take her back: the refill gave her its hold, and she is her own again at rest, with time running, while the scope's beam goes on with its course (step beam). Stood up beneath the refill, she stands, or crouches in a crouching body (stand her up beneath).
+    --   samus: Samus, given back to what the refill covered.
+    finish: ((self: RefillingFromReservesState, samus: Samus) -> ())?,
+    [string]: any,
+}
+
+-- Riding an elevator: facing forward, out of the player's hands, held above the elevator as it takes its turn. Her own movement is a step down of one pixel on each update the ride moves her, which the terrain under her feet stops. While the ride is leaving, that step is what meets the door of the shaft and the blocks the elevator rests on; otherwise she is carried past both. She meets no exit by overlapping it.
+export type RidingElevatorState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: RidingElevatorState) -> string,
+    -- The row under her feet her last step down was tried against; nothing on an update the ride did not move her.
+    stepped: (self: RidingElevatorState) -> (number?, number?, number?, number?),
+    -- Sets it: the row under her feet her last step down was tried against; nothing on an update the ride did not move her.
+    --   left: The row under her feet her last step down was tried against; nothing on an update the ride did not move her.
+    --   top: The row under her feet her last step down was tried against; nothing on an update the ride did not move her.
+    --   width: The row under her feet her last step down was tried against; nothing on an update the ride did not move her.
+    --   height: The row under her feet her last step down was tried against; nothing on an update the ride did not move her.
+    set_stepped: (self: RidingElevatorState, left: number?, top: number?, width: number?, height: number?) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "riding_elevator_state"; each left out does as the game does.
+export type RidingElevatorStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: RidingElevatorState) -> string)?,
+    [string]: any,
+}
+
 -- What lies beside a room past its edges, shown on a display wider than the camera's view: another room's look, its backdrop and then its tiles, drawn where that room lies beside this one, within the areas it shows. For a room the cartridge draws as running through others, narrower than the display, whose sides would otherwise be black: The Toilet, a tube through the rooms of Maridia, shows the rock of the rooms it passes on either side. It reads the other room's layout and set of graphics, and draws its tiles as they lie in it, still, whatever that room's state in play. Presentation alone: nothing of play reads it.
 export type TilesBeside = Object & {
     -- The other room's layout, whose tiles it draws.
@@ -21747,6 +27685,271 @@ export type ShinesparkEchoCode = ShotCode & {
     -- Puts it at its angle and distance from where she is now.
     --   samus: Samus, by the whole pixel she is at.
     place: ((self: ShinesparkEcho, samus: Player) -> ())?,
+    [string]: any,
+}
+
+-- A shinespark: with a shine stored, a jump taken up aiming level with her arm at rest, up or diagonally up winds her up and then launches her in a straight line, across, up or diagonally, faster and faster, hurting what she passes through and costing her energy as she goes. It ends against something solid, or when her energy runs low. There she is held while two echoes of her circle out, round and back in; then, after a moment, the echoes are let go and fly off, and she is free. How long they circle is counted on from what the last crash left (crash orbit travel). The circling echoes are no shots of hers; let go, each takes one of her shots' places, the second while one is free and the first only while two are, and one with no place is gone. As it ends it shows her looks the cue "shinespark_crashed" at the middle of her body.
+export type ShinesparkState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: ShinesparkState) -> string,
+    -- Whether she is still winding up.
+    is_winding_up: (self: ShinesparkState) -> boolean,
+    -- The way it flies or flew: 1 right, -1 left or 0 across, and -1 up or 0 down; straight up as it winds up, the way it goes with none asked for.
+    way: (self: ShinesparkState) -> (number, number),
+    -- Its windup goes on beneath a suit.
+    goes_on_beneath_a_suit: (self: ShinesparkState) -> boolean,
+    -- The windup goes on beneath the poses her input gives her (windup beneath a pose), as the cartridge's suit leaves the windup's movement in place and her input free. She is let go in the front view's body she was put in, nothing of her place changed.
+    --   samus: Samus.
+    --   Gives: The state; null for none.
+    go_on_from_suit: (self: ShinesparkState, samus: Samus) -> PlayerState?,
+    -- Whether it has crashed and its crash is playing out.
+    is_crashing: (self: ShinesparkState) -> boolean,
+    -- Lets her fall drained while the crash plays out, as the giant Metroid does as its drain ends: she kneels, and the crash goes on carrying her. Should the crash end within `updates` it stands her up, hers to steer again, as the cartridge's crash takes back the pose its drained fall had not yet taken over; otherwise, once they have passed, she falls drained.
+    --   updates: How many of her updates pass until she falls, the one she falls on counted; one at least.
+    let_fall_drained: (self: ShinesparkState, updates: number) -> (),
+    -- Whether her speed echoes have been sent off as she winds up: from the first update of the windup that launches nothing, as the cartridge lets her run's momentum go on each such update.
+    sends_echoes_off: (self: ShinesparkState) -> boolean,
+    -- Sets it: whether her speed echoes have been sent off as she winds up: from the first update of the windup that launches nothing, as the cartridge lets her run's momentum go on each such update.
+    --   sends_echoes_off: Whether her speed echoes have been sent off as she winds up: from the first update of the windup that launches nothing, as the cartridge lets her run's momentum go on each such update.
+    set_sends_echoes_off: (self: ShinesparkState, sends_echoes_off: boolean) -> (),
+    -- Where she stood before she moved this update, while she flies; none on the update she launches and once she has crashed. Her speed echoes are left from here.
+    flown_from: (self: ShinesparkState) -> (number?, number?),
+    -- Sets it: where she stood before she moved this update, while she flies; none on the update she launches and once she has crashed. Her speed echoes are left from here.
+    --   x: Where she stood before she moved this update, while she flies; none on the update she launches and once she has crashed. Her speed echoes are left from here. Across.
+    --   y: Where she stood before she moved this update, while she flies; none on the update she launches and once she has crashed. Her speed echoes are left from here. Down.
+    set_flown_from: (self: ShinesparkState, x: number?, y: number?) -> (),
+    -- Waits for a direction, which launches her only with the jump held, the first of these that holds, as the cartridge has it: up launches her straight up, the angle-up action diagonally the way she faces, and the way she faces across. The way behind her does nothing. The windup running out launches her straight up, whatever is held on that update: the cartridge's launch then takes the place of what the input asked for. An update that launches nothing lets her run's momentum go. A windup left standing ( left standing) never runs out: only a direction launches her from it.
+    --   samus: Samus, by what she holds and which way she faces.
+    wind_up: (self: ShinesparkState, samus: Samus) -> (),
+    -- Launches her as her input asks in the windup, with the jump held: with up, straight up; with an aim up, diagonally the way she faces; and with the way she faces, across.
+    --   samus: Samus, winding up.
+    --   input: What she holds and has pressed on this update.
+    --   forward: The way she faces: 1 for right, -1 for left.
+    --   Gives: Whether she was launched.
+    launch_as_held: (self: ShinesparkState, samus: Samus, input: any, forward: number) -> boolean,
+    -- Launches her the given way.
+    --   samus: Samus, whose game the launch is heard in; she first moves on her next update.
+    --   across: The way she flies across: 1 right, -1 left, 0 neither.
+    --   down: The way she flies down: -1 up, 0 neither.
+    launch: (self: ShinesparkState, samus: Samus, across: number, down: number) -> (),
+    -- Flies one update: she moves, hurts what she touches, pays energy, and crashes if stopped or spent. Her body is an attack from an update she has flown until her next move, and only then: wound up and crashed she is hit as in any other state, as the cartridge makes her body an attack in the spark's flight alone. A flight across that a slope lifts her onto may become something else (lifted onto slope), which is what it answers; otherwise null.
+    --   samus: Samus, moved, charged an energy, and left held where she is if the flight ends.
+    --   Gives: The state; null for none.
+    fly: (self: ShinesparkState, samus: Samus) -> PlayerState?,
+    -- Lets the echoes go as far as her shots' places leave room: the second while a place is free, and the first only while two are. One let go takes a place until it has left the screen; one with no place is gone. The first, let go, leaves her height as what the next crash's echoes count their circling on from.
+    --   samus: Samus, among whose shots they take their places.
+    --   first_angle: The way the first flies, clockwise from straight up in 256ths of a turn.
+    --   second_angle: The way the second flies, opposite the first's.
+    let_go: (self: ShinesparkState, samus: Samus, first_angle: number, second_angle: number) -> (),
+    -- Puts an echo in the room on her, to circle out from there; it takes none of her shots' places yet.
+    --   samus: Samus, whose echo it is.
+    --   shot: The shot her data names for echoes; one that makes anything else throws.
+    --   angle: The way it moves out, clockwise from straight up in 256ths of a turn.
+    --   Gives: The echo.
+    echo: (self: ShinesparkState, samus: Samus, shot: any, angle: number) -> ShinesparkEcho,
+    -- What becomes of a flight straight across as the ground lifts her onto a slope: it goes on.
+    --   samus: Samus, moved.
+    --   Gives: The state she is in instead; null to fly on.
+    lifted_onto_slope: (self: ShinesparkState, samus: Samus) -> PlayerState?,
+    -- Takes from her what an update of the flight costs: one of her energy, which she has.
+    --   samus: Samus, flying.
+    pay_for_flight: (self: ShinesparkState, samus: Samus) -> (),
+    -- Has the crash's echoes go round her by an update, until they are to be drawn in: facing left they turn toward greater angles, facing right toward lesser ones.
+    --   samus: Samus, whom they circle.
+    circle_echoes: (self: ShinesparkState, samus: Samus) -> (),
+    -- Plays one update of the crash and returns whether it is over.
+    --   samus: Samus, whom the echoes circle by the way she faces.
+    --   Gives: Whether it is so.
+    step_crash: (self: ShinesparkState, samus: Samus) -> boolean,
+    -- Whether the windup starts lifted, as one begun out of a jump does.
+    lifted: (self: ShinesparkState) -> boolean,
+    -- The way it is launched as it begins, with no wait for a direction; null for one that winds up first.
+    launched: (self: ShinesparkState) -> (number?, number?),
+    -- Whether a suit's light took the gain its flight rises by.
+    gain_lost: (self: ShinesparkState) -> boolean,
+    -- Whether its windup is left standing: begun on the very update a knockback ran out, the throw that carried her (throw ran out) or what she carried of one out of a damage boost, it is never counted down, and she stands wound up until a direction launches her. The cartridge's knockback, ending, gives her movement back to her pose, and takes it from the windup that had just been set up.
+    left_standing: (self: ShinesparkState) -> boolean,
+    -- Sets it: whether its windup is left standing: begun on the very update a knockback ran out, the throw that carried her (throw ran out) or what she carried of one out of a damage boost, it is never counted down, and she stands wound up until a direction launches her. The cartridge's knockback, ending, gives her movement back to her pose, and takes it from the windup that had just been set up.
+    --   left_standing: Whether its windup is left standing: begun on the very update a knockback ran out, the throw that carried her (throw ran out) or what she carried of one out of a damage boost, it is never counted down, and she stands wound up until a direction launches her. The cartridge's knockback, ending, gives her movement back to her pose, and takes it from the windup that had just been set up.
+    set_left_standing: (self: ShinesparkState, left_standing: boolean) -> (),
+    -- Whether she flies as one falling: the knockback that ended as the windup began left her falling from rest ( left standing), and the flight, which moves her by speeds of its own, does not make a rise of it. The view follows such a flight as it follows a fall.
+    flies_falling: (self: ShinesparkState) -> boolean,
+    -- Sets it: whether she flies as one falling: the knockback that ended as the windup began left her falling from rest ( left standing), and the flight, which moves her by speeds of its own, does not make a rise of it. The view follows such a flight as it follows a fall.
+    --   flies_falling: Whether she flies as one falling: the knockback that ended as the windup began left her falling from rest ( left standing), and the flight, which moves her by speeds of its own, does not make a rise of it. The view follows such a flight as it follows a fall.
+    set_flies_falling: (self: ShinesparkState, flies_falling: boolean) -> (),
+    -- How far the spark has got.
+    stage: (self: ShinesparkState) -> "winding_up" | "flying" | "crashed",
+    -- Sets it: how far the spark has got.
+    --   stage: How far the spark has got.
+    set_stage: (self: ShinesparkState, stage: "winding_up" | "flying" | "crashed") -> (),
+    -- What the crash's echoes are doing, once it has crashed.
+    crash: (self: ShinesparkState) -> "expanding" | "circling" | "contracting" | "holding",
+    -- Sets it: what the crash's echoes are doing, once it has crashed.
+    --   crash: What the crash's echoes are doing, once it has crashed.
+    set_crash: (self: ShinesparkState, crash: "expanding" | "circling" | "contracting" | "holding") -> (),
+    -- How far the echoes lie from her in the crash, in pixels.
+    crash_radius: (self: ShinesparkState) -> number,
+    -- Sets it: how far the echoes lie from her in the crash, in pixels.
+    --   crash_radius: How far the echoes lie from her in the crash, in pixels.
+    set_crash_radius: (self: ShinesparkState, crash_radius: number) -> (),
+    -- The ways the two echoes lie from her in the crash, clockwise from straight up in 256ths of a turn.
+    first_angle: (self: ShinesparkState) -> number,
+    -- Sets it: the ways the two echoes lie from her in the crash, clockwise from straight up in 256ths of a turn.
+    --   first_angle: The ways the two echoes lie from her in the crash, clockwise from straight up in 256ths of a turn.
+    set_first_angle: (self: ShinesparkState, first_angle: number) -> (),
+    -- The ways the two echoes lie from her in the crash, clockwise from straight up in 256ths of a turn.
+    second_angle: (self: ShinesparkState) -> number,
+    -- Sets it: the ways the two echoes lie from her in the crash, clockwise from straight up in 256ths of a turn.
+    --   second_angle: The ways the two echoes lie from her in the crash, clockwise from straight up in 256ths of a turn.
+    set_second_angle: (self: ShinesparkState, second_angle: number) -> (),
+    -- The crash's two echoes; null before it, once they have been let go, and where her data names no shot for them.
+    first_echo: (self: ShinesparkState) -> ShinesparkEcho?,
+    -- Sets it: the crash's two echoes; null before it, once they have been let go, and where her data names no shot for them.
+    --   first_echo: The crash's two echoes; null before it, once they have been let go, and where her data names no shot for them.
+    set_first_echo: (self: ShinesparkState, first_echo: ShinesparkEcho?) -> (),
+    -- The crash's two echoes; null before it, once they have been let go, and where her data names no shot for them.
+    second_echo: (self: ShinesparkState) -> ShinesparkEcho?,
+    -- Sets it: the crash's two echoes; null before it, once they have been let go, and where her data names no shot for them.
+    --   second_echo: The crash's two echoes; null before it, once they have been let go, and where her data names no shot for them.
+    set_second_echo: (self: ShinesparkState, second_echo: ShinesparkEcho?) -> (),
+    -- The updates left of the windup, or of the crash's hold once the echoes are drawn in.
+    left: (self: ShinesparkState) -> number,
+    -- Sets it: the updates left of the windup, or of the crash's hold once the echoes are drawn in.
+    --   left: The updates left of the windup, or of the crash's hold once the echoes are drawn in.
+    set_left: (self: ShinesparkState, left: number) -> (),
+    -- The way she flies across: 1 right, -1 left, 0 neither.
+    across: (self: ShinesparkState) -> number,
+    -- Sets it: the way she flies across: 1 right, -1 left, 0 neither.
+    --   across: The way she flies across: 1 right, -1 left, 0 neither.
+    set_across: (self: ShinesparkState, across: number) -> (),
+    -- The way she flies down: -1 up, 0 neither.
+    down: (self: ShinesparkState) -> number,
+    -- Sets it: the way she flies down: -1 up, 0 neither.
+    --   down: The way she flies down: -1 up, 0 neither.
+    set_down: (self: ShinesparkState, down: number) -> (),
+    -- How much faster a flight upward rises each update, which itself grows by gravity.
+    rise_gain: (self: ShinesparkState) -> number,
+    -- Sets it: how much faster a flight upward rises each update, which itself grows by gravity.
+    --   rise_gain: How much faster a flight upward rises each update, which itself grows by gravity.
+    set_rise_gain: (self: ShinesparkState, rise_gain: number) -> (),
+    -- The updates left before she falls drained out of the crash, when she has been let fall in it; none otherwise.
+    falls_drained_in: (self: ShinesparkState) -> number?,
+    -- Sets it: the updates left before she falls drained out of the crash, when she has been let fall in it; none otherwise.
+    --   falls_drained_in: The updates left before she falls drained out of the crash, when she has been let fall in it; none otherwise.
+    set_falls_drained_in: (self: ShinesparkState, falls_drained_in: number?) -> (),
+    -- Whether she had her run's momentum as the windup began, which the first update of it that launches nothing lets go.
+    momentum_to_let_go: (self: ShinesparkState) -> boolean,
+    -- Sets it: whether she had her run's momentum as the windup began, which the first update of it that launches nothing lets go.
+    --   momentum_to_let_go: Whether she had her run's momentum as the windup began, which the first update of it that launches nothing lets go.
+    set_momentum_to_let_go: (self: ShinesparkState, momentum_to_let_go: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "shinespark_state"; each left out does as the game does.
+export type ShinesparkStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: ShinesparkState) -> string)?,
+    -- Whether she is still winding up.
+    is_winding_up: ((self: ShinesparkState) -> boolean)?,
+    -- The way it flies or flew: 1 right, -1 left or 0 across, and -1 up or 0 down; straight up as it winds up, the way it goes with none asked for.
+    way: ((self: ShinesparkState) -> (number, number))?,
+    -- Its windup goes on beneath a suit.
+    goes_on_beneath_a_suit: ((self: ShinesparkState) -> boolean)?,
+    -- The windup goes on beneath the poses her input gives her (windup beneath a pose), as the cartridge's suit leaves the windup's movement in place and her input free. She is let go in the front view's body she was put in, nothing of her place changed.
+    --   samus: Samus.
+    --   Gives: The state; null for none.
+    go_on_from_suit: ((self: ShinesparkState, samus: Samus) -> PlayerState?)?,
+    -- Whether it has crashed and its crash is playing out.
+    is_crashing: ((self: ShinesparkState) -> boolean)?,
+    -- Lets her fall drained while the crash plays out, as the giant Metroid does as its drain ends: she kneels, and the crash goes on carrying her. Should the crash end within `updates` it stands her up, hers to steer again, as the cartridge's crash takes back the pose its drained fall had not yet taken over; otherwise, once they have passed, she falls drained.
+    --   updates: How many of her updates pass until she falls, the one she falls on counted; one at least.
+    let_fall_drained: ((self: ShinesparkState, updates: number) -> ())?,
+    -- Whether her speed echoes have been sent off as she winds up: from the first update of the windup that launches nothing, as the cartridge lets her run's momentum go on each such update.
+    sends_echoes_off: ((self: ShinesparkState) -> boolean)?,
+    -- Where she stood before she moved this update, while she flies; none on the update she launches and once she has crashed. Her speed echoes are left from here.
+    flown_from: ((self: ShinesparkState) -> (number?, number?))?,
+    -- Waits for a direction, which launches her only with the jump held, the first of these that holds, as the cartridge has it: up launches her straight up, the angle-up action diagonally the way she faces, and the way she faces across. The way behind her does nothing. The windup running out launches her straight up, whatever is held on that update: the cartridge's launch then takes the place of what the input asked for. An update that launches nothing lets her run's momentum go. A windup left standing ( left standing) never runs out: only a direction launches her from it.
+    --   samus: Samus, by what she holds and which way she faces.
+    wind_up: ((self: ShinesparkState, samus: Samus) -> ())?,
+    -- Launches her as her input asks in the windup, with the jump held: with up, straight up; with an aim up, diagonally the way she faces; and with the way she faces, across.
+    --   samus: Samus, winding up.
+    --   input: What she holds and has pressed on this update.
+    --   forward: The way she faces: 1 for right, -1 for left.
+    --   Gives: Whether she was launched.
+    launch_as_held: ((self: ShinesparkState, samus: Samus, input: any, forward: number) -> boolean)?,
+    -- Launches her the given way.
+    --   samus: Samus, whose game the launch is heard in; she first moves on her next update.
+    --   across: The way she flies across: 1 right, -1 left, 0 neither.
+    --   down: The way she flies down: -1 up, 0 neither.
+    launch: ((self: ShinesparkState, samus: Samus, across: number, down: number) -> ())?,
+    -- Flies one update: she moves, hurts what she touches, pays energy, and crashes if stopped or spent. Her body is an attack from an update she has flown until her next move, and only then: wound up and crashed she is hit as in any other state, as the cartridge makes her body an attack in the spark's flight alone. A flight across that a slope lifts her onto may become something else (lifted onto slope), which is what it answers; otherwise null.
+    --   samus: Samus, moved, charged an energy, and left held where she is if the flight ends.
+    --   Gives: The state; null for none.
+    fly: ((self: ShinesparkState, samus: Samus) -> PlayerState?)?,
+    -- Lets the echoes go as far as her shots' places leave room: the second while a place is free, and the first only while two are. One let go takes a place until it has left the screen; one with no place is gone. The first, let go, leaves her height as what the next crash's echoes count their circling on from.
+    --   samus: Samus, among whose shots they take their places.
+    --   first_angle: The way the first flies, clockwise from straight up in 256ths of a turn.
+    --   second_angle: The way the second flies, opposite the first's.
+    let_go: ((self: ShinesparkState, samus: Samus, first_angle: number, second_angle: number) -> ())?,
+    -- Puts an echo in the room on her, to circle out from there; it takes none of her shots' places yet.
+    --   samus: Samus, whose echo it is.
+    --   shot: The shot her data names for echoes; one that makes anything else throws.
+    --   angle: The way it moves out, clockwise from straight up in 256ths of a turn.
+    --   Gives: The echo.
+    echo: ((self: ShinesparkState, samus: Samus, shot: any, angle: number) -> ShinesparkEcho)?,
+    -- What becomes of a flight straight across as the ground lifts her onto a slope: it goes on.
+    --   samus: Samus, moved.
+    --   Gives: The state she is in instead; null to fly on.
+    lifted_onto_slope: ((self: ShinesparkState, samus: Samus) -> PlayerState?)?,
+    -- Takes from her what an update of the flight costs: one of her energy, which she has.
+    --   samus: Samus, flying.
+    pay_for_flight: ((self: ShinesparkState, samus: Samus) -> ())?,
+    -- Has the crash's echoes go round her by an update, until they are to be drawn in: facing left they turn toward greater angles, facing right toward lesser ones.
+    --   samus: Samus, whom they circle.
+    circle_echoes: ((self: ShinesparkState, samus: Samus) -> ())?,
+    -- Plays one update of the crash and returns whether it is over.
+    --   samus: Samus, whom the echoes circle by the way she faces.
+    --   Gives: Whether it is so.
+    step_crash: ((self: ShinesparkState, samus: Samus) -> boolean)?,
+    [string]: any,
+}
+
+-- Samus thrown aside by Ridley as he leaves Ceres, in the knockback's look: she is carried toward the nearer side of the screen as a knockback carries her, falling fast, until a wall stops her, and is then set down as a knockback sets her down. Only her movement is taken: she is still in control, and chooses what she has selected as ever.
+export type ShovedState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: ShovedState) -> string,
+    -- How far the shove has got.
+    stage: (self: ShovedState) -> "starting" | "pushing" | "setting_down",
+    -- Sets it: how far the shove has got.
+    --   stage: How far the shove has got.
+    set_stage: (self: ShovedState, stage: "starting" | "pushing" | "setting_down") -> (),
+    -- The side of the screen she is carried toward, chosen on the first update; the way she faces is not changed.
+    toward: (self: ShovedState) -> "left" | "right",
+    -- Sets it: the side of the screen she is carried toward, chosen on the first update; the way she faces is not changed.
+    --   toward: The side of the screen she is carried toward, chosen on the first update; the way she faces is not changed.
+    set_toward: (self: ShovedState, toward: "left" | "right") -> (),
+    -- How far up taking the knockback's form moved her middle, to keep her feet where they were.
+    lift: (self: ShovedState) -> number,
+    -- Sets it: how far up taking the knockback's form moved her middle, to keep her feet where they were.
+    --   lift: How far up taking the knockback's form moved her middle, to keep her feet where they were.
+    set_lift: (self: ShovedState, lift: number) -> (),
+    -- Whether this update's movement was the first that carried her.
+    first_push: (self: ShovedState) -> boolean,
+    -- Sets it: whether this update's movement was the first that carried her.
+    --   first_push: Whether this update's movement was the first that carried her.
+    set_first_push: (self: ShovedState, first_push: boolean) -> (),
+    -- Whether this update's movement was the shove's first, which only sets it up.
+    started: (self: ShovedState) -> boolean,
+    -- Sets it: whether this update's movement was the shove's first, which only sets it up.
+    --   started: Whether this update's movement was the shove's first, which only sets it up.
+    set_started: (self: ShovedState, started: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "shoved_state"; each left out does as the game does.
+export type ShovedStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: ShovedState) -> string)?,
     [string]: any,
 }
 
@@ -21935,6 +28138,209 @@ export type SpecialAttackCode = ShotCode & {
     [string]: any,
 }
 
+-- A spin jump: the somersault a jump from a run is. It keeps its speed across only while its top speed caps it, while she is reversing, or while the way she faces is held; a dash still carries her whatever is held. It can jump off walls, jumps again in mid-air with the space jump, and hurts what it touches with the screw attack, or with a fully charged beam. Aiming or firing straightens her out of it into a jump; steering the other way turns the spin.
+export type SpinJumpingState = PlayerState & {
+    -- The picture of the spin she shows, as play counts it, held as long as her pictures are held where she is: so a spin in water turns as slowly as the cartridge's. Null while the spin's pictures are not counted.
+    counted_picture: (self: SpinJumpingState) -> number?,
+    -- The look of the spin she is in, or of that spin braced against a wall on the updates it is ready to jump off one: the picture a wall jump is waited for in.
+    look: (self: SpinJumpingState) -> string,
+    -- The sound of the spin she shows, asked for again as a door's passage ends: chosen by her look alone, never the underwater one, as the cartridge picks it from her pose.
+    shown_sound: (self: SpinJumpingState) -> string,
+    -- Straightens her out into a jump in `stance`. The jump names the form of its stance, which is fitted before the jump is entered: with room for it she straightens out; stopped one way with no room the other she spins on as she was, as the cartridge leaves a spin that cannot grow into the pose asked for; and with no room above or below she is put in the crouch, as the cartridge puts her.
+    --   owner: Samus, or the player.
+    --   stance: How she is to aim and hold her arm in the jump.
+    --   Gives: The jump.
+    straightened: (self: SpinJumpingState, owner: Player, stance: any) -> PlayerState,
+    -- She spins on, her arm at rest.
+    --   owner: Samus, whose aim is made level.
+    --   Gives: The spin.
+    spinning: (self: SpinJumpingState, owner: Player) -> SpinJumpingState,
+    -- Turns the spin: the dash is added into her speed, her momentum ends unless a rule keeps it (end momentum turning in spin), and she reverses. The spin's pictures come round from the first of its turn again, as the cartridge's do with the change of pose ($91:F634), so a spin that was ready to jump off a wall no longer is until it finds one again.
+    --   owner: Samus, faced the other way and reversing the speed she has.
+    turn: (self: SpinJumpingState, owner: Player) -> (),
+    -- Whether a liquid keeps the spin from jumping again and from hurting anything: one that hinders her, wholly over her.
+    --   owner: Samus, spinning.
+    --   Gives: Whether it does.
+    is_swamped: (self: SpinJumpingState, owner: Player) -> boolean,
+    -- Whether she jumps off a wall this update. A wall within reach on the side away from the direction held makes the spin ready from the next update, for as long as its ready picture lasts; ready, a fresh press of the jump with the wall still there jumps off it. With the touch controls shown, a fresh press of the jump as she spins toward a wall within reach jumps off it at once, turned from it, with no press of the way away to ready the spin: too hard on a touch screen. The way away is then held for her a while. Not while play is held to the cartridge's.
+    --   owner: Samus, once this update has moved her across.
+    --   Gives: Whether she does, or takes the crouch for want of room.
+    jumps_off_wall: (self: SpinJumpingState, owner: Player) -> "no" | "launched" | "no_room",
+    -- Launches her off the wall, as far as her body lets her: the wall jump's taller body is fitted as the cartridge fits it, so that with room she launches, blocked above and below, where the fitting answers with the crouch, she takes the crouch, and blocked otherwise she spins on. An enemy she launches from, solid or frozen, is shaken for a while where it is shown.
+    --   owner: Samus, whose body is only tried here, not changed.
+    --   from: The enemy that is the wall; null for terrain or anything else.
+    --   Gives: Whether she is launched, or takes the crouch for want of room.
+    launch: (self: SpinJumpingState, owner: Player, from: Enemy?) -> "no" | "launched" | "no_room",
+    -- Whether she is told to jump off the wall she spins toward (wall jump, #4853): pressed, or held on an update on which her own kept jump counts, as in a spin begun out of a turn with the jump already held.
+    --   owner: Samus, by what she is told.
+    --   Gives: Whether it is so.
+    wall_jump_is_asked: (self: SpinJumpingState, owner: Player) -> boolean,
+    -- Shows the spin's first picture, held as long as her pictures are held as it begins.
+    --   samus: Samus, by how long her pictures are held where she is.
+    --   as_change_begins: Whether the spin begins with it, and does not come back to it from being ready for a wall.
+    begin_pictures: (self: SpinJumpingState, samus: Samus, as_change_begins: boolean) -> (),
+    -- Shows the first picture of the spin's turn, as a spin taken up out of a wall jump or turned does: the cartridge takes a spin's pose up out of either at its second picture ($91:F634).
+    --   samus: Samus, by how long her pictures are held where she is.
+    begin_turn_pictures: (self: SpinJumpingState, samus: Samus) -> (),
+    -- How many updates each picture of a turn of the spin she is in is held, in order.
+    --   samus: Samus, whose values give them for each kind of spin.
+    --   Gives: How many updates each picture is held.
+    turn_pictures: (self: SpinJumpingState, samus: Samus) -> {number},
+    -- Counts the picture she shows on by an update, where the cartridge's movement reads it: on the last update of one of the pictures that ask for it, a spin wholly under a liquid that hinders her asks for the underwater spin's sound. A picture whose time is up gives way to the next of its turn, and the last of a turn to the turn's first again, held as long as her pictures are held on this update.
+    --   samus: Samus, whose values name the pictures that sound under water.
+    --   swamped: Whether she is wholly under a liquid that hinders her.
+    count_picture: (self: SpinJumpingState, samus: Samus, swamped: boolean) -> (),
+    -- The side away from the direction held, which the cartridge feels for a wall on: right when left is held, and otherwise left when right is; none with neither.
+    --   owner: Samus, by the directions she holds, whichever way she faces.
+    --   Gives: The side; null for none.
+    away_from_held: (self: SpinJumpingState, owner: Player) -> "left" | "right"?,
+    -- Feels for a wall as the cartridge does: by trying a move of her reach to `side`. Returns the whole pixels between her and what would stop that move, or null when nothing would. The trying leaves her where she is but for her part of a pixel: terrain that would stop her leaves it across as a stop against it would, and a solid she lies exactly against takes it away up and down. It is tried as her move across is made, as the cartridge's is: a block her body power breaks, as the screw attack does a bomb block, is broken by it and stops nothing.
+    --   owner: Samus, whose part of a pixel the trying may change.
+    --   side: The side felt on.
+    --   Gives: The pixels between, null for no wall; and the enemy that is the wall, null for terrain, anything else, or none.
+    feel_for_wall: (self: SpinJumpingState, owner: Player, side: "left" | "right") -> (number?, Enemy?),
+    -- Jumps again in mid-air when the space jump is on: on a fresh press of jump while she is falling, not rising and not adrift, and only while her falling speed is within the window of the medium she was last in, unless the infinite Space Jump takes the window away. The jump sets the spin up again, as a turn does, and so asks for the Space Jump's sound when hers is the Space Jump's spin; the Screw Attack's looping sound, and a plain spin's, go on from where they are, as the cartridge's setting up of a spin from a spin asks for no other ($91:F624).
+    --   owner: Samus, sent up afresh at a jump's launch speed where she jumps.
+    try_space_jump: (self: SpinJumpingState, owner: Player) -> (),
+    -- Asks for the sound of the spin she is in. Wholly under a liquid that hinders her a spin begins, turns and jumps again in silence: the cartridge's choice of spin leaves there before it asks for any sound. The plain spin's is not asked for while a scene is showing her, as the cartridge's cinematics leave it out.
+    --   owner: Samus, by the liquid she is in and what is switched on.
+    ask_for_spin_sound: (self: SpinJumpingState, owner: Player) -> (),
+    -- The sound of the spin she is in, out of a liquid.
+    --   owner: Samus, by whether the screw attack or the space jump is switched on.
+    --   Gives: The sound's name.
+    spin_sound: (self: SpinJumpingState, owner: Player) -> string,
+    -- How the spin begins, which its entering goes by.
+    start: (self: SpinJumpingState) -> "from_ground" | "after_wall_jump" | "turning" | "respin" | "adrift",
+    -- Whether the spin has settled enough to look for a wall to jump from: see unasked.
+    looks_for_walls: (self: SpinJumpingState) -> boolean,
+    -- Sets it: whether the spin has settled enough to look for a wall to jump from: see unasked.
+    --   looks_for_walls: Whether the spin has settled enough to look for a wall to jump from: see unasked.
+    set_looks_for_walls: (self: SpinJumpingState, looks_for_walls: boolean) -> (),
+    -- The updates left in which the spin is ready to jump off a wall.
+    ready: (self: SpinJumpingState) -> any,
+    -- Sets it: the updates left in which the spin is ready to jump off a wall.
+    --   ready: The updates left in which the spin is ready to jump off a wall.
+    set_ready: (self: SpinJumpingState, ready: any) -> (),
+    -- Whether this update's input asked the spin to turn.
+    turn_asked: (self: SpinJumpingState) -> boolean,
+    -- Sets it: whether this update's input asked the spin to turn.
+    --   turn_asked: Whether this update's input asked the spin to turn.
+    set_turn_asked: (self: SpinJumpingState, turn_asked: boolean) -> (),
+    -- The picture of the spin she shows: its first is nothing, and a turn's come round from one. Not counted while the spin shows it is ready for a wall.
+    picture: (self: SpinJumpingState) -> number,
+    -- Sets it: the picture of the spin she shows: its first is nothing, and a turn's come round from one. Not counted while the spin shows it is ready for a wall.
+    --   picture: The picture of the spin she shows: its first is nothing, and a turn's come round from one. Not counted while the spin shows it is ready for a wall.
+    set_picture: (self: SpinJumpingState, picture: number) -> (),
+    -- The updates left of that picture; nothing while the spin's pictures are not counted.
+    picture_left: (self: SpinJumpingState) -> number,
+    -- Sets it: the updates left of that picture; nothing while the spin's pictures are not counted.
+    --   picture_left: The updates left of that picture; nothing while the spin's pictures are not counted.
+    set_picture_left: (self: SpinJumpingState, picture_left: number) -> (),
+    -- The kind of spin she is in, by its look: the screw attack's, the space jump's or the plain one.
+    spin: (self: SpinJumpingState) -> string,
+    -- Sets it: the kind of spin she is in, by its look: the screw attack's, the space jump's or the plain one.
+    --   spin: The kind of spin she is in, by its look: the screw attack's, the space jump's or the plain one.
+    set_spin: (self: SpinJumpingState, spin: string) -> (),
+    -- Whether this update is one on which the spin is ready to jump off a wall it has found.
+    shows_ready: (self: SpinJumpingState) -> boolean,
+    -- Sets it: whether this update is one on which the spin is ready to jump off a wall it has found.
+    --   shows_ready: Whether this update is one on which the spin is ready to jump off a wall it has found.
+    set_shows_ready: (self: SpinJumpingState, shows_ready: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "spin_jumping_state"; each left out does as the game does.
+export type SpinJumpingStateCode = PlayerStateCode & {
+    -- The picture of the spin she shows, as play counts it, held as long as her pictures are held where she is: so a spin in water turns as slowly as the cartridge's. Null while the spin's pictures are not counted.
+    counted_picture: ((self: SpinJumpingState) -> number?)?,
+    -- The look of the spin she is in, or of that spin braced against a wall on the updates it is ready to jump off one: the picture a wall jump is waited for in.
+    look: ((self: SpinJumpingState) -> string)?,
+    -- The sound of the spin she shows, asked for again as a door's passage ends: chosen by her look alone, never the underwater one, as the cartridge picks it from her pose.
+    shown_sound: ((self: SpinJumpingState) -> string)?,
+    -- Straightens her out into a jump in `stance`. The jump names the form of its stance, which is fitted before the jump is entered: with room for it she straightens out; stopped one way with no room the other she spins on as she was, as the cartridge leaves a spin that cannot grow into the pose asked for; and with no room above or below she is put in the crouch, as the cartridge puts her.
+    --   owner: Samus, or the player.
+    --   stance: How she is to aim and hold her arm in the jump.
+    --   Gives: The jump.
+    straightened: ((self: SpinJumpingState, owner: Player, stance: any) -> PlayerState)?,
+    -- She spins on, her arm at rest.
+    --   owner: Samus, whose aim is made level.
+    --   Gives: The spin.
+    spinning: ((self: SpinJumpingState, owner: Player) -> SpinJumpingState)?,
+    -- Turns the spin: the dash is added into her speed, her momentum ends unless a rule keeps it (end momentum turning in spin), and she reverses. The spin's pictures come round from the first of its turn again, as the cartridge's do with the change of pose ($91:F634), so a spin that was ready to jump off a wall no longer is until it finds one again.
+    --   owner: Samus, faced the other way and reversing the speed she has.
+    turn: ((self: SpinJumpingState, owner: Player) -> ())?,
+    -- Whether a liquid keeps the spin from jumping again and from hurting anything: one that hinders her, wholly over her.
+    --   owner: Samus, spinning.
+    --   Gives: Whether it does.
+    is_swamped: ((self: SpinJumpingState, owner: Player) -> boolean)?,
+    -- Whether she jumps off a wall this update. A wall within reach on the side away from the direction held makes the spin ready from the next update, for as long as its ready picture lasts; ready, a fresh press of the jump with the wall still there jumps off it. With the touch controls shown, a fresh press of the jump as she spins toward a wall within reach jumps off it at once, turned from it, with no press of the way away to ready the spin: too hard on a touch screen. The way away is then held for her a while. Not while play is held to the cartridge's.
+    --   owner: Samus, once this update has moved her across.
+    --   Gives: Whether she does, or takes the crouch for want of room.
+    jumps_off_wall: ((self: SpinJumpingState, owner: Player) -> "no" | "launched" | "no_room")?,
+    -- Launches her off the wall, as far as her body lets her: the wall jump's taller body is fitted as the cartridge fits it, so that with room she launches, blocked above and below, where the fitting answers with the crouch, she takes the crouch, and blocked otherwise she spins on. An enemy she launches from, solid or frozen, is shaken for a while where it is shown.
+    --   owner: Samus, whose body is only tried here, not changed.
+    --   from: The enemy that is the wall; null for terrain or anything else.
+    --   Gives: Whether she is launched, or takes the crouch for want of room.
+    launch: ((self: SpinJumpingState, owner: Player, from: Enemy?) -> "no" | "launched" | "no_room")?,
+    -- Whether she is told to jump off the wall she spins toward (wall jump, #4853): pressed, or held on an update on which her own kept jump counts, as in a spin begun out of a turn with the jump already held.
+    --   owner: Samus, by what she is told.
+    --   Gives: Whether it is so.
+    wall_jump_is_asked: ((self: SpinJumpingState, owner: Player) -> boolean)?,
+    -- Shows the spin's first picture, held as long as her pictures are held as it begins.
+    --   samus: Samus, by how long her pictures are held where she is.
+    --   as_change_begins: Whether the spin begins with it, and does not come back to it from being ready for a wall.
+    begin_pictures: ((self: SpinJumpingState, samus: Samus, as_change_begins: boolean) -> ())?,
+    -- Shows the first picture of the spin's turn, as a spin taken up out of a wall jump or turned does: the cartridge takes a spin's pose up out of either at its second picture ($91:F634).
+    --   samus: Samus, by how long her pictures are held where she is.
+    begin_turn_pictures: ((self: SpinJumpingState, samus: Samus) -> ())?,
+    -- How many updates each picture of a turn of the spin she is in is held, in order.
+    --   samus: Samus, whose values give them for each kind of spin.
+    --   Gives: How many updates each picture is held.
+    turn_pictures: ((self: SpinJumpingState, samus: Samus) -> {number})?,
+    -- Counts the picture she shows on by an update, where the cartridge's movement reads it: on the last update of one of the pictures that ask for it, a spin wholly under a liquid that hinders her asks for the underwater spin's sound. A picture whose time is up gives way to the next of its turn, and the last of a turn to the turn's first again, held as long as her pictures are held on this update.
+    --   samus: Samus, whose values name the pictures that sound under water.
+    --   swamped: Whether she is wholly under a liquid that hinders her.
+    count_picture: ((self: SpinJumpingState, samus: Samus, swamped: boolean) -> ())?,
+    -- The side away from the direction held, which the cartridge feels for a wall on: right when left is held, and otherwise left when right is; none with neither.
+    --   owner: Samus, by the directions she holds, whichever way she faces.
+    --   Gives: The side; null for none.
+    away_from_held: ((self: SpinJumpingState, owner: Player) -> "left" | "right"?)?,
+    -- Feels for a wall as the cartridge does: by trying a move of her reach to `side`. Returns the whole pixels between her and what would stop that move, or null when nothing would. The trying leaves her where she is but for her part of a pixel: terrain that would stop her leaves it across as a stop against it would, and a solid she lies exactly against takes it away up and down. It is tried as her move across is made, as the cartridge's is: a block her body power breaks, as the screw attack does a bomb block, is broken by it and stops nothing.
+    --   owner: Samus, whose part of a pixel the trying may change.
+    --   side: The side felt on.
+    --   Gives: The pixels between, null for no wall; and the enemy that is the wall, null for terrain, anything else, or none.
+    feel_for_wall: ((self: SpinJumpingState, owner: Player, side: "left" | "right") -> (number?, Enemy?))?,
+    -- Jumps again in mid-air when the space jump is on: on a fresh press of jump while she is falling, not rising and not adrift, and only while her falling speed is within the window of the medium she was last in, unless the infinite Space Jump takes the window away. The jump sets the spin up again, as a turn does, and so asks for the Space Jump's sound when hers is the Space Jump's spin; the Screw Attack's looping sound, and a plain spin's, go on from where they are, as the cartridge's setting up of a spin from a spin asks for no other ($91:F624).
+    --   owner: Samus, sent up afresh at a jump's launch speed where she jumps.
+    try_space_jump: ((self: SpinJumpingState, owner: Player) -> ())?,
+    -- Asks for the sound of the spin she is in. Wholly under a liquid that hinders her a spin begins, turns and jumps again in silence: the cartridge's choice of spin leaves there before it asks for any sound. The plain spin's is not asked for while a scene is showing her, as the cartridge's cinematics leave it out.
+    --   owner: Samus, by the liquid she is in and what is switched on.
+    ask_for_spin_sound: ((self: SpinJumpingState, owner: Player) -> ())?,
+    -- The sound of the spin she is in, out of a liquid.
+    --   owner: Samus, by whether the screw attack or the space jump is switched on.
+    --   Gives: The sound's name.
+    spin_sound: ((self: SpinJumpingState, owner: Player) -> string)?,
+    [string]: any,
+}
+
+-- Standing in the front view in her own hands, as an elevator leaves her: she stays so, moving nothing and firing nothing, until right or left is held, which turns her to face that way, right before left. Nothing else she presses changes it. She makes no step down in it, so she does not stand at an elevator's door.
+export type StandingForwardState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: StandingForwardState) -> string,
+    -- The look she is shown in.
+    look_field: (self: StandingForwardState) -> string,
+    -- Whether she is turned to face the screen as she is put in it.
+    turns: (self: StandingForwardState) -> boolean,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "standing_forward_state"; each left out does as the game does.
+export type StandingForwardStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: StandingForwardState) -> string)?,
+    [string]: any,
+}
+
 -- One of Samus's super missiles. Its settings fly it and try its middle against the terrain where each move ends, and turned another way it sets off as a turned missile does. What is its own is a second point. A super missile gains speed on every update, until one move carries its middle over a whole block; so once it moves fast from whole pixels or more along an axis, it also tries, after its middle, the point lead pixels on from where that move began (the cartridge's unseen link, SuperMissileDefinitions.FastLinkSpeed and FastLinkShortfall). A block there is struck as its middle strikes one, on the move that ended the missile too, and felt as terrain then a second time. Where the block stops a missile and the missile itself flies on, it bursts there, and from then on has no second point.
 export type SuperMissile = Missile & {
     -- Where the second point stands, on whole pixels; null until the missile's first move places it.
@@ -21953,6 +28359,28 @@ export type SuperMissile = Missile & {
 
 -- A shot of the VAR Beam (Spazer and Plasma switched on together): a shot as any other, whose look (var beam look, #4624) is made as it is launched.
 export type VarBeamShot = Shot & {
+    [string]: any,
+}
+
+-- Stopped against a wall she ran into, as the cartridge's wall-stop pose: she moves as she does standing, and her input is asked in an order of its own. A jump from it is always a plain one, whatever is held. Forward with up or down runs again aiming that way; down pressed crouches; back with an angle action walks her backwards aiming that way, or turns her where walking backwards is switched off; up or an angle action alone stands her aiming; back turns her; forward runs, aiming ahead. Anything else leaves her as she is.
+export type WallStoppedState = PlayerState & {
+    -- What she goes into, taken up aiming a given way.
+    --   owner: Samus, whose aim is set.
+    --   aim: The way she is to aim.
+    --   state: What she goes into, given back.
+    --   Gives: The state.
+    aiming: (self: WallStoppedState, owner: Player, aim: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down", state: PlayerState) -> PlayerState,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "wall_stopped_state"; each left out does as the game does.
+export type WallStoppedStateCode = PlayerStateCode & {
+    -- What she goes into, taken up aiming a given way.
+    --   owner: Samus, whose aim is set.
+    --   aim: The way she is to aim.
+    --   state: What she goes into, given back.
+    --   Gives: The state.
+    aiming: ((self: WallStoppedState, owner: Player, aim: "forward" | "diagonal_up" | "up" | "diagonal_down" | "down", state: PlayerState) -> PlayerState)?,
     [string]: any,
 }
 
@@ -21993,6 +28421,64 @@ export type WaveShotCode = ShotCode & {
     --   pixels: The room's width or height; a part of a screen counts as one.
     --   Gives: How many screens, a whole number.
     screens: ((self: WaveShot, pixels: number) -> number)?,
+    [string]: any,
+}
+
+-- Looking through the X-ray scope: taken up with the scope selected, while the run action is held she stands, or crouches, still; up and down swing the scope's cone, and what the cone passes over is shown for what it is. Everything else in the room waits. The way behind her held turns her round in it, as she turns standing or crouched, and the cone keeps its swing the other way.
+export type XrayState = PlayerState & {
+    -- The look the player is shown in, by its name.
+    look: (self: XrayState) -> string,
+    -- Sets it: the look the player is shown in, by its name.
+    --   look: The look the player is shown in, by its name.
+    set_look: (self: XrayState, look: string) -> (),
+    -- Whether she is turning round in the scope. The cartridge turns her in its turning poses, which are no kind of standing or crouching, so an update that ends in the turn does not count as one she rested on.
+    is_turning: (self: XrayState) -> boolean,
+    -- Plays the turn she may make in the scope, for as long as time is held still in it, as the cartridge plays it in her input: the way behind her held turns her at once, and the turn's pictures count on as the update ends, so that on the update its last picture is on its last count she is back in the scope's own look.
+    --   samus: Samus, by the way behind her and whether it is held.
+    turn: (self: XrayState, samus: Samus) -> (),
+    -- Lets her go with the beam left on its course, as a refill from the reserves that covered the scope ends.
+    leave_beam_on: (self: XrayState) -> (),
+    -- Her look with the scope swung so far from level: her head is held one of five ways, changing where the scope's angle from straight up passes each of the angles her data gives.
+    --   samus: Samus, whose values give those angles.
+    --   swing: How far from level, in 256ths of a turn, less than nothing for up.
+    --   Gives: The look's name.
+    look_at: (self: XrayState, samus: Samus, swing: number) -> string,
+    -- What her looks in the scope begin with, as she stood or crouched when she took it up: "xray_standing" or "xray_crouching".
+    stance: (self: XrayState) -> string,
+    -- Sets it: what her looks in the scope begin with, as she stood or crouched when she took it up: "xray_standing" or "xray_crouching".
+    --   stance: What her looks in the scope begin with, as she stood or crouched when she took it up: "xray_standing" or "xray_crouching".
+    set_stance: (self: XrayState, stance: string) -> (),
+    -- Whether she is let go with the scope's beam left on its course: a refill from the reserves that covered the scope gives her back to herself, not to the scope, as the cartridge's does, and the beam goes on.
+    beam_goes_on: (self: XrayState) -> boolean,
+    -- Sets it: whether she is let go with the scope's beam left on its course: a refill from the reserves that covered the scope gives her back to herself, not to the scope, as the cartridge's does, and the beam goes on.
+    --   beam_goes_on: Whether she is let go with the scope's beam left on its course: a refill from the reserves that covered the scope gives her back to herself, not to the scope, as the cartridge's does, and the beam goes on.
+    set_beam_goes_on: (self: XrayState, beam_goes_on: boolean) -> (),
+    -- What is left of a turn she makes in the scope, counted by its pictures; over while she is not turning.
+    turn_field: (self: XrayState) -> any,
+    -- Sets it: what is left of a turn she makes in the scope, counted by its pictures; over while she is not turning.
+    --   turn_field: What is left of a turn she makes in the scope, counted by its pictures; over while she is not turning.
+    set_turn_field: (self: XrayState, turn_field: any) -> (),
+    -- Whether the scope's state was taken under its beam already open, holding time still about her own control (under its open beam): the beam is not opened afresh, and her speeds are left as they are.
+    under_open_beam: (self: XrayState) -> boolean,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "xray_state"; each left out does as the game does.
+export type XrayStateCode = PlayerStateCode & {
+    -- The look the player is shown in, by its name.
+    look: ((self: XrayState) -> string)?,
+    -- Whether she is turning round in the scope. The cartridge turns her in its turning poses, which are no kind of standing or crouching, so an update that ends in the turn does not count as one she rested on.
+    is_turning: ((self: XrayState) -> boolean)?,
+    -- Plays the turn she may make in the scope, for as long as time is held still in it, as the cartridge plays it in her input: the way behind her held turns her at once, and the turn's pictures count on as the update ends, so that on the update its last picture is on its last count she is back in the scope's own look.
+    --   samus: Samus, by the way behind her and whether it is held.
+    turn: ((self: XrayState, samus: Samus) -> ())?,
+    -- Lets her go with the beam left on its course, as a refill from the reserves that covered the scope ends.
+    leave_beam_on: ((self: XrayState) -> ())?,
+    -- Her look with the scope swung so far from level: her head is held one of five ways, changing where the scope's angle from straight up passes each of the angles her data gives.
+    --   samus: Samus, whose values give those angles.
+    --   swing: How far from level, in 256ths of a turn, less than nothing for up.
+    --   Gives: The look's name.
+    look_at: ((self: XrayState, samus: Samus, swing: number) -> string)?,
     [string]: any,
 }
 

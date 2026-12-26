@@ -27,10 +27,9 @@ public sealed class ReduxIntentChecks
         {
             play.RunInputs(20, "item_cancel", "down");
             Expect.True(play.Samus.State is CrawlingState, $"item cancel and down roll her up, not into {play.Samus.State.GetType().Name}");
-            play.StepInputs("down");
-            Expect.True(play.Samus.Decides(Decisions.InstantBomb), "in the ball with down held a bomb is an instant one");
-            play.StepInputs();
-            Expect.False(play.Samus.Decides(Decisions.InstantBomb), "and not without");
+            Expect.True(LiesFor(play, "down") <= 1, "in the ball with down held a bomb goes off on the next update");
+            play.RunInputs(60);
+            Expect.True(LiesFor(play) > 10, "and not without");
         }
 
         using (GlitchPlay play = Play(redux))
@@ -48,5 +47,25 @@ public sealed class ReduxIntentChecks
             play.RunInputs(20, "item_cancel", "down");
             Expect.True(play.Samus.State is CrouchingState, $"with CLASSIC MOVES down crouches her, not {play.Samus.State.GetType().Name}");
         }
+    }
+
+    /// <summary>For how many updates a bomb laid with the shot lies before it goes off.</summary>
+    /// <param name="play">The play, with her in the ball.</param>
+    /// <param name="held">What is held as it is laid, and until it is gone.</param>
+    private static int LiesFor(GlitchPlay play, params string[] held)
+    {
+        play.StepInputs([.. held, "attack"]);
+        for (int wait = 0; !Lies() && !play.Room.Projectiles.Any(static shot => shot is BombBurst); wait++)
+        {
+            Expect.True(wait < 4, $"a bomb is laid or has gone off with {string.Join(" ", held)} held");
+            play.StepInputs(held);
+        }
+
+        int updates = 0;
+        for (; Lies(); updates++)
+            play.StepInputs(held);
+        return updates;
+
+        bool Lies() => play.Room.Projectiles.OfType<Bomb>().Any(static bomb => !bomb.HasEnded);
     }
 }

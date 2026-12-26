@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Collision;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 
@@ -11,7 +12,8 @@ namespace Game;
 /// stops. While the ride is leaving, that step is what meets the door of the shaft and the blocks the elevator rests
 /// on; otherwise she is carried past both. She meets no exit by overlapping it.
 /// </summary>
-public sealed class RidingElevatorState : PlayerState, IPlayerLook
+[ModOverridable]
+public partial class RidingElevatorState : PlayerState, IPlayerLook
 {
     /// <summary>
     /// She rides in the body she boarded with: she is shown facing forward, but the cartridge takes up a pose's size
@@ -22,8 +24,8 @@ public sealed class RidingElevatorState : PlayerState, IPlayerLook
     /// <returns>Null: no form is asked for.</returns>
     public override FormAsked? EntersIn(Player owner) => null;
 
-    /// <inheritdoc/>
-    public string Look => "facing_forward";
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => "facing_forward";
 
     /// <inheritdoc/>
     public override bool CanAttack => false;

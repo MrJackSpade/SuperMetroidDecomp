@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 
@@ -17,7 +18,8 @@ namespace Game;
 /// rising, at the speed the throw had. Near the top her input is asked again, and input that asks her for another
 /// pose ends the throw too: nothing moves her on that update, and from the next she is what it asked for.
 /// </summary>
-public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
+[ModOverridable]
+public partial class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
 {
     /// <summary>The pose a bomb throws her in.</summary>
     public enum ThrowPose
@@ -113,37 +115,40 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// <param name="pose">The pose she is thrown in.</param>
     /// <param name="ballWasAirborne">Whether the ball counted as one in the air; a throw in a jump's pose always does.</param>
     /// <param name="ball">The low form the ball was in as it was thrown, which it goes back into where the top of its rise or a ceiling ends the throw of a ball thrown from the ground.</param>
-    public BombJumpingState(int across, ThrowPose pose = ThrowPose.Ball, bool ballWasAirborne = false, CrawlingState? ball = null) =>
-        (_throw, Pose, MovesAsAirborne, Ball) = (new BombThrow(Math.Sign(across)), pose, pose == ThrowPose.Jump || ballWasAirborne, ball);
+    /// <param name="outOfTheFrontView">Whether she was thrown out of the front view (<see cref="OutOfTheFrontView"/>).</param>
+    public BombJumpingState(int across, ThrowPose pose = ThrowPose.Ball, bool ballWasAirborne = false, CrawlingState? ball = null, bool outOfTheFrontView = false) =>
+        (_throw, Pose, MovesAsAirborne, Ball, OutOfTheFrontView) = (new BombThrow(Math.Sign(across)), pose, pose == ThrowPose.Jump || ballWasAirborne, ball, outOfTheFrontView);
 
     /// <summary>The low form the ball was in as it was thrown; none for a throw of her upright.</summary>
-    public CrawlingState? Ball { get; }
+    public virtual CrawlingState? Ball { get; }
 
     /// <summary>
     /// Whether she is thrown upright out of the front view, which faces neither way: the throw's jump faces left only out
     /// of a pose that faces left, as the cartridge's does, so out of the front view she is thrown facing right.
     /// </summary>
-    public bool OutOfTheFrontView { get; init; }
+    public virtual bool OutOfTheFrontView { get; }
 
     /// <summary>The pose she is thrown in.</summary>
-    public ThrowPose Pose { get; }
+    public virtual ThrowPose Pose { get; }
 
     /// <summary>Whether the throw still has her: not once it is over and she is only to be set down after it.</summary>
-    public bool GoesOnBeneathASuit => !_settingDown;
+    public virtual bool GoesOnBeneathASuit => !_settingDown;
 
     /// <summary>
     /// The throw goes on beneath the front view the suit left her in (<see cref="BombThrowBeneathAPose"/>), at rest and
     /// heading neither up nor down, her input still the throw's where it had not given it back (<see cref="Exit"/>).
     /// </summary>
-    public PlayerState? GoOnFromSuit(Samus samus)
+    /// <param name="samus">Samus.</param>
+    /// <returns>The state; null for none.</returns>
+    public virtual PlayerState? GoOnFromSuit(Samus samus)
     {
         samus.Drift();
         samus.MovedInsteadBy = new BombThrowBeneathAPose(_throw);
-        return new StandingForwardState(turns: false);
+        return StandingForwardState.Of(samus, turns: false);
     }
 
     /// <summary>Whether she is thrown upright, in a jump's pose.</summary>
-    private bool Upright => Pose == ThrowPose.Jump;
+    protected virtual bool Upright => Pose == ThrowPose.Jump;
 
     /// <summary>
     /// Whether she counts as moving through the air while thrown (<see cref="Samus.MovesAsAirborne"/>): upright she
@@ -153,10 +158,10 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// cartridge moves a speed that is not upward as a fall, a fall of nothing there, which finds no ground under
     /// the ground's pose the ball kept and puts it in the air's.
     /// </summary>
-    public bool MovesAsAirborne { get; private set; }
+    public virtual bool MovesAsAirborne { get; private set; }
 
-    /// <inheritdoc/>
-    public string Look => Pose switch
+    /// <summary>The look the player is shown in, by its name.</summary>
+    public virtual string Look => Pose switch
     {
         ThrowPose.Jump => "jumping",
         ThrowPose.Hurt => "knocked_back",
@@ -261,13 +266,14 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// the input asks the jump for one, and otherwise the jump she was thrown in; null where the pose is kept.
     /// </summary>
     /// <param name="owner">Samus, who takes the aim her input asks where the throw ends in a jump.</param>
-    private PlayerState? AskedUpright(Player owner)
+    /// <returns>The state; null for none.</returns>
+    protected virtual PlayerState? AskedUpright(Player owner)
     {
         GameInput input = owner.Input;
         bool facesRight = owner.Facing == Facing.Right;
         bool ahead = input.IsHeld(facesRight ? GameAction.Right : GameAction.Left);
         bool behind = input.IsHeld(facesRight ? GameAction.Left : GameAction.Right);
-        bool aims = input.IsHeld(GameAction.Up) || input.IsHeld(GameAction.Down) || Samus.IsAngleHeld(input);
+        bool aims = input.IsHeld(GameAction.Up) || input.IsHeld(GameAction.Down) || ((Samus)owner).IsAngleHeld(input);
         bool keeps = !behind && !aims && (ahead || (!input.IsHeld(GameAction.Jump) && !owner.IsShotHeld(input)));
         if (keeps)
         {
@@ -278,12 +284,12 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
         }
 
         // A turn is made aiming as she aimed before it, as a jump's is.
-        if (AirTurningState.IsAskedFor(owner))
-            return new AirTurningState(fromJump: true);
+        if (AsksToTurnInAir(owner))
+            return AirTurningState.Of(owner, fromJump: true);
 
         // She is the jump the input asks for, aiming as it asks, as the cartridge's jump pose is the one it names.
         owner.AimFromInput();
-        return Thrown(poseKept: false);
+        return Thrown(owner, poseKept: false);
     }
 
     /// <summary>
@@ -292,12 +298,13 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// else keeps the pose. Null where the pose is kept.
     /// </summary>
     /// <param name="owner">Samus, by what is held and which way she faces.</param>
-    private PlayerState? AskedInHurtPose(Player owner)
+    /// <returns>The state; null for none.</returns>
+    protected virtual PlayerState? AskedInHurtPose(Player owner)
     {
         GameInput input = owner.Input;
         bool behind = input.IsHeld(owner.ActionBehind);
         if (behind && input.IsHeld(GameAction.Jump))
-            return new DamageBoostState(owner.Facing.Opposite(), knockbackLeft: 0);
+            return DamageBoostState.Of(owner, owner.Facing.Opposite(), knockbackLeft: 0);
         _hurtUnasked = true;
         return null;
     }
@@ -311,7 +318,8 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// nothing asks for another pose.
     /// </summary>
     /// <param name="owner">Samus, whose input the low form she was thrown in reads.</param>
-    private PlayerState? AskedOfBall(Player owner)
+    /// <returns>The state; null for none.</returns>
+    protected virtual PlayerState? AskedOfBall(Player owner)
     {
         if (Ball is not { } ball)
             return null;
@@ -330,7 +338,7 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
             return null;
         _ballCarriesOn = true;
         if (MovesAsAirborne)
-            return Thrown(poseKept: false);
+            return Thrown(owner, poseKept: false);
         // Let go while it still rises, the ball of the ground's pose goes on rising under gravity, as the
         // cartridge's moves one with a speed up.
         if (!(owner.MayJumpWhileCrawling && owner.JumpPressed))
@@ -346,19 +354,21 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// own; one her input ends puts her in the pose it asks for, whose setup steers her afresh. In the knockback's
     /// pose she stays as she is, to be set down on her next update.
     /// </summary>
+    /// <param name="owner">Samus, thrown.</param>
     /// <param name="poseKept">Whether her movement ended the throw, leaving her in its pose, and not her input.</param>
-    private PlayerState Thrown(bool poseKept)
+    /// <returns>The state.</returns>
+    protected virtual PlayerState Thrown(Player owner, bool poseKept)
     {
         _inputBack = true;
         switch (Pose)
         {
             case ThrowPose.Jump:
-                return new JumpingState(keepsSpeed: true, keepsSteering: poseKept);
+                return JumpingState.Of(owner, keepsSpeed: true, keepsSteering: poseKept);
             case ThrowPose.Hurt:
                 _settingDown = true;
                 return this;
             default:
-                return new CrawlingState(inAir: MovesAsAirborne);
+                return CrawlingState.Of(owner, inAir: MovesAsAirborne);
         }
     }
 
@@ -366,7 +376,7 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
     public override PlayerState? Move(Player owner)
     {
         if (_settingDown)
-            return KnockedBackState.MoveOnceOver(owner);
+            return SetDown(owner);
 
         if (_endedByInput)
         {
@@ -431,7 +441,7 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
             if (answers)
                 AnswerNothingAsked(owner, answersInAir);
             ((Samus)owner).WithdrawBombThrow();
-            return Thrown(poseKept: true);
+            return Thrown(owner, poseKept: true);
         }
 
         // A rise exactly at rest as its move begins is moved as a fall of nothing: the ball is in the air from here,
@@ -463,7 +473,7 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// </summary>
     /// <param name="owner">Samus, whose speed across it stops or steers.</param>
     /// <param name="inAir">Whether the ball counted as one in the air as the update began.</param>
-    private void AnswerNothingAsked(Player owner, bool inAir)
+    protected virtual void AnswerNothingAsked(Player owner, bool inAir)
     {
         if (inAir)
             Ball!.Unasked(owner);
@@ -479,7 +489,8 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// asked for on this update, before she moved, is lost with the throw's end (<see cref="Samus.WithdrawBombThrow"/>).
     /// </summary>
     /// <param name="owner">Samus, who gives up a throw another bomb asked for on this update.</param>
-    private PlayerState RiseEnded(Player owner)
+    /// <returns>The state.</returns>
+    protected virtual PlayerState RiseEnded(Player owner)
     {
         _inputBack = true;
         ((Samus)owner).WithdrawBombThrow();
@@ -489,6 +500,6 @@ public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathA
             return ball;
         }
 
-        return Thrown(poseKept: true);
+        return Thrown(owner, poseKept: true);
     }
 }

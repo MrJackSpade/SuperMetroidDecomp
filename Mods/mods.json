@@ -34,7 +34,7 @@
       "name": "Super Metroid Redux",
       "author": "ShadowOne333",
       "description": "The Redux patch's changes.",
-      "revision": 15,
+      "revision": 16,
       "options": [
         {
           "id": "heavy_physics",
@@ -235,7 +235,7 @@
       "name": "Pixel Particles",
       "author": "benwolfram",
       "description": "Small bits of dust, rock and fire with the 3D effects on: dust where Samus lands and jumps off walls, chips where blocks break, sparks and embers where enemies die, splashes of lava, smoke as heat burns her, bubbles at her feet under water, and embers in Norfair's hot air.",
-      "revision": 2,
+      "revision": 3,
       "tags": [
         "graphics"
       ]
@@ -301,6 +301,67 @@
       ],
       "tags": [
         "graphics"
+      ]
+    },
+    "better_shinespark": {
+      "name": "Better Shinespark",
+      "author": "benwolfram",
+      "description": "Hang in the air and aim a shinespark before it launches, fly as a golden comet, be let go sooner where it hits, and see a stored one running out.",
+      "revision": 2,
+      "options": [
+        {
+          "id": "hold_to_aim",
+          "name": "Hold to Aim",
+          "description": "A shinespark waits while the jump is held: the directions aim it, behind her too, letting go launches it, and down calls it off.",
+          "on": true
+        },
+        {
+          "id": "lower_picture",
+          "name": "Lower Pose",
+          "description": "A shinespark straight up shows her whole beneath the ceiling it hits, her head no longer in it.",
+          "on": true
+        },
+        {
+          "id": "tilted_pose",
+          "name": "Tilted Pose",
+          "description": "A shinespark up and across shows her tilted the way she flies, in place of level.",
+          "on": true
+        },
+        {
+          "id": "comet",
+          "name": "Comet",
+          "description": "While she waits to launch, a blue and white outline shimmers around her, and sparks fly off her, away from where it is aimed. Launched, she flies as a golden comet, in place of flashing.",
+          "on": true
+        },
+        {
+          "id": "launch_sound",
+          "name": "Launch Sound",
+          "description": "A shinespark launches with a rush of air.",
+          "on": true
+        },
+        {
+          "id": "quick_rebound",
+          "name": "Quick Rebound",
+          "description": "A shinespark that hits something lets her go sooner, thrown back from a wall or hanging a moment at a ceiling and dropping softly, in place of holding her there for a second.",
+          "on": true
+        },
+        {
+          "id": "fading_glow",
+          "name": "Fading Glow",
+          "description": "A stored shinespark's glow blinks through its last second.",
+          "on": true
+        },
+        {
+          "id": "slope_running",
+          "name": "Slope Running",
+          "description": "A sideways shinespark that meets a rising slope, its direction held, becomes a run at full speed, ready to store another.",
+          "on": false
+        }
+      ],
+      "tags": [
+        "controls",
+        "graphics",
+        "code"
       ]
     },
     "randomizer": {

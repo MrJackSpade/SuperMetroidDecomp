@@ -20,9 +20,7 @@ internal static class BallThrow
     /// <param name="fuseLeft">How many updates its fuse has left once this one is over.</param>
     internal static void By(Projectile bomb, int fuseLeft)
     {
-        // An instant bomb does not throw her ($A0:F800).
-        if (bomb.Launcher is Samus samus && fuseLeft == samus.Values.BombJumpFuseLeft && bomb.Area.Overlaps(samus.BodyRect)
-            && !samus.Decides(Decisions.InstantBomb))
+        if (bomb.Launcher is Samus samus && fuseLeft == samus.Values.BombJumpFuseLeft && bomb.Area.Overlaps(samus.BodyRect))
             samus.BombJump(bomb.Position);
     }
 }

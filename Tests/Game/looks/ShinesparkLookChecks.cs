@@ -85,7 +85,7 @@ public sealed class ShinesparkLookChecks
                 end }
                 """);
             if (stage != "none")
-                play.Samus.ChangeState(launched is { } way ? ShinesparkState.Launched(way.Across, way.Down) : new ShinesparkState(lifted: false));
+                play.Samus.ChangeState(launched is { } way ? new ShinesparkState(way.Across, way.Down) : new ShinesparkState(lifted: false));
             string? problem = play.FailureOf(() => play.Frames(120)).Problem;
             Samus samus = play.Samus;
             PixelRect body = samus.BodyRect;

@@ -1,0 +1,17 @@
+// Her shinespark shown as a comet, in place of her flashing and her echoes (draw_shinespark). While it waits to be launched her
+// suit keeps its colours in a thin outline, white and blue as the shine she stored, that brightens and spreads as
+// that shine's sound warbles, and with each warble sparks as off a grindstone fly off her, away from where it is aimed. Launched, she is
+// all light for an instant, two rings, a blast and sparks thrown back from where she left, and flies gold and white at the head of
+// a comet's tail; where it strikes something, sparks of its own colours fan back off it. Its pens about and body draw what
+// follows her picture, the one behind her and the other over her, by one shader, from the picture she shows; behind and front
+// draw sparks, rings and glints a pixel each, none of them with REDUCED MOTION on. Its code moves them all.
+{
+  "of": "rooms",
+  "pens": {
+    "about": { "depth": "just_behind_player", "shader": "looks/comet/comet.gdshader", "values": { "over": [0] } },
+    "behind": { "depth": "just_behind_player", "shader": "looks/comet/shining.gdshader" },
+    "body": { "depth": "in_front_of_things", "shader": "looks/comet/comet.gdshader", "values": { "over": [1] } },
+    "front": { "depth": "in_front_of_things", "shader": "looks/comet/shining.gdshader" }
+  },
+  "code": "looks/comet/comet.luau"
+}

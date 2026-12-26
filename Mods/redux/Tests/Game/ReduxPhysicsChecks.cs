@@ -1,6 +1,7 @@
 using Engine.Configuration;
 using Engine.Actors;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Tests;
 using Game.Data;
@@ -31,30 +32,33 @@ public sealed class ReduxPhysicsChecks
     [Check]
     public void TheProfileSwitchesItsRulesOnAndTasSyncSetsItAside()
     {
-        Engine.World.Decision[] decisions = [.. PlayerDecisions.All, .. Decisions.All];
-        Engine.World.Decision[] others =
+        Engine.World.Decision[] own =
         [
-            Decisions.ReservesKeepTheRest, Decisions.RefillHoldsSafety, Decisions.PouringCanStop, Decisions.SuitSearchReachesLast,
-            Decisions.ScopeShowsRockBehind, Decisions.ScopeSeesThroughDarkenedRooms, Decisions.HudTellsWorkDone, Decisions.RidleyGetawayLeavesSamusBe,
+            PlayerDecisions.LandingHoldsStill, PlayerDecisions.FallKeepsSpeedOffFloor, PlayerDecisions.RollingBuildsDash, PlayerDecisions.LowFormFallsAsJump,
+            PlayerDecisions.JumpGathersUnheard, PlayerDecisions.WallJumpSteered, PlayerDecisions.SafetyOutlastsAttack, Decisions.HeavySpikesHurtUnpowered,
         ];
-
-        // Answered yes only while the player asks for the move, by the profile's own rules of the controls (ReduxIntentChecks).
-        Engine.World.Decision[] whileAsked = [Decisions.Backflip, Decisions.InstantBomb];
 
         using (var play = ReduxPlays.Play("redux_on", Profile))
         {
-            Expect.Equal("", string.Join(" ", decisions.Except(others).Except(whileAsked).Where(decision => !play.Samus.Decides(decision)).Select(decision => decision.Name)), "Redux's profile answers every one of its own yes");
-            Expect.Equal("", string.Join(" ", others.Where(play.Samus.Decides).Select(decision => decision.Name)), "and none of the other options'");
-            Expect.Equal("", string.Join(" ", whileAsked.Where(play.Samus.Decides).Select(decision => decision.Name)), "nor a move nobody asks for");
+            Expect.Equal("", string.Join(" ", own.Where(decision => !play.Samus.Decides(decision)).Select(decision => decision.Name)), "Redux's profile answers every one of its own yes");
+            Expect.Equal("", string.Join(" ", Decisions.All.Except(own).Where(play.Samus.Decides).Select(decision => decision.Name)), "and none of the other options'");
+            Expect.True(((IModded)play.Samus).Code is not null, "and her code is Redux's");
             new PlayerChoices(play.Session.Configuration).TasSync = true;
             ShownSettings.Apply(play.Session);
             play.Step();
             Expect.Equal(8, play.Samus.Values.WallJumpReach, "TAS SYNC switched on sets the profile's values aside at once");
-            Expect.False(play.Samus.Decides(Decisions.Respin), "TAS SYNC switched on sets the profile's rules aside at once");
+            Expect.False(play.Samus.Decides(PlayerDecisions.RollingBuildsDash) || ((IModded)play.Samus).Code is not null, "and its rules and its code");
+            new PlayerChoices(play.Session.Configuration).TasSync = false;
+            ShownSettings.Apply(play.Session);
+            play.Step();
+            Expect.True(((IModded)play.Samus).Code is not null, "switched off, her code is Redux's again, as she plays");
         }
 
         using (var play = new GlitchPlay(GlitchRoom.Open("redux_tas", 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), Facing.Right, projectMods: [Profile], tasSync: true))
-            Expect.False(play.Samus.Decides(Decisions.Respin), "under TAS SYNC from the start, the profile is set aside");
+        {
+            play.Step();
+            Expect.True(((IModded)play.Samus).Code is null, "under TAS SYNC from the start, the profile is set aside");
+        }
     }
 
     /// <summary>Redux's profile gives her mediums the patch's values; the game's own are the cartridge's.</summary>
@@ -150,9 +154,7 @@ public sealed class ReduxPhysicsChecks
 
         using var play = ReduxPlays.Play("redux_classic_booster", classic);
         Expect.Equal(1, play.Samus.Values.BoostStageStep);
-        Expect.False(play.Samus.Decides(Decisions.SparkCostsNothing), "a shinespark costs her energy");
-        Expect.False(play.Samus.Decides(Decisions.BoostOutlastsSpinTurn), "her boost ends with her momentum in a spin's turn");
-        Expect.True(play.Samus.Decides(Decisions.BoostPacedByStage), "the rest of Redux's physics stays");
+        Expect.Equal(-1, ReduxSamusCodeChecks.EnergyLostFlying(play), "a shinespark costs her energy");
     }
 
     /// <summary>

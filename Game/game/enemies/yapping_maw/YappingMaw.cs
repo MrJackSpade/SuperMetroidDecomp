@@ -204,7 +204,7 @@ public partial class YappingMaw : Enemy
         {
             // Held as one standing: that is how she is shown, and letting go leaves her at rest. The standing body is
             // hers at once, as the cartridge's Maw sets the standing pose's size as it stands her up.
-            samus.ChangeState(new HeldState(new StandingState()));
+            samus.ChangeState(HeldState.Of(samus, StandingState.Of(samus)));
             samus.TrySetForm(Engine.Actors.Player.Standing, atOnce: true);
             _hold.TakeHeldAlready(samus);
         }
@@ -425,7 +425,7 @@ public partial class YappingMaw : Enemy
         // by twelve pixels and one more.
         if (samus is IGrapples { LineIsOut: true } held)
             held.DropFromLine();
-        Samus.CapViewOfHeld(samus);
+        ((Samus)samus).CapViewAsHeld();
     }
 
     /// <summary>Lets Samus go, if it holds her.</summary>

@@ -36,7 +36,7 @@ internal static class RandomizerMod
     {
         ContentLibrary content = Content();
         var worker = new ModeWorker(content, ModeWorld.Of(WorldIndex.Of(ProjectDefinition.Loaded, content), content));
-        var things = new ModThings("randomizer", Source, static (_, _) => { });
+        var things = new ModThings("randomizer", Source, static _ => false, static (_, _) => { });
         try
         {
             int module = things.Code.Require(file);
@@ -56,7 +56,7 @@ internal static class RandomizerMod
     {
         ContentLibrary content = Content();
         var worker = new ModeWorker(content, ModeWorld.Of(WorldIndex.Of(ProjectDefinition.Loaded, content), content));
-        var things = new ModThings("randomizer", Source, static (_, _) => { });
+        var things = new ModThings("randomizer", Source, static _ => false, static (_, _) => { });
         try
         {
             int module = things.Code.Require("tests/layouts.luau");
@@ -77,7 +77,7 @@ internal static class RandomizerMod
         ContentLibrary content = Content();
         var worker = new ModeWorker(content, ModeWorld.Of(WorldIndex.Of(ProjectDefinition.Loaded, content), content));
         var mode = new ScriptedMode("modes/randomizer.json", []);
-        var things = new ModThings("randomizer", Source, static (_, _) => { });
+        var things = new ModThings("randomizer", Source, static _ => false, static (_, _) => { });
         try
         {
             int module = things.Code.Require("tests/layouts.luau");

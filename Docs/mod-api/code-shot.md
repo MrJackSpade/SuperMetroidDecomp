@@ -112,6 +112,20 @@ Has it be named for, and meet the terrain as, one launched at `velocity`.
 
 Turns its picture from the nearest of the eight ways, which it is drawn as, to its heading; one with no heading is as it is drawn.
 
+#### `self:lean()`
+
+How far its picture is turned about its middle, in degrees clockwise, on the game's own pixels, until it is launched anew: for one that goes another way than its picture is drawn, as a level beam sent at a slant. What it meets is not turned.
+
+**Gives** whole number.
+
+#### `self:set_lean(lean)`
+
+Sets it: how far its picture is turned about its middle, in degrees clockwise, on the game's own pixels, until it is launched anew: for one that goes another way than its picture is drawn, as a level beam sent at a slant. What it meets is not turned.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `lean` | whole number | How far its picture is turned about its middle, in degrees clockwise, on the game's own pixels, until it is launched anew: for one that goes another way than its picture is drawn, as a level beam sent at a slant. What it meets is not turned. |
+
 #### `self:launch_anew(velocity_x, velocity_y)`
 
 Sends the projectile off anew at `velocity` from where it is: its hit travels that way, and it is of the size, in the picture or timeline and at the start of the weave that its settings give one launched that way. Whose it is, what it delivers and how it otherwise behaves stay.
@@ -1367,6 +1381,20 @@ Sets it: the heading it was sent along (head) and its speed along that, which an
 | `along` | something of the game's own, to keep and to give back; may be left out | The heading it was sent along (head) and its speed along that, which an accelerating motion gains on; null for one launched by its speeds across and down. |
 | `speed` | number; may be left out | The heading it was sent along (head) and its speed along that, which an accelerating motion gains on; null for one launched by its speeds across and down. |
 
+#### `self:lean_field()`
+
+What lean says.
+
+**Gives** whole number.
+
+#### `self:set_lean_field(lean_field)`
+
+Sets it: what lean says.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `lean_field` | whole number | What lean says. |
+
 #### `self:shows_own()`
 
 Whether its picture is shown, not made clear for a look drawn in its place.
@@ -1625,6 +1653,12 @@ Has it be named for, and meet the terrain as, one launched at `velocity`.
 #### `show_heading(self)`
 
 Turns its picture from the nearest of the eight ways, which it is drawn as, to its heading; one with no heading is as it is drawn.
+
+#### `lean(self)`
+
+How far its picture is turned about its middle, in degrees clockwise, on the game's own pixels, until it is launched anew: for one that goes another way than its picture is drawn, as a level beam sent at a slant. What it meets is not turned.
+
+**Gives** whole number.
 
 #### `launch_anew(self, velocity_x, velocity_y)`
 

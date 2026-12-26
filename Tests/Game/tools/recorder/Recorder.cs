@@ -82,7 +82,7 @@ public partial class Recorder : Node
             _play = arguments.Movie is { } movie ? new MoviePlay(_display, _recording.Sound, movie, arguments.Until, arguments.Look)
                 : arguments.Ending ? new EndingPlay(_display, _recording.Sound, arguments.Look)
                 : arguments.Showcase ? new ShowcasePlay(_display, _recording.Sound, arguments.Look)
-                : new AttractPlay(_display, _recording.Sound, arguments.Demos, arguments.Look);
+                : new AttractPlay(_display, _recording.Sound, arguments.Demos, arguments.Look, arguments.PlayersTitle);
             if (arguments.Overlay)
                 _overlay = AddOverlay();
             if (arguments.Timeline is { } timeline)
@@ -199,16 +199,18 @@ public partial class Recorder : Node
     /// <param name="Overlay">Whether a line telling the frame and where the game is lies over the picture.</param>
     /// <param name="Timeline">The CSV file to write the lights and the frames' cost to; null for none.</param>
     /// <param name="Look">The settings of the display the game is drawn with.</param>
-    private sealed record Arguments(string? Ffmpeg, string? Video, string? Sound, string? Hashes, string Index, string? Movie, int Until, int Demos, bool Ending, bool Showcase, bool Overlay, string? Timeline, RecordedLook Look)
+    /// <param name="PlayersTitle">Whether the attract sequence's title is the one a player sees, and not the cartridge's.</param>
+    private sealed record Arguments(string? Ffmpeg, string? Video, string? Sound, string? Hashes, string Index, string? Movie, int Until, int Demos, bool Ending, bool Showcase, bool Overlay, string? Timeline, RecordedLook Look, bool PlayersTitle)
     {
         /// <summary>Reads the arguments, a name and its value each, and refuses those that do not go together.</summary>
         /// <param name="arguments">The arguments after Godot's <c>--</c>, in any order.</param>
         /// <exception cref="ArgumentException">An argument is not known, lacks its value, or one it needs is not given.</exception>
         public static Arguments Read(string[] arguments)
         {
-            string? ffmpeg = null, video = null, sound = null, hashes = null, indexFile = null, movie = null, timeline = null;
+            string? ffmpeg = null, video = null, sound = null, hashes = null, indexFile = null, movie = null, timeline = null, hudStyle = null;
+            string[] mods = [];
             int until = int.MaxValue, demos = int.MaxValue, darkness = Engine.Settings.StandardSettings.DefaultDarkness;
-            bool overlay = false, untilGiven = false, demosGiven = false, ending = false, showcase = false, lights = true, effects3D = true;
+            bool overlay = false, untilGiven = false, demosGiven = false, ending = false, showcase = false, lights = true, effects3D = true, playersTitle = false;
             for (int index = 0; index < arguments.Length; index++)
             {
                 string name = arguments[index];
@@ -232,6 +234,9 @@ public partial class Recorder : Node
                     case "--lights": lights = bool.Parse(value); break;
                     case "--effects-3d": effects3D = bool.Parse(value); break;
                     case "--darkness": darkness = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture); break;
+                    case "--mods": mods = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries); break;
+                    case "--players-title": playersTitle = bool.Parse(value); break;
+                    case "--hud-style": hudStyle = value; break;
                     default: throw new ArgumentException($"The argument \"{name}\" is not known.");
                 }
             }
@@ -244,6 +249,10 @@ public partial class Recorder : Node
                 throw new ArgumentException("--ending records the ending by itself; it is given without --movie and --demos.");
             if (showcase && (ending || movie is not null || demosGiven))
                 throw new ArgumentException("--showcase records the showcase by itself; it is given without --ending, --movie and --demos.");
+            if (movie is not null && (mods.Length > 0 || hudStyle is not null))
+                throw new ArgumentException("--mods and --hud-style are of the game's own play; a movie is recorded without them.");
+            if (playersTitle && (ending || showcase || movie is not null))
+                throw new ArgumentException("--players-title is the attract sequence's; it is given without --ending, --showcase and --movie.");
             if (video is null && hashes is null)
                 throw new ArgumentException("Neither --video nor --hashes was given: a recording writes its frames to one or both.");
             if (video is not null && (ffmpeg is null || sound is null))
@@ -265,7 +274,8 @@ public partial class Recorder : Node
                 showcase,
                 overlay,
                 timeline,
-                new RecordedLook(lights, effects3D, darkness));
+                new RecordedLook(lights, effects3D, darkness, hudStyle, mods),
+                playersTitle);
         }
     }
 }

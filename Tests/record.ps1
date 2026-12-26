@@ -9,7 +9,7 @@
 #   pass of libvpx, never two. Slow: for a video to upload.
 #   -Codec H264: an MP4 to watch and review, H.264 8-bit 4:2:0 at a constant quality on the graphics card's own encoder,
 #   in one pass, with AAC at 192 kbps. Quick.
-# Usage: pwsh -File Tests/record.ps1 [-Movie <movie> [-Until N] | -Demos N | -Ending | -Showcase] [-NoLights] [-No3D] [-Darkness N] [-Out <file>] [-Clean] (-Codec H264|VP9 | -Lossless | -Hashes) [-NoBuild]
+# Usage: pwsh -File Tests/record.ps1 [-Movie <movie> [-Until N] | -Demos N | -Ending | -Showcase] [-NoLights] [-No3D] [-Darkness N] [-Mods <id,id>] [-HudStyle <look>] [-PlayersTitle] [-Out <file>] [-Clean] (-Codec H264|VP9 | -Lossless | -Hashes) [-NoBuild]
 #   -Movie records that movie, a folder under Tests/TestFixtures/replay-traces (full-100-percent, ...) or a path, in
 #   place of the attract sequence; -Until N stops after its update N.
 #   -Out is where the video is written; <movie>.webm (.mp4 for H264), or attract.webm, in the current folder unless given. Beside it the
@@ -25,6 +25,10 @@
 #   ending .mkv), in place of an encode (-Codec): to cut and join recordings before their one lossy encode.
 #   -NoLights draws the recording with the lights off (ENABLE LIGHTS), -No3D with the 3D effects off (3D EFFECTS),
 #   -Darkness N at the darkness N (DARKNESS: 0 is none, 40 where it starts) in place of where it starts.
+#   -Mods plays it with the project's mods of these ids, parted by commas, the first laid over the rest, each with its options
+#   as it comes: what they change of play is set aside through the title's demos, as it always is. -HudStyle shows the HUD in a
+#   mod's style, by its look's file (looks/visor/look.json). Neither goes with -Movie.
+#   -PlayersTitle opens the attract sequence with the title a player sees, lit, in place of the cartridge's.
 #   -Hashes writes, in place of the video and its sound, the SHA-256 of every frame's pixels, one line a frame,
 #   "<frame> <hash>", to -Out (<movie>.hashes.txt, or attract.hashes.txt, unless given), drawn without the line over
 #   the picture: two recordings of the same play hash every frame alike unless something drawn changed, and the first
@@ -51,6 +55,9 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Lossless')][switch]$Lossless,
     [Parameter(Mandatory, ParameterSetName = 'Hashes')][switch]$Hashes,
     [int]$Darkness = 0,
+    [string]$Mods = '',
+    [string]$HudStyle = '',
+    [switch]$PlayersTitle,
     [string]$RenderingDriver = '',
     [switch]$NoBuild
 )
@@ -115,6 +122,9 @@ try {
     if ($NoLights) { $arguments += @('--lights', 'false') }
     if ($No3D) { $arguments += @('--effects-3d', 'false') }
     if ($PSBoundParameters.ContainsKey('Darkness')) { $arguments += @('--darkness', "$Darkness") }
+    if ($Mods) { $arguments += @('--mods', $Mods) }
+    if ($PlayersTitle) { $arguments += @('--players-title', 'true') }
+    if ($HudStyle) { $arguments += @('--hud-style', $HudStyle) }
     if (-not $Clean) { $arguments += @('--timeline', "`"$timeline`"") }
     # A recording plays a movie or the game's own play, never a controller: Godot is started with the SDL hints of
     # Tools/no-controllers.json, and reads none. A controller dropping off USB froze every Godot run that read

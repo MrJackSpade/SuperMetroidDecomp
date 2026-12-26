@@ -32,7 +32,7 @@ public sealed class TitleMenuChecks
     [Check]
     public void TheTitleOffersNothingInAMovie()
     {
-        using AttractMovieGame movie = AttractMovieGame.Of(ProjectDefinition.Loaded, int.MaxValue);
+        using AttractMovieGame movie = AttractMovieGame.Of(ProjectDefinition.Loaded, int.MaxValue, playersTitle: false);
         Expect.Equal(typeof(FileSelectMode), LeftFor(movie, tasSync: false, asked: Actions.MenuThird, thenConfirm: true));
     }
 

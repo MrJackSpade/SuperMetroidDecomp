@@ -683,7 +683,12 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
             if (name.Contains("_flare_", StringComparison.Ordinal))
                 zapping.Bolt.Show(at, at, 0, colour, strength, half * 2.6f, delta);
             else
-                zapping.Bolt.Show(at - new Vector3(half, 0, 0), at + new Vector3(half, 0, 0), 5, colour, strength, 0, delta);
+            {
+                // Along its picture as that is turned: the scene's heights go up, where the display's go down.
+                (float sine, float cosine) = MathF.SinCos(visual.ShownAngle);
+                Vector3 along = new Vector3(cosine, -sine, 0) * half;
+                zapping.Bolt.Show(at - along, at + along, 5, colour, strength, 0, delta);
+            }
             zapping.Light.Enabled = true;
             zapping.Light.GlobalPosition = middle;
             zapping.Light.Color = colour;

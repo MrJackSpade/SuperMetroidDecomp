@@ -24,8 +24,9 @@ public sealed class AttractPlay : UnattendedPlay
     /// <param name="sound">What the game's sounds are played into.</param>
     /// <param name="demos">How many demos to show; the greatest number shows every one.</param>
     /// <param name="look">The settings of the display it is drawn with.</param>
-    public AttractPlay(Node host, ISoundOutput sound, int demos, RecordedLook look)
-        : base(host, sound, AttractMovieGame.Of(ProjectGame(), demos), "attract-movie", look, new NothingPressed()) =>
+    /// <param name="playersTitle">Whether the title is the one a player sees, and not the cartridge's.</param>
+    public AttractPlay(Node host, ISoundOutput sound, int demos, RecordedLook look, bool playersTitle)
+        : base(host, sound, AttractMovieGame.Of(ProjectGame(), demos, playersTitle), "attract-movie", look, new NothingPressed()) =>
         _schedule = Session.Service<Engine.Core.DemoSchedule>();
 
     /// <inheritdoc/>

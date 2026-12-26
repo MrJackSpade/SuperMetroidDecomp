@@ -5475,6 +5475,11 @@ export type Shot = {
     set_way: (self: Shot, velocity_x: number, velocity_y: number) -> (),
     -- Turns its picture from the nearest of the eight ways, which it is drawn as, to its heading; one with no heading is as it is drawn.
     show_heading: (self: Shot) -> (),
+    -- How far its picture is turned about its middle, in degrees clockwise, on the game's own pixels, until it is launched anew: for one that goes another way than its picture is drawn, as a level beam sent at a slant. What it meets is not turned.
+    lean: (self: Shot) -> number,
+    -- Sets it: how far its picture is turned about its middle, in degrees clockwise, on the game's own pixels, until it is launched anew: for one that goes another way than its picture is drawn, as a level beam sent at a slant. What it meets is not turned.
+    --   lean: How far its picture is turned about its middle, in degrees clockwise, on the game's own pixels, until it is launched anew: for one that goes another way than its picture is drawn, as a level beam sent at a slant. What it meets is not turned.
+    set_lean: (self: Shot, lean: number) -> (),
     -- Sends the projectile off anew at `velocity` from where it is: its hit travels that way, and it is of the size, in the picture or timeline and at the start of the weave that its settings give one launched that way. Whose it is, what it delivers and how it otherwise behaves stay.
     --   velocity_x: Its new speed across and down, in pixels an update. Across.
     --   velocity_y: Its new speed across and down, in pixels an update. Down.
@@ -5998,6 +6003,11 @@ export type Shot = {
     --   along: The heading it was sent along (head) and its speed along that, which an accelerating motion gains on; null for one launched by its speeds across and down.
     --   speed: The heading it was sent along (head) and its speed along that, which an accelerating motion gains on; null for one launched by its speeds across and down.
     set_heading: (self: Shot, along: any?, speed: number?) -> (),
+    -- What lean says.
+    lean_field: (self: Shot) -> number,
+    -- Sets it: what lean says.
+    --   lean_field: What lean says.
+    set_lean_field: (self: Shot, lean_field: number) -> (),
     -- Whether its picture is shown, not made clear for a look drawn in its place.
     shows_own: (self: Shot) -> boolean,
     -- Sets it: whether its picture is shown, not made clear for a look drawn in its place.
@@ -6106,6 +6116,8 @@ export type ShotCode = {
     set_way: ((self: Shot, velocity_x: number, velocity_y: number) -> ())?,
     -- Turns its picture from the nearest of the eight ways, which it is drawn as, to its heading; one with no heading is as it is drawn.
     show_heading: ((self: Shot) -> ())?,
+    -- How far its picture is turned about its middle, in degrees clockwise, on the game's own pixels, until it is launched anew: for one that goes another way than its picture is drawn, as a level beam sent at a slant. What it meets is not turned.
+    lean: ((self: Shot) -> number)?,
     -- Sends the projectile off anew at `velocity` from where it is: its hit travels that way, and it is of the size, in the picture or timeline and at the start of the weave that its settings give one launched that way. Whose it is, what it delivers and how it otherwise behaves stay.
     --   velocity_x: Its new speed across and down, in pixels an update. Across.
     --   velocity_y: Its new speed across and down, in pixels an update. Down.

@@ -48,8 +48,12 @@ public abstract class UnattendedPlay : IRecordedPlay
         Options options = Options.Load(Path.Combine(_saves, "options.json"), definition.StandardBindings);
         look.Apply(definition.ConfigurationOf(options));
 
+        InstalledMods mods = look.Mods is { Count: > 0 } ids
+            ? Tests.ProjectMods.InstallInto(Path.Combine(_saves, InstalledMods.Folder), [.. ids.Select(Tests.ProjectMods.AsItComes)])
+            : InstalledMods.None;
+
         _loop = new GameLoop { Name = "UnattendedLoop" };
-        _loop.Start(definition, input, ContentLibrary.ForProject(), Engine.Content.InstalledMods.None, new SaveFile(_saves, definition.SaveSlots), options);
+        _loop.Start(definition, input, ContentLibrary.ForProject(), mods, new SaveFile(_saves, definition.SaveSlots), options);
         host.AddChild(_loop);
         // The recorder plays the game and its sound itself, so that it stops on the very update there is no more to record.
         _loop.SetPhysicsProcess(false);

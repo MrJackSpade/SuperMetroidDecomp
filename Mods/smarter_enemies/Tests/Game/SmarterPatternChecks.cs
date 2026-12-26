@@ -655,7 +655,7 @@ public sealed class SmarterPatternChecks
 
     /// <summary>
     /// A walking pirate's lasers leave its claws, as the game's own do, no more than eight pixels above or below its middle, whether she is
-    /// level with it, above it or below it, and slant to pass through her.
+    /// level with it, above it or below it, slant to pass through her, and are drawn along the way they go.
     /// </summary>
     [Check]
     public void APiratesLasersLeaveItsClawsAndSlantToHer()
@@ -677,6 +677,8 @@ public sealed class SmarterPatternChecks
                 {
                     if (seen.Add(laser.GetInstanceId()))
                         Expect.True(Math.Abs(laser.Position.Y.Whole - 130) <= 11, $"with her {lower} lower one leaves at {laser.Position.Y.Whole - 130}");
+                    double along = Math.Atan2(Wide(laser.Velocity.Y), -Wide(laser.Velocity.X)) * 180 / Math.PI;
+                    Expect.True(Math.Abs(-along - laser.Lean) <= 0.51, $"with her {lower} lower one goes {along} degrees down and is drawn turned {laser.Lean}");
                     if (Math.Abs(laser.Position.X.Whole - Middle) < 6)
                         nearest = Math.Min(nearest, Math.Abs(laser.Position.Y.Whole - (130 + lower)));
                 }

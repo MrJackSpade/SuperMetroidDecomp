@@ -15,6 +15,15 @@ public static class ProjectMods
     /// <summary>The folders, from the repository's top, that hold mods and their list: the project's, and the example mod's.</summary>
     private static readonly string[] Repositories = [ModRepository.Folder, Path.Combine("Tests", "TestFixtures", "example-mod")];
 
+    /// <summary>The project's mod <paramref name="id"/> with its options as a player who has just installed it has them.</summary>
+    /// <param name="id">The mod's id.</param>
+    public static ProjectMod AsItComes(string id)
+    {
+        var listed = new Engine.Values.ModRepositoryData();
+        listed.Deserialize(File.ReadAllText(Path.Combine(Engine.Tests.RepositoryFolder.Of(ModRepository.Folder), ModRepository.Manifest)));
+        return new ProjectMod(id, [.. (listed.Mods[id].Options ?? []).Where(static option => option.On).Select(static option => option.Id)]);
+    }
+
     /// <summary>Installs the project's mods <paramref name="wanted"/> into <paramref name="folder"/>, the first laid over the rest.</summary>
     /// <param name="folder">The folder the mods are kept in, as a player's are.</param>
     /// <param name="wanted">Each mod with the options switched on of it.</param>

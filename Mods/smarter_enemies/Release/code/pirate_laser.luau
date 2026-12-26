@@ -13,8 +13,13 @@ function Laser.fire(self, shot, x, y, across, _down, keeps_part_pixel)
 	local her_x = player:position()
 	local speed = math.abs(across)
 	local updates = math.max(LEAST, math.abs(her_x - x) / speed)
-	local slant = (samus.down_in(player, updates) - y) / updates
-	return self:base_fire(shot, x, y, across, math.clamp(slant, -speed * STEEPEST, speed * STEEPEST), keeps_part_pixel)
+	local slant = math.clamp((samus.down_in(player, updates) - y) / updates, -speed * STEEPEST, speed * STEEPEST)
+	local laser = self:base_fire(shot, x, y, across, slant, keeps_part_pixel)
+	-- It is drawn level: it is turned to lie along the way it goes. A game from before a shot could be turned shows it level.
+	if laser.set_lean then
+		laser:set_lean(math.round(math.deg(math.atan(slant / across))))
+	end
+	return laser
 end
 
 return Laser

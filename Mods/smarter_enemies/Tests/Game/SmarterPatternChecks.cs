@@ -267,7 +267,7 @@ public sealed class SmarterPatternChecks
 
         int SkulteraGoes(bool smarter, Facing way)
         {
-            using GlitchPlay play = Begun(smarter);
+            using GlitchPlay play = Begun(smarter, flooded: true);
             Enemy skultera = Put(play, "skultera", Middle + 120, 195, enemy => enemy.StartsFacing = way);
             for (int update = 0; update < 40; update++)
                 Kept(play);
@@ -284,6 +284,35 @@ public sealed class SmarterPatternChecks
             Kept(play);
             Kept(play);
             Expect.Equal((smarter ? Facing.Left : Facing.Right, 190), (ripper.Facing, ripper.Position.Y.Whole));
+        }
+    }
+
+    /// <summary>
+    /// A Skultera that swims well above her, as those of the West Ocean do over its floor, swims down at her and reaches her, whichever way
+    /// it faced, and goes back to its own depth once she is gone; the game's own swims by over her.
+    /// </summary>
+    [Check]
+    public void ASkulteraSwimsDownAtHer()
+    {
+        foreach (Facing way in new[] { Facing.Left, Facing.Right })
+        {
+            foreach (bool smarter in new[] { false, true })
+            {
+                using GlitchPlay play = Begun(smarter, flooded: true);
+                Enemy skultera = Put(play, "skultera", Middle + 110, Standing - 72, enemy => enemy.StartsFacing = way);
+                int nearest = 999;
+                for (int update = 0; update < 260; update++)
+                {
+                    Kept(play);
+                    nearest = Math.Min(nearest, Math.Max(Math.Abs(skultera.Position.X.Whole - Middle), Math.Abs(skultera.Position.Y.Whole - Standing)));
+                }
+
+                Expect.True(smarter ? nearest <= 16 : nearest > 40, $"smarter {smarter}, facing {way}: it comes within {nearest} of her");
+                if (!smarter)
+                    continue;
+                Held(play, 200, 60);
+                Expect.True(Math.Abs(skultera.Position.Y.Whole - (Standing - 72)) <= 20, $"it is back at its depth: {skultera.Position.Y.Whole}");
+            }
         }
     }
 
@@ -893,9 +922,9 @@ public sealed class SmarterPatternChecks
     }
 
     /// <summary>Play begun in the bare room, with all she can have.</summary>
-    private static GlitchPlay Begun(bool smarter)
+    private static GlitchPlay Begun(bool smarter, bool flooded = false)
     {
-        var play = new GlitchPlay(GlitchRoom.Open($"smarter_{smarter}", 64, 18, static (column, row) => row is 0 or 1 or >= 14 || column is 0 or 63),
+        var play = new GlitchPlay(GlitchRoom.Open($"smarter_{smarter}_{flooded}", 64, 18, static (column, row) => row is 0 or 1 or >= 14 || column is 0 or 63) with { Liquid = flooded ? ("liquids/water.json", 40) : null },
             PixelPosition.FromWhole(Middle, Standing), Facing.Right, projectMods: smarter ? [Smarter] : []);
         play.Steps(5);
         return play;

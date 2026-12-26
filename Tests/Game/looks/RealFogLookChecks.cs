@@ -91,7 +91,7 @@ public sealed class RealFogLookChecks
     private const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 
     [Check]
-    public void TheFogAndTheLowHazeAreWorkedOutOnWholePixelsAndTheHazeShowsThickerInItsOwnColourThroughTheDark()
+    public void TheFogIsWorkedOutOnWholePixelsAndTheLowHazeIsPlain()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
         foreach ((string scene, string entry, bool low) in new[] { (Room, Entry, false), (HazeRoom, HazeEntry, true) })
@@ -104,27 +104,51 @@ public sealed class RealFogLookChecks
             Expect.Equal(RoomDepth.Fog, fog.ZIndex);
             Expect.Equal(0, fog.LightMask, "none of the room's lights falls on it");
             var look = (ShaderMaterial)fog.Material;
-            Expect.True((bool)look.GetShaderParameter("whole_pixels"), "it is worked out once a pixel of the room");
+            Expect.Equal(!low, look.GetShaderParameter("whole_pixels").AsBool(), "fog is worked out once a pixel of the room, a low haze where it is drawn");
             Expect.Equal(HazeLook.DriftOf(OverlayEffect.ReadLook(room.Content, "effects/fog.json")), (Vector2)look.GetShaderParameter("drift"));
-            Expect.True(play.Session.Light.Shining.R > 1, "the world is dark");
-            Expect.Equal(low ? play.Session.Light.Shining : null, look.GetShaderParameter("light_shining").Obj);
-            Expect.Equal(low ? 1.6f : 0f, look.GetShaderParameter("thicker").AsSingle(), "thicker by the share a room's haze is, and a fog as its look has it");
         }
     }
 
-    /// <summary>The title's haze lies over a floor that turns and has no pixels of the game: it is worked out where it is drawn, as it was, and no thicker.</summary>
+    /// <summary>The title's haze lies over a floor that turns and has no pixels of the game: it is worked out where it is drawn, as it was.</summary>
     [Check]
-    public void ALowHazeOfThePlainLookIsNeitherOnWholePixelsNorThicker()
+    public void ALowHazeOfThePlainLookIsNotOnWholePixels()
     {
         ShaderMaterial look = HazeLook.LowHaze(OverlayEffect.ReadLook(Engine.Content.ContentLibrary.ForProject(), "effects/fog.json"), new ImageTexture(), 4);
-        foreach (string given in new[] { "whole_pixels", "thicker", "light_shining" })
-            Expect.True(look.GetShaderParameter(given).Obj is null, $"{given} is left as the look has it");
+        Expect.True(look.GetShaderParameter("whole_pixels").Obj is null, "whole_pixels is left as the look has it");
     }
 
     /// <summary>
     /// In a room of fog and one of low haze, what a mod's <c>load_real_fog</c> is handed says which it is, that it drifts as the game's
     /// data has it, and the ground under each tile as the game works it out.
     /// </summary>
+    /// <summary>No low haze shows in the passages of the sleeping Wrecked Ship's shaft (#5764): not in one a tile high, nor in one whose tiles all lie in front.</summary>
+    [Check]
+    public void NoLowHazeShowsInAPassage()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
+        Terrain terrain = play.Enter("rooms/wrecked_ship/wrecked_ship_main_shaft.room", "ToWreckedShipEntrance").Terrain;
+        Vector3[,] grounds = RealFog.GroundsOf(terrain);
+        int size = terrain.TileSize, low = 0, covered = 0, lying = 0;
+        for (int column = 0; column < grounds.GetLength(0); column++)
+        {
+            for (int row = 1; row < grounds.GetLength(1) - 1; row++)
+            {
+                if (IsSolid(row) || !IsSolid(row + 1))
+                    continue;
+                int over = row;
+                while (over >= 0 && !IsSolid(over) && terrain.HasFrontAt(over, column))
+                    over--;
+                bool isLow = IsSolid(row - 1), isCovered = over >= 0 && over < row && IsSolid(over);
+                (low, covered, lying) = (low + (isLow ? 1 : 0), covered + (isCovered ? 1 : 0), lying + (grounds[column, row].Z == 0 ? 1 : 0));
+                Expect.Equal(isLow || isCovered, grounds[column, row].Z == HazeLook.Closed, $"column {column}, row {row}");
+            }
+
+            bool IsSolid(int row) => terrain.IsSolidIn(new Engine.Shared.PixelRect(column * size, row * size, size, size), Engine.Collision.SlopeTreatment.Climb);
+        }
+
+        Expect.True(low > 0 && covered > 0 && lying > 0, $"{low} floors of low passages, {covered} of covered ones and {lying} the haze lies on");
+    }
+
     [Check]
     public void AModsLoadRealFogIsHandedHowItDriftsAndWhereTheGroundLies()
     {
@@ -137,7 +161,7 @@ public sealed class RealFogLookChecks
             Expect.True(seen is SeenFog, $"it sees the game's fog: {seen.GetType().Name}");
             Expect.Equal(low, (bool)Told("Low"));
             Expect.Equal(HazeLook.DriftOf(OverlayEffect.ReadLook(room.Content, "effects/fog.json")), new Vector2((float)(double)Told("DriftX"), (float)(double)Told("DriftY")));
-            Vector2[,] grounds = RealFog.GroundsOf(room.Terrain);
+            Vector3[,] grounds = RealFog.GroundsOf(room.Terrain);
             System.Reflection.MethodInfo groundAt = typeof(SeenFog).GetMethod("GroundAt", Inside)!;
             int some = 0;
             for (int column = 0; column < grounds.GetLength(0); column++)
@@ -145,7 +169,7 @@ public sealed class RealFogLookChecks
                 for (int row = 0; row < grounds.GetLength(1); row++)
                 {
                     var told = (FogGround?)groundAt.Invoke(seen, [column, row]);
-                    Expect.True(grounds[column, row].X == HazeLook.NoGround ? told is null : told is { } ground && ground.Top == grounds[column, row].X && ground.Fall == grounds[column, row].Y,
+                    Expect.True(grounds[column, row].X == HazeLook.NoGround || grounds[column, row].Z > 0 ? told is null : told is { } ground && ground.Top == grounds[column, row].X && ground.Fall == grounds[column, row].Y,
                         $"column {column}, row {row}: {told}");
                     some += told is null ? 0 : 1;
                 }

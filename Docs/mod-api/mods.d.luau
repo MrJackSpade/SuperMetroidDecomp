@@ -7255,7 +7255,7 @@ export type SeenFog = {
     drift_y: (self: SeenFog) -> number,
     -- How many of the room's pixels a tile is across.
     tile_size: (self: SeenFog) -> number,
-    -- Where the ground lies beneath a tile of the room, as the game lays a low haze over it: the top of the first solid tile below it in its column, or for a solid tile the top of the rock it is part of, a slope's top as its surface falls across it; worked out for the whole room the first time it is asked, as the room stands then. Nil where there is none, as over a pit.
+    -- Where the ground lies beneath a tile of the room, as the game lays a low haze over it: the top of the first solid tile below it in its column, or for a solid tile the top of the rock it is part of, a slope's top as its surface falls across it; worked out for the whole room the first time it is asked, as the room stands then. Nil where there is none, as over a pit, and where the game lays no haze on it, as in a passage one tile high or behind the front of its tiles.
     --   column: The tile's column, from nought at the room's left.
     --   row: The tile's row, from nought at the room's top.
     --   Gives: Where the ground lies.

@@ -732,7 +732,6 @@ end
 
 -- A drop lying, drawn as the game draws it but blinking, glowing and outlined in place of its flash; taken or run out, drawn going.
 Blasts.draw_pickup = drops.draw_pickup
-Blasts.load_spit_in_depth = drops.load_spit_in_depth
 Blasts.on_drop_taken = drops.on_drop_taken
 Blasts.on_drop_ran_out = drops.on_drop_ran_out
 

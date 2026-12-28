@@ -1,0 +1,6 @@
+{
+  // The pen the health enemies leave is drawn with as a ball of plasma (orb.luau).
+  "pens": {
+    "orb": { "depth": "in_front_of_room", "shader": "looks/blasts/orb.gdshader" }
+  }
+}

@@ -8,6 +8,7 @@
 -- left, where each piece sets off from, its colour, when it sets off, the pixel it flies to and how it bows, as the pull request
 -- does, and makes a picture of those numbers that the pen's shader (forming.gdshader) draws every piece from as the forming goes.
 local numbers = require("looks/blasts/numbers.luau")
+local orb = require("looks/blasts/orb.luau")
 
 local Forming = {}
 
@@ -66,8 +67,8 @@ local function wide(value: number): Colour
 end
 
 -- A drop forming, begun now, of pieces, in the death's colours where there are none: its picture as it shows now, every pixel of
--- it taken round its middle, and each piece's way to one, as the pull request works them out. Nil where it shows no picture.
-function Forming.begin(look, drop, pieces: { Piece }, colours: { Colour })
+-- it taken round its middle, and each piece's way to one, as the pull request works them out; of the ball it is drawn as instead, where it is one (orb.luau). Nil where it shows no picture.
+function Forming.begin(look, drop, pieces: { Piece }, colours: { Colour }, ball: orb.Ball?)
 	local picture = drop:picture_seen()
 	if picture == nil then
 		return nil
@@ -75,8 +76,14 @@ function Forming.begin(look, drop, pieces: { Piece }, colours: { Colour })
 	local middle_x = picture:x() + picture:width() // 2
 	local middle_y = picture:y() + picture:height() // 2
 	local shown = {}
-	for _, pixel in picture:pixels() do
-		table.insert(shown, { x = pixel.x - middle_x, y = pixel.y - middle_y, colour = pixel.colour })
+	if ball ~= nil then
+		for _, pixel in ball.pixels do
+			table.insert(shown, { x = pixel.x - ball.size // 2, y = pixel.y - ball.size // 2, colour = pixel.colour })
+		end
+	else
+		for _, pixel in picture:pixels() do
+			table.insert(shown, { x = pixel.x - middle_x, y = pixel.y - middle_y, colour = pixel.colour })
+		end
 	end
 	local pixels = least_first(shown, function(p)
 		return angle_of(p.x, p.y)
@@ -189,7 +196,7 @@ function Forming.begin(look, drop, pieces: { Piece }, colours: { Colour })
 	end
 
 	return {
-		began = look:updates(), middle_x = middle_x, middle_y = middle_y, gathers = gathers, pieces = #from, pixels = #pixels,
+		began = look:updates(), body = drop:body(), middle_x = middle_x, middle_y = middle_y, gathers = gathers, pieces = #from, pixels = #pixels,
 		least = least, sums = if #pixels > 0 then most - least + 1 else 1, light = numbers.most_coloured(shown),
 		numbers = look:make_picture(width, 8, colours_of),
 		area = { x = middle_x + left, y = middle_y + top, width = right - left, height = bottom - top },
@@ -208,6 +215,18 @@ function Forming.faint(look, forming): number?
 		return FAINT_LAST + (1 - FAINT_LAST) * (update - formed_by) / SETTLE
 	end
 	return nil
+end
+
+-- Moves a forming as far as its drop has moved, by what of the room the drop takes up now, as a drop drawn to her moves before
+-- it has formed.
+function Forming.follow(forming, body: { x: number, y: number })
+	local across, down = body.x - forming.body.x, body.y - forming.body.y
+	local area = forming.area
+	area.x += across
+	area.y += down
+	forming.middle_x += across
+	forming.middle_y += down
+	forming.body = body
 end
 
 -- Draws a forming as it is now: its pieces or its glint, drawn by the pen's shader from its picture of numbers, and its light in

@@ -392,7 +392,6 @@ public partial class SuperMetroid : GameDefinition
         new Settings.ShownSettings(Engine.Filters.UndrawablePresets.OfPlayer()),
         new Schemes.SamusSchemes(),
         new Settings.HudStyles(),
-        new Menus.SceneLibrary(),
     ];
 
     /// <summary>The services of what the build shows around play, which each build gives as its own.</summary>

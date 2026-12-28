@@ -13,7 +13,7 @@ namespace Game.Menus;
 /// them, and X lists them all. Going back goes to the choice of saved game. Under TAS SYNC no new game opens on it, as none
 /// does on the cartridge (<see cref="SuperMetroid.CreateModeForNewGame"/>).
 /// </summary>
-public partial class NewGameMode : GameMode
+public partial class NewGameMode : GameMode, Settings.IShownUnfiltered
 {
     /// <summary>The rows: NORMAL, and HARD under it.</summary>
     private const int Rows = 2;

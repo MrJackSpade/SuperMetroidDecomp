@@ -160,7 +160,8 @@ internal sealed class ModernScreen
         ShowsRoom = Lifted || (ShowsRoom && !_leaving && _shown < 1);
         if (_alone is not null)
         {
-            _alone.Visible = ShowsRoom;
+            // A filter is tried over the whole of what is shown, and nothing small could be read through one.
+            _alone.Visible = ShowsRoom && !Page.OnFilter;
             if (ShowsRoom)
                 _alone.QueueRedraw();
         }
@@ -292,6 +293,9 @@ internal sealed class ModernSettingsLook : ITabbedOptionsLook
 
     public ModernScreen Screen => _screen;
 
+    /// <summary>Asked for the preset of the filter a row of the page shown chooses, by the row's place; null for a row of anything else.</summary>
+    public Func<int, string?> FilterOf { get; init; } = static _ => null;
+
     /// <inheritdoc/>
     public void ShowTabs(OptionsTabs tabs, bool lay = true)
     {
@@ -345,7 +349,7 @@ internal sealed class ModernSettingsLook : ITabbedOptionsLook
         if (_page is not { } page || _tabs is not { } tabs)
             return;
         bool within = !tabs.Turns;
-        var sheet = new ModernSheet(within ? ModernWords.Cased(page.Heading) : MainMenu.Named(_session, MainMenuItem.Settings), [.. _rows.Select(row => Row(row) with { Help = ModernHelp.For(_session, row.Name) })], _row)
+        var sheet = new ModernSheet(within ? ModernWords.Cased(page.Heading) : MainMenu.Named(_session, MainMenuItem.Settings), [.. _rows.Select((row, at) => Row(row) with { Help = FilterOf(at) is null ? ModernHelp.For(_session, row.Name) : null, Filter = FilterOf(at), Scene = FilterOf(at) is null ? null : LiveScenes.Filtered })], _row)
         {
             AboutStays = true,
             Tabs = [.. tabs.Names.Select(ModernWords.Cased)], Tab = tabs.Shown, OnTabs = tabs.OnRow, TabsTurned = !within, OfTab = within ? null : OfTab(tabs.Names[tabs.Shown]),

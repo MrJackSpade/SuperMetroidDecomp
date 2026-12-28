@@ -32,7 +32,7 @@ public static class SchemeRule
     /// </summary>
     public const string ReadiesAmmunition = "readies_ammunition";
 
-    /// <summary>The scheme says itself whether she runs, by <c>run</c>: the player's AUTO RUN is not added to it.</summary>
+    /// <summary>The scheme says itself whether she runs, by <c>run</c>: the player's AUTO RUN is not added to it, and the run toggled has her walk where it says she runs.</summary>
     public const string SettlesRunning = "settles_running";
 
     /// <summary>Every one of them.</summary>

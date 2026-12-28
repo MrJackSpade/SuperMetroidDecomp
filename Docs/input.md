@@ -59,7 +59,7 @@ scheme is also given Samus's state and the player's configuration (#5088):
   beam's, or looking through the X-ray scope. What reads the player's intents while Samus is not played, as a door or a
   cinematic does, asks the armed state whether a shot is held (`Armament.HoldsShot`). `attack` is the beam, or a bomb in the ball, whatever is armed.
 - **The run may be toggled** (`toggle_run`, public #50): a press has her run unheld, as AUTO RUN does, until the next, and with AUTO RUN on
-  has her walk. Whether it is toggled is the schemes' (`SharedControls.RunIsToggled`). It is an intent, so its button is on CUSTOM's page,
+  has her walk, as it does in a scheme that says itself when she runs (`settles_running`), GBA's. Whether it is toggled is the schemes' (`SharedControls.RunIsToggled`). It is an intent, so its button is on CUSTOM's page, and on GBA's,
   on none until the player gives it one. Play held to the cartridge's sets it aside.
 - **What is held together is the schemes' too** (`HeldTogether`, #5683): the crystal flash's four, the golden Torizo's, and the shaking
   that frees her of a Beetom. The scheme says the first two are asked for. A Beetom counts its own shaking, from what was held as it came into the room (`HeldTogether.Struggle`), as the original does; nothing else in play looks at which things are held together.

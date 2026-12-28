@@ -16,7 +16,7 @@ namespace Game.Menus;
 /// IMPORT's page (<see cref="ImportSaveMode"/>). Choosing a saved game takes it up, and choosing a new one goes on to its
 /// page (<see cref="NewGameMode"/>). It is come to on the saved game last saved.
 /// </summary>
-public partial class SavedGamesMode : GameMode
+public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered
 {
     /// <summary>The data file of the choice of saved game, whose sounds it is heard by.</summary>
     private const string DataFile = "menus/file_select.json";

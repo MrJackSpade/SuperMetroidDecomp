@@ -18,7 +18,7 @@ namespace Game.Menus;
 /// goes on: every row leaves it. The whole of the failure is in the log (<see cref="GameSession.Step(Engine.Input.InputSample)"/>).
 /// </summary>
 /// <param name="failure">What went wrong, in which mod.</param>
-public partial class ModFailureMode(ModFailure failure) : RowsScreen
+public partial class ModFailureMode(ModFailure failure) : RowsScreen, Settings.IShownUnfiltered
 {
     /// <summary>The rows, each by the name of its words.</summary>
     private const string Title = "mod_failure_title", Mods = "mods_heading", Update = "mods_update";

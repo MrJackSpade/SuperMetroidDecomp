@@ -15,7 +15,7 @@ namespace Game.Menus;
 /// by CLASSIC, and where GBA went. In the look of the Godot game's own menus (<see cref="OptionsMenuLook"/>), over two rows:
 /// OK, which goes on to the title, and MODS, which opens the page of mods.
 /// </summary>
-public partial class GbaMovedMode : RowsScreen
+public partial class GbaMovedMode : RowsScreen, Settings.IShownUnfiltered
 {
     /// <summary>The style as the settings had it, up to v2.0.x.</summary>
     private const string Before = "GBA";

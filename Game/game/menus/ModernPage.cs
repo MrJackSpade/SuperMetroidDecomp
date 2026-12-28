@@ -27,6 +27,9 @@ internal sealed record ModernRow(
     /// <summary>What is played where it is told of, in place of its picture, where it can be; none for a row with nothing to show so.</summary>
     public LiveScene? Scene { get; init; }
 
+    /// <summary>The preset of the filter <see cref="Scene"/> is drawn through; none for one shown as it is.</summary>
+    public string? Filter { get; init; }
+
     /// <summary>What the look says the row chosen is, over what it is for; its name where none is given.</summary>
     public string? AboutTitle { get; init; }
 
@@ -292,6 +295,9 @@ internal sealed partial class ModernPage : Control
     }
 
     private bool Still => new PlayerSettings(_session.Configuration).ReducedMotion;
+
+    /// <summary>Whether the row the cursor is on chooses a filter.</summary>
+    public bool OnFilter => _sheet is { } sheet && sheet.Rows.ElementAtOrDefault(sheet.Row)?.Filter is not null;
 
     /// <summary>The row of the page as it is shown.</summary>
     public int Row => _sheet?.Row ?? 0;
@@ -1128,7 +1134,7 @@ internal sealed partial class ModernPage : Control
             if (scene is null || Math.Min(scene.Tall, end - under) is not (>= LiveScene.Least and var tall))
                 return;
             var place = new Rect2(_aboutPlace.Position.X, end - tall, _aboutPlace.Size.X, tall);
-            (live.Scene, live.Position, live.Size, live.Visible) = (scene, place.Position, place.Size, true);
+            (live.Scene, live.Filter, live.Position, live.Size, live.Visible) = (scene, null, place.Position, place.Size, true);
             return;
         }
 
@@ -1158,7 +1164,7 @@ internal sealed partial class ModernPage : Control
             Say(_said, _theme.Strong, Fit(_theme.Strong, title, 11, _aboutPlace.Size.X), 11, _theme.Ink, _aboutPlace.Position.X, y - 9);
         float from = y + lines * 9.5f + 7;
         if (plays && Math.Min(played?.Tall ?? LiveScene.TallToCome, _aboutPlace.End.Y + 5 - from) is >= LiveScene.Least and var tallest)
-            (live.Scene, live.Position, live.Size, live.Visible) = (played, new Vector2(_aboutPlace.Position.X, from), new Vector2(_aboutPlace.Size.X, tallest), true);
+            (live.Scene, live.Filter, live.Position, live.Size, live.Visible) = (played, row.Filter, new Vector2(_aboutPlace.Position.X, from), new Vector2(_aboutPlace.Size.X, tallest), true);
         else if (row.Picture is { } shown && sheet.AboutStays)
             Picture(shown, new Rect2(_aboutPlace.Position.X, from, _aboutPlace.Size.X, _aboutPlace.End.Y - from), fromTop: true);
         else if (row.Picture is { } picture)

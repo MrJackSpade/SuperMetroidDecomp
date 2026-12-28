@@ -4,7 +4,7 @@
       "name": "GBA Controls",
       "author": "MrJackSpade",
       "description": "Controls as in Metroid Fusion and Zero Mission: hold ARM to have missiles ready. Switch the mod on, then choose GBA as the STYLE in OPTIONS, CONTROLS.",
-      "revision": 4,
+      "revision": 5,
       "tags": [
         "controls",
         "code"

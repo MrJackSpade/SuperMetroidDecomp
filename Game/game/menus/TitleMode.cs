@@ -54,7 +54,7 @@ namespace Game.Menus;
 /// short ("skip_fade_updates") and when the title is left ("leave_fade_updates"), and the levels of brightness the
 /// latter goes through ("leave_fade_levels").
 /// </remarks>
-public partial class TitleMode : GameMode
+public partial class TitleMode : GameMode, Settings.IShownUnfiltered
 {
     /// <summary>What a cue of the larva's timeline begins with; the name of the sound it asks for follows.</summary>
     private const string SoundCue = "sound:";

@@ -730,6 +730,9 @@ How what the player does becomes what Samus and the menus are told to do, by the
   - Each stands on a `ModernScreen`: its scene, its page (`ModernPage`, shown a `ModernSheet`), and the buttons in the display's corner (`CornerButtons`).
     The scene and the list of the menus along the top stay from one menu to the next.
   - Over a paused game the settings are a sheet dropped over the page shown, which a button held lifts to show the room.
+  - The player's filter is not drawn over any of it, nor over the start screen and its demos (`IShownUnfiltered`): it is for the game, the pause screen's own pages among it.
+    The Filter page shows the one the cursor rests on: in the scene beside the rows, at the size of the game's own pixels (`ModernLiveRoom.Filter`), and
+    over the whole room while the settings are lifted off it (`IShownUnfiltered.FilterTried`).
 - **A game shown within a menu** (`ModernLiveRoom`, #5786) is a second session, played beside the game's own: what a setting or a mod
   does, and the room a saved game is in.
   - Its page steps it, within the update of the mode in control, and its looks are drawn with the game's own, while it is seen

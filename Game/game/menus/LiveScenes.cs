@@ -30,6 +30,9 @@ internal static class LiveScenes
         "50, 3 item_select, 35, 3 attack, 40, 3 item_select, 35, 3 attack, 50, 3 item_select, 60, 3 item_select, 60, 3 item_cancel, 40",
         ["grapple_beam", "xray_scope"], new() { ["energy"] = 299, ["missiles"] = 30, ["super_missiles"] = 10, ["power_bombs"] = 10 }) with { ShowsHud = true };
 
+    /// <summary>What a filter is shown by, drawn through it (<see cref="ModernRow.Filter"/>).</summary>
+    public static LiveScene Filtered { get; } = Light with { Tall = 130 };
+
     /// <summary>The scene of each row, by the name of its words.</summary>
     private static readonly Dictionary<string, LiveScene> Scenes = new(StringComparer.Ordinal)
     {

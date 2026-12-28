@@ -81,6 +81,10 @@ public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
         // Run held at rest keeps her dash's momentum, which AUTO RUN has never done: it is held for her only while she goes a way.
         GameInput input = AutoRun != shared.RunIsToggled && !situation.HeldToCartridge && !rules.Contains(SchemeRule.SettlesRunning) && SchemeRules.GoesAcross(intents)
             ? intents.With([Actions.Run], []) : intents;
+
+        // A scheme that says itself when she runs has her walk there while the run is toggled.
+        if (rules.Contains(SchemeRule.SettlesRunning) && shared.RunIsToggled)
+            input = input.Without(Actions.Run);
         if (rules.Contains(SchemeRule.AimsRunning))
             input = AimingAsSheRuns(input, situation);
         if (rules.Contains(SchemeRule.KeepsAngle) && (input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AngleDown)))

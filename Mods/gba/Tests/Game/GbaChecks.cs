@@ -330,6 +330,33 @@ public sealed class GbaChecks
         Expect.True(play.Samus.State is CrouchingState, $"and another rolls her out, and not into {play.Samus.State.GetType().Name}");
     }
 
+    /// <summary>TOGGLE RUN is on no button until the player gives it one; a press has her walk with nothing held, whatever AUTO RUN says, and another has her run again.</summary>
+    [Check]
+    public void ToggleRunHasHerWalkUntilItIsPressedAgain()
+    {
+        int Reached(int presses, bool autoRun = false, params string[] held)
+        {
+            using GlitchPlay play = Play();
+            new PlayerChoices(play.Session.Configuration).AutoRun = autoRun;
+            Expect.Equal("", string.Join(' ', play.Session.Schemes.Mapping.ButtonsOf(play.Session.Schemes.Play, "toggle_run")), "TOGGLE RUN is on no button");
+            for (int press = 0; press < 2; press++)
+            {
+                play.RunInputs(1, press < presses ? ["toggle_run"] : []);
+                play.RunInputs(1);
+            }
+
+            play.RunInputs(60, ["right", .. held]);
+            return play.Samus.Position.X.Whole;
+        }
+
+        int ran = Reached(0), walked = Reached(0, held: "run");
+        Expect.True(ran > walked + 20, $"she ran to {ran}, and walked to {walked}");
+        Expect.Equal(walked, Reached(1), "toggled, she walks");
+        Expect.Equal(ran, Reached(2), "toggled again, she runs");
+        Expect.Equal(walked, Reached(1, autoRun: true), "with AUTO RUN on too");
+        Expect.Equal(walked, Reached(1, held: "run"), "and WALK held walks her yet");
+    }
+
     /// <summary>
     /// GBA is offered after CLASSIC and MODERN for a controller and not for touch, and its inputs and the items' messages have
     /// words.

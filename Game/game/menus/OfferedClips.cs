@@ -95,13 +95,18 @@ internal sealed class OfferedClips : ISessionService
 
     private static LiveScene Failed(RepositoryMod offered, ModFailure failure) => new($"{offered.Id}/{ModPreviews.File}") { Mod = offered.Id, Failure = failure };
 
-    /// <summary>The folder they are kept in, without those of the last time.</summary>
+    /// <summary>
+    /// The folder they are kept in, this program's alone, as two may run at once: named by its process, and empty. Those of
+    /// programs that run no more are taken away.
+    /// </summary>
     private static string Emptied()
     {
-        string folder = Path.Combine(OS.GetTempDir(), "rebirth-mod-clips");
-        if (Directory.Exists(folder))
-            Directory.Delete(folder, recursive: true);
-        return folder;
+        string all = Path.Combine(OS.GetTempDir(), "rebirth-mod-clips"), own = $"{System.Environment.ProcessId}";
+        Directory.CreateDirectory(all);
+        HashSet<string> running = [.. System.Diagnostics.Process.GetProcesses().Select(static process => $"{process.Id}").Where(id => id != own)];
+        foreach (string left in Directory.EnumerateDirectories(all).Where(folder => !running.Contains(Path.GetFileName(folder))))
+            Directory.Delete(left, recursive: true);
+        return Path.Combine(all, own);
     }
 
     private static (string, string, string) KeyOf(RepositoryMod mod) => (mod.Repository, mod.Id, mod.Commit);

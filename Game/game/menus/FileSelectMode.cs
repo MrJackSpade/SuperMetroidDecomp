@@ -40,7 +40,7 @@ namespace Game.Menus;
 /// "confirm_sound"); and the timelines "cursor", "helmet_away", "helmet_turn" (which ends by staying on its last
 /// picture) and the arrows'.
 /// </remarks>
-public partial class FileSelectMode : GameMode
+public partial class FileSelectMode : GameMode, Settings.IShownUnfiltered
 {
     /// <summary>The data file of what it shows.</summary>
     [Export(PropertyHint.File)]

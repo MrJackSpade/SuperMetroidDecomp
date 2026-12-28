@@ -37,7 +37,7 @@ public static class ScriptedScreen
 /// <param name="back">Where its BACK goes: the ways to play as they were left.</param>
 [ModKind("mode")]
 [ModStandIn]
-public partial class ScriptedMode(string path, IReadOnlyList<string> newGameFacts, Func<GameMode> back) : GameMode
+public partial class ScriptedMode(string path, IReadOnlyList<string> newGameFacts, Func<GameMode> back) : GameMode, Settings.IShownUnfiltered
 {
     /// <summary>The folder of the assets tree the ways to play are in, which only mods give.</summary>
     public const string Folder = "modes";
@@ -303,7 +303,7 @@ public partial class ScriptedMode(string path, IReadOnlyList<string> newGameFact
 /// <param name="mod">The mod, by its id, whose page it was opened from.</param>
 [ModKind("page")]
 [ModStandIn]
-public partial class ScriptedPage(string path, string mod) : GameMode
+public partial class ScriptedPage(string path, string mod) : GameMode, Settings.IShownUnfiltered
 {
     /// <summary>The folder of the assets tree mods' pages are in, which only mods give.</summary>
     public const string Folder = "pages";

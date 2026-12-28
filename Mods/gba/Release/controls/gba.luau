@@ -33,6 +33,7 @@ function Gba.step(self, inputs)
 		morph = inputs.morph,
 
 		run = runs,
+		toggle_run = inputs.toggle_run,
 	}
 end
 

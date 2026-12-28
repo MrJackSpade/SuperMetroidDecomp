@@ -16,7 +16,8 @@ namespace Game.Compatibility;
 /// </summary>
 /// <remarks>
 /// The cartridge reads the copies only where a scroll check runs past a room's fifty scroll cells
-/// (<see cref="KeptScrollCells"/>), which is how they decide where the view may go.
+/// (<see cref="KeptScrollCells"/>), which is how they decide where the view may go. An area a mod adds has no copy, as
+/// nothing reads one: the live map is stored as none on leaving it, and begins empty on entering it.
 /// </remarks>
 public sealed class KeptExploredMaps : ISessionService
 {
@@ -48,7 +49,6 @@ public sealed class KeptExploredMaps : ISessionService
     /// <summary>A door that exchanges maps: the live map is stored as <paramref name="left"/>'s copy, then loaded from <paramref name="entered"/>'s.</summary>
     /// <param name="left">The name of the area the door leaves.</param>
     /// <param name="entered">The name of the area it leads to.</param>
-    /// <exception cref="ArgumentOutOfRangeException">The cartridge keeps no copy for one of the areas.</exception>
     public void PassDoor(string left, string entered)
     {
         Store(left);
@@ -56,23 +56,22 @@ public sealed class KeptExploredMaps : ISessionService
     }
 
     /// <summary>The game is saved in <paramref name="area"/>: the live map is stored as its copy.</summary>
-    /// <param name="area">The area's name.</param>
-    /// <exception cref="ArgumentOutOfRangeException">The cartridge keeps no copy for the area.</exception>
+    /// <param name="area">The area's name; one a mod adds has no copy.</param>
     public void Store(string area)
     {
-        HashSet<(int Column, int Row)> copy = CopyOf(area);
+        if (!_copies.TryGetValue(area, out HashSet<(int Column, int Row)>? copy))
+            return;
         copy.Clear();
         copy.UnionWith(_live);
     }
 
     /// <summary>The live map becomes what <paramref name="area"/>'s copy holds.</summary>
-    /// <param name="area">The area's name.</param>
-    /// <exception cref="ArgumentOutOfRangeException">The cartridge keeps no copy for the area.</exception>
+    /// <param name="area">The area's name; for one a mod adds, which has no copy, the live map is empty.</param>
     public void LoadLive(string area)
     {
-        HashSet<(int Column, int Row)> copy = CopyOf(area);
         _live.Clear();
-        _live.UnionWith(copy);
+        if (_copies.TryGetValue(area, out HashSet<(int Column, int Row)>? copy))
+            _live.UnionWith(copy);
     }
 
     /// <summary>

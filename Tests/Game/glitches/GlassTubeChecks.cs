@@ -60,6 +60,7 @@ public sealed class GlassTubeChecks
         ActorVisual visual = tube.GetNode<ActorVisual>("Visual");
         Expect.Equal(glass, play.Room.Content.Named(visual.Picture));
         Expect.Equal(RoomDepth.MidGround, visual.ZIndex);
+        Expect.True(visual.GoesOnPastLeft && visual.GoesOnPastRight, "the glass is lit about no outline where the pipe goes on from it");
         Expect.True(visual.HasFront, "part of it is drawn in front of what stands in the room");
         Expect.Equal(PixelPosition.FromWhole(32, 336), tube.Position);
         Expect.Equal(new Godot.Vector2I(16, 0), visual.ShownOffset);
@@ -124,9 +125,16 @@ public sealed class GlassTubeChecks
     /// <param name="cells">Its cells, a row of letters each.</param>
     /// <param name="picture">What its picture is called.</param>
     /// <param name="turn">How it shows the picture turned.</param>
-    private static void Shows(Room room, string thing, int column, string[] cells, string picture, PictureTurn turn) =>
-        Expect.Equal($"objects/{picture}/sandless_maridia/{picture}.png",
-            room.Content.Named(FixtureChecks.StandsOver(room, thing, column, 21, cells, RoomDepth.Tiles, inFront: true, turn).Picture), thing);
+    private static void Shows(Room room, string thing, int column, string[] cells, string picture, PictureTurn turn)
+    {
+        ActorVisual visual = FixtureChecks.StandsOver(room, thing, column, 21, cells, RoomDepth.MidGround, inFront: true, turn);
+        Expect.Equal($"objects/{picture}/sandless_maridia/{picture}.png", room.Content.Named(visual.Picture), thing);
+        Expect.False(visual.LitAsOneBody, $"{thing}, drawn in front of Samus, takes the light of her visor from inside the pipe");
+        // The pipe goes on from both sides of a whole mouth; a torn one ends in the open on the side the glass stood.
+        bool torn = picture.StartsWith("torn", StringComparison.Ordinal), mirrored = turn == PictureTurn.FlipX;
+        Expect.Equal(!torn || !mirrored, visual.GoesOnPastLeft, $"{thing} is lit about no outline on its left where the pipe goes on from it");
+        Expect.Equal(!torn || mirrored, visual.GoesOnPastRight, $"{thing} is lit about no outline on its right where the pipe goes on from it");
+    }
 
     /// <summary>Holds the mouths of the tube's pipe to being shown whole, or torn, and never both.</summary>
     /// <param name="room">The tube's room.</param>

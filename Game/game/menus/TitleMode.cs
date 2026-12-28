@@ -566,6 +566,8 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
             light.Step(Session.Light.Given);
         TitleData data = Data();
         TitleOpeningData opening = data.Opening;
+        if (_starting && Session.Options.TakePassedOver() is { Count: > 0 } passedOver)
+            return new SettingsPassedOverMode(passedOver);
         if (_starting && GbaMovedMode.IsDue(Session))
             return new GbaMovedMode();
         if (_starting)

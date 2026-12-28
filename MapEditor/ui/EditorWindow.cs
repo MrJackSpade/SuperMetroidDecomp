@@ -29,6 +29,9 @@ public sealed partial class EditorWindow : Control
     /// <summary>The mod's tiles.</summary>
     private TilesScreen _tilesScreen = null!;
 
+    /// <summary>The items and enemies the mod makes.</summary>
+    private ThingsScreen _thingsScreen = null!;
+
     /// <summary>The bar's parts that change.</summary>
     private readonly HBoxContainer _tabs = new();
 
@@ -95,19 +98,21 @@ public sealed partial class EditorWindow : Control
         _roomScreen = new RoomScreen(_editor, this);
         _worldScreen = new WorldScreen(_editor, this);
         _tilesScreen = new TilesScreen(_editor, this);
+        _thingsScreen = new ThingsScreen(_editor, this);
         _screen = _roomScreen;
         _undo = Look.Button(Words.Of("undo"), _editor.Project.Undo, "Ctrl+Z");
         _redo = Look.Button(Words.Of("redo"), _editor.Project.Redo, "Ctrl+Y");
         PopupMenu menu = _mod.GetPopup();
         menu.AddItem(Words.Of("new_mod"), 0);
         menu.AddItem(Words.Of("open_mod"), 1);
-        menu.IdPressed += id => Leaving(() =>
-        {
-            if (id == 0)
-                _editor.Begin(null);
-            else
-                ChooseFile(Words.Of("open_mod"), "*.zip", saves: false, "", zip => Try(() => _editor.Begin(zip)));
-        });
+        menu.AddSeparator();
+        menu.AddItem(Words.Of("export_rooms"), 2);
+        menu.AddItem(Words.Of("import_rooms"), 3);
+        menu.AddSeparator();
+        menu.AddItem(Words.Of("room_image"), 4);
+        menu.AddItem(Words.Of("area_image"), 5);
+        menu.AddItem(Words.Of("map_image"), 6);
+        menu.IdPressed += Choose;
         _problem.AddThemeColorOverride("font_color", Look.Accent);
         _problem.Pressed += () =>
         {
@@ -127,7 +132,7 @@ public sealed partial class EditorWindow : Control
         AddChild(all.Holding(
             over.Holding(new HBoxContainer().Holding(_mod, _tabs, new Control().Wide(), _undo, _redo, Look.Button(Words.Of("play_here"), Play, "F5"),
                 Look.Main(Words.Of("save_mod"), () => Open(new SaveModDialog(_editor, this)), "Ctrl+S"))),
-            _roomScreen, _worldScreen, _tilesScreen, under.Holding(new HBoxContainer().Holding(_status.Wide(), _problem))));
+            _roomScreen, _worldScreen, _tilesScreen, _thingsScreen, under.Holding(new HBoxContainer().Holding(_status.Wide(), _problem))));
     }
 
     /// <summary>Draws the window again of what is so now.</summary>
@@ -137,7 +142,7 @@ public sealed partial class EditorWindow : Control
         _mod.Text = project.Manifest.Name + "  ▾";
         GetWindow().Title = $"{project.Manifest.Name}{(project.IsUnsaved ? " *" : "")} - {Words.Of("title")}";
         _tabs.Clear();
-        foreach ((string name, Control screen) in new (string, Control)[] { ("world", _worldScreen), ("room", _roomScreen), ("tiles_tab", _tilesScreen) })
+        foreach ((string name, Control screen) in new (string, Control)[] { ("world", _worldScreen), ("room", _roomScreen), ("tiles_tab", _tilesScreen), ("things_tab", _thingsScreen) })
         {
             _tabs.AddChild(Look.Choice(Words.Of(name), screen == _screen, () => Show(screen)));
             screen.Visible = screen == _screen;
@@ -151,8 +156,97 @@ public sealed partial class EditorWindow : Control
             _roomScreen.Refresh();
         else if (_screen == _worldScreen)
             _worldScreen.Refresh();
+        else if (_screen == _thingsScreen)
+            _thingsScreen.Refresh();
         else
             _tilesScreen.Refresh();
+    }
+
+    /// <summary>Does what a line of the mod's menu says.</summary>
+    private void Choose(long line)
+    {
+        switch (line)
+        {
+            case 0:
+                Leaving(() => _editor.Begin(null));
+                break;
+            case 1:
+                Leaving(() => ChooseFile(Words.Of("open_mod"), "*.zip", saves: false, "", _editor.Begin));
+                break;
+            case 2:
+                Open(new ExportRoomsDialog(_editor, this));
+                break;
+            case 3:
+                ChooseFile(Words.Of("import_rooms"), "*.zip", saves: false, "", Import);
+                break;
+            case 4:
+                SaveImage("room_image", MadeThings.IdOf(_editor.Room), () => RoomPicture.Of(_editor, _editor.Room, _editor.Version));
+                break;
+            case 5:
+                SaveImage("area_image", _editor.Area, () => RoomPicture.OfArea(_editor, _editor.Area));
+                break;
+            case 6:
+                SaveImage("map_image", _editor.Area + "_map", () => RoomPicture.OfMap(_editor.Project, _editor.Area));
+                break;
+        }
+    }
+
+    /// <summary>A mod of its own that rooms are put in as they are saved for another mod, or read from as they come from one.</summary>
+    internal ModProject Exchange => _exchange ??= new ModProject(_editor.Project.Definition, ProjectSettings.GlobalizePath("user://map_editor/exchange"));
+
+    /// <summary>What <see cref="Exchange"/> gives, made as it is first needed.</summary>
+    private ModProject? _exchange;
+
+    /// <summary>Takes the rooms of another mod's zip into the one open, asking first where that has some of them already.</summary>
+    internal void Import(string zip)
+    {
+        Exchange.Begin(zip);
+        if (RoomExchange.RoomsOf(Exchange).Count == 0)
+        {
+            Tell(Words.Of("no_rooms_in", Path.GetFileName(zip)));
+            return;
+        }
+
+        IReadOnlyList<string> clashes = RoomExchange.Clashes(_editor.Project, Exchange);
+        if (clashes.Count == 0)
+            Take(new HashSet<string>());
+        else
+        {
+            Open(new AskDialog(Words.Of("import_replaces", string.Join(", ", clashes.Select(Words.Named))), (Words.Of("cancel"), null), (Words.Of("keep_mine"), () => Take(clashes.ToHashSet(StringComparer.Ordinal))),
+                (Words.Of("replace"), () => Take(new HashSet<string>()))));
+        }
+
+        void Take(IReadOnlySet<string> kept)
+        {
+            if (RoomExchange.Import(_editor.Project, Exchange, kept) is [var first, ..])
+                _editor.Open(first);
+        }
+    }
+
+    /// <summary>Saves a picture as a PNG.</summary>
+    /// <param name="title">The name of the words for what it is of.</param>
+    /// <param name="named">What it is called to begin with.</param>
+    /// <param name="make">Makes the picture.</param>
+    private void SaveImage(string title, string named, Func<Image> make) => ChooseFile(Words.Of(title), "*.png", saves: true, named + ".png", file =>
+    {
+        _editor.Project.LayMade();
+        using Image picture = make();
+        if (picture.SavePng(file) is var error and not Error.Ok)
+            throw new IOException(Words.Of("not_saved", file, error));
+    });
+
+    /// <summary>A button that opens a tile to be drawn: one of the mod's own itself, and one of the game's as a copy.</summary>
+    internal Button EditTileButton(Tile tile)
+    {
+        string own = _editor.OwnTileOf(tile);
+        return Look.Button(Words.Of(own.Length > 0 ? "edit_tile" : "edit_tile_copy"), () => ShowTiles(makesNew: false, own.Length > 0 ? own : _editor.CopyTile(tile)));
+    }
+
+    /// <summary>Shows the items and enemies the mod makes, with one open.</summary>
+    internal void ShowThings(string open)
+    {
+        Show(_thingsScreen);
+        _thingsScreen.Open(open);
     }
 
     /// <summary>Shows a screen.</summary>
@@ -297,6 +391,8 @@ public sealed partial class EditorWindow : Control
                     _editor.Project.Undo();
                     break;
                 case Key.S:
+                    // What is being typed is taken first.
+                    GetViewport().GuiReleaseFocus();
                     Open(new SaveModDialog(_editor, this));
                     break;
                 case Key.C when _editor.Region is { } region:
@@ -313,14 +409,14 @@ public sealed partial class EditorWindow : Control
         else if (_screen == _roomScreen && Enum.GetValues<Tool>().Cast<Tool?>().FirstOrDefault(tool => KeyOf(tool!.Value) == key.Keycode) is { } tool)
             _roomScreen.Take(tool);
         else if (key.Keycode == Key.F5)
+        {
+            GetViewport().GuiReleaseFocus();
             Play();
+        }
         else if (key.Keycode == Key.Delete && _screen == _roomScreen)
             _editor.Delete();
         else if (key.Keycode == Key.Escape)
-        {
-            (_editor.Placing, _editor.Region, _editor.Thing) = (null, null, "");
-            _editor.Show();
-        }
+            _editor.ChooseRoom();
         else
             return;
         GetViewport().SetInputAsHandled();

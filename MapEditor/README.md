@@ -8,10 +8,11 @@ reads the assets the game made beside it, so the game is started once first.
 
 | Folder | What it holds |
 | --- | --- |
-| `mod/` | The mod being made (`ModProject`): what it changes, as one value that is never changed in place (`ModState`), so that undoing is going back to the one before; its tiles and layouts; and its files as they are read from a zip and written to one. |
-| `rooms/` | What is done to rooms: doors (`Doors`), new rooms (`NewRoom`), an area's map (`AreaMap`), and what each thing may be told and looks like (`ThingSettings`, `UsualSettings`). |
-| `tiles/` | The tiles there are to paint with (`TileSets`), and their pictures. |
-| `ui/` | The window (`EditorWindow`), its three screens and its dialogs. Its words are in `words.json`. |
+| `mod/` | The mod being made (`ModProject`): what it changes, as one value that is never changed in place (`ModState`), so that undoing is going back to the one before; its tiles and layouts; its files as they are read from a zip and written to one; and rooms taken from one mod to another (`RoomExchange`). |
+| `rooms/` | What is done to rooms: doors (`Doors`), new rooms (`NewRoom`) and areas (`NewArea`), an area's map (`AreaMap`), and what each thing may be told and looks like (`ThingSettings`, `UsualSettings`). |
+| `things/` | The items and enemies the mod makes of the game's (`MadeThings`). |
+| `tiles/` | The tiles there are to paint with (`TileSets`), their pictures, and the patterns saved (`Patterns`). |
+| `ui/` | The window (`EditorWindow`), its four screens and its dialogs, and what a room looks like, on the screen and in a picture saved of it (`RoomPicture`). Its words are in `words.json`. |
 | `play/` | Playing the open room: the program started again, as the game, with the mod laid over it. |
 
 ## How it is made
@@ -32,12 +33,27 @@ reads the assets the game made beside it, so the game is started once first.
   about it; moving or deleting it walls the gap up. Deleting one leaves every door that led to it leading nowhere.
 - A new enemy or object is told what the game's own rooms most often tell one of its kind, those of the same graphics first, and an item or a
   save station is given a name of its own to be remembered by.
+- A block of several tiles is said in a layout by its top left tile alone, its others being open with a picture. The editor has each of them a
+  block of one tile (`BlockPart`), chosen and changed as any other. One left whole is written as it was, and breaks as one; once a tile of
+  it is changed, those left are written as blocks of one tile of the same kind.
 - A slope turned on its side is given the friction the game gives a slope of its new shape. One that would be neither floor nor ceiling
   cannot be turned so, and the editor says so.
 - A room whose rock glows needs pictures of the glow beside its layout (`GlowPictures`). They are put together from how the same tiles glow in the
   game's rooms; a tile the mod draws does not glow with the heat.
 - A tile the mod draws is a PNG for each of its pictures under `tiles/<mod>/`, a file beside them that says how it behaves, by which it is opened
   again, and its name in `pictures.json`, by which the game turns it.
+
+- A backdrop shown only when something is so is drawn, the first where a room has several: they are the same place before and after. A sky's
+  bands stand where they start. A picture saved of a room has no liquid in it, whose colour here is only a sign of it.
+- An item or enemy of the mod's own is a data file made from one of the game's (`made_from`), and says only what it has otherwise. What is
+  made is laid over the files the editor reads (`ModProject.LayMade`), so that it is placed and seen as the game's are.
+- An enemy's code either goes on from what it is made from, or is all of what it does. The second is not offered for the few whose colliders
+  have names of their own kind, which a file made from theirs cannot take away.
+- The HUD has a file of its own for each area's map, which is written with the area's (`AreaMap.ForHud`).
+- A door of a room taken to another mod without the room it leads to leads nowhere there until that room is taken too: where it led is kept in
+  `map_editor/ways.json`.
+- Patterns are kept in the editor's own folder (`user://map_editor/patterns`), each with the tiles in it that a mod drew.
+- `JsonObject.Add` changes the object it is given. What is in the mod's state is changed with `JsonEdit`'s alone, or undoing finds the change made.
 
 ## Running it
 

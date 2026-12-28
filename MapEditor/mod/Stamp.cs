@@ -11,11 +11,11 @@ namespace MapEditor;
 internal sealed record Stamp(int Columns, int Rows, ImmutableDictionary<Vector2I, Tile> Tiles)
 {
     /// <summary>A brush of one tile.</summary>
-    public static Stamp Of(Tile tile) => new(1, 1, ImmutableDictionary<Vector2I, Tile>.Empty.Add(Vector2I.Zero, tile));
+    public static Stamp Of(Tile tile) => new(1, 1, ImmutableDictionary<Vector2I, Tile>.Empty.Add(Vector2I.Zero, tile.Alone));
 
-    /// <summary>The tiles of a part of a room.</summary>
+    /// <summary>The tiles of a part of a room, those of a block of several that lies partly in it each by itself.</summary>
     public static Stamp Cut(RoomLayout from, Rect2I area) => new(area.Size.X, area.Size.Y,
-        Places(area).ToImmutableDictionary(at => at - area.Position, at => from[at.X, at.Y]));
+        Places(area).ToImmutableDictionary(at => at - area.Position, at => BlockPart.Settled(from[at.X, at.Y], at, place => area.HasPoint(place) ? from[place.X, place.Y] : null)));
 
     /// <summary>Its one tile; null for a brush of several.</summary>
     public Tile? Single => Tiles.Count == 1 && Columns * Rows == 1 ? Tiles.Values.First() : null;
@@ -56,16 +56,16 @@ internal sealed record Stamp(int Columns, int Rows, ImmutableDictionary<Vector2I
         var tiles = ImmutableDictionary.CreateBuilder<Vector2I, Tile>();
         foreach ((Vector2I at, Tile tile) in Tiles)
         {
-            if (tile.Spun(spin) is not { } spun)
+            if (tile.Written.Spun(spin) is not { } spun)
                 return null;
             tiles[To(at)] = spun;
         }
 
         // A block of several tiles is said by the one at its top left, which is another of its tiles once it is spun.
-        foreach ((Vector2I at, Tile first) in Tiles.Where(each => each.Value.Data.Kind == TileKind.Block && each.Value.IsOfLargeBlock))
+        foreach ((Vector2I at, Tile first) in Tiles.Where(each => each.Value.Part?.At == Vector2I.Zero))
         {
-            int wide = first.Data.Width ?? 1, tall = first.Data.Height ?? 1;
-            Vector2I[] parts = [.. Places(new Rect2I(at, new Vector2I(wide, tall))).Where(Tiles.ContainsKey).Select(To)];
+            (_, int wide, int tall, _, Tile lead) = first.Part!;
+            Vector2I[] parts = [.. Places(new Rect2I(at, new Vector2I(wide, tall))).Select(To)];
             var corner = new Vector2I(parts.Min(part => part.X), parts.Min(part => part.Y));
             foreach (Vector2I part in parts)
             {
@@ -73,12 +73,15 @@ internal sealed record Stamp(int Columns, int Rows, ImmutableDictionary<Vector2I
                 tiles[part] = tiles[part].With(data =>
                 {
                     data.Kind = leads ? TileKind.Block : TileKind.Empty;
-                    data.Block = leads ? first.Data.Block : null;
+                    data.Block = leads ? lead.Data.Block : null;
                     data.Width = leads ? (spin == Spin.Quarter ? tall : wide) is var width and not 1 ? width : null : null;
                     data.Height = leads ? (spin == Spin.Quarter ? wide : tall) is var height and not 1 ? height : null : null;
                     data.Continues = leads ? null : [corner.X - part.X, corner.Y - part.Y];
                 });
             }
+
+            foreach ((Vector2I part, Tile tile) in BlockPart.Apart(corner, place => tiles[place]).ToArray())
+                tiles[part] = tile;
         }
 
         return new Stamp(spin == Spin.Quarter ? Rows : Columns, spin == Spin.Quarter ? Columns : Rows, tiles.ToImmutable());

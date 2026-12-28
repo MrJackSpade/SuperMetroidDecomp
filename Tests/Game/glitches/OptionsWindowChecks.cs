@@ -83,6 +83,22 @@ public sealed class OptionsWindowChecks
     }
 
     /// <summary>
+    /// macOS keeps the strip beside a camera notch, so the window filling the screen is shorter than it: at 16X9 the
+    /// picture is laid out for the window and fills it at its scale, and at 8X7 it is the standard screen still, a scale
+    /// smaller where only the screen holds the larger.
+    /// </summary>
+    [Check]
+    public void FullScreenFillsAWindowShorterThanTheScreen()
+    {
+        Vector2I screen = new(3420, 2214);
+        Vector2I window = new(3420, 2146);
+        Expect.Equal((new Vector2I(380, 238), 9), GameLoop.FilledFor(Shape("16X9").FullScreenSize(screen), screen, window, GameSession.StandardScreen));
+        Expect.Equal((new Vector2I(256, 224), 9), GameLoop.FilledFor(Shape(WindowShape.CartridgeShape).FullScreenSize(screen), screen, window, GameSession.StandardScreen));
+        Vector2I low = new(3420, 2016);
+        Expect.Equal((new Vector2I(256, 224), 8), GameLoop.FilledFor(Shape(WindowShape.CartridgeShape).FullScreenSize(low), low, new Vector2I(3420, 1948), GameSession.StandardScreen));
+    }
+
+    /// <summary>
     /// Every resolution is as wide as the aspect ratio makes it, sixteen for every nine high (#4469), or the cartridge's
     /// own picture whole at each whole scale from three to nine, 8X7, each shape with a list of its own (#4643), which a
     /// 4X3 written before is read as (#4540); and the first, at the first ratio, the default, is the window the game opens in (#4445).

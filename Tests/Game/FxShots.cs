@@ -754,6 +754,9 @@ public partial class FxShots : Node
                 // A row "modfailure" opens the screen play stops on at a failure of a mod.
                 if (room.Name.StartsWith("modfailure", StringComparison.Ordinal))
                     return new Game.Menus.ModFailureMode(new Engine.Content.ModFailure("weather", "Weather", "Release/looks/weather.luau", 42, "attempt to index nil with 'position'"));
+                // A row "settingswrong" opens the screen that tells of settings the options held that they cannot be.
+                if (room.Name.StartsWith("settingswrong", StringComparison.Ordinal))
+                    return new Game.Menus.SettingsPassedOverMode([new("DisplaySettings:AspectRatio", "2560X1440", "16X9"), new("PlaySettings:EndingTime", "soon", null)]);
                 if (room.Name.StartsWith("savemap", StringComparison.Ordinal))
                     return new SaveMapThen();
                 // A row "gunshipstart" begins a new game at the gunship, as a randomizer game does (#4925).

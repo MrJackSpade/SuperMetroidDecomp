@@ -16,12 +16,15 @@ internal sealed class TilePictures(ModProject project)
     private readonly Dictionary<Image, ImageTexture> _textures = [];
 
     /// <summary>A tile's picture, turned as the tile is; null for one that shows nothing.</summary>
-    public Image? Of(Tile tile, string graphics)
+    /// <param name="tile">The tile.</param>
+    /// <param name="graphics">The set of graphics it is seen in.</param>
+    /// <param name="besides">Tiles drawn by another mod, which this one has not.</param>
+    public Image? Of(Tile tile, string graphics, IEnumerable<CustomTile>? besides = null)
     {
         string picture = tile.Picture;
         if (picture.Length == 0)
             return null;
-        if (project.State.Tiles.Values.FirstOrDefault(own => own.Pictures.Contains(picture)) is { } made)
+        if (project.State.Tiles.Values.Concat(besides ?? []).FirstOrDefault(own => own.Pictures.Contains(picture)) is { } made)
         {
             if (_own.TryGetValue((picture, tile.Turn), out var kept) && kept.Of == made)
                 return kept.Image;
@@ -41,12 +44,13 @@ internal sealed class TilePictures(ModProject project)
     }
 
     /// <summary>The pictures of a stamp's tiles together.</summary>
-    public Image Of(Stamp stamp, string graphics)
+    /// <inheritdoc cref="Of(Tile, string, IEnumerable{CustomTile})"/>
+    public Image Of(Stamp stamp, string graphics, IEnumerable<CustomTile>? besides = null)
     {
         Image whole = Image.CreateEmpty(stamp.Columns * Tile.Size, stamp.Rows * Tile.Size, false, Image.Format.Rgba8);
         foreach ((Vector2I at, Tile tile) in stamp.Tiles)
         {
-            if (Of(tile, graphics) is { } picture)
+            if (Of(tile, graphics, besides) is { } picture)
                 whole.BlitRect(picture, new Rect2I(0, 0, Tile.Size, Tile.Size), at * Tile.Size);
         }
 

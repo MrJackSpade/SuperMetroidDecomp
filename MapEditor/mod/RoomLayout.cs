@@ -7,7 +7,8 @@ namespace MapEditor;
 
 /// <summary>
 /// The tiles of a room, read from its layout's file and written back to one: each tile that was in the file keeps its letter, so that
-/// a mod's file says no more than what is changed. Never changed once made; a change is a new one.
+/// a mod's file says no more than what is changed. Every tile of a block of several is one of its own (<see cref="BlockPart"/>). Never
+/// changed once made; a change is a new one.
 /// </summary>
 internal sealed class RoomLayout
 {
@@ -32,6 +33,9 @@ internal sealed class RoomLayout
     /// <summary>The colour behind the room, black where it gives none.</summary>
     public Color Behind => _rest.Backdrop is { Length: > 0 } colour ? Color.FromHtml(colour) : Colors.Black;
 
+    /// <summary>Every picture its tiles show.</summary>
+    public IEnumerable<string> Pictures => _tiles.SelectMany(tile => tile.Data.Pictures is { Count: > 0 } several ? several : [tile.Picture]).Where(picture => picture.Length > 0).Distinct();
+
     /// <summary>The tile at a place in it.</summary>
     public Tile this[int column, int row] => _tiles[row * Columns + column];
 
@@ -48,7 +52,24 @@ internal sealed class RoomLayout
         var data = new TerrainLayoutData();
         data.Deserialize(json);
         Dictionary<string, Tile> legend = data.Tiles.ToDictionary(each => each.Key, each => Tile.Of(each.Value), StringComparer.Ordinal);
-        return new RoomLayout(data, data.Rows[0].Length, data.Rows.Count, [.. data.Rows.SelectMany(row => row.Select(letter => legend[letter.ToString()]))]);
+        int columns = data.Rows[0].Length;
+        Tile[] written = [.. data.Rows.SelectMany(row => row.Select(letter => legend[letter.ToString()]))];
+        var tiles = (Tile[])written.Clone();
+        var room = new Rect2I(0, 0, columns, data.Rows.Count);
+        foreach (Vector2I at in Stamp.Places(room))
+        {
+            Tile lead = written[at.Y * columns + at.X];
+            if (!BlockPart.Leads(lead))
+                continue;
+            // One that is not all there, or lies over another tile's ground, is left as it is written.
+            var covered = new Rect2I(at, BlockPart.SizeOf(lead));
+            if (!room.Encloses(covered) || Stamp.Places(covered).Any(part => tiles[part.Y * columns + part.X] is { Part: not null } || (part != at && written[part.Y * columns + part.X].Data.Kind != TileKind.Empty)))
+                continue;
+            foreach ((Vector2I part, Tile tile) in BlockPart.Apart(at, place => written[place.Y * columns + place.X]))
+                tiles[part.Y * columns + part.X] = tile;
+        }
+
+        return new RoomLayout(data, columns, data.Rows.Count, tiles);
     }
 
     /// <summary>The layout's file.</summary>
@@ -63,7 +84,7 @@ internal sealed class RoomLayout
         }
 
         using IEnumerator<char> free = Letters().Where(letter => !legend.ContainsKey(letter.ToString())).GetEnumerator();
-        foreach (Tile tile in _tiles)
+        foreach (Tile tile in _tiles.Select(each => each.Written))
         {
             if (letters.ContainsKey(tile))
                 continue;
@@ -75,7 +96,7 @@ internal sealed class RoomLayout
         return JsonValue.Parse(new TerrainLayoutData
         {
             TileSize = _rest.TileSize, Tiles = legend, Patches = _rest.Patches, Backdrop = _rest.Backdrop, Halfway = _rest.Halfway, Graphics = _rest.Graphics,
-            Rows = [.. Enumerable.Range(0, Rows).Select(row => string.Concat(Enumerable.Range(0, Columns).Select(column => letters[this[column, row]])))],
+            Rows = [.. Enumerable.Range(0, Rows).Select(row => string.Concat(Enumerable.Range(0, Columns).Select(column => letters[this[column, row].Written])))],
         }.Serialize()) + "\n";
     }
 
@@ -90,21 +111,22 @@ internal sealed class RoomLayout
     }
 
     /// <summary>
-    /// The layout with tiles changed. A block of several tiles that loses one is gone, and those it had left stay as pictures alone.
+    /// The layout with tiles changed. Those a block of several has left once it loses one are blocks of one tile.
     /// </summary>
     public RoomLayout With(IEnumerable<(Vector2I At, Tile Tile)> changes)
     {
         var tiles = (Tile[])_tiles.Clone();
-        (Vector2I At, Tile Tile)[] given = [.. changes.Where(change => Has(change.At.X, change.At.Y))];
-        foreach ((Vector2I at, _) in given)
-        {
-            foreach (Vector2I part in BlockAt(tiles, at))
-                tiles[part.Y * Columns + part.X] = tiles[part.Y * Columns + part.X].With(PictureAlone);
-        }
-
-        foreach ((Vector2I at, Tile tile) in given)
+        foreach ((Vector2I at, Tile tile) in changes.Where(change => Has(change.At.X, change.At.Y)))
             tiles[at.Y * Columns + at.X] = tile;
-        return new RoomLayout(_rest, Columns, Rows, tiles);
+        return Settled(_rest, Columns, Rows, tiles);
+    }
+
+    /// <summary>A layout of the tiles given, those of blocks of several that are not whole each by itself.</summary>
+    private static RoomLayout Settled(TerrainLayoutData rest, int columns, int rows, Tile[] tiles)
+    {
+        var room = new Rect2I(0, 0, columns, rows);
+        return new RoomLayout(rest, columns, rows, [.. Stamp.Places(room).Select(at =>
+            BlockPart.Settled(tiles[at.Y * columns + at.X], at, place => room.HasPoint(place) ? tiles[place.Y * columns + place.X] : null))]);
     }
 
     /// <summary>The layout at another size, its top left as it was and open space where it is larger.</summary>
@@ -121,30 +143,11 @@ internal sealed class RoomLayout
                 tiles[row * columns + column] = Has(column, row) ? this[column, row] : Tile.Empty;
         }
 
-        return new RoomLayout(_rest, columns, rows, tiles);
+        return Settled(_rest, columns, rows, tiles);
     }
 
     /// <summary>The layout drawn with another set of graphics.</summary>
     public RoomLayout DrawnWith(string graphics) => new(
         new TerrainLayoutData { TileSize = _rest.TileSize, Tiles = _rest.Tiles, Patches = _rest.Patches, Backdrop = _rest.Backdrop, Halfway = _rest.Halfway, Graphics = graphics },
         Columns, Rows, _tiles);
-
-    /// <summary>Leaves of a tile its picture alone, open to pass through.</summary>
-    private static void PictureAlone(TileData data) =>
-        (data.Kind, data.Block, data.Width, data.Height, data.Continues) = (TileKind.Empty, null, null, null, null);
-
-    /// <summary>Every tile of the block of several that covers a place; none where none does.</summary>
-    private IEnumerable<Vector2I> BlockAt(Tile[] tiles, Vector2I at)
-    {
-        Tile here = tiles[at.Y * Columns + at.X];
-        if (!here.IsOfLargeBlock)
-            return [];
-        Vector2I first = here.Data.Continues is { } steps ? at + new Vector2I(steps[0], steps[1]) : at;
-        if (!Has(first.X, first.Y) || tiles[first.Y * Columns + first.X].Data is not { Kind: TileKind.Block } block)
-            return [at];
-        return from y in Enumerable.Range(0, block.Height ?? 1)
-               from x in Enumerable.Range(0, block.Width ?? 1)
-               where Has(first.X + x, first.Y + y)
-               select first + new Vector2I(x, y);
-    }
 }

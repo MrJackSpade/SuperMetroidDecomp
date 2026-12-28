@@ -11,15 +11,16 @@ namespace MapEditor;
 
 /// <summary>
 /// All a mod being made has otherwise than it was opened: each room, layout and area's map that was changed or made, whole, and the
-/// tiles it draws; and the files of its own rooms that are deleted. It is one value that is never changed in place, so that undoing is going back to the one before.
+/// tiles it draws; its own text files that were changed or made; and the files of its own that are deleted. It is one value that is never
+/// changed in place, so that undoing is going back to the one before.
 /// </summary>
 internal sealed record ModState(
     ImmutableDictionary<string, JsonObject> Rooms, ImmutableDictionary<string, RoomLayout> Layouts, ImmutableDictionary<string, JsonObject> Areas,
-    ImmutableDictionary<string, CustomTile> Tiles, ImmutableHashSet<string> Gone)
+    ImmutableDictionary<string, CustomTile> Tiles, ImmutableDictionary<string, string> Texts, ImmutableHashSet<string> Gone)
 {
     /// <summary>A mod with nothing in it.</summary>
     public static ModState Nothing { get; } = new(ImmutableDictionary<string, JsonObject>.Empty, ImmutableDictionary<string, RoomLayout>.Empty,
-        ImmutableDictionary<string, JsonObject>.Empty, ImmutableDictionary<string, CustomTile>.Empty, ImmutableHashSet<string>.Empty);
+        ImmutableDictionary<string, JsonObject>.Empty, ImmutableDictionary<string, CustomTile>.Empty, ImmutableDictionary<string, string>.Empty, ImmutableHashSet<string>.Empty);
 }
 
 /// <summary>
@@ -45,6 +46,12 @@ internal sealed class ModProject
 
     /// <summary>The rooms the mod was opened with and the game's, by their files.</summary>
     private IReadOnlyList<string> _rooms = [];
+
+    /// <summary>The areas the mod was opened with and the game's.</summary>
+    private IReadOnlyList<string> _areas = [];
+
+    /// <summary>What of the state is laid over the files beside the mod as it was opened (<see cref="LayMade"/>).</summary>
+    private (ImmutableDictionary<string, string> Texts, ImmutableDictionary<string, CustomTile>? Tiles) _made = (ImmutableDictionary<string, string>.Empty, null);
 
     /// <summary>What glows in the game's rooms, read as a room's glow is first needed.</summary>
     private readonly Lazy<GlowPictures> _glows;
@@ -135,6 +142,8 @@ internal sealed class ModProject
         Content.LayOver([]);
         Content.LayOver([_folder]);
         _rooms = Content.Rooms;
+        _areas = Content.DataNamesIn("areas");
+        _made = (ImmutableDictionary<string, string>.Empty, null);
         _past.Clear();
         _undone.Clear();
         _read.Clear();
@@ -190,6 +199,36 @@ internal sealed class ModProject
 
     /// <summary>Every room there is, the game's and the mod's, by its file, in order.</summary>
     public IReadOnlyList<string> Rooms => [.. _rooms.Union(State.Rooms.Keys).Except(State.Gone).Order(StringComparer.Ordinal)];
+
+    /// <summary>Every area there is, the game's and the mod's, in order.</summary>
+    public IReadOnlyList<string> Areas => [.. _areas.Union(State.Areas.Keys.Select(path => Path.GetFileNameWithoutExtension(path))).Where(area => !State.Gone.Contains(AreaMap.FileOf(area))).Order(StringComparer.Ordinal)];
+
+    /// <summary>What the mod as it was opened has at a path; null where it had no file there.</summary>
+    public string? OpenedText(string path) => HasLaid(path) ? System.IO.File.ReadAllText(Path.Combine(_folder, path)) : null;
+
+    /// <summary>The data files the mod as it was opened has straight in a folder, by their paths.</summary>
+    public IEnumerable<string> OpenedIn(string folder) => Directory.Exists(Path.Combine(_folder, folder))
+        ? Directory.EnumerateFiles(Path.Combine(_folder, folder), "*.json").Select(file => $"{folder}/{Path.GetFileName(file)}") : [];
+
+    /// <summary>
+    /// Lays what the mod has made since it was opened, its items and enemies with the tiles they are seen by, over the files the editor
+    /// reads (<see cref="Content"/>), so that they are placed and seen as the game's are. It does nothing where they are laid as they are.
+    /// </summary>
+    public void LayMade()
+    {
+        var texts = State.Texts.Where(text => !text.Key.EndsWith(".luau", StringComparison.Ordinal)).ToImmutableDictionary(StringComparer.Ordinal);
+        bool showsTiles = State.Tiles.Values.Any(tile => MadeThings.ShownBy(this, State, tile.Path).Any());
+        if (texts.Count == _made.Texts.Count && texts.All(text => _made.Texts.GetValueOrDefault(text.Key) == text.Value) && ReferenceEquals(_made.Tiles, showsTiles ? State.Tiles : null))
+            return;
+        _made = (texts, showsTiles ? State.Tiles : null);
+        var files = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
+        foreach ((string path, string text) in State.Texts)
+            files[path] = System.Text.Encoding.UTF8.GetBytes(text);
+        if (showsTiles)
+            PutTiles(files, []);
+        Write(files, _folder + ".made");
+        Content.LayOverChanged([_folder + ".made", _folder]);
+    }
 
     /// <summary>Whether a room is the mod's own, which the game has none of.</summary>
     public bool IsNew(string room) => !_gameRooms.Contains(room);
@@ -268,6 +307,11 @@ internal sealed class ModProject
                 files[glow] = picture.SavePngToBuffer();
         }
 
+        foreach ((string path, string text) in State.Texts)
+            files[path] = System.Text.Encoding.UTF8.GetBytes(text);
+        // The HUD's map of an area is a file of its own, with what the area's has.
+        foreach (string path in files.Keys.Where(path => path.StartsWith("areas/", StringComparison.Ordinal) && path.EndsWith(".json", StringComparison.Ordinal)).ToArray())
+            Put(AreaMap.HudFileOf(path), AreaMap.ForHud(this, path) + "\n");
         PutTiles(files, before);
         files[InstalledMods.ManifestFile] = System.Text.Encoding.UTF8.GetBytes(InstalledMods.Checked(Manifest).Serialize());
         return files;
@@ -320,11 +364,14 @@ internal sealed class ModProject
     }
 
     /// <summary>Writes the mod's files into a folder, in place of all it holds.</summary>
-    public void WriteTo(string folder)
+    public void WriteTo(string folder) => Write(Files(), folder);
+
+    /// <summary>Writes files into a folder, in place of all it holds.</summary>
+    private static void Write(IReadOnlyDictionary<string, byte[]> files, string folder)
     {
-        IReadOnlyDictionary<string, byte[]> files = Files();
         if (Directory.Exists(folder))
             Directory.Delete(folder, recursive: true);
+        Directory.CreateDirectory(folder);
         foreach ((string path, byte[] bytes) in files)
         {
             string file = Path.Combine(folder, path);
@@ -353,7 +400,7 @@ internal sealed class ModProject
                     TerrainLayout.Read(tried, layout);
             }
 
-            return null;
+            return MadeThings.WrongIn(this, tried);
         }
         catch (ContentException wrong)
         {

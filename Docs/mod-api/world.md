@@ -612,6 +612,7 @@ A mod a repository holds: what it is and who made it.
 | `settings` | an object, each name with text; may be left out | Its options the game's settings show too (settings); none for a mod with none. |
 | `tags` | a list, each text; may be left out | Its tags (tags); none for a mod that gives none. |
 | `previews` | a list, each text; may be left out | Its preview pictures (previews), each by its path in its `Release` folder; none for a mod that gives none. |
+| `files` | an object, each name with a whole number; may be left out | The files of its `Release` folder, each by its path there, with its size in bytes, which its download is measured against. None for a repository that does not list them, whose folder the game asks GitHub's API for: that answers only so many requests an hour. The project's own are written as its mods are published (`.github/workflows/tools/public-sync.py`). |
 
 ## ScalingData
 

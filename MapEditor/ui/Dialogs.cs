@@ -53,6 +53,19 @@ internal abstract partial class Dialog : Control
     /// <summary>Says what is wrong in it.</summary>
     protected void Wrong(string words) => (_wrong.Text, _wrong.Visible) = (words, words.Length > 0);
 
+    /// <summary>Does something that may not be done with what the dialog is given, and says why in it where it is not.</summary>
+    protected void Tries(Action does)
+    {
+        try
+        {
+            does();
+        }
+        catch (InvalidDataException wrong)
+        {
+            Wrong(wrong.Message);
+        }
+    }
+
     /// <summary>Two controls beside each other, as wide as one another.</summary>
     protected static HBoxContainer Beside(Control first, Control second)
     {
@@ -118,10 +131,10 @@ internal sealed partial class NewRoomDialog : Dialog
         : base(Words.Of("new_room"), 520)
     {
         ModProject project = editor.Project;
-        string[] areas = [.. project.Rooms.Select(room => project.Room(room).Text("area")).Distinct()], graphics = [.. editor.Sets.Graphics];
+        string[] areas = [.. project.Areas], graphics = [.. editor.Sets.Graphics];
         string[] near = [.. project.Rooms.Where(room => project.Room(room).Text("area") == editor.RoomFile.Text("area"))];
         var name = new LineEdit { Text = copied.Length > 0 ? Words.Of("copy_of", Words.Named(copied)) : "" };
-        OptionButton area = Look.List(areas.Select(Words.Named), Array.IndexOf(areas, editor.RoomFile.Text("area")), _ => { });
+        OptionButton area = Look.List(areas.Select(Words.Named), Array.IndexOf(areas, copied.Length > 0 ? editor.RoomFile.Text("area") : editor.Area), _ => { });
         OptionButton drawn = Look.List(graphics.Select(Words.Named), Array.IndexOf(graphics, editor.Layout.Graphics), _ => { });
         SpinBox across = new() { MinValue = 1, MaxValue = 32, Value = 1 }, down = new() { MinValue = 1, MaxValue = 32, Value = 1 };
         void Began(int at) => (across.Editable, down.Editable) = (at < 2, at < 2);

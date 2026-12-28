@@ -72,19 +72,51 @@ internal sealed record CustomTile(string Path, string Name, ImmutableArray<Immut
     public static CustomTile Read(string folder, string saidBy)
     {
         var said = (JsonObject)JsonValue.Parse(File.ReadAllText(System.IO.Path.Combine(folder, saidBy)));
-        var behaves = new TileData();
-        behaves.Deserialize(said["behaves"]!.ToString());
-        var tile = new CustomTile(saidBy[..^Ending.Length] + ".png", said.Text("name"), [], Tile.Of(behaves), (int)((JsonNumber)said["updates"]!).Value, ((JsonBoolean)said["in_front"]!).Value);
+        CustomTile tile = Of(saidBy[..^Ending.Length] + ".png", said, []);
         int count = (int)((JsonNumber)said["frames"]!).Value;
         return tile with { Frames = [.. Enumerable.Range(0, count).Select(at => ColoursOf(Opened(System.IO.Path.Combine(folder, tile.PictureAt(at)))))] };
     }
 
+    /// <summary>The tile what is said beside its pictures makes with them.</summary>
+    /// <param name="path">Its first picture's path in the mod.</param>
+    /// <param name="said">What is said (<see cref="Said"/>).</param>
+    /// <param name="pictures">Its pictures.</param>
+    public static CustomTile Of(string path, JsonObject said, IEnumerable<Image> pictures)
+    {
+        var behaves = new TileData();
+        behaves.Deserialize(said["behaves"]!.ToString());
+        return new CustomTile(path, said.Text("name"), [.. pictures.Select(picture => ColoursOf(picture))], Tile.Of(behaves), (int)((JsonNumber)said["updates"]!).Value, ((JsonBoolean)said["in_front"]!).Value);
+    }
+
+    /// <summary>Whether another tile is this one in all but its path.</summary>
+    public bool LooksAs(CustomTile other) => Said() == other.Said() && Frames.Zip(other.Frames).All(pair => pair.First.SequenceEqual(pair.Second));
+
+    /// <summary>A tile of the mod's own that is a copy of one a room may be painted with: its pictures as they lie there, and how it behaves.</summary>
+    /// <param name="path">The copy's path in the mod.</param>
+    /// <param name="name">What it is called.</param>
+    /// <param name="tile">The tile copied.</param>
+    /// <param name="pictures">What each tile looks like.</param>
+    /// <param name="graphics">The set of graphics it is seen in.</param>
+    /// <param name="inFront">Whether it is drawn in front of the things of the room.</param>
+    public static CustomTile CopyOf(string path, string name, Tile tile, TilePictures pictures, string graphics, bool inFront)
+    {
+        string[] shown = tile.Data.Pictures is { Count: > 0 } several ? [.. several] : [tile.Picture];
+        return new CustomTile(path, name, [.. shown.Select(picture => ColoursOf(pictures.Of(tile.With(data => (data.Picture, data.Pictures, data.Updates) = (picture, null, null)), graphics)!))],
+            tile.With(data => (data.Picture, data.Pictures, data.Updates, data.Turn) = (null, null, null, null)), tile.Data.Updates ?? 8, inFront);
+    }
+
     /// <summary>The image a PNG on the disk holds.</summary>
     /// <exception cref="InvalidDataException">It is not one.</exception>
-    public static Image Opened(string file)
+    public static Image Opened(string file) => ImageIn(File.ReadAllBytes(file), file);
+
+    /// <summary>The image the bytes of a PNG hold.</summary>
+    /// <param name="png">The bytes.</param>
+    /// <param name="file">The file they are of, which is named where they are none.</param>
+    /// <exception cref="InvalidDataException">They are no PNG's.</exception>
+    public static Image ImageIn(byte[] png, string file)
     {
         var image = new Image();
-        if (image.LoadPngFromBuffer(File.ReadAllBytes(file)) != Error.Ok)
+        if (image.LoadPngFromBuffer(png) != Error.Ok)
             throw new InvalidDataException(Words.Of("not_a_png", System.IO.Path.GetFileName(file)));
         image.Convert(Image.Format.Rgba8);
         return image;

@@ -57,10 +57,12 @@ float chance(int x, int y, int salt) {
 bool body_at(sampler2D picture, ivec2 place, ivec2 corner, out vec4 colour) {
     ivec2 texel = place - corner;
     ivec2 size = textureSize(picture, 0);
-    if (texel.x < 0 || texel.y < 0 || texel.x >= size.x || texel.y >= size.y) {
-        return false;
+    // One way out, its colour always given: with a return before the colour is, Godot's Vulkan driver makes a broken shader of
+    // this (its re-spirv step), and the graphics card's own driver crashes on it.
+    colour = vec4(0.0);
+    if (texel.x >= 0 && texel.y >= 0 && texel.x < size.x && texel.y < size.y) {
+        colour = texelFetch(picture, texel, 0);
     }
-    colour = texelFetch(picture, texel, 0);
     return colour.a >= 0.5;
 }
 

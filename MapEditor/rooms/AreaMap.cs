@@ -28,6 +28,50 @@ internal static class AreaMap
     /// <summary>The file of an area's map.</summary>
     public static string FileOf(string area) => $"areas/{area}.json";
 
+    /// <summary>The file of an area's map on the HUD, by that of its map.</summary>
+    public static string HudFileOf(string path) => "hud/" + path;
+
+    /// <summary>
+    /// The HUD's map of an area with the cells the area's map has: as the game's own has each where the mod leaves it as it was, and where it
+    /// does not with the HUD's picture that has the same walls. An area of the mod's own has the pictures of the game's its map is drawn with.
+    /// </summary>
+    /// <param name="project">The mod.</param>
+    /// <param name="path">The file of the area's map.</param>
+    public static JsonObject ForHud(ModProject project, string path)
+    {
+        JsonObject area = project.Area(path), before = project.Beneath(path) ?? new JsonObject();
+        JsonObject hud;
+        if (before.Members.Count > 0)
+            hud = project.Area(HudFileOf(path));
+        else
+        {
+            string like = project.Game.DataNamesIn("areas").Select(FileOf).First(each => project.Beneath(each)!["tiles"]!.Same(area["tiles"]!));
+            hud = project.Beneath(HudFileOf(like))!.With("name", area["name"]!).With("revealed_by", area["revealed_by"]!).With("markers", new JsonArray([])).With("cells", new JsonArray([]));
+        }
+
+        Dictionary<Vector2I, JsonObject> cells = CellsOf(before), shown = CellsOf(hud);
+        Dictionary<string, Edge[]> sides = SheetOf(project, area).ToDictionary(picture => picture.Name, picture => picture.Sides, StringComparer.Ordinal);
+        return hud.With("cells", new JsonArray([.. CellsOf(area).Select(cell => cells.TryGetValue(cell.Key, out JsonObject? was) && was.Same(cell.Value) && shown.TryGetValue(cell.Key, out JsonObject? own)
+            ? own : cell.Value.With("shows", new JsonText(PictureFor(project, hud, sides[cell.Value.Text("shows")]))))]));
+    }
+
+    /// <summary>The cells of an area's map, each by its place, in the order of its file.</summary>
+    private static Dictionary<Vector2I, JsonObject> CellsOf(JsonObject area) => ((area["cells"] as JsonArray)?.Items ?? []).Cast<JsonObject>().ToDictionary(PlaceOf);
+
+    /// <summary>The state with a room's cells on its area's map as they are on another mod's.</summary>
+    public static ModState Copied(ModProject project, ModState state, ModProject from, string room)
+    {
+        JsonObject file = from.Room(room);
+        string path = FileOf(file.Text("area"));
+        HashSet<Vector2I> own = [.. RoomEdits.CellsOf(file).Select(cell => RoomEdits.CellOf(file) + cell)];
+        JsonObject area = state.Areas.GetValueOrDefault(path) ?? project.Area(path);
+        Dictionary<Vector2I, JsonObject> now = CellsOf(area);
+        JsonObject[] cells = [.. now.Where(cell => !own.Contains(cell.Key)).Concat(CellsOf(from.Area(path)).Where(cell => own.Contains(cell.Key))).Select(cell => cell.Value)];
+        // Cells that are what they were are left where they stood, so that the map is not written for nothing.
+        return now.Count == cells.Length && cells.All(cell => now.GetValueOrDefault(PlaceOf(cell))?.Same(cell) == true) ? state
+            : state with { Areas = state.Areas.SetItem(path, area.With("cells", new JsonArray(cells))) };
+    }
+
     /// <summary>The sides of each picture of an area's sheet, by its name, worked out from its pixels once.</summary>
     private static readonly Dictionary<string, IReadOnlyList<(string Name, Edge[] Sides, int Marks)>> Sheets = new(StringComparer.Ordinal);
 
@@ -94,7 +138,8 @@ internal static class AreaMap
     /// <summary>Every picture of an area's sheet with what its sides show.</summary>
     private static IReadOnlyList<(string Name, Edge[] Sides, int Marks)> SheetOf(ModProject project, JsonObject area)
     {
-        if (Sheets.TryGetValue(area.Text("name"), out var known))
+        string key = $"{area.Text("name")} {area.Text("sheet")}";
+        if (Sheets.TryGetValue(key, out var known))
             return known;
         Image sheet = project.Game.ReadPicture(area.Text("sheet"));
         int size = (int)((JsonNumber)area["tile_size"]!).Value;
@@ -115,6 +160,6 @@ internal static class AreaMap
             read.Add((name, sides, marks));
         }
 
-        return Sheets[area.Text("name")] = read;
+        return Sheets[key] = read;
     }
 }

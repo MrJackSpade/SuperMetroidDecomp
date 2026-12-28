@@ -382,6 +382,10 @@ public sealed partial class EngineAssetWriter
         ["title_menu_yes"] = "YES",
         ["title_menu_no"] = "NO",
 
+        // What a player is told whose options hold a value a setting cannot be (#5803).
+        ["settings_wrong_heading"] = "SETTINGS ERROR",
+        ["settings_wrong_line"] = "{setting} CAN'T BE {value}. USING {used} INSTEAD.",
+
         // The page of mods (#4860).
         ["mod_failure_heading"] = "MOD ERROR",
         ["mod_failure_title"] = "TITLE",
@@ -612,6 +616,8 @@ public sealed partial class EngineAssetWriter
         ["menus_game_over"] = "Game Over",
         ["menus_mod_failed"] = "A Mod Stopped the Game",
         ["menus_mod_failed_line"] = "{file}, line {line}",
+        ["menus_settings_wrong"] = "Settings Error",
+        ["menus_settings_wrong_line"] = "{setting} can't be \"{value}\". Using {used} instead.",
         ["menus_mod_page"] = "Open the mod's page",
         ["menus_mods_installed_about"] = "The mods on this device. Switch one on or off here, or open it for its options.",
         ["menus_mods_browse_about"] = "Mods you can add. Open one to read about it and install it.",

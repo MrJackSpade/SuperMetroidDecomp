@@ -117,6 +117,9 @@ internal sealed partial class TilesScreen : HBoxContainer
         _editor.Project.Edit(state =>
         {
             state = state with { Tiles = state.Tiles.SetItem(now.Path, made) };
+            // An item seen by the tile names the same of it as a layout does.
+            if (made.Frames.Length != now.Frames.Length || made.Updates != now.Updates)
+                state = MadeThings.ShownBy(_editor.Project, state, now.Path).Aggregate(state, (all, item) => MadeThings.WithPicture(_editor.Project, all, item, made));
             // A layout names a tile's pictures, how long each shows and whether it glows: those that show this one name what it has now.
             if (made.Painted == now.Painted || (made.Frames.Length == now.Frames.Length && made.Updates == now.Updates && made.Lights == now.Lights))
                 return state;
@@ -309,6 +312,7 @@ internal sealed partial class TilesScreen : HBoxContainer
     {
         string? shown = _editor.Project.Rooms.Where(room => _editor.Project.IsNew(room) || _editor.Project.IsChanged(room)).FirstOrDefault(room => ModProject.LayoutsOf(_editor.Project.Room(room))
             .Select(_editor.Project.Layout).Any(layout => Stamp.Places(new Rect2I(0, 0, layout.Columns, layout.Rows)).Any(at => tile.Pictures.Contains(layout[at.X, at.Y].Picture))));
+        shown ??= MadeThings.ShownBy(_editor.Project, _editor.Project.State, tile.Path).FirstOrDefault();
         if (shown is not null)
             _window.Tell(Words.Of("tile_in_use", Words.Named(shown)));
         else

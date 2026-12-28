@@ -162,7 +162,7 @@ internal static class Doors
             .Add("way_out", new JsonText(wayOut));
         (string definition, Vector2I at) = FrameOf(place);
         JsonObject frame = new JsonObject().Add("definition", new JsonText(definition)).Add("at", ListOf(at)).Add("doorway_of", new JsonText(wayOut));
-        room = room.Within("things", things => things.Add(room.FreeName("Doorway"), frame).With(name, thing));
+        room = room.Within("things", things => things.With(room.FreeName("Doorway"), frame).With(name, thing));
         room = Capped(project, room, place.Room, name, cap);
         state = Cut(project, state with { Rooms = state.Rooms.SetItem(place.Room, room) }, place);
         made = Of(place.Room, name, room.ThingOf(name)!);
@@ -244,7 +244,7 @@ internal static class Doors
     }
 
     /// <summary>The state with a door leading to a way out of a room; empty for nowhere.</summary>
-    private static ModState Lead(ModProject project, ModState state, Door door, string room, string exit) =>
+    public static ModState Lead(ModProject project, ModState state, Door door, string room, string exit) =>
         state.EditRoom(project, door.Room, file => file.EditThing(door.Name, thing => thing.With("leads_to_room", new JsonText(room)).With("leads_to_exit", new JsonText(exit))));
 
     /// <summary>The names of the frames about a door: what says it is its doorway, and where none does, what stands where its frame would.</summary>
@@ -267,7 +267,7 @@ internal static class Doors
         {
             Vector2I beside = IsWall(place.Side) ? new(at.X, gap.Position.Y - 1) : new(gap.Position.X - 1, at.Y);
             Tile wall = layout[beside.X, beside.Y];
-            return (at, wall.IsSolid && !wall.IsOfLargeBlock ? wall : CustomTile.Solid);
+            return (at, wall.IsSolid && wall.Part is null ? wall : CustomTile.Solid);
         }));
     });
 

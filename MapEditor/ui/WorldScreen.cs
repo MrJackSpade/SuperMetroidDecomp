@@ -40,10 +40,10 @@ internal sealed partial class WorldScreen : HBoxContainer
         var middle = new VBoxContainer();
         middle.AddThemeConstantOverride("separation", 0);
         HBoxContainer key = new HBoxContainer().Holding(
-            Key(WorldCanvas.Plain, "the_games"), Key(WorldCanvas.Changed, "changed"), Key(Look.Accent, "new"), Key(Look.Link, "doors_lead_to"), Key(WorldCanvas.Loose, "leads_nowhere"), new Control().Wide(), _overlap);
+            Key(WorldCanvas.Plain, "the_games"), Key(WorldCanvas.Changed, "changed"), Key(Look.Accent, "new"), Key(WorldCanvas.ItemColour, "item"), Key(Look.Link, "doors_lead_to"), Key(WorldCanvas.Loose, "leads_nowhere"), new Control().Wide(), _overlap);
         key.AddThemeConstantOverride("separation", 18);
         this.Tall().Holding(
-            middle.Wide().Holding(bar.Holding(new HBoxContainer().Holding(_areas.Wide(), Look.Button(Words.Of("new_room"), () => _window.Open(new NewRoomDialog(_editor, _window))))), _canvas,
+            middle.Wide().Holding(bar.Holding(new HBoxContainer().Holding(_areas.Wide(), Look.Button(Words.Of("new_area"), () => _window.Open(new NewAreaDialog(_editor))), Look.Button(Words.Of("new_room"), () => _window.Open(new NewRoomDialog(_editor, _window))))), _canvas,
                 new PanelContainer().Holding(key)),
             Look.SidePanel(300, Look.Scrolled(_chosen)));
 
@@ -55,16 +55,24 @@ internal sealed partial class WorldScreen : HBoxContainer
     public void Refresh()
     {
         ModProject project = _editor.Project;
-        string area = _editor.RoomFile.Text("area");
         _areas.Clear();
-        foreach (string each in project.Rooms.Select(room => project.Room(room).Text("area")).Distinct())
-            _areas.AddChild(Look.Choice(Words.Named(each), each == area, () => _editor.Open(project.Rooms.First(room => project.Room(room).Text("area") == each))));
+        foreach (string each in project.Areas)
+            _areas.AddChild(Look.Choice(Words.Named(each), each == _editor.Area, () => _editor.OpenArea(each)));
         _overlap.Text = project.Rooms.Where(project.IsNew).Any(room => _editor.Overlaps(room) is not null) ? Words.Of("some_overlap") : "";
         _canvas.QueueRedraw();
 
         _chosen.Clear();
         string chosen = _editor.Room;
         JsonObject file = _editor.RoomFile;
+        if (file.Text("area") != _editor.Area)
+        {
+            // An area with no room yet: only the mod's own is without.
+            string empty = _editor.Area;
+            _chosen.Holding(Look.Label(Words.Named(empty), null, 16), Look.Label(Words.Of("no_rooms_yet"), Look.Quiet),
+                Look.Button(Words.Of("delete_area"), () => project.Edit(state => NewArea.Deleted(project, state, empty))));
+            return;
+        }
+
         Vector2I at = RoomEdits.CellOf(file);
         _chosen.Holding(Look.Label(Words.Named(chosen), null, 16), Look.Named(Words.Of("map_cell"), Look.Label($"{at.X}, {at.Y}")));
         VBoxContainer doors = new VBoxContainer().Wide();
@@ -92,6 +100,9 @@ internal sealed partial class WorldCanvas : Control
     /// <summary>The colours of a room of the game's, of one the mod changes, and of a door that leads nowhere.</summary>
     public static readonly Color Plain = new("46535f"), Changed = new("9a7434"), Loose = new("ff5d84");
 
+    /// <summary>The colour of the dot of an item.</summary>
+    public static readonly Color ItemColour = new("f4f7fa");
+
     /// <summary>What the window shares.</summary>
     private readonly Editor _editor;
 
@@ -116,13 +127,29 @@ internal sealed partial class WorldCanvas : Control
     /// <summary>The rooms of the area shown, each with the cells of the map it lies on.</summary>
     private IEnumerable<(string Room, JsonObject File, Vector2I[] Cells)> Rooms()
     {
-        string area = _editor.RoomFile.Text("area");
         foreach (string room in _editor.Project.Rooms)
         {
             JsonObject file = _editor.Project.Room(room);
-            if (file.Text("area") == area)
+            if (file.Text("area") == _editor.Area)
                 yield return (room, file, [.. RoomEdits.CellsOf(file).Select(cell => RoomEdits.CellOf(file) + cell)]);
         }
+    }
+
+    /// <summary>The items of a room, by the files that define them, each with the cell of the map it lies in.</summary>
+    private static IEnumerable<(string Item, Vector2I Cell)> ItemsOf(JsonObject room)
+    {
+        foreach (JsonObject thing in room.ThingsOf().Members.Select(each => each.Value).OfType<JsonObject>())
+        {
+            if (thing.Text("definition").StartsWith("items/", StringComparison.Ordinal) && RoomEdits.PlaceOf(thing) is { } at)
+                yield return (thing.Text("definition"), RoomEdits.CellOf(room) + at / RoomEdits.Screen);
+        }
+    }
+
+    /// <summary>The items in the cell under the mouse, by name.</summary>
+    public override string _GetTooltip(Vector2 atPosition)
+    {
+        Vector2I cell = CellAt(atPosition);
+        return string.Join('\n', Rooms().SelectMany(room => ItemsOf(room.File)).Where(item => item.Cell == cell).Select(item => Words.Named(item.Item)));
     }
 
     /// <summary>How large a cell is shown, and where the first of the map is.</summary>
@@ -194,7 +221,15 @@ internal sealed partial class WorldCanvas : Control
             {
                 Vector2 middle = corner + ((Vector2)(RoomEdits.CellOf(file) + door.At.Screen) + new Vector2(0.5f, 0.5f) + (Vector2)Doors.Beyond(door.At.Side) * 0.36f) * cell;
                 Vector2 along = (Doors.IsWall(door.At.Side) ? Vector2.Down : Vector2.Right) * cell * 0.22f;
-                DrawLine(middle - along, middle + along, door.Leads ? Colors.White : Loose, Math.Max(2, cell / (door.Leads ? 9 : 6)));
+                DrawLine(middle - along, middle + along, !door.Leads ? Loose : door.Cap is null ? Colors.White : RoomCanvas.ColourOf(door.Cap), Math.Max(2, cell / (door.Leads ? 9 : 6)));
+            }
+
+            foreach (IGrouping<Vector2I, (string Item, Vector2I Cell)> items in ItemsOf(file).GroupBy(item => item.Cell))
+            {
+                // Several in one cell stand beside each other.
+                int count = items.Count();
+                for (int at = 0; at < count; at++)
+                    DrawCircle(corner + ((Vector2)items.Key + new Vector2(0.5f + (at - (count - 1) / 2f) * 0.26f, 0.5f)) * cell, Math.Max(2, cell / 9), ItemColour);
             }
         }
 

@@ -125,6 +125,9 @@ internal sealed partial class RoomCanvas : Control
             case InputEventMouseMotion motion:
                 Move(motion);
                 break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, CtrlPressed: true } button when WayAt(InRoom(button.Position)) is { } way:
+                _editor.Open(way.Room, way.Name);
+                break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button when button.Pressed:
                 Press(button.Position);
                 break;
@@ -152,8 +155,9 @@ internal sealed partial class RoomCanvas : Control
         switch (_editor.Tool)
         {
             case Tool.Select:
-                _editor.Region = null;
                 _editor.Thing = ThingAt(InRoom(at));
+                // The tile pressed is chosen at once: were nothing chosen until the button is let go, the panel would show the room between.
+                _editor.Region = _editor.Thing.Length > 0 ? null : new Rect2I(tile, Vector2I.One);
                 if (_editor.Thing.Length > 0)
                     _held = (_editor.Thing, InRoom(at) - (RoomEdits.PlaceOf(_editor.RoomFile.ThingOf(_editor.Thing)!) ?? Vector2I.Zero), false);
                 else
@@ -269,13 +273,10 @@ internal sealed partial class RoomCanvas : Control
         return found;
     }
 
-    /// <summary>Takes a tile for the brush, a block of several whole.</summary>
+    /// <summary>Takes a tile for the brush.</summary>
     private void Pick(Vector2I at)
     {
-        Tile tile = _editor.Layout[at.X, at.Y];
-        Vector2I first = tile.Data.Continues is { } steps ? at + new Vector2I(steps[0], steps[1]) : at;
-        Tile leads = _editor.Layout[first.X, first.Y];
-        _editor.Brush = tile.IsOfLargeBlock ? Stamp.Cut(_editor.Layout, new Rect2I(first, leads.Data.Width ?? 1, leads.Data.Height ?? 1)) : Stamp.Of(tile);
+        _editor.Brush = Stamp.Of(_editor.Layout[at.X, at.Y]);
         (_editor.Tool, _editor.Region, _editor.Thing) = (Tool.Pencil, null, "");
         _editor.Show();
     }
@@ -307,7 +308,7 @@ internal sealed partial class RoomCanvas : Control
                 thing = thing.Add("at", JsonEdit.List(snapped.X, snapped.Y));
             }
 
-            _editor.EditRoom(json => json.Within("things", things => things.Add(named, thing)));
+            _editor.EditRoom(json => json.Within("things", things => things.With(named, thing)));
         }
 
         (_editor.Placing, _editor.Tool, _editor.Thing, _editor.Region) = (null, Tool.Select, named, null);
@@ -377,6 +378,10 @@ internal sealed partial class RoomCanvas : Control
     private string ThingAt(Vector2 at) => Shown().Where(each => !each.Thing.Text("definition").StartsWith("objects/doorway_", StringComparison.Ordinal) && AreaOf(each.Thing).HasPoint(at))
         .OrderBy(each => AreaOf(each.Thing).Area).Select(each => each.Name).FirstOrDefault() ?? "";
 
+    /// <summary>The door that the one at a place in the room leads to; null where there is none, or it leads nowhere.</summary>
+    private Door? WayAt(Vector2 at) => ThingAt(at) is { Length: > 0 } name && _editor.RoomFile.ThingOf(name) is { } thing && thing.Text("kind") == Doors.Kind
+        ? Doors.From(_editor.Project, Doors.Of(_editor.Room, name, thing)) : null;
+
     /// <inheritdoc/>
     public override void _Draw()
     {
@@ -408,12 +413,8 @@ internal sealed partial class RoomCanvas : Control
     /// <summary>Draws the picture behind the room, repeated over all of it as it lies while the view is at its top left.</summary>
     private void DrawBackdrop(Rect2 whole)
     {
-        foreach (JsonObject thing in _editor.RoomFile.ThingsOf().Members.Select(each => each.Value).OfType<JsonObject>().Where(thing => thing.Text("kind") == "backdrop" && thing["present_when"] is null))
-        {
-            string picture = thing.Text("picture").Replace(Engine.Content.ContentLibrary.GraphicsPlaceholder, Graphics, StringComparison.Ordinal);
-            if (picture.Length > 0 && _editor.Project.Content.Has(picture))
-                DrawTextureRect(_editor.Project.Content.LoadPicture(picture), whole, tile: true, new Color(1, 1, 1, 0.55f));
-        }
+        foreach (Texture2D picture in RoomPicture.BackdropsOf(_editor.Project, _editor.RoomFile, Graphics))
+            DrawTextureRect(picture, whole, tile: true, new Color(1, 1, 1, 0.55f));
     }
 
     /// <summary>Draws the tiles, each screen's picture made again only where its tiles are otherwise.</summary>
@@ -477,7 +478,7 @@ internal sealed partial class RoomCanvas : Control
         if (thing.Text("kind") == Doors.Kind)
         {
             Door door = Doors.Of(_editor.Room, name, thing);
-            if (door.Cap is { } cap && CapPicture(door, cap) is { } picture)
+            if (RoomPicture.CapOf(_editor.Things, door, Graphics) is { } picture)
                 DrawTexture(picture.Picture, picture.At);
             DrawRect(area, new Color(ColourOf(door.Cap), 0.35f));
             line ??= door.Leads ? null : new Color("ff5d84");
@@ -493,17 +494,6 @@ internal sealed partial class RoomCanvas : Control
 
         if (line is { } about)
             DrawRect(area.Grow(Thick(1)), about, filled: false, Thick(name == _editor.Thing ? 2 : 1));
-    }
-
-    /// <summary>A door's cap as it stands before the doorway, and where.</summary>
-    private (Texture2D Picture, Vector2 At)? CapPicture(Door door, Game.Rooms.DoorCap.Colours cap)
-    {
-        string facing = door.At.Side switch { Side.Left => "right", Side.Right => "left", Side.Up => "down", _ => "up" };
-        JsonObject standing = new JsonObject().Add("definition", new JsonText($"objects/door_cap_{cap.ToString().ToLowerInvariant()}_{facing}.json"));
-        if (_editor.Things.PictureOf(standing, Graphics) is not { } seen)
-            return null;
-        Vector2I into = -Doors.Beyond(door.At.Side) * (Doors.IsWall(door.At.Side) ? 16 : 32);
-        return (seen.Picture, Doors.AreaOf(door.At).Position + into + seen.At);
     }
 
     /// <summary>The colour a cap is shown by.</summary>
@@ -592,7 +582,7 @@ internal sealed partial class RoomCanvas : Control
     /// <summary>Draws what the tool is about to do.</summary>
     private void DrawInHand()
     {
-        if (_editor.Region is { } region)
+        if (_editor.Region is { } region && _from is null)
             Outline(region, Colors.White);
         if (_from is not null && _editor.Tool is Tool.Select or Tool.Rectangle && _from is not null)
             Outline(Marked, _editor.Tool == Tool.Select ? Colors.White : Look.Accent);

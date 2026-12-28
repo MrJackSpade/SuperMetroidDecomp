@@ -9,11 +9,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>MapEditor</RootNamespace>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The program that runs the project, which Visual Studio starts (Properties/launchSettings.json): the project is a library
+         that Godot loads. It is the editor of the version the engine names, where Engine/Tools/godot-editor.ps1 looks for it. -->
+    <GodotEditor>$(USERPROFILE)\tools\godot\$(GodotSdkVersion)\engine_editor_windows_x86_64\godot.windows.editor.x86_64.mono.exe</GodotEditor>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Engine/Godot/**/*.cs" Exclude="../Engine/Godot/core/GameLoop.PlayerStart.cs" />
     <Compile Include="../Game/game/**/*.cs" />
-    <Compile Include="mod/**/*.cs;rooms/**/*.cs;tiles/**/*.cs;ui/**/*.cs;play/**/*.cs" />
+    <Compile Include="mod/**/*.cs;rooms/**/*.cs;things/**/*.cs;tiles/**/*.cs;ui/**/*.cs;play/**/*.cs" />
   </ItemGroup>
   <PropertyGroup Condition=" $(Configuration.StartsWith('Export')) ">
     <!-- What the editor is shipped as is the program alone: no symbols, nor the comments of what it is built from. -->

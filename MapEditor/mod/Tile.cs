@@ -31,13 +31,22 @@ internal sealed class Tile
     public const int Size = 16;
 
     /// <summary>A tile of what a layout writes.</summary>
-    private Tile(TileData data, string key) => (Data, Key) = (data, key);
+    private Tile(TileData data, string key, BlockPart? part = null) => (Data, Key, Part) = (data, key, part);
 
-    /// <summary>What a layout writes of it, which nothing changes.</summary>
+    /// <summary>What a layout writes of it by itself, which nothing changes.</summary>
     public TileData Data { get; }
 
-    /// <summary>It as JSON, which tells it from every other.</summary>
+    /// <summary>What tells it from every other: it as JSON, and for a tile of a block of several, which of the block's it is before that.</summary>
     public string Key { get; }
+
+    /// <summary>Which tile of a block of several it is; null for one of none.</summary>
+    public BlockPart? Part { get; }
+
+    /// <summary>The tile as a layout writes it where the whole of its block is about it.</summary>
+    public Tile Written => Part?.Written ?? this;
+
+    /// <summary>The tile as one of no block of several.</summary>
+    public Tile Alone => Part is null ? this : Of(Data);
 
     /// <summary>Open space that shows nothing.</summary>
     public static Tile Empty { get; } = Of(new TileData { Kind = TileKind.Empty });
@@ -49,11 +58,15 @@ internal sealed class Tile
         return Known.GetOrAdd(key, static (written, made) => new Tile(made, written), data);
     }
 
-    /// <summary>The tile with <paramref name="change"/> made to a copy of what is written of it.</summary>
+    /// <summary>The tile that is <paramref name="part"/> of a block of several.</summary>
+    public static Tile Of(BlockPart part) =>
+        Known.GetOrAdd($"{part.Block} {part.Columns}x{part.Rows} {part.At} {part.Written.Key}", static (key, made) => new Tile(made.Alone(), key, made), part);
+
+    /// <summary>The tile with <paramref name="change"/> made to a copy of what is written of it, and so one of no block of several.</summary>
     public Tile With(Action<TileData> change)
     {
         var copy = new TileData();
-        copy.Deserialize(Key);
+        copy.Deserialize(Alone.Key);
         change(copy);
         return Of(copy);
     }
@@ -66,9 +79,6 @@ internal sealed class Tile
 
     /// <summary>Whether nothing passes through it, slopes left aside.</summary>
     public bool IsSolid => Data.Kind is TileKind.Solid or TileKind.Block;
-
-    /// <summary>Whether it is a tile of a block that covers several, or the first of one.</summary>
-    public bool IsOfLargeBlock => Data.Continues is not null || (Data.Kind == TileKind.Block && ((Data.Width ?? 1) > 1 || (Data.Height ?? 1) > 1));
 
     /// <summary>The number that says how a picture turned as <paramref name="turn"/> says is turned once spun again.</summary>
     public static int Spun(int turn, Spin spin) => spin switch

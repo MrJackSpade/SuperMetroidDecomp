@@ -51,21 +51,23 @@ internal sealed class GlowPictures
         {
             foreach (string ending in Endings)
             {
+                // A tile glows as the same tile does, or where the rooms have none that behaves as it does, as one that looks the same.
                 var glows = new Dictionary<Tile, (Image Picture, Vector2I At)>();
+                var looks = new Dictionary<Tile, (Image Picture, Vector2I At)>();
                 foreach ((string from, RoomLayout known) in alike.Where(each => _effects[each.Path].Contains(effect)))
                 {
                     Image picture = _game.ReadPicture($"{from}.{effect}{ending}");
                     foreach (Vector2I at in Stamp.Places(new Rect2I(0, 0, known.Columns, known.Rows)))
                     {
-                        if (!glows.ContainsKey(known[at.X, at.Y]))
-                            glows.Add(known[at.X, at.Y], (picture, at));
+                        glows.TryAdd(known[at.X, at.Y].Written, (picture, at));
+                        looks.TryAdd(LookOf(known[at.X, at.Y]), (picture, at));
                     }
                 }
 
                 Image made = Image.CreateEmpty(layout.Columns * Tile.Size, layout.Rows * Tile.Size, false, Image.Format.Rgba8);
                 foreach (Vector2I at in Stamp.Places(new Rect2I(0, 0, layout.Columns, layout.Rows)))
                 {
-                    if (glows.TryGetValue(layout[at.X, at.Y], out (Image Picture, Vector2I At) glow))
+                    if (glows.TryGetValue(layout[at.X, at.Y].Written, out (Image Picture, Vector2I At) glow) || looks.TryGetValue(LookOf(layout[at.X, at.Y]), out glow))
                         made.BlitRect(glow.Picture, new Rect2I(glow.At * Tile.Size, Tile.Size, Tile.Size), at * Tile.Size);
                 }
 
@@ -73,4 +75,7 @@ internal sealed class GlowPictures
             }
         }
     }
+
+    /// <summary>A tile's pictures and how they are turned, whatever it behaves as.</summary>
+    private static Tile LookOf(Tile tile) => Tile.Of(new Engine.Values.TileData { Kind = Engine.Shared.TileKind.Empty, Picture = tile.Data.Picture, Pictures = tile.Data.Pictures, Updates = tile.Data.Updates, Turn = tile.Data.Turn });
 }

@@ -44,12 +44,19 @@ internal sealed class UsualSettings
     public JsonObject New(string what, string room, string graphics)
     {
         JsonObject made = new JsonObject().Add(what.EndsWith(".json", StringComparison.Ordinal) ? "definition" : "kind", new JsonText(what));
-        JsonObject[] all = [.. _things[what].Select(each => each.Thing)], near = [.. _things[what].Where(each => each.Graphics == graphics).Select(each => each.Thing)];
+        // The game's rooms have none of what the mod makes: it is told what the one it is made from is.
+        string known = what;
+        while (!_things.Contains(known) && MadeThings.FromOf(_project, known) is { Length: > 0 } from)
+            known = from;
+        JsonObject[] all = [.. _things[known].Select(each => each.Thing)], near = [.. _things[known].Where(each => each.Graphics == graphics).Select(each => each.Thing)];
         IReadOnlyDictionary<string, SettingForm> forms = _project.FormsOf(what);
         foreach (string setting in all.SelectMany(thing => thing.Members.Select(member => member.Key)).Distinct().Where(name => !Own.Contains(name)))
         {
             JsonValue[] everywhere = [.. all.Select(thing => thing[setting]).OfType<JsonValue>()];
             // What names another thing of its room names none in this one.
+            // One with code of its own may be of another class than what it is made from, with none of that one's settings.
+            if (known != what && !forms.ContainsKey(setting))
+                continue;
             if (everywhere.Length * 2 <= all.Length || forms.GetValueOrDefault(setting) is SettingForm.Thing or SettingForm.Condition or SettingForm.Json)
                 continue;
             if (everywhere.All(value => value is JsonText) && everywhere.Length == all.Length && setting is "remembered_as" or "resumes_at")

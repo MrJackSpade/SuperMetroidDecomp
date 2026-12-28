@@ -144,23 +144,15 @@ public sealed class SettingGroupChecks
         Expect.Equal(Engine.Settings.StandardSettings.FullLevel, new PlayerChoices(Configuration(new() { ["DisplaySettings:Darkness"] = "250" })).Darkness);
     }
 
-    /// <summary>The game has the aspect ratios 16X9 and 8X7, and reading any other from the player's file is an error that names the setting.</summary>
+    /// <summary>The game has the aspect ratios 16X9 and 8X7, and any other in the player's file is passed over for the default.</summary>
     [Check]
-    public void AChoiceIsOneOfItsOwnAndAnotherSaysSo()
+    public void AChoiceIsOneOfItsOwnAndAnotherIsPassedOver()
     {
         IReadOnlyList<string> ratios = ((ChoiceSetting)ConfiguredSettings.At("Display:AspectRatio")).Choices;
         Expect.True(ratios.SequenceEqual(["16X9", "8X7"]), $"the ratios are {string.Join(", ", ratios)}");
-        try
-        {
-            _ = new PlayerChoices(Configuration(new() { ["DisplaySettings:AspectRatio"] = "21X9" })).AspectRatio;
-        }
-        catch (InvalidDataException wrong)
-        {
-            Expect.True(wrong.Message.Contains("AspectRatio", StringComparison.Ordinal), wrong.Message);
-            return;
-        }
-
-        throw new CheckFailedException("an aspect ratio the game does not have is read");
+        ConfigurationRoot configuration = Configuration(new() { ["DisplaySettings:AspectRatio"] = "21X9" });
+        Expect.Equal("16X9", new PlayerChoices(configuration).AspectRatio);
+        Expect.Equal(new PassedOverSetting("DisplaySettings:AspectRatio", "21X9", "16X9"), configuration.PassedOver.Single());
     }
 
     /// <summary>An ending time of 90 minutes is kept as 90, and set to null it is none again.</summary>

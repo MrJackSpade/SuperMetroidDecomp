@@ -20,7 +20,7 @@ public sealed class ModRepositoryChecks
         string file = Engine.Tests.RepositoryFolder.Of(ModRepository.Folder, ModRepository.Manifest);
         var manifest = (Engine.Json.JsonObject)Engine.Json.JsonValue.Parse(File.ReadAllText(file));
         Expect.Equal("mods", string.Join(" ", manifest.Members.Select(member => member.Key)));
-        string[] mod = ["name", "author", "description", "revision", "settings", "options", "tags", "previews"], option = ["id", "name", "description", "on"];
+        string[] mod = ["name", "author", "description", "revision", "settings", "options", "tags", "previews", "files"], option = ["id", "name", "description", "on"];
         foreach ((string id, Engine.Json.JsonValue described) in ((Engine.Json.JsonObject)manifest["mods"]!).Members)
         {
             var given = (Engine.Json.JsonObject)described;
@@ -68,6 +68,23 @@ public sealed class ModRepositoryChecks
         Expect.True(offered.Updates(play.Mods.Find("older")), "one with no revision is updated");
         play.Install("older", static _ => { }, "\"revision\": 3");
         Expect.False(offered.Updates(play.Mods.Find("older")), "one at the same revision is not");
+    }
+
+    /// <summary>
+    /// A mod whose repository's list gives its files has those, with nothing asked of GitHub (#5820); one whose list gives
+    /// none, as a repository made for an earlier game, has none listed, and is asked of GitHub's API.
+    /// </summary>
+    [Check]
+    public void AModsFilesAreThoseItsRepositorysListGives()
+    {
+        var listed = new Engine.Values.ModRepositoryData();
+        listed.Deserialize("""{ "mods": { "with": { "name": "With", "files": { "needs.json": 12, "looks/a b.json": 5000000000 } }, "without": { "name": "Without" } } }""");
+        Expect.True(listed.Mods["without"].Files is null, "a list that gives no files is read as giving none");
+        var offered = new RepositoryMod("tree", "commit", ModRepository.Described("with", listed.Mods["with"], "somebody/mods")) { Files = listed.Mods["with"].Files };
+        var github = new Engine.Core.GitHub("somebody/mods", "checks", (Godot.SceneTree)Godot.Engine.GetMainLoop());
+        System.Threading.Tasks.Task<IReadOnlyDictionary<string, long>> files = ModRepository.ReleaseFiles(offered, github);
+        Expect.True(files.IsCompletedSuccessfully, "the files are known at once");
+        Expect.Equal("looks/a b.json 5000000000, needs.json 12", string.Join(", ", files.Result.OrderBy(file => file.Key, StringComparer.Ordinal).Select(file => $"{file.Key} {file.Value}")));
     }
 
     /// <summary>A file downloaded is never taken as Git LFS's pointer to one.</summary>

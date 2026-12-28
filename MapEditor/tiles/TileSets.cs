@@ -144,7 +144,7 @@ internal sealed class TileSets
     }
 
     /// <summary>The picture the game's rooms show most often on a block with none of its own; null where they show none.</summary>
-    private string? MostShown(string block) => _layouts.SelectMany(set => set).SelectMany(TilesOf).Where(tile => tile.Data.Block == block && tile.Picture.Length > 0)
+    private string? MostShown(string block) => _layouts.SelectMany(set => set).SelectMany(TilesOf).Where(tile => tile.Written.Data.Block == block && tile.Picture.Length > 0)
         .GroupBy(tile => tile.Picture).MaxBy(each => each.Count())?.Key;
 
     /// <summary>How many tiles a block is across and down, as its file's name ends in saying.</summary>
@@ -154,7 +154,7 @@ internal sealed class TileSets
         return name.Length > 3 && name[^2] == 'x' && char.IsAsciiDigit(name[^1]) && char.IsAsciiDigit(name[^3]) ? (name[^3] - '0', name[^1] - '0') : (1, 1);
     }
 
-    /// <summary>A block as a brush paints it: its first tile says what it is, and the others that they go on from it.</summary>
+    /// <summary>A block as a brush paints it. A layout has its first tile say what it is, and the others that they go on from it.</summary>
     private static Stamp StampOf(string block, int across, int down, Func<Vector2I, string> pictureAt)
     {
         var tiles = System.Collections.Immutable.ImmutableDictionary.CreateBuilder<Vector2I, Tile>();
@@ -165,7 +165,7 @@ internal sealed class TileSets
                 : new TileData { Kind = TileKind.Empty, Picture = pictureAt(at), Continues = [-at.X, -at.Y] }));
         }
 
-        return new Stamp(across, down, tiles.ToImmutable());
+        return new Stamp(across, down, across * down == 1 ? tiles.ToImmutable() : System.Collections.Immutable.ImmutableDictionary.CreateRange(BlockPart.Apart(Vector2I.Zero, at => tiles[at]).Select(each => KeyValuePair.Create(each.At, each.Tile))));
     }
 
     /// <summary>The ways a tile may behave: open, solid, a slope, and each block of one tile by its file.</summary>
@@ -183,6 +183,8 @@ internal sealed class TileSets
     /// <summary>The tile behaving another way, its picture as it was: as a slope it has the shape its picture has in the game, or else a plain one.</summary>
     public Tile Behaving(Tile tile, string behaviour, string graphics)
     {
+        if (tile.Part is not null && BehaviourOf(tile) == behaviour)
+            return tile;
         Tile plain = tile.With(data =>
         {
             (data.Block, data.Width, data.Height, data.Continues, data.Solid, data.From, data.Share, data.Holds, data.Step) = (null, null, null, null, null, null, null, null, null);

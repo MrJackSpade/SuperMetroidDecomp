@@ -8,7 +8,8 @@ name a mod reaches is in [the reference](../docs/mod-api/README.md).
 
 ## This folder
 
-- `mods.json` describes every mod here: its name, maker, description, tags and options.
+- `mods.json` describes every mod here: its name, maker, description, tags and options. Each mod's files are added to it as
+  it is published (`files`), and are not written by hand.
 - `<id>/Release/` is the mod: its files, each at the path of the asset it is laid over, and `options/<option>/` for
   each option's.
 - `clips/<id>.clip` is what the Mods page shows of the mod before it is installed. [Clips](clips/README.md) says what it is and how one is made.

@@ -970,7 +970,8 @@ placed from the `ShownView` and fills the display, not the standard screen.
   `options.json`) lie in the game's own folder, beside `assets` (`ContentLibrary.GameFolder`), each copy of the game with
   its own, so that the folder moved or copied takes them along (#4860, #4791). Where earlier versions kept them on the
   device the game takes them in as it starts (`PlayerFiles.TakeIntoGame`): the saves and the mods in place of any there,
-  the options where it has none. On Android, which deletes that folder as the game is uninstalled, the player may choose
+  the options where it has none. A value the options hold that its setting cannot be is taken away as it is read, the setting
+  having its default, and the player is told before the title (`ConfigurationRoot.PassedOver`, `SettingsPassedOverMode`, #5803). On Android, which deletes that folder as the game is uninstalled, the player may choose
   another, of their own, for all three (#5091, `ChosenFolder`, `PlayerFiles.PathOfPlay`): the game asks before
   anything of them is opened (`ChosenFolderScreen`), just before the title, once the assets are made and the shaders drawn
   (#5169), the first time it starts, when the player asks from the options, and
@@ -1007,8 +1008,14 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   largest whole multiple at which the standard screen fits whole, so the window's short side always shows all of
   it, and each side shows as much more as the window has room for at that scale (`GameLoop.ScreenFor`): the long
   side a good deal more, the short side the few rows or columns a whole multiple leaves over. Filling the screen at the
-  game's asking, it shows what a window of the size the player chose would, at the largest whole scale the screen holds,
-  the rest of the screen padded (`GameLoop.FitScreen`). The standard screen
+  game's asking, it shows what a window of the size the game asks for would, at the largest whole scale the window
+  filling the screen holds, the rest padded (`GameLoop.FilledFor`). A game that asks for the whole screen is fitted to
+  that window, not the screen: macOS keeps the strip beside a camera notch from it, and a picture laid out for the
+  screen would drop a whole scale. The window can be sized on macOS and Linux alone
+  (`window/size/resizable.macos`, `.linuxbsd`), since those fill the screen by a button or key of their own only with such a
+  window; FULL SCREEN then follows the window, once it has been as the game asked for half a second
+  (`GameLoop.FollowWindow`).
+  The standard screen
   stands in the display's middle; this game's HUD keeps to the display's top. The camera sees the standard screen's size whatever the display's, so play is the same in
   every window; the room in play shows more of itself about the camera's view (Presentation, "The display").
 - Textures are unfiltered.

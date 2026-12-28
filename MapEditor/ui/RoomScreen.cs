@@ -52,6 +52,9 @@ internal sealed partial class RoomScreen : HBoxContainer
         /// <summary>Tiles.</summary>
         Tiles,
 
+        /// <summary>The patterns saved.</summary>
+        Patterns,
+
         /// <summary>Enemies.</summary>
         Enemies,
 
@@ -86,10 +89,13 @@ internal sealed partial class RoomScreen : HBoxContainer
         bar.AddThemeStyleboxOverride("panel", Look.Box(Look.Window, null, 12, 8, 0));
         var middle = new VBoxContainer();
         middle.AddThemeConstantOverride("separation", 0);
+        // The palette is made taller by the line over it, which stands so far from the bottom.
+        const int least = 96, usual = 208;
+        VSplitContainer parts = new VSplitContainer { SplitOffsets = [-usual] }.Tall();
         this.Tall().Holding(
             Look.SidePanel(236, new VBoxContainer().Holding(search, Look.Scrolled(_rooms), new HSeparator(), Look.Label(Words.Of("layers"), Look.Quiet, 13), _layers)),
-            middle.Wide().Holding(bar.Holding(new HBoxContainer().Holding(_tools.Wide(), _where)), _canvas,
-                new PanelContainer { CustomMinimumSize = new Vector2(0, 208) }.Holding(_palette)),
+            middle.Wide().Holding(bar.Holding(new HBoxContainer().Holding(_tools.Wide(), _where)),
+                parts.Holding(_canvas, new PanelContainer { CustomMinimumSize = new Vector2(0, least) }.Holding(_palette))),
             Look.SidePanel(292, Look.Scrolled(_inspector)));
         foreach (Layer layer in Enum.GetValues<Layer>())
         {
@@ -104,6 +110,7 @@ internal sealed partial class RoomScreen : HBoxContainer
     /// <summary>Draws the screen again of what is so now.</summary>
     public void Refresh()
     {
+        _editor.Project.LayMade();
         _canvas.Refresh();
         ShowRooms();
         ShowTools();
@@ -199,7 +206,7 @@ internal sealed partial class RoomScreen : HBoxContainer
     /// <summary>Shows the page of the palette chosen.</summary>
     private void ShowPalette()
     {
-        string of = $"{_page}|{_editor.Set}|{_editor.Placing}|{_editor.Layout.Graphics}|{_editor.Brush.GetHashCode()}|{_editor.Project.State.Tiles.GetHashCode()}|{_editor.Project.Content.Layings}";
+        string of = $"{_page}|{_editor.Set}|{_editor.Placing}|{_editor.Layout.Graphics}|{_editor.Brush.GetHashCode()}|{_editor.Project.State.Tiles.GetHashCode()}|{_editor.Project.Content.Layings}|{_editor.Patterns.All.Length}";
         if (_paletteOf == of)
             return;
         // Where the list was scrolled to is where it stays as a tile of it is chosen.
@@ -218,7 +225,7 @@ internal sealed partial class RoomScreen : HBoxContainer
         }
 
         _palette.AddChild(top);
-        ScrollContainer list = _page == Page.Tiles ? ShowTiles(top) : ShowThings();
+        ScrollContainer list = _page switch { Page.Tiles => ShowTiles(top), Page.Patterns => ShowPatterns(top), _ => ShowThings() };
         if (samePage)
             Callable.From(() => list.ScrollVertical = scrolled).CallDeferred();
     }
@@ -263,7 +270,44 @@ internal sealed partial class RoomScreen : HBoxContainer
         if (list.GetChildCount() == 0)
             list.AddChild(Look.Label(Words.Of("no_tiles_yet"), Look.Quiet));
         ScrollContainer scrolled = Look.Scrolled(list);
-        _palette.AddChild(new HBoxContainer().Tall().Holding(scrolled, BrushShown()));
+        ScrollContainer brush = Look.Scrolled(BrushShown());
+        (brush.CustomMinimumSize, brush.SizeFlagsHorizontal) = (new Vector2(292, 0), SizeFlags.ShrinkEnd);
+        _palette.AddChild(new HBoxContainer().Tall().Holding(scrolled, brush));
+        return scrolled;
+    }
+
+    /// <summary>Shows the patterns saved.</summary>
+    private ScrollContainer ShowPatterns(HBoxContainer top)
+    {
+        var list = new HFlowContainer();
+        foreach (Pattern pattern in _editor.Patterns.All)
+        {
+            bool isBrush = ReferenceEquals(pattern.Stamp, _editor.Brush);
+            Image picture = _editor.Pictures.Of(pattern.Stamp, _editor.Layout.Graphics, pattern.Drawn);
+            Button swatch = Swatch(pattern.Name, picture, isBrush, () =>
+            {
+                (_editor.Brush, _editor.Placing, _editor.Region, _editor.Thing) = (pattern.Stamp, null, null, "");
+                if (_editor.Tool is not (Tool.Rectangle or Tool.Fill))
+                    _editor.Tool = Tool.Pencil;
+                _editor.Project.Edit(state => Patterns.WithDrawn(state, pattern));
+                _editor.Show();
+            });
+            swatch.CustomMinimumSize = new Vector2(96, 96);
+            list.AddChild(swatch);
+            if (isBrush)
+            {
+                top.Holding(new Control().Wide(), Look.Label(pattern.Name), Look.Button(Words.Of("delete_pattern"), () => _window.Ask(Words.Of("delete_pattern_sure", pattern.Name), Words.Of("delete_pattern"), () =>
+                {
+                    _editor.Patterns.Delete(pattern);
+                    _editor.Show();
+                })));
+            }
+        }
+
+        if (list.GetChildCount() == 0)
+            list.AddChild(Look.Label(Words.Of("no_patterns_yet"), Look.Quiet));
+        ScrollContainer scrolled = Look.Scrolled(list);
+        _palette.AddChild(scrolled);
         return scrolled;
     }
 
@@ -303,6 +347,8 @@ internal sealed partial class RoomScreen : HBoxContainer
                 _editor.Brush = Stamp.Of(_editor.Sets.Behaving(tile, behaviour, _editor.Layout.Graphics));
                 _editor.Show();
             })));
+            if (tile.Picture.Length > 0)
+                said.AddChild(_window.EditTileButton(tile));
         }
 
         return new HBoxContainer { CustomMinimumSize = new Vector2(280, 0) }.Holding(picture, said);

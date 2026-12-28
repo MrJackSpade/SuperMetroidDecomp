@@ -52,9 +52,16 @@ internal sealed partial class Inspector : VBoxContainer
             ShowRoom();
     }
 
-    /// <summary>What is chosen, by its name, with a button to delete it.</summary>
+    /// <summary>What is chosen, by its name, with a button to delete it, under one that goes back to the room.</summary>
     private void Heading(string words, bool deletes)
     {
+        if (_editor.Region is not null || _editor.Thing.Length > 0)
+        {
+            Button back = Look.Choice("←  " + Words.Named(_editor.Room), false, _editor.ChooseRoom, tip: "Esc");
+            back.Alignment = HorizontalAlignment.Left;
+            AddChild(back);
+        }
+
         Label name = Look.Label(words, null, 16).Wide();
         name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         HBoxContainer heading = new HBoxContainer { CustomMinimumSize = new Vector2(0, 32) }.Holding(name);
@@ -75,6 +82,9 @@ internal sealed partial class Inspector : VBoxContainer
                 _editor.EditLayout(layout => layout.With(Stamp.Cut(layout, region).Each(tile => _editor.Sets.Behaving(tile, behaviour, layout.Graphics)).At(region.Position)));
         })));
         AddChild(Look.Button(Words.Of("use_as_brush"), UseAsBrush, "Ctrl+C"));
+        AddChild(Look.Button(Words.Of("save_pattern"), () => _window.Open(new SavePatternDialog(_editor, marked))));
+        if (marked.Single is { Picture.Length: > 0 } tile)
+            AddChild(_window.EditTileButton(tile));
     }
 
     /// <summary>Takes the tiles marked out for the brush.</summary>
@@ -105,7 +115,7 @@ internal sealed partial class Inspector : VBoxContainer
         Label leads = Look.Label(door.Leads ? Words.Named(door.ToRoom) : Words.Of("nowhere"), door.Leads ? Look.Text : Look.Wrong);
         AddChild(Look.Named(Words.Of("leads_to"), new VBoxContainer().Wide().Holding(leads, Look.Main(Words.Of(door.Leads ? "change" : "link_door"), () => _window.Open(new LinkDoorDialog(_editor, _window, door))))));
         if (Doors.From(project, door) is { } other)
-            AddChild(Look.Button(Words.Of("go_to_door"), () => _editor.Open(other.Room, other.Name)));
+            AddChild(Look.Button(Words.Of("go_to_door"), () => _editor.Open(other.Room, other.Name), Words.Of("ctrl_click")));
 
         // What the cap itself is told, as the condition that holds a grey one shut.
         JsonObject thing = _editor.RoomFile.ThingOf(door.Name)!;

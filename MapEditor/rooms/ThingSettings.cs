@@ -55,10 +55,24 @@ internal sealed class ThingSettings(ModProject project)
     /// <summary>The pictures found so far, by what a thing is, the graphics of its room, and its look.</summary>
     private readonly Dictionary<(string What, string Graphics, string Look), (Texture2D Picture, Vector2I At)?> _pictures = [];
 
+    /// <summary>How many times other files had been laid as those were found (<see cref="ContentLibrary.Layings"/>).</summary>
+    private int _layings;
+
+    /// <summary>Lets go of what was found where other files are laid since.</summary>
+    private void KeepTrue()
+    {
+        if (_layings == project.Content.Layings)
+            return;
+        _pictures.Clear();
+        _settings.Clear();
+        _layings = project.Content.Layings;
+    }
+
     /// <summary>The settings a thing may be given, in the order its class has them.</summary>
     /// <param name="what">What the thing is: its definition's file, or its kind.</param>
     public IReadOnlyList<ThingSetting> Of(string what)
     {
+        KeepTrue();
         if (_settings.TryGetValue(what, out IReadOnlyList<ThingSetting>? known))
             return known;
         Node made = Made(what);
@@ -165,6 +179,7 @@ internal sealed class ThingSettings(ModProject project)
         string what = thing.Text("definition"), look = thing.Text("look");
         if (what.Length == 0)
             return null;
+        KeepTrue();
         if (_pictures.TryGetValue((what, graphics, look), out var known))
             return known;
         Node made = Made(what);
@@ -196,7 +211,9 @@ internal sealed class ThingSettings(ModProject project)
         if (picture.Length == 0 || !Known(content, picture))
             return null;
         PictureTurn turn = PictureTurns.Then(first.Turn, visual?.Turned ?? PictureTurn.None);
-        Vector2I at = (visual?.PictureOffset ?? Vector2I.Zero) + first.At;
+        // An item has no visual until it is in its room, where it is given one about its place.
+        Vector2I own = visual?.PictureOffset ?? (made is Engine.World.Objects.Item item ? -item.Size / 2 : Vector2I.Zero);
+        Vector2I at = own + first.At;
         if (turn == PictureTurn.None)
             return (content.LoadPicture(picture), at);
         (string turned, Vector2I corner) = content.Laid([new PicturePart(picture, at, PictureTurn.None, null)], turn);

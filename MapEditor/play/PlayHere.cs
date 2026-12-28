@@ -62,7 +62,8 @@ public sealed partial class PlayedRoom : SuperMetroid
         ContentLibrary? content = null;
         return Game.Menus.GameLoad.OfNewGameIn(PlayHere.Room, PlayHere.Entry, [Game.Data.StoryEvents.ZebesAwake], carried =>
         {
-            content ??= ContentLibrary.ForProject();
+            // Only what the game has: an item of the mod's own is there to be found.
+            content ??= ContentLibrary.ForProject().WithNothingLaid();
             carried.SetCapacity(Engine.Actors.Inventory.Energy, EnergyWithNoTank);
             foreach (string item in content.DataNamesIn("items").Where(name => !name.EndsWith("_looks", StringComparison.Ordinal)))
                 Give(carried, ItemType.Read(content, $"items/{item}.json"));

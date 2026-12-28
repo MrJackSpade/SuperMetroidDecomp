@@ -83,6 +83,9 @@ internal sealed class Editor
     /// <summary>The mod.</summary>
     public ModProject Project { get; }
 
+    /// <summary>The patterns saved.</summary>
+    public Patterns Patterns { get; } = new(ProjectSettings.GlobalizePath("user://map_editor/patterns"));
+
     /// <summary>What each tile looks like.</summary>
     public TilePictures Pictures { get; }
 
@@ -128,8 +131,15 @@ internal sealed class Editor
     /// <summary>The open room's file.</summary>
     public Engine.Json.JsonObject RoomFile => Project.Room(Room);
 
-    /// <summary>The path of the layout shown: the version's own, or else the terrain's.</summary>
-    public string LayoutPath => ((RoomFile["versions"] as Engine.Json.JsonObject)?[Version] as Engine.Json.JsonObject)?.Text("layout_file") is { Length: > 0 } own ? own : ModProject.LayoutsOf(RoomFile)[0];
+    /// <summary>The area the world's screen shows: the open room's, or one with no room yet.</summary>
+    public string Area { get; private set; } = "";
+
+    /// <summary>The path of the layout shown.</summary>
+    public string LayoutPath => LayoutOf(RoomFile, Version);
+
+    /// <summary>The path of the layout one of a room's versions is drawn with: its own, or else the terrain's.</summary>
+    public static string LayoutOf(Engine.Json.JsonObject room, string version) =>
+        ((room["versions"] as Engine.Json.JsonObject)?[version] as Engine.Json.JsonObject)?.Text("layout_file") is { Length: > 0 } own ? own : ModProject.LayoutsOf(room)[0];
 
     /// <summary>The layout shown.</summary>
     public RoomLayout Layout => Project.Layout(LayoutPath);
@@ -145,6 +155,26 @@ internal sealed class Editor
         (Room, Thing, Region, Placing) = (room, thing, null, null);
         Version = VersionsOf(RoomFile).LastOrDefault() ?? "";
         Set = Layout.Graphics;
+        Area = RoomFile.Text("area");
+        Show();
+    }
+
+    /// <summary>Shows an area: its first room is opened, where it has one and the open room is of another.</summary>
+    public void OpenArea(string area)
+    {
+        if (RoomFile.Text("area") != area && Project.Rooms.FirstOrDefault(room => Project.Room(room).Text("area") == area) is { } first)
+            Open(first);
+        else
+        {
+            Area = area;
+            Show();
+        }
+    }
+
+    /// <summary>Lets go of what is chosen, so that the room itself is.</summary>
+    public void ChooseRoom()
+    {
+        (Placing, Region, Thing) = (null, null, "");
         Show();
     }
 
@@ -210,6 +240,19 @@ internal sealed class Editor
     /// <summary>A stamp spun, its slopes as the game has slopes of their new shape.</summary>
     private Stamp? Turned(Stamp stamp, Spin spin) => stamp.Spun(spin)?.Each(tile => spin == MapEditor.Spin.Quarter && tile.Data.Kind == Engine.Shared.TileKind.Slope ? Sets.AsTheGameHas(tile) : tile);
 
+    /// <summary>The tile of the mod's own a tile shows, by its path; empty for one of the game's.</summary>
+    public string OwnTileOf(Tile tile) => Project.State.Tiles.Values.FirstOrDefault(own => own.Pictures.Contains(tile.Picture))?.Path ?? "";
+
+    /// <summary>Makes a tile of the mod's own that is a copy of one of the game's, and takes it for the brush. Answers its path.</summary>
+    public string CopyTile(Tile tile)
+    {
+        string name = Words.Of("tile_copy_name"), path = TilesScreen.PathFor(Project, name, []);
+        CustomTile copy = CustomTile.CopyOf(path, name, tile, Pictures, Layout.Graphics, inFront: Project.Content.DrawnWith(Layout.Graphics).FrontOf(tile.Picture) is not null);
+        Brush = Stamp.Of(copy.Painted);
+        Project.Edit(state => state with { Tiles = state.Tiles.Add(path, copy) });
+        return path;
+    }
+
     /// <summary>Puts away what is chosen: the tiles marked out, or the thing.</summary>
     public void Delete()
     {
@@ -233,6 +276,8 @@ internal sealed class Editor
     {
         if (!Project.Rooms.Contains(Room))
             (Room, Thing, Region) = (Project.Rooms[0], "", null);
+        if (!Project.Areas.Contains(Area))
+            Area = RoomFile.Text("area");
         if (Thing.Length > 0 && RoomFile.ThingOf(Thing) is null)
             Thing = "";
         if (!VersionsOf(RoomFile).Contains(Version))

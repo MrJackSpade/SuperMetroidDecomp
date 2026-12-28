@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "MapEditor": {
+      "commandName": "Executable",
+      "executablePath": "$(GodotEditor)",
+      "commandLineArgs": "--path .",
+      "workingDirectory": "$(MSBuildProjectDirectory)"
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+ "scene": {
+  "room": "rooms/crateria/statues_hallway.room",
+  "entry_point": "",
+  "start": {
+   "x": 60,
+   "y": 171,
+   "facing": "right",
+   "as": "standing"
+  },
+  "view": {
+   "x": 0,
+   "y": 21
+  },
+  "equipment": [
+   "speed_booster"
+  ],
+  "capacities": {
+   "energy": 299
+  },
+  "amounts": {
+   "energy": 299
+  },
+  "inputs": [
+   {
+    "updates": 30,
+    "held": []
+   },
+   {
+    "updates": 105,
+    "held": [
+     "right",
+     "run"
+    ]
+   },
+   {
+    "updates": 4,
+    "held": [
+     "down"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": []
+   },
+   {
+    "updates": 12,
+    "held": [
+     "jump"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": [
+     "jump"
+    ]
+   },
+   {
+    "updates": 25,
+    "held": [
+     "jump",
+     "up"
+    ]
+   },
+   {
+    "updates": 25,
+    "held": [
+     "jump",
+     "up",
+     "right"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": [
+     "jump",
+     "right"
+    ]
+   },
+   {
+    "updates": 100,
+    "held": []
+   }
+  ],
+  "lasts_updates": 391
+ }
+}

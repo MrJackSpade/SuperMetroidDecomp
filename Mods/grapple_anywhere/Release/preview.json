@@ -1,0 +1,107 @@
+{
+ "scene": {
+  "room": "rooms/crateria/statues_hallway.room",
+  "entry_point": "",
+  "start": {
+   "x": 330,
+   "y": 171,
+   "facing": "right",
+   "as": "standing"
+  },
+  "view": {
+   "x": 202,
+   "y": 21
+  },
+  "equipment": [
+   "grapple_beam"
+  ],
+  "capacities": {
+   "energy": 199
+  },
+  "amounts": {
+   "energy": 199
+  },
+  "inputs": [
+   {
+    "updates": 40,
+    "held": []
+   },
+   {
+    "updates": 3,
+    "held": [
+     "item_select"
+    ]
+   },
+   {
+    "updates": 20,
+    "held": []
+   },
+   {
+    "updates": 6,
+    "held": [
+     "up"
+    ]
+   },
+   {
+    "updates": 14,
+    "held": [
+     "up",
+     "attack"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": [
+     "attack",
+     "down"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": [
+     "attack",
+     "right"
+    ]
+   },
+   {
+    "updates": 45,
+    "held": [
+     "attack",
+     "left"
+    ]
+   },
+   {
+    "updates": 45,
+    "held": [
+     "attack",
+     "right"
+    ]
+   },
+   {
+    "updates": 45,
+    "held": [
+     "attack",
+     "left"
+    ]
+   },
+   {
+    "updates": 45,
+    "held": [
+     "attack",
+     "right"
+    ]
+   },
+   {
+    "updates": 40,
+    "held": [
+     "right"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": []
+   }
+  ],
+  "lasts_updates": 393
+ }
+}

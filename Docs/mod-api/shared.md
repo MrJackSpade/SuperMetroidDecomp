@@ -117,6 +117,7 @@ It has all a [DemoRecordingData](#demorecordingdata) has, and:
 | `screens` | a list, each a [AttractScreenData](#attractscreendata); may be left out | The screens whose scrolling it sets. |
 | `kraid_waits_updates` | a whole number; may be left out | How long Kraid waits before rising, in place of his own wait. |
 | `facts` | a list, each text; may be left out | What has already happened. |
+| `items` | an object, each name with text; may be left out | The items that lie elsewhere than in the game: the file of each, by the name its place is remembered by. |
 
 ## AttractScreenData
 

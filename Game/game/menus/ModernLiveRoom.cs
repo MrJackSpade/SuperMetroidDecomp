@@ -297,7 +297,7 @@ internal sealed partial class ModernLiveRoom : Control
         _played = scene.Mod is { } mod
             ? new GameSession(_game, _picture, content, _session.Mods.Alone(mod), saves, _session.Options)
             : new GameSession(_game, _picture, content, _session.Mods, saves, _session.Options, _session.WorldIndex);
-        HudStyles.Of(_played).ShowsMods = scene.Mod is not null;
+        HudStyles.Of(_played).ShowsMods = _played.Service<Schemes.SamusSchemes>().ShowsMods = scene.Mod is not null;
         QueueRedraw();
     }
 

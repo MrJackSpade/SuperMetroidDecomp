@@ -33,4 +33,7 @@ public sealed partial class AttractDemoData : DemoRecordingData
 
     /// <summary>What has already happened.</summary>
     public List<string>? Facts { get; set; }
+
+    /// <summary>The items that lie elsewhere than in the game: the file of each, by the name its place is remembered by.</summary>
+    public Dictionary<string, string>? Items { get; set; }
 }

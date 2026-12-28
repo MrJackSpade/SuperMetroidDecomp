@@ -1,0 +1,84 @@
+{
+ "scene": {
+  "room": "rooms/brinstar/first_missile.room",
+  "entry_point": "",
+  "start": {
+   "x": 190,
+   "y": 139,
+   "facing": "left",
+   "as": "standing"
+  },
+  "view": {
+   "x": 62,
+   "y": 0
+  },
+  "capacities": {
+   "energy": 199
+  },
+  "amounts": {
+   "energy": 199
+  },
+  "inputs": [
+   {
+    "updates": 30,
+    "held": []
+   },
+   {
+    "updates": 25,
+    "held": [
+     "left"
+    ]
+   },
+   {
+    "updates": 4,
+    "held": []
+   },
+   {
+    "updates": 3,
+    "held": [
+     "attack"
+    ]
+   },
+   {
+    "updates": 34,
+    "held": []
+   },
+   {
+    "updates": 60,
+    "held": [
+     "left"
+    ]
+   },
+   {
+    "updates": 130,
+    "held": []
+   },
+   {
+    "updates": 30,
+    "held": [
+     "right"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": [
+     "right",
+     "jump"
+    ]
+   },
+   {
+    "updates": 50,
+    "held": []
+   },
+   {
+    "updates": 40,
+    "held": []
+   }
+  ],
+  "lasts_updates": 436,
+  "items": {
+   "first_missile_chozo_missile_tank": "items/screw_attack.json"
+  }
+ },
+ "shows_hud": true
+}

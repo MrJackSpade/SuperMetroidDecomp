@@ -97,6 +97,7 @@ scheme is also given Samus's state and the player's configuration (#5088):
   what both want is wanted.
 - A recording is of the schemes' inputs, so that one played again goes through the scheme again, and it carries the mods that
   give schemes. A demo and a recorded movie hold the inputs of CLASSIC, which answers and settles them (`ControlSchemes.IntentsOfRecorded`), and no choice of the player's reaches them.
+  The scene that shows a mod with a scheme of its own holds that one's (`DemoMode.RecordedIn`), and is played with it whatever the player has chosen (`InstalledSchemes.ShowsMods`).
 
 - Held buttons and presses are kept until the update that samples them, so a tap between two updates is not lost,
   nor is the press of a button let go and pressed again between them, as in a frame that ran long (#5740).

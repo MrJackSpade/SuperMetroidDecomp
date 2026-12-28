@@ -1,0 +1,81 @@
+{
+ "scene": {
+  "room": "rooms/crateria/flyway.room",
+  "entry_point": "",
+  "start": {
+   "x": 600,
+   "y": 187,
+   "facing": "right",
+   "as": "standing"
+  },
+  "view": {
+   "x": 472,
+   "y": 0
+  },
+  "capacities": {
+   "energy": 199,
+   "missiles": 10
+  },
+  "amounts": {
+   "energy": 199,
+   "missiles": 10
+  },
+  "inputs": [
+   {
+    "updates": 40,
+    "held": []
+   },
+   {
+    "updates": 3,
+    "held": [
+     "item_select"
+    ]
+   },
+   {
+    "updates": 25,
+    "held": []
+   },
+   {
+    "updates": 9,
+    "held": [
+     "jump"
+    ]
+   },
+   {
+    "updates": 3,
+    "held": [
+     "jump",
+     "attack"
+    ]
+   },
+   {
+    "updates": 70,
+    "held": []
+   },
+   {
+    "updates": 20,
+    "held": [
+     "right"
+    ]
+   },
+   {
+    "updates": 24,
+    "held": [
+     "right",
+     "jump"
+    ]
+   },
+   {
+    "updates": 50,
+    "held": [
+     "right"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": []
+   }
+  ],
+  "lasts_updates": 274
+ }
+}

@@ -1,0 +1,89 @@
+{
+ "scene": {
+  "room": "rooms/brinstar/mini_kraid.room",
+  "entry_point": "",
+  "start": {
+   "x": 390,
+   "y": 155,
+   "facing": "left",
+   "as": "standing"
+  },
+  "view": {
+   "x": 262,
+   "y": 0
+  },
+  "capacities": {
+   "energy": 299
+  },
+  "amounts": {
+   "energy": 299
+  },
+  "inputs": [
+   {
+    "updates": 60,
+    "held": []
+   },
+   {
+    "updates": 30,
+    "held": [
+     "left"
+    ]
+   },
+   {
+    "updates": 40,
+    "held": []
+   },
+   {
+    "updates": 18,
+    "held": [
+     "jump"
+    ]
+   },
+   {
+    "updates": 45,
+    "held": []
+   },
+   {
+    "updates": 3,
+    "held": [
+     "down"
+    ]
+   },
+   {
+    "updates": 60,
+    "held": []
+   },
+   {
+    "updates": 3,
+    "held": [
+     "up"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": []
+   },
+   {
+    "updates": 30,
+    "held": [
+     "right"
+    ]
+   },
+   {
+    "updates": 50,
+    "held": []
+   },
+   {
+    "updates": 18,
+    "held": [
+     "jump"
+    ]
+   },
+   {
+    "updates": 50,
+    "held": []
+   }
+  ],
+  "lasts_updates": 437
+ }
+}

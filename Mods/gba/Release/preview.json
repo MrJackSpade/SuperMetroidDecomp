@@ -1,0 +1,135 @@
+{
+ "scene": {
+  "room": "rooms/crateria/statues_hallway.room",
+  "entry_point": "",
+  "start": {
+   "x": 330,
+   "y": 171,
+   "facing": "right",
+   "as": "standing"
+  },
+  "view": {
+   "x": 202,
+   "y": 21
+  },
+  "capacities": {
+   "energy": 199,
+   "missiles": 20
+  },
+  "amounts": {
+   "energy": 199,
+   "missiles": 20
+  },
+  "inputs": [
+   {
+    "updates": 40,
+    "held": []
+   },
+   {
+    "updates": 3,
+    "held": [
+     "attack"
+    ]
+   },
+   {
+    "updates": 25,
+    "held": []
+   },
+   {
+    "updates": 20,
+    "held": [
+     "ready"
+    ]
+   },
+   {
+    "updates": 3,
+    "held": [
+     "ready",
+     "attack"
+    ]
+   },
+   {
+    "updates": 25,
+    "held": [
+     "ready"
+    ]
+   },
+   {
+    "updates": 3,
+    "held": [
+     "ready",
+     "attack"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": [
+     "ready"
+    ]
+   },
+   {
+    "updates": 20,
+    "held": []
+   },
+   {
+    "updates": 15,
+    "held": [
+     "aim"
+    ]
+   },
+   {
+    "updates": 3,
+    "held": [
+     "aim",
+     "attack"
+    ]
+   },
+   {
+    "updates": 25,
+    "held": [
+     "aim"
+    ]
+   },
+   {
+    "updates": 20,
+    "held": [
+     "right"
+    ]
+   },
+   {
+    "updates": 25,
+    "held": [
+     "right",
+     "aim"
+    ]
+   },
+   {
+    "updates": 3,
+    "held": [
+     "right",
+     "aim",
+     "attack"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": [
+     "right",
+     "aim"
+    ]
+   },
+   {
+    "updates": 30,
+    "held": [
+     "right"
+    ]
+   },
+   {
+    "updates": 40,
+    "held": []
+   }
+  ],
+  "lasts_updates": 360
+ },
+ "shows_hud": true
+}

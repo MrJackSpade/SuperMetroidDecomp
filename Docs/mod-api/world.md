@@ -450,7 +450,7 @@ What a mod is shown by where the player looks through their mods: a scene played
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `scene` | a [AttractDemoData](shared.md#attractdemodata) | The scene, written as the demos the title plays are: the room, where Samus starts, what she has, what is pressed and how long it lasts. A few seconds that show what the mod does are enough. It plays by itself, so it is best without what flashes the whole screen, as a Power Bomb does. |
+| `scene` | a [AttractDemoData](shared.md#attractdemodata) | The scene, written as the demos the title plays are: the room, where Samus starts, what she has, what is pressed and how long it lasts. A few seconds that show what the mod does are enough. It plays by itself, so it is best without what flashes the whole screen, as a Power Bomb does. What is pressed is named as CLASSIC's inputs are, or, for a mod that gives a control scheme, as that scheme's are, which it is played with. |
 | `shows_hud` | true or false; may be left out | Whether the whole of the display is shown, with the HUD, and not the room close about Samus; close when not given. |
 
 ## ModRepositoryData

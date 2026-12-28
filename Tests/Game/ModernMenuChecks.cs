@@ -1096,6 +1096,51 @@ public sealed class ModernMenuChecks
     }
 
     /// <summary>
+    /// The scene of a mod that gives a control scheme is played with it, by its inputs, though the player goes by another; and
+    /// a scene lays the items its file says, in its own game alone.
+    /// </summary>
+    [Check]
+    public void AModsSceneIsPlayedWithItsSchemeAndItems()
+    {
+        const string Place = "first_missile_chozo_missile_tank", Laid = "items/screw_attack.json";
+        using var play = new ModPlaying(OptionsMenuMode.AtHome, static mods => mods.Install(static folder =>
+        {
+            File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), """{ "id": "steers", "name": "steers" }""");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "controls/steers.json"),
+                """{ "name": "STEERS", "for": "physical", "code": "controls/steers.luau", "inputs": { "onward": { "name": "mapping_left" } } }""");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "controls/steers.luau"), "return { step = function(_self, inputs) return { left = inputs.onward } end }");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, ModPreviews.File), $$"""
+                { "scene": { "room": "rooms/brinstar/first_missile.room", "entry_point": "", "items": { "{{Place}}": "{{Laid}}" },
+                  "start": { "x": 190, "y": 139, "facing": "left", "as": "standing" }, "view": { "x": 0, "y": 0 },
+                  "inputs": [ { "updates": 40, "held": [ "onward" ] } ], "lasts_updates": 40 } }
+                """);
+        }));
+        GameSession session = play.Session;
+        session.Mods.Switch("steers", false);
+        play.Run(60);
+        string style = new PlayerChoices(session.Configuration).ControlStyle;
+        var room = new ModernLiveRoom(session) { Size = new Godot.Vector2(117, 62), Visible = true };
+        TestRunner.Stage.AddChild(room);
+        try
+        {
+            room.Scene = new ModPreviews().Of(session.Mods.Find("steers"));
+            Expect.Equal(1, Showings(room, 1), "showings");
+            GameSession played = room.Played!;
+            int from = played.Player.Position.X.Whole;
+            for (int update = 0; update < 30; update++)
+                room.Step();
+            Expect.True(played.Player.Position.X.Whole < from - 10, $"its scheme's input has her go left, from {from} to {played.Player.Position.X.Whole}");
+            Expect.Equal(Laid, played.Layout.Items[Place], "the item where it is played");
+            Expect.Equal("items/missile_tank.json", session.WorldIndex.Authored.Items[Place], "the item in the player's own world");
+            Expect.Equal(style, new PlayerChoices(session.Configuration).ControlStyle, "the player's own scheme");
+        }
+        finally
+        {
+            room.Free();
+        }
+    }
+
+    /// <summary>
     /// A scene let go of while it is made ready leaves nothing behind, its player least of all, who is in no room yet and
     /// would outlive the game (#4821): neither as another scene is shown, nor as the page goes.
     /// </summary>

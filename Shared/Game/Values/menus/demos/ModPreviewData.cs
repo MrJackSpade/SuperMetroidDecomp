@@ -7,7 +7,8 @@ public sealed partial class ModPreviewData
     /// <summary>
     /// The scene, written as the demos the title plays are: the room, where Samus starts, what she has, what is pressed and
     /// how long it lasts. A few seconds that show what the mod does are enough. It plays by itself, so it is best without
-    /// what flashes the whole screen, as a Power Bomb does.
+    /// what flashes the whole screen, as a Power Bomb does. What is pressed is named as CLASSIC's inputs are, or, for a mod
+    /// that gives a control scheme, as that scheme's are, which it is played with.
     /// </summary>
     public AttractDemoData Scene { get; set; } = new();
 

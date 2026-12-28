@@ -699,6 +699,15 @@ public partial class FxShots : Node
                     return new Game.Menus.TouchLayoutMode(room.Name.Contains("_home", StringComparison.Ordinal) ? Game.Menus.OptionsMenuMode.AtHome()
                         : room.Name.Contains("_overgame", StringComparison.Ordinal) ? Game.Menus.OptionsMenuMode.Over(play(), room.Scene) : play());
                 }
+                // A row "clip-<id>" plays the scene the project's mod <id> is shown by on the Mods page, the mod on as it is
+                // installed, telling every tenth update where Samus is.
+                if (System.Text.RegularExpressions.Regex.Match(room.Name, "^clip-([a-z_]+?)(?=_every|$)") is { Success: true } clip)
+                {
+                    string scene = Engine.Tests.RepositoryFolder.Of("Mods", clip.Groups[1].Value, "Release", Game.Menus.ModPreviews.File);
+                    var preview = new Rebirth.Values.Game.ModPreviewData();
+                    preview.Deserialize(File.ReadAllText(scene));
+                    return Game.Menus.AttractDemoMode.Previewing(scene, preview.Scene, save: null);
+                }
                 // A row "load" takes play up as a saved game is, at the entry it names: Samus appears there.
                 if (room.Name.StartsWith("load", StringComparison.Ordinal))
                     return new Game.Menus.Arrival(new PlayingMode(room.Scene, entry), Game.Menus.Arrival.OrdinaryWaits, samusAppears: true);
@@ -2342,6 +2351,14 @@ public partial class FxShots : Node
                 }
             }
 
+            if (_frames == 0 && name.StartsWith("clip-", StringComparison.Ordinal))
+                _loop.Session.Service<Game.Schemes.SamusSchemes>().ShowsMods = true;
+            if (name.StartsWith("clip-", StringComparison.Ordinal) && _frames % 10 == 0 && _loop.Session.RoomInPlay is { } clipped)
+            {
+                PixelPosition her = _loop.Session.Player.Position;
+                GD.Print($"[clip] {name} {_frames}: {her.X.Whole},{her.Y.Whole} {_loop.Session.Player.State.GetType().Name} | {string.Join(" ", clipped.Enemies.Where(enemy => Math.Abs(enemy.Position.X.Whole - her.X.Whole) < 200 && Math.Abs(enemy.Position.Y.Whole - her.Y.Whole) < 160).Select(enemy => $"{enemy.GetType().Name}@{enemy.Position.X.Whole},{enemy.Position.Y.Whole}"))}");
+            }
+
             // A row "_at" and frames joined by dots ("_at300.400.450") saves a shot at each of those frames as it plays,
             // named for the frame, as well as its last: one play of the scene for every frame looked at.
             _frames++;
@@ -2533,6 +2550,15 @@ public partial class FxShots : Node
     {
         if (row.Contains("_visorhud", StringComparison.Ordinal) || row.Contains("hud-Visor-", StringComparison.Ordinal))
             return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod("visor", "station_bar_tells", "dark_corners")]);
+
+        if (System.Text.RegularExpressions.Regex.Match(row, "^clip-([a-z_]+?)(?=_every|$)") is { Success: true } clip)
+        {
+            var described = new Engine.Values.ModRepositoryData();
+            described.Deserialize(File.ReadAllText(Engine.Tests.RepositoryFolder.Of("Mods", ModRepository.Manifest)));
+            string id = clip.Groups[1].Value;
+            return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder),
+                [new ProjectMod(id, [.. (described.Mods[id].Options ?? []).Where(static option => option.On).Select(static option => option.Id)])]);
+        }
 
         // A row "_mod-<id>[.<id>...]." has the project's mods of those names installed and switched off, to be shown played.
         if (System.Text.RegularExpressions.Regex.Match(row, @"_mod-([a-z_.]+)\.") is { Success: true } named)

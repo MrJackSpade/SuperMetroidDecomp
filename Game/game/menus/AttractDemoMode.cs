@@ -24,7 +24,8 @@ namespace Game.Menus;
 /// place is her middle in that body), where the view's top-left corner is as it begins ("view": "x", "y"), how long
 /// it lasts ("lasts_updates"), and may list the "equipment" she has,
 /// which of it is switched "off", how much of each thing she can carry ("capacities") and how much she has
-/// ("amounts"), and the "facts" that are so before its room is entered. What it does to its room once the room is
+/// ("amounts"), and the "facts" that are so before its room is entered. It may lay other "items" than the world's own, each by the
+/// name its place is remembered by. What it does to its room once the room is
 /// built it says too: how screens of the room let the view in ("screens", each "x" and "y" in screens with its
 /// "scroll"), as the door the cartridge's demo comes in by sets them and as the demo itself does; and how long Kraid
 /// waits before rising in place of his own wait ("kraid_waits_updates").
@@ -72,6 +73,11 @@ public partial class AttractDemoMode : DemoMode
     /// <inheritdoc/>
     protected override bool IsOfASet => !IsPreview;
 
+    /// <summary>The scene of a mod that gives a control scheme holds that one's inputs, so that it shows it; any other, and every demo, holds CLASSIC's.</summary>
+    /// <inheritdoc/>
+    protected override Engine.Input.ControlScheme RecordedIn => Session.Service<Schemes.SamusSchemes>() is var schemes && schemes.Shown(Session, SchemeFor.Physical) is not null
+        ? schemes.Play(Session) : base.RecordedIn;
+
     /// <summary>For a preview: ends it here, for the game's first mode to follow.</summary>
     internal void StartAgain() => EndHere();
 
@@ -79,7 +85,7 @@ public partial class AttractDemoMode : DemoMode
     protected override void Enter()
     {
         // A demo is no game's: it plays in the world as the rooms' scenes give it.
-        Session.UseLayout(Session.WorldIndex.Authored);
+        Session.UseLayout(Layout());
         _save?.ApplyTo(Session);
 
         // What the demo says has already happened is so before its room is entered.
@@ -104,6 +110,23 @@ public partial class AttractDemoMode : DemoMode
         if (ReferenceEquals(next, this))
             ShowHudUnlessBlack();
         return next;
+    }
+
+    /// <summary>The world as the rooms' scenes give it, with the items the demo's file lays in place of their own.</summary>
+    private Engine.World.WorldLayout Layout()
+    {
+        Engine.World.WorldIndex index = Session.WorldIndex;
+        if (_data.Items is not { } laid)
+            return index.Authored;
+        var items = new Dictionary<string, string>(index.Authored.Items, StringComparer.Ordinal);
+        foreach ((string place, string item) in laid)
+        {
+            if (!items.ContainsKey(place))
+                throw new ContentException(_file, $"lays \"{item}\" at \"{place}\", where no item lies.");
+            items[place] = item;
+        }
+
+        return index.Laid(index.Authored.Leads, items, index.Authored.Places, index.Authored.JoinedAt);
     }
 
     /// <summary>The HUD is drawn over the screen's darkness, so it is hidden while a demo holds the screen black, before its play and after it.</summary>

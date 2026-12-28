@@ -4,7 +4,7 @@
       "name": "GBA Controls",
       "author": "MrJackSpade",
       "description": "Controls as in Metroid Fusion and Zero Mission: hold ARM to have missiles ready. Switch the mod on, then choose GBA as the STYLE in OPTIONS, CONTROLS.",
-      "revision": 3,
+      "revision": 4,
       "tags": [
         "controls",
         "code"
@@ -14,7 +14,7 @@
       "name": "Grapple Anywhere",
       "author": "MrJackSpade",
       "description": "The Grapple Beam takes hold of any wall, ceiling or floor.",
-      "revision": 2,
+      "revision": 3,
       "tags": [
         "weapons",
         "code"
@@ -24,7 +24,7 @@
       "name": "Smarter Enemies",
       "author": "MrJackSpade",
       "description": "Enemies all over Zebes watch Samus, aim where she is going and pick their moment. They have no more health and do no more damage.",
-      "revision": 11,
+      "revision": 12,
       "tags": [
         "enemies",
         "code"
@@ -34,7 +34,7 @@
       "name": "Super Metroid Redux",
       "author": "ShadowOne333",
       "description": "The Redux patch's changes.",
-      "revision": 16,
+      "revision": 17,
       "settings": {
         "coloured_samus": "graphics"
       },
@@ -310,7 +310,7 @@
       "name": "Better Shinespark",
       "author": "benwolfram",
       "description": "Hang in the air and aim a shinespark before it launches, fly as a golden comet, be let go sooner where it hits, and see a stored one running out.",
-      "revision": 2,
+      "revision": 3,
       "options": [
         {
           "id": "hold_to_aim",
@@ -370,7 +370,7 @@
     "randomizer": {
       "name": "Randomizer",
       "description": "Randomizes a new file, as a way to play: where its items lie, how the doors between its areas join, and where its rooms lie on a map made as Map Rando makes its own. Every world is proven finishable by logic made from sm-json-data (CC BY 4.0).",
-      "revision": 2,
+      "revision": 3,
       "tags": [
         "randomizer"
       ]

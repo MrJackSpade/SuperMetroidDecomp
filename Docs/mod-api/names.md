@@ -296,6 +296,8 @@ The intents this game adds to the engine's own: what play and the menus read, ne
 | `pause_on_equipment` | With the pause, pause on the equipment page and not the map. |
 | `menu_page_left` | Turn the pause screen's page back. |
 | `menu_page_right` | Turn the pause screen's page on. |
+| `menu_previous` | Go to the title's menu before the one shown, round past the first: the saves, the settings and the mods. |
+| `menu_next` | Go to the title's menu after the one shown, round past the last: the saves, the settings and the mods. |
 | `menu_other` | The menus' other button, the cartridge's SELECT: what it does is each screen's own. |
 | `menu_third` | The menus' third button, the cartridge's X: what it does is each screen's own. |
 | `menu_fourth` | The menus' fourth button, the cartridge's Y: what it does is each screen's own. |

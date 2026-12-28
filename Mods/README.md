@@ -11,6 +11,7 @@ name a mod reaches is in [the reference](../docs/mod-api/README.md).
 - `mods.json` describes every mod here: its name, maker, description, tags and options.
 - `<id>/Release/` is the mod: its files, each at the path of the asset it is laid over, and `options/<option>/` for
   each option's.
+- `clips/<id>.clip` is what the Mods page shows of the mod before it is installed. [Clips](clips/README.md) says what it is and how one is made.
 - `<id>/Tools/` and `<id>/Tests/` are what makes and checks it. Neither is installed.
 - `<id>/Tests/Game/` is the C# checks of the mod in play, built into the checks' project and run with the game's.
   `<id>/Tests/check.ps1` runs the mod's alone. How to write them is in [the checks' page](../Tests/README.md).

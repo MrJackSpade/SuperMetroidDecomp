@@ -100,6 +100,12 @@ public static class Actions
     /// <summary>Turn the pause screen's page on.</summary>
     public static GameAction MenuPageRight { get; } = new("menu_page_right");
 
+    /// <summary>Go to the title's menu before the one shown, round past the first: the saves, the settings and the mods.</summary>
+    public static GameAction MenuPrevious { get; } = new("menu_previous");
+
+    /// <summary>Go to the title's menu after the one shown, round past the last: the saves, the settings and the mods.</summary>
+    public static GameAction MenuNext { get; } = new("menu_next");
+
     /// <summary>The menus' other button, the cartridge's SELECT: what it does is each screen's own.</summary>
     public static GameAction MenuOther { get; } = new("menu_other");
 
@@ -122,7 +128,7 @@ public static class Actions
     public static IReadOnlyList<GameAction> All { get; } =
     [
         Run, ToggleRun, ItemSelect, ItemCancel, AngleUp, AngleDown, AimUp, .. ItemChoices.Select(choice => choice.Action), UseMissile, UseSuperMissile, UsePowerBomb, UseXray, UseGrapple,
-        UseInHand, SpecialAttack, BombSpread, CrystalFlash, ReadyAmmunition, StandStill, WallJump, PauseOnEquipment, MenuPageLeft, MenuPageRight, MenuOther, MenuThird, MenuFourth,
+        UseInHand, SpecialAttack, BombSpread, CrystalFlash, ReadyAmmunition, StandStill, WallJump, PauseOnEquipment, MenuPageLeft, MenuPageRight, MenuPrevious, MenuNext, MenuOther, MenuThird, MenuFourth,
     ];
 
     /// <summary>
@@ -173,6 +179,12 @@ public static class Actions
         [Controls.R] = ["key:D", "pad:10"],
         [Controls.L] = ["key:F", "pad:9"],
     };
+
+    /// <summary>The controller's triggers, which the cartridge's has none of: from one of the title's menus to the next.</summary>
+    public static IReadOnlyList<string> LeftTrigger { get; } = ["axis:4+"];
+
+    /// <inheritdoc cref="LeftTrigger"/>
+    public static IReadOnlyList<string> RightTrigger { get; } = ["axis:5+"];
 }
 
 /// <summary>

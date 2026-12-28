@@ -14,13 +14,22 @@ namespace Game.Menus;
 internal sealed record LiveScene(string Name, AttractDemoData? Data = null)
 {
     /// <summary>How tall it is shown on the page at the most, and the least it is still worth showing at, where more is said over it.</summary>
-    public float Tall { get; init; } = 90;
+    public float Tall { get; init; } = TallToCome;
 
     /// <summary>The least it is still worth showing at.</summary>
     public const float Least = 30;
 
-    /// <summary>How tall it is shown at the least where what is said over it can be said shorter.</summary>
-    public float Kept => ShowsHud ? 74 : 56;
+    /// <summary>
+    /// How tall it is shown at the least where what is said over it can be said shorter. One of a mod offered has the room
+    /// kept for it while it was still to come (<see cref="KeptToCome"/>), so that nothing moves as it does.
+    /// </summary>
+    public float Kept => ShowsHud || Among is not null ? KeptToCome : 56;
+
+    /// <summary>How tall the room kept for one still to come is at the least: enough for any.</summary>
+    public const float KeptToCome = 74;
+
+    /// <summary>How tall one is shown at the most where nothing else is said of it.</summary>
+    public const float TallToCome = 90;
 
     /// <summary>How large the game's pixels are shown, as a share of the page's own.</summary>
     public float Near { get; init; } = 0.7f;
@@ -33,6 +42,9 @@ internal sealed record LiveScene(string Name, AttractDemoData? Data = null)
 
     /// <summary>The mod it shows, by its id, which is then on with what it needs, and no other; null for one that shows a setting, played with the mods as they are.</summary>
     public string? Mod { get; init; }
+
+    /// <summary>The mods <see cref="Mod"/> is among, for one shown by its clip (<see cref="OfferedClips"/>); null for the player's own.</summary>
+    public InstalledMods? Among { get; init; }
 
     /// <summary>What is wrong with the scene its mod gives, which is told in its place; null for one that can be played.</summary>
     public ModFailure? Failure { get; init; }

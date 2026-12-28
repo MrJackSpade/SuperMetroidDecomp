@@ -111,6 +111,9 @@ internal sealed partial class ModernCorner : Control
         }
     }
 
+    /// <summary>What a controller's triggers are marked with.</summary>
+    public const string LeftTrigger = "LT", RightTrigger = "RT";
+
     private float RingWidth(string glyph) => RingWidth(_theme, glyph);
 
     public static float RingWidth(ModernTheme theme, string glyph) => glyph is "L" or "R" ? Shoulder : glyph.Length <= 1 ? Ring : ModernPage.Wide(theme.Strong, glyph, 6) + 7;
@@ -181,11 +184,11 @@ internal sealed partial class ModernCorner : Control
             DrawMark(on, theme, glyph, new Vector2(x + wide / 2, y), 6, letter);
         return wide;
 
-        // L and R as a controller's shoulders are: wide, squared, each rounded off at its outer end.
+        // L and R, and the triggers, as a controller's shoulders are: wide, squared, each rounded off at its outer end.
         void Plate(Color colour)
         {
-            if (glyph is "L" or "R")
-                ModernPage.Round(on, new Rect2(x, y - Ring / 2, wide, Ring), colour, 2, topLeft: glyph == "L" ? 5.5f : null, topRight: glyph == "R" ? 5.5f : null);
+            if (glyph is "L" or "R" or LeftTrigger or RightTrigger)
+                ModernPage.Round(on, new Rect2(x, y - Ring / 2, wide, Ring), colour, 2, topLeft: glyph[0] == 'L' ? 5.5f : null, topRight: glyph[0] == 'R' ? 5.5f : null);
             else
                 ModernPage.Round(on, new Rect2(x, y - Ring / 2, wide, Ring), colour, Ring / 2);
         }

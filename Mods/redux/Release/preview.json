@@ -22,34 +22,38 @@
   },
   "inputs": [
    {
-    "updates": 40,
+    "updates": 50,
     "held": []
    },
    {
-    "updates": 3,
+    "updates": 18,
     "held": [
-     "item_select"
+     "ready"
     ]
-   },
-   {
-    "updates": 25,
-    "held": []
    },
    {
     "updates": 9,
     "held": [
+     "ready",
      "jump"
     ]
    },
    {
     "updates": 3,
     "held": [
+     "ready",
      "jump",
      "attack"
     ]
    },
    {
-    "updates": 70,
+    "updates": 12,
+    "held": [
+     "ready"
+    ]
+   },
+   {
+    "updates": 60,
     "held": []
    },
    {
@@ -76,6 +80,7 @@
     "held": []
    }
   ],
-  "lasts_updates": 274
- }
+  "lasts_updates": 276
+ },
+ "shows_hud": true
 }

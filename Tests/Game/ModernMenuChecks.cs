@@ -723,6 +723,28 @@ public sealed class ModernMenuChecks
         Expect.True(play.Session.Mode is TitleMode, $"BACK leads to {play.Session.Mode.GetType().Name}");
     }
 
+    /// <summary>The controller's triggers go round the title's menus, past either end, from pages with tabs too (#5788).</summary>
+    [Check]
+    public void TheTriggersGoRoundTheTitlesMenus()
+    {
+        using var play = new ModPlaying(static () => new ModsMode(), static _ => { });
+        play.Run(60);
+        void Goes<T>(string trigger) where T : GameMode
+        {
+            IReadOnlySet<string> given = play.Session.Schemes.InputsGivenBy(new HashSet<string> { trigger });
+            play.Press(Actions.All.Single(action => action.Name.StartsWith("menu_", StringComparison.Ordinal) && given.Contains(action.Name)));
+            play.Run(60);
+            Expect.True(play.Session.Mode is T, $"{trigger} leads to {typeof(T).Name}, and not {play.Session.Mode.GetType().Name}");
+        }
+
+        Goes<SavedGamesMode>("axis:5+");
+        Goes<OptionsMenuMode>("axis:5+");
+        Goes<ModsMode>("axis:5+");
+        Goes<OptionsMenuMode>("axis:4+");
+        Goes<SavedGamesMode>("axis:4+");
+        Goes<ModsMode>("axis:4+");
+    }
+
     /// <summary>Work begun on one of the MODS page's tabs, stopped, leaves the page as it was.</summary>
     [Check]
     public void StoppingWorkBegunOnATabStaysOnIt()
@@ -1093,6 +1115,102 @@ public sealed class ModernMenuChecks
         {
             room.Free();
         }
+    }
+
+    /// <summary>The project's mod <paramref name="id"/> as its repository offers it, at <paramref name="commit"/>.</summary>
+    private static RepositoryMod Offered(string id, string commit = "a")
+    {
+        var listed = new Engine.Values.ModRepositoryData();
+        listed.Deserialize(File.ReadAllText(RepositoryFolder.Of(ModRepository.Folder, ModRepository.Manifest)));
+        return new RepositoryMod("tree", commit, ModRepository.Described(id, listed.Mods[id], "somebody/mods"));
+    }
+
+    /// <summary>Every mod of the project's is shown by its clip, before it is installed, and nothing is installed by it.</summary>
+    [Check]
+    public void EveryModOfTheProjectsIsShownByItsClip()
+    {
+        var listed = new Engine.Values.ModRepositoryData();
+        listed.Deserialize(File.ReadAllText(RepositoryFolder.Of(ModRepository.Folder, ModRepository.Manifest)));
+        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        play.Run(30);
+        GameSession session = play.Session;
+        OfferedClips clips = session.Service<OfferedClips>();
+        var room = new ModernLiveRoom(session) { Size = new Godot.Vector2(117, 62), Visible = true };
+        TestRunner.Stage.AddChild(room);
+        try
+        {
+            foreach (string id in listed.Mods.Keys)
+            {
+                RepositoryMod offered = Offered(id);
+                Expect.Equal(null, clips.Of(offered), $"{id} before its clip is brought");
+                LiveScene scene = clips.Keep(offered, ModClip.FilesIn(File.ReadAllBytes(RepositoryFolder.Of(ModRepository.Folder, ModRepository.Clips, id + ModClip.Ending))), session.Definition);
+                Expect.True(ReferenceEquals(scene, clips.Of(offered)), $"{id}'s scene is kept");
+                room.Scene = scene;
+                Expect.Equal(1, Showings(room, 1), $"showings of {id}: {room.FailureOf(scene)}");
+                Expect.Equal(id, string.Join(' ', room.Played!.Mods.All.Where(static mod => mod.On).Select(static mod => mod.Id)));
+            }
+
+            Expect.Equal(0, session.Mods.All.Count, "mods installed");
+        }
+        finally
+        {
+            room.Free();
+        }
+    }
+
+    /// <summary>Each file in a mod's clip is the mod's own as it is now: one that is not says that <c>Tests/clips.ps1</c> is to be run for it.</summary>
+    [Check]
+    public void AClipIsOfItsModAsItIsNow()
+    {
+        // A text file's lines end as the checkout has them.
+        static string Plain(byte[] bytes) => Convert.ToHexString([.. bytes.Where(static each => each != '\r')]);
+        foreach (string clip in Directory.EnumerateFiles(RepositoryFolder.Of(ModRepository.Folder, ModRepository.Clips), "*" + ModClip.Ending))
+        {
+            string id = Path.GetFileNameWithoutExtension(clip);
+            foreach ((string path, byte[] bytes) in ModClip.FilesIn(File.ReadAllBytes(clip)))
+            {
+                string own = RepositoryFolder.Of(ModRepository.Folder, id, ModRepository.Released, path);
+                Expect.True(File.Exists(own) && Plain(File.ReadAllBytes(own)) == Plain(bytes), $"{path} in the clip of {id} is the mod's: pwsh -File Tests/clips.ps1 {id}");
+            }
+        }
+    }
+
+    /// <summary>A clip with something wrong in it is told of in the scene's place, as its mod's; one with a file outside it is refused.</summary>
+    [Check]
+    public void WhatIsWrongWithAClipIsToldOf()
+    {
+        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        OfferedClips clips = play.Session.Service<OfferedClips>();
+        LiveScene Kept(string commit, params (string Path, byte[] Bytes)[] files) => clips.Keep(new RepositoryMod("tree", commit, new Engine.Values.ModManifestData { Id = "shown", Name = "Shown", Source = "somebody/mods" }), files, play.Session.Definition);
+        Expect.Equal(("shown", ModPreviews.File, 1), Kept("b", (ModPreviews.File, "{ \"scene\": 1 }"u8.ToArray())).Failure is { } unread ? (unread.Mod, unread.File, unread.Line) : default, "a scene that cannot be read");
+        Expect.Equal(ModPreviews.File, Kept("c", ("languages/english.json", "{}"u8.ToArray())).Failure?.File, "a clip with no scene");
+        Expect.Throws<InvalidDataException>(() => Kept("d", ("../out.txt", [1])));
+    }
+
+    /// <summary>The room for a scene of a mod offered is kept while its clip is still to come, where it then is played, and is given back where there is none.</summary>
+    [Check]
+    public void TheRoomForASceneToComeIsKept()
+    {
+        using var play = new ModPlaying(static () => new NewGameMode(), static _ => { });
+        play.Run(60);
+        var page = new ModernPage(play.Session, ModernTheme.Now) { Within = new Godot.Rect2(0, 0, 398, 224) };
+        play.Session.Mode.AddChild(page);
+        ModernLiveRoom room = (ModernLiveRoom)page.FindChild("LiveRoom", recursive: true, owned: false);
+        (bool, Godot.Rect2) Laid(LiveScene? scene, bool comes)
+        {
+            string about = string.Join(' ', Enumerable.Repeat("It is said of it at some length.", 12));
+            page.Show(new ModernSheet("Mods", [new ModernRow("One", About: about) { Scene = scene, SceneComes = comes }], 0) { AboutStays = true });
+            typeof(ModernPage).GetMethod("DrawAbout", Inside)!.Invoke(page, null);
+            return (room.Visible, new Godot.Rect2(room.Position, room.Size));
+        }
+
+        LiveScene offered = LiveScenes.For("menu_auto_run")! with { Among = play.Session.Mods };
+        (bool kept, Godot.Rect2 place) = Laid(null, comes: true);
+        Expect.True(kept, "its room is kept");
+        Expect.Equal((true, place), Laid(offered, comes: false), "it is played there");
+        Expect.False(Laid(null, comes: false).Item1, "with none to come no room is kept");
+        new PlayerChoices(play.Session.Configuration).ReducedMotion = true;
+        Expect.False(Laid(null, comes: true).Item1, "none is with less motion, as none is played");
     }
 
     /// <summary>

@@ -397,6 +397,8 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
                 Brought(key, bringing);
         }
 
+        BringClip();
+
         // While work is under way, or words are typed, the page waits for it; going back stops work that waits on GitHub.
         if (_work is { } work)
         {
@@ -818,6 +820,8 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
             try
             {
                 IReadOnlyList<RepositoryMod> mods = (await ModRepository.List(repository, _running, OnGitHub)).Mods;
+                if (_modern is not null)
+                    await Session.Service<OfferedClips>().Find(mods, OnGitHub);
                 offered.AddRange(mods);
             }
             catch (GitHubNotFoundException gone)
@@ -1380,9 +1384,9 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     /// <summary>
     /// What a page shows of a mod beside its rows: what its manifest says, the picture L and R turned to, which of how many
     /// pictures it is, whether an update of it is offered, what is wrong with it, whether it changes play, each NEEDS met,
-    /// and the scene it is shown by in place of the pictures.
+    /// and the scene it is shown by in place of the pictures, or that one is still to come.
     /// </summary>
-    private sealed record ModLook(Engine.Values.ModManifestData Manifest, Texture2D? Picture, int At, int Pictures, bool Updates, IReadOnlyList<string> Wrong, bool ChangesPlay, IReadOnlyList<string> Met, LiveScene? Scene = null);
+    private sealed record ModLook(Engine.Values.ModManifestData Manifest, Texture2D? Picture, int At, int Pictures, bool Updates, IReadOnlyList<string> Wrong, bool ChangesPlay, IReadOnlyList<string> Met, LiveScene? Scene = null, bool SceneComes = false);
 
     /// <summary>Lays the page shown, the cursor on <paramref name="row"/>: the first under its heading in the menus' look; the pictures over the whole screen; any other in the frame.</summary>
     private void ShowRows(int row)
@@ -1754,8 +1758,9 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     private ModLook LookOf(RepositoryMod offered)
     {
         (Texture2D? picture, int at, int count) = PictureOf(offered);
+        OfferedClips clips = Session.Service<OfferedClips>();
         return new(offered.Manifest, picture, at, count, InstalledAs(offered.Id) is { } installed && IsUpdate(offered, installed),
-            [.. WrongOf(offered.Manifest)], false, MetOf(offered.Manifest));
+            [.. WrongOf(offered.Manifest)], false, MetOf(offered.Manifest), at > 0 ? null : clips.Of(offered), at == 0 && clips.Comes(offered));
     }
 
     /// <summary>Each NEEDS of the mod <paramref name="manifest"/> describes that is met.</summary>
@@ -1825,6 +1830,32 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     /// <summary>Begins bringing the pictures of <paramref name="offered"/> quietly, unless they are being brought already.</summary>
     private void Bring(RepositoryMod offered) =>
         _bringing.TryAdd(KeyOf(offered), ModRepository.Previews(offered, OnGitHub));
+
+    /// <summary>The updates the cursor rests on a mod offered before its clip is brought, so that going down the list brings none.</summary>
+    private const int RestsToBring = 20;
+
+    /// <summary>The mod offered the cursor rests on, and for how many updates.</summary>
+    private (string? Key, int Updates) _restsOn;
+
+    /// <summary>Brings the clip of the mod offered that the cursor has rested on, where it can be played, and draws the page again as one has come.</summary>
+    private void BringClip()
+    {
+        if (_modern is not { } modern)
+            return;
+        OfferedClips clips = Session.Service<OfferedClips>();
+        if (clips.Take(Session.Definition) && _page is not (Page.Top or Page.Preview) && _work is null && _typing is null)
+            ShowFramed();
+        RepositoryMod? offered = PageOfMod() switch
+        {
+            Page.Browse when _shown[_row] is { Act: Act.OpenOffered } row => OfferedOf(Key(row)),
+            Page.Offered => OfferedShown(),
+            _ => null,
+        };
+        string? key = offered is null ? null : KeyOf(offered);
+        _restsOn = key == _restsOn.Key ? (key, _restsOn.Updates + 1) : (key, 0);
+        if (offered is not null && _restsOn.Updates >= RestsToBring && modern.Page.PlaysScenes)
+            clips.Bring(offered, OnGitHub);
+    }
 
     /// <summary>Takes the pictures brought for the mod of <paramref name="key"/>, none where they could not be, and draws the page again.</summary>
     private void Brought(string key, Task<IReadOnlyList<Image>> bringing)

@@ -48,6 +48,9 @@ internal sealed record ModernRow(
     /// <summary>A picture shown with what the row is for.</summary>
     public Texture2D? Picture { get; init; }
 
+    /// <summary>Whether a scene of it is still to come, whose room is kept for it.</summary>
+    public bool SceneComes { get; init; }
+
     /// <summary>What a card says of its saved game; null for one that holds none.</summary>
     public ModernSave? Save { get; init; }
 
@@ -307,6 +310,9 @@ internal sealed partial class ModernPage : Control
 
     /// <summary>How far across the display the middle of the map is, as a share of its width: where Samus stands in what is played in its place.</summary>
     public float MapAt => _display.Size.X > 0 ? (_mapPlace.GetCenter().X - _display.Position.X) / _display.Size.X : 0.5f;
+
+    /// <summary>Whether there is room beside the rows for a scene, and the player's settings let one be played.</summary>
+    public bool PlaysScenes => _display.Size.X >= 360 && _said.GetChild<ModernLiveRoom>(0).Allowed;
 
     /// <summary>How far across the display the rows reach, as a share of its width: where what is played beside them comes out of the dark.</summary>
     public float RowsEnd => _display.Size.X > 0 && _rowPlaces.Count > 0 ? (_view.Position.X + _rowPlaces[0].End.X - _display.Position.X) / _display.Size.X : 0.5f;
@@ -618,7 +624,11 @@ internal sealed partial class ModernPage : Control
     /// <inheritdoc/>
     public override void _ExitTree() => Input.JoyConnectionChanged -= AskTouch;
 
-    private void AskTouch(long controller, bool connected) => _touchNow = CornerButtons.MarkNow() == TitleMark.None;
+    private void AskTouch(long controller, bool connected)
+    {
+        _touchNow = CornerButtons.MarkNow() == TitleMark.None;
+        _links.QueueRedraw();
+    }
 
     private bool LaidAs(ModernSheet sheet) => _laidSheet is { } laid
         && (laid.Heading, laid.From, laid.Notice, laid.Words, laid.Cards, laid.Tab) == (sheet.Heading, sheet.From, sheet.Notice, sheet.Words, sheet.Cards, sheet.Tab)
@@ -836,11 +846,14 @@ internal sealed partial class ModernPage : Control
     /// <summary>The room L takes before the first menu's name.</summary>
     private float LeftMark => ModernCorner.RingWidth(_theme, ModernCorner.Letter(_session, Data.Controls.L)) + MarkGap;
 
+    /// <summary>The room the left trigger takes before the first menu's name, kept whether or not a controller is held.</summary>
+    private float TriggerMark => ModernCorner.RingWidth(_theme, ModernCorner.LeftTrigger) + MarkGap;
+
     private void LayLinks(ModernSheet sheet)
     {
-        // On a narrow display the margin has no room for L, which then stands in line with the rows, the names after it.
-        float x = _left + (_touch || _display.Size.X >= 360 ? 0 : LeftMark + 2);
-        float end = _display.End.X - Edge, mark = _touch ? 0 : LeftMark;
+        // On a narrow display the margin has no room for the left mark, which then stands in line with the rows, the names after it.
+        float x = _left + (_touch || _display.Size.X >= 360 ? 0 : TriggerMark + 2);
+        float end = _display.End.X - Edge, mark = _touch ? 0 : TriggerMark;
         (_linkGap, _linkSize) = (_display.Size.X >= 360 ? 20 : 15, LinkSize);
         // The names draw together, and then are smaller, until they clear the shortest words at the far end.
         float room = end - x - mark - sheet.Side.Sum(side => Wide(_theme.Regular, side.Short, RowSize) + IconRoom(side) + 14);
@@ -1039,16 +1052,24 @@ internal sealed partial class ModernPage : Control
             Say(_links, _theme.Regular, _sideWords[index], RowSize, colour, place.Position.X + 6 + IconRoom(sheet.Side[index]), _headingY);
         }
 
-        if (_touch || links == 0 || sheet.TabsTurned)
+        if (_touch || links == 0)
             return;
-        DrawMarks(_links, _left, _linkPlaces[links - 1].End.X - _linkGap / 2, _headingY);
+        // The triggers go from any of the menus to the next, but are on a controller alone: with none held, L and R's keys do where they turn no tabs.
+        float end = _linkPlaces[links - 1].End.X - _linkGap / 2;
+        if (Engine.Input.Controllers.Held is not null)
+            DrawMarks(_links, ModernCorner.LeftTrigger, ModernCorner.RightTrigger, _left, end, _headingY);
+        else if (!sheet.TabsTurned)
+            DrawShoulders(_links, _left, end, _headingY);
     }
 
-    /// <summary>L hung before the first of the names that start at <paramref name="start"/>, and R after the last, which ends at <paramref name="end"/>.</summary>
-    private void DrawMarks(Control on, float start, float end, float y)
+    /// <summary>L and R either side of the names from <paramref name="start"/> to <paramref name="end"/>.</summary>
+    private void DrawShoulders(Control on, float start, float end, float y) =>
+        DrawMarks(on, ModernCorner.Letter(_session, Data.Controls.L), ModernCorner.Letter(_session, Data.Controls.R), start, end, y);
+
+    /// <summary><paramref name="left"/> hung before the first of the names that start at <paramref name="start"/>, and <paramref name="right"/> after the last, which ends at <paramref name="end"/>.</summary>
+    private void DrawMarks(Control on, string left, string right, float start, float end, float y)
     {
-        string left = ModernCorner.Letter(_session, Data.Controls.L), right = ModernCorner.Letter(_session, Data.Controls.R);
-        ModernCorner.DrawRing(on, _theme, left, start - (_display.Size.X >= 360 ? LeftMark : 0), y, quiet: true);
+        ModernCorner.DrawRing(on, _theme, left, start - (_display.Size.X >= 360 ? ModernCorner.RingWidth(_theme, left) + MarkGap : 0), y, quiet: true);
         ModernCorner.DrawRing(on, _theme, right, end + MarkGap, y, quiet: true);
     }
 
@@ -1084,7 +1105,7 @@ internal sealed partial class ModernPage : Control
             }
 
             if (sheet.TabsTurned && !_touch)
-                DrawMarks(_face, _left, _tabsEnd ?? end, _tabsY);
+                DrawShoulders(_face, _left, _tabsEnd ?? end, _tabsY);
         }
     }
 
@@ -1112,7 +1133,8 @@ internal sealed partial class ModernPage : Control
         }
 
         LiveScene? played = sheet.AboutStays && live.Plays(row.Scene) ? row.Scene : null;
-        bool pictured = played is not null || row.Picture is not null;
+        bool comes = played is null && sheet.AboutStays && row.SceneComes && live.Allowed, plays = played is not null || comes;
+        bool pictured = plays || row.Picture is not null;
         if (row.About is not { Length: > 0 } && !pictured)
             return;
         string about = row.About ?? "";
@@ -1126,7 +1148,7 @@ internal sealed partial class ModernPage : Control
         string title = row.AboutTitle ?? row.Name;
         bool titled = title != sheet.Heading;
         // As much is said as there is room for over what is played or shown, and no sentence is broken off.
-        float over = _aboutPlace.End.Y - AboutFrom(sheet, 0) + (titled ? 0 : 12) - (played is not null ? played.Kept + 2 : pictured ? PictureKept : 0);
+        float over = _aboutPlace.End.Y - AboutFrom(sheet, 0) + (titled ? 0 : 12) - (plays ? (played?.Kept ?? LiveScene.KeptToCome) + 2 : pictured ? PictureKept : 0);
         int most = sheet.AboutStays ? Math.Max(2, (int)(over / 9.5f)) : pictured ? 5 : 12;
         about = WholeSentences(_theme.Regular, about, SmallSize, _aboutPlace.Size.X, most);
         int lines = LinesOf(about, _aboutPlace.Size.X, most);
@@ -1135,7 +1157,7 @@ internal sealed partial class ModernPage : Control
         if (titled)
             Say(_said, _theme.Strong, Fit(_theme.Strong, title, 11, _aboutPlace.Size.X), 11, _theme.Ink, _aboutPlace.Position.X, y - 9);
         float from = y + lines * 9.5f + 7;
-        if (played is not null && Math.Min(played.Tall, _aboutPlace.End.Y + 5 - from) is >= LiveScene.Least and var tallest)
+        if (plays && Math.Min(played?.Tall ?? LiveScene.TallToCome, _aboutPlace.End.Y + 5 - from) is >= LiveScene.Least and var tallest)
             (live.Scene, live.Position, live.Size, live.Visible) = (played, new Vector2(_aboutPlace.Position.X, from), new Vector2(_aboutPlace.Size.X, tallest), true);
         else if (row.Picture is { } shown && sheet.AboutStays)
             Picture(shown, new Rect2(_aboutPlace.Position.X, from, _aboutPlace.Size.X, _aboutPlace.End.Y - from), fromTop: true);

@@ -318,6 +318,8 @@ public sealed partial class EngineAssetWriter
         ["mapping_pause_on_equipment"] = "PAUSE EQUIPMENT",
         ["mapping_menu_page_left"] = "MENU PAGE LEFT",
         ["mapping_menu_page_right"] = "MENU PAGE RIGHT",
+        ["mapping_menu_previous"] = "PREVIOUS MENU",
+        ["mapping_menu_next"] = "NEXT MENU",
         ["mapping_menu_other"] = "MENU SELECT",
         ["mapping_aim_up"] = "AIM UP",
         ["mapping_special_attack"] = "SPECIAL ATTACK",

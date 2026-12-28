@@ -269,7 +269,9 @@ public partial class ModsMode
         return new ModernRow(look.Name, mark, value, on, Group: look.Group, Held: look.Held, About: about,
             Warns: !newer && look.ValueColour == LitPiece && row.Act is not (Act.Tag or Act.Search))
         {
-            Picture = mod?.Picture, Scene = mod?.Scene,
+            Picture = mod?.Picture,
+            // A row that chooses which mods are listed is none's own.
+            Scene = row.Act is Act.Tag or Act.Search ? null : mod?.Scene, SceneComes = row.Act is not (Act.Tag or Act.Search) && mod?.SceneComes == true,
             Under = offered is not null ? Made(offered.Manifest, changesPlay: false) : row.Act == Act.OpenInstalled ? Made(listed!.Manifest, listed.ChangesPlay) : null,
             AboutTitle = mod is not null && row.Act is Act.Details or Act.Switch ? NameOf(ManifestShown()!) : null,
         };

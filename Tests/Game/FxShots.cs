@@ -699,6 +699,10 @@ public partial class FxShots : Node
                     return new Game.Menus.TouchLayoutMode(room.Name.Contains("_home", StringComparison.Ordinal) ? Game.Menus.OptionsMenuMode.AtHome()
                         : room.Name.Contains("_overgame", StringComparison.Ordinal) ? Game.Menus.OptionsMenuMode.Over(play(), room.Scene) : play());
                 }
+                // A row "browse-<id>" opens the Mods page's BROWSE on the project's mods as their repository offers them, the
+                // cursor on that one, which is brought its clip as from there (frames 10 and 60, below).
+                if (room.Name.StartsWith("browse-", StringComparison.Ordinal))
+                    return new Game.Menus.ModsMode();
                 // A row "clip-<id>" plays the scene the project's mod <id> is shown by on the Mods page, the mod on as it is
                 // installed, telling every tenth update where Samus is.
                 if (System.Text.RegularExpressions.Regex.Match(room.Name, "^clip-([a-z_]+?)(?=_every|$)") is { Success: true } clip)
@@ -2348,6 +2352,32 @@ public partial class FxShots : Node
                     int across = samusAt.X.Whole < shooter.Position.X.Whole ? -2 : 2;
                     typeof(Engine.Actors.Enemy).GetMethod("Fire", BindingFlags.NonPublic | BindingFlags.Instance)!
                         .Invoke(shooter, [firing.Groups[2].Value, shooter.Position, new Engine.Shared.PixelVelocity(Pixels.FromWhole(across), Pixels.Zero), false]);
+                }
+            }
+
+            if (_frames is 10 or 60 && System.Text.RegularExpressions.Regex.Match(name, "^browse-([a-z_]+?)(?=_every|_at|$)") is { Success: true } browse)
+            {
+                const BindingFlags Within = BindingFlags.NonPublic | BindingFlags.Instance;
+                string id = browse.Groups[1].Value;
+                var browsed = (Game.Menus.ModsMode)_loop.Session.Mode;
+                var clips = _loop.Session.Service<Game.Menus.OfferedClips>();
+                var listed = new Engine.Values.ModRepositoryData();
+                listed.Deserialize(File.ReadAllText(Engine.Tests.RepositoryFolder.Of("Mods", ModRepository.Manifest)));
+                List<RepositoryMod> offered = [.. listed.Mods.Select(mod => new RepositoryMod("tree", "commit", ModRepository.Described(mod.Key, mod.Value, "MrJackSpade/SuperMetroidDecomp")))];
+                RepositoryMod shown = offered.Single(mod => mod.Id == id);
+                if (_frames == 10)
+                {
+                    typeof(Game.Menus.ModsMode).GetField("_offered", Within)!.SetValue(browsed, offered);
+                    typeof(Game.Menus.ModsMode).GetField("_onTabs", Within)!.SetValue(browsed, false);
+                    ((HashSet<(string, string, string)>)typeof(Game.Menus.OfferedClips).GetField("_held", Within)!.GetValue(clips)!).Add((shown.Repository, id, "commit"));
+                    MethodInfo open = typeof(Game.Menus.ModsMode).GetMethod("Open", Within)!;
+                    open.Invoke(browsed, [Enum.Parse(open.GetParameters()[0].ParameterType, "Browse"), null, 2 + offered.OrderBy(static mod => mod.Manifest.Name, StringComparer.OrdinalIgnoreCase).ToList().IndexOf(shown)]);
+                }
+                else
+                {
+                    IReadOnlyList<(string, byte[])> files = ModClip.FilesIn(File.ReadAllBytes(Engine.Tests.RepositoryFolder.Of("Mods", ModRepository.Clips, id + ModClip.Ending)));
+                    typeof(Game.Menus.OfferedClips).GetField("_bringing", Within)!.SetValue(clips,
+                        ((RepositoryMod, System.Threading.Tasks.Task<IReadOnlyList<(string, byte[])>>)?)(shown, System.Threading.Tasks.Task.FromResult(files)));
                 }
             }
 

@@ -202,7 +202,7 @@ internal sealed partial class ModernLiveRoom : Control
 
     /// <summary>The failure of the mod whose scene <paramref name="scene"/> is that <paramref name="exception"/> is, where it is of the scene's own data; null for one of anything else.</summary>
     private ModFailure? FailureIn(LiveScene scene, ContentException exception) =>
-        scene.Mod is { } mod && exception.File == scene.Name ? new ModFailure(mod, _session.Mods.Find(mod).Manifest.Name, ModPreviews.File, 0, exception.Problem) : null;
+        scene.Mod is { } mod && exception.File == scene.Name ? new ModFailure(mod, (scene.Among ?? _session.Mods).Find(mod).Manifest.Name, ModPreviews.File, 0, exception.Problem) : null;
 
     /// <summary>Plays <paramref name="scene"/> no more, for <paramref name="failure"/>, which is told in its place.</summary>
     private void Fail(LiveScene scene, ModFailure failure)
@@ -295,7 +295,7 @@ internal sealed partial class ModernLiveRoom : Control
         // Nothing is written to its saves: a scene saves no game. They are not the player's all the same.
         var saves = new SaveFile(Path.Combine(OS.GetTempDir(), "rebirth-live-room"), _game.SaveSlots);
         _played = scene.Mod is { } mod
-            ? new GameSession(_game, _picture, content, _session.Mods.Alone(mod), saves, _session.Options)
+            ? new GameSession(_game, _picture, content, (scene.Among ?? _session.Mods).Alone(mod), saves, _session.Options)
             : new GameSession(_game, _picture, content, _session.Mods, saves, _session.Options, _session.WorldIndex);
         HudStyles.Of(_played).ShowsMods = _played.Service<Schemes.SamusSchemes>().ShowsMods = scene.Mod is not null;
         QueueRedraw();

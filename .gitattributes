@@ -9,3 +9,5 @@ Game/**/*.import text eol=lf
 *.room text eol=lf
 # The AppImage runs this shell script as it is (Tools/Release).
 Tools/AppImage/AppRun text eol=lf
+# A mod's clip is a zip (Mods/clips/README.md).
+*.clip binary

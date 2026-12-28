@@ -122,7 +122,8 @@ internal sealed record SavedGame(ModernSave Card)
 /// <summary>
 /// The top of the menus the title opens, as it is played: up from the page's first row stands the cursor on the
 /// top, along which it goes to any of them, to a newer release and to the way out of the game; and each is pressed. L and R
-/// turn what is nearest: a page's tabs where it has them, else from one menu to the next, round past either end. The way out asks first.
+/// turn what is nearest: a page's tabs where it has them, else from one menu to the next, round past either end, as the triggers
+/// do whatever the page has. The way out asks first.
 /// The settings of a paused game are <paramref name="here"/> none of these, and have the way out to the title alone.
 /// </summary>
 internal sealed class MenuTop(GameSession session, ModernScreen screen, MainMenuItem? here, Action moved, Action selected)
@@ -187,7 +188,8 @@ internal sealed class MenuTop(GameSession session, ModernScreen screen, MainMenu
             return false;
         if (input.Pointer.Pressed && page.LinkAt(input.Pointer) is { } pressed)
             return Take(pressed, links);
-        int by = links == 0 || page.TurnsTabs ? 0 : input.WasPressed(Data.Actions.MenuPageLeft) ? links - 1 : input.WasPressed(Data.Actions.MenuPageRight) ? 1 : 0;
+        bool Asks(GameAction menu, GameAction turn) => input.WasPressed(menu) || (!page.TurnsTabs && input.WasPressed(turn));
+        int by = links == 0 ? 0 : Asks(Data.Actions.MenuPrevious, Data.Actions.MenuPageLeft) ? links - 1 : Asks(Data.Actions.MenuNext, Data.Actions.MenuPageRight) ? 1 : 0;
         if (by != 0)
             return Take((Here + by) % links, links);
 

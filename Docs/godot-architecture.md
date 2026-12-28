@@ -738,7 +738,8 @@ How what the player does becomes what Samus and the menus are told to do, by the
   - It has no input, is not heard and saves nothing. The player's mods are laid for it over a library of its own where any are on (`SceneLibrary`).
   - A mod gives the scene it is shown by as `preview.json`, at the top of its folder (`ModPreviewData`): a room, where the player starts, what they have and what is
     pressed, as one of the title's demos is written. It is played with that mod on, and what it needs, and no other. A mod not
-    installed is shown by its pictures: nothing of it is run.
+    installed is shown by its clip (`ModClip`, `OfferedClips`), that scene and the files of the mod it needs in one small file,
+    fetched without the mod and laid for that game alone; [Clips](../Mods/clips/README.md) says what one is. One with none is shown by its pictures.
 - **Shaders before play.** Godot compiles a shader, in each of the ways it is drawn, the first time it is drawn,
   and a frame that compiled one was held up. So the game draws every shader it uses once, out of sight, before play
   (`ShaderSetup`, #4951), showing how far it has come as a bar, once the renderer is settled and before the session

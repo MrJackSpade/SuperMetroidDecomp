@@ -333,6 +333,8 @@
   "mapping_pause_on_equipment": "PAUSA EQUIPAM.",
   "mapping_menu_page_left": "PÁGINA ANTERIOR",
   "mapping_menu_page_right": "PRÓXIMA PÁGINA",
+  "mapping_menu_previous": "MENU ANTERIOR",
+  "mapping_menu_next": "PRÓXIMO MENU",
   "mapping_menu_other": "MENU SELECT",
   "mapping_aim_up": "MIRAR PARA CIMA",
   "mapping_special_attack": "ATAQUE ESPECIAL",

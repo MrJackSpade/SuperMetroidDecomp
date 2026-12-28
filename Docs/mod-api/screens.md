@@ -5,46 +5,6 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 Each section is something a data file is written as, named as the game's source names it, with every value it has. A value that may be left out says so; a mod that changes a file gives only what it changes.
 
-## AttractDemoData
-
-A demo the title plays: a recording, where it starts and what Samus and the game have.
-
-It has all a [DemoRecordingData](#demorecordingdata) has, and:
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `start` | a [AttractStartData](#attractstartdata) | Where and how Samus starts. |
-| `view` | a [PlaceData](shared.md#placedata) | Where the view starts. |
-| `lasts_updates` | a whole number | How many updates it plays. |
-| `equipment` | a list, each text; may be left out | The equipment Samus has. |
-| `off` | a list, each text; may be left out | The equipment she has switched off. |
-| `capacities` | an object, each name with a whole number; may be left out | The capacity of each amount, by the amount. |
-| `amounts` | an object, each name with a whole number; may be left out | What she holds of each amount, by the amount. |
-| `screens` | a list, each a [AttractScreenData](#attractscreendata); may be left out | The screens whose scrolling it sets. |
-| `kraid_waits_updates` | a whole number; may be left out | How long Kraid waits before rising, in place of his own wait. |
-| `facts` | a list, each text; may be left out | What has already happened. |
-
-## AttractScreenData
-
-A screen of a demo's room whose scrolling the demo sets before play.
-
-It has all a [PlaceData](shared.md#placedata) has, and:
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `scroll` | one of [ScreenScroll](shared.md#screenscroll) | How it scrolls. |
-
-## AttractStartData
-
-Where and how Samus starts a demo.
-
-It has all a [PlaceData](shared.md#placedata) has, and:
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `facing` | text | The way she faces: "left" or "right". |
-| `as` | text | What she starts as. |
-
 ## CeresDestructionData
 
 The destruction of Ceres: the station's floors, its blast, the flight to Zebes and its titles.
@@ -103,27 +63,6 @@ How the game's conversations are shown: the box the words are typed in, where th
 | `updates_per_letter` | a whole number | How many updates each letter takes, until the words say otherwise. |
 | `letter_sound` | text | The sound of typing; empty for none. |
 | `letters_per_sound` | a whole number | How many letters each sound of typing is for. |
-
-## DemoRecordingData
-
-A recorded demo: the room it is played in, and what is held through it.
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `room` | text | The room it is played in. |
-| `entry_point` | text | The way into the room it begins at. |
-| `inputs` | a list, each a [DemoStretchData](#demostretchdata) | Its stretches, in order. |
-| `ends` | text; may be left out | How it ends: "holding" its last stretch, or "stopping"; stopping when not given. |
-
-## DemoStretchData
-
-A stretch of a recorded demo: what is held through it, and for how long.
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `held` | a list, each text | The actions held through it. |
-| `pressed` | a list, each text; may be left out | The actions pressed as it begins. |
-| `updates` | a whole number | How many updates it lasts. |
 
 ## EndingData
 
@@ -261,7 +200,7 @@ Where a saved game's fields lie on a page of the choice of saved game.
 
 A flashback of the opening: a recording, and what Samus has as it plays.
 
-It has all a [DemoRecordingData](#demorecordingdata) has, and:
+It has all a [DemoRecordingData](shared.md#demorecordingdata) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |

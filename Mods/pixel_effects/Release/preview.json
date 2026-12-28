@@ -1,0 +1,21 @@
+{
+  "scene": {
+    "room": "rooms/crateria/moat.room",
+    "entry_point": "",
+    "start": {"x": 40, "y": 139, "facing": "right", "as": "standing"},
+    "view": {"x": 0, "y": 0},
+    "equipment": ["gravity_suit", "space_jump"],
+    "capacities": {"energy": 199},
+    "amounts": {"energy": 199},
+    "inputs": [
+      {"updates": 40, "held": []},
+      {"updates": 14, "held": ["right"]},
+      {"updates": 20, "held": ["right", "jump"]},
+      {"updates": 28, "held": ["right"]},
+      {"updates": 17, "held": []},
+      {"updates": 16, "held": ["jump"]},
+      {"updates": 95, "held": []}
+    ],
+    "lasts_updates": 230
+  }
+}

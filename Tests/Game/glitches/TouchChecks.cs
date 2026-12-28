@@ -354,6 +354,27 @@ public sealed class TouchChecks
         Expect.False(play.Samus.Input.IsHeld(Actions.Run), "and do not run her");
     }
 
+    /// <summary>
+    /// The screen the touch controls are moved on opens from the title's settings too, with no play beneath, the controls where
+    /// play has them; its buttons are the modern menus' there, and the game's own straight over play.
+    /// </summary>
+    [Check]
+    public void TheLayoutOpensFromTheTitlesSettings()
+    {
+        const string Scheme = "MODERN";
+        using GlitchPlay over = Layout(Scheme);
+        using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 1088), Engine.Shared.Facing.Left, tasSync: false,
+            first: static () => new TouchLayoutMode(OptionsMenuMode.AtHome()));
+        new PlayerChoices(play.Session.Configuration).TouchControls = true;
+        new PlayerChoices(play.Session.Configuration).TouchScheme = Scheme;
+        play.Step();
+        Expect.Equal(Places(over), Places(play));
+        Expect.Equal((0, 2), (Modern(over), Modern(play)), "modern buttons over play and from the title");
+
+        static int Modern(GlitchPlay play) => play.Session.Mode.GetNode("Screen").GetChildren().OfType<ModernTouchButton>().Count();
+        static string Places(GlitchPlay play) => string.Join('\n', play.Session.Mode.GetNode("Screen/Controls").GetChildren().OfType<Control>().Select(static control => $"{control.Name} {control.Position} {control.Size}"));
+    }
+
     /// <summary>The screen the touch controls are moved on, with <paramref name="scheme"/> chosen, over play at the Landing Site.</summary>
     /// <param name="scheme">The touch controls' style, by the name the setting keeps.</param>
     private static GlitchPlay Layout(string scheme)

@@ -16,7 +16,7 @@ public partial class GameOverWithHud : GameMode
     public override GameMode Step(GameInput input)
     {
         new PlayerChoices(Session.Configuration).HudStyle = Style;
-        return new Menus.GameOverMode();
+        return GameOverMode.Of(Session);
     }
 }
 

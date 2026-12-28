@@ -1,37 +1,36 @@
 using Engine.Content;
 using Engine.Core;
+using Engine.Input;
 using Engine.Ui;
 using Game.Cinematics;
+using Game.Data;
 using Godot;
 
 namespace Game.Menus;
 
 /// <summary>
-/// The page a new game opens on after its difficulty while a mod gives a way to play (#4979): the game itself, and each way
-/// the mods laid give (<see cref="ScriptedMode"/>), what the one the cursor is on is said beneath. Going back, by cancel or
-/// BACK, goes to the difficulty again.
+/// The page a new game goes on to while a mod gives a way to play (#4979): the game itself, and each way the mods laid
+/// give (<see cref="ScriptedMode"/>), with what each is under its name. A row pressed begins it; going back goes to the
+/// page of the new game, as it was left.
 /// </summary>
-/// <param name="newGameFacts">The facts the game begun records as it begins: its difficulty.</param>
-public partial class WaysToPlayMode(IReadOnlyList<string> newGameFacts) : RowsScreen
+/// <param name="newGameFacts">The facts the game begun records as it begins: its difficulty (<see cref="NewGameMode"/>).</param>
+/// <param name="back">The page of the new game as it was left, which going back goes to.</param>
+public partial class WaysToPlayMode(IReadOnlyList<string> newGameFacts, Func<GameMode> back) : GameMode
 {
-    /// <summary>Where the description's first line stands, and how far apart its lines are.</summary>
-    private const int DescriptionX = 8, DescriptionY = 168, DescriptionStep = 9,
-        DescriptionLetters = (OptionsMenuLook.ScreenWidth - 2 * DescriptionX) / OptionsMenuLook.CellWidth;
-
-    /// <summary>The lines now written beneath the rows, taken away as the cursor moves.</summary>
-    private readonly List<Label> _description = [];
-
     /// <summary>The ways the mods give, each its data file and what that says, in the order of their rows; none until the page is shown.</summary>
     private (string Path, ScriptedScreenData Data)[] _ways = [];
 
-    /// <summary>What the page is laid on; null until it is shown.</summary>
-    private ScreenLayer? _layer;
-
-    /// <summary>The look and the sounds of the options' menus, which the page shares; null until it is shown.</summary>
+    /// <summary>The sounds of the options' menus, which the page shares; null until it is shown.</summary>
     private OptionsMenuData? _data;
 
-    /// <summary>The look and the sounds of the options' menus, as read when the page was laid out.</summary>
-    private OptionsMenuData Data => _data ?? throw NotShown();
+    /// <summary>A take a tap asked for, waiting out its flash.</summary>
+    private readonly TapTake _tapTake = new();
+
+    private ModernScreen? _modern;
+    private Func<GameMode>? _afterwards;
+
+    /// <summary>The row the cursor is on, the game itself being 0.</summary>
+    private int _row;
 
     /// <summary>Whether <paramref name="content"/> holds a way to play: whether a mod laid over the assets gives one.</summary>
     /// <param name="content">The game's content, the mods that are on laid over it.</param>
@@ -42,46 +41,77 @@ public partial class WaysToPlayMode(IReadOnlyList<string> newGameFacts) : RowsSc
     }
 
     /// <inheritdoc/>
-    protected override Laid Lay()
+    protected override void Enter()
     {
         _ways = [.. Session.Content.FilesWithin(ScriptedMode.Folder).Select(file => $"{ScriptedMode.Folder}/{file}").Select(way => (way, ScriptedScreen.Read(Session.Content, way)))];
-        OptionsMenuData data = _data = Session.Content.Data<OptionsMenuData>(OptionsMenuLook.DataFile);
-        (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
-        _layer = layer;
-        layer.AddChild(OptionsMenuLook.Heading(Session, data, Session.Text.Get("modes_heading"), 0, OptionsMenuLook.ScreenWidth));
-        MenuRows rows = OptionsMenuLook.Rows([new MenuRows.Row(Session.Text.Get("modes_game")), .. _ways.Select(way => new MenuRows.Row(way.Data.Name.ToUpperInvariant())), new MenuRows.Row(Session.Text.Get("menu_back"))],
-            OptionsMenuLook.NameX, values: null, bottom: DescriptionY - 4);
-        layer.AddChild(rows);
-        return new Laid(rows, cursor, Fade: null, data.MoveSound);
+        _data = Session.Content.Data<OptionsMenuData>(OptionsMenuLook.DataFile);
+        _modern = new ModernScreen(this, Session, depth: 10);
+        ShowModern();
     }
 
     /// <inheritdoc/>
-    protected override GameMode Take(int row)
+    public override GameMode Step(GameInput input)
     {
-        Sound(Data.SelectSound);
-        return row == 0 ? DifficultyMode.AsTheGameBegins(Session, newGameFacts)
-            : row > _ways.Length ? new DifficultyMode()
-            : new ScriptedMode(_ways[row - 1].Path, newGameFacts);
-    }
-
-    /// <inheritdoc/>
-    protected override GameMode Back() => new DifficultyMode();
-
-    /// <summary>Writes beneath the rows what the way to play the cursor is on is; on BACK, nothing.</summary>
-    /// <param name="row">The row the cursor has come onto, the game itself being 0 and BACK the last.</param>
-    protected override void OnRowChosen(int row)
-    {
-        foreach (Label line in _description)
-            line.QueueFree();
-        _description.Clear();
-        string words = row == 0 ? Session.Text.Get("modes_game_description") : row > _ways.Length ? "" : _ways[row - 1].Data.Description?.ToUpperInvariant() ?? "";
-        foreach (string line in words.Split('\n').SelectMany(line => OptionsMenuLook.Wrapped(line, DescriptionLetters)))
+        ModernScreen modern = _modern ?? throw NotShown();
+        modern.Step();
+        if (_afterwards is { } then)
+            return modern.Gone ? then() : this;
+        CornerButtons corner = modern.Corner;
+        corner.Show([new CornerButtons.Button(Controls.B, "menu_back"), _row == 0 ? new CornerButtons.Button(Controls.A, "new_game_start") : MenuTop.Next]);
+        modern.Page.Hover(input.Touches.Count == 0 ? input.Pointer : null);
+        if (input.AsksBack || corner.Pressed(input, Controls.B) || (input.Pointer.Pressed && modern.Page.TabAt(input.Pointer) is not null))
         {
-            Label shown = OptionsMenuLook.Words($"Description{_description.Count}", line, OptionsMenuLook.Lettering.Small, DescriptionX, DescriptionY + _description.Count * DescriptionStep);
-            (_layer ?? throw NotShown()).AddChild(shown);
-            _description.Add(shown);
+            Sound(Sounds.MenuBack);
+            return Leave(back, sceneToo: false);
         }
+
+        (int? pointed, bool taken) = input.Pointer.Asks(corner.On(input.Pointer) ? null : modern.Page.RowAt(input.Pointer));
+        if (pointed is { } row && row != _row)
+            MoveTo(row);
+        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => modern.Page.Flash(_row));
+        int rows = _ways.Length + 1, move = input.WasAsked(GameAction.MenuUp) ? rows - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
+        if (move != 0 && !taken)
+        {
+            MoveTo((_row + move) % rows);
+            return this;
+        }
+
+        if (!taken && !input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause) && !corner.Pressed(input, Controls.A))
+            return this;
+        Sound(_data!.SelectSound);
+        int chosen = _row;
+        return Leave(() => chosen == 0 ? GameLoad.OfNewGameBegun(Session, newGameFacts)
+            : new ScriptedMode(_ways[chosen - 1].Path, newGameFacts, () => new WaysToPlayMode(newGameFacts, back)), sceneToo: chosen == 0);
     }
+
+    private WaysToPlayMode Leave(Func<GameMode> then, bool sceneToo)
+    {
+        _afterwards = then;
+        _modern!.Leave(sceneToo);
+        return this;
+    }
+
+    private void MoveTo(int row)
+    {
+        _row = row;
+        Sound(_data!.MoveSound);
+        ShowModern();
+    }
+
+    private void ShowModern()
+    {
+        string Words(string words) => string.Join(' ', words.Split('\n')) is var line && line == line.ToUpperInvariant() ? ModernWords.Cased(line) : line;
+        _modern!.Page.Show(new ModernSheet(Session.Text.Get("menus_ways"),
+            [
+                new ModernRow(Session.Text.Get("menus_ways_game")) { Under = Words(Session.Text.Get("modes_game_description")) },
+                .. _ways.Select(way => new ModernRow(way.Data.Name) { Under = Words(way.Data.Description ?? "") }),
+            ], _row)
+        {
+            Large = true, From = Session.Text.Get("menus_new_game"),
+        });
+    }
+
+    private void Sound(string sound) => Session.Sounds.Request(sound, channel: "menu");
 
     /// <summary>The error of using the page before it has been entered.</summary>
     private static InvalidOperationException NotShown() => new("The page of ways to play has not been shown.");

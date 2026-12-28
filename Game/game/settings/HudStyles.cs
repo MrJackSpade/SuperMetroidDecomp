@@ -38,6 +38,9 @@ public sealed class HudStyles : ISessionService
     internal static string Kept(string written) => string.Equals(written, Classic, StringComparison.OrdinalIgnoreCase) ? Classic
         : string.Equals(written, Floating, StringComparison.OrdinalIgnoreCase) ? Floating : written;
 
+    /// <summary>Whether a style a mod gives is shown whatever the player has chosen: in a game that shows what the mod does.</summary>
+    internal bool ShowsMods { get; set; }
+
     /// <summary>The style the player has chosen and can be shown: FLOATING, the default, where the one chosen is a mod's that is not on.</summary>
     /// <param name="session">The game, for the player's settings and the mods laid.</param>
     /// <returns>One of the game's own names, or the path of a mod's data file.</returns>
@@ -54,6 +57,8 @@ public sealed class HudStyles : ISessionService
     {
         ArgumentNullException.ThrowIfNull(style);
         Read(session);
+        if (ShowsMods && _ofMods.Count > 0)
+            return _ofMods[0];
         if (IsGamesOwn(style))
             return (style, null);
         return OfMod(style) is { } look ? (style, look) : (Floating, null);
@@ -86,6 +91,16 @@ public sealed class HudStyles : ISessionService
         string chosen = names[(((Array.IndexOf(names, Chosen(session)) + by) % names.Length) + names.Length) % names.Length];
         var settings = new PlayerSettings(session.Configuration);
         settings.HudStyle = chosen;
+    }
+
+    /// <summary>Whether the look of the style chosen draws the page of words named <paramref name="page"/> (<see cref="StageOf"/>).</summary>
+    /// <param name="session">The game, for the player's settings and the mods laid.</param>
+    /// <param name="page">The page's name.</param>
+    public bool Draws(GameSession session, string page)
+    {
+        HudStage? stage = StageOf(session, page);
+        stage?.Free();
+        return stage is not null;
     }
 
     /// <summary>The stage of the page of words named <paramref name="page"/> for the look of the style chosen to draw it on; none where the style is one of the game's own, or a mod's that draws no pages.</summary>

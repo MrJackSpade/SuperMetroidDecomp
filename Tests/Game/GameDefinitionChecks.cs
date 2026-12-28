@@ -75,6 +75,10 @@ public sealed class GameDefinitionChecks
         // controller button is bound to them (FaceButtons.MenuButton).
         Expect.True(options.ButtonsOf(GameAction.Confirm.Name).Contains(Schemes.CartridgeControls.ButtonsOf(options, GameAction.Jump.Name).Single(button => button.StartsWith("key:", StringComparison.Ordinal))));
         Expect.False(options.ButtonsOf(GameAction.Confirm.Name).Concat(options.ButtonsOf(GameAction.Cancel.Name)).Any(button => !button.StartsWith("key:", StringComparison.Ordinal)));
+        // They cancel with the cartridge's key for B, so the menus' corner buttons on its X, Y and SELECT keep their own keys.
+        Expect.True(options.ButtonsOf(GameAction.Cancel.Name).SequenceEqual(Schemes.CartridgeControls.ButtonsOf(options, Actions.Run.Name).Where(Options.IsKey)));
+        foreach (string control in (string[])[Controls.X, Controls.Y, Controls.Select])
+            Expect.False(options.Bindings[control].Intersect(options.ButtonsOf(GameAction.Cancel.Name)).Any(), $"{control} shares a key with cancel");
         // The actions of play have buttons from the start; the items' inputs have none until the player gives them some.
         foreach (GameAction action in Actions.Play)
             Expect.True(Schemes.CartridgeControls.ButtonsOf(options, action.Name).Count > 0);
@@ -86,6 +90,30 @@ public sealed class GameDefinitionChecks
         var mapping = new InputMapping(options, () => Schemes.PlayInputs.Menus);
         foreach (SchemeInput input in Schemes.PlayInputs.Menus.Inputs)
             Expect.True(mapping.ButtonsOf(Schemes.PlayInputs.Menus, input.Name).Count > 0, $"the menus' {input.Name} has no button");
+    }
+
+    /// <summary>
+    /// An options file kept from when the menus cancelled on the cartridge's X key has its cancel moved to the B key, the
+    /// standard of now, where it was the standard of then and nothing else; one the player bound otherwise is kept, and so is
+    /// any cancel of a file written since.
+    /// </summary>
+    [Check]
+    public void AnOptionsFileOfTheOldStandardCancelHasItMovedToTheNewOne()
+    {
+        var definition = new SuperMetroid();
+        using var assets = new TempAssets();
+        List<string> CancelOf(int version, string buttons)
+        {
+            string file = Path.Combine(assets.Folder, $"options-{version}-{buttons.Length}.json");
+            File.WriteAllText(file, $"{{ \"Version\": {version}, \"Bindings\": {{ \"{GameAction.Cancel.Name}\": [{buttons}] }} }}");
+            return Options.Load(file, definition.StandardBindings).Bindings[GameAction.Cancel.Name];
+        }
+
+        Expect.Equal("key:C", string.Join(" ", CancelOf(1, "\"key:Z\"")), "the old standard moves");
+        Expect.Equal("key:C", string.Join(" ", CancelOf(0, "\"key:Z\"")), "from a file older still too");
+        Expect.Equal("key:Z key:V", string.Join(" ", CancelOf(1, "\"key:Z\", \"key:V\"")), "one the player bound otherwise is kept");
+        Expect.Equal("key:V", string.Join(" ", CancelOf(1, "\"key:V\"")), "and so is another key");
+        Expect.Equal("key:Z", string.Join(" ", CancelOf(2, "\"key:Z\"")), "and Z chosen since");
     }
 
     /// <summary>The names of equipment, amounts, kinds of hit, areas, bosses, events, music and actions are all in small letters and figures with underscores between, none twice in its list.</summary>

@@ -459,6 +459,92 @@ public sealed class ParticleRainLookChecks
         Expect.True(brightness.Invoke(seen, ["no_such_effect"]) is null, "nil for a colour effect the room has not");
     }
 
+    /// <summary>What the gunship says is its hull's terrain is all of it and nothing else: solid along each side, and open all round it.</summary>
+    [Check]
+    public void TheGunshipsGroundIsItsHullsTerrainAndNothingElses()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
+        Room room = play.Enter(Room, Entry);
+        Engine.Shared.PixelRect hull = room.GetNode<Game.Objects.Gunship>("Gunship").GroundAtRest;
+        int tile = room.Terrain.TileSize;
+        foreach ((string side, Engine.Shared.PixelRect within, int x, int y) in new[]
+        {
+            ("top", new Engine.Shared.PixelRect(hull.Left, hull.Top, hull.Width, tile), 0, -tile),
+            ("bottom", new Engine.Shared.PixelRect(hull.Left, hull.Bottom - tile, hull.Width, tile), 0, tile),
+            ("left", new Engine.Shared.PixelRect(hull.Left, hull.Top, tile, hull.Height), -tile, 0),
+            ("right", new Engine.Shared.PixelRect(hull.Right - tile, hull.Top, tile, hull.Height), tile, 0),
+        })
+        {
+            Expect.True(room.Terrain.IsSolidIn(within, Engine.Collision.SlopeTreatment.Wall), $"the hull reaches the {side} of {hull}");
+            Expect.False(room.Terrain.IsSolidIn(within.MovedBy(x, y), Engine.Collision.SlopeTreatment.Wall), $"nothing is solid just past the {side}");
+        }
+    }
+
+    /// <summary>
+    /// As the gunship comes down to land, no drop splashes on the terrain laid for its hull where it will rest, and drops do
+    /// splash on the hull where the ship is; landed, they splash on that terrain.
+    /// </summary>
+    [Check]
+    public void AsTheGunshipLandsTheRainSplashesOnItWhereItIsAndNotWhereItWillRest()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
+        Room room = play.Enter(Room, Game.Data.Gunship.LandingEntryPoint);
+        (ParticleRain rain, _) = RainOf(room);
+        var ship = room.GetNode<Game.Objects.Gunship>("Gunship");
+        Engine.Shared.PixelRect rests = ship.GroundAtRest;
+        Expect.True(ship.FromRest.Down < -rests.Height, "it begins high over where it rests");
+
+        // A splash's droplets are thrown from the pixel over where the drop came down: those new this update tell where.
+        int onShip = 0, updates = 0;
+        for (; ship.FromRest.Down != 0 && updates < 2000; updates++)
+        {
+            play.Run(1);
+            int down = ship.FromRest.Down;
+            // Clear of its place at rest, nothing is at that place to splash on.
+            if (down > -rests.Height - 40)
+                continue;
+            foreach (Vector2 bit in NewBitsOf(rain))
+            {
+                Expect.False(In(rests, bit), $"a drop splashed at {bit} where the ship will rest, the ship {-down} pixels above it");
+                if (In(rests.MovedBy(0, down), bit))
+                    onShip++;
+            }
+
+            NoneHangsOverTheShip();
+        }
+
+        Expect.True(updates < 2000, "it landed");
+        Expect.True(onShip > 0, "drops splashed on it as it came down");
+
+        int landed = 0;
+        // Long enough that it bobs up and down several times over.
+        for (int update = 0; update < 256; update++)
+        {
+            play.Run(1);
+            landed += NewBitsOf(rain).Count(bit => In(rests, bit));
+            NoneHangsOverTheShip();
+        }
+
+        Expect.True(landed > 0, "drops splash on it landed");
+
+        // A droplet rises some four pixels at most over the hull, whichever way the ship moves.
+        void NoneHangsOverTheShip()
+        {
+            int down = ship.FromRest.Down;
+            Vector2[] over = [.. BitsOf(rain).Where(bit => bit.X >= rests.Left && bit.X < rests.Right && bit.Y < rests.Top + down - 5)];
+            Expect.True(over.Length == 0, $"no droplet hangs over the ship, {down} from its rest: {string.Join(' ', over)}");
+        }
+
+        // Thrown a pixel over the ground, and up to a pixel or two on by the end of its first update.
+        static bool In(Engine.Shared.PixelRect rect, Vector2 at) =>
+            new Rect2(rect.Left, rect.Top - 3, rect.Width, rect.Height + 3).HasPoint(at);
+    }
+
+    /// <summary>Where each droplet of <paramref name="rain"/> thrown in the last update is.</summary>
+    private static Vector2[] NewBitsOf(ParticleRain rain) =>
+        [.. ((System.Collections.IEnumerable)typeof(PixelBits).GetField("_bits", Inside)!.GetValue(PartOf<PixelBits>(rain, "Droplets"))!).Cast<object>()
+            .Where(bit => (int)bit.GetType().GetField("Age")!.GetValue(bit)! == 1).Select(bit => (Vector2)bit.GetType().GetField("At")!.GetValue(bit)!)];
+
     /// <summary>How the private fields of the rain and what it is made of are found by reflection.</summary>
     private const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 

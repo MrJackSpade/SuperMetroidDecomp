@@ -161,11 +161,11 @@ public sealed class ExplosionsPowerBombChecks
 
     /// <summary>
     /// With the option on, the room is pinched and the bomb gathers itself over the fuse's end with the pull request's values;
-    /// at the blast's first step the gas is given its first two steps and the bits are thrown; and the gas is drawn 19 rounds on
+    /// at the blast's first step the gas is given its first two steps and the bits are thrown; and the gas is drawn six rounds on
     /// each of the next four updates, the fire then as hot as the pull request has it.
     /// </summary>
     [Check]
-    public void WithFirePowerBombTheRoomIsPinchedTheBombGathersAndItsFireIsWorkedOutByItsGas19RoundsAnUpdateWithThePullRequestsValues()
+    public void WithFirePowerBombTheRoomIsPinchedTheBombGathersAndItsFireIsWorkedOutByItsGasSixRoundsAnUpdateWithThePullRequestsValues()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions", "fire_power_bomb"));
         (Room room, PowerBomb bomb) = Lay(play);
@@ -174,8 +174,9 @@ public sealed class ExplosionsPowerBombChecks
         LookPass gas = play.Look(Look).Pass("gas");
         (double x, double y) = (bomb.Position.X.ToNumber(), bomb.Position.Y.ToNumber());
 
-        // No fire burns: its passes rest, with no picture made.
-        Expect.Equal(0, gas.GetChildCount() + play.Look(Look).Pass("fire").GetChildCount());
+        // No fire burns: its passes rest, never drawn, their pictures made as the room was entered: one for each round and one more.
+        Expect.Equal(0, gas.PicturesDrawn() + play.Look(Look).Pass("fire").PicturesDrawn());
+        Expect.Equal(7, gas.GetChildCount());
 
         // Pinched over the fuse's last 56 updates, until it gathers itself over its last 16.
         RunToFuse(play, bomb, 30);
@@ -194,10 +195,9 @@ public sealed class ExplosionsPowerBombChecks
 
         // Its fire: the gas told to take its first step on the update after the blast's first, and its second on the fourth.
         play.FramesToBlast(bomb, 0);
+        PixelRect view = play.Session.Shown.RectOf(play.Session.Camera);
         Rect2 covered = fire.Drawn()[0].To;
-        Near((float)x - 256, covered.Position.X, "the fire's left");
-        Near((float)y - 224, covered.Position.Y, "the fire's top");
-        Expect.Equal(new Vector2(512, 448), covered.Size);
+        Expect.Equal(new Rect2(view.Left - 32, view.Top - 32, view.Width + 64, view.Height + 64), covered);
         Near(1f, (float)gas.Given("active"), "the gas burns");
         Expect.Equal(new Vector4(0, 1, 18, 0), (Vector4)gas.Given("step_a"));
         Vector4 second = (Vector4)gas.Given("step_b");
@@ -206,17 +206,18 @@ public sealed class ExplosionsPowerBombChecks
         Expect.Equal(40, play.Bits("chunk").Count);
         Expect.Equal(50, play.Bits("drift").Count);
 
-        // Each update the gas is drawn 19 rounds; by the fourth it has shown two steps, and the fire is as hot as the pull
+        // Each update the gas is drawn six rounds; by the fourth it has shown two steps, and the fire is as hot as the pull
         // request's after them.
         for (int step = 1; step <= 4; step++)
         {
             play.Look(Look).ForgetPictures();
             play.FramesToBlast(bomb, step);
-            Expect.Equal(19, gas.GetChildren().OfType<SubViewport>().Count(picture => picture.RenderTargetUpdateMode == SubViewport.UpdateMode.Once));
+            Expect.Equal(6, gas.GetChildren().OfType<SubViewport>().Count(picture => picture.RenderTargetUpdateMode == SubViewport.UpdateMode.Once));
         }
 
         Vector4 next = (Vector4)gas.Given("step_a");
         Expect.Equal(new Vector2(2, 6), new Vector2(next.X, next.Y));
+        Expect.Equal(7, gas.GetChildCount());
         Near(0.32935268f, (float)fire.Given("heat"), "the heat after the second step");
         Near(1f, (float)fire.Given("fade"), "not yet fading");
         Expect.Equal(1, fire.LightsAsked());
@@ -229,6 +230,99 @@ public sealed class ExplosionsPowerBombChecks
         play.Look(Look).ForgetPictures();
         play.Frames(1);
         Expect.Equal(0, gas.PicturesDrawn() + play.Look(Look).Pass("fire").PicturesDrawn());
+    }
+
+    /// <summary>
+    /// A room whose first frame catches up on eight updates makes no picture of the fire's passes beyond those made as it was
+    /// entered, and draws none; and a fire that falls behind, eight updates a frame, takes its gas's steps in turn, each two
+    /// updates or more after the one before, as its rounds need.
+    /// </summary>
+    [Check]
+    public void AFrameThatCatchesUpMakesNoPicturesWhileNoFireBurnsAndItsGasTakesNoTwoStepsLessThanTwoUpdatesApart()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions", "fire_power_bomb"));
+        play.Enter("rooms/crateria/statues_hallway.room", "ToGreenPiratesShaft");
+        play.GiveAllEquipment();
+        play.Run(8);
+        play.DrawFrame();
+        LookPass gas = play.Look(Look).Pass("gas");
+        Expect.Equal(7, gas.GetChildCount());
+        Expect.Equal(0, gas.PicturesDrawn());
+
+        PowerBomb bomb = play.LayPowerBomb();
+        play.FramesToBlast(bomb, 0);
+        Expect.Equal(new Vector2(0, 1), Two((Vector4)gas.Given("step_a")));
+        for (int frame = 1; frame <= 6; frame++)
+        {
+            play.Run(8);
+            play.DrawFrame();
+            Vector4 first = (Vector4)gas.Given("step_a"), second = (Vector4)gas.Given("step_b");
+            float seen = (float)gas.Given("age_seen"), taken = (float)gas.Given("taken");
+            Expect.Equal(frame * 2f - 1, first.X);
+            Expect.Equal(first.X + 1, second.X);
+            Expect.True(first.Y >= taken + 2 && second.Y >= first.Y + 2, $"steps shown on {first.Y} and {second.Y}, after {taken}");
+            Expect.True(first.Y > seen - 7 && second.Y <= seen + 1, $"both are taken in the frame's eight updates, up to the one after {seen}");
+        }
+
+        static Vector2 Two(Vector4 step) => new(step.X, step.Y);
+    }
+
+    /// <summary>
+    /// A bomb lying by one side of a wide view has the room darkened as it gathers, and its smoke drawn, over all the view: both
+    /// pens cover it, and the gas is stretched to reach its far side, farther off than the gas's own 256 pixels.
+    /// </summary>
+    [Check]
+    public void ABombAtOneSideOfAWideViewDarkensAndFillsAllOfTheViewWithItsSmoke()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions", "fire_power_bomb"));
+        play.Session.Shown.Resize(new Vector2I(426, 240));
+        (_, PowerBomb bomb) = Lay(play);
+        float x = (float)bomb.Position.X.ToNumber(), y = (float)bomb.Position.Y.ToNumber();
+        RunToFuse(play, bomb, 10);
+        CoversTheView(play.Look(Look).Pen("pinch"), "the darkening");
+
+        play.FramesToBlast(bomb, 0);
+        LookPen fire = play.Look(Look).Pen("blast");
+        CoversTheView(fire, "the fire");
+        PixelRect view = play.Session.Shown.RectOf(play.Session.Camera);
+        float across = Math.Max(x - view.Left, view.Right - x), down = Math.Max(y - view.Top, view.Bottom - y);
+        Expect.True(across > 256, $"the view's far side is {across} pixels off, past the gas's own reach");
+        var far = (Vector2)((ShaderMaterial)fire.Material).GetShaderParameter("far");
+        Near(across, far.X, "how far across the gas is stretched");
+        Near(Math.Max(224, down), far.Y, "how far down the gas is stretched");
+
+        void CoversTheView(LookPen pen, string what)
+        {
+            PixelRect seen = play.Session.Shown.RectOf(play.Session.Camera);
+            Rect2 covered = pen.Drawn()[0].To;
+            Expect.True(covered.Encloses(new Rect2(seen.Left, seen.Top, seen.Width, seen.Height)), $"{what} covers {covered}, not all of the view {seen}");
+        }
+    }
+
+    /// <summary>
+    /// A frame so slow that it passes over all of the bomb's gathering shows its blast with the fire's passes only then woken, not
+    /// drawn: it takes none of the gas's steps, and the next frame draws the gas and takes the first.
+    /// </summary>
+    [Check]
+    public void AFrameThatPassesOverTheBombsGatheringLosesNoneOfItsFiresSteps()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions", "fire_power_bomb"));
+        (_, PowerBomb bomb) = Lay(play);
+        LookPass gas = play.Look(Look).Pass("gas");
+        RunToFuse(play, bomb, 20);
+        for (int update = 0; bomb.BlastShown < 1; update++)
+        {
+            Expect.True(update < 100, "the blast shows");
+            play.Run(1);
+        }
+
+        play.DrawFrame();
+        Expect.Equal(0, gas.PicturesDrawn());
+
+        play.Frames(1);
+        Expect.True(gas.PicturesDrawn() > 0, "the gas is drawn from the next frame");
+        Expect.Equal(0f, ((Vector4)gas.Given("step_a")).X);
+        Expect.Equal(-100f, (float)gas.Given("taken"));
     }
 
     /// <summary>How tight the fire's pinch is, of its most, with <paramref name="fuseLeft"/> of the fuse left, as the pull request works it out.</summary>

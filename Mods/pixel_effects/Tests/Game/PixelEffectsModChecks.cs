@@ -205,11 +205,11 @@ public sealed class PixelEffectsModChecks
     }
 
     /// <summary>
-    /// In the acid statue's room, the acid that the game has a look of is drawn by the mod; once the acid is lowered, what is left
-    /// has none, shows its own picture, and the mod draws nothing.
+    /// In the acid statue's room the mod draws the acid, before it is lowered and after; where the game has no look
+    /// of its own of it, as another mod's look took its place, the acid shows its own picture and the mod draws nothing.
     /// </summary>
     [Check]
-    public void ALiquidTheGameDrawsNoLookOfItsOwnForShowsItsOwnPictureAndOneItDoesIsDrawnByTheLook()
+    public void TheAcidStatuesAcidIsDrawnByTheLookAndShowsItsOwnPictureWhereTheGameHasNoLookOfIt()
     {
         // Come in by the Golden Torizo's door, the room's acid has the game's own look, and the mod draws it in its place.
         using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects")))
@@ -221,8 +221,7 @@ public sealed class PixelEffectsModChecks
             Expect.False(room.GetNode<Liquid>("Liquid").Visible, "the acid the game has a look of is drawn by the mod, not by its own picture");
         }
 
-        // Come in from the main hall once the acid is lowered, its acid has no look of the game's own: its own picture shows,
-        // and the mod draws nothing.
+        // Come in from the main hall once the acid is lowered, the mod draws what is left of it too.
         using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects")))
         {
             play.Enter(WaterRoom, WaterEntry);
@@ -231,7 +230,17 @@ public sealed class PixelEffectsModChecks
             play.Session.DrawLooks();
             Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
             Expect.True(room.GetNodeOrNull("Liquid") is null && room.GetNodeOrNull("Liquid2") is null, "only the lowered acid is in the room");
-            Expect.True(room.GetNode<Liquid>("Liquid3").Visible, "the lowered acid shows its own picture");
+            Expect.False(room.GetNode<Liquid>("Liquid3").Visible, "the lowered acid is drawn by the mod, not by its own picture");
+            Expect.Equal(room.GetNode<Liquid>("Liquid3").Surface.Whole, (int)((ShaderMaterial)PenOf(room, "liquid").Material).GetShaderParameter("surface"));
+        }
+
+        // With no look of the game's own of it, the acid by the Golden Torizo's door, which is in view, is its own picture.
+        using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects"), NoHotLiquidOfTheGames))
+        {
+            Room room = play.Enter(AcidStatue, "ToGoldenTorizo");
+            play.Session.DrawLooks();
+            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
+            Expect.True(room.GetNode<Liquid>("Liquid").Visible, "the acid the game has no look of shows its own picture");
             Expect.Equal(0, Rects(PenOf(room, "liquid")).Count());
         }
     }
@@ -268,8 +277,12 @@ public sealed class PixelEffectsModChecks
         Expect.Equal(0f, (float)shader.GetShaderParameter("burning"));
     }
 
-    /// <summary>A room whose acid has the game's own look come in by one door, and none once lowered, come in by the other.</summary>
+    /// <summary>A room with one acid come in by one door, and another once it is lowered, come in by the other.</summary>
     private const string AcidStatue = "rooms/norfair/acid_statue.room";
+
+    /// <summary>Installs a mod whose look takes the place of the game's look of lava and acid, and draws nothing.</summary>
+    /// <param name="mods">The store the mod is added to.</param>
+    private static void NoHotLiquidOfTheGames(Engine.Content.InstalledMods mods) => ModPlaying.InstallLook(mods, "return { load_boiling_liquid = function(self, thing) end }");
 
     /// <summary>
     /// The liquid's shader is given a picture with a pixel for each tile of the room and the tile's size, and each tile is marked
@@ -314,10 +327,10 @@ public sealed class PixelEffectsModChecks
     }
 
     /// <summary>
-    /// In the acid statue's room the game lights the acid's lamps and the look none; once the acid is lowered neither lights any.
+    /// In the acid statue's room the game lights the acid's lamps and the look none, before the acid is lowered and after.
     /// </summary>
     [Check]
-    public void InTheAcidStatuesRoomTheGameLightsTheAcidItHasALookOfTheModOnAndNothingOnceItIsLowered()
+    public void InTheAcidStatuesRoomTheGameLightsTheAcidWithTheModOnBeforeItIsLoweredAndAfter()
     {
         using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects")))
         {
@@ -333,7 +346,7 @@ public sealed class PixelEffectsModChecks
             play.Session.Progress.Record(Game.Data.StoryEvents.LowerNorfairAcidLowered);
             Room room = LiquidRuns.Shown(play, AcidStatue, "ToMainHall");
             Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
-            Expect.False(room.GetChildren().OfType<BoilingLiquid>().Any(), "the room has no hot liquid of the game's to light lamps");
+            Expect.True(room.GetNode<BoilingLiquid>("BoilingLook3").GetChildren().OfType<PointLight2D>().Any(light => light.Enabled), "the game lights the lowered acid's lamps");
             Expect.Equal(0, PenOf(room, "liquid").GetChildren().OfType<PointLight2D>().Count(light => light.Enabled));
         }
     }
@@ -687,7 +700,7 @@ public sealed class PixelEffectsModChecks
 
     /// <summary>
     /// Where the look draws the water or the lava, the cartridge's splash, spray and bubbles do not show, and the game's own bubbles
-    /// rise in the bubbles' place; over lowered acid, which it does not draw, the spray shows.
+    /// rise in the bubbles' place; over acid it does not draw, as the game has no look of it, the spray shows.
     /// </summary>
     [Check]
     public void TheGamesSplashIsHiddenWhereTheLookDrawsTheLiquidAndTheBubblesOfHerBreathAreLeftToTheGame()
@@ -715,12 +728,10 @@ public sealed class PixelEffectsModChecks
             Expect.False(ShowsOwn(spray), "the game's spray of the lava is not shown");
         }
 
-        // Acid no look of the game's own draws, and the look does not: the game's spray of it is shown.
-        using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects")))
+        // Acid the game has no look of, and so the look does not draw: the game's spray of it is shown.
+        using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects"), NoHotLiquidOfTheGames))
         {
-            play.Enter(WaterRoom, WaterEntry);
-            play.Session.Progress.Record(Game.Data.StoryEvents.LowerNorfairAcidLowered);
-            Room room = play.Enter(AcidStatue, "ToMainHall");
+            Room room = play.Enter(AcidStatue, "ToGoldenTorizo");
             play.Session.DrawLooks();
             Engine.Actors.Effect spray = SpawnEffect(room, "samus/effects/lava_spray.json");
             play.Session.DrawLooks();

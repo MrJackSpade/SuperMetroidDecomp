@@ -21,7 +21,7 @@ internal static class BakeGlassTubeFlow
     private static extern uint SetErrorMode(uint mode);
 
     /// <summary>How much of the room is worked out, in its pixels: the tube's inside and 52 rows over it.</summary>
-    private const int Width = 148, Height = 115, Above = 52;
+    private const int Width = 148, Height = 131, Above = 52;
 
     /// <summary>For how many updates, how many of them apart it is written, and how many pixels a side each stretch of it written is.</summary>
     private const int Updates = 96, Every = 4, Cell = 10;
@@ -41,7 +41,7 @@ internal static class BakeGlassTubeFlow
             var lua = new StringBuilder("""
                 --!strict
                 -- How the water rushing into Maridia's burst glass tube moves, as Pixel Effects draws it: a line for every fourth update
-                -- from the burst, each the room from 52, 293 in cells of 10 pixels, 15 across and 12 down, a row after another. A cell is
+                -- from the burst, each the room from 52, 293 in cells of 10 pixels, 15 across and 14 down, a row after another. A cell is
                 -- three numbers of two hexadecimal digits: how much of it is air, of 255; and its flow across and down, in twelfths of a
                 -- pixel an update over 128. Baked by the mod's tool (Tools/bake-glass-tube-flow.cs): not written by hand.
                 return {
@@ -53,6 +53,7 @@ internal static class BakeGlassTubeFlow
             for (int update = 1; update <= Updates; update++)
             {
                 flow.Buoyancy = Math.Min(1.6f, 0.5f + 0.035f * Math.Max(0, update - 35));
+                flow.Since = update;
                 flow.Step(0.5f);
                 flow.Step(0.5f);
                 Drain(flow, update);
@@ -121,7 +122,7 @@ internal static class BakeGlassTubeFlow
 /// <summary>
 /// The water and the air in the broken glass tube, a small fluid simulation a pixel a cell (stable fluids on a staggered grid).
 /// The air is light and the water heavy; the tube is open at its top where the glass was, with deep water above, and walled at
-/// its ends and floor.
+/// its ends, and the sea under it wells up through its floor.
 /// </summary>
 /// <param name="w">How many cells it is across.</param>
 /// <param name="h">How many it is down.</param>
@@ -133,6 +134,15 @@ internal sealed class TubeFlow(int w, int h, int open)
 
     /// <summary>How much of each cell is air, 1 all air; above the tube is all water.</summary>
     public float[] Air = [.. Enumerable.Range(0, w * h).Select(cell => cell >= open * w ? 1f : 0f)];
+
+    /// <summary>
+    /// How fast the sea under the tube wells up through its floor at the most, in pixels an update, and for how many updates; and
+    /// how many rows of it are up already as the tube bursts. The look's pass flow has the same.
+    /// </summary>
+    private const float Wells = 1.1f, WellsFor = 30, Welled = 7;
+
+    /// <summary>How many updates after the burst it is.</summary>
+    public float Since;
 
     /// <summary>How hard air rises, and how much of the water's curling is kept up.</summary>
     public float Buoyancy = 0.5f, Swirl = 0.3f;
@@ -175,11 +185,18 @@ internal sealed class TubeFlow(int w, int h, int open)
                     Air[i + j * W] = (float)random.NextDouble() * 0.4f;
                 if (fromFloor < 3 && random.NextDouble() < 0.6 - fromFloor * 0.18)
                     Air[i + j * W] = (float)random.NextDouble() * 0.4f;
+                if (fromFloor < Welled * Welling(i, 0))
+                    Air[i + j * W] = 0;
                 if (fromEnd < 6)
                     _v[i + j * W] += 1.4f * (1 - fromEnd / 6f);
             }
         }
     }
+
+    /// <summary>How hard the sea under the tube wells up at a column of its floor, about one at the most, in heaps that wander along it, sinking back between them (less than nought).</summary>
+    /// <param name="i">The column.</param>
+    /// <param name="since">How many updates after the burst it is.</param>
+    private static float Welling(int i, float since) => Math.Max(-0.45f, 0.05f + 0.5f * MathF.Sin((i + 0.5f) * 0.13f + 0.6f + since * 0.05f) + 0.4f * MathF.Sin((i + 0.5f) * 0.31f + 4 - since * 0.08f));
 
     /// <summary>The water's speed at a point, in cells an update, the point in cells from the top left.</summary>
     public (float X, float Y) FlowAt(float x, float y) => (SampleU(_u, x, y), SampleV(_v, x, y));
@@ -238,8 +255,8 @@ internal sealed class TubeFlow(int w, int h, int open)
 
     private static float Lerp(float a, float b, float t) => a + (b - a) * t;
 
-    // Cell values; above the top, and beside the open rows, is water.
-    private float Get(float[] f, int i, int j) => j < 0 || ((i < 0 || i >= W) && j < Open) ? 0 : f[Math.Clamp(i, 0, W - 1) + Math.Min(j, H - 1) * W];
+    // Cell values; above the top, beside the open rows and under the floor, is water.
+    private float Get(float[] f, int i, int j) => j < 0 || j >= H || ((i < 0 || i >= W) && j < Open) ? 0 : f[Math.Clamp(i, 0, W - 1) + j * W];
 
     private float Scalar(float[] f, float x, float y)
     {
@@ -294,7 +311,7 @@ internal sealed class TubeFlow(int w, int h, int open)
             {
                 if (j == H)
                 {
-                    _v2[i + j * W] = 0;
+                    _v2[i + j * W] = -Wells * Welling(i, Since) * Math.Clamp(1 - Since / WellsFor, 0, 1);
                     continue;
                 }
 

@@ -337,8 +337,8 @@ function Liquids.on_cue(self, cue, x, y)
 	tube.on_cue(self, cue, x, y)
 end
 
--- The glass tube's crack, each of the six shards the crack flies apart in, and the tube itself, drawn by the game, in the tube's
--- room drawn over.
+-- The glass tube's crack, each of the six shards the crack flies apart in, and the tube itself: in the
+-- tube's room left undrawn, for the look of the glass to draw.
 Liquids.draw_crack = tube.draw_crack
 Liquids.draw_flying_shard_upper_left = tube.draw_crack
 Liquids.draw_flying_shard_middle_left = tube.draw_crack

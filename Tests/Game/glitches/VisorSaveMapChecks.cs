@@ -189,15 +189,15 @@ public sealed class VisorSaveMapChecks
         play.Steps(10);
         play.Step(GameAction.Cancel);
         play.Steps(VisorSaveMapMotion.AllOffFor + 1);
-        Expect.True(play.Session.Mode is FileSelectMode, $"cancel leads to the saved games, not {play.Session.Mode.GetType().Name}");
+        Expect.True(play.Session.Mode is SavedGamesMode, $"cancel leads to the saved games, not {play.Session.Mode.GetType().Name}");
     }
 
     /// <summary>A press on the words that go back goes back, where one anywhere else takes the game up.</summary>
     [Check]
     public void APressOnCancelGoesBackAndOneBesideItDoesNot()
     {
-        Expect.True(PressedAt(map => map.Cancels.GetCenter()) is FileSelectMode, "a press on CANCEL goes back");
-        Expect.False(PressedAt(map => map.Cancels.Position - new Vector2I(20, 0)) is FileSelectMode, "one on CONTINUE beside it does not");
+        Expect.True(PressedAt(map => map.Cancels.GetCenter()) is SavedGamesMode, "a press on CANCEL goes back");
+        Expect.False(PressedAt(map => map.Cancels.Position - new Vector2I(20, 0)) is SavedGamesMode, "one on CONTINUE beside it does not");
 
         static GameMode PressedAt(Func<VisorSaveMap, Vector2I> place)
         {

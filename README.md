@@ -70,8 +70,8 @@ All optional, except the map tiles.
 - Fast elevators (Super Metroid Redux)
 - Save stations: fast saves, no save prompt, no save pause, and asking again after no
 - No item fanfare (VARIA)
-- Respin (VARIA)
-- Speedkeep (VARIA)
+- Mid-air spin (VARIA's Respin)
+- Keep speed (VARIA's Speedkeep)
 - Infinite Space Jump (VARIA)
 - Turning around in a fall with down held
 - Map tiles (VARIA)

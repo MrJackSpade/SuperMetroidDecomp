@@ -46,7 +46,7 @@ internal static class Words
         ["../Engine/Godot/ui/OptionRows.cs"] = "menu_",
         ["../Engine/Godot/input/ButtonMapping.cs"] = "mapping_",
         ["../Engine/Godot/input/ControllerSetup.cs"] = "setup_",
-        ["game/menus/DifficultyMode.cs"] = "difficulty_",
+        ["game/menus/NewGameMode.cs"] = "difficulty_",
         ["game/menus/TitleRestLook.cs"] = "title_menu_",
         ["game/schemes/PlayInputs.cs"] = "mapping_",
         ["game/schemes/ClassicScheme.cs"] = "mapping_item_",

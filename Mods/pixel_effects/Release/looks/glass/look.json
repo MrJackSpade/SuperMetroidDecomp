@@ -1,0 +1,30 @@
+// The glass of Crateria's tube and of Maridia's as a round tube bends what is seen through it, on the game's pixels, where the game
+// draws it as rows of solid colour, behind Samus and again in front of her. Its pen
+// behind draws each pane anew over the tube's picture, from the picture behind the room as it was before the tube was drawn over it;
+// its pen front draws it anew over the rows in front of Samus, from the room as it was before they were drawn, in the glass's colour,
+// with the wall's thickness at its top and bottom. The tube leaves its middle clear, bends what is seen by its top and bottom and
+// mirrors what is within it at its rims, and, holding air in water, makes smaller what is behind it, all toward the middle of the
+// view. As Maridia's tube breaks, each cracked piece in front bends what is behind it its own way, its pen cracks draws the cracks
+// between them, lit as the room is, laid out by its pass pattern, which rests but from the crack until the last piece is gone; and its pens pieces_behind and
+// pieces the pieces it flies apart in, each a lens of its own: only slivers fly in front of Samus, who is seen as the water takes her. Its pen
+// shine lays the light on the near wall's rims and its pen gleam the reflection on the far wall, behind Samus, both lit as the room is, the
+// reflection rippling in Maridia's, which stands in water. Its code says where the
+// panes lie.
+{
+  "of": "rooms",
+  "rooms": ["rooms/crateria/crateria_tube.room", "rooms/maridia/glass_tunnel.room"],
+  "display": {"effects_3d": true},
+  "pens": {
+    "behind": {"depth": "mid_ground", "shader": "looks/glass/seen_through.gdshader", "reads_beneath_at": "backdrop"},
+    "front": {"depth": "tiles_in_front", "shader": "looks/glass/seen_through.gdshader", "reads_beneath_at": "behind_tiles_in_front", "values": {"near": [1]}},
+    "pieces": {"depth": "tiles_in_front", "shader": "looks/glass/pieces.gdshader", "reads_beneath_at": "behind_tiles_in_front"},
+    "pieces_behind": {"depth": "just_behind_player", "shader": "looks/glass/pieces.gdshader", "reads_beneath_at": "tiles"},
+    "gleam": {"depth": "mid_ground", "shader": "looks/glass/shine.gdshader", "values": {"far": [1]}},
+    "shine": {"depth": "tiles_in_front", "shader": "looks/glass/shine.gdshader"},
+    "cracks": {"depth": "tiles_in_front", "shader": "looks/glass/cracks.gdshader"}
+  },
+  "passes": {
+    "pattern": {"shader": "looks/glass/pattern.gdshader", "width": 150, "height": 71, "covers": "room", "at_rest": true, "rooms": ["rooms/maridia/glass_tunnel.room"]}
+  },
+  "code": "looks/glass/glass.luau"
+}

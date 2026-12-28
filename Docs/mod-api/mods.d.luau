@@ -7764,6 +7764,11 @@ export type Mode = {
     --   name: The words of the row.
     --   Gives: The row's number, the first being 1.
     add_row: (self: Mode, name: string) -> number,
+    -- Gives the row `row` a choice, for a look that lists what a row can be set to; the row is still stepped by the code, and shows what `set_value` gives it.
+    --   row: The row's number, as it was given when the row was added.
+    --   value: The choice, as `set_value` shows it.
+    --   says: What the choice does.
+    add_choice: (self: Mode, row: number, value: string, says: string) -> (),
     -- Shows `value` beside the row `row`.
     --   row: The row's number, as it was given when the row was added.
     --   value: What is shown.
@@ -26875,6 +26880,10 @@ export type Gunship = Object & {
     work_done: (self: Gunship) -> number?,
     -- The message that says its work is done.
     done_message: (self: Gunship) -> string,
+    -- The part of the room, in its pixels, whose terrain is the ship's hull, where it rests. Only what is seen reads it: rain, which falls on the hull where the ship is.
+    ground_at_rest: (self: Gunship) -> (number, number, number, number),
+    -- How far the ship is now from where it rests, in whole pixels right and down.
+    from_rest: (self: Gunship) -> (number, number),
     -- The light the band throws down, as a picture centred on the middle of the last band rows rows of its hull's picture: from each pixel of the band (its pictured colour in the glow's map) light falls straight down, spreading wider as it goes and fading with distance, against its brightest place and lifted (its square root), so it reads well below the band. Made once a band (band fans).
     --   map: The glow's map of the picture its hull shows, in which the band is black.
     --   Gives: The picture of the light, made once for each picture of the hull.
@@ -27000,6 +27009,10 @@ export type GunshipCode = ObjectCode & {
     work_done: ((self: Gunship) -> number?)?,
     -- The message that says its work is done.
     done_message: ((self: Gunship) -> string)?,
+    -- The part of the room, in its pixels, whose terrain is the ship's hull, where it rests. Only what is seen reads it: rain, which falls on the hull where the ship is.
+    ground_at_rest: ((self: Gunship) -> (number, number, number, number))?,
+    -- How far the ship is now from where it rests, in whole pixels right and down.
+    from_rest: ((self: Gunship) -> (number, number))?,
     -- The light the band throws down, as a picture centred on the middle of the last band rows rows of its hull's picture: from each pixel of the band (its pictured colour in the glow's map) light falls straight down, spreading wider as it goes and fading with distance, against its brightest place and lifted (its square root), so it reads well below the band. Made once a band (band fans).
     --   map: The glow's map of the picture its hull shows, in which the band is black.
     --   Gives: The picture of the light, made once for each picture of the hull.

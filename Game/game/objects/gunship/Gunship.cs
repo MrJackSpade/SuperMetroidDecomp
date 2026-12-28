@@ -24,7 +24,8 @@ namespace Game.Objects;
 /// above its hull, and lists the "dust_effects" its engines raise, one for each place they rise from to its right, which are mirrored to its
 /// left. Its lights glow for as long as its room is there: its data names the steps of that change of colours ("glow"), which it adds to the room's effects as it is
 /// set up and shows on its two visuals. The hull she stands on is the room's own
-/// terrain; where the gunship stands is the place of its hull's upper half at rest.
+/// terrain, laid where it rests (<see cref="ICarriesGround"/>), so that rain falls on the hull where it is seen as it lands;
+/// where the gunship stands is the place of its hull's upper half at rest.
 /// <para>
 /// Lit (the experiment of #3999): its visor and its band of lights shine on its hull ("HullGlow", which
 /// throws no light), the band in the red its glow shows; and the band throws its light down, red, black to full as strong
@@ -34,7 +35,7 @@ namespace Game.Objects;
 /// </para>
 /// </remarks>
 [ModOverridable]
-public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
+public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesGround
 {
     /// <inheritdoc/>
     public override GunshipValues Values => (GunshipValues)base.Values;
@@ -221,6 +222,18 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
 
     /// <summary>The height in the room at which it rests, in whole pixels: where the room's scene has it.</summary>
     private int _restY;
+
+    /// <summary>
+    /// The terrain that is its hull: how far to each side of its place it reaches, how far above it, and how tall it is, in
+    /// pixels. They are whole tiles, with only open air about them.
+    /// </summary>
+    private const int HullHalfWidth = 96, HullAbove = 15, HullHeight = 80;
+
+    /// <summary>The part of the room, in its pixels, whose terrain is the ship's hull, where it rests. Only what is seen reads it: rain, which falls on the hull where the ship is.</summary>
+    public virtual PixelRect GroundAtRest => new(Position.X.Whole - HullHalfWidth, _restY - HullAbove, 2 * HullHalfWidth, HullHeight);
+
+    /// <summary>How far the ship is now from where it rests, in whole pixels right and down.</summary>
+    public virtual (int Right, int Down) FromRest => (0, Position.Y.Whole - _restY);
 
     /// <summary>Which beat of its bobbing comes next, of <see cref="Bobs"/>.</summary>
     private int _bob;

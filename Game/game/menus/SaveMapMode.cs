@@ -643,7 +643,7 @@ public partial class SaveMapMode : GameMode
                 _dark++;
                 if (_dark != _data.FadeLevels)
                     return this;
-                return Settings.CartridgePlay.Holds(Session) ? new OptionsMode() : new FileSelectMode();
+                return Settings.CartridgePlay.Holds(Session) ? new OptionsMode() : new SavedGamesMode();
 
             case Phase.LoadRequested:
                 if (_waitLeft > 0)

@@ -1,6 +1,7 @@
 using Engine.Configuration;
 using Engine.Actors;
 using Engine.Core;
+using Engine.Input;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.Tests;
@@ -247,6 +248,41 @@ public sealed class WeaponReadoutChecks
         Expect.True(!off.Readout && off.Items, "WEAPON SELECT CLASSIC shows the strip's items and no readout");
         (bool Readout, Vector2 _, bool Items) classic = Shown(HudStyles.Classic, ReadoutSize.Large);
         Expect.True(!classic.Readout && classic.Items, "CLASSIC shows the strip's items and no readout");
+    }
+
+    /// <summary>
+    /// A pause's buttons are not covered by the readout: on a display too narrow for it to stand beside them it is gone while
+    /// the room is dark, and back in play; on a wide one it stays.
+    /// </summary>
+    [Check]
+    public void TheReadoutIsNotOverAPausesButtons()
+    {
+        foreach ((int width, ReadoutSize weapon, bool stays) in new[] { (256, ReadoutSize.Small, false), (398, ReadoutSize.Small, true), (398, ReadoutSize.Large, true) })
+        {
+            using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
+            _ = new PlayerChoices(play.Session.Configuration) { TasSync = false, HudStyle = HudStyles.Floating, WeaponSelect = WeaponSelectStyle.Modern, WeaponReadout = weapon };
+            play.Enter("rooms/brinstar/skree_boost.room", "ToRedTower");
+            play.Session.Shown.Resize(new Vector2I(width, 224));
+            play.Run(2);
+            var readout = play.Hud.GetNode<Control>("ReadoutControl");
+            string where = $"{width} wide, {weapon}";
+            Expect.True(readout.Visible, $"{where}: it shows in play");
+            play.Session.Step(new GameInput([GameAction.Pause], [GameAction.Pause]));
+            play.Run(120);
+            Expect.True(play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, $"{where}: the pause is on");
+            Expect.Equal(stays, readout.Visible, $"{where}: under the pause");
+            var pause = (PauseScreen)play.Session.Mode;
+            pause.ShowRoom(shown: true);
+            Expect.True(readout.Visible, $"{where}: with the room shown for a setting");
+            pause.ShowRoom(shown: false);
+            Expect.Equal(stays, readout.Visible, $"{where}: under the pause again");
+            // Held long enough it leaves the screen.
+            play.Session.Step(new GameInput([GameAction.Pause], [GameAction.Pause]));
+            for (int update = 0; update < 60 && play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }; update++)
+                play.Session.Step(new GameInput([GameAction.Pause], []));
+            play.Run(400);
+            Expect.True(play.Session.Mode is PlayingMode && readout.Visible, $"{where}: back in play");
+        }
     }
 
     /// <summary>The energy's figures are white with no hit, another colour on the update of one, and white again within thirty updates.</summary>

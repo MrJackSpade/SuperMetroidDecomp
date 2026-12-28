@@ -288,7 +288,7 @@ public partial class DeathMode : GameMode
             {
                 // The last black-out plays nothing: the update's random number is drawn, and the screen darkens.
                 Session.OpenUpdate();
-                return Session.Darkness.Darken() ? new Menus.GameOverMode() : this;
+                return Session.Darkness.Darken() ? Menus.GameOverMode.Of(Session) : this;
             }
 
             default:

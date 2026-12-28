@@ -753,15 +753,21 @@ public partial class Ending : Cinematic
     public static int CountItems(Engine.Actors.Inventory inventory)
     {
         ArgumentNullException.ThrowIfNull(inventory);
-        int count = inventory.Capacity(Amounts.Energy) / 100 + inventory.Capacity(Amounts.ReserveEnergy) / 100
-            + inventory.Capacity(Amounts.Missiles) / 5 + inventory.Capacity(Amounts.SuperMissiles) / 5 + inventory.Capacity(Amounts.PowerBombs) / 5;
+        return CountItems(inventory.Capacity, inventory.Owns);
+    }
+
+    /// <summary>As <see cref="CountItems(Engine.Actors.Inventory)"/>, of what <paramref name="capacity"/> and <paramref name="owns"/> say is held, as a saved game's.</summary>
+    internal static int CountItems(Func<string, int> capacity, Func<string, bool> owns)
+    {
+        int count = capacity(Amounts.Energy) / 100 + capacity(Amounts.ReserveEnergy) / 100
+            + capacity(Amounts.Missiles) / 5 + capacity(Amounts.SuperMissiles) / 5 + capacity(Amounts.PowerBombs) / 5;
         string[] found =
         [
             Equipment.VariaSuit, Equipment.SpringBall, Equipment.MorphBall, Equipment.ScrewAttack, Equipment.GravitySuit,
             Equipment.HiJumpBoots, Equipment.SpaceJump, Equipment.Bombs, Equipment.SpeedBooster, Equipment.GrappleBeam,
             Equipment.XrayScope, Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam, Equipment.ChargeBeam,
         ];
-        count += found.Count(inventory.Owns);
+        count += found.Count(owns);
         return Math.Clamp(count, 0, 100);
     }
 }

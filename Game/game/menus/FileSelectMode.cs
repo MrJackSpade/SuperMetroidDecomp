@@ -9,7 +9,8 @@ using Godot;
 namespace Game.Menus;
 
 /// <summary>
-/// The choice of saved game. Its first page shows the three saved games, each with the energy and play time it holds
+/// The cartridge's choice of saved game, shown where play is held to the cartridge's (<see cref="MainMenu.SavesOf"/>); the menus'
+/// own is <see cref="SavedGamesMode"/>. Its first page shows the three saved games, each with the energy and play time it holds
 /// or that it holds nothing, a helmet beside each, and under them copying, clearing and leaving; a missile points at
 /// the row chosen, and under them IMPORT, which takes a saved game from a cartridge's kept memory (<see cref="ImportSaveMode"/>,
 /// #4944). Choosing a saved game turns its helmet to face out and goes on to the options, from where the game
@@ -336,7 +337,7 @@ public partial class FileSelectMode : GameMode
         if (_row < SavedGames)
         {
             Session.Slot = _row + 1;
-            TakeSlotMaps();
+            TakeSlotMaps(Session);
             Sound(screen => screen.SelectSound);
             FrameTimeline turn = Timelines().Get("helmet_turn");
             _helmets[_row].Play(turn);
@@ -351,7 +352,7 @@ public partial class FileSelectMode : GameMode
         else if (_row == ClearRow)
             FadeOutTo(() => BeginData(Asking.ClearWhich));
         else if (_row == ImportRow)
-            FadeOutTo(static () => new ImportSaveMode());
+            FadeOutTo(() => new ImportSaveMode(Math.Clamp(Session.Slot, 1, SavedGames) - 1));
         else
             FadeOutTo(static () => new TitleMode());
     }
@@ -680,21 +681,21 @@ public partial class FileSelectMode : GameMode
     }
 
     /// <summary>
-    /// Gives the explored maps the cartridge keeps what choosing the saved game does to them: a saved game sets the
-    /// copies from what it saved and loads the live map from the copy of the area it is taken up in; a new one clears
-    /// the copies and leaves the live map as it was.
+    /// Gives the explored maps the cartridge keeps what choosing <paramref name="session"/>'s saved game does to them: a saved
+    /// game sets the copies from what it saved and loads the live map from the copy of the area it is taken up in; a new one
+    /// clears the copies and leaves the live map as it was.
     /// </summary>
-    private void TakeSlotMaps()
+    internal static void TakeSlotMaps(GameSession session)
     {
-        Compatibility.KeptExploredMaps maps = Session.Service<Compatibility.KeptExploredMaps>();
-        if (!Session.Saves.Has(Session.Slot))
+        Compatibility.KeptExploredMaps maps = session.Service<Compatibility.KeptExploredMaps>();
+        if (!session.Saves.Has(session.Slot))
         {
             maps.ClearCopies();
             return;
         }
 
-        maps.LoadFile(Session, Session.Saves.Read(Session.Slot));
-        maps.LoadLive(GameLoad.SavedArea(Session));
+        maps.LoadFile(session, session.Saves.Read(session.Slot));
+        maps.LoadLive(GameLoad.SavedArea(session));
     }
 
     /// <summary>

@@ -85,6 +85,12 @@ public sealed partial class PlayerChoices(IConfiguration configuration)
     [Configuration("Text:Language")]
     public partial string? Language { get; set; }
 
+    [Configuration("Audio:Stereo")]
+    public partial bool Stereo { get; set; }
+
+    [Configuration("Audio:Bgm")]
+    public partial int MusicVolume { get; set; }
+
     [Configuration("Lighting:EnableLights")]
     public partial bool Lights { get; set; }
 

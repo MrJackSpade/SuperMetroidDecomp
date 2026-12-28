@@ -517,6 +517,9 @@ The names of the sounds this game's code asks for, each the name of its file in 
 | `enemy_contact_kill` | Samus's body striking an enemy. |
 | `room_enemy_frozen` | An enemy being frozen. |
 | `samus_menu_cursor` | A menu's cursor moving. |
+| `samus_map_scroll` | Going back a page of a menu, in the menus' modern look: the map's scrolling, as short as the cursor's and lower. |
+| `samus_map_expand` | The settings' sheet dropping over the pause screen: the map opening out, which rises. |
+| `samus_map_return` | The settings' sheet going back up: the map closing in, which falls. |
 | `room_footsteps` | A foot of her run coming down. |
 | `enemy_suit_acquired` | A suit becoming hers. |
 

@@ -1,6 +1,6 @@
 -- Shuffles the doors between areas, as VARIA's area randomizer does: the pairs of doors VARIA has between its areas are
 -- parted, and each door is joined anew to another of its kind, a door Samus leaves by going right to one she leaves by
--- going left, one up to one down. It shuffles the authored world, as ROOM RANDOMIZE's AREAS; never a world of MAP, whose
+-- going left, one up to one down. It shuffles the authored world, as ROOMS' AREAS; never a world of MAP, whose
 -- doors between areas are those laid touching the room they lead to (#4930). The doors of the areas the settings keep as
 -- they are, and every door within an area, stay as they were; a further block of a door's own doorway follows the door.
 --

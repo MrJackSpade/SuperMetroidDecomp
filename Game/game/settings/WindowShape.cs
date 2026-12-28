@@ -15,7 +15,10 @@ public readonly partial struct WindowShape(IConfiguration configuration)
     public const string CartridgeShape = "8X7";
 
     /// <summary>The wide shape, as ASPECT RATIO names it.</summary>
-    private const string Wide = "16X9";
+    public const string Wide = "16X9";
+
+    /// <summary>Where the RESOLUTION of each shape is set: the wide window's, and the cartridge's own shape's.</summary>
+    public const string ResolutionPath = "Display:Resolution", CartridgeResolutionPath = "Display:CartridgeResolution";
 
     /// <summary>What the settings are read from and written to.</summary>
     private IConfiguration Configuration => configuration;
@@ -24,14 +27,14 @@ public readonly partial struct WindowShape(IConfiguration configuration)
     /// RESOLUTION (#4446) of the 16X9 window on a computer: its height, sixteen wide for every nine high; 720 by default,
     /// 1280x720, as the game opens (#4445). Each shape has its own (<see cref="ResolutionNow"/>, #4643).
     /// </summary>
-    [Configuration("Display:Resolution", Key = "DisplaySettings:Resolution", Default = 720, Choices = [720, 900, 1080, 1440, 2160])]
+    [Configuration(ResolutionPath, Key = "DisplaySettings:Resolution", Default = 720, Choices = [720, 900, 1080, 1440, 2160])]
     public partial int Resolution { get; set; }
 
     /// <summary>
     /// RESOLUTION of the 8X7 window (#4643): its height, each a whole multiple of the standard screen's, three times it to
     /// nine; 672 by default, 768x672.
     /// </summary>
-    [Configuration("Display:CartridgeResolution", Key = "DisplaySettings:CartridgeResolution", Default = 672, Choices = [672, 896, 1120, 1344, 1568, 1792, 2016])]
+    [Configuration(CartridgeResolutionPath, Key = "DisplaySettings:CartridgeResolution", Default = 672, Choices = [672, 896, 1120, 1344, 1568, 1792, 2016])]
     public partial int CartridgeResolution { get; set; }
 
     /// <summary>
@@ -52,9 +55,26 @@ public readonly partial struct WindowShape(IConfiguration configuration)
     /// <param name="by">How many resolutions on, less than nothing for back.</param>
     public void StepResolution(int by)
     {
-        var setting = (ChoiceSetting)ConfiguredSettings.At(CartridgeShaped ? "Display:CartridgeResolution" : "Display:Resolution");
+        ChoiceSetting setting = ResolutionSetting;
         setting.Write(configuration, Choices.Stepped(setting.Read(configuration), setting.Choices, by));
     }
+
+    /// <summary>Whether the RESOLUTION of the shape set is other than a new player has it.</summary>
+    public bool ResolutionDiffers => ResolutionSetting.Read(configuration) != FirstResolution;
+
+    /// <summary>Puts the RESOLUTION of each shape back as a new player has it, so that it does not matter whether the shape is put back before it or after.</summary>
+    public void RestoreResolution()
+    {
+        foreach (string path in new[] { ResolutionPath, CartridgeResolutionPath })
+        {
+            var setting = (ChoiceSetting)ConfiguredSettings.At(path);
+            setting.Write(configuration, setting.Read(new ConfigurationRoot([], static (key, value) => (key, value))));
+        }
+    }
+
+    private ChoiceSetting ResolutionSetting => (ChoiceSetting)ConfiguredSettings.At(CartridgeShaped ? CartridgeResolutionPath : ResolutionPath);
+
+    private string FirstResolution => ResolutionSetting.Read(new ConfigurationRoot([], static (key, value) => (key, value)));
 
     /// <summary>The window's size the aspect ratio set and its resolution name.</summary>
     public Godot.Vector2I WindowSize

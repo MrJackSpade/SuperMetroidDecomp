@@ -37,11 +37,14 @@ public partial class AttractDemoMode : DemoMode
     /// <summary>What that file says: how Samus starts and with what, how its room is set up, and how long it lasts.</summary>
     private readonly AttractDemoData _data;
 
+    /// <summary>The saved game a preview takes up; null for one that says itself what Samus has.</summary>
+    private readonly SaveData? _save;
+
     /// <summary>The updates the screen is black before play: the one its room is made ready on, and seven after.</summary>
     private const int LoadingUpdates = 8;
 
-    /// <summary>The updates its last picture is held.</summary>
-    private const int HoldUpdates = 90;
+    /// <summary>The updates its last picture is held, and for a preview's.</summary>
+    private const int HoldUpdates = 90, PreviewHoldUpdates = 30;
 
     /// <summary>The updates the screen is black after it: one on which what follows is chosen, and the one it follows on.</summary>
     private const int LeavingUpdates = 2;
@@ -50,15 +53,34 @@ public partial class AttractDemoMode : DemoMode
     /// <param name="file">The demo's data file, which what is wrong in it is reported against.</param>
     /// <param name="data">What that file says of the demo.</param>
     /// <param name="recording">The same file read as a recording: its room and the buttons pressed.</param>
-    private AttractDemoMode(string file, AttractDemoData data, DemoRecording recording)
-        : base(StartOf(file, data), recording, data.LastsUpdates, LoadingUpdates, HoldUpdates, LeavingUpdates) =>
-        (_file, _data) = (file, data);
+    /// <param name="isPreview">Whether it is a scene the menus show a setting by (<see cref="IsPreview"/>).</param>
+    /// <param name="save">The saved game it plays in place of what the data gives; null for none.</param>
+    private AttractDemoMode(string file, AttractDemoData data, DemoRecording recording, bool isPreview, SaveData? save)
+        : base(StartOf(file, data, save is not null), recording, data.LastsUpdates, LoadingUpdates, isPreview ? PreviewHoldUpdates : HoldUpdates, LeavingUpdates) =>
+        (_file, _data, IsPreview, _save) = (file, data, isPreview, save);
+
+    /// <inheritdoc/>
+    protected override bool ReadiesFirstRoom => IsPreview;
+
+    /// <summary>
+    /// Whether it is no demo of the title's but a scene the menus show a setting by (<see cref="LiveScene"/>). Its room is
+    /// made ready a step an update; it is played as the player's settings have it, not held to the cartridge's play; a
+    /// message of its play is shown; and once it ends, or play leads elsewhere, the game's first mode follows.
+    /// </summary>
+    internal bool IsPreview { get; }
+
+    /// <inheritdoc/>
+    protected override bool IsOfASet => !IsPreview;
+
+    /// <summary>For a preview: ends it here, for the game's first mode to follow.</summary>
+    internal void StartAgain() => EndHere();
 
     /// <inheritdoc/>
     protected override void Enter()
     {
         // A demo is no game's: it plays in the world as the rooms' scenes give it.
         Session.UseLayout(Session.WorldIndex.Authored);
+        _save?.ApplyTo(Session);
 
         // What the demo says has already happened is so before its room is entered.
         foreach (string fact in _data.Facts ?? [])
@@ -95,9 +117,9 @@ public partial class AttractDemoMode : DemoMode
         SetUpRoom();
     }
 
-    /// <summary>Nothing a demo leads to is followed but the change from one room to the next.</summary>
+    /// <summary>Nothing a demo leads to is followed but the change from one room to the next, and in a preview a message of its play.</summary>
     /// <inheritdoc/>
-    protected override bool StaysTheDemo(GameMode next) => next is DoorTransitionMode;
+    protected override bool StaysTheDemo(GameMode next) => next is DoorTransitionMode || (IsPreview && next is MessageBoxMode);
 
     /// <inheritdoc/>
     protected override GameMode Over(bool cutShort, string? next) => cutShort ? BackToTitle() : PlayedOut(next);
@@ -108,14 +130,21 @@ public partial class AttractDemoMode : DemoMode
     public static AttractDemoMode Of(ContentLibrary content, string file)
     {
         ArgumentNullException.ThrowIfNull(content);
-        AttractDemoData data = content.Data<AttractDemoData>(file);
-        return new AttractDemoMode(file, data, ContentLibrary.Made(file, () => DemoRecording.From(data)));
+        return Of(file, content.Data<AttractDemoData>(file), isPreview: false, save: null);
     }
+
+    /// <summary>The preview <paramref name="data"/> gives, which <paramref name="file"/> names in a failure (<see cref="IsPreview"/>), of <paramref name="save"/> where it takes up a saved game.</summary>
+    internal static AttractDemoMode Previewing(string file, AttractDemoData data, SaveData? save) => Of(file, data, isPreview: true, save);
+
+    // A room saved in may go by the name of a file of the game's, so a saved game's is not kept.
+    private static AttractDemoMode Of(string file, AttractDemoData data, bool isPreview, SaveData? save) =>
+        new(file, data, save is null ? ContentLibrary.Made(file, () => DemoRecording.From(data)) : DemoRecording.From(data), isPreview, save);
 
     /// <summary>Where Samus starts, as the demo's file says.</summary>
     /// <param name="file">The demo's data file, named in the error where it faces her neither left nor right.</param>
     /// <param name="data">What that file says, of which her place, the way she faces and the view's corner are read.</param>
-    private static RoomEntry StartOf(string file, AttractDemoData data)
+    /// <param name="byEntryPoint">Whether she starts at the way in the recording names, and not at a place of the file's.</param>
+    private static RoomEntry StartOf(string file, AttractDemoData data, bool byEntryPoint)
     {
         AttractStartData start = data.Start;
         Facing facing = start.Facing switch
@@ -124,6 +153,8 @@ public partial class AttractDemoMode : DemoMode
             "right" => Facing.Right,
             string other => throw new ContentException(file, $"starts Samus facing \"{other}\", where she must face \"left\" or \"right\"."),
         };
+        if (byEntryPoint)
+            return new RoomEntry(data.EntryPoint, PixelVelocity.Zero, facing);
         return new RoomEntry("", PixelVelocity.Zero, facing)
         {
             At = PixelPosition.FromWhole(start.X, start.Y),
@@ -194,6 +225,8 @@ public partial class AttractDemoMode : DemoMode
     {
         CartridgeSounds.Of(Session).DemoPlaying = false;
         Session.BeginAgain();
+        if (IsPreview)
+            return Session.Definition.CreateFirstMode();
         if (next is not null)
             return Of(Session.Content, next);
         Session.Sounds.RequestMusic("");
@@ -205,7 +238,7 @@ public partial class AttractDemoMode : DemoMode
     {
         CartridgeSounds.Of(Session).DemoPlaying = false;
         Session.BeginAgain();
-        return AfterDemos(cutShort: true);
+        return IsPreview ? Session.Definition.CreateFirstMode() : AfterDemos(cutShort: true);
     }
 
     /// <summary>

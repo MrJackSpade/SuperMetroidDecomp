@@ -49,6 +49,7 @@ internal sealed class TrueTypeFont
         ('\u00A0', '\u00FF', 1),  // Accented Latin letters.
         ('\u0100', '\u017F', 2),  // More of them.
         ('\u2000', '\u206F', 31), // Punctuation.
+        ('\u25A0', '\u25FF', 45), // Shapes, as some controllers' buttons have.
         ('\u3000', '\u303F', 48), // Japanese punctuation.
         ('\u3040', '\u309F', 49), // Hiragana.
         ('\u30A0', '\u30FF', 50), // Katakana.

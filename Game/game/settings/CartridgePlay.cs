@@ -50,14 +50,17 @@ public static partial class CartridgePlay
         return option && !Holds(session);
     }
 
-    /// <summary>Whether one of the title's demos or the opening is played now, which are recordings of the cartridge.</summary>
+    /// <summary>
+    /// Whether one of the title's demos or the opening is played now, which are recordings of the cartridge. A scene the
+    /// menus show a setting by is none: it is there to show what the setting does.
+    /// </summary>
     /// <param name="session">The game, by the mode it is in and those that one keeps beneath it.</param>
     public static bool PlaysRecording(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
         for (GameMode? mode = session.Mode; mode is not null; mode = mode.Keeps)
         {
-            if (mode is Menus.AttractDemoMode or Cinematics.Intro)
+            if (mode is Menus.AttractDemoMode { IsPreview: false } or Cinematics.Intro)
                 return true;
         }
 

@@ -3,6 +3,7 @@ using Engine.Core;
 using Engine.Input;
 using Engine.Tests;
 using Game.Menus;
+using Godot;
 
 namespace Game.Tests;
 
@@ -217,6 +218,53 @@ public sealed class GameModsChecks
         Expect.Equal("nothing", again.Unfit(Engine.Mods.ModThings.Api)?.Mod ?? "nothing");
     }
 
+    /// <summary>A mod set aside and told of stays set aside, and is not told of again, as another is switched: the player stays where they are.</summary>
+    [Check]
+    public void AModSetAsideIsNotToldOfAgainAsAnotherIsSwitched()
+    {
+        using var play = new ModPlay();
+        play.Install("needy", static _ => { }, "\"requires\": [\"gone\"]");
+        play.Install("other", static _ => { });
+        play.Start();
+        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control");
+        play.Press(GameAction.Confirm);
+        Expect.True(play.Session.Mode is TitleMode, $"{play.Session.Mode.GetType().Name} is in control");
+        play.Session.Mods.Switch("other", on: false);
+        play.Session.LayMods();
+        play.Session.Step(new GameInput([], []));
+        Expect.True(play.Session.Mode is TitleMode, $"{play.Session.Mode.GetType().Name} is in control, where the switch left the title");
+        Expect.Equal("needy mod_needs", string.Join(" ", play.Session.Mods.AllSetAside.Select(wrong => $"{wrong.Mod} {wrong.Words?.Name}")));
+    }
+
+    /// <summary>A mod wrong in the same way once its files are read again is told of again, as one put right would not be.</summary>
+    [Check]
+    public void AModStillWrongAsItsFilesAreReadAgainIsToldOfAgain()
+    {
+        using var play = new ModPlay();
+        play.Install("needy", static _ => { }, "\"requires\": [\"gone\"]");
+        play.Start();
+        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control");
+        play.Press(GameAction.Confirm);
+        Expect.True(play.Session.Mode is TitleMode, $"{play.Session.Mode.GetType().Name} is in control");
+        play.Session.ReadModsAgain();
+        play.Session.Step(new GameInput([], []));
+        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control, with the mod still wrong");
+    }
+
+    /// <summary>A mod whose code goes on without end is named to the player by its own name though a game begun since, beside its own, has not got it.</summary>
+    [Check]
+    public void AModIsStillNamedOnceAGameWithoutItIsBegunBesideItsOwn()
+    {
+        using var play = new ModPlay();
+        play.Install("mine", static folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "decisions.json"), "{}"));
+        play.Start();
+        using var beside = new ModPlay();
+        beside.Install("other", static folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "decisions.json"), "{}"));
+        beside.Start();
+        foreach (InstalledMod mod in new[] { play.Mods.Find("mine"), beside.Mods.Find("other") })
+            Expect.Equal(mod.Manifest.Name, Engine.Mods.HungScript.Names.GetValueOrDefault(mod.Folder, "none"));
+    }
+
     /// <summary>The game started with a mod whose manifest is gone says so before its title, and goes on without the mod, which can be uninstalled (#5113).</summary>
     [Check]
     public void TheGameStartsWithoutAModThatCannotBeRead()
@@ -303,7 +351,7 @@ public sealed class GameModsChecks
         }
     }
 
-    /// <summary>READ AGAIN takes a mod's files as they are in its folder now, its data and its code, with no restart; code made wrong fails as it is read, and is told of by its file.</summary>
+    /// <summary>RELOAD takes a mod's files as they are in its folder now, its data and its code, with no restart; code made wrong fails as it is read, and is told of by its file.</summary>
     [Check]
     public void AModsFilesAreReadAgainWithNoRestart()
     {

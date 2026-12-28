@@ -12,7 +12,8 @@ using Godot;
 namespace Game.Menus;
 
 /// <summary>
-/// The game over screen. It stays black while the room's sounds stop, it is set up (the larva starting, the music
+/// The cartridge's game over screen, and what the menus' own has of it (<see cref="ModernGameOverMode"/>), which is shown in its
+/// place where play is not held to the cartridge's (<see cref="Of"/>). It stays black while the room's sounds stop, it is set up (the larva starting, the music
 /// stopping and the title's set of music loading) and the music's queue empties, and then it comes up out of black with
 /// its own music: its page, with the larva crying over its egg, and a cursor beside yes or no. Item select, up and down move the cursor; confirming fades the
 /// screen out, the larva holding its look, and yes goes back to the saved game by the map of where it was saved,
@@ -33,6 +34,13 @@ namespace Game.Menus;
 /// </remarks>
 public partial class GameOverMode : GameMode
 {
+    /// <summary>
+    /// The screen a game over in <paramref name="session"/> shows: the menus' own, or this one where play is held to the
+    /// cartridge's, or where the look of a mod's style of the HUD draws its page.
+    /// </summary>
+    public static GameOverMode Of(GameSession session) =>
+        MainMenu.Drawn(session) && !HudStyles.Of(session).Draws(session, HudPages.GameOver) ? new ModernGameOverMode() : new GameOverMode();
+
     /// <summary>The data file of what it shows.</summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "menus/game_over.json";
@@ -121,6 +129,7 @@ public partial class GameOverMode : GameMode
         shown.AddChild(_baby);
         shown.AddChild(_egg);
         shown.AddChild(_cursor);
+        OnLaid(layer);
         // Drawn by a mod's look the page comes on line by line in place of fading in: the fade still counts its updates,
         // unseen, until an answer fades the screen out.
         _powersOn = _stage is not null && !ReducedMotion;
@@ -131,6 +140,17 @@ public partial class GameOverMode : GameMode
         _fade.Levels = _levels;
         _fade.FadeIn(_levels);
     }
+
+    /// <summary>Called once the page's pictures are laid on <paramref name="layer"/>: for a screen whose words are its own.</summary>
+    protected virtual void OnLaid(ScreenLayer layer)
+    {
+    }
+
+    /// <summary>Takes away the page's words and its cursor, for a screen that shows its own: the larva and its egg stay.</summary>
+    protected void HideWords() => (_page ?? throw NotShown()).Visible = (_cursor ?? throw NotShown()).Visible = false;
+
+    /// <summary>Whether the cursor is on yes.</summary>
+    protected bool IsOnYes => _yes;
 
     /// <inheritdoc/>
     public override bool GivesMusicItsTurn => !WaitsOutDisplayFrame;
@@ -207,18 +227,16 @@ public partial class GameOverMode : GameMode
         }
 
         // The pointer marks the answer it moves onto, yes above no, and a press there gives it (#4627).
-        CinematicSprite cursor = _cursor ?? throw NotShown();
-        int[] rowsDown = [Place("cursor_yes").Y.Whole, Place("cursor_no").Y.Whole];
-        (int? pointed, bool taken) = input.Pointer.Asks(CursorRows.At(input.Pointer.Beside(cursor), rowsDown, OptionsMenuLook.ScreenWidth));
+        (int? pointed, bool taken) = input.Pointer.Asks(AnswerAt(input.Pointer));
 
         // A tap flashes what it takes, and takes it once the flash has played (#4838).
-        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => CursorRows.Flash(cursor.GetParent(), rowsDown, pointed ?? throw new InvalidOperationException("A tap took no answer."), OptionsMenuLook.ScreenWidth));
+        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => Flash(pointed ?? throw new InvalidOperationException("A tap took no answer.")));
         // An update the cursor moves in gives no answer but the pointer's press.
         bool moved = true;
         if (pointed is { } answer && answer == 0 != _yes)
             Choose(yes: answer == 0);
-        else if (!taken && (Actions.AsksInMenu(input, Actions.MenuOther) || input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown)))
-            Choose(yes: !_yes);
+        else if (!taken && AnswerAsked(input) is { } asked && asked != _yes)
+            Choose(yes: asked);
         else
             moved = false;
         if (taken || (!moved && input.WasPressed(GameAction.Confirm)))
@@ -239,6 +257,19 @@ public partial class GameOverMode : GameMode
 
         return this;
     }
+
+    /// <summary>How far down the cursor stands beside each answer, yes above no.</summary>
+    private int[] RowsDown => [Place("cursor_yes").Y.Whole, Place("cursor_no").Y.Whole];
+
+    /// <summary>The answer the pointer is on, yes being 0 and no 1; null for neither.</summary>
+    protected virtual int? AnswerAt(Pointer pointer) => CursorRows.At(pointer.Beside(_cursor ?? throw NotShown()), RowsDown, OptionsMenuLook.ScreenWidth);
+
+    /// <summary>Flashes the answer a tap took, yes being 0 and no 1.</summary>
+    protected virtual void Flash(int answer) => CursorRows.Flash((_cursor ?? throw NotShown()).GetParent(), RowsDown, answer, OptionsMenuLook.ScreenWidth);
+
+    /// <summary>The answer the buttons ask the cursor to go to, true for yes; null where they ask nothing: item select, up and down go to the other.</summary>
+    protected virtual bool? AnswerAsked(GameInput input) =>
+        Actions.AsksInMenu(input, Actions.MenuOther) || input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown) ? !_yes : null;
 
     /// <summary>
     /// Whether the update finishes a wait for a frame of the display: in the old game the last of the black updates
@@ -329,8 +360,8 @@ public partial class GameOverMode : GameMode
         return [.. rows.Append(egg).OrderBy(row => row.Position.Y)];
     }
 
-    /// <summary>Plays one update of the larva, its egg and the cursor.</summary>
-    private void StepSprites()
+    /// <summary>Plays one update of the larva, its egg and the cursor, and of what a screen shows beside them.</summary>
+    protected virtual void StepSprites()
     {
         StepBaby();
         (_egg ?? throw NotShown()).Step();
@@ -359,19 +390,25 @@ public partial class GameOverMode : GameMode
         CinematicSprite cursor = _cursor ?? throw NotShown();
         cursor.Place = Place(_yes ? "cursor_yes" : "cursor_no");
         cursor.ShowPlace();
+        OnChosen();
         Session.Sounds.Request(Data().MoveSound, channel: "menu");
+    }
+
+    /// <summary>Called as the cursor moves to the other answer.</summary>
+    protected virtual void OnChosen()
+    {
     }
 
     /// <summary>Where one of the data's named places is on the standard screen.</summary>
     /// <param name="name">"baby", "cursor_yes" or "cursor_no".</param>
-    private PixelPosition Place(string name)
+    protected PixelPosition Place(string name)
     {
         PlaceData at = Data().Places[name];
         return PixelPosition.FromWhole(at.X, at.Y);
     }
 
     /// <summary>What <see cref="DataFile"/> says of the screen; an error before it is shown.</summary>
-    private GameOverData Data() => _data ?? throw NotShown();
+    protected GameOverData Data() => _data ?? throw NotShown();
 
     /// <summary>The error of using the screen before it has been entered.</summary>
     private static InvalidOperationException NotShown() => new("The game over screen has not been shown.");

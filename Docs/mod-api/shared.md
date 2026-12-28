@@ -99,6 +99,46 @@ When a marker on an area's map shows.
 | `explored` | Only once the cell it marks has been explored. |
 | `always` | Always. |
 
+## AttractDemoData
+
+A demo the title plays: a recording, where it starts and what Samus and the game have.
+
+It has all a [DemoRecordingData](#demorecordingdata) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `start` | a [AttractStartData](#attractstartdata) | Where and how Samus starts. |
+| `view` | a [PlaceData](#placedata) | Where the view starts. |
+| `lasts_updates` | a whole number | How many updates it plays. |
+| `equipment` | a list, each text; may be left out | The equipment Samus has. |
+| `off` | a list, each text; may be left out | The equipment she has switched off. |
+| `capacities` | an object, each name with a whole number; may be left out | The capacity of each amount, by the amount. |
+| `amounts` | an object, each name with a whole number; may be left out | What she holds of each amount, by the amount. |
+| `screens` | a list, each a [AttractScreenData](#attractscreendata); may be left out | The screens whose scrolling it sets. |
+| `kraid_waits_updates` | a whole number; may be left out | How long Kraid waits before rising, in place of his own wait. |
+| `facts` | a list, each text; may be left out | What has already happened. |
+
+## AttractScreenData
+
+A screen of a demo's room whose scrolling the demo sets before play.
+
+It has all a [PlaceData](#placedata) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `scroll` | one of [ScreenScroll](#screenscroll) | How it scrolls. |
+
+## AttractStartData
+
+Where and how Samus starts a demo.
+
+It has all a [PlaceData](#placedata) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `facing` | text | The way she faces: "left" or "right". |
+| `as` | text | What she starts as. |
+
 ## Box
 
 A box in whole pixels: its top-left corner from a thing's place, and its size.
@@ -156,6 +196,27 @@ What every definition says, whatever it defines: the scene a thing made from it 
 | --- | --- | --- |
 | `scene` | text; may be left out | The scene, a path of the project's: one of the kinds of thing the game has. |
 | `code` | text; may be left out | The file of a mod's code that takes the place of members of its class; none for a thing that is the game's own. |
+
+## DemoRecordingData
+
+A recorded demo: the room it is played in, and what is held through it.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `room` | text | The room it is played in. |
+| `entry_point` | text | The way into the room it begins at. |
+| `inputs` | a list, each a [DemoStretchData](#demostretchdata) | Its stretches, in order. |
+| `ends` | text; may be left out | How it ends: "holding" its last stretch, or "stopping"; stopping when not given. |
+
+## DemoStretchData
+
+A stretch of a recorded demo: what is held through it, and for how long.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `held` | a list, each text | The actions held through it. |
+| `pressed` | a list, each text; may be left out | The actions pressed as it begins. |
+| `updates` | a whole number | How many updates it lasts. |
 
 ## DigitFieldData
 

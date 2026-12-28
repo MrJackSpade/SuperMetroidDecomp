@@ -1,6 +1,6 @@
 // A power bomb's fire, as the pull request's PowerBombBlast draws it on the game's pixels in the console's 5-bit colour, from
 // the fire its passes work out (pass_fire: each cell's heat softened, and its smoke), a cell every two of the game's pixels about
-// the bomb: where it has gone the air is full of smoke, the room seen through it dimmed, browned and flattened in three steps and
+// the bomb, and stretched past the fireball to fill the view: where it has gone the air is full of smoke, the room seen through it dimmed, browned and flattened in three steps and
 // wavering in the heat; the fire in the game's fire colours, banded by its heat and lit on its side toward the bomb's light,
 // going out over its last updates by an ordered dither of whole game pixels.
 shader_type canvas_item;
@@ -15,8 +15,13 @@ uniform float heat;
 uniform float wobble;
 uniform float fade = 1.0;
 
-// Half of what the fire covers each way, in the game's pixels: its grid, two pixels a cell.
+// Half of the gas's grid each way, in the game's pixels, two a cell.
 const vec2 HALF_SIZE = vec2(256.0, 224.0);
+// How far out each way the gas is drawn at its own size, all but
+// the fireball's outermost wisps within it; past there it is stretched to reach <far>, the faint heat along the hit's border too.
+const vec2 OWN_SIZE = vec2(128.0, 112.0);
+// How far out the view reaches from the bomb each way, half the grid at the least.
+uniform vec2 far = vec2(256.0, 224.0);
 
 // The game's fire colours, white-hot first, as the pull request writes them into its shader.
 const vec3 FIRE[7] = vec3[](vec3(0.9725, 0.9725, 0.9412), vec3(0.9725, 0.9412, 0.5961), vec3(0.9725, 0.7843, 0.1882),
@@ -52,8 +57,13 @@ float fbm(vec2 p) {
 	return noise(p) * 0.5 + noise(p * 2.0 + 17.0) * 0.3 + noise(p * 4.0 + 41.0) * 0.2;
 }
 
+// Where in the grid a place about the bomb is read: its outer part stretched as far as the view reaches, and mirrored past that,
+// where the view has moved on since the blast began.
 vec2 grid_at(vec2 p) {
-	return (p + HALF_SIZE) / (HALF_SIZE * 2.0);
+	vec2 out_by = abs(p);
+	vec2 at = min(out_by, OWN_SIZE) + max(out_by - OWN_SIZE, 0.0) * (HALF_SIZE - OWN_SIZE) / (far - OWN_SIZE);
+	at = HALF_SIZE - abs(HALF_SIZE - at);
+	return (sign(p) * at + HALF_SIZE) / (HALF_SIZE * 2.0);
 }
 
 void fragment() {
@@ -72,18 +82,21 @@ void fragment() {
 	lvl *= fade;
 	o = o * (1.0 - lvl * 0.62) + smoke * lvl * 0.62;
 
-	// The fire in the game's fire colours, banded by its heat; lit on its side toward the bomb's light.
-	float n = fbm(vec2(p.x, p.y + age * 1.2) / 9.0);
-	float rel = t - texture(pass_fire, grid_at(p - vec2(2.0, 3.0))).r;
-	float lv = clamp((0.95 - t) / 0.8 * 6.0 + (n - 0.5) * 0.9 - clamp(rel * 10.0, -1.0, 1.0), 0.0, 6.99);
-	int band = int(lv);
-	vec3 c = FIRE[band];
-	// It goes out over its last updates by an ordered dither of whole game pixels, thinning to nothing, never at once.
-	vec2 cell = floor(p);
-	float order = fract(floor(cell.x * 0.5) / 2.0 + floor(cell.y * 0.5) * floor(cell.y * 0.5) * 0.75) * 0.25
-		+ fract(cell.x / 2.0 + cell.y * cell.y * 0.75);
-	float a = (t > 0.32 ? 1.0 : t > 0.2 ? 0.65 : t > 0.11 ? 0.35 : 0.0) * step(order + 0.03, fade);
-	o = mix(o, c, a);
+	// The fire in the game's fire colours, banded by its heat; lit on its side toward the bomb's light. Where there is none, none of
+	// it is worked out.
+	if (t > 0.11) {
+		float n = fbm(vec2(p.x, p.y + age * 1.2) / 9.0);
+		float rel = t - textureLod(pass_fire, grid_at(p - vec2(2.0, 3.0)), 0.0).r;
+		float lv = clamp((0.95 - t) / 0.8 * 6.0 + (n - 0.5) * 0.9 - clamp(rel * 10.0, -1.0, 1.0), 0.0, 6.99);
+		int band = int(lv);
+		vec3 c = FIRE[band];
+		// It goes out over its last updates by an ordered dither of whole game pixels, thinning to nothing, never at once.
+		vec2 cell = floor(p);
+		float order = fract(floor(cell.x * 0.5) / 2.0 + floor(cell.y * 0.5) * floor(cell.y * 0.5) * 0.75) * 0.25
+			+ fract(cell.x / 2.0 + cell.y * cell.y * 0.75);
+		float a = (t > 0.32 ? 1.0 : t > 0.2 ? 0.65 : 0.35) * step(order + 0.03, fade);
+		o = mix(o, c, a);
+	}
 
 	COLOR = vec4(floor(o * 31.0 + 0.5) / 31.0, 1.0);
 }

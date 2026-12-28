@@ -42,16 +42,34 @@ public sealed partial class EngineAssetWriter
     /// <summary>
     /// Writes the project's own letterings (#5395), each drawn as a strip of cells among the shapes it keeps and written as
     /// it is drawn, with no letter added: the small marks of the visor's messages, the letters of the pause screen's
-    /// CONFIG and OBJ buttons, and the weapon readout's figures, its AUTO and the percent sign after its figures.
+    /// CONFIG and OBJ buttons, and the weapon readout's figures, its AUTO and the percent sign after its figures; and those
+    /// drawn here, of the pause screen's SETTINGS button.
     /// </summary>
     private void WriteOwnLetterings()
     {
         WriteOwnLettering("visor_marks", "hud/visor_marks.json", ".,'9", [2, 2, 2, 5], new RgbaPixel(255, 255, 255));
         WriteOwnLettering("config_letters", "pause/config_letters.json", "CONFIGBJ", [6, 6, 7, 6, 3, 7, 6, 6], new RgbaPixel(0, 0, 0));
+        WriteDrawnLettering("pause/settings_letters.json", "SETINGOPAJUZ", SettingsLetters, new RgbaPixel(0, 0, 0));
         WriteReadoutFigures();
         WriteReadoutAuto();
         WritePercentSign();
     }
+
+    /// <summary>
+    /// The letters of the pause screen's SETTINGS button, as every language's words for it need them, row by row and
+    /// parted by a space, in the manner of the cartridge's own on that bar, strokes two pixels wide, and a little narrower, as the word is longer.
+    /// </summary>
+    private static readonly string[] SettingsLetters =
+    [
+        ".### #### #### ## ##..# .#### .###. ####. .###. ..## ##.## ####",
+        "#### #### #### ## ###.# ##### ##### ##### ##### ..## ##.## ####",
+        "##.. ##.. .##. ## ###.# ##... ##.## ##.## ##.## ..## ##.## ..##",
+        "###. ###. .##. ## ##### ##.## ##.## ##.## ##.## ..## ##.## .##.",
+        ".### ###. .##. ## ##### ##.## ##.## ##### ##### ..## ##.## .##.",
+        "..## ##.. .##. ## #.### ##.## ##.## ####. ##### #### ##.## ##..",
+        "#### #### .##. ## #.### ##### ##### ##... ##.## #### ##### ####",
+        "###. #### .##. ## #..## .#### .###. ##... ##.## .##. .###. ####",
+    ];
 
     /// <summary>The white the weapon readout's figures and AUTO are drawn in, for what writes them to tint, and the black of their dark edge.</summary>
     private static readonly RgbaPixel ReadoutInk = new(255, 255, 255), ReadoutDark = new(0, 0, 0);
@@ -145,6 +163,20 @@ public sealed partial class EngineAssetWriter
             throw new InvalidDataException($"The shape {shape} is {width} pixels wide, which is not a cell for each of its {characters.Length} characters.");
         RgbaPixel[] strip = [.. ink.Select(inked => inked ? colour : default)];
         Lettering.FromStrip(strip, characters, width / characters.Length, height, widths).WriteAsDrawn(_tree, file);
+    }
+
+    /// <summary>Writes a lettering drawn here in <paramref name="rows"/>, each letter taking the next a pixel after its own width.</summary>
+    /// <param name="file">The lettering's data file in the assets.</param>
+    /// <param name="characters">Its characters, from the rows' left, a space between each two.</param>
+    /// <param name="rows">The rows of its letters, from the top: # where there is ink.</param>
+    /// <param name="colour">The colour its ink is shown in.</param>
+    private void WriteDrawnLettering(string file, string characters, string[] rows, RgbaPixel colour)
+    {
+        string[][] letters = [.. rows.Select(row => row.Split(' '))];
+        int[] widths = [.. letters[0].Select(letter => letter.Length + 1)];
+        int cell = widths.Max();
+        RgbaPixel[] strip = [.. letters.SelectMany(row => row.SelectMany(letter => letter.PadRight(cell, '.'))).Select(pixel => pixel == '#' ? colour : default)];
+        Lettering.FromStrip(strip, characters, cell, rows.Length, widths).WriteAsDrawn(_tree, file);
     }
 
     /// <summary>One of the shapes the project keeps: which of its pixels are inked, row by row, and its size.</summary>

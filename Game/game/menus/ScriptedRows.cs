@@ -13,7 +13,7 @@ namespace Game.Menus;
 /// </summary>
 /// <param name="valueX">Where what a row is set to stands, in pixels from the screen's left.</param>
 /// <param name="movedTo">Told the row the cursor has come to, by its number from 1.</param>
-internal sealed class ScriptedRows(int valueX, Action<int> movedTo)
+internal sealed partial class ScriptedRows(int valueX, Action<int> movedTo)
 {
     /// <summary>Where the lines said stand, how far apart, and how many letters fit in one.</summary>
     private const int LinesX = 8, LinesY = 160, LineStep = 9, LineLetters = (OptionsMenuLook.ScreenWidth - 2 * LinesX) / OptionsMenuLook.CellWidth;
@@ -71,6 +71,7 @@ internal sealed class ScriptedRows(int valueX, Action<int> movedTo)
         if (_rows is not null)
             throw new InvalidOperationException("The rows are added as the screen is opened.");
         _names.Add(name);
+        _stale = true;
         return _names.Count;
     }
 
@@ -82,6 +83,7 @@ internal sealed class ScriptedRows(int valueX, Action<int> movedTo)
     {
         if (row < 1 || row > _names.Count)
             throw new ArgumentException($"There is no row {row}.");
+        _stale |= _values.GetValueOrDefault(row) != value;
         _values[row] = value;
         _rows?.Show(row - 1, value);
     }
@@ -90,6 +92,7 @@ internal sealed class ScriptedRows(int valueX, Action<int> movedTo)
     /// <param name="words">In the player's language, broken into lines that fit; empty for nothing.</param>
     public void Say(string words)
     {
+        _stale |= _saying != words;
         _saying = words;
         if (_layer is not { } layer)
             return;
@@ -104,12 +107,16 @@ internal sealed class ScriptedRows(int valueX, Action<int> movedTo)
         }
     }
 
-    /// <summary>Lays the menus' look on <paramref name="screen"/>, headed <paramref name="heading"/>; the rows are shown by <see cref="Show"/>.</summary>
+    /// <summary>Lays the menus' look on <paramref name="screen"/>, headed <paramref name="name"/>; the rows are shown by <see cref="Show"/>.</summary>
+    /// <remarks>In the modern look the heading is <paramref name="name"/>, under the page it was come to from, <paramref name="from"/>, one of the menu <paramref name="under"/>'s.</remarks>
     /// <param name="screen">The mode the rows are of, which the layer is added to and goes with.</param>
     /// <param name="session">The game, whose content, text and sounds are used.</param>
-    /// <param name="heading">The words of the heading, as shown.</param>
-    public void Open(GameMode screen, GameSession session, string heading)
+    /// <param name="name">The words of the heading, as a mod writes them: in capitals in the game's own look.</param>
+    /// <param name="from">The heading of the page it was come to from.</param>
+    /// <param name="under">Which of the menu's pages it is one of.</param>
+    public void Open(GameMode screen, GameSession session, string name, string from, MainMenuItem under)
     {
+        string heading = name.ToUpperInvariant();
         OptionsMenuData data = _data = session.Content.Data<OptionsMenuData>(OptionsMenuLook.DataFile);
         _session = session;
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(screen, session, data, depth: 10);
@@ -122,8 +129,14 @@ internal sealed class ScriptedRows(int valueX, Action<int> movedTo)
                 movedTo(row + 1);
             else
                 Say("");
+            ShowModern();
         });
         layer.AddChild(OptionsMenuLook.Heading(session, data, heading, 0, OptionsMenuLook.ScreenWidth));
+        if (!MainMenu.Drawn(session))
+            return;
+        layer.Visible = false;
+        (_heading, _from, _under) = (name, from, under);
+        _modern = new ModernScreen(screen, session, depth: 10);
     }
 
     /// <summary>Shows the rows added, and BACK beneath them, the cursor on the first.</summary>
@@ -143,6 +156,8 @@ internal sealed class ScriptedRows(int valueX, Action<int> movedTo)
     /// <param name="input">The update's input.</param>
     public Asked Step(GameInput input)
     {
+        if (_modern is { } modern)
+            return StepModern(modern, input);
         RowsCursor cursor = _cursor ?? throw NotOpen();
         cursor.Animate();
         switch (cursor.Step(input))

@@ -34,9 +34,10 @@ public static class ScriptedScreen
 /// </summary>
 /// <param name="path">Its data file, in <see cref="Folder"/>.</param>
 /// <param name="newGameFacts">The facts the game it begins records as it begins, what it records of its own after them: the difficulty chosen for it.</param>
+/// <param name="back">Where its BACK goes: the ways to play as they were left.</param>
 [ModKind("mode")]
 [ModStandIn]
-public partial class ScriptedMode(string path, IReadOnlyList<string> newGameFacts) : GameMode
+public partial class ScriptedMode(string path, IReadOnlyList<string> newGameFacts, Func<GameMode> back) : GameMode
 {
     /// <summary>The folder of the assets tree the ways to play are in, which only mods give.</summary>
     public const string Folder = "modes";
@@ -107,7 +108,8 @@ public partial class ScriptedMode(string path, IReadOnlyList<string> newGameFact
         Entered();
         if (_rows is not { Any: true } rows)
             return;
-        rows.Open(this, Session, ScriptedScreen.Read(Session.Content, path).Name.ToUpperInvariant());
+        // The page the ways to play are chosen on.
+        rows.Open(this, Session, ScriptedScreen.Read(Session.Content, path).Name, Session.Text.Get("menus_ways"), MainMenuItem.Settings);
         rows.Show();
     }
 
@@ -115,20 +117,26 @@ public partial class ScriptedMode(string path, IReadOnlyList<string> newGameFact
     public override GameMode Step(GameInput input)
     {
         _input = input;
+        if (_rows?.Going(this) is { } going)
+            return going;
         if (_rows is { Any: true } rows)
         {
+            rows.Busy = _jobs.Exists(static job => !job.IsOver);
             switch (rows.Step(input))
             {
                 case ScriptedRows.Asked.Back:
-                    return new WaysToPlayMode(newGameFacts);
+                    return rows.Goes(this, back, sceneToo: false);
                 case ScriptedRows.Asked.Chosen:
                     Chosen(rows.Chosen);
                     break;
             }
+
+            if (rows.Turned is { } way)
+                _input = input.With([], [way]);
         }
 
         Plays();
-        return _next ?? this;
+        return _next is not { } next ? this : _rows is { Any: true } shown ? shown.Goes(this, () => next, sceneToo: true) : next;
     }
 
     /// <inheritdoc/>
@@ -163,6 +171,13 @@ public partial class ScriptedMode(string path, IReadOnlyList<string> newGameFact
     /// <returns>The row's number, the first being 1.</returns>
     [ForMods]
     private int AddRow(string name) => Rows.Add(name);
+
+    /// <summary>Gives the row <paramref name="row"/> a choice, for a look that lists what a row can be set to; the row is still stepped by the code, and shows what <c>set_value</c> gives it.</summary>
+    /// <param name="row">The row's number, as it was given when the row was added.</param>
+    /// <param name="value">The choice, as <c>set_value</c> shows it.</param>
+    /// <param name="says">What the choice does.</param>
+    [ForMods]
+    private void AddChoice(int row, string value, string says) => Rows.AddChoice(row, value, says);
 
     /// <summary>Shows <paramref name="value"/> beside the row <paramref name="row"/>.</summary>
     /// <param name="row">The row's number, as it was given when the row was added.</param>
@@ -351,7 +366,7 @@ public partial class ScriptedPage(string path, string mod) : GameMode
     /// <inheritdoc/>
     protected override void Enter()
     {
-        Rows.Open(this, Session, ScriptedScreen.Read(Session.Content, path).Name.ToUpperInvariant());
+        Rows.Open(this, Session, ScriptedScreen.Read(Session.Content, path).Name, MainMenu.Named(Session, MainMenuItem.Mods), MainMenuItem.Mods);
         Entered();
         Rows.Show();
     }
@@ -359,18 +374,19 @@ public partial class ScriptedPage(string path, string mod) : GameMode
     /// <inheritdoc/>
     public override GameMode Step(GameInput input)
     {
-        if (_closed)
-            return new ModsMode(mod);
+        if (Rows.Going(this) is { } going)
+            return going;
         switch (Rows.Step(input))
         {
             case ScriptedRows.Asked.Back:
-                return new ModsMode(mod);
+                _closed = true;
+                break;
             case ScriptedRows.Asked.Chosen:
                 Chosen(Rows.Chosen);
                 break;
         }
 
-        return _closed ? new ModsMode(mod) : this;
+        return _closed ? Rows.Goes(this, () => new ModsMode(mod), sceneToo: false) : this;
     }
 
     /// <inheritdoc/>

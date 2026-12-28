@@ -1,0 +1,21 @@
+{
+  "scene": {
+    "room": "rooms/brinstar/green_hill_zone.room",
+    "entry_point": "",
+    "start": {"x": 1378, "y": 939, "facing": "right", "as": "standing"},
+    "view": {"x": 1250, "y": 789},
+    "equipment": ["screw_attack", "space_jump"],
+    "capacities": {"energy": 199},
+    "amounts": {"energy": 199},
+    "inputs": [
+      {"updates": 40, "held": []},
+      {"updates": 20, "held": ["jump"]},
+      {"updates": 50, "held": []},
+      {"updates": 30, "held": ["right"]},
+      {"updates": 24, "held": ["right", "jump"]},
+      {"updates": 60, "held": ["right"]},
+      {"updates": 56, "held": []}
+    ],
+    "lasts_updates": 280
+  }
+}

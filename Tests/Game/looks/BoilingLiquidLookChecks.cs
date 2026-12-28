@@ -227,20 +227,21 @@ public sealed class BoilingLiquidLookChecks
     /// <param name="hot">The room's hot liquid, whose lamps are directly under it.</param>
     private static int LampsLit(BoilingLiquid hot) => hot.GetChildren().OfType<PointLight2D>().Count(lamp => lamp.Enabled);
 
-    /// <summary>In the Acid Statue Room with its acid lowered, the hot liquid of the acid that was raised is not there, and a mod's <c>load_liquid_lamps</c> is never called.</summary>
+    /// <summary>In the Acid Statue Room with its acid lowered, the hot liquid of the acid that was raised is not there, and a mod's <c>load_liquid_lamps</c> is called for the lowered acid alone.</summary>
     [Check]
     public void WhereTheHotLiquidsLiquidIsGoneNoLookIsAskedForItsLamps()
     {
-        // Come in from the main hall once the acid is lowered: the acid that is raised, which lays the hot liquid, is not
-        // there, and the lowered acid lays none, so that there are no lamps for a look to take the place of.
+        // Come in from the main hall once the acid is lowered: the acid that is raised is not there, nor the hot
+        // liquid it lays, so that the only lamps for a look to take the place of are the lowered acid's.
         using var play = new ModPlaying(ModPlaying.NewGame, mods => ModPlaying.InstallLook(mods, """
-            return { load_liquid_lamps = function(self, liquid) error("asked for the lamps of " .. liquid:name()) end }
+            return { load_liquid_lamps = function(self, liquid) if liquid:name() ~= "Liquid3" then error("asked for the lamps of " .. liquid:name()) end end }
             """));
         play.Enter("rooms/brinstar/skree_boost.room", "ToRedTower");
         play.Session.Progress.Record(Game.Data.StoryEvents.LowerNorfairAcidLowered);
         Room room = LiquidRuns.Shown(play, AcidStatue, "ToMainHall");
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "no look is asked for the lamps");
-        Expect.False(room.GetChildren().OfType<BoilingLiquid>().Any(), "the room has no hot liquid");
+        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "no look is asked for the lamps of the acid that is gone");
+        Expect.Equal("BoilingLook3", string.Join(" ", room.GetChildren().OfType<BoilingLiquid>().Select(hot => hot.Name.ToString())));
+        Expect.Equal(0, LampsLit(room.GetNode<BoilingLiquid>("BoilingLook3")), "the look is asked for the lowered acid's lamps and takes their place");
     }
 
     /// <summary>At every pixel of a room, and one past each edge, what a look is told of light's being stopped is what the game's lamps go by, and somewhere it is not the same as the room's being solid.</summary>

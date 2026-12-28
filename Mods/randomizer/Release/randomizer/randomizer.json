@@ -1,5 +1,5 @@
 {
-  "items": false,
+  "items": true,
   "areas": false,
   "map": false,
   "kept_areas": [

@@ -312,6 +312,12 @@ function Visor.draw(self)
 		parts[3].bright = if hud.low_energy then Cues.ration(hud.update) else nil
 	end
 
+	-- The weapon readout, which would lie over the buttons of a pause's screen, powers off as the room darkens for one and on again as it
+	-- brightens; the icons of what is carried, at the top, stay.
+	if hud.pause and hud.pause.dimmed > 0 and not hud.top.under_map then
+		parts[2].off = Optics.CLOSE * (if moves then hud.pause.dimmed else 1)
+	end
+
 	-- What it shows at the top now and then: a station's work, or an escape's countdown.
 	local countdown = if self.bar then nil else hud.countdown
 	local seconds, last, under = 0, false, -1

@@ -87,6 +87,18 @@ The message that says its work is done.
 
 **Gives** text.
 
+#### `self:ground_at_rest()`
+
+The part of the room, in its pixels, whose terrain is the ship's hull, where it rests. Only what is seen reads it: rain, which falls on the hull where the ship is.
+
+**Gives** left: whole number, top: whole number, width: whole number, height: whole number.
+
+#### `self:from_rest()`
+
+How far the ship is now from where it rests, in whole pixels right and down.
+
+**Gives** right: whole number, down: whole number.
+
 #### `self:band_fan(map)`
 
 The light the band throws down, as a picture centred on the middle of the last band rows rows of its hull's picture: from each pixel of the band (its pictured colour in the glow's map) light falls straight down, spreading wider as it goes and fading with distance, against its brightest place and lifted (its square root), so it reads well below the band. Made once a band (band fans).
@@ -407,6 +419,18 @@ How much of its saving it has done, from 0 to 1; none while it is not saving.
 The message that says its work is done.
 
 **Gives** text.
+
+#### `ground_at_rest(self)`
+
+The part of the room, in its pixels, whose terrain is the ship's hull, where it rests. Only what is seen reads it: rain, which falls on the hull where the ship is.
+
+**Gives** left: whole number, top: whole number, width: whole number, height: whole number.
+
+#### `from_rest(self)`
+
+How far the ship is now from where it rests, in whole pixels right and down.
+
+**Gives** right: whole number, down: whole number.
 
 #### `band_fan(self, map)`
 

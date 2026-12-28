@@ -16,16 +16,21 @@ public sealed class TitleMenuChecks
     /// <summary>The most updates any one step of the check may take before it is taken to have failed: the lit entrance, and room to spare.</summary>
     private const int Most = TitleEntrance.Updates + 400;
 
-    /// <summary>With TAS SYNC on, as without it, the title offers MODS and SETTINGS by the game's own L and X, and a press begins (#5099).</summary>
+    /// <summary>With TAS SYNC on, the title offers MODS and SETTINGS by the game's own X and L, and a press begins (#5099).</summary>
     [Check]
-    public void TheTitleOffersModsAndSettingsWithTasSyncOnToo()
+    public void TheTitleOffersModsAndSettingsWithTasSyncOn()
     {
-        foreach (bool tasSync in (bool[])[true, false])
-        {
-            Expect.Equal(typeof(OptionsMenuMode), LeftFor(ProjectDefinition.Loaded, tasSync, asked: Actions.MenuThird));
-            Expect.Equal(typeof(ModsMode), LeftFor(ProjectDefinition.Loaded, tasSync, asked: Actions.MenuPageLeft));
-            Expect.Equal(typeof(FileSelectMode), LeftFor(ProjectDefinition.Loaded, tasSync, asked: null));
-        }
+        Expect.Equal(typeof(OptionsMenuMode), LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: Actions.MenuThird));
+        Expect.Equal(typeof(ModsMode), LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: Actions.MenuPageLeft));
+        Expect.Equal(typeof(FileSelectMode), LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: null));
+    }
+
+    /// <summary>With TAS SYNC off the title only begins: the menus' third button and their page button do nothing, and the menus it leads to hold the settings and the mods.</summary>
+    [Check]
+    public void TheTitleOnlyBeginsWithTasSyncOff()
+    {
+        foreach (GameAction? asked in (GameAction?[])[Actions.MenuThird, Actions.MenuPageLeft, null])
+            Expect.Equal(typeof(SavedGamesMode), LeftFor(ProjectDefinition.Loaded, tasSync: false, asked, thenConfirm: true));
     }
 
     /// <summary>In a movie the title offers nothing, the player's TAS SYNC off: the game's own X does nothing, and a press goes to the choice of saved game, as on the cartridge (#5102).</summary>
@@ -34,6 +39,36 @@ public sealed class TitleMenuChecks
     {
         using AttractMovieGame movie = AttractMovieGame.Of(ProjectDefinition.Loaded, int.MaxValue, playersTitle: false);
         Expect.Equal(typeof(FileSelectMode), LeftFor(movie, tasSync: false, asked: Actions.MenuThird, thenConfirm: true));
+    }
+
+    /// <summary>A saved game chosen is gone into through black, Zebes coming near first; with less motion asked for, sooner, by the black alone.</summary>
+    [Check]
+    public void AChosenGameIsGoneIntoThroughBlack()
+    {
+        int moving = UpdatesInto(reduced: false), still = UpdatesInto(reduced: true);
+        Expect.True(moving is > 40 and < 90, $"it takes {moving} updates");
+        Expect.True(still < moving, $"it takes {still} updates with less motion, {moving} without");
+    }
+
+    /// <summary>How many updates pass from choosing a saved game until its load begins.</summary>
+    private static int UpdatesInto(bool reduced)
+    {
+        using var play = new ModPlaying(static () => new TitleMode(TitleMode.Beginning.AtRest), static _ => { });
+        new PlayerChoices(play.Session.Configuration).ReducedMotion = reduced;
+        play.Session.Saves.Write(play.Session.Slot, SaveData.Capture(play.Session, "rooms/crateria/landing_site.room", "AtGunship"));
+        play.Run(60);
+        play.Press(GameAction.Confirm);
+        play.Until(static session => session.Mode is SavedGamesMode);
+        play.Run(60);
+        play.Press(GameAction.Confirm);
+        for (int update = 1; update < 200; update++)
+        {
+            if (play.Session.Mode is not SavedGamesMode)
+                return update;
+            play.Run(1);
+        }
+
+        throw new CheckFailedException("the saved game was never gone into");
     }
 
     /// <summary>

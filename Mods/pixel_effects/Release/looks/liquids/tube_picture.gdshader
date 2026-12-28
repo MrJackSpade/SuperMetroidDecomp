@@ -4,8 +4,8 @@
 // pixel edge on; the froth carried on the flow, breaking up; and the air leaving as bubbles, small ones bright points, bigger ones
 // rings, the biggest wobbling caps flat underneath. Each cell finds what of them covers it in the look's passes chips, haze, froth
 // and bubbles, and lays them over one another in that order, its colour given its strength already. It is looked for once a pixel of
-// the room, and not once a pixel of the screen, since it goes through some thirteen hundred things; and only where the display
-// shows the room.
+// the room, and not once a pixel of the screen, and only where the display shows the room; and of the some thirteen hundred things
+// there are, only among the groups the look's pass where finds near it.
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 
@@ -14,6 +14,7 @@ uniform sampler2D pass_chips : filter_nearest, repeat_disable;
 uniform sampler2D pass_haze : filter_nearest, repeat_disable;
 uniform sampler2D pass_froth : filter_nearest, repeat_disable;
 uniform sampler2D pass_bubbles : filter_nearest, repeat_disable;
+uniform sampler2D pass_where : filter_nearest, repeat_disable;
 // The update of the look clock the pass is drawn for, and the one the tube burst on; less than nought before it bursts.
 uniform float updates_to = 0.0;
 uniform float burst_at = -1.0;
@@ -27,6 +28,12 @@ const int PUFFS = 26;
 const int COLUMNS = 148;
 const int KEPT = 5;
 const int BUBBLES = 490;
+// How many of each are in a group, as tube_where.gdshader has them, a bit to a group.
+const int PUFF_GROUP = 13;
+const int CHIP_GROUP = 15;
+const int COLUMN_GROUP = 14;
+const int BUBBLE_GROUP = 23;
+const int BITS = 11;
 
 float wide(vec4 c) {
 	return (round(c.r * 255.0) * 256.0 + round(c.g * 255.0)) / 65535.0;
@@ -94,8 +101,16 @@ vec4 bubble_over(vec4 seen, vec2 p, vec2 at, float area, float age, float phase)
 // What lies over the pixel p of the room.
 vec4 pieces_at(vec2 p, float since) {
 	vec4 seen = vec4(0.0);
+	ivec4 groups = ivec4(texelFetch(pass_where, ivec2(p) / 16, 0) + 0.5);
+	if (groups == ivec4(0)) {
+		return seen;
+	}
 	// The powder: a faint haze, thinning as it spreads.
 	for (int puff = 0; puff < PUFFS; puff++) {
+		if ((groups.r >> (puff / PUFF_GROUP) & 1) == 0) {
+			puff += PUFF_GROUP - 1;
+			continue;
+		}
 		float lasts = wide(texelFetch(start, ivec2(puff, 26), 0)) * 512.0;
 		if (since > lasts) {
 			continue;
@@ -113,6 +128,10 @@ vec4 pieces_at(vec2 p, float since) {
 	}
 	// The chips: dark glass, flashing only when a face turns to the light; edge on, a single pixel.
 	for (int chip = 0; chip < CHIPS; chip++) {
+		if ((groups.r >> (2 + chip / CHIP_GROUP) & 1) == 0) {
+			chip += CHIP_GROUP - 1;
+			continue;
+		}
 		float lasts = wide(texelFetch(start, ivec2(chip, 20), 0)) * 512.0;
 		if (since > lasts) {
 			continue;
@@ -135,6 +154,10 @@ vec4 pieces_at(vec2 p, float since) {
 	}
 	// The froth, carried on the flow and breaking up.
 	for (int column = 0; column < COLUMNS; column++) {
+		if ((groups.g >> (column / COLUMN_GROUP) & 1) == 0) {
+			column += COLUMN_GROUP - 1;
+			continue;
+		}
 		for (int fleck = 0; fleck < KEPT; fleck++) {
 			vec4 moving = texelFetch(pass_froth, ivec2(column, fleck * 2 + 1), 0);
 			float age = since - moving.b + 1.0;
@@ -148,6 +171,11 @@ vec4 pieces_at(vec2 p, float since) {
 	}
 	// The air: small ones round, bigger ones rings, the biggest wobbling caps flat underneath.
 	for (int bubble = 0; bubble < BUBBLES; bubble++) {
+		int group = bubble / BUBBLE_GROUP;
+		if ((groups[2 + group / BITS] >> (group % BITS) & 1) == 0) {
+			bubble += BUBBLE_GROUP - 1;
+			continue;
+		}
 		vec4 kept = texelFetch(pass_bubbles, ivec2(bubble, 1), 0);
 		if (kept.r <= 0.0) {
 			continue;

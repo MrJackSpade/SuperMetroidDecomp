@@ -108,7 +108,7 @@ public partial class FirefleaDarkness : RoomEffect
 
     /// <summary>
     /// Shows the dark as it now stands, none while it is not at work or is lifted: taken from everything drawn in the
-    /// room, and every light of the room lit as strongly.
+    /// room, and every light placed in the room lit as strongly.
     /// </summary>
     /// <param name="room">The room it is in, whose lights are lit.</param>
     private void Darken(Room room)
@@ -123,7 +123,9 @@ public partial class FirefleaDarkness : RoomEffect
         room.Session.Light.RoomDark = dark;
         // At the share every light is given (#4673).
         float lit = (1 - room.Session.Light.Left) * given;
-        foreach (PointLight2D light in room.FindChildren("*", nameof(PointLight2D), recursive: true, owned: false).OfType<PointLight2D>())
+        // Only the lights a thing's scene brings, which it owns: one made in play (a mod's look's, her visor's, a glow's) is
+        // set by what made it, and lit here it would show after it was put out.
+        foreach (PointLight2D light in room.FindChildren("*", nameof(PointLight2D), recursive: true, owned: false).OfType<PointLight2D>().Where(light => light.Owner is not null))
         {
             light.Energy = lit;
             light.Enabled = lit > 0;

@@ -5,13 +5,12 @@
 // drawn once for each update of play, from where the room is solid; its code gives the shader which liquid it is, where it
 // lies, its colours, and the splashes and Samus's way as the game tells the look of them, tells the surface what
 // pushed it aside and set it moving, worked out of what the game tells of the bodies and drops at it, and hides the game's own splash where it draws its own.
-// In the room of Maridia's glass tube alone, it draws the tube and the water about it as #5266 does: its pen glow adds the
-// crack's faint glow over the crack the game draws, until the tube bursts, and lights the flash of the burst, and its pen dull
-// holds the shards and those the crack flies apart in dark with the lights on, over what the game draws of them; its pen liquid keeps
+// In the room of Maridia's glass tube alone, it draws the water about the tube as #5266 does, and leaves undrawn the game's crack and
+// shards, which the look of the glass draws its own in place of: its pen flash lights the flash of the burst; its pen liquid keeps
 // the water out of the tube's air, silvers the water's edge against it, runs the burst's pressure wave out through it and
-// clouds the new water as it comes; its pass flow works out the water rushing in and the air rising out, 40 rounds an update,
+// clouds the new water as it comes; its pass flow works out the water rushing in and the air rising out, 76 rounds an update,
 // and its passes chips, haze, froth and bubbles what rides it, each an update, reading the flow, which its pass picture lays
-// out over the room and its pen tube_pieces draws over the water; they rest but from the crack until the last of it is gone.
+// out over the room, looking only where its pass where finds any, and its pen tube_pieces draws over the water; they rest but from the burst until the last of it is gone, and for a few updates each as the tube cracks.
 {
   "of": "rooms",
   "rooms": [
@@ -128,17 +127,17 @@
   "pens": {
     "liquid": {"depth": "liquid", "shader": "looks/liquids/liquid.gdshader", "reads_beneath": true, "reads_solid": true},
     "tube_pieces": {"depth": "liquid", "shader": "looks/liquids/tube_pieces.gdshader"},
-    "glow": {"depth": "launched", "shader": "looks/liquids/tube_glow.gdshader"},
-    "dull": {"depth": "launched", "shader": "looks/liquids/tube_dull.gdshader"}
+    "flash": {"depth": "launched"}
   },
   "passes": {
     "surface": {"shader": "looks/liquids/surface.gdshader", "width": 4096, "height": 1, "covers": "room", "precise": true, "reads_solid": true, "rounds": 1},
-    "flow": {"shader": "looks/liquids/tube_flow.gdshader", "width": 298, "height": 117, "covers": "room", "precise": true, "at_rest": true, "rounds": 40, "rooms": ["rooms/maridia/glass_tunnel.room"]},
+    "flow": {"shader": "looks/liquids/tube_flow.gdshader", "width": 298, "height": 133, "covers": "room", "precise": true, "at_rest": true, "rounds": 76, "rooms": ["rooms/maridia/glass_tunnel.room"]},
     "chips": {"shader": "looks/liquids/tube_chips.gdshader", "width": 60, "height": 2, "covers": "room", "precise": true, "at_rest": true, "reads_solid": true, "rounds": 1, "reads": ["flow"], "rooms": ["rooms/maridia/glass_tunnel.room"]},
     "haze": {"shader": "looks/liquids/tube_haze.gdshader", "width": 26, "height": 1, "covers": "room", "precise": true, "at_rest": true, "rounds": 1, "reads": ["flow"], "rooms": ["rooms/maridia/glass_tunnel.room"]},
     "froth": {"shader": "looks/liquids/tube_froth.gdshader", "width": 148, "height": 10, "covers": "room", "precise": true, "at_rest": true, "rounds": 1, "reads": ["flow"], "rooms": ["rooms/maridia/glass_tunnel.room"]},
     "bubbles": {"shader": "looks/liquids/tube_bubbles.gdshader", "width": 490, "height": 4, "covers": "room", "precise": true, "at_rest": true, "rounds": 3, "reads": ["flow"], "rooms": ["rooms/maridia/glass_tunnel.room"]},
-    "picture": {"shader": "looks/liquids/tube_picture.gdshader", "width": 256, "height": 768, "covers": "room", "precise": true, "at_rest": true, "reads": ["chips", "haze", "froth", "bubbles"], "rooms": ["rooms/maridia/glass_tunnel.room"]}
+    "where": {"shader": "looks/liquids/tube_where.gdshader", "width": 16, "height": 48, "covers": "room", "precise": true, "at_rest": true, "reads": ["chips", "haze", "froth", "bubbles"], "rooms": ["rooms/maridia/glass_tunnel.room"]},
+    "picture": {"shader": "looks/liquids/tube_picture.gdshader", "width": 256, "height": 768, "covers": "room", "precise": true, "at_rest": true, "reads": ["chips", "haze", "froth", "bubbles", "where"], "rooms": ["rooms/maridia/glass_tunnel.room"]}
   },
   "code": "looks/liquids/liquids.luau"
 }

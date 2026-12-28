@@ -8,8 +8,8 @@ using Godot;
 namespace Game.Menus;
 
 /// <summary>
-/// The look of the Godot game's own menus, the options menu (<see cref="OptionsMenuMode"/>) and the page of
-/// difficulties (<see cref="DifficultyMode"/>): the options' backdrop, background and cursor, a heading wrapped in the
+/// The look of the Godot game's own menus, the options menu (<see cref="OptionsMenuMode"/>) and the pages of
+/// IMPORT (<see cref="ImportSaveMode"/>): the options' backdrop, background and cursor, a heading wrapped in the
 /// cartridge's heading frame, and words in the cartridge's white lettering, large and small, drawn as text in fonts made of
 /// it (<c>game/fonts/</c>, credited in <c>CREDITS.md</c>), with its shadow.
 /// </summary>
@@ -261,8 +261,32 @@ public static class OptionsMenuLook
         ArgumentNullException.ThrowIfNull(data);
         var layer = new ScreenLayer { Name = "Screen", Layer = depth };
         owner.AddChild(layer);
-        var backing = new Node2D { Name = "Backing" };
+        Node2D backing = Backing(session, data);
         layer.AddChild(backing);
+        CinematicSprite cursor = Cursor(session, data);
+        layer.AddChild(cursor);
+        return (layer, cursor, backing);
+    }
+
+    /// <summary>The menus' cursor, Samus's arm cannon, which stands beside the row chosen.</summary>
+    public static CinematicSprite Cursor(GameSession session, OptionsMenuData data)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(data);
+        CinematicSprite cursor = CinematicSprite.Of(session.Content, ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, data.Timelines)).Get("cursor"), PixelPosition.Origin);
+        cursor.Name = "Cursor";
+        return cursor;
+    }
+
+    /// <summary>
+    /// The menus' backing: the options' backdrop and background, its planet moved clear of the rows on a wide display
+    /// (<see cref="LeaningBackground"/>), as the title's pages stand over.
+    /// </summary>
+    public static Node2D Backing(GameSession session, OptionsMenuData data)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(data);
+        var backing = new Node2D { Name = "Backing" };
         backing.AddChild(new ScreenCover { Name = "Backdrop", Color = new Color(data.Backdrop) });
         backing.AddChild(new LeaningBackground
         {
@@ -270,9 +294,6 @@ public static class OptionsMenuLook
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right,
             RepeatedWidth = data.BackgroundStarsWidth,
         });
-        CinematicSprite cursor = CinematicSprite.Of(session.Content, ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, data.Timelines)).Get("cursor"), PixelPosition.Origin);
-        cursor.Name = "Cursor";
-        layer.AddChild(cursor);
-        return (layer, cursor, backing);
+        return backing;
     }
 }

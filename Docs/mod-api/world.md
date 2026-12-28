@@ -419,6 +419,7 @@ A mod's manifest, `mod.json` at the top of its archive or folder: what the mod i
 | `source` | text; may be left out | The GitHub repository whose `Mods` folder holds it, `owner/repository`, which it is updated from; none for a mod with no source to update from. The game writes it for a mod it installs from a repository. |
 | `revision` | a whole number; may be left out | Its revision in source as it was installed, which the repository's list of its mods gives: the repository holds an update of it where its revision there is later. None for a mod not installed from a repository. The game writes it with source. |
 | `options` | a list, each a [ModOptionData](#modoptiondata); may be left out | The parts of it the player switches on and off on their own (mod option data), in the order the mod's page lists them: an option higher in the list is laid over those below it. None for a mod that has none. |
+| `settings` | an object, each name with text; may be left out | The options, by their ids, the game's settings show too, each with the tab of them it is shown on: the same switch as on the mod's page. Only an option of look or sound is shown there. None for a mod with none. |
 | `tags` | a list, each text; may be left out | The words it is found by, as the MODS page shows them and as its search and its TAG go by; none for a mod that gives none. |
 | `previews` | a list, each text; may be left out | Its preview pictures, in the order the MODS page shows them, each by its path in the mod: a PNG. One larger than the game's standard screen is shown by its middle. None for a mod that gives none. |
 
@@ -442,6 +443,15 @@ An option of a mod: a part of it the player switches on and off on its own, on t
 | `name` | text | Its name, as the mod's page shows it. |
 | `description` | text; may be left out | What it does, as the mod's page shows it with the cursor on it; none for an option that does not say. |
 | `on` | true or false | Whether it is on when the mod is installed, until the player switches it. |
+
+## ModPreviewData
+
+What a mod is shown by where the player looks through their mods: a scene played as it is with the mod on, over and over, in place of its pictures.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `scene` | a [AttractDemoData](shared.md#attractdemodata) | The scene, written as the demos the title plays are: the room, where Samus starts, what she has, what is pressed and how long it lasts. A few seconds that show what the mod does are enough. It plays by itself, so it is best without what flashes the whole screen, as a Power Bomb does. |
+| `shows_hud` | true or false; may be left out | Whether the whole of the display is shown, with the HUD, and not the room close about Samus; close when not given. |
 
 ## ModRepositoryData
 
@@ -599,6 +609,7 @@ A mod a repository holds: what it is and who made it.
 | `description` | text; may be left out | What it does, as the page shows it among its details; none for a mod that does not say. |
 | `revision` | a whole number; may be left out | Its revision: a count raised by one whenever a file of its `Release` folder changes, which tells the game that it is an update of the one installed. The project's own are raised by its workflow (`.github/workflows/mod-revisions.yml`). None for a repository that does not count its mods' changes, whose mods are never offered as updates. |
 | `options` | a list, each a [ModOptionData](#modoptiondata); may be left out | Its options (options); none for a mod that has none. |
+| `settings` | an object, each name with text; may be left out | Its options the game's settings show too (settings); none for a mod with none. |
 | `tags` | a list, each text; may be left out | Its tags (tags); none for a mod that gives none. |
 | `previews` | a list, each text; may be left out | Its preview pictures (previews), each by its path in its `Release` folder; none for a mod that gives none. |
 

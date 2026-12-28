@@ -110,6 +110,15 @@ public static class Sounds
     /// <summary>A menu's cursor moving.</summary>
     public const string MenuMove = "samus_menu_cursor";
 
+    /// <summary>Going back a page of a menu, in the menus' modern look: the map's scrolling, as short as the cursor's and lower.</summary>
+    public const string MenuBack = "samus_map_scroll";
+
+    /// <summary>The settings' sheet dropping over the pause screen: the map opening out, which rises.</summary>
+    public const string SheetDrop = "samus_map_expand";
+
+    /// <summary>The settings' sheet going back up: the map closing in, which falls.</summary>
+    public const string SheetLift = "samus_map_return";
+
     /// <summary>A foot of her run coming down.</summary>
     public const string Footsteps = "room_footsteps";
 

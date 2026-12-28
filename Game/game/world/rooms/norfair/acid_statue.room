@@ -280,6 +280,7 @@
   },
   "Liquid3": {
    "kind": "room_liquid",
+   "boiling_look": true,
    "quakes": "rumbling",
    "type_file": "liquids/acid.json",
    "low_surface": 722,

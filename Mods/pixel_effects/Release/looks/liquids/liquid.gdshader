@@ -77,6 +77,13 @@ bool tube_aired(vec2 cell) {
     return tube_cell(cell).x >= 0.5;
 }
 
+// How little of the glass tube's churned water and its silvered edge is drawn right about Samus, so that she is seen in it: a quarter of it on her, all of it from ten
+// pixels away.
+float about_her(vec2 px) {
+    vec2 off = max(max(player.xy - px, px - player.zw), vec2(0.0));
+    return mix(0.25, 1.0, smoothstep(0.0, 10.0, length(off)));
+}
+
 void fragment() {
     // How far the screen's reading moves for a pixel of the game.
     vec2 per = vec2(dFdx(SCREEN_UV.x) / dFdx(canvas.x), dFdy(SCREEN_UV.y) / dFdy(canvas.y));
@@ -131,10 +138,14 @@ void fragment() {
                 inner = tube_aired(cell + vec2(0.0, -1.0)) ? 0.0 : tube_aired(cell + vec2(0.0, -2.0)) ? 1.0 : 1000.0;
                 // The tube's ends and floor are walls: only water within it, or just over it, meets its air.
                 bool within = cell.x >= 0.0 && cell.x < tube_air.z - tube_air.x && cell.y >= -1.0 && cell.y < tube_air.w - tube_air.y;
-                edge = !within ? 0.0 : inner < 1.0 ? 1.0 : touches ? 0.5 : 0.0;
                 churn = min(1.0, tube_cell(cell).y * tube_murk * 1.6);
                 vec2 size = tube_air.zw - tube_air.xy;
                 float inset = min(min(cell.x, size.x - 1.0 - cell.x), min(cell.y, size.y - 1.0 - cell.y));
+                // Its edge is not silvered along the tube's walls and floor, where it would draw the tube's box in straight lines.
+                edge = !within ? 0.0 : (inner < 1.0 ? 1.0 : touches ? 0.5 : 0.0) * smoothstep(1.0, 6.0, inset);
+                float clear_of_her = about_her(floor(world) + 0.5);
+                churn *= clear_of_her;
+                edge *= clear_of_her;
                 fresh = within ? tube_murk * min(1.0, tube_cell(cell).y * 3.0) * smoothstep(0.0, 12.0, inset) : 0.0;
             }
             // What lies behind, bent by the water's moving, less so right at the surface, and the more where it churns, by the

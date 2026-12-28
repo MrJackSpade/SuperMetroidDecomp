@@ -27,7 +27,7 @@ uniform sampler2D pass_flow : filter_nearest, repeat_disable;
 const float LEFT = 52.0;
 const float FLOW_TOP = 293.0;
 const int W = 148;
-const int H = 115;
+const int H = 131;
 const float FILLED_BY = 70.0;
 const float CLEAR_BY = 96.0;
 const int ROUNDS = 3;
@@ -126,22 +126,22 @@ vec2 gulp_of(int g, int s) {
 	return vec2(gulped, at);
 }
 
-// How many bubbles were living as the update began.
-int living() {
+// Whether there was room for another bubble as the update began. It looks at every one, so it is asked last of all that a birth takes.
+bool room() {
 	int count = 0;
 	for (int slot = 0; slot < ALL; slot++) {
 		if (texelFetch(last, ivec2(slot, 1), 0).r > 0.0) {
 			count++;
 		}
 	}
-	return count;
+	return count < 120;
 }
 
 // A bubble born this update into a free slot: a gulp's, its first the gulp's own and the rest torn off it; or a column's drained.
 // One of no air is none.
-Bubble born_in(int slot, int s, bool room) {
+Bubble born_in(int slot, int s) {
 	Bubble none = Bubble(vec2(-1000.0), 0.0, 0.0, 0.0, 0.0);
-	if (!room || float(s) > CLEAR_BY) {
+	if (float(s) > CLEAR_BY) {
 		return none;
 	}
 	if (slot < GULPED) {
@@ -157,7 +157,7 @@ Bubble born_in(int slot, int s, bool room) {
 			}
 		}
 		int extra = 1 + int(floor(chance(g, s, 1) * 2.0));
-		if (rank > extra) {
+		if (rank > extra || !room()) {
 			return none;
 		}
 		float area = min(gulp.x, BIGGEST);
@@ -177,6 +177,9 @@ Bubble born_in(int slot, int s, bool room) {
 		for (int j = 0; j < H; j++) {
 			float gone = texelFetch(pass_flow, ivec2(W + 1 + i, j), 0).b;
 			if (gone > 0.0 && chance(i * 131 + j, s, 9) < gone * 0.03) {
+				if (!room()) {
+					return none;
+				}
 				return Bubble(vec2(LEFT + float(i) + 0.5, FLOW_TOP + float(j)), between(1.0, 9.0, i * 131 + j, s, 10),
 					between(0.2, 0.6, i * 131 + j, s, 11), between(0.0, TURN, i * 131 + j, s, 12), float(s) - 1.0);
 			}
@@ -196,11 +199,11 @@ Bubble risen(Bubble b, float since) {
 }
 
 // The gulped bubble in slot as this update leaves it, born or living, and whether one tears off it, with where and how big.
-Bubble stepped(int slot, float since, bool room, out bool tears) {
+Bubble stepped(int slot, float since, out bool tears) {
 	Bubble b = bubble_at(slot);
 	int s = int(since);
 	if (b.area <= 0.0) {
-		b = born_in(slot, s, room);
+		b = born_in(slot, s);
 	}
 	tears = false;
 	if (b.area <= 0.0) {
@@ -239,17 +242,16 @@ vec4 drawn(ivec2 at) {
 		if (at.y == 2) {
 			return kept;
 		}
-		bool room = living() < 120;
 		bool tears;
 		if (slot < GULPED) {
-			b = stepped(slot, since, room, tears);
+			b = stepped(slot, since, tears);
 		} else if (slot < TORN) {
 			if (b.area > 0.0) {
 				b = risen(b, since);
 			} else {
 				// Torn off its gulped bubble this update, where that one has risen to, rising as it was.
 				int from = slot - GULPED;
-				Bubble parent = stepped(from, since, room, tears);
+				Bubble parent = stepped(from, since, tears);
 				if (tears) {
 					float r = radius_of(parent.area + 2.0);
 					b = Bubble(parent.at + vec2(between(-r, r, from, s, 15), r * 0.6), between(0.8, 3.0, from, s, 16), parent.rise * 0.6,
@@ -258,7 +260,7 @@ vec4 drawn(ivec2 at) {
 			}
 		} else {
 			if (b.area <= 0.0) {
-				b = born_in(slot, s, room);
+				b = born_in(slot, s);
 			}
 			if (b.area > 0.0) {
 				b = risen(b, since);

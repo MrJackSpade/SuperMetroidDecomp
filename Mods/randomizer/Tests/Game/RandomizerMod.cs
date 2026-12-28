@@ -76,7 +76,7 @@ internal static class RandomizerMod
     {
         ContentLibrary content = Content();
         var worker = new ModeWorker(content, ModeWorld.Of(WorldIndex.Of(ProjectDefinition.Loaded, content), content));
-        var mode = new ScriptedMode("modes/randomizer.json", []);
+        var mode = new ScriptedMode("modes/randomizer.json", [], static () => new TitleMode(TitleMode.Beginning.AtRest));
         var things = new ModThings("randomizer", Source, static _ => false, static (_, _) => { });
         try
         {

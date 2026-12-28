@@ -34,6 +34,15 @@ public interface IPageRing
     GameMode TurnedFromOptions(bool? forward);
 
     /// <summary>
+    /// The mode that takes over once the settings' sheet, dropped over the page
+    /// shown, has gone back up by Start: this screen, leaving for play as Start leaves it.
+    /// </summary>
+    GameMode ClosedOver();
+
+    /// <summary>The mode that takes over once the settings' sheet has gone back up by cancel: this screen, in use again on the page it was dropped over, as it was.</summary>
+    GameMode Uncovered();
+
+    /// <summary>
     /// The mode that takes over when Start leaves the options menu, which has faded the screen out: play, restored
     /// under the dark and brightening, not this screen's pages first (#4571).
     /// </summary>
@@ -61,20 +70,10 @@ public interface IPageRing
     Node2D OptionsBar();
 
     /// <summary>
-    /// The pieces the options page is drawn with as a page of this screen (<see cref="PauseOptionsLook"/>, #4692), cut from
-    /// this screen's own pictures: its frame and the gap of the frame's name, the colour of its words, a box and the field
-    /// of a box's heading, a label lit and dim, each its bullet and the colours of its field and letters (the lit one's
-    /// field joins a row to its sub-items, and its bullet starts any other row), the brackets about a setting, a slider's
-    /// knob, and the selector.
+    /// What the options page is drawn with as a page of this screen (<see cref="PauseOptionsLook"/>, #4692): pieces cut
+    /// from this screen's own pictures (its frame and the gap of the frame's name, the colour of its words, a box and the
+    /// field of a box's heading, a label lit and dim, the brackets about a setting, a slider's knob, and the selector), its
+    /// letterings, and the colour behind its pages.
     /// </summary>
-    OptionsPageData OptionsPictures { get; }
-
-    /// <summary>
-    /// The letterings the options page writes in, this screen's own, as fonts' data files: its rows', the equipment page's
-    /// labels', and its headings', the equipment page's boxes'.
-    /// </summary>
-    (string Rows, string Headings) OptionsLettering { get; }
-
-    /// <summary>The colour behind this screen's pages.</summary>
-    Color Backdrop { get; }
+    OptionsDress OptionsDress { get; }
 }

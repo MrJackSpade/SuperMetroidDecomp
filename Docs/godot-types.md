@@ -475,6 +475,7 @@ belongs to an object in the room, or exist outside its room.
 | `Trigger` | A region that tells something a word when the player enters or touches it, or tells nothing and is only the moment of their coming into it. One with `used_by` does so at each press of that action by a player standing in it instead, and one with `says` starts a conversation. | Hold logic. |
 | `ConversationPart`, `TaggedWords` | What a character may say, as data: lines, a portrait, the condition it is said under, the facts it records; and the tags written among words, done as the typing comes to them. | Show anything: `ConversationMode` and `TypedText` do. |
 | `CountedItem`, `ItemEffect`, `Shop` | An item held by count and used up; what an item does when used or bought, named in data (amounts expanded and added to, equipment granted, facts recorded); a shop's wares and prices, and the buying, all of the price or nothing. A currency is an amount of the inventory like any other. Super Metroid has none of the three. | Show anything, or be entered: a shop's screen and how it is come to are the game's. |
+| `ICarriesGround` | A thing whose body is the room's terrain, laid where it rests, though the thing comes and goes, as this game's gunship: which terrain it is, and how far the thing is from there. Rain meets it where the thing is seen. | Move the terrain, or change where play meets it. |
 | `Standing` | Where something stands among the room's things, against the player. | Say where a picture lies against the tiles. |
 
 **Why, and extending it.** A room is a container that forgets. That one decision is why "remembered as" and "present when"
@@ -665,6 +666,7 @@ Nothing in this section affects play. A look reads gameplay state and is never r
 | `ScreenLayer`, `ScreenCover`, `ScreenFrame` | What is laid out on the standard screen wherever the display places it; a colour over the whole display; black about the standard screen. |
 | `ScreenFade`, `ScreenDarkness` | Fading the whole screen; how dark the screen beneath play is. |
 | `LetterFont`, `PixelText`, `TypedText` | A lettering: a font file's letters, at a size and in the colours they are shown in; words in one, drawn by text nodes; typed a character at a time. |
+| `GameSession.Within` | The games shown within one's picture, each played by the screen that shows it, whose looks are drawn with that one's. |
 | `ShownMessage` (base), `BoxedMessage`, `MessageBox` | What shows a message while its mode runs; the engine's own, in a box; the box. |
 | `MessageNotice` | A message shown over play as a notice, in the message box's look, while play goes on. Is no mode, and takes no input. |
 | `MessageLettering`, `WrittenMessage` | How a message is laid out, what its words name in braces and the glyph of the button an input is on; the words the game writes. |
@@ -681,7 +683,8 @@ Nothing in this section affects play. A look reads gameplay state and is never r
 | `RowsCursor`, `RowsScreen` (base) | The cursor on a page's rows and how the player works it by buttons, pointer and touch; a screen that is nothing but such a page, which fades and hands over. A screen says what its rows are and what taking each does. |
 | `CinematicSprite`, `WidePicture`, `GradedView` | What cinematics are made of. |
 
-A new screen is the game's; a new part two screens share is the engine's. This game's menus are in `game/menus/`, its pause
+A new screen is the game's; a new part two screens share is the engine's. A screen of the cartridge's that the menus' modern look shows otherwise is two
+modes, one for each, and never one that asks throughout which it is. This game's menus are in `game/menus/`, its pause
 in `game/pause/`, its HUD in `game/hud/`, and what each setting is in `game/settings/`.
 
 **Colours and light** (`engine/ui/`, `engine/world/`, `engine/actors/components/`)

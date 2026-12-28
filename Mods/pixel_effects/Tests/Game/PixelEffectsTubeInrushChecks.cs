@@ -78,6 +78,14 @@ public sealed class PixelEffectsTubeInrushChecks
             for (int update = 0; update < 24; update++)
             {
                 (before, last) = (last, play.Samus.Position);
+                if (update >= 16 && last.Y - before.Y < slowest)
+                {
+                    // Only the coral by the tube's end stops her, as from 107: she has landed on the next update.
+                    play.Step();
+                    Expect.True(play.Samus.IsOnGround, $"from {x}: {update} updates after, she slows at {last}, {play.Samus.State.GetType().Name}, with nothing under her");
+                    break;
+                }
+
                 Expect.True(last.Y - before.Y >= slowest, $"from {x}: {update} updates after, she sinks at {last.Y - before.Y}, not {sank}");
                 play.Step();
             }
@@ -182,7 +190,7 @@ public sealed class PixelEffectsTubeInrushChecks
             PixelPosition held = play.Samus.Position;
             for (int update = 1; update < Cracking + Shattered; update++)
                 play.Step();
-            Expect.True(play.Samus.Position.X != held.X && play.Samus.Position.Y > held.Y, "the water carries her");
+            Expect.True((play.Samus.Position.X - held.X).Abs() >= Pixels.FromWhole(16), $"the water carries her from {held} to {play.Samus.Position}");
             for (int update = 0; update < 120; update++)
                 play.Step();
             Expect.True(play.Samus.State is CrawlingState, $"she is a ball (she is in {play.Samus.State.GetType().Name})");
@@ -213,7 +221,7 @@ public sealed class PixelEffectsTubeInrushChecks
             for (int update = 1; update < Cracking + Shattered; update++)
                 play.Step();
             Expect.True(samus.State is HeldState, $"{name}: she is still held");
-            Expect.True(samus.Position.X != held.X && samus.Position.Y > held.Y, $"{name}: carried from {held} to {samus.Position}");
+            Expect.True((samus.Position.X - held.X).Abs() >= Pixels.FromWhole(16), $"{name}: carried from {held} to {samus.Position}");
         }
     }
 

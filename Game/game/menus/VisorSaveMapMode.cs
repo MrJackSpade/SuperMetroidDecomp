@@ -62,7 +62,7 @@ public partial class VisorSaveMapMode : GameMode
             if (++_leaving < (_loads ? VisorSaveMapMotion.WordsOffFor : VisorSaveMapMotion.AllOffFor))
                 return this;
             if (!_loads)
-                return new FileSelectMode();
+                return MainMenu.SavesOf(Session);
             Session.Options.Save();
             RemoveChild(map);
             return GameLoad.OfSlot(map);

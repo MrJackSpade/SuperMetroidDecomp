@@ -19,6 +19,7 @@ Every data file the game reads, by its path, a `*` standing for any part of one,
 | `` | [SoundRulesValues](world.md#soundrulesvalues) | The data file of the rules the plain way with sound goes by (sound rules values): which sounds hold their channel, and each area's music. Plainly none: no sound holds its channel, and a room with no music is silent. A game with a flow of its own has no use for it. |
 | `controls/rules.json` |  | The data file mods give their rules of the controls in. |
 | `controls/intents.json` |  | The data file mods declare their intents in. |
+| `preview.json` | [ModPreviewData](world.md#modpreviewdata) | The file of a mod's folder that says what scene shows it (mod preview data). It changes nothing of play. |
 | anywhere, holding `every` | [ProjectileTrailData](shared.md#projectiletraildata) | What a projectile leaves behind it as it flies: a rocket its smoke, a beam its sparkles. |
 | anywhere, holding `steps` | [TimelineData](shared.md#timelinedata) | A timed sequence of pictures and cues, as a data file writes it. |
 | anywhere, holding `projectile` | [ShotData](shared.md#shotdata) | A kind of shot something fires: the hit it delivers and the projectile that carries it. |
@@ -74,7 +75,7 @@ Every data file the game reads, by its path, a `*` standing for any part of one,
 | `menus/file_select.json` | [FileSelectData](screens.md#fileselectdata) | The choice of saved game: its pages, headings, fields, places, timelines and sounds. |
 | `menus/game_over.json` | [GameOverData](screens.md#gameoverdata) | The game over screen: its page, places, timelines, music and sounds. |
 | `menus/save_map.json` | [SaveMapData](screens.md#savemapdata) | The map a saved game shows before it starts: the world, then the area saved in. |
-| `menus/demos/*.json` | [AttractDemoData](screens.md#attractdemodata) | A demo the title plays: a recording, where it starts and what Samus and the game have. |
+| `menus/demos/*.json` | [AttractDemoData](shared.md#attractdemodata) | A demo the title plays: a recording, where it starts and what Samus and the game have. |
 | `cinematics/demos/*.json` | [FlashbackDemoData](screens.md#flashbackdemodata) | A flashback of the opening: a recording, and what Samus has as it plays. |
 | `cinematics/intro.json` | [IntroData](screens.md#introdata) | The opening: its narration, its flashbacks and the flight to Ceres. |
 | `cinematics/ending.json` | [EndingData](screens.md#endingdata) | The ending: the escape, the blast, the credits and Samus's reward. |

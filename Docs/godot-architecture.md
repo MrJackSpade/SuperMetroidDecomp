@@ -722,6 +722,23 @@ How what the player does becomes what Samus and the menus are told to do, by the
     shows is one layer (`VisorSaveMap`), handed from that mode to the load and on to the arrival (`SaveMapArrival`), which holds no
     black for it and closes it onto the HUD's own map. Each of the three has a stage of its own made for it.
   - A page's lines power off together, so what goes while the rest stays, as the map's words do, the game fades itself.
+- **The menus' modern look** (`game/menus/`, #5786) is shown wherever play is not held to the cartridge's (`MainMenu.Drawn`): in a movie, a
+  demo and under TAS SYNC the cartridge's screens are.
+  - A screen the cartridge has is two modes, the cartridge's own and the menus', which takes its place: the choice of saved game
+    (`FileSelectMode`, `SavedGamesMode`) and the game over (`GameOverMode`, `ModernGameOverMode`, made on it, as it keeps its
+    time). Whatever leads to one asks which it is (`MainMenu.SavesOf`, `GameOverMode.Of`). A cartridge's screen has nothing in it of the other's look.
+  - Each stands on a `ModernScreen`: its scene, its page (`ModernPage`, shown a `ModernSheet`), and the buttons in the display's corner (`CornerButtons`).
+    The scene and the list of the menus along the top stay from one menu to the next.
+  - Over a paused game the settings are a sheet dropped over the page shown, which a button held lifts to show the room.
+- **A game shown within a menu** (`ModernLiveRoom`, #5786) is a second session, played beside the game's own: what a setting or a mod
+  does, and the room a saved game is in.
+  - Its page steps it, within the update of the mode in control, and its looks are drawn with the game's own, while it is seen
+    (`GameSession.Within`). So what goes wrong in it goes the way anything of the game's does: a mod's failure is told in the
+    scene's place, with its mod, file and line (`SceneFailed`), and any other ends the program.
+  - It has no input, is not heard and saves nothing. The player's mods are laid for it over a library of its own where any are on (`SceneLibrary`).
+  - A mod gives the scene it is shown by as `preview.json`, at the top of its folder (`ModPreviewData`): a room, where the player starts, what they have and what is
+    pressed, as one of the title's demos is written. It is played with that mod on, and what it needs, and no other. A mod not
+    installed is shown by its pictures: nothing of it is run.
 - **Shaders before play.** Godot compiles a shader, in each of the ways it is drawn, the first time it is drawn,
   and a frame that compiled one was held up. So the game draws every shader it uses once, out of sight, before play
   (`ShaderSetup`, #4951), showing how far it has come as a bar, once the renderer is settled and before the session
@@ -896,8 +913,9 @@ placed from the `ShownView` and fills the display, not the standard screen.
 - Mods (#4860) are archives of files laid out as the assets are, with a manifest (`mod.json`), installed into the
   game's own folder (`mods`, beside `assets`, `Engine.Content.InstalledMods`, `PlayerFiles.PathOfPlay`), never into
   the assets, which updates make again, each copy of the game with its own; they are
-  found, installed, switched, ordered, updated and uninstalled only through the title's MODS page
-  (`Game.Menus.ModsMode`): from a file, or from a GitHub repository's `Mods` folder, the project's own always among them
+  found, installed, switched, ordered, updated and uninstalled only through the menus' Mods page
+  (`Game.Menus.ModsMode`), but that an option of a mod's, of look or sound alone, is switched on a tab of the settings too where
+  its manifest asks for one (`settings`): from a file, or from a GitHub repository's `Mods` folder, the project's own always among them
   and the player's added (the engine's `ModRepository` and `GitHub`, asked as the game names itself and its own
   repository in its `GameDefinition`); a mod has no versions: a repository's list of its mods names each, its files are in its `Release` folder,
   and it is offered as they are, an update where its revision in the list, which a workflow raises whenever a file of
@@ -1001,8 +1019,8 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   colour given to a 3D material by its vertices is given as sRGB (`VertexColorIsSrgb`), as the Compatibility renderer
   takes it, where Forward+ would take it as linear and draw it paler. Godot picks its renderer as it starts, before any
   of the game runs, so the choice is written in a file of Godot's settings that it reads then, and the game started
-  with another than one newly chosen starts again at once with it. One chosen in the menu, on the Display page that
-  GRAPHICS opens, is used from the next start: the page says so, and its RESTART starts the game again at once.
+  with another than one newly chosen starts again at once with it. One chosen in the menu, on the settings'
+  Display page, is used from the next start: the page says so, and its RESTART starts the game again at once.
 - The project, the C# assembly Godot loads and its root namespace are all named `Engine`. Inside that namespace Godot's own
   `Engine` and `Input` classes are written `Godot.Engine` and `Godot.Input`.
 - The game to run is named by the project setting `engine/game_definition`. With none set, the program prints the

@@ -81,7 +81,9 @@ vec3 gathered(vec2 p, vec2 per, vec2 screen_uv) {
 	float lit = pow(clamp(1.0 - rd / reach, 0.0, 1.0), 2.0) * k * 2.0;
 	o += o * lit * vec3(1.0, 0.92, 0.62) + vec3(0.12, 0.09, 0.04) * lit;
 	float len = 6.0 + 16.0 * k;
-	for (int i = 0; i < 48 && held < 0.5; i++) {
+	// No streak reaches past 212 pixels: from 190 out at the most, and 22 long.
+	bool streaked = held < 0.5 && dot(p, p) < 214.0 * 214.0;
+	for (int i = 0; i < 48 && streaked; i++) {
 		float fi = float(i);
 		float a = fi * 2.399 + 0.3;
 		vec2 nd = normalize(vec2(cos(a), sin(a) * 0.75));

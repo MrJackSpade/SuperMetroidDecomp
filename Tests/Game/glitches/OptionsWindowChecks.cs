@@ -17,10 +17,10 @@ public sealed class OptionsWindowChecks
     private const int Most = 400;
 
     /// <summary>
-    /// How many presses down reach RESOLUTION on the GRAPHICS tab from its first row, FILTER: past HUD, MODERN WEAPON
-    /// SELECTOR, WEAPON, MODERN BANNERS, REDUCED MOTION, FLASHING, the LIGHTING group's five rows and ASPECT RATIO.
+    /// How many presses down reach RESOLUTION on the GRAPHICS tab from its first row, MODERN BANNERS: past REDUCED MOTION,
+    /// FLASHING, the LIGHTING group's five rows, the HUD group's three and ASPECT RATIO.
     /// </summary>
-    private const int ResolutionRow = 13;
+    private const int ResolutionRow = 12;
 
     /// <summary>
     /// Over play, RESOLUTION steps the window's size and FULL SCREEN fills the screen, both set in the home layer, as the

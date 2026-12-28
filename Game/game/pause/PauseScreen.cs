@@ -34,7 +34,7 @@ namespace Game;
 /// <remarks>
 /// Its data gives its "backdrop" colour; the picture behind everything for each area ("backdrops"); the pictures
 /// of its "frame"; its three "buttons" ("map", "exit", "samus"), each "lit" or "dim"; the "options_page", the pieces
-/// the options page is drawn with as a page of this screen (<see cref="Menus.IPageRing.OptionsPictures"/>, #4692): the
+/// the options page is drawn with as a page of this screen (<see cref="Menus.IPageRing.OptionsDress"/>, #4692): the
 /// "frame" and the "title" gap of its name, the colour of its "letters", the equipment page's "box" and the field of
 /// its "heading", the "label" "lit" and "dim" (each its "bullet" alone and the colours of its "field" and its
 /// "letters"), the "brackets" ("open", "close"), a
@@ -223,6 +223,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>The play this pause is laid over, which it steps as it darkens and brightens and goes back to when done.</summary>
     private readonly PlayingMode _playing;
 
+    /// <summary>The play paused, whose HUD the settings' sheet hides while it is down.</summary>
+    public PlayingMode Playing => _playing;
+
     /// <summary>The lines the equipment page shows that the selector can rest on, her reserves' first; made again each time the page is shown.</summary>
     private readonly List<Line> _controls = [];
 
@@ -277,11 +280,13 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>What the pause is doing: play goes on beneath it while it darkens and while it brightens.</summary>
     internal Phase Doing { get; private set; }
 
-    /// <summary>How far the pause has come on or gone, as a look of the HUD is told it (#5311).</summary>
+    /// <summary>How far the pause has come on or gone, as a look of the HUD is told it (#5311): not at all while the room is shown (<see cref="ShowRoom"/>).</summary>
     internal Engine.Looks.HudPause AsSeen
     {
         get
         {
+            if (_layer is { Visible: false })
+                return new(0, 0, Going: false);
             double dark = Session.Darkness.Dark / (double)Session.Darkness.Levels;
             return Doing switch
             {
@@ -405,6 +410,10 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         {
             int wait = FadeWait;
             Session.Darkness.SetPace(wait, wait);
+
+            // The planet the settings show is made while the screen opens, to be there as their sheet drops.
+            if (Menus.MainMenu.Drawn(Session))
+                Menus.ZebesMap.Begin();
         }
 
         Doing = Phase.Darkening;
@@ -491,8 +500,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
                 switch (StepInUse(input))
                 {
                     case InUse.Leaves:
-                        BeginFade(dark: 0);
-                        Doing = Phase.FadingOut;
+                        BeginLeaving();
                         break;
                     case InUse.TurnsToOptions:
                         return OpenOptions();
@@ -744,6 +752,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         {
             _hudLayer = hud.Layer;
             hud.Layer = _layer.Layer + 1;
+            // Shown anew under the black, without what would lie over this screen's buttons.
+            hud.Refresh(Session, _playing.Room);
         }
 
         (_look, _lookLeft) = (0, map.Highlight.FirstUpdates);
@@ -860,6 +870,16 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         _arrows.Clear();
     }
 
+    /// <summary>Takes the screen out of the way of the room beneath, or puts it back: while the options laid over it show what a setting does there.</summary>
+    internal void ShowRoom(bool shown)
+    {
+        if (_layer is not { } layer || layer.Visible == !shown)
+            return;
+        layer.Visible = !shown;
+        // What the HUD leaves out for this screen's buttons is there with the room.
+        _playing.Hud?.Refresh(Session, _playing.Room);
+    }
+
     /// <summary>The options menu, laid over the screen as it stands, the room being played named on its debug page.</summary>
     private Menus.OptionsMenuMode OpenOptions() => Menus.OptionsMenuMode.Over(this, _playing.Room.SceneFilePath);
 
@@ -871,6 +891,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// with L, the turns the cartridge makes kept as it makes them, so that only presses it does nothing with turn to
     /// the options; where the area has no map the ring is the equipment and the options alone. A randomizer game with
     /// objectives has the page that lists them between the options and the map (#5068), on L from the map as Map Rando has it.
+    /// With the menus' modern look L drops the settings over whichever page shows, and R alone turns the pages, round (<see cref="Sides"/>).
     /// </summary>
     /// <param name="input">What the player holds, presses and points at on this update.</param>
     private InUse StepInUse(GameInput input)
@@ -888,14 +909,18 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         // Item select mapped to the confirm button is confirm here: the equipment page's switch, the map page's A.
         if (Actions.AsksInMenu(input, Actions.MenuOther))
             return InUse.OpensDebug;
+        if (AsksForSettings(input))
+        {
+            DropSettings();
+            return InUse.Stays;
+        }
+
         bool forward = _repeating.Contains(Actions.MenuPageRight) || PressedOn(input, _sides?.Right);
-        bool back = _repeating.Contains(Actions.MenuPageLeft) || PressedOn(input, _sides?.Left);
+        bool back = !LeftIsSettings && (_repeating.Contains(Actions.MenuPageLeft) || PressedOn(input, _sides?.Left));
         if (_pageShown == Page.Map)
         {
-            if (forward)
-                BeginPageTurn(Lit.OnEquipmentPage, forward: true);
-            else if (back)
-                BeginPageTurn(BeforeMap, forward: false);
+            if (forward || back)
+                BeginPageTurn(forward);
             bool leaving = Leaves(input);
 
             // VARIA's switch to the map of another area explored (#3032), on confirm, which the map page has no other use
@@ -917,26 +942,19 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
         if (_pageShown == Page.Objectives)
         {
-            if (forward)
-                BeginPageTurn(FirstPage, forward: true);
-            else if (back)
-                BeginPageTurn(Lit.OnOptionsPage, forward: false);
+            if (forward || back)
+                BeginPageTurn(forward);
             return Leaves(input) ? InUse.Leaves : InUse.Stays;
         }
 
         StepEquipment(input);
-        if (back)
-            BeginPageTurn(_map is not null ? Lit.OnMapPage : BeforeMap, forward: false);
-        else if (forward)
-            BeginPageTurn(Lit.OnOptionsPage, forward: true);
+        if (forward || back)
+            BeginPageTurn(forward: !back);
         return Leaves(input) ? InUse.Leaves : InUse.Stays;
     }
 
     /// <summary>Whether the game has objectives, and the ring the page that lists them.</summary>
     private bool HasObjectives => Session.Layout.Objectives.Count > 0;
-
-    /// <summary>The page the ring comes to before the map, or before the equipment where the area has no map: the objectives where the game has any, else the options.</summary>
-    private Lit BeforeMap => HasObjectives ? Lit.OnObjectivesPage : Lit.OnOptionsPage;
 
     /// <summary>The page of this screen whose button is lit: the equipment for any but the map and the objectives.</summary>
     private Page LitPage => _lit switch { Lit.OnMapPage => Page.Map, Lit.OnObjectivesPage => Page.Objectives, _ => Page.Equipment };
@@ -998,6 +1016,32 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <inheritdoc/>
+    public GameMode Uncovered()
+    {
+        // The page never went: only the buttons are its own again, in what may be another language.
+        _lit = _pageShown switch
+        {
+            Page.Objectives => Lit.OnObjectivesPage,
+            Page.Equipment => Lit.OnEquipmentPage,
+            _ => Lit.OnMapPage,
+        };
+        ShowFrame();
+        // The objectives are words, which may be another language's now.
+        if (_pageShown == Page.Objectives)
+            ShowPage(Page.Objectives);
+        return this;
+    }
+
+    /// <inheritdoc/>
+    public GameMode ClosedOver()
+    {
+        ShowRoom(false);
+        ShowLeaving();
+        BeginLeaving();
+        return this;
+    }
+
+    /// <inheritdoc/>
     public Menus.PageFade PageFade
     {
         get
@@ -1036,23 +1080,45 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     {
         if (!_repeating.Contains(GameAction.Pause) && !PressedOn(input, _sides?.Exit))
             return false;
-        Sound(sounds => sounds.Leave);
-        _lit = Lit.Leaving;
-        ShowFrame();
+        ShowLeaving();
         return true;
     }
 
+    /// <summary>The leave's sound, and only the way out lit.</summary>
+    private void ShowLeaving()
+    {
+        Sound(sounds => sounds.Leave);
+        _lit = Lit.Leaving;
+        ShowFrame();
+    }
+
+    /// <summary>Begins the fade out to play.</summary>
+    private void BeginLeaving()
+    {
+        BeginFade(dark: 0);
+        Doing = Phase.FadingOut;
+    }
+
     /// <summary>
-    /// Begins the turn to the other page: the page showing begins to darken, and its button is lit as the other page is put
+    /// Begins the turn to the page after the one showing, or before it, where there is one: the page showing begins to darken, and its button is lit as the other page is put
     /// in place under the black, so that the bar changes with the page and not before it.
     /// </summary>
-    /// <param name="lit">The page turned to, by how the bar is lit on it.</param>
     /// <param name="forward">Whether it is turned to by R, the page then sliding that way, or by L.</param>
-    private void BeginPageTurn(Lit lit, bool forward)
+    private void BeginPageTurn(bool forward)
     {
+        (Named? left, Named? right) = Sides(_lit);
+        if ((forward ? right : left) is not { } page)
+            return;
         Sound(sounds => sounds.Page);
-        _lit = lit;
+        _lit = page switch
+        {
+            Named.Map => Lit.OnMapPage,
+            Named.Equipment => Lit.OnEquipmentPage,
+            Named.Options => Lit.OnOptionsPage,
+            _ => Lit.OnObjectivesPage,
+        };
         ShowPressed(forward ? _sides?.Right : _sides?.Left);
+
         if (Moves)
             (_turn, _slide.Forward) = (PageTurn.Pressed, forward);
         else
@@ -1775,49 +1841,81 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             return;
         }
 
-        (Named left, Named right) = Sides(_lit);
+        (Named? left, Named? right) = Sides(_lit);
         _sides = ShowBar(frame, Vector2.Zero, left, right);
     }
 
     /// <summary>
-    /// The pages L and R turn to from the page <paramref name="lit"/> names: from the map, L back to the options and R
-    /// on to the equipment; from the equipment, L back to the map (or the options where there is no map) and R on to
-    /// the options; from the options, L back to the equipment and R on to the map, or to the equipment where there is
-    /// none (#4438). In a game with objectives their page lies between the options and the map, or the equipment (#5068).
+    /// The pages L and R turn through, in order: the map where the area has one, the equipment, the options (#4438), and the
+    /// objectives in a game with any (#5068). Where L is the settings' own (<see cref="LeftIsSettings"/>) the options are not among them.
     /// </summary>
-    /// <param name="lit">The page turned from; <see cref="Lit.Leaving"/> names none and throws.</param>
-    private (Named Left, Named Right) Sides(Lit lit) => lit switch
+    private List<Named> Ring()
     {
-        Lit.OnMapPage => (HasObjectives ? Named.Objectives : Named.Options, Named.Equipment),
-        Lit.OnEquipmentPage => (_map is not null ? Named.Map : HasObjectives ? Named.Objectives : Named.Options, Named.Options),
-        Lit.OnOptionsPage => (Named.Equipment, HasObjectives ? Named.Objectives : _map is not null ? Named.Map : Named.Equipment),
-        Lit.OnObjectivesPage => (Named.Options, _map is not null ? Named.Map : Named.Equipment),
-        _ => throw new InvalidOperationException($"The pause screen's bar names no pages to turn to as {lit}."),
-    };
+        List<Named> ring = [Named.Equipment];
+        if (_map is not null)
+            ring.Insert(0, Named.Map);
+        if (!LeftIsSettings)
+            ring.Add(Named.Options);
+        if (HasObjectives)
+            ring.Add(Named.Objectives);
+        return ring;
+    }
+
+    /// <summary>
+    /// What L and R turn to from the page <paramref name="lit"/> names: the pages before and after it round the ring; or,
+    /// where L is the settings' own, the settings, and the next page round, none where there is but one.
+    /// </summary>
+    private (Named? Left, Named? Right) Sides(Lit lit)
+    {
+        List<Named> ring = Ring();
+        int at = ring.IndexOf(lit switch
+        {
+            Lit.OnMapPage => Named.Map,
+            Lit.OnEquipmentPage => Named.Equipment,
+            Lit.OnOptionsPage => Named.Options,
+            Lit.OnObjectivesPage => Named.Objectives,
+            _ => throw new InvalidOperationException($"The pause screen's bar names no pages to turn to as {lit}."),
+        });
+        Named next = ring[(at + 1) % ring.Count];
+        return LeftIsSettings ? (Named.Options, ring.Count > 1 ? next : null) : (ring[(at + ring.Count - 1) % ring.Count], next);
+    }
 
     /// <inheritdoc/>
     public Node2D OptionsBar()
     {
         int top = Data().Frame.Min(picture => picture.Y);
         var bar = new Node2D { Name = "Bar", Position = new Vector2(0, top) };
-        (Named left, Named right) = Sides(Lit.OnOptionsPage);
+        (Named? left, Named? right) = Sides(Lit.OnOptionsPage);
         _optionsSides = ShowBar(bar, new Vector2(0, -top), left, right);
         return bar;
     }
 
     /// <inheritdoc/>
-    public OptionsPageData OptionsPictures => Data().OptionsPage;
+    public Menus.OptionsDress OptionsDress => DressOf(Data());
 
-    /// <inheritdoc/>
-    public (string Rows, string Headings) OptionsLettering =>
-        (Data().Equipment.Controls.Values.First().OnWords[0].Lettering, Data().Equipment.Base.Words[0].Lettering);
+    /// <summary>The colour behind the pages.</summary>
+    private Color Backdrop => new(Data().Backdrop);
 
-    /// <inheritdoc/>
-    public Color Backdrop => new(Data().Backdrop);
+    /// <summary>
+    /// What the options menu's CONFIGURATION page is drawn with away from the pause screen, at home, read from its data:
+    /// the same as on it, so the page looks the same from the title as in game.
+    /// </summary>
+    public static Menus.OptionsDress OptionsDressOf(ContentLibrary content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        return DressOf(PauseFile.Read(content));
+    }
+
+    /// <summary>
+    /// The options page's dress from <paramref name="data"/>: its own pieces, its rows in the equipment page's labels'
+    /// lettering and its headings in its boxes', and the screen's backdrop.
+    /// </summary>
+    private static Menus.OptionsDress DressOf(PauseData data) =>
+        new(data.OptionsPage, data.Equipment.Controls.Values.First().OnWords[0].Lettering, data.Equipment.Base.Words[0].Lettering, new Color(data.Backdrop));
 
     /// <summary>
     /// Shows the bar in <paramref name="parent"/>, moved by <paramref name="offset"/>: the way out lit, and at the
-    /// side of L and of R the page each turns to, lit; and says where its three parts lie, which the pointer presses
+    /// side of L and of R the page each turns to, lit, or its button dim where it turns to none; and says where its three parts lie, which the pointer presses
     /// (#4627, #4848): its left, L and the page beside it, up to that page's button's end; its right, from the other
     /// side's button to R; and its middle between them, EXIT and START.
     /// </summary>
@@ -1825,7 +1923,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <param name="offset">How far it is drawn from where the data places it, in pixels.</param>
     /// <param name="left">The page L turns to, whose button stands at the left.</param>
     /// <param name="right">The page R turns to, whose button stands at the right.</param>
-    private (Control Left, Control Exit, Control Right) ShowBar(Node2D parent, Vector2 offset, Named left, Named right)
+    private (Control Left, Control Exit, Control Right) ShowBar(Node2D parent, Vector2 offset, Named? left, Named? right)
     {
         PauseData data = Data();
         foreach (PlacedPictureData picture in data.Frame)
@@ -1836,12 +1934,12 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
         Place(parent, Button("exit").Lit, At(Button("exit")) + offset);
         ShowWords(parent, At(Button("exit")) + offset, Button("exit").LitWords);
-        ShowSide(parent, At(Button("map")) + offset, left);
-        ShowSide(parent, At(Button("samus")) + offset, right);
+        ShowSide(parent, Button("map"), offset, left);
+        ShowSide(parent, Button("samus"), offset - new Vector2(Widened, 0), right);
 
         Rect2 bar = data.Frame.Select(picture => new Rect2(At(picture), Session.Content.LoadTexture(picture.Picture).GetSize()))
             .Aggregate((all, picture) => all.Merge(picture));
-        float leftEnd = Button("map").X + Session.Content.LoadTexture(Button("map").Lit).GetWidth(), rightStart = Button("samus").X;
+        float leftEnd = Button("map").X + Session.Content.LoadTexture(Button("map").Lit).GetWidth() + Widened, rightStart = Button("samus").X - Widened;
         Control Part(string name, float from, float to)
         {
             var part = new Control
@@ -1853,8 +1951,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             return part;
         }
 
-        float rightButtonEnd = rightStart + Session.Content.LoadTexture(Button("samus").Lit).GetWidth();
-        Control leftSide = Part($"{left}Side", bar.Position.X, leftEnd), rightSide = Part($"{right}Side", rightStart, bar.End.X);
+        float rightButtonEnd = Button("samus").X + Session.Content.LoadTexture(Button("samus").Lit).GetWidth();
+        Control leftSide = Part($"{left?.ToString() ?? "Left"}Side", bar.Position.X, leftEnd), rightSide = Part($"{right?.ToString() ?? "Right"}Side", rightStart, bar.End.X);
         AddPressed(leftSide, new Rect2(bar.Position.X, bar.Position.Y, Button("map").X - bar.Position.X, bar.Size.Y), offset);
         AddPressed(rightSide, new Rect2(rightButtonEnd, bar.Position.Y, bar.End.X - rightButtonEnd, bar.Size.Y), offset);
         return (leftSide, Part("ExitSide", leftEnd, rightStart), rightSide);
@@ -1901,31 +1999,46 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>
-    /// Shows at <paramref name="at"/>, a side of the bar, the lit button of the page <paramref name="named"/>: the map's,
-    /// the equipment's, or the options page's CONFIG or the objectives' OBJ on their plate (<see cref="OptionsButton"/>).
+    /// Shows in the place of <paramref name="side"/>, a side of the bar, the lit button of the page <paramref name="named"/>: the
+    /// map's, the equipment's, or the options page's CONFIG, SETTINGS where L is their own, or the objectives' OBJ on their plate
+    /// (<see cref="OptionsButton"/>); or, for none, the side's own dim.
     /// </summary>
     /// <param name="parent">What the button is drawn in.</param>
-    /// <param name="at">Where the button's corner goes, in the pixels of <paramref name="parent"/>.</param>
-    /// <param name="named">The page whose button it is.</param>
-    private void ShowSide(Node2D parent, Vector2 at, Named named)
+    /// <param name="side">Where the side's button stands, and its own dim.</param>
+    /// <param name="offset">How far it is drawn from where the data places it, in pixels.</param>
+    /// <param name="named">The page whose button it is; null for the side's own dim.</param>
+    private void ShowSide(Node2D parent, PauseButtonData side, Vector2 offset, Named? named)
     {
+        Vector2 at = At(side) + offset;
+        if (named is null)
+        {
+            PlacePlate(parent, Session.Content.LoadTexture(side.Dim), at);
+            return;
+        }
+
+        if (named == Named.Options && LeftIsSettings)
+        {
+            ShowSettingsPlate(parent, at);
+            return;
+        }
+
         if (named is Named.Options or Named.Objectives)
         {
-            Place(parent, OptionsButton, at);
+            PlacePlate(parent, OptionsButton, at);
             string words = Session.Text.Get(named == Named.Options ? "pause_config" : "pause_objectives_button");
             float spare = OptionsButton.GetWidth() - 2 * OptionsButtonWords.X - OptionsButtonLetters.Font.GetStringSize(words, fontSize: OptionsButtonLetters.FontSize).X;
             parent.AddChild(new Label
             {
-                Name = named.ToString(), Text = words, LabelSettings = OptionsButtonLetters,
-                Position = at + OptionsButtonWords + (named == Named.Options ? Vector2.Zero : new Vector2(Mathf.Floor(spare / 2), 0)),
+                Name = $"{named}", Text = words, LabelSettings = OptionsButtonLetters,
+                Position = at + OptionsButtonWords + (named == Named.Options ? Vector2.Zero : new Vector2(Mathf.Floor((spare + Widened) / 2), 0)),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
             });
         }
         else
         {
             PauseButtonData button = Button(named == Named.Map ? "map" : "samus");
-            Place(parent, button.Lit, at);
-            ShowWords(parent, at, button.LitWords);
+            PlacePlate(parent, Session.Content.LoadTexture(button.Lit), at);
+            ShowWords(parent, at + new Vector2(Widened / 2, 0), button.LitWords);
         }
     }
 

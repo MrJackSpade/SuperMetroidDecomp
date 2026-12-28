@@ -956,6 +956,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `pause/objective_done.png` | `game/pause/PauseScreen.cs` |
 | `pause/options_box.png` | `game/world/hud/visor_messages.json` |
 | `pause/pause.json` | `game/data/DataForms.cs`, `game/pause/PauseFile.cs` |
+| `pause/settings_letters.json` | `game/pause/PauseScreen.Settings.cs` |
 | `rooms/door_passage.json` | `game/data/DataForms.cs`, `game/rooms/doors/DoorTransitionMode.cs` |
 | `rooms/escape_shaft_wall_blast.json` | `game/world/rooms/crateria/climb.room` |
 | `rooms/scroll_layouts.json` | `game/compatibility/KeptScrollCells.cs`, `game/data/DataForms.cs` |

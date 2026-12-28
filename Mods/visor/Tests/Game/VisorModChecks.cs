@@ -400,6 +400,51 @@ public sealed class VisorModChecks
         Expect.True(sweep.Count > 2 && sweep.Zip(sweep.Skip(1)).All(two => two.First <= two.Second) && sweep[0] < 0.3f && sweep[^1] > 0.7f, "the line sweeps down");
     }
 
+    /// <summary>
+    /// The weapon readout powers off as the room darkens for a pause, is gone while the pause's screen shows, whose buttons lie
+    /// there, and back in play; it shows with the room under the settings; and with WEAPON SELECT CLASSIC the icons at the top stay.
+    /// </summary>
+    [Check]
+    public void TheWeaponReadoutIsOffTheGlassWhileAPauseShows()
+    {
+        foreach (bool readout in new[] { true, false })
+        {
+            using ModPlaying play = Playing();
+            if (!readout)
+                new PlayerChoices(play.Session.Configuration).WeaponSelect = WeaponSelectStyle.Classic;
+            Frames(play, 60);
+            float Open(int part)
+            {
+                play.Session.DrawLooks();
+                return ((Vector4)Given(play.HudStage, "glass", $"shown_{part}")).X;
+            }
+
+            Expect.Equal(readout, !play.Hud.Facts.Top.UnderMap);
+            Expect.Equal(1f, Open(1), "it shows in play");
+            play.Session.Step(new GameInput([GameAction.Pause], [GameAction.Pause]));
+            Until(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse });
+            Expect.Equal(readout ? 0f : 1f, Open(1), "the pause's screen");
+            Expect.True(Open(0) == 1 && Open(2) == 1, "her energy and the map stay");
+            var pause = (PauseScreen)play.Session.Mode;
+            pause.ShowRoom(true);
+            Expect.Equal(1f, Open(1), "the room under the settings");
+            pause.ShowRoom(false);
+            Expect.Equal(readout ? 0f : 1f, Open(1), "the pause's screen again");
+            // The pause screen takes a button once it has been held a while, as the cartridge's does.
+            Until(play, () => play.Session.Mode is not PauseScreen { Doing: PauseScreen.Phase.InUse }, GameAction.Pause);
+            Until(play, () => play.Session.Mode is PlayingMode);
+            play.Run(1);
+            Expect.Equal(1f, Open(1), "play again");
+        }
+
+        static void Until(ModPlaying play, Func<bool> done, params GameAction[] held)
+        {
+            for (int update = 0; update < 300 && !done(); update++)
+                play.Session.Step(new GameInput(held, update == 0 ? held : []));
+            Expect.True(done(), $"it comes, not {play.Session.Mode.GetType().Name}");
+        }
+    }
+
     /// <summary>As pull request #5397 has it, heat that burns her fogs the glass, the room beneath it blurred, under the glass's corners and warnings; and once her suit keeps it out nothing shows of it and nothing is read of the room.</summary>
     [Check]
     public void HeatFogsTheGlassUnderItsCornersAndHeatKeptOutShowsNothing()

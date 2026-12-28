@@ -23,8 +23,8 @@ internal static class BakeGlassTube
     [DllImport("kernel32.dll")]
     private static extern uint SetErrorMode(uint mode);
 
-    /// <summary>The tube's inside, in the room's pixels, and how far over it the water and air are worked out, as the pull request has them.</summary>
-    private const int Left = 52, Top = 345, Width = 148, Height = 63, Above = 52, Rows = Height + Above;
+    /// <summary>The tube's inside, in the room's pixels, and how far over it the water and air are worked out, as the pull request has them but for its height, sixteen rows more, to the bottom of the tube's floor.</summary>
+    private const int Left = 52, Top = 345, Width = 148, Height = 79, Above = 52, Rows = Height + Above;
 
     /// <summary>Bakes it; what goes wrong is written whole to the console's error output.</summary>
     /// <param name="args">The <c>tube_start.luau</c> to write, alone.</param>

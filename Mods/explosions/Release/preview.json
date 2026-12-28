@@ -1,0 +1,33 @@
+{
+  "scene": {
+    "room": "rooms/brinstar/green_hill_zone.room",
+    "entry_point": "",
+    "start": {"x": 1378, "y": 939, "facing": "right", "as": "standing"},
+    "view": {"x": 1250, "y": 789},
+    "equipment": ["morph_ball", "bombs"],
+    "capacities": {"energy": 199, "missiles": 20, "super_missiles": 10},
+    "amounts": {"energy": 199, "missiles": 20, "super_missiles": 10},
+    "inputs": [
+      {"updates": 30, "held": []},
+      {"updates": 3, "held": ["item_select"]},
+      {"updates": 15, "held": []},
+      {"updates": 3, "held": ["attack"]},
+      {"updates": 45, "held": []},
+      {"updates": 3, "held": ["attack"]},
+      {"updates": 45, "held": []},
+      {"updates": 3, "held": ["item_select"]},
+      {"updates": 20, "held": []},
+      {"updates": 3, "held": ["attack"]},
+      {"updates": 60, "held": []},
+      {"updates": 3, "held": ["item_cancel"]},
+      {"updates": 10, "held": []},
+      {"updates": 3, "held": ["down"]},
+      {"updates": 8, "held": []},
+      {"updates": 3, "held": ["down"]},
+      {"updates": 14, "held": []},
+      {"updates": 3, "held": ["attack"]},
+      {"updates": 90, "held": []}
+    ],
+    "lasts_updates": 364
+  }
+}

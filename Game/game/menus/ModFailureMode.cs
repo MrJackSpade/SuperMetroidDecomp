@@ -4,6 +4,7 @@ using Engine.Core;
 using Engine.Input;
 using Engine.Ui;
 using Game.Cinematics;
+using Game.Data;
 using Godot;
 
 namespace Game.Menus;
@@ -46,6 +47,15 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen
     /// <summary>What is said under the rows of the update; null while nothing is.</summary>
     private Label? _said;
 
+    /// <summary>The page in the modern look, over its own, which it hides; null elsewhere.</summary>
+    private ModernScreen? _modern;
+
+    /// <summary>What the modern page says of the update under its heading; null while nothing is.</summary>
+    private string? _told;
+
+    /// <summary>A take a tap asked for, waiting out its flash.</summary>
+    private readonly TapTake _tapTake = new();
+
     /// <summary>The rows shown, top to bottom, and the one the cursor is on.</summary>
     private string[] _choices = [Title, Mods];
 
@@ -81,7 +91,14 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen
         IReadOnlyList<string> lines = Lines();
         for (int at = 0; at < Math.Min(lines.Count, LinesMost); at++)
             layer.AddChild(OptionsMenuLook.Words($"Line{at}", lines[at], OptionsMenuLook.Lettering.Small, LinesX, LinesY + at * LineStep));
-        layer.AddChild(_measure);
+        if (MainMenu.Drawn(Session))
+        {
+            layer.Visible = false;
+            _modern = new ModernScreen(this, Session, depth: 10);
+            ModernPage.Dress(_measure);
+        }
+
+        ((Node?)_modern?.Layer ?? layer).AddChild(_measure);
         MenuRows rows = MakeRows();
         if (Session.Mods.Has(failure.Mod) && Session.Mods.Find(failure.Mod) is { Manifest.Source: not null } mod)
             _asking = ModRepository.UpdateOf(mod, NuGetVersion.Running(), GitHub.Of(Session.Definition, GetTree()));
@@ -102,6 +119,13 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen
     /// <param name="name">What the game's text has the words under, one short line of them.</param>
     private void Say(string name)
     {
+        if (_modern is not null)
+        {
+            _told = ModernWords.Cased(Session.Text.Get(name));
+            ShowModern();
+            return;
+        }
+
         _said?.QueueFree();
         _said = OptionsMenuLook.Words("Said", Session.Text.Get(name), OptionsMenuLook.Lettering.Small, LinesX, SaidY);
         (_layer ?? throw NotShown()).AddChild(_said);
@@ -145,6 +169,8 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen
     private void ShowInstalling(bool installing)
     {
         _measure.Visible = installing;
+        if (_modern is not null && !installing)
+            _told = null;
         Rows.Visible = !installing;
         (_cursor ?? throw NotShown()).Visible = !installing;
     }
@@ -168,15 +194,20 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen
     }
 
     /// <summary>The lines that say what is wrong, each no longer than fits.</summary>
-    private IReadOnlyList<string> Lines()
+    private IReadOnlyList<string> Lines() =>
+        [.. Wrong(Session.Text, failure, static words => words.ToUpperInvariant(), "mod_failure_line").SelectMany(line => (string[])[.. line.Split('\n').SelectMany(part => OptionsMenuLook.Wrapped(part, LineLetters)), ""])];
+
+    /// <summary>
+    /// The mod <paramref name="failure"/> is of, where in it, and what is wrong, each written as <paramref name="written"/> has
+    /// it, a file's line by the words of <paramref name="text"/> named <paramref name="line"/>.
+    /// </summary>
+    internal static IEnumerable<string> Wrong(GameText text, ModFailure failure, Func<string, string> written, string line)
     {
-        string said = failure.Words is { } words ? Session.Text.Get(words.Name, [.. words.Given.Select(given => (given.Item1, given.Item2.ToUpperInvariant()))])
-            : failure.Problem?.ToUpperInvariant() ?? "";
-        string mod = failure.Name.ToUpperInvariant();
-        string? place = failure.File is not { } file ? null
-            : failure.Line > 0 ? Session.Text.Get("mod_failure_line", ("file", file.ToUpperInvariant()), ("line", $"{failure.Line}"))
-            : file.ToUpperInvariant();
-        return [.. new[] { mod, place, said }.OfType<string>().SelectMany(line => (string[])[.. line.Split('\n').SelectMany(part => OptionsMenuLook.Wrapped(part, LineLetters)), ""])];
+        yield return written(failure.Name);
+        if (failure.File is { } file)
+            yield return failure.Line > 0 ? text.Get(line, ("file", written(file)), ("line", $"{failure.Line}")) : written(file);
+        yield return failure.Words is { } words ? text.Get(words.Name, [.. words.Given.Select(given => (given.Item1, written(given.Item2)))])
+            : written(failure.Problem ?? "");
     }
 
     /// <inheritdoc/>
@@ -187,7 +218,51 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen
             return installing.IsCompleted ? InstallingEnded(installing) : this;
         if (_asking is { IsCompleted: true } asking)
             AskingEnded(asking);
-        return null;
+        return _modern is { } modern ? StepModern(modern, input) : null;
+    }
+
+    /// <summary>Plays one update of the page in the modern look.</summary>
+    private GameMode StepModern(ModernScreen modern, GameInput input)
+    {
+        modern.Step();
+        CornerButtons corner = modern.Corner;
+        corner.Show([new CornerButtons.Button(Controls.B, "menus_quit_to_title"), new CornerButtons.Button(Controls.A, "menus_select")]);
+        modern.Page.Hover(input.Touches.Count == 0 ? input.Pointer : null);
+        if (input.AsksBack || corner.Pressed(input, Controls.B))
+            return Back();
+
+        (int? pointed, bool taken) = input.Pointer.Asks(corner.On(input.Pointer) ? null : modern.Page.RowAt(input.Pointer));
+        if (pointed is { } row && row != Row)
+            MoveTo(row);
+        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => modern.Page.Flash(Row));
+        int move = input.WasAsked(GameAction.MenuUp) ? _choices.Length - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
+        if (move != 0 && !taken)
+        {
+            MoveTo((Row + move) % _choices.Length);
+            return this;
+        }
+
+        return taken || input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause) || corner.Pressed(input, Controls.A) ? Take(Row) : this;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnRowChosen(int row) => ShowModern();
+
+    /// <summary>Shows the page as it now stands: what can be done about it, and under that the mod and what is wrong with it.</summary>
+    private void ShowModern()
+    {
+        if (_modern is not { } modern)
+            return;
+        modern.Page.Show(new ModernSheet(Session.Text.Get("menus_mod_failed"),
+            [.. _choices.Select(choice => new ModernRow(Session.Text.Get(choice switch { Update => "menus_update", Title => "menus_quit_to_title", _ => "menus_mod_page" }), ModernMark.Opens))], Row)
+        {
+            Notice = _told, Words = string.Join('\n', Wrong(Session.Text, failure, static words => words, "menus_mod_failed_line")), Seen = (int)MainMenuItem.Mods,
+        });
+        if (modern.Layer.IsInsideTree())
+        {
+            Rect2 display = ScreenLayer.WholeDisplayAround(modern.Page);
+            (_measure.Position, _measure.Size) = (new Vector2(display.Position.X + 14, display.End.Y - 24), new Vector2(80, 2));
+        }
     }
 
     /// <inheritdoc/>

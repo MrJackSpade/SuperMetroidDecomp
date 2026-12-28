@@ -361,6 +361,9 @@ public partial class TitleMode : GameMode
     /// <summary>Where the title stands at rest: whether it asks whether to quit, and which answer is chosen.</summary>
     private TitleRest _rest;
 
+    /// <summary>Whether to quit, asked over the title at rest as the modern menus ask it, and the screen it is asked on until that has gone.</summary>
+    private ModernScreen? _quitScreen;
+    private MenuQuestion? _quitting;
     /// <summary>The button a tap was last on, taken once its flash has played; null before the first.</summary>
     private TitleSpot? _tapped;
 
@@ -399,6 +402,10 @@ public partial class TitleMode : GameMode
         // player's own settings.
         if (_beginning == Beginning.Afresh)
             Session.BeginAgain();
+
+        // The menus' planet is made while the opening plays, so that it is there as the first of them opens.
+        if (MainMenu.Drawn(Session))
+            ZebesMap.Begin();
 
         // However it is come to, the title shows the looks as the settings have them and lays the mods switched on: it
         // is no recording, so a mod that changes play that a demo played before it set aside is laid again, and the
@@ -489,7 +496,10 @@ public partial class TitleMode : GameMode
         var copyright = new TitleCopyright(Session.Content, Session.Text, Place(opening.Copyright), outlined: _remade);
         _copyrightFade = ContentLibrary.Made(DataFile, () => new ColourSteps(opening.Copyright.Fade, FadeName(copyright)));
         _copyrightFade.ShowOn(copyright);
-        layer.AddChild(copyright);
+        // The modern title says it in its own words (TitleRestLook), and keeps the cartridge's unseen.
+        var pictured = new Node2D { Name = "CopyrightPicture", Visible = !_remade };
+        pictured.AddChild(copyright);
+        layer.AddChild(pictured);
         _copyright = copyright;
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
@@ -666,7 +676,7 @@ public partial class TitleMode : GameMode
                     _look.Bars = Music is { } music ? TitleEntrance.BarsAt(music) : null;
 
                 // Being left alone long enough wins over a press on the same update; not while it asks whether to quit.
-                if (DemoSets(data).Count > 0 && !_rest.Asking && ++_idle >= data.DemoAfterUpdates)
+                if (DemoSets(data).Count > 0 && !_rest.Asking && _quitScreen is null && ++_idle >= data.DemoAfterUpdates)
                     (_doing, pressed) = (Doing.ToDemo, false);
                 else if (_look is not null)
                 {
@@ -696,7 +706,7 @@ public partial class TitleMode : GameMode
                 if (PowersDown(opening))
                     return this;
                 fade.Step();
-                return fade.IsDone ? new FileSelectMode() : this;
+                return fade.IsDone ? MainMenu.SavesOf(Session) : this;
             case Doing.ToSettings:
                 if (PowersDown(opening))
                     return this;
@@ -792,8 +802,8 @@ public partial class TitleMode : GameMode
     }
 
     /// <summary>
-    /// Plays one update at rest, but in a movie (<see cref="TitleRest"/>): the game's own L, X,
-    /// Select and Y are read from the buttons bound to them, so that the corner's marks name what is pressed. Says what
+    /// Plays one update at rest, but in a movie (<see cref="TitleRest"/>): the game's own Y, X,
+    /// Select and R are read from the buttons bound to them, so that the corner's marks name what is pressed. Says what
     /// the title goes on to do, if it leaves.
     /// </summary>
     /// <param name="input">The update's input: presses, the buttons behind them and the pointer are read.</param>
@@ -801,8 +811,12 @@ public partial class TitleMode : GameMode
     private Doing? StepRest(GameInput input)
     {
         TitleRestLook look = _look ?? throw NotShown();
-        bool updateOffered = Session.Service<ReleaseCheck>().NewerRelease is not null;
-        look.Step(_rest, updateOffered);
+        string? update = Session.Service<ReleaseCheck>().NewerRelease?.Version;
+        // With the modern menus the title offers to begin alone, and what the corner's buttons did is in them.
+        bool offers = !MainMenu.Drawn(Session), updateOffered = offers && update is not null;
+        look.Step(_rest, update);
+        if (!offers && StepQuit(input))
+            return null;
         TitleSpot? over = look.SpotOf(input.Pointer);
         (int? marks, bool takes) = input.Pointer.Asks(over is { } spot ? (int)spot : null);
         TitleSpot? taken = takes ? over : null;
@@ -819,8 +833,8 @@ public partial class TitleMode : GameMode
         // A button that confirms or starts as well begins, whatever else of the menus' it gives.
         var press = new TitlePress(
             Start: input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause), Back: input.AsksBack,
-            Mods: Actions.AsksInMenu(input, Actions.MenuPageLeft), Settings: Actions.AsksInMenu(input, Actions.MenuThird),
-            Quit: Actions.AsksInMenu(input, Actions.MenuOther), Update: Actions.AsksInMenu(input, Actions.MenuFourth),
+            Mods: offers && Actions.AsksInMenu(input, Actions.MenuPageLeft), Settings: offers && Actions.AsksInMenu(input, Actions.MenuThird),
+            Quit: offers && Actions.AsksInMenu(input, Actions.MenuOther), Update: offers && Actions.AsksInMenu(input, Actions.MenuFourth),
             Across: input.WasAsked(GameAction.MenuLeft) || input.WasAsked(GameAction.MenuRight),
             Taken: taken, Marked: marks is null ? null : over);
         (TitleRest next, TitleTake take, TitleSound sound) = _rest.After(press, updateOffered);
@@ -836,7 +850,7 @@ public partial class TitleMode : GameMode
         if (next != _rest)
         {
             _rest = next;
-            look.Show(_rest, updateOffered);
+            look.Show(_rest, update);
         }
 
         switch (take)
@@ -851,11 +865,46 @@ public partial class TitleMode : GameMode
                 return Doing.ToQuit;
             case TitleTake.Update:
                 // The release's page opens in the web browser; the title stays as it is.
-                OS.ShellOpen(Session.Service<ReleaseCheck>().NewerRelease ?? throw new InvalidOperationException("UPDATE is taken with no newer release."));
+                OS.ShellOpen(Session.Service<ReleaseCheck>().NewerRelease?.Page ?? throw new InvalidOperationException("UPDATE is taken with no newer release."));
                 return null;
             default:
                 return null;
         }
+    }
+
+    /// <summary>Going back from the title asks whether to quit, on a screen of the modern menus' over it; whether the update is the question's.</summary>
+    private bool StepQuit(GameInput input)
+    {
+        if (_quitScreen is not { } screen)
+        {
+            if (!input.AsksBack)
+                return false;
+            MenuSound(menu => menu.SelectSound);
+            _quitScreen = new ModernScreen(this, Session, depth: 10);
+            _quitting = new MenuQuestion(_quitScreen, Session.Text, "menus_quit_ask", () => MenuSound(menu => menu.MoveSound), () => MenuSound(menu => menu.SelectSound), () => MenuSound(_ => Sounds.MenuBack));
+            // Its scene is the question's from the first it is seen.
+            _quitScreen.Step();
+            return true;
+        }
+
+        screen.Step();
+        if (_quitting?.Step(input) is { } yes)
+        {
+            _quitting = null;
+            if (yes)
+                GetTree().Quit();
+            else
+                screen.Leave(sceneToo: true);
+        }
+
+        if (screen.Gone)
+        {
+            // The title is left alone from here on anew.
+            (_quitScreen, _idle) = (null, 0);
+            screen.Layer.QueueFree();
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -1368,7 +1417,7 @@ public partial class TitleMode : GameMode
             ShowFaded(copyright, _copyrightFade, data.Opening.Copyright);
 
         // What it offers shows as the title rests.
-        _look?.Show(_rest = default, Session.Service<ReleaseCheck>().NewerRelease is not null);
+        _look?.Show(_rest = default, Session.Service<ReleaseCheck>().NewerRelease?.Version);
     }
 
     /// <summary>

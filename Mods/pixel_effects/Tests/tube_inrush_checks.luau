@@ -61,7 +61,7 @@ end
 function Checks.the_water_is_known_on_every_fourth_update_for_every_cell()
 	assert(#water == 96 / 4 + 1, `it is known on {#water} updates`)
 	for line, cells in water do
-		assert(#cells == 15 * 12 * 6 and not string.find(cells, "[^0-9a-f]"), `line {line}`)
+		assert(#cells == 15 * 14 * 6 and not string.find(cells, "[^0-9a-f]"), `line {line}`)
 	end
 end
 
@@ -106,6 +106,23 @@ function Checks.she_drops_as_the_tube_bursts_and_is_then_swept_along()
 		end
 		assert(player.down[2] > 0 and dropped > 3, `from {x} she drops {dropped} in the first 12 updates`)
 		assert(most > 1, `from {x} she is swept at {most} at the most`)
+	end
+end
+
+function Checks.she_drops_a_little_and_the_swirl_picks_her_up_and_over()
+	for x = 62, 190, 8 do
+		local player = burst(x)
+		local at, lowest, highest = 0, 0, 0
+		for update = 1, 96 do
+			at += player.down[update]
+			if update <= 40 then
+				lowest = math.max(lowest, at)
+			end
+			highest = math.min(highest, at)
+		end
+		assert(lowest > 6 and lowest < 20, `from {x} she drops {lowest} before she is picked up`)
+		assert(highest < -12 and highest > -45, `from {x} she is lifted to {highest}`)
+		assert(at > highest + 6, `from {x} she sinks from {highest} to {at} by the time she is let go`)
 	end
 end
 

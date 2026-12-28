@@ -144,6 +144,18 @@ public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Upd
             .Select(step => (int.Parse(step.Groups[1].Value), new Vector2I(int.Parse(step.Groups[2].Value), int.Parse(step.Groups[3].Value)), step.Groups[4].Value))];
 }
 
+/// <summary>The buttons of <paramref name="keys"/> and the pointer and fingers of <paramref name="mouse"/>, together.</summary>
+public sealed class BothInput(IInputSource keys, MouseInput mouse) : IInputSource
+{
+    public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes) => keys.TakeInputsDown(schemes).Union(mouse.TakeInputsDown(schemes)).ToHashSet();
+
+    public IReadOnlyList<string> TakeButtonsPressed() => [.. keys.TakeButtonsPressed(), .. mouse.TakeButtonsPressed()];
+
+    public Engine.Input.Pointer TakePointer() => mouse.TakePointer();
+
+    public IReadOnlyList<Touch> TakeTouches() => mouse.TakeTouches();
+}
+
 /// <summary>Input for a spin jump to the right: right held from the fifth update, jump held from the sixtieth, once she has landed and is running.</summary>
 public sealed class SpinInput : IInputSource
 {
@@ -500,15 +512,47 @@ public partial class FxShots : Node
     /// across for the entry's own place; the way she faces; whether she charges; and how many updates are played before it
     /// is taken.
     /// </summary>
-    private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
+    private static (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        // The menus: the title, the saved games with none and with some, NEW GAME, the settings, the mods, a mod's page, IMPORT,
+        // and over a paused game the settings, the way out, and a walk through the sheet. Any other is asked for by --only.
+        ("title_rest", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
+        ("fileselect", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
+        ("fileselect_hardsave", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
+        ("newgame", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("optionsmenuhome", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("titlemods", Landing, "AtGunship", -1, -1, Facing.Right, false, 450),
+        ("randomizer_randomizer", "rooms/crateria/landing_site.room", "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("importsave_srm-smsrm", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("optionsmenu_page0", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("pausequit_every10", Landing, "AtGunship", -1, -1, Facing.Right, false, 640),
+        ("protowalk_every2", Landing, "AtGunship", -1, -1, Facing.Right, false, 1300),
         // Ceres's shaft tilting with its steam (#5748), and an item's message decoding (#5749).
         ("steam_ceresturns_every10", "rooms/ceres/ceres_elevator.room", "ToFallingTile", 128, 470, Facing.Left, false, 400),
         ("chozo_every6_msg-speed_booster", "rooms/brinstar/skree_boost.room", "ToRedTower", -1, -1, Facing.Left, false, 176),
     ];
 
-    /// <summary>The update a row "titlemods" presses the game's own L on at the title's rest, which opens the page of mods.</summary>
-    private const int ModsAt = 116;
+    /// <summary>
+    /// A game paused, the settings dropped over the map by L, on to the last tab by R, the music turned down three steps,
+    /// and closed; R on to Samus's page, the settings dropped over it too and closed, R back to the map, and play taken up
+    /// again by Start.
+    /// </summary>
+    private static Dictionary<int, GameAction> ProtoWalk()
+    {
+        var walk = new Dictionary<int, GameAction>
+        {
+            [20] = GameAction.Pause, [110] = Game.Data.Actions.MenuPageLeft,
+            [210] = Game.Data.Actions.MenuPageRight, [260] = Game.Data.Actions.MenuPageRight, [310] = Game.Data.Actions.MenuPageRight,
+            [360] = Game.Data.Actions.MenuPageRight, [410] = Game.Data.Actions.MenuPageRight,
+            [470] = GameAction.MenuDown, [520] = GameAction.MenuLeft, [545] = GameAction.MenuLeft, [570] = GameAction.MenuLeft,
+            [640] = GameAction.Cancel, [680] = GameAction.Cancel,
+            [880] = Game.Data.Actions.MenuPageLeft, [990] = GameAction.Cancel,
+        };
+        // R and Start are held a moment, as a player presses them: the pause screen goes by the press held, not by one update's.
+        foreach (int held in Enumerable.Range(0, 10))
+            (walk[770 + held], walk[1080 + held], walk[1180 + held]) = (Game.Data.Actions.MenuPageRight, Game.Data.Actions.MenuPageRight, GameAction.Pause);
+        return walk;
+    }
 
     /// <summary>Which of <see cref="Rooms"/> is being played; -1 before the first.</summary>
     private int _index = -1;
@@ -562,9 +606,13 @@ public partial class FxShots : Node
         {
             if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--out=", StringComparison.Ordinal)) is { } outArg)
                 Out = outArg["--out=".Length..];
-            // "--only=<part>,<part>" takes only the captures whose names hold one of those parts.
+            // "--only=<part>,<part>" takes only the captures whose names hold one of those parts; a part "<name>@<frames>" is a
+            // capture of its own, of a menu, not in the table.
             if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--only=", StringComparison.Ordinal)) is { } onlyArg)
                 _only = onlyArg["--only=".Length..].Split(',');
+            foreach (string[] own in _only.Select(part => part.Split('@')).Where(own => own.Length == 2))
+                Rooms = [.. Rooms.Where(room => room.Name != own[0]), (own[0], Landing, "AtGunship", -1, -1, Facing.Right, false, int.Parse(own[1], System.Globalization.CultureInfo.InvariantCulture))];
+            _only = [.. _only.Select(part => part.Split('@')[0])];
             Directory.CreateDirectory(Out);
 
             // "--window=<width>x<height>" shoots in a window of that size, as the game opens in one; 1920x1080 without it.
@@ -664,19 +712,35 @@ public partial class FxShots : Node
                 if (room.Name.StartsWith("title", StringComparison.Ordinal))
                     return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
                 if (room.Name.StartsWith("fileselect", StringComparison.Ordinal))
-                    return new Game.Menus.FileSelectMode();
-                if (room.Name.StartsWith("difficulty", StringComparison.Ordinal))
-                    return new Game.Menus.DifficultyMode();
-                // A row "randomizer" opens the Randomizer mod's way to play, its page of features, the mod laid (its row names "_randomizer").
-                // A row "importsave" opens IMPORT's page (#4944).
+                    return new Game.Tests.ModeChosen(Game.Menus.MainMenu.SavesOf);
+                // A row "newgame" opens NEW GAME, the Randomizer mod laid where its row names "_randomizer".
+                if (room.Name.StartsWith("newgame", StringComparison.Ordinal))
+                    return new Game.Menus.NewGameMode();
+                // A row "importsave" opens IMPORT's page into saved game B (#4944), for the file "_srm-<file>" names: the
+                // issue-307 fixture's cartridge memory ("smsrm", its Super Metroid.srm), a file of no saved game
+                // ("notasave", a picture), a cartridge memory of none ("blank"); else one that cannot be read.
                 if (room.Name.StartsWith("importsave", StringComparison.Ordinal))
-                    return new Game.Menus.ImportSaveMode();
+                {
+                    string file = System.Text.RegularExpressions.Regex.Match(room.Name, "_srm-([a-z]+)").Groups[1].Value;
+                    return new Game.Menus.ImportSaveMode(1, file == "blank"
+                        ? Game.Menus.ImportSaveMode.Of("BLANK.SRM", new byte[Game.Saves.CartridgeSave.KeptBytes], Engine.Content.ContentLibrary.ForProject())
+                        : Game.Menus.ImportSaveMode.Read(file switch
+                        {
+                            "smsrm" => Engine.Tests.RepositoryFolder.Of("Tests", "TestFixtures", "issue-307-underwater-jump", "Super Metroid.srm"),
+                            "notasave" => ProjectSettings.GlobalizePath("res://game/icon/adaptive_background_432.png"),
+                            _ => "",
+                        }, Engine.Content.ContentLibrary.ForProject()));
+                }
+                // A row "randomizer" opens the Randomizer mod's way to play, its page of features, the mod laid (its row names "_randomizer").
                 if (room.Name.StartsWith("randomizer", StringComparison.Ordinal))
-                    return new Game.Menus.ScriptedMode("modes/randomizer.json", []);
+                    return new Game.Menus.ScriptedMode("modes/randomizer.json", [], static () => new Game.Menus.TitleMode());
                 if (room.Name.StartsWith("options", StringComparison.Ordinal))
                     return new Game.Menus.OptionsMode();
                 if (room.Name.StartsWith("gameover", StringComparison.Ordinal))
-                    return new Game.Menus.GameOverMode();
+                    return new Game.Tests.ModeChosen(Game.Menus.GameOverMode.Of);
+                // A row "modfailure" opens the screen play stops on at a failure of a mod.
+                if (room.Name.StartsWith("modfailure", StringComparison.Ordinal))
+                    return new Game.Menus.ModFailureMode(new Engine.Content.ModFailure("weather", "Weather", "Release/looks/weather.luau", 42, "attempt to index nil with 'position'"));
                 if (room.Name.StartsWith("savemap", StringComparison.Ordinal))
                     return new SaveMapThen();
                 // A row "gunshipstart" begins a new game at the gunship, as a randomizer game does (#4925).
@@ -794,10 +858,44 @@ public partial class FxShots : Node
             {
                 saves.Write(slot, new SaveData
                 {
-                    Room = "rooms/crateria/landing_site.room", EntryPoint = "Ship", PlayUpdates = 3600 * 75,
+                    Room = "rooms/crateria/landing_site.room", EntryPoint = "AtGunship", PlayUpdates = 3600 * 75,
                     Amounts = new() { ["energy"] = 199 }, Capacities = new() { ["energy"] = 299 },
                     Facts = hard ? [Game.Settings.HardModeRules.Fact] : [],
                 });
+            }
+        }
+
+        // A row "_richsave" has three games far apart: nearly done, begun, and halfway on.
+        if (room.Name.Contains("_richsave", StringComparison.Ordinal))
+        {
+            var saves = new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots);
+            void Save(int slot, string at, string entry, int minutes, int tanks, int full, int reserves, int missiles, int supers, int bombs, params string[] owned) => saves.Write(slot, new SaveData
+            {
+                Room = at, EntryPoint = entry, PlayUpdates = 3600L * minutes, Owned = [.. owned], SwitchedOn = [.. owned],
+                Amounts = new() { ["energy"] = 99 + 100 * full, [Game.Data.Amounts.Missiles] = missiles },
+                Capacities = new() { ["energy"] = 99 + 100 * tanks, [Game.Data.Amounts.ReserveEnergy] = 100 * reserves, [Game.Data.Amounts.Missiles] = missiles, [Game.Data.Amounts.SuperMissiles] = supers, [Game.Data.Amounts.PowerBombs] = bombs },
+            });
+            Save(1, "rooms/crateria/landing_site.room", "AtGunship", 412, 14, 11, 4, 180, 40, 40, "morph_ball", "bombs", "spring_ball", "hi_jump_boots", "speed_booster", "space_jump", "screw_attack", "varia_suit", "gravity_suit", "charge_beam", "ice_beam", "wave_beam", "spazer", "plasma_beam", "grapple_beam", "xray_scope");
+            Save(2, "rooms/crateria/landing_site.room", "AtGunship", 75, 2, 1, 0, 15, 5, 0, "morph_ball", "bombs", "charge_beam", "hi_jump_boots");
+            File.SetLastWriteTime(Path.Combine(temp, "saves", "slot1.json"), DateTime.Now.AddDays(-9));
+        }
+
+        // A row "_roomsave" has three games saved in rooms of different areas.
+        if (room.Name.Contains("_roomsave", StringComparison.Ordinal))
+        {
+            var saves = new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots);
+            foreach ((int slot, string at, string way, string[] owned) in new[]
+            {
+                (1, "rooms/crateria/landing_site.room", "AtGunship", new[] { "morph_ball" }), (2, "rooms/brinstar/big_pink_save_room.room", "AtBigPinkSave", ["morph_ball", "charge_beam"]),
+                (3, "rooms/norfair/bubble_mountain_save.room", "AtBubbleMountainSave", ["morph_ball", "varia_suit"]),
+            })
+            {
+                saves.Write(slot, new SaveData
+                {
+                    Room = at, EntryPoint = way, PlayUpdates = 3600L * 70 * slot, Owned = [.. owned], SwitchedOn = [.. owned],
+                    Amounts = new() { ["energy"] = 99 }, Capacities = new() { ["energy"] = 99 + 100 * slot },
+                });
+                File.SetLastWriteTime(Path.Combine(temp, "saves", $"slot{slot}.json"), DateTime.Now.AddDays(-slot));
             }
         }
 
@@ -808,6 +906,13 @@ public partial class FxShots : Node
         // A row "_tassync" plays with the player's TAS SYNC on.
         if (room.Name.Contains("_tassync", StringComparison.Ordinal))
             new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).TasSync = true;
+
+        // A row "_pad-<labels>" shows as with a controller held whose face buttons are so labelled.
+        if (System.Text.RegularExpressions.Regex.Match(room.Name, "_pad-([a-z]+)") is { Success: true } pad)
+        {
+            Controllers.LastPressed = 0;
+            options.Label(ControllerInput.IdOf(0), Enum.Parse<FaceLabels>(pad.Groups[1].Value, ignoreCase: true));
+        }
 
         // A row "_nolights" shows with the lights off, "_no3d" with the 3D effects off, and "_dark<N>" at a darkness of N.
         if (room.Name.Contains("_nolights", StringComparison.Ordinal))
@@ -846,13 +951,35 @@ public partial class FxShots : Node
         }
 
         // A row "_confirmat<N>" presses confirm on its Nth update; one "_leftfrom<N>" holds left from its Nth, to turn her about.
-        _loop.Start(probe, devices is not null ? new MouseInput(devices, MouseInput.ScriptOf(room.Name), MouseInput.FingersOf(room.Name))
+        _loop.Start(probe, devices is not null && room.Name.StartsWith("prototouch", StringComparison.Ordinal)
+                ? new BothInput(new TapsInput(new() { [20] = GameAction.Pause, [100] = Game.Data.Actions.MenuPageLeft }), new MouseInput(devices, MouseInput.ScriptOf(room.Name), MouseInput.FingersOf(room.Name)))
+            : devices is not null ? new MouseInput(devices, MouseInput.ScriptOf(room.Name), MouseInput.FingersOf(room.Name))
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_leftfrom([0-9]+)") is { Success: true } leftFrom ? new TapsInput(Enumerable.Range(int.Parse(leftFrom.Groups[1].Value), 60).ToDictionary(update => update, _ => GameAction.Left))
-            : System.Text.RegularExpressions.Regex.Match(room.Name, "_menutaps-([dulrcw]+)") is { Success: true } menuTaps ? new TapsInput(MenuTaps(menuTaps.Groups[1].Value))
+            : System.Text.RegularExpressions.Regex.Match(room.Name, "_menutaps-([dulrcwsbqexy]+)") is { Success: true } menuTaps ? new TapsInput(MenuTaps(menuTaps.Groups[1].Value))
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_confirmat([0-9]+)") is { Success: true } confirmAt ? new TapsInput(new() { [int.Parse(confirmAt.Groups[1].Value)] = GameAction.Confirm })
-            : room.Name.StartsWith("titlemods", StringComparison.Ordinal) ? new TapsInput(ModsTaps(room.Name), new() { [ModsAt] = Game.Data.Actions.StandardBindings[Game.Data.Controls.L][0] })
+            : room.Name.StartsWith("titlemods", StringComparison.Ordinal) ? new TapsInput(ModsTaps(room.Name), new() { [room.Name.EndsWith("_then_dcy", StringComparison.Ordinal) ? 380 : 100000] = Game.Data.Actions.StandardBindings[Game.Data.Controls.Y][0] })
+            // From the title to saved games and back, to the settings and back, and to the mods and back.
+            : room.Name.StartsWith("titlewalk", StringComparison.Ordinal) ? new TapsInput(
+                new() { [90] = GameAction.Confirm, [250] = GameAction.MenuDown, [290] = GameAction.MenuDown, [350] = GameAction.Cancel, [600] = GameAction.MenuRight, [660] = GameAction.MenuRight, [720] = GameAction.MenuDown, [790] = GameAction.Cancel, [830] = GameAction.Cancel, [1060] = GameAction.Cancel },
+                new() { [480] = Game.Data.Actions.StandardBindings[Game.Data.Controls.X][0], [950] = Game.Data.Actions.StandardBindings[Game.Data.Controls.Y][0] })
+            // From the title to saved games, on by R to the settings and their tabs, along the top to the mods, and to the title.
+            : room.Name.StartsWith("titlelinks", StringComparison.Ordinal) ? new TapsInput(new()
+            {
+                [60] = GameAction.Confirm, [230] = GameAction.MenuDown, [290] = Game.Data.Actions.MenuPageRight, [370] = Game.Data.Actions.MenuPageRight, [420] = Game.Data.Actions.MenuPageRight, [480] = GameAction.MenuUp,
+                [520] = GameAction.MenuRight, [560] = GameAction.Confirm, [700] = Game.Data.Actions.MenuPageRight, [780] = GameAction.Cancel,
+            })
+            : room.Name.StartsWith("pausequit", StringComparison.Ordinal) ? new TapsInput(new()
+            {
+                [20] = GameAction.Pause, [100] = Game.Data.Actions.MenuPageLeft, [190] = GameAction.MenuRight, [205] = GameAction.MenuRight, [220] = GameAction.MenuRight, [235] = GameAction.MenuRight, [250] = GameAction.MenuRight,
+                [280] = GameAction.Confirm, [330] = GameAction.Confirm, [370] = GameAction.Confirm, [410] = GameAction.MenuUp, [450] = GameAction.Confirm,
+            })
+            : room.Name.StartsWith("titleupdatetop", StringComparison.Ordinal) ? new TapsInput(new() { [200] = GameAction.Confirm })
+            : room.Name.StartsWith("fileselectnew", StringComparison.Ordinal) ? new TapsInput(new() { [60] = GameAction.MenuDown, [75] = GameAction.MenuDown, [100] = GameAction.Confirm, [150] = GameAction.Cancel })
             : room.Name.StartsWith("titlequit", StringComparison.Ordinal) ? new TapsInput([], new() { [40] = Game.Data.Actions.StandardBindings[Game.Data.Controls.Select][0] })
-            : System.Text.RegularExpressions.Regex.Match(room.Name, "_chargefrom([0-9]+)to([0-9]+)") is { Success: true } chargeSpan ? new TapsInput(Enumerable.Range(int.Parse(chargeSpan.Groups[1].Value), int.Parse(chargeSpan.Groups[2].Value) - int.Parse(chargeSpan.Groups[1].Value)).ToDictionary(i => i, _ => GameAction.Attack)) : System.Text.RegularExpressions.Regex.Match(room.Name, "_shootfrom([0-9]+)to([0-9]+)") is { Success: true } shootSpan ? new TapsInput(Enumerable.Range(0, (int.Parse(shootSpan.Groups[2].Value) - int.Parse(shootSpan.Groups[1].Value)) / 12).ToDictionary(i => int.Parse(shootSpan.Groups[1].Value) + i * 12, _ => GameAction.Attack)) : room.Name.Contains("_tapfire", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(0, 30).ToDictionary(i => 30 + i * 15, _ => GameAction.Attack)) : room.Name.StartsWith("titleupdatedown", StringComparison.Ordinal) ? new TapsInput(new() { [150] = GameAction.MenuDown, [160] = GameAction.MenuDown }) : room.Name.StartsWith("tubebreak", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(75, 125).ToDictionary(i => i * 2, _ => GameAction.Right)) : room.Name.StartsWith("savetap", StringComparison.Ordinal) ? new TapsInput(new() { [60] = GameAction.Confirm, [90] = GameAction.Confirm, [120] = GameAction.Confirm }) : room.Name.Contains("_shootwalk", StringComparison.Ordinal) ? new HoldsInput(10, GameAction.Right, GameAction.Attack) : room.Name.Contains("_xray", StringComparison.Ordinal) ? new HoldsInput(10, Game.Data.Actions.Run) : room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.Contains("_tapdown", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Down }) : room.Name.Contains("_tapright", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Right }) : room.Name.Contains("_tapconfirm", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Confirm }) : room.Name.StartsWith("titledown", StringComparison.Ordinal) ? new TapsInput(new() { [40] = GameAction.MenuDown }) : room.Name.StartsWith("fileselectpick", StringComparison.Ordinal) ? new TapsInput(new() { [70] = GameAction.Confirm }) : room.Name.StartsWith("pauseequip", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageRight))) { [20] = GameAction.Pause }) : room.Name.StartsWith("pauseselect", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Pause, [110] = Game.Data.Actions.MenuOther }) : room.Name.StartsWith("pauseoptsquit", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft)).Concat(Enumerable.Range(0, 8).Select(i => KeyValuePair.Create(196 + 4 * i, GameAction.MenuRight)))) { [20] = GameAction.Pause, [240] = GameAction.Confirm }) : room.Name.StartsWith("pauseoptsstart", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [220] = GameAction.Pause }) : room.Name.StartsWith("pauseoptsgfx", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [170] = GameAction.Confirm }) : room.Name.StartsWith("pauseoptsturn", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [230] = Game.Data.Actions.MenuPageLeft }) : room.Name.StartsWith("pauseoptsdisplay", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft)).Concat(Enumerable.Range(0, 9).Select(i => KeyValuePair.Create(160 + 4 * i, GameAction.MenuDown)))) { [20] = GameAction.Pause }) : room.Name.StartsWith("pauseoptsdown", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [160] = GameAction.MenuDown, [164] = GameAction.MenuDown, [168] = GameAction.MenuDown }): room.Name.StartsWith("pauseoptsup", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [170] = GameAction.MenuDown, [180] = GameAction.MenuUp }) : room.Name.StartsWith("pauseoptsmap", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [150] = GameAction.MenuRight, [154] = GameAction.MenuDown, [158] = GameAction.MenuDown, [190] = GameAction.Confirm }) : room.Name.StartsWith("pauseopts", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause }) : System.Text.RegularExpressions.Regex.Match(room.Name, "_holdfire([0-9]+)(?:from([0-9]+))?") is { Success: true } holdFire ? new TapsInput(Enumerable.Range(holdFire.Groups[2].Success ? int.Parse(holdFire.Groups[2].Value) : 10, int.Parse(holdFire.Groups[1].Value) - 1).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("endingstart", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(2400, 900).Select(i => KeyValuePair.Create(i, GameAction.Attack)).Concat(Enumerable.Range(0, 300).Select(i => KeyValuePair.Create(3600 + i * 30, GameAction.Pause))))) : room.Name.StartsWith("introhold", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 400).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("pausemap", StringComparison.Ordinal) ? new TapsInput(room.Name.Contains("_switch", StringComparison.Ordinal) ? new Dictionary<int, GameAction>(Enumerable.Range(110, 6).Select(i => KeyValuePair.Create(i, GameAction.Confirm))) { [20] = GameAction.Pause } : new() { [20] = GameAction.Pause }) : room.Name.StartsWith("intro", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 200).ToDictionary(i => i * 50, _ => GameAction.Jump)) : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollleft([0-9]+)") is { Success: true } rollLeft ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(rollLeft.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Left))) { [30] = GameAction.Down, [40] = GameAction.Down }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^bomb_roll([0-9]+)") is { Success: true } bombRoll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(bombRoll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [int.Parse(bombRoll.Groups[1].Value) + 4] = GameAction.Attack }) : room.Name.StartsWith("jumps", StringComparison.Ordinal) ? new JumpsInput(room.Name.Contains("_wr", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_wl", StringComparison.Ordinal) ? GameAction.Left : null) : System.Text.RegularExpressions.Regex.Match(room.Name, "^pace([0-9]*)") is { Success: true } pace ? new PaceInput(pace.Groups[1].Length > 0 ? int.Parse(pace.Groups[1].Value) : 60) : room.Name.StartsWith("boost_", StringComparison.Ordinal) ? new HoldsInput(14, GameAction.Jump, GameAction.Left) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(new Game.DiskAssets(Assets), OwnFiles.All), ShotMods(room.Name, temp), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
+            : System.Text.RegularExpressions.Regex.Match(room.Name, "_chargefrom([0-9]+)to([0-9]+)") is { Success: true } chargeSpan ? new TapsInput(Enumerable.Range(int.Parse(chargeSpan.Groups[1].Value), int.Parse(chargeSpan.Groups[2].Value) - int.Parse(chargeSpan.Groups[1].Value)).ToDictionary(i => i, _ => GameAction.Attack)) : System.Text.RegularExpressions.Regex.Match(room.Name, "_shootfrom([0-9]+)to([0-9]+)") is { Success: true } shootSpan ? new TapsInput(Enumerable.Range(0, (int.Parse(shootSpan.Groups[2].Value) - int.Parse(shootSpan.Groups[1].Value)) / 12).ToDictionary(i => int.Parse(shootSpan.Groups[1].Value) + i * 12, _ => GameAction.Attack)) : room.Name.Contains("_tapfire", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(0, 30).ToDictionary(i => 30 + i * 15, _ => GameAction.Attack)) : room.Name.StartsWith("titleupdatedown", StringComparison.Ordinal) ? new TapsInput(new() { [150] = GameAction.MenuDown, [160] = GameAction.MenuDown }) : room.Name.StartsWith("tubebreak", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(75, 125).ToDictionary(i => i * 2, _ => GameAction.Right)) : room.Name.StartsWith("savetap", StringComparison.Ordinal) ? new TapsInput(new() { [60] = GameAction.Confirm, [90] = GameAction.Confirm, [120] = GameAction.Confirm }) : room.Name.Contains("_shootwalk", StringComparison.Ordinal) ? new HoldsInput(10, GameAction.Right, GameAction.Attack) : room.Name.Contains("_xray", StringComparison.Ordinal) ? new HoldsInput(10, Game.Data.Actions.Run) : room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.Contains("_tapdown", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Down }) : room.Name.Contains("_tapright", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Right }) : room.Name.Contains("_tapconfirm", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Confirm }) : room.Name.StartsWith("titledown", StringComparison.Ordinal) ? new TapsInput(new() { [40] = GameAction.MenuDown }) : room.Name.StartsWith("fileselectpick", StringComparison.Ordinal) ? new TapsInput(new() { [70] = GameAction.Confirm }) : room.Name.StartsWith("pauseequip", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageRight))) { [20] = GameAction.Pause }) : room.Name.StartsWith("pauseselect", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Pause, [110] = Game.Data.Actions.MenuOther }) : room.Name.StartsWith("savemapstart", StringComparison.Ordinal) ? new TapsInput(new() { [320] = GameAction.Confirm, [440] = GameAction.Confirm })
+                : room.Name.StartsWith("protowalk", StringComparison.Ordinal) ? new TapsInput(ProtoWalk())
+            : room.Name.StartsWith("protoflow", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction> { [20] = GameAction.Pause, [100] = Game.Data.Actions.MenuPageLeft, [170] = GameAction.Confirm, [190] = GameAction.MenuDown, [196] = GameAction.MenuDown, [250] = GameAction.Pause })
+            : room.Name.StartsWith("pauseoptsquit", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft)).Concat(Enumerable.Range(0, 8).Select(i => KeyValuePair.Create(196 + 4 * i, GameAction.MenuRight)))) { [20] = GameAction.Pause, [240] = GameAction.Confirm }) : room.Name.StartsWith("pauseoptsstart", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [220] = GameAction.Pause }) : room.Name.StartsWith("pauseoptsgfx", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [170] = GameAction.Confirm }) : room.Name.StartsWith("pauseoptsturn", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [230] = Game.Data.Actions.MenuPageLeft }) : room.Name.StartsWith("pauseoptsdisplay", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft)).Concat(Enumerable.Range(0, 9).Select(i => KeyValuePair.Create(160 + 4 * i, GameAction.MenuDown)))) { [20] = GameAction.Pause }) : room.Name.StartsWith("pauseoptsdown", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [160] = GameAction.MenuDown, [164] = GameAction.MenuDown, [168] = GameAction.MenuDown }): room.Name.StartsWith("pauseoptsup", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [170] = GameAction.MenuDown, [180] = GameAction.MenuUp }) : room.Name.StartsWith("pauseoptsmap", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [150] = GameAction.MenuRight, [154] = GameAction.MenuDown, [158] = GameAction.MenuDown, [190] = GameAction.Confirm }) : room.Name.StartsWith("pauseopts", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause }) : System.Text.RegularExpressions.Regex.Match(room.Name, "_holdfire([0-9]+)(?:from([0-9]+))?") is { Success: true } holdFire ? new TapsInput(Enumerable.Range(holdFire.Groups[2].Success ? int.Parse(holdFire.Groups[2].Value) : 10, int.Parse(holdFire.Groups[1].Value) - 1).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("endingstart", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(2400, 900).Select(i => KeyValuePair.Create(i, GameAction.Attack)).Concat(Enumerable.Range(0, 300).Select(i => KeyValuePair.Create(3600 + i * 30, GameAction.Pause))))) : room.Name.StartsWith("introhold", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 400).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("pausemap", StringComparison.Ordinal) ? new TapsInput(room.Name.Contains("_switch", StringComparison.Ordinal) ? new Dictionary<int, GameAction>(Enumerable.Range(110, 6).Select(i => KeyValuePair.Create(i, GameAction.Confirm))) { [20] = GameAction.Pause } : new() { [20] = GameAction.Pause }) : room.Name.StartsWith("intro", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 200).ToDictionary(i => i * 50, _ => GameAction.Jump)) : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollleft([0-9]+)") is { Success: true } rollLeft ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(rollLeft.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Left))) { [30] = GameAction.Down, [40] = GameAction.Down }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^bomb_roll([0-9]+)") is { Success: true } bombRoll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(bombRoll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [int.Parse(bombRoll.Groups[1].Value) + 4] = GameAction.Attack }) : room.Name.StartsWith("jumps", StringComparison.Ordinal) ? new JumpsInput(room.Name.Contains("_wr", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_wl", StringComparison.Ordinal) ? GameAction.Left : null) : System.Text.RegularExpressions.Regex.Match(room.Name, "^pace([0-9]*)") is { Success: true } pace ? new PaceInput(pace.Groups[1].Length > 0 ? int.Parse(pace.Groups[1].Value) : 60) : room.Name.StartsWith("boost_", StringComparison.Ordinal) ? new HoldsInput(14, GameAction.Jump, GameAction.Left) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(new Game.DiskAssets(Assets), OwnFiles.All), ShotMods(room.Name, temp), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
         AddChild(_loop);
         // Samus cannot die in a shot: a room's enemies or its lava would end her before it is taken.
         _loop.Session.Service<Game.Assists.TesterAssists>().Settings.Invincible = true;
@@ -2036,15 +2163,19 @@ public partial class FxShots : Node
             if (System.Text.RegularExpressions.Regex.Match(name, "_msg-([a-z_]+?)(?=_set-|_at[0-9]|$)") is { Success: true } asked && _frames == 20)
                 _loop.Session.RequestMessage(asked.Groups[1].Value, holdUpdates: 360);
             // A row "fileselect..._filepage-<question>" turns the choice of saved game to that question (copyto, copyconfirm,
-            // copydone, clearconfirm, cleardone) on its 40th update, asking about the first saved game and the second.
+            // clearconfirm, and on the cartridge's copydone, cleardone) on its 40th update, asking about the first saved game and the second.
             if (System.Text.RegularExpressions.Regex.Match(name, "_filepage-([a-z]+)") is { Success: true } filePage && _frames == 40)
             {
-                Game.Menus.FileSelectMode select = Everything(_loop).OfType<Game.Menus.FileSelectMode>().First();
-                Type asking = typeof(Game.Menus.FileSelectMode).GetNestedType("Asking", BindingFlags.NonPublic)!;
-                typeof(Game.Menus.FileSelectMode).GetField("_from", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(select, 0);
-                typeof(Game.Menus.FileSelectMode).GetField("_to", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(select, 1);
+                GameMode select = Everything(_loop).OfType<GameMode>().First(mode => mode is Game.Menus.FileSelectMode or Game.Menus.SavedGamesMode);
+                Type of = select.GetType(), asking = of.GetNestedType("Asking", BindingFlags.NonPublic)!;
+                void Set(string field, object value) => of.GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(select, value);
+                Set("_from", 0);
+                Set("_to", 1);
+                // As play asks them: the first saved game to copy over is pointed at, and NO is chosen.
+                Set(select is Game.Menus.SavedGamesMode ? "_target" : "_dataRow", 1);
+                Set("_yes", false);
                 object filePageAsked = Enum.Parse(asking, filePage.Groups[1].Value, ignoreCase: true);
-                typeof(Game.Menus.FileSelectMode).GetMethod("Show", BindingFlags.NonPublic | BindingFlags.Instance, [asking])!.Invoke(select, [filePageAsked]);
+                of.GetMethod("Show", BindingFlags.NonPublic | BindingFlags.Instance, [asking])!.Invoke(select, [filePageAsked]);
             }
 
             // A row "options..._optpage-<page>" turns the cartridge's options to that page (special, buttons) on its 40th update.
@@ -2079,18 +2210,7 @@ public partial class FxShots : Node
                     halfwayRoom.Terrain.TakeHitOnSecondBlock(new Hit(1, HitSide.Player, new HitKind(Game.Data.HitKinds.Beam)), column, 1);
             }
 
-            // A row "importsave..._srm-<file>" has IMPORT's page read the issue-307 fixture's cartridge memory ("smsrm", its
-            // Super Metroid.srm) or a file of no saved game ("notasave", a picture) on its 20th update, and "_row<N>" puts
-            // its cursor on row N (from 0) on its 30th (#4944).
-            if (System.Text.RegularExpressions.Regex.Match(name, "_srm-([a-z]+)") is { Success: true } srm && _frames == 20)
-            {
-                Game.Menus.ImportSaveMode import = Everything(_loop).OfType<Game.Menus.ImportSaveMode>().First();
-                string fixture = srm.Groups[1].Value == "smsrm"
-                    ? Engine.Tests.RepositoryFolder.Of("Tests", "TestFixtures", "issue-307-underwater-jump", "Super Metroid.srm")
-                    : ProjectSettings.GlobalizePath("res://game/icon/adaptive_background_432.png");
-                typeof(Game.Menus.ImportSaveMode).GetMethod("Read", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(import, [fixture]);
-            }
-
+            // A row "importsave..._row<N>" puts IMPORT's cursor on the file's saved game N (from 0) on its 30th update (#4944).
             if (name.StartsWith("importsave", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.Match(name, "_row([0-9])") is { Success: true } importRow && _frames == 30)
             {
                 Game.Menus.ImportSaveMode import = Everything(_loop).OfType<Game.Menus.ImportSaveMode>().First();
@@ -2151,7 +2271,7 @@ public partial class FxShots : Node
             // Godot's input, 30 updates after its last tap, and says what the page of mods made of them (#4859).
             if (System.Text.RegularExpressions.Regex.Match(name, "_type-([a-z]+)") is { Success: true } typed && name.StartsWith("titlemods", StringComparison.Ordinal))
             {
-                int at = ModsTaps(name).Keys.DefaultIfEmpty(ModsAt).Max() + 30;
+                int at = ModsTaps(name).Keys.Max() + 30;
                 if (_frames == at)
                 {
                     foreach (char letter in typed.Groups[1].Value)
@@ -2345,7 +2465,7 @@ public partial class FxShots : Node
 
     /// <summary>
     /// The presses of a row "_menutaps-&lt;taps&gt;": from its 40th update, each letter in turn, 15 updates apart: 'd' down, 'u' up,
-    /// 'l' left, 'r' right, 'c' confirm, and 'w' a wait of 120 more.
+    /// 'l' left, 'r' right, 'c' confirm, 'b' back, 'q' and 'e' the menus' own L and R, 'w' a wait of 120 more and 's' one of 30.
     /// </summary>
     /// <param name="letters">The taps, one letter to each.</param>
     /// <returns>The action pressed on each update that has one.</returns>
@@ -2355,25 +2475,26 @@ public partial class FxShots : Node
         int at = 40;
         foreach (char tap in letters)
         {
-            if (tap != 'w')
-                taps[at] = tap switch { 'd' => GameAction.MenuDown, 'u' => GameAction.MenuUp, 'l' => GameAction.MenuLeft, 'r' => GameAction.MenuRight, _ => GameAction.Confirm };
-            at += tap == 'w' ? 120 : 15;
+            if (tap is not ('w' or 's'))
+                taps[at] = tap switch { 'd' => GameAction.MenuDown, 'u' => GameAction.MenuUp, 'l' => GameAction.MenuLeft, 'r' => GameAction.MenuRight, 'b' => GameAction.Cancel, 'q' => Game.Data.Actions.MenuPageLeft, 'e' => Game.Data.Actions.MenuPageRight, 'x' => Game.Data.Actions.MenuThird, 'y' => Game.Data.Actions.MenuFourth, _ => GameAction.Confirm };
+            at += tap switch { 'w' => 120, 's' => 30, _ => 15 };
         }
 
         return taps;
     }
 
     /// <summary>
-    /// The presses of a row "titlemods" once the page of mods is shown: none, or for "_then_&lt;taps&gt;" each letter in turn
-    /// from the 200th update, 30 apart: 'd' down, 'c' confirm, and 'w' a wait of 120 more, while a repository is read.
+    /// The taps of a row "titlemods": the title's one press, L from the saved games round to the mods, and once their page is
+    /// shown, for a row "_then_&lt;taps&gt;", each letter in turn, 30 updates apart: 'd' down, 'r' right, 'c' confirm, and 'w' a
+    /// wait of 120 more, while a repository is read.
     /// </summary>
     /// <param name="row">The row's whole name.</param>
     /// <returns>The action pressed on each update that has one.</returns>
     private static Dictionary<int, GameAction> ModsTaps(string row)
     {
-        var taps = new Dictionary<int, GameAction>();
-        int at = 200;
-        foreach (char tap in System.Text.RegularExpressions.Regex.Match(row, "_then_([dcw]+)") is { Success: true } then ? then.Groups[1].Value : "")
+        var taps = new Dictionary<int, GameAction> { [60] = GameAction.Confirm, [200] = Game.Data.Actions.MenuPageLeft };
+        int at = 320;
+        foreach (char tap in System.Text.RegularExpressions.Regex.Match(row, "_then_([dcwry]+)") is { Success: true } then ? then.Groups[1].Value : "")
         {
             if (tap == 'w')
             {
@@ -2381,7 +2502,8 @@ public partial class FxShots : Node
                 continue;
             }
 
-            taps[at] = tap == 'd' ? GameAction.MenuDown : GameAction.Confirm;
+            if (tap != 'y')
+                taps[at] = tap == 'd' ? GameAction.MenuDown : tap == 'r' ? GameAction.MenuRight : GameAction.Confirm;
             at += 30;
         }
 
@@ -2411,6 +2533,29 @@ public partial class FxShots : Node
     {
         if (row.Contains("_visorhud", StringComparison.Ordinal) || row.Contains("hud-Visor-", StringComparison.Ordinal))
             return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod("visor", "station_bar_tells", "dark_corners")]);
+
+        // A row "_mod-<id>[.<id>...]." has the project's mods of those names installed and switched off, to be shown played.
+        if (System.Text.RegularExpressions.Regex.Match(row, @"_mod-([a-z_.]+)\.") is { Success: true } named)
+        {
+            string[] ids = named.Groups[1].Value.Split('.');
+            InstalledMods shown = ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [.. ids.Select(static id =>
+                new ProjectMod(id, id == "visor" ? ["station_bar_tells", "dark_corners", "visor_names"] : []))]);
+            foreach (string id in ids)
+                shown.Switch(id, false);
+            return shown;
+        }
+
+        // A row "_failingmod" has a mod whose look fails as it is played, switched off to be shown on its page; "_failingmodon" has it on.
+        if (row.Contains("_failingmod", StringComparison.Ordinal))
+        {
+            var failing = new InstalledMods(Path.Combine(temp, InstalledMods.Folder), ProjectDefinition.Loaded.IsLookOrSound);
+            string manifest = InstalledMods.MadeManifest("weather", "Weather").Serialize(), scene = File.ReadAllText(Engine.Tests.RepositoryFolder.Of("Mods", "explosions", "Release", "preview.json"));
+            MadeMod.Install(failing, (InstalledMods.ManifestFile, manifest), ("looks/rain/look.json", """{ "of": "rooms", "pens": {}, "code": "looks/rain/look.luau" }"""),
+                ("looks/rain/look.luau", "return {\n  step = function(self)\n    local drop = nil\n    drop.x = 1\n  end,\n}\n"), ("preview.json", scene));
+            failing.Switch(failing.All.Single().Id, row.Contains("_failingmodon", StringComparison.Ordinal));
+            return failing;
+        }
+
         if (row.Contains("_randomizer", StringComparison.Ordinal))
             return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod("randomizer")]);
         // A row "_shaderimport" has what is in the checkout's Tests/TestTemp/shaders imported as the MODS page's IMPORT makes it
@@ -2451,6 +2596,9 @@ public partial class FxShots : Node
             return unread;
         }
 
+        // A row "_manymods" has more of the project's mods installed than a page names.
+        if (row.Contains("_manymods", StringComparison.Ordinal))
+            return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [.. new[] { "explosions", "particles", "pixel_effects", "visor", "gba" }.Select(id => new ProjectMod(id))]);
         // A row "_gbamod" has the project's GBA controls installed (#5088).
         if (row.Contains("_gbamod", StringComparison.Ordinal))
             return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod("gba")]);

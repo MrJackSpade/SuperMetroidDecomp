@@ -29,6 +29,9 @@ The flags beside each language's name (#4870) are drawn from "Noto Color Emoji" 
 `noto-color-emoji-flags.ttf`, and the menus' fonts fall back on it. The descent of its strike's lines (`CBLC`) is cut
 from 27 to 17, so that its lines stand no taller than the menus' letters' and keep the words on the game's pixels (#5221).
 
+The modern menus' words are in "Saira" by the Saira Project Authors (https://github.com/Omnibus-Type/Saira), licensed
+under the SIL Open Font License, Version 1.1 (its `license.txt` is in `game/fonts/saira/`).
+
 The letters the cartridge's letterings lack are drawn, as the assets are made, from these fonts and the two above (#4834).
 Each is kept in the repository with its licence in `tools/fonts/collection/`, and the asset extractor carries its
 letters as pixels (`Extractor/Engine/AssetExtraction/Styles/`, written by `Tools/Fonts` (write-styles)).

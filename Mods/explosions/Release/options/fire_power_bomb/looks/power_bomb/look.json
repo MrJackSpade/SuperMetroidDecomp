@@ -3,7 +3,7 @@
 // pulsing; the room pinched in toward it long before it goes off; streaks of fire rushing in to it as its ball of energy swells;
 // and its fire filling the room, swirling, rising and cooling, leaving smoke, hot chunks of rock thrown out and embers drifting
 // after. Its pen pinch draws the pinch and the gathering, and its pen blast the fire, over what is laid over the room; its gas
-// is worked out by its pass of that name, 19 rounds an update, and the fire drawn from it by its pass fire; its code works out
+// is worked out by its pass of that name, 6 rounds an update, and the fire drawn from it by its pass fire; its code works out
 // the blast's numbers.
 {
   "pens": {
@@ -11,8 +11,8 @@
     "blast": { "depth": "overlay", "shader": "looks/power_bomb/fire.gdshader", "reads_solid": false }
   },
   "passes": {
-    "gas": { "shader": "looks/power_bomb/gas.gdshader", "width": 512, "height": 224, "covers": "view", "precise": true, "rounds": 19, "at_rest": true },
-    "fire": { "shader": "looks/power_bomb/blur.gdshader", "width": 256, "height": 224, "covers": "view", "precise": true, "reads": ["gas"], "at_rest": true }
+    "gas": { "shader": "looks/power_bomb/gas.gdshader", "width": 512, "height": 224, "covers": "view", "precise": true, "rounds": 6 },
+    "fire": { "shader": "looks/power_bomb/blur.gdshader", "width": 256, "height": 224, "covers": "view", "precise": true, "reads": ["gas"] }
   },
   "code": "looks/power_bomb/fire.luau"
 }

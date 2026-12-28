@@ -7,14 +7,14 @@
 -- in to it as the room darkens and its ball of energy swells, held still over the last 4 as the ball collapses to a white-hot
 -- core. Then, for the cartridge's blast's length, its fire: hot gas bursting from the ball some 70 pixels out and following the
 -- border of the hit's reach out update by update, hottest at its front, up to some 120 pixels out and thinning to wisps before
--- it, a faint heat following the hit's border beyond; swirling, rising and cooling from white through orange to red, leaving
--- smoke that dims and browns the room; the room shoved out from the bomb as it bursts and settling over 6 updates; its light
--- flickering and swaying, hot chunks of rock thrown out and embers drifting down after, all gone as the blast ends. Its pen pinch draws the pinch and the
--- gathering, never both in one frame, and its pen blast the fire. The gas is
--- worked out by the look's passes on the graphics card, the pull request's own simulation step for step (gas.gdshader); this
--- code says which step is shown when and what drives it, and works out the rest of the blast's numbers as the pull request's
--- does. How hot the fire is after each step, which its light and smoke follow, is baked from the pull request's own simulation
--- (heat.luau), as nothing is read back from the graphics card.
+-- it, a faint heat following the hit's border beyond, stretched out past it where the view reaches farther than the gas;
+-- swirling, rising and cooling from white through orange to red, leaving smoke that dims and browns the room; the room shoved
+-- out from the bomb as it bursts and settling over 6 updates; its light flickering and swaying, hot chunks of rock thrown out
+-- and embers drifting down after, all gone as the blast ends. Its pen pinch draws the pinch and the gathering, never both in
+-- one frame, and its pen blast the fire. The gas is worked out by the look's passes on the graphics card, the pull request's
+-- own simulation step for step (gas.gdshader); this code says which step is shown when and what drives it, and works out the
+-- rest of the blast's numbers as the pull request's does. How hot the fire is after each step, which its light and smoke
+-- follow, is baked from the pull request's own simulation (heat.luau), as nothing is read back from the graphics card.
 local in_depth = require("looks/power_bomb/in_depth.luau")
 local numbers = require("looks/blasts/numbers.luau")
 local heats = require("looks/power_bomb/heat.luau")
@@ -68,8 +68,9 @@ local function age_of(updates: number): number
 end
 
 -- A fire begun: where its bomb lies, the update of the look clock its count began on, how many updates it lasts, how far the
--- hit reaches across on each update and how far down for each pixel across, how many steps of its gas have been shown, what the
--- passes were last told, whether its bits are thrown, and its light as last worked out.
+-- hit reaches across on each update and how far down for each pixel across, how far out the view reached from it each way as it
+-- began, how many steps of its gas have been taken and the update the last was shown on, the update it was last drawn at, whether
+-- its bits are thrown, and its light as last worked out.
 type Blast = {
 	x: number,
 	y: number,
@@ -77,9 +78,11 @@ type Blast = {
 	lasts: number,
 	reaches: { number },
 	down_share: number,
+	far_x: number,
+	far_y: number,
 	shown: number,
-	seen: number?,
-	told: { { number } },
+	taken: number,
+	seen: number,
 	thrown: boolean,
 	drawn: number,
 	lit_at: number,
@@ -88,6 +91,19 @@ type Blast = {
 	sway_y: number,
 }
 
+-- Has the passes that work the fire out drawn, or rest: they rest while no fire burns. Woken, they are drawn from the next frame
+-- on, so the frame they are woken in is kept.
+local function work(look, on: boolean)
+	if on and not look.working then
+		look.woken = look.frames
+		-- The gas is clear until its first step, and the fire with it.
+		look:pass("fire"):set("fresh", 0)
+	end
+	look.working = on
+	look:pass("gas"):set_resting(not on)
+	look:pass("fire"):set_resting(not on)
+end
+
 -- The look's own state, made the first time it is asked for: what it keeps of each bomb, the fire now burning, and how many frames
 -- it has drawn.
 local function begin(look)
@@ -95,6 +111,10 @@ local function begin(look)
 	if look.frames == nil then
 		look.frames = 0
 		look.fire = nil
+		-- The passes' pictures are made as the room is entered, some milliseconds' work, and not as its first bomb goes off, where
+		-- making them held up the frame, and the updates played to catch up asked for more: so their data does not have them rest
+		-- from the first, and they rest from here until a fire burns.
+		work(look, false)
 	end
 end
 
@@ -123,12 +143,13 @@ local function begins(step: number): number
 	return update
 end
 
--- What a step of the gas is given: its number, the update it is shown on, its front and its front the step before, in cells; the
--- hit's reach across before it and at it, in pixels, and whether it is driven out. None where it would be shown after the blast.
-local function step_of(blast: Blast, step: number): ({ number }, { number })
-	local shown = begins(step) + 1
+-- What a step of the gas is given: its number, the update it is shown on, <soonest> at the soonest, its front and its front the
+-- step before, in cells; the hit's reach across before it and at it, in pixels, and whether it is driven out. None where it would
+-- be shown after the blast, its update still given, so that the step after it is none too.
+local function step_of(blast: Blast, step: number, soonest: number): ({ number }, { number })
+	local shown = math.max(begins(step) + 1, soonest)
 	if shown > blast.lasts then
-		return { -1, 0, 0, 0 }, { 0, 0, 0, 0 }
+		return { -1, shown, 0, 0 }, { 0, 0, 0, 0 }
 	end
 	local front = math.min(MOST, math.max(burst_at(step), reach_in(blast, step) / CELL))
 	local prev = if step > 0 then math.min(MOST, math.max(burst_at(step - 1), reach_in(blast, step - 1) / CELL)) else 0
@@ -137,11 +158,9 @@ local function step_of(blast: Blast, step: number): ({ number }, { number })
 	return { step, shown, front, prev }, { from, reach_in(blast, step), if driving then 1 else 0, 0 }
 end
 
--- Has the passes that work the fire out drawn, or rest: they rest while no fire burns.
-local function work(look, on: boolean)
-	look:pass("gas"):set_resting(not on)
-	look:pass("fire"):set_resting(not on)
-end
+-- The update a step not taken yet was shown on, long before any; and how many updates a step's rounds take, so how far apart
+-- steps are at the least, as gas.gdshader draws them.
+local NEVER, STEP_UPDATES = -100, 2
 
 -- A fire begun as its bomb's blast shows its first step, <step> of them shown already.
 local function fire_of(look, bomb, step: number): Blast
@@ -150,6 +169,7 @@ local function fire_of(look, bomb, step: number): Blast
 	for at = 0, bomb:reach_steps() - 1 do
 		table.insert(reaches, bomb:reach_at(at))
 	end
+	local view = look:room():view()
 	work(look, true)
 	local gas = look:pass("gas")
 	gas:set("shape", BURSTS_ACROSS / CELL, bomb:down_of(1))
@@ -160,9 +180,11 @@ local function fire_of(look, bomb, step: number): Blast
 		lasts = math.max(1, bomb:steps()),
 		reaches = reaches,
 		down_share = bomb:down_of(1),
+		far_x = math.max(256, x - view.x, view.x + view.width - x),
+		far_y = math.max(224, y - view.y, view.y + view.height - y),
 		shown = 0,
-		seen = nil,
-		told = {},
+		taken = NEVER,
+		seen = step - 1,
 		thrown = false,
 		drawn = -1,
 		lit_at = -1,
@@ -188,6 +210,12 @@ local function throw(look, blast: Blast, left: number)
 	end
 end
 
+-- Has a pen draw over all the view, and a little past it, wherever the bomb lies.
+local function cover(look, pen)
+	local view = look:room():view()
+	pen:rect(math.floor(view.x) - 32, math.floor(view.y) - 32, math.ceil(view.width) + 64, math.ceil(view.height) + 64)
+end
+
 -- Draws the fire as it is now, once a frame, and tells its passes what to take next; answers whether it burns on.
 local function show(look, blast: Blast): boolean
 	local gas = look:pass("gas")
@@ -202,31 +230,36 @@ local function show(look, blast: Blast): boolean
 	end
 	blast.drawn = look.frames
 
-	-- The steps the gas took since it was last told, as it took them: each on the first update it was due on in the frame.
-	if blast.seen ~= nil and #blast.told == 2 then
-		local seen = blast.seen :: number
-		local a, b = blast.told[1], blast.told[2]
-		local first_a = math.max(a[2], seen + 1)
-		if a[1] >= 0 and first_a <= n then
-			blast.shown = a[1] + 1
-			if b[1] >= 0 and math.max(b[2], first_a + 1) <= n then
-				blast.shown = b[1] + 1
+	-- The next steps of the gas, told to its passes, which are drawn this frame with what they are told now, for each update since
+	-- the last frame's up to the one after this: those shown by then are taken. A frame of no update draws none, and nor does the
+	-- one they are woken in, as when a slow frame passes over all of the bomb's gathering: its steps wait for the next.
+	if look.woken == look.frames then
+		blast.seen = n
+	elseif n > blast.seen then
+		local step_a, sweep_a = step_of(blast, blast.shown, math.max(blast.seen, blast.taken) + STEP_UPDATES)
+		local step_b, sweep_b = step_of(blast, blast.shown + 1, step_a[2] + STEP_UPDATES)
+		gas:set("active", 1)
+		gas:set("age_seen", n)
+		gas:set("taken", blast.taken)
+		gas:set("step_a", step_a[1], step_a[2], step_a[3], step_a[4])
+		gas:set("sweep_a", sweep_a[1], sweep_a[2], sweep_a[3], sweep_a[4])
+		gas:set("step_b", step_b[1], step_b[2], step_b[3], step_b[4])
+		gas:set("sweep_b", sweep_b[1], sweep_b[2], sweep_b[3], sweep_b[4])
+		blast.seen = n
+		local fresh = 0
+		for _, told in { step_a, step_b } do
+			if told[1] >= 0 and told[2] <= n + 1 then
+				blast.shown, blast.taken = told[1] + 1, told[2]
+				fresh = 1
 			end
 		end
+		look:pass("fire"):set("fresh", fresh)
 	end
-	local step_a, sweep_a = step_of(blast, blast.shown)
-	local step_b, sweep_b = step_of(blast, blast.shown + 1)
-	gas:set("active", 1)
-	gas:set("age_seen", n)
-	gas:set("step_a", step_a[1], step_a[2], step_a[3], step_a[4])
-	gas:set("sweep_a", sweep_a[1], sweep_a[2], sweep_a[3], sweep_a[4])
-	gas:set("step_b", step_b[1], step_b[2], step_b[3], step_b[4])
-	gas:set("sweep_b", sweep_b[1], sweep_b[2], sweep_b[3], sweep_b[4])
-	blast.told = { step_a, step_b }
-	blast.seen = n
 
+	-- The heat of the last step shown by this update, not of one the gas took ahead for the next.
 	local age = age_of(n)
-	local heat = if blast.shown > 0 then heats[blast.shown] or 0 else 0
+	local cooled = if blast.taken > n then blast.shown - 1 else blast.shown
+	local heat = if cooled > 0 then heats[cooled] or 0 else 0
 	local left = math.clamp((blast.lasts - n) / FADE_UPDATES, 0, 1)
 	local pen = look:pen("blast")
 	pen:set("middle", blast.x, blast.y)
@@ -234,7 +267,8 @@ local function show(look, blast: Blast): boolean
 	pen:set("heat", heat)
 	pen:set("wobble", math.max(0, 1 - age / 140))
 	pen:set("fade", left)
-	pen:rect(blast.x - 256, blast.y - 224, 512, 448)
+	pen:set("far", blast.far_x, blast.far_y)
+	cover(look, pen)
 	if not blast.thrown then
 		blast.thrown = true
 		throw(look, blast, blast.lasts - n)
@@ -311,7 +345,7 @@ function Fire.draw_power_bomb_blast(self, bomb)
 		end
 	end
 	if gather >= 0 then
-		-- The fire's passes make their pictures now, not as the blast shows.
+		-- The fire's passes are drawn from now, clear until the blast shows, whose first frame draws its gas's first step.
 		work(self, true)
 		local held = fuse_left < HOLD_UPDATES
 		local squeeze = if held then 1 - fuse_left / HOLD_UPDATES else 0
@@ -328,7 +362,7 @@ function Fire.draw_power_bomb_blast(self, bomb)
 		pen:set("pinch_reach", PINCH_REACH)
 		pen:set("pinch_falling", PINCH_FALLING)
 		pen:set("pinch_hollow", PINCH_HOLLOW)
-		pen:rect(x - 300, y - 260, 600, 520)
+		cover(self, pen)
 		local reach = (across * 2.2 + 20 + 50 * gather) / in_depth.FLAT_TO
 		local sway_x, sway_y = 0, 0
 		if not self:shows("soft_flashes") then
@@ -344,6 +378,11 @@ function Fire.draw_power_bomb_blast(self, bomb)
 	if self.fire ~= nil and not show(self, self.fire) then
 		self.fire = nil
 	end
+end
+
+-- An update of the look clock: before the room is first drawn, the passes are at rest.
+function Fire.step(self)
+	begin(self)
 end
 
 -- A frame begins: the fire burning is drawn, as it burns on after its bomb has gone.

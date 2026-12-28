@@ -24,6 +24,9 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>The width and height of one screen of a room, in pixels.</summary>
     public const int RoomScreen = 256;
 
+    /// <summary>The file of a mod's folder that says what scene shows it, which changes nothing of play.</summary>
+    internal const string PreviewFile = "preview.json";
+
     /// <summary>The definition, with this game's intents.</summary>
     public SuperMetroid()
     {
@@ -197,7 +200,7 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>
     /// A mod's file is only look or sound (#4860) where it is a picture, a sound or a piece of music (the game's Ogg, or a
     /// player's MSU-1 or WAV track), a sound's list of layers, a piece of music's notes, an instrument they are played on, a language's words, a RetroArch filter's file, Samus's
-    /// colours, which a sprite set gives, or the list of the pictures' names; or a control scheme's, its code among them
+    /// colours, which a sprite set gives, the list of the pictures' names, or the scene it is shown by; or a control scheme's, its code among them
     /// (<see cref="Engine.Input.ScriptedScheme"/>); or a look's, its code among them (<see cref="Engine.Looks.LookFile"/>). Every
     /// other data file may change play.
     /// </summary>
@@ -224,6 +227,8 @@ public partial class SuperMetroid : GameDefinition
             || path.StartsWith(Engine.Content.ContentLibrary.InstrumentFolder + "/", StringComparison.Ordinal)
             || path.StartsWith(Engine.Filters.FilterPresets.Folder + "/", StringComparison.Ordinal)
             || path == Sprites.SamusSpriteImport.ColoursFile
+            // The scene the mod is shown by where the player looks through their mods, and nowhere else.
+            || path == PreviewFile
             // The pictures' names, which say which stored picture shows each and at what size (#4860).
             || path == Engine.Content.PictureNames.File;
     }
@@ -387,6 +392,7 @@ public partial class SuperMetroid : GameDefinition
         new Settings.ShownSettings(Engine.Filters.UndrawablePresets.OfPlayer()),
         new Schemes.SamusSchemes(),
         new Settings.HudStyles(),
+        new Menus.SceneLibrary(),
     ];
 
     /// <summary>The services of what the build shows around play, which each build gives as its own.</summary>

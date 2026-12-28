@@ -432,13 +432,13 @@ public partial class Hud : GameHud
         double energyShown = _answers?.Energy ?? energy;
         int tanks = Math.Min(inventory.Capacity(Inventory.Energy) / EnergyPerTank, MostTanks);
         Rect2I itemsArea = PartArea(1);
-        _readoutControl.Visible = readout;
         if (readout)
         {
             itemsArea = DrawReadouts(session, samus, drawing, look, left, styleInset, (energyShown, tanks), armed, weapon, steps);
         }
         else
         {
+            _readoutControl.Visible = false;
             string energyWord = session.Text.Get("hud_energy");
             if (words is not null)
                 words.Write("EnergyWord", StripWords.EnergyLetters, energyWord, StripWords.EnergyAt + left);
@@ -1145,8 +1145,11 @@ public partial class Hud : GameHud
         int inset = look.Data.Inset + styleInset;
         Rect2I place = new(new Vector2I(session.Shown.Size.X - session.Shown.Margin.X - inset, session.Shown.Size.Y - inset) - size, size);
         place = _overlay?.Clear(place) ?? place;
+        // A pause's screen is as wide as the standard screen, its buttons along its foot: where the display is too narrow for the
+        // column to stand beside it, it is not shown while the room is dark for one.
+        bool covers = place.Position.X < GameSession.StandardScreen.X && PauseSeen(session) is { Dimmed: >= 1 };
         // The readout is a control too: pressing it steps what she has selected, as Select does.
-        (_readoutControl.Position, _readoutControl.Size) = (place.Position, place.Size);
+        (_readoutControl.Position, _readoutControl.Size, _readoutControl.Visible) = (place.Position, place.Size, !covers);
         if (steps)
         {
             // A hit flashes her figures, once; energy lost any other way does not.
@@ -1155,7 +1158,8 @@ public partial class Hud : GameHud
             _readout.Step(ReadingOf(samus, armed));
         }
 
-        _readout.Draw(drawing, look, place.Position, scale, inventory.Can, VisorOptics.Moves(session.Configuration));
+        if (!covers)
+            _readout.Draw(drawing, look, place.Position, scale, inventory.Can, VisorOptics.Moves(session.Configuration));
         int reserves = inventory.Capacity(Amounts.ReserveEnergy) / EnergyPerTank;
         string? auto = AutoOf(session, inventory);
         int from = drawing.All.Count, figures = _energyReadout.Draw(drawing, look, left, energy.Energy, energy.Tanks, inventory.Amount(Amounts.ReserveEnergy), reserves, auto);

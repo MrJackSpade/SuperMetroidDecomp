@@ -29,10 +29,18 @@ public partial class TitleRestLook : Node2D
     private const int PromptY = 191;
 
     /// <summary>
+    /// How far down the modern prompt's middle stands, clear of the foot of the Metroid's capsule.
+    /// </summary>
+    private const float PressY = 199.5f;
+
+    /// <summary>How far up from the display's foot the middle of the modern copyright stands.</summary>
+    private const float CopyrightUp = 7.5f;
+
+    /// <summary>
     /// How far the corner's buttons stand in from the display's edges, the room between two of them and between a
     /// button's glyph and its words, and how far round one it is taken.
     /// </summary>
-    private const int CornerInset = 6, CornerGap = 12, MarkGap = 4, Reach = 3;
+    private const int CornerInset = CornerButtons.Inset, CornerGap = CornerButtons.Gap, Reach = CornerButtons.Reach;
 
     /// <summary>How far round the corner's buttons a press takes none of them and does not begin either: a near miss.</summary>
     private const int NearMiss = 6;
@@ -82,6 +90,8 @@ public partial class TitleRestLook : Node2D
     /// <summary>What holds the corner's buttons and UPDATE, each under a node of its spot's name.</summary>
     private readonly Node2D _corner = new() { Name = "Corner" };
 
+    /// <summary>The copyright as the modern menus say it, in place of the cartridge's picture of it.</summary>
+    private readonly Node2D _copyright = new() { Name = "Copyright" };
     /// <summary>The box that asks whether to quit, seen only while it asks.</summary>
     private readonly Node2D _box = new() { Name = "QuitBox", Visible = false };
 
@@ -103,8 +113,14 @@ public partial class TitleRestLook : Node2D
     /// <summary>How the corner was marked as it was last laid; null before that.</summary>
     private TitleMark? _mark;
 
-    /// <summary>Whether UPDATE was offered as the corner was last laid.</summary>
-    private bool _updateShown;
+    /// <summary>What the buttons were laid as printed with (<see cref="CornerButtons.PrintedNow"/>).</summary>
+    private int _printed;
+
+    /// <summary>The release UPDATE named as the corner was last laid; null where none was offered.</summary>
+    private string? _updateShown;
+
+    /// <summary>The colour UPDATE's words are lit in, as a mod's update is on the MODS pages.</summary>
+    private readonly Color _lit;
 
     /// <summary>Where the whole display lay about the standard screen as the corner was last laid.</summary>
     private Rect2 _display;
@@ -122,22 +138,23 @@ public partial class TitleRestLook : Node2D
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _data = data ?? throw new ArgumentNullException(nameof(data));
-        string style = session.Definition.MessageBoxFile;
-        _lettering = style.Length == 0 ? null : MessageBoxStyle.Read(session.Content, style).Lettering;
+        _lettering = CornerButtons.LetteringOf(session);
         _pause = PauseFile.Read(session.Content);
-        _cornerFont = _pause.Equipment.Base.Words.FirstOrDefault() is { Lettering.Length: > 0 } heading ? LetterFont.Read(session.Content, heading.Lettering) : null;
+        _cornerFont = CornerButtons.FontOf(session);
+        _lit = new Color(PauseScreen.OptionsDressOf(session.Content).Pictures.Label.Lit.Field);
         Name = "Rest";
         Visible = false;
         AddChild(_prompt);
         AddChild(_corner);
+        AddChild(_copyright);
         AddChild(_box);
         LayBox();
     }
 
-    /// <summary>Shows the title's rest as <paramref name="rest"/> has it, UPDATE in the top right where <paramref name="updateOffered"/>.</summary>
-    /// <param name="rest">Whether the box asks, which hides the rest, and which answer is chosen in it.</param>
-    /// <param name="updateOffered">Whether a newer full release is known.</param>
-    public void Show(TitleRest rest, bool updateOffered)
+    /// <summary>Shows the title's rest as <paramref name="rest"/> has it, UPDATE and the version <paramref name="update"/> in the top right where a newer release is offered.</summary>
+        /// <param name="rest">Whether the box asks, which hides the rest, and which answer is chosen in it.</param>
+    /// <param name="update">The newer full release known; null where there is none.</param>
+    public void Show(TitleRest rest, string? update)
     {
         // PRESS START and the corner are unseen as the title first comes to rest, and fade in from there.
         if (!Visible)
@@ -145,8 +162,8 @@ public partial class TitleRestLook : Node2D
         Visible = true;
         Fade();
         // Laid only once on screen, where the display's edges are known; the next update lays it if not yet.
-        if (IsInsideTree() && Stale(updateOffered))
-            Lay(MarkNow(), updateOffered);
+        if (IsInsideTree() && Stale(update))
+            Lay(MarkNow(), update);
         _prompt.Visible = !rest.Asking;
         _corner.Visible = !rest.Asking;
         _box.Visible = rest.Asking;
@@ -160,13 +177,13 @@ public partial class TitleRestLook : Node2D
     /// controller came or went, a release came to be known or the display changed its size.
     /// </summary>
     /// <param name="rest">Where the title stands now, shown again where the rest is laid anew.</param>
-    /// <param name="updateOffered">Whether a newer full release is known by now.</param>
-    public void Step(TitleRest rest, bool updateOffered)
+    /// <param name="update">The newer full release known by now; null where there is none.</param>
+    public void Step(TitleRest rest, string? update)
     {
         _age++;
         Fade();
-        if (Stale(updateOffered))
-            Show(rest, updateOffered);
+        if (Stale(update))
+            Show(rest, update);
     }
 
     /// <summary>
@@ -199,9 +216,9 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>Whether the rest was laid for another mark, another offer or another display than now.</summary>
-    /// <param name="updateOffered">Whether a newer full release is known now.</param>
-    private bool Stale(bool updateOffered) =>
-        MarkNow() != _mark || updateOffered != _updateShown || ScreenLayer.WholeDisplayAround(this) != _display;
+    /// <param name="update">The newer full release known now; null where there is none.</param>
+    private bool Stale(string? update) =>
+        MarkNow() != _mark || CornerButtons.PrintedNow(_session) != _printed || update != _updateShown || ScreenLayer.WholeDisplayAround(this) != _display;
 
     /// <summary>
     /// Where words whose letters fill <paramref name="ink"/> stand, by their place, in the bottom left corner of <paramref name="display"/>:
@@ -213,7 +230,8 @@ public partial class TitleRestLook : Node2D
     public PixelPosition BottomLeftOf(Rect2 display, Rect2I ink)
     {
         int line = CornerWordsY(display) + WordsInk.End;
-        return PixelPosition.FromWhole(Mathf.CeilToInt(display.Position.X) + CornerInset - ink.Position.X, line - ink.End.Y);
+        int left = Mathf.CeilToInt(display.Position.X) + CornerInset;
+        return PixelPosition.FromWhole(left - ink.Position.X, line - ink.End.Y);
     }
 
     /// <summary>Where the words of the corner's buttons at the foot of <paramref name="display"/> stand down: their cells' tops.</summary>
@@ -386,7 +404,7 @@ public partial class TitleRestLook : Node2D
     /// <summary>Puts <paramref name="drawn"/> in <paramref name="parent"/>, over copies of it in black a pixel round it each way: its outline.</summary>
     /// <param name="parent">What the copies and then the thing itself are added to.</param>
     /// <param name="drawn">What is outlined, with all it holds, in no parent yet.</param>
-    private static void Outline(Node parent, CanvasItem drawn)
+    internal static void Outline(Node parent, CanvasItem drawn)
     {
         foreach (Vector2 way in Around)
         {
@@ -419,6 +437,15 @@ public partial class TitleRestLook : Node2D
             return;
         }
 
+        // The modern prompt breathes, where the cartridge-styled one blinks.
+        if (MainMenu.Drawn(_session))
+        {
+            int since = _age - PromptWait - PromptFadeIn;
+            _copyright.Modulate = new Color(1, 1, 1, CornerAlpha(_age));
+            _prompt.Modulate = new Color(1, 1, 1, since < 0 ? CornerAlpha(_age) : 0.8f + 0.2f * Mathf.Cos(since * Mathf.Tau / 180));
+            return;
+        }
+
         _prompt.Modulate = new Color(1, 1, 1, Bars is { } bars && _age - PromptWait >= PromptFadeIn ? PromptOnTheBeat(bars) : PromptAlpha(_age));
         _corner.Modulate = new Color(1, 1, 1, CornerAlpha(_age));
     }
@@ -428,6 +455,7 @@ public partial class TitleRestLook : Node2D
     private void FadeEntering(TitleEntranceLook look)
     {
         _prompt.Modulate = new Color(1, 1, 1, look.Prompt);
+        _copyright.Modulate = new Color(1, 1, 1, look.Copyright);
         _prompt.Position = new Vector2(0, Mathf.Round(look.PromptDown));
         _corner.Modulate = Colors.White;
         foreach (Node child in _corner.GetChildren())
@@ -439,26 +467,39 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>How the corner is marked now: a controller may have come or gone.</summary>
-    private static TitleMark MarkNow() => TitleRest.MarkOf(Godot.Input.GetConnectedJoypads().Count > 0, OS.HasFeature("mobile"));
+    private static TitleMark MarkNow() => CornerButtons.MarkNow();
 
     /// <summary>
     /// Lays the prompt, TAP TO START where there are no buttons to mark the corner by; and the corner's buttons in the
-    /// display's bottom right corner, from the right: QUIT, SETTINGS before it, and MODS before that; and UPDATE in its top right corner where
-    /// it is offered. Each is its glyph, if any, then its words, and is taken anywhere along it, a little
-    /// round it.
+    /// display's bottom right corner, from the right: QUIT, SETTINGS before it, and MODS before that; and UPDATE and the
+    /// version <paramref name="update"/> in its top right corner where a newer release is offered, lit, as a mod's update
+    /// is. Each is its glyph, if any, then its words, and is taken anywhere along it, a little round it.
     /// </summary>
     /// <param name="mark">Whether each has its glyph, which decides the prompt's words too.</param>
-    /// <param name="updateOffered">Whether UPDATE is laid.</param>
-    private void Lay(TitleMark mark, bool updateOffered)
+    /// <param name="update">The release UPDATE is laid for; null for none.</param>
+    private void Lay(TitleMark mark, string? update)
     {
-        (_mark, _updateShown, _display) = (mark, updateOffered, ScreenLayer.WholeDisplayAround(this));
+        (_mark, _printed, _updateShown, _display) = (mark, CornerButtons.PrintedNow(_session), update, ScreenLayer.WholeDisplayAround(this));
         Clear(_prompt);
         Clear(_corner);
+        Clear(_copyright);
         _buttons.Clear();
         _spots.Remove(TitleSpot.Mods);
         _spots.Remove(TitleSpot.Settings);
         _spots.Remove(TitleSpot.Quit);
         _spots.Remove(TitleSpot.Update);
+
+        // With the modern menus the title says which button goes on and no more; the menus have the rest.
+        if (MainMenu.Drawn(_session))
+        {
+            Control press = ModernCorner.Prompt(_session, ModernTheme.Now, mark);
+            press.Position = new Vector2(OptionsMenuLook.ScreenWidth / 2f, PressY);
+            _prompt.AddChild(press);
+            Control copyright = ModernCorner.Copyright(_session, ModernTheme.Now);
+            copyright.Position = new Vector2(OptionsMenuLook.ScreenWidth / 2f, _display.End.Y - CopyrightUp);
+            _copyright.AddChild(copyright);
+            return;
+        }
 
         string start = _session.Text.Get(mark == TitleMark.None ? "title_menu_tap" : "title_menu_start");
         (Node2D prompt, int width) = Tight("Words", start, OptionsMenuLook.Lettering.Large, 0, PromptY);
@@ -467,68 +508,32 @@ public partial class TitleRestLook : Node2D
 
         int right = Mathf.FloorToInt(_display.End.X) - CornerInset;
         int bottom = CornerWordsY(_display);
-        Rect2 quit = LayButton(TitleSpot.Quit, Controls.Select, "title_menu_quit", mark, right, bottom);
-        Rect2 settings = LayButton(TitleSpot.Settings, Controls.X, "title_menu_options", mark, (int)quit.Position.X - CornerGap, bottom);
-        LayButton(TitleSpot.Mods, Controls.L, "title_menu_mods", mark, (int)settings.Position.X - CornerGap, bottom);
-        if (updateOffered)
-            LayButton(TitleSpot.Update, Controls.Y, "title_menu_update", mark, right, Mathf.CeilToInt(_display.Position.Y) + CornerInset);
+        Rect2 quit = LayButton(TitleSpot.Quit, Controls.Select, _session.Text.Get("title_menu_quit"), mark, right, bottom);
+        Rect2 settings = LayButton(TitleSpot.Settings, Controls.X, _session.Text.Get("title_menu_options"), mark, (int)quit.Position.X - CornerGap, bottom);
+        LayButton(TitleSpot.Mods, Controls.L, _session.Text.Get("title_menu_mods"), mark, (int)settings.Position.X - CornerGap, bottom);
+        if (update is not null)
+            LayButton(TitleSpot.Update, Controls.Y, _session.Text.Get("title_menu_update", ("version", update)), mark, right, Mathf.CeilToInt(_display.Position.Y) + CornerInset, _lit);
     }
 
     /// <summary>
     /// Lays one of the corner's buttons, its glyph and words, ending at <paramref name="edge"/>, its words
-    /// <paramref name="y"/> down, and says where its glyph and words lie.
+    /// <paramref name="y"/> down and in <paramref name="colour"/> where one is given, and says where its glyph and words lie.
     /// </summary>
     /// <param name="spot">Which button it is, by which the pointer takes it.</param>
     /// <param name="control">The game's own button that takes it, whose glyph marks it.</param>
-    /// <param name="words">What the game's text has its words under.</param>
+    /// <param name="words">Its words, as they are read.</param>
     /// <param name="mark">Whether it has a glyph before its words.</param>
     /// <param name="edge">In the standard screen's pixels, where its words' right end stands.</param>
     /// <param name="y">Where the tops of its words' cells are.</param>
-    private Rect2 LayButton(TitleSpot spot, string control, string words, TitleMark mark, int edge, int y)
+    /// <param name="colour">Its words' colour; white where none is given.</param>
+    private Rect2 LayButton(TitleSpot spot, string control, string words, TitleMark mark, int edge, int y, Color? colour = null)
     {
-        var holder = new Node2D { Name = spot.ToString() };
+        (Node2D holder, Rect2 area, _) = CornerButtons.Lay(_session, _lettering, _cornerFont, control, words, mark, edge, y, WordsInk, colour: colour);
+        holder.Name = spot.ToString();
         _corner.AddChild(holder);
-        (Node2D laid, int wordsWidth) = _cornerFont is { } font
-            ? Tight("Words", _session.Text.Get(words), font, 0, y)
-            : Tight("Words", _session.Text.Get(words), OptionsMenuLook.Lettering.Small, 0, y);
-        string? key = mark == TitleMark.Glyph && _lettering?.GlyphOf(Schemes.CartridgeControls.ControlOf(_session.Options, control)) is { } button ? KeyOf(button) : null;
-        Texture2D? keycap = key is null ? null : _session.Content.LoadTexture(key);
-        int markWidth = keycap is null ? 0 : keycap.GetWidth() + MarkGap;
-        int left = edge - wordsWidth - markWidth;
-        if (key is not null && keycap is not null)
-        {
-            // The key stands in the middle of the words' letters, from their tops to the line they sit on. It is outlined as they
-            // are, and its letters are black on it.
-            var marked = new Node2D { Name = spot + "Glyph", Position = new Vector2(left, y + (WordsInk.Top + WordsInk.End - keycap.GetHeight()) / 2) };
-            Outline(marked, new TextureRect { Name = "Glyph", Texture = keycap, MouseFilter = Control.MouseFilterEnum.Ignore });
-            if (ButtonPicture.LettersOf(_session.Content, _session.Text, key) is { } letters)
-            {
-                letters.Modulate = Colors.Black;
-                marked.AddChild(letters);
-            }
-
-            holder.AddChild(marked);
-        }
-
-        laid.Position = laid.Position with { X = left + markWidth };
-        holder.AddChild(laid);
-        var area = new Rect2(left, y, markWidth + wordsWidth, SmallHeight);
         _buttons.Add(area);
         _spots[spot] = area.Grow(Reach);
         return area;
-    }
-
-    /// <summary>SELECT's key, whose letters stand a pixel taller than the corner's words, and the one a pixel less tall, which stands centred on the words' line, as half a pixel cannot be.</summary>
-    private const string SelectKey = "messages/lettering/key_select.png", LowSelectKey = "messages/lettering/key_select_low.png";
-
-    /// <summary>The white key the visor shows <paramref name="button"/> as (<see cref="VisorMessagesData.Keys"/>), which marks a button of the corner: SELECT's the less tall of its two.</summary>
-    /// <param name="button">The button's glyph, by its picture's path.</param>
-    /// <exception cref="ContentException">The visor has no key for it.</exception>
-    private string KeyOf(string button)
-    {
-        string key = VisorBand.DataOf(_session.Content).Keys.TryGetValue(button, out string? shown) ? shown
-            : throw new ContentException(VisorBand.DataFile, $"has no key for the button {button}.");
-        return key == SelectKey ? LowSelectKey : key;
     }
 
     /// <summary>Takes away everything laid under a node, at once, so that what is laid next can have the same names.</summary>

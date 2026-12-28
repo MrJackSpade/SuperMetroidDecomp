@@ -20,7 +20,7 @@ public sealed class ModRepositoryChecks
         string file = Engine.Tests.RepositoryFolder.Of(ModRepository.Folder, ModRepository.Manifest);
         var manifest = (Engine.Json.JsonObject)Engine.Json.JsonValue.Parse(File.ReadAllText(file));
         Expect.Equal("mods", string.Join(" ", manifest.Members.Select(member => member.Key)));
-        string[] mod = ["name", "author", "description", "revision", "options", "tags", "previews"], option = ["id", "name", "description", "on"];
+        string[] mod = ["name", "author", "description", "revision", "settings", "options", "tags", "previews"], option = ["id", "name", "description", "on"];
         foreach ((string id, Engine.Json.JsonValue described) in ((Engine.Json.JsonObject)manifest["mods"]!).Members)
         {
             var given = (Engine.Json.JsonObject)described;

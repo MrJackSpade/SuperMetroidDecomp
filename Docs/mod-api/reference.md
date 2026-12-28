@@ -2115,6 +2115,16 @@ Adds a row named `name`, and gives its number, from 1. Rows are added as the way
 
 **Gives** whole number: the row's number, the first being 1.
 
+#### `self:add_choice(row, value, says)`
+
+Gives the row `row` a choice, for a look that lists what a row can be set to; the row is still stepped by the code, and shows what `set_value` gives it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `row` | whole number | The row's number, as it was given when the row was added. |
+| `value` | text | The choice, as `set_value` shows it. |
+| `says` | text | What the choice does. |
+
 #### `self:set_value(row, value)`
 
 Shows `value` beside the row `row`.

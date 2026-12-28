@@ -175,7 +175,7 @@ public sealed class RoomLayingChecks
     }
 
     /// <summary>
-    /// Each liquid of the game's rooms has laid what it is asked for and nothing else, under its own condition: the looks given
+    /// Each liquid of the game's rooms is asked for a look, and has laid what it is asked for and nothing else, under its own condition: the looks given
     /// their places, those of lava and acid of the liquid that lays them, the waves beside it, and the quake and the bubbling
     /// after the room's surroundings, the quake first (#5493).
     /// </summary>
@@ -187,6 +187,7 @@ public sealed class RoomLayingChecks
         {
             foreach (RoomLiquid liquid in room.GetChildren().OfType<RoomLiquid>())
             {
+                Expect.True(liquid.WaterLook || liquid.BoilingLook, $"{liquid.Name} of {path} has a look in depth");
                 string Named(string name) => RoomLaying.Numbered(name, liquid);
                 T? Laid<T>(string name, bool asked)
                     where T : Node, IPlaced
@@ -215,7 +216,7 @@ public sealed class RoomLayingChecks
             }
         }
 
-        Expect.Equal("BackdropWave 45, BoilingLook 54, LavaBubbling 24, LiquidQuake 19, WaterLook 62",
+        Expect.Equal("BackdropWave 45, BoilingLook 55, LavaBubbling 24, LiquidQuake 19, WaterLook 62",
             string.Join(", ", laid.OrderBy(each => each.Key, StringComparer.Ordinal).Select(each => $"{each.Key} {each.Value}")));
     }
 

@@ -83,8 +83,10 @@ scheme is also given Samus's state and the player's configuration (#5088):
 - **The menus have a scheme of their own** (`GameDefinition.MenuScheme`), read beside the one of play. It answers each intent of
   the menus the other has no input for, so a mod's may take its place. The screen a mod's failure is told on goes by the game's
   own alone (`GameMode.IsOnGameControls`), and a scheme whose code fails is set aside with its mod.
+- **On the pause screen** L drops the settings over the page shown and R goes round the other pages. Under TAS SYNC L and R turn the pages
+  back and on, the settings one of them.
 - **An input may be fixed** (`SchemeInput.Fixed`): always on its own buttons, which no binding of the player's changes. The menus'
-  L, R, SELECT, X and Y are so, on the controller's own (#5227, #5688), and the title's corner reads them as any menu does: a controller has one of each, and one that reports
+  L, R, SELECT, X and Y are so, on the controller's own (#5227, #5688), and the buttons in the menus' corner (`CornerButtons`), and in the title's under TAS SYNC, go by them: a controller has one of each, and one that reports
   them wrongly is set right by its layout, not by a second mapping. A scheme's buttons, whatever play reads, do not move them.
 - The player moves and resizes the touch controls on a screen of their own (`TouchLayoutScreen`, #5084), opened from the TOUCH
   page's LAYOUT. It knows no scheme: whatever controls the one chosen lays, a mod's too, are moved there, and each the player

@@ -20,7 +20,7 @@ uniform sampler2D pass_flow : filter_nearest, repeat_disable;
 const float LEFT = 52.0;
 const float FLOW_TOP = 293.0;
 const int W = 148;
-const int H = 115;
+const int H = 131;
 const float CLEAR_BY = 96.0;
 
 vec4 flow_cell(int i, int j) {

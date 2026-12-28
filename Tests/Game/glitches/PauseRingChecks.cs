@@ -1,4 +1,5 @@
 using Engine.Configuration;
+using Engine.Content;
 using Game.Settings;
 using Engine.Core;
 using Engine.Input;
@@ -299,6 +300,26 @@ public sealed class PauseRingChecks
         Expect.False(Banded(play, options, "menu_haptics"), "HAPTICS, where the tab was left, is no longer banded");
     }
 
+    /// <summary>
+    /// Over the pause screen, where the rows of GRAPHICS are more than the list shows, the list ends under the last row it
+    /// shows whole: no row's words are cut through by its foot, as 3D EFFECTS was.
+    /// </summary>
+    [Check]
+    public void NoRowIsCutByTheFootOfTheList()
+    {
+        GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+        OptionsMenuMode options = OpenOptions(play);
+        var rows = (Godot.Control)options.FindChild("Rows", true, false);
+        Godot.Rect2 shown = rows.GetGlobalRect();
+        foreach (Godot.Label label in rows.FindChildren("*", "Label", true, false).OfType<Godot.Label>().Where(label => label.IsVisibleInTree()))
+        {
+            Godot.Rect2 words = label.GetGlobalRect();
+            Expect.False(words.Position.Y < shown.End.Y && words.End.Y > shown.End.Y,
+                $"{label.Text} stands from {words.Position.Y} to {words.End.Y}, through the list's foot at {shown.End.Y}");
+        }
+    }
+
     /// <summary>A row that only reports, the Filter page's NONE, pressed, does nothing: not even to the row the cursor is on, SEARCH, which a press asks words for.</summary>
     [Check]
     public void PressingARowThatOnlyReportsChangesNothing()
@@ -306,7 +327,15 @@ public sealed class PauseRingChecks
         GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
         OptionsMenuMode options = OpenOptions(play);
-        play.PointAt(Shown(play, options, "menu_filter"), press: true);
+        // FILTER is in GRAPHICS' DISPLAY group, under the rows the list shows: the cursor goes down to it.
+        for (int press = 0; press < 20 && !Banded(play, options, "menu_filter"); press++)
+        {
+            play.Step(GameAction.MenuDown);
+            play.Step();
+        }
+
+        Expect.True(Banded(play, options, "menu_filter"), "down on GRAPHICS comes to FILTER");
+        play.Step(GameAction.Confirm);
         play.Step();
         Expect.True(Banded(play, options, "menu_search"), "the cursor is on SEARCH");
         play.PointAt(Shown(play, options, "menu_none"), press: true);
@@ -492,6 +521,158 @@ public sealed class PauseRingChecks
         play.Step();
         play.Step(Actions.MenuPageRight);
         StepUntil(play, () => play.Session.Mode is PauseScreen, [], "the button let go and pressed again turns the page");
+    }
+
+    /// <summary>
+    /// L's side of the bar is the settings' in every language: its plate has the whole of their word on it, ends clear of EXIT
+    /// and is as wide as the other side's; L shows pressed as the settings drop, and up again as they are gone.
+    /// </summary>
+    [Check]
+    public void TheSettingsPlateFitsTheBar()
+    {
+        foreach (string language in ContentOf().DataNamesIn("languages"))
+        {
+            GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right, tasSync: false);
+            new PlayerChoices(play.Session.Configuration).Language = language;
+            play.Step(GameAction.Pause);
+            StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, [], "the pause screen comes into use");
+            var pause = (PauseScreen)play.Session.Mode;
+            var word = (Godot.Label)pause.FindChild("Settings", true, false);
+            var side = (Godot.Control)pause.FindChild("OptionsSide", true, false);
+            var next = (Godot.Control)pause.FindChild("EquipmentSide", true, false);
+            var middle = (Godot.Control)pause.FindChild("ExitSide", true, false);
+            PauseData data = PauseFile.Read(play.Session.Content);
+            float from = data.Buttons["map"].X, to = side.Position.X + side.Size.X, exit = data.Buttons["exit"].X;
+            Expect.Equal(play.Session.Text.Get("title_menu_options"), word.Text);
+            float wide = word.LabelSettings.Font.GetStringSize(word.Text, fontSize: word.LabelSettings.FontSize).X;
+            Expect.True(word.Position.X >= from + 3 && word.Position.X + wide <= to - 2, $"{word.Text} is on its plate");
+            Expect.True(to + 8 <= exit, $"the plate of {word.Text} ends at {to}, clear of EXIT at {exit}");
+            Expect.Equal(side.Size.X - (from - side.Position.X), data.Buttons["samus"].X + play.Session.Content.LoadTexture(data.Buttons["samus"].Lit).GetWidth() - next.Position.X, "both sides' plates are as wide");
+            Expect.Equal((to, next.Position.X), (middle.Position.X, middle.Position.X + middle.Size.X));
+
+            Expect.Equal(0, Pressed(pause).Count);
+            play.Step(Actions.MenuPageLeft);
+            Expect.Equal(1, Pressed(pause).Count, "L shows pressed as the settings drop");
+            StepUntil(play, () => play.Session.Mode is OptionsMenuMode, [], "L drops the settings");
+            play.Steps(60);
+            play.Step(GameAction.Cancel);
+            StepUntil(play, () => play.Session.Mode is PauseScreen, [], "cancel lifts the settings");
+            Expect.Equal(0, Pressed(pause).Count, "L is up again");
+        }
+
+        static ContentLibrary ContentOf()
+        {
+            GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+            return play.Session.Content;
+        }
+    }
+
+    /// <summary>The plate of the settings' button has every letter its words are written in, in each of the game's languages.</summary>
+    [Check]
+    public void TheSettingsPlateHasTheLettersOfEveryLanguage()
+    {
+        GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+        ContentLibrary content = play.Session.Content;
+        LetterFont letters = LetterFont.Read(content, "pause/settings_letters.json");
+        foreach (string language in content.DataNamesIn("languages"))
+        {
+            string words = GameText.Read(content, $"languages/{language}.json").Get("title_menu_options");
+            Expect.True(words.All(letters.Has), $"the plate has the letters of {words}, in {language}");
+        }
+    }
+
+    /// <summary>
+    /// L on the map and on the equipment page drops the settings over it, which cancel closes for that page and Start for play,
+    /// and X does nothing; with TAS SYNC on L turns to the options as a page.
+    /// </summary>
+    [Check]
+    public void LDropsTheSettingsButUnderTasSync()
+    {
+        foreach (bool tasSync in new[] { false, true })
+        {
+            GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+            new PlayerChoices(play.Session.Configuration).TasSync = tasSync;
+            void PressL() => play.Step(Actions.MenuPageLeft);
+            play.Step(GameAction.Pause);
+            StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, [], "the pause screen comes into use");
+
+            play.Session.Sounds.TakeAccepted();
+            PressL();
+            if (tasSync)
+            {
+                Expect.True(play.Session.Mode is PauseScreen pause && pause.FindChild("Settings", owned: false) is null, "the bar has CONFIG's own plate");
+                StepUntil(play, () => play.Session.Mode is OptionsMenuMode, [Actions.MenuPageLeft], "L held turns to the options");
+                Expect.False(play.Session.Sounds.TakeAccepted().Any(accepted => accepted.Sound == Sounds.SheetDrop), "no sheet is heard");
+                continue;
+            }
+
+            bool Heard(string sound) => play.Session.Sounds.TakeAccepted().Any(accepted => accepted.Sound == sound);
+            StepUntil(play, () => play.Session.Mode is OptionsMenuMode, [], "L on the map drops the settings");
+            Expect.True(Heard(Sounds.SheetDrop), "the settings are heard coming down");
+            play.Steps(60);
+            play.Step(GameAction.Cancel);
+            Expect.True(Heard(Sounds.SheetLift), "and going back up");
+            StepUntil(play, () => play.Session.Mode is PauseScreen, [], "cancel lifts the settings");
+            play.Steps(60);
+            Expect.True(play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, "the map is in use again");
+            PressL();
+            StepUntil(play, () => play.Session.Mode is OptionsMenuMode, [], "L drops the settings again");
+            play.Steps(60);
+            play.Step(GameAction.Pause);
+            StepUntil(play, () => play.Session.Mode is not (OptionsMenuMode or PauseScreen), [], "Start closes the settings for play");
+            play.Steps(60);
+            play.Step(GameAction.Pause);
+            StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, [], "the pause screen comes into use again");
+            StepUntil(play, () => ((PauseScreen)play.Session.Mode).FindChild("MapSide", true, false) is not null, [Actions.MenuPageRight], "R turns to the equipment");
+            play.Steps(60);
+            PressL();
+            StepUntil(play, () => play.Session.Mode is OptionsMenuMode, [], "L on the equipment page drops the settings");
+            play.Steps(60);
+            play.Step(GameAction.Cancel);
+            StepUntil(play, () => play.Session.Mode is PauseScreen, [], "cancel lifts the settings off the equipment");
+            play.Steps(60);
+            Expect.True(((PauseScreen)play.Session.Mode).FindChild("MapSide", true, false) is not null, "the equipment is still shown");
+        }
+    }
+
+    /// <summary>
+    /// Where L is the settings' own, R alone turns the pages, round: the map, the equipment and, in a game with any, the
+    /// objectives. L held on from the settings closing drops them no more.
+    /// </summary>
+    [Check]
+    public void WithTheSettingsOnLTheRightButtonTurnsRoundThePages()
+    {
+        foreach (bool objectives in new[] { false, true })
+        {
+            GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right, tasSync: false);
+            if (objectives)
+                play.LayOutAsAuthored([new("kraid_defeated", "pause_objectives", "pause_objectives", "rooms/brinstar/kraid.room", [new(0, 0)])]);
+            play.Step(GameAction.Pause);
+            StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, [], "the pause screen comes into use");
+            var pause = (PauseScreen)play.Session.Mode;
+            string[] turnsTo = objectives ? ["Equipment", "Objectives", "Map", "Equipment"] : ["Equipment", "Map", "Equipment", "Map"];
+            bool On(string page) => pause.FindChild("OptionsSide", owned: false) is not null && pause.FindChild($"{page}Side", owned: false) is not null;
+            Expect.True(On(turnsTo[0]), $"the map has the settings on L and {turnsTo[0]} on R");
+            for (int turn = 1; turn < turnsTo.Length; turn++)
+            {
+                StepUntil(play, () => On(turnsTo[turn]), [Actions.MenuPageRight], $"R turns on, {turnsTo[turn]} then on R and the settings on L");
+                play.Steps(60);
+            }
+
+            play.Step(Actions.MenuPageLeft);
+            StepUntil(play, () => play.Session.Mode is OptionsMenuMode, [], "L drops the settings");
+            play.Steps(60);
+            play.Step(GameAction.Cancel);
+            StepUntil(play, () => play.Session.Mode is PauseScreen, [Actions.MenuPageLeft], "cancel lifts the settings");
+            for (int update = 0; update < 90; update++)
+                play.Step(Actions.MenuPageLeft);
+            Expect.True(play.Session.Mode is PauseScreen, "L held on drops nothing");
+        }
     }
 
     /// <summary>The label <paramref name="options"/> shows with the words named <paramref name="words"/>, a page's opener with its mark after them.</summary>

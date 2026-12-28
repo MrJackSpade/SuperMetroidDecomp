@@ -38,6 +38,63 @@ public sealed class SettingGroupChecks
         Expect.Equal(Game.Settings.CartridgeLanguage.Default, new Game.Settings.PlayerSettings(none).LanguageNow);
     }
 
+    /// <summary>
+    /// Each preset put on is the one the settings stand as, and no other is, whichever was on before it and whatever was set by
+    /// hand; the picture's shape is left where it cannot be set, and by the preset that asks for none.
+    /// </summary>
+    [Check]
+    public void APresetPutOnLeavesNothingOfTheOneBefore()
+    {
+        foreach (bool shaped in new[] { true, false })
+        {
+            foreach (SettingPreset before in SettingPreset.All)
+            {
+                foreach (SettingPreset after in SettingPreset.All)
+                {
+                    ConfigurationRoot configuration = Configuration([]);
+                    before.PutOn(configuration, shaped);
+                    string shape = new WindowShape(configuration).AspectRatio;
+                    after.PutOn(configuration, shaped);
+                    Expect.Equal(after.Name, string.Join(", ", SettingPreset.All.Where(preset => preset.IsOn(configuration, shaped)).Select(preset => preset.Name)), $"on after {before.Name}");
+                    Expect.Equal(shaped && after.Shape is { } asked ? asked : shape, new WindowShape(configuration).AspectRatio, $"the shape {after.Name} leaves");
+                }
+            }
+        }
+    }
+
+    /// <summary>A preset is no longer on once any one of the settings it asks for is other than it has it, and leaves the player's volume, language and buttons.</summary>
+    [Check]
+    public void APresetIsOffOnceASettingOfItIsChanged()
+    {
+        foreach (SettingPreset preset in SettingPreset.All)
+        {
+            foreach (string path in preset.Sets.Keys)
+            {
+                ConfigurationRoot configuration = Configuration([]);
+                preset.PutOn(configuration, shaped: true);
+                switch (ConfiguredSettings.At(path))
+                {
+                    case SwitchSetting on:
+                        on.Write(configuration, !on.Read(configuration));
+                        break;
+                    case LevelSetting level:
+                        level.Write(configuration, level.Read(configuration) == level.Min ? level.Max : level.Min);
+                        break;
+                    case ChoiceSetting choice:
+                        choice.Write(configuration, choice.Choices.First(other => other != choice.Read(configuration)));
+                        break;
+                }
+
+                Expect.False(preset.IsOn(configuration, shaped: true), $"{preset.Name} with {path} changed");
+            }
+
+            ConfigurationRoot own = Configuration([]);
+            var player = new PlayerChoices(own) { MusicVolume = 3 };
+            preset.PutOn(own, shaped: true);
+            Expect.Equal(3, player.MusicVolume, $"the music's volume under {preset.Name}");
+        }
+    }
+
     /// <summary>A darkness twice the usual level is a share of 2 with the lights on, and of 0 with them off.</summary>
     [Check]
     public void TheDarknessIsNoneWhileTheLightsAreOffAndItsShareOtherwise()

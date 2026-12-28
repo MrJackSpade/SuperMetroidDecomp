@@ -1,12 +1,13 @@
 // The gas of a power bomb's fire, as the pull request's PowerBombBlast works it out on the computer, worked out here as a pass:
 // a small fluid simulation 256 cells by 224, two of the game's pixels a cell, the bomb at its middle. Its left half holds each
 // cell's flow across and down, its smoke and its heat; its right half each cell's pressure and how much the flow spreads there.
-// Each update of the look clock it is drawn 19 rounds; on the update a step of the gas is shown it takes that step in them,
-// as the pull request's step is shown the update after it begins: its first round settles the step before by that step's
-// pressure, as the pull request's step ends (its smoke and heat, which are drawn, are not moved by it), and is driven out from
-// the bomb, carried along the hit's border, rises on its heat and cools (round 0); keeps its swirls (1); is carried along its flow (2); and its pressure is worked out again,
-// sixteen rounds from the last step's, for the next to settle it by (3 to 18). On every other update each round keeps what the
-// last drew. The look's code says which steps are shown when, and what each is driven with. Every number is the pull request's.
+// Each update of the look clock it is drawn 6 rounds, and each step of the gas takes 12: its first six on the update it is shown
+// on, the rest on the next, as steps are never less than two updates apart. As the pull request's step is shown the update after
+// it begins: its first round settles the step before by that step's pressure, as the pull request's step ends (its smoke and
+// heat, which are drawn, are not moved by it), and is driven out from the bomb, carried along the hit's border, rises on its heat
+// and cools (round 0); keeps its swirls (1); is carried along its flow (2), and is then as it is drawn; and its pressure is worked
+// out again from the last step's, for the next to settle it by, sixteen times over: once (3), twice in each of seven rounds (4 to
+// 10), and once (11). Every other round keeps what the last drew. The look's code says which steps are shown when, and what each is driven with. Every number is the pull request's.
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 
@@ -14,10 +15,15 @@ uniform sampler2D last : filter_nearest, repeat_disable;
 uniform int pass_round;
 // Whether a fire is burning: none clears the gas.
 uniform float active = 0.0;
-// The update of the fire's own count the look last drew it at: this frame's rounds play the updates after it.
+// How many updates this frame draws the gas for.
+uniform int steps;
+// The update of the fire's own count this frame shows: its rounds play the updates up to the one after it, as what the look's
+// code gives in a frame is what the frame's passes are drawn with.
 uniform float age_seen = 0.0;
-// The next two steps of the gas to be taken, each its number, the update it is shown on, its front and where its front was
-// the step before, in cells; and the hit's reach across before it and at it, in pixels, and whether it is driven out. A step
+// The update the last step taken before this frame was shown on, whose pressure may still be to work out; less than any for none.
+uniform float taken = -100.0;
+// The next two steps of the gas to be taken, each its number, the update it is shown on, two or more after the step before it, its
+// front and where its front was the step before, in cells; and the hit's reach across before it and at it, in pixels, and whether it is driven out. A step
 // numbered less than nought is none.
 uniform vec4 step_a = vec4(-1.0);
 uniform vec4 sweep_a = vec4(0.0);
@@ -26,7 +32,9 @@ uniform vec4 sweep_b = vec4(0.0);
 // How far out the ball of energy the fire bursts from reached, in cells, and how far down the hit reaches for each pixel across.
 uniform vec2 shape = vec2(18.0, 0.75);
 
-const int ROUNDS = 19;
+// The rounds an update is drawn, and those a step takes.
+const int ROUNDS = 6;
+const int STEP_ROUNDS = 12;
 const int GW = 256;
 const int GH = 224;
 const float CELL = 2.0;
@@ -198,6 +206,32 @@ vec4 settled(ivec2 c, bool first) {
 	return vec4(p, spread, 0.0, 0.0);
 }
 
+// Two rounds of the pressure in one: each neighbour as a round works it out from its own neighbours, this cell (<kept>) among them,
+// nought where it lies at the grid's edge, and this cell from those.
+vec4 settled_twice(ivec2 c, vec4 kept) {
+	if (!interior(c)) {
+		return vec4(0.0);
+	}
+	float up_left = pressure(c + ivec2(-1, -1)).x;
+	float up_right = pressure(c + ivec2(1, -1)).x;
+	float down_left = pressure(c + ivec2(-1, 1)).x;
+	float down_right = pressure(c + ivec2(1, 1)).x;
+	float around = 0.0;
+	if (c.x > 1) {
+		around += pressure(c - ivec2(2, 0)).x + kept.x + up_left + down_left - pressure(c - ivec2(1, 0)).y;
+	}
+	if (c.x < GW - 2) {
+		around += pressure(c + ivec2(2, 0)).x + kept.x + up_right + down_right - pressure(c + ivec2(1, 0)).y;
+	}
+	if (c.y > 1) {
+		around += pressure(c - ivec2(0, 2)).x + kept.x + up_left + up_right - pressure(c - ivec2(0, 1)).y;
+	}
+	if (c.y < GH - 2) {
+		around += pressure(c + ivec2(0, 2)).x + kept.x + down_left + down_right - pressure(c + ivec2(0, 1)).y;
+	}
+	return vec4((around * 0.25 - kept.y) * 0.25, kept.y, 0.0, 0.0);
+}
+
 void fragment() {
 	ivec2 at = ivec2(floor(UV * vec2(float(GW * 2), float(GH))));
 	bool left = at.x < GW;
@@ -206,26 +240,22 @@ void fragment() {
 	if (active < 0.5) {
 		COLOR = vec4(0.0);
 	} else {
-		int update = pass_round / ROUNDS;
-		int stage = pass_round % ROUNDS;
-		float n = age_seen + 1.0 + float(update);
-		// The first of the two shown on the first of these updates it is due on, the second on the first after that.
-		float first_a = max(step_a.y, age_seen + 1.0);
-		float first_b = max(step_b.y, first_a + 1.0);
-		bool takes_a = step_a.x >= 0.0 && n == first_a;
-		bool takes_b = step_a.x >= 0.0 && step_b.x >= 0.0 && n == first_b;
-		vec4 step = takes_a ? step_a : step_b;
-		vec4 sweep = takes_a ? sweep_a : sweep_b;
+		float n = age_seen + 2.0 - float(steps - pass_round / ROUNDS);
+		// The step under way, the last shown by this update, and how many of its rounds are drawn.
+		bool takes_b = step_b.x >= 0.0 && n >= step_b.y;
+		bool takes_a = step_a.x >= 0.0 && n >= step_a.y;
+		float shown = takes_b ? step_b.y : takes_a ? step_a.y : taken;
+		int stage = int(n - shown) * ROUNDS + pass_round % ROUNDS;
 		COLOR = kept;
-		if (takes_a || takes_b) {
+		if (stage < STEP_ROUNDS) {
 			if (left && stage == 0) {
-				COLOR = driven(c, kept, step, sweep);
+				COLOR = driven(c, kept, takes_b ? step_b : step_a, takes_b ? sweep_b : sweep_a);
 			} else if (left && stage == 1) {
 				COLOR = confined(c, kept);
 			} else if (left && stage == 2) {
-				COLOR = advected(c, kept, step.x);
+				COLOR = advected(c, kept, takes_b ? step_b.x : step_a.x);
 			} else if (!left && stage >= 3) {
-				COLOR = settled(c, stage == 3);
+				COLOR = stage == 3 || stage == STEP_ROUNDS - 1 ? settled(c, stage == 3) : settled_twice(c, kept);
 			}
 		}
 	}

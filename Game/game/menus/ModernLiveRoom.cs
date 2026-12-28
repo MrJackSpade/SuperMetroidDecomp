@@ -117,6 +117,73 @@ internal sealed partial class ModernLiveRoom : Control
         }
     }
 
+    /// <summary>The preset of the filter it is shown through, at the size of the player's own game's pixels, so that it looks as it does over that; none for as it is.</summary>
+    public string? Filter
+    {
+        get => _filter;
+        set
+        {
+            if (_filter == value)
+                return;
+            (_filter, _filterRested) = (value, 0);
+            LetFilterGo();
+        }
+    }
+
+    private string? _filter;
+
+    /// <summary>For how many updates that filter has been asked for, up to when it is made: one passed on the way down a list is not.</summary>
+    private int _filterRested;
+
+    /// <summary>How long that is.</summary>
+    private const int FilterRests = 20;
+
+    /// <summary>What draws the picture through the filter, once it is made, with what the filter was last fitted to; none until then, and for one that cannot be used.</summary>
+    private SubViewport? _filtered;
+    private Engine.Filters.RetroArchFilter? _drawnThrough;
+    private (Vector2I Size, int Scale) _filterFitted;
+
+    /// <summary>Whether the filter asked for cannot be used, which is said in the scene's place.</summary>
+    private bool _unusable;
+
+    private void LetFilterGo()
+    {
+        if (_filtered is not null || _unusable)
+            QueueRedraw();
+        if (_filtered is not null)
+            _session.Service<ShownSettings>().Previewed = null;
+        _filtered?.QueueFree();
+        (_filtered, _drawnThrough, _filterFitted, _unusable) = (null, null, default, false);
+    }
+
+    /// <summary>Makes the filter asked for, once it has been for long enough, and fits it to the picture, <paramref name="size"/> of the game's pixels at <paramref name="scale"/>.</summary>
+    private void DrawThroughFilter(GamePicture picture, Vector2I size, int scale)
+    {
+        if (_filter is not { } preset || _unusable || (_drawnThrough is null && ++_filterRested < FilterRests))
+            return;
+        if (_drawnThrough is null)
+        {
+            ShownSettings settings = _session.Service<ShownSettings>();
+            _drawnThrough = settings.Read(_session, preset, out _);
+            _unusable = _drawnThrough is null;
+            QueueRedraw();
+            if (_drawnThrough is null)
+                return;
+            settings.Previewed = preset;
+            _filtered = new SubViewport { Name = "Filtered", Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
+            _filtered.AddChild(_drawnThrough);
+            AddChild(_filtered);
+        }
+
+        // As many of the display's pixels as it is shown in, each one of the filter's own.
+        _filtered!.Size = (Vector2I)Pixels.Round();
+        if (_filterFitted == (size, scale))
+            return;
+        _filterFitted = (size, scale);
+        _drawnThrough.Scale = new Vector2(scale, scale);
+        _drawnThrough.Show(picture.GetTexture(), size, scale);
+    }
+
     /// <summary>Whether <paramref name="scene"/> is shown here now: played, or told of where its mod failed.</summary>
     public bool Plays(LiveScene? scene) => scene is not null && (FailureOf(scene) is not null || Allowed || scene.TellsStill);
 
@@ -132,6 +199,8 @@ internal sealed partial class ModernLiveRoom : Control
     /// <summary>What is played ends with it: its player, if in no room, is freed with it, as the game's own is with its loop.</summary>
     public override void _Notification(int what)
     {
+        if (what == NotificationPredelete && _filtered is not null)
+            _session.Service<ShownSettings>().Previewed = null;
         if (what == NotificationPredelete && _played is { } played)
         {
             _session.Within.Remove(played);
@@ -156,6 +225,8 @@ internal sealed partial class ModernLiveRoom : Control
         TakeUpChanges();
         ModFailure? failure = _scene is { } shown ? FailureOf(shown) : null;
         Tell(failure);
+        if (failure is null && _unusable)
+            TellUnusable();
         if (failure is not null)
         {
             End();
@@ -223,6 +294,13 @@ internal sealed partial class ModernLiveRoom : Control
         (_told.Position, _told.Size) = (place.Position + new Vector2(ToldInset, ToldInset), place.Size - 2 * new Vector2(ToldInset, ToldInset));
     }
 
+    /// <summary>Says in the scene's place that the filter cannot be used, as the Filter page says it of the one chosen.</summary>
+    private void TellUnusable()
+    {
+        (_told.Visible, _told.Text) = (true, ModernWords.Cased(_session.Text.Get("menu_cant_use")));
+        (_told.Position, _told.Size) = (new Vector2(ToldInset, ToldInset), Size - 2 * new Vector2(ToldInset, ToldInset));
+    }
+
     /// <summary>
     /// Where the player's mods or what is laid over the assets have changed, a setting's scene is begun again, as it is played
     /// with both, and one that failed may be played now. A mod's own scene has neither, and goes on.
@@ -245,7 +323,7 @@ internal sealed partial class ModernLiveRoom : Control
     {
         if (!IsVisibleInTree())
             return;
-        _drawn.SetShaderParameter("shown", _shown / (float)Shows);
+        _drawn.SetShaderParameter("shown", _unusable ? 0 : _shown / (float)Shows);
         if (_behind)
         {
             _drawn.SetShaderParameter("cleared", Cleared);
@@ -270,6 +348,8 @@ internal sealed partial class ModernLiveRoom : Control
             return;
         if (_picture is null)
             DrawRect(all, Colors.Black);
+        else if (_filtered is not null)
+            DrawTextureRect(_filtered.GetTexture(), all, tile: false);
         else
             DrawTextureRect(_picture.GetTexture(), all with { Position = new Vector2(_aside * (1 - Mathf.SmoothStep(0, 1, Cleared)), 0) }, tile: false);
     }
@@ -303,6 +383,7 @@ internal sealed partial class ModernLiveRoom : Control
 
     private void End()
     {
+        LetFilterGo();
         if (_picture is null)
             return;
         if (_played is { } played)
@@ -375,13 +456,14 @@ internal sealed partial class ModernLiveRoom : Control
     private void Follow(LiveScene scene, GameSession played, GamePicture picture)
     {
         Vector2 pixels = Pixels;
-        int scale = Math.Max(1, Mathf.RoundToInt(pixels.Y / Size.Y * scene.Near));
+        int scale = _filter is null ? Math.Max(1, Mathf.RoundToInt(pixels.Y / Size.Y * scene.Near)) : GameLoop.ScaleFor(GetWindow().Size, GameSession.StandardScreen);
         var size = new Vector2I(Mathf.CeilToInt(pixels.X / scale), Mathf.CeilToInt(pixels.Y / scale));
         if (played.Shown.Size != GameSession.StandardScreen)
             played.Shown.Resize(GameSession.StandardScreen);
         Vector2 to = (played.Player.GlobalPosition - (Vector2)size / 2).Clamp(Vector2.Zero, (GameSession.StandardScreen - size).Max(Vector2I.Zero));
         _corner = _shown == 0 || _corner.DistanceTo(to) > 64 ? to : _corner.Lerp(to, 0.2f);
         picture.Fit(size, scale, -(_corner * scale).Round() / scale);
+        DrawThroughFilter(picture, size, scale);
     }
 
     /// <summary>Behind a page: darkest under the words at its left, its top and its foot.</summary>

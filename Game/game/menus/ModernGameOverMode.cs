@@ -10,7 +10,7 @@ namespace Game.Menus;
 /// page of the menus' (<see cref="ModernPage"/>) under them, the answers side by side as every question's are. Everything
 /// keeps the time the cartridge's screen takes (<see cref="GameOverMode"/>).
 /// </summary>
-public partial class ModernGameOverMode : GameOverMode
+public partial class ModernGameOverMode : GameOverMode, Settings.IShownUnfiltered
 {
     private ModernPage? _modern;
 

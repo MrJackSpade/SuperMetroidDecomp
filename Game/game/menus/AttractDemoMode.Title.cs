@@ -1,7 +1,7 @@
 namespace Game.Menus;
 
 /// <summary>The game's demos are the title's: after them the title comes back.</summary>
-public partial class AttractDemoMode
+public partial class AttractDemoMode : Settings.IShownUnfiltered
 {
     /// <summary>
     /// After the last of a set the title begins again from its opening, the music stopped; a demo cut short by a press

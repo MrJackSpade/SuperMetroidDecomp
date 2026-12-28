@@ -882,6 +882,168 @@ public sealed class ExplosionsModChecks
         Forms(play, room, drop, pieces: null, gathers: false);
     }
 
+    /// <summary>A drop of energy an enemy's remains leave forms into the ball it then lies as, a piece for each of the ball's pixels at least, and not into the game's picture of it.</summary>
+    [Check]
+    public void ADropOfEnergyAnEnemysRemainsLeaveFormsIntoItsBall()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions", "plasma_health_orbs"));
+        Room room = play.Enter("rooms/crateria/landing_site.room", "AtGunship");
+        play.Run(2);
+        // Room for the energy, so that it is worth leaving.
+        play.Session.Player.Inventory.SetCapacity("energy", 199);
+        KillLeaving(play, "pickups/big_energy.json");
+        PlayToTheDrop(play, room, []);
+        Image ball = Drawn(PenOf(room, "orb")).Single().Picture.GetImage();
+        int pixels = Enumerable.Range(0, 256).Count(at => ball.GetPixel(at % 16, at / 16) is { R: > 0 });
+        LookPen forming = PenOf(room, "forming");
+        Expect.Equal(pixels, (int)((Vector4)CarriedBy(forming).Single()["counts"]).Y);
+        Image numbers = Drawn(forming).Single().Picture.GetImage();
+        for (int column = 0; column < pixels; column++)
+        {
+            // Where the pixel lies from the drop's middle, and its colour.
+            Color place = numbers.GetPixel(column, 6);
+            Expect.Equal(ball.GetPixel(place.R8 - 128 + 8, place.G8 - 128 + 8), numbers.GetPixel(column, 7));
+        }
+    }
+
+    /// <summary>
+    /// A drop drawn across the room as it forms, as a tractor beam draws it, has its pieces, their light and the drop faint
+    /// beneath all about its middle where it lies each frame; taken before it has formed, on an update it was moved on, its
+    /// pieces go with it, and it is drawn going from where it was taken.
+    /// </summary>
+    [Check]
+    public void ADropDrawnAcrossTheRoomAsItFormsTakesItsPiecesWithItAndTheyGoAsItIsTaken()
+    {
+        FormsAsItMoves("pickups/big_energy.json", "orb", orbs: true);
+        FormsAsItMoves("pickups/big_energy.json", "drop", orbs: false);
+        FormsAsItMoves("pickups/missile.json", "drop", orbs: false);
+    }
+
+    /// <summary>Fails unless a drop of <paramref name="file"/> moved as it forms is formed where it lies, and goes whole as it is taken.</summary>
+    /// <param name="file">The drop's data, by its path among the game's assets.</param>
+    /// <param name="beneath">The pen the drop is drawn faintly with beneath its pieces.</param>
+    /// <param name="orbs">Whether the option of the plasma orbs is on.</param>
+    private static void FormsAsItMoves(string file, string beneath, bool orbs)
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, orbs ? new ProjectMod("explosions", "plasma_health_orbs") : new ProjectMod("explosions"));
+        Room room = play.Enter("rooms/crateria/landing_site.room", "AtGunship");
+        play.Run(2);
+        // Room for either, so that it is worth leaving.
+        play.Session.Player.Inventory.SetCapacity("energy", 199);
+        play.Session.Player.Inventory.SetCapacity("missiles", 10);
+        KillLeaving(play, file);
+        (Pickup drop, _) = PlayToTheDrop(play, room, []);
+        LookPen forming = PenOf(room, "forming");
+        Vector4 first = (Vector4)CarriedBy(forming).Single()["forming"], area = (Vector4)CarriedBy(forming).Single()["area"];
+        bool shown = false;
+        // Up and away from her, so that she does not take it yet.
+        for (int moved = 1; moved <= 20; moved++)
+        {
+            drop.Position = PixelPosition.FromWhole(drop.Position.X.Whole + 5, drop.Position.Y.Whole - 3);
+            play.Run(1);
+            play.Session.DrawLooks();
+            var by = new Vector2(5 * moved, -3 * moved);
+            Dictionary<string, Variant> carried = CarriedBy(forming).Single();
+            ExpectNear(new Vector4(first.X + by.X, first.Y + by.Y, first.Z + moved, first.W), (Vector4)carried["forming"], $"its middle and age, moved {moved} times");
+            ExpectNear(new Vector4(area.X + by.X, area.Y + by.Y, area.Z, area.W), (Vector4)carried["area"], "the part of the room its pieces cross");
+            Expect.Equal(new Vector2(area.X, area.Y) + by, Drawn(forming).Single().To.Position);
+            Expect.Equal(new Vector2(first.X, first.Y) + by, forming.GetChildren().OfType<PointLight2D>().Single(light => light.Enabled).Position);
+            // A drop flashing since it was left has no picture to show beneath yet; one that flashes later shows its last where it lies now.
+            foreach ((_, Rect2 to, _, _) in Drawn(PenOf(room, beneath)))
+            {
+                shown = true;
+                Expect.Equal(new Vector2(first.X, first.Y) + by, to.GetCenter());
+            }
+        }
+
+        Expect.True(shown, "the drop shows beneath its pieces");
+        drop.Position = PixelPosition.FromWhole(drop.Position.X.Whole + 5, drop.Position.Y.Whole - 3);
+        drop.Collect();
+        play.Run(1);
+        play.Session.DrawLooks();
+        Expect.True(!GodotObject.IsInstanceValid(drop), "the drop is gone as the game has it");
+        Expect.Equal(0, Drawn(forming).Count);
+        Expect.Equal(0, forming.GetChildren().OfType<PointLight2D>().Count(light => light.Enabled));
+        Expect.Equal(new Vector2(first.X, first.Y) + new Vector2(5 * 21, -3 * 21), Drawn(DropPenOf(room)).Single().To.GetCenter());
+    }
+
+    /// <summary>Kills a zoomer above Samus whose remains are certain to leave a drop of <paramref name="file"/>.</summary>
+    /// <param name="play">The game being played, Samus standing with open air above her and room for the drop.</param>
+    /// <param name="file">The drop's data, by its path among the game's assets.</param>
+    private static void KillLeaving(ModPlaying play, string file)
+    {
+        KilledEnemy died = KilledEnemy.By(play, "enemies/zoomer.json", told: false);
+        typeof(Remains).GetField("_drops", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(died.Remains, DropTable.From(new Engine.Values.DropTableData { Major = new() { [file] = 1 } }));
+        play.Frames(1);
+    }
+
+    /// <summary>A ball of energy and missiles lying a few pixels apart, taken on one update, are each drawn going from their own place.</summary>
+    [Check]
+    public void TwoDropsCloseTogetherTakenAtOnceEachGoFromTheirOwnPlace()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions", "plasma_health_orbs"));
+        Room room = play.Enter("rooms/crateria/landing_site.room", "AtGunship");
+        play.Run(2);
+        PixelRect body = play.Session.Player.BodyRect;
+        var at = new Vector2I(body.Left + body.Width / 2, body.Top - 80);
+        for (int across = -6; across <= 6; across += 3)
+        {
+            for (int down = -6; down <= 6; down += 3)
+            {
+                Pickup missiles = SpawnDrop(play, at);
+                Pickup energy = Pickups.Of(PickupType.Read(play.Session.Content, "pickups/small_energy.json"), PixelPosition.FromWhole(at.X + across, at.Y + down));
+                Expect.True(room.Spawn(energy), "the energy is left");
+                play.Run(1);
+                play.Session.DrawLooks();
+                Expect.True(!Flashes(missiles), "the missiles show their picture");
+                Rect2 ball = Drawn(PenOf(room, "orb")).Single().To, missile = LastUnflashed(missiles).At;
+                missiles.Collect();
+                energy.Collect();
+                play.Run(1);
+                play.Session.DrawLooks();
+                List<Rect2> going = [.. Drawn(DropPenOf(room)).Select(drawn => drawn.To)];
+                Expect.Equal(2, going.Count);
+                Expect.True(going.Contains(missile) && going.Contains(ball), $"the ball {across}, {down} from the missiles: {string.Join(", ", going)}, not {missile} and {ball}");
+                play.Run(12);
+                play.Session.DrawLooks();
+            }
+        }
+    }
+
+    /// <summary>A drop drawn across the room while it is blinked out, and taken before it shows again, is drawn going from where it was taken.</summary>
+    [Check]
+    public void ADropDrawnAcrossTheRoomWhileItIsBlinkedOutGoesFromWhereItIsTaken()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions"));
+        Room room = play.Enter("rooms/crateria/landing_site.room", "AtGunship");
+        play.Run(2);
+        // Far enough above her that she does not take it.
+        PixelRect body = play.Session.Player.BodyRect;
+        Pickup drop = SpawnDrop(play, new Vector2I(body.Left + body.Width / 2, body.Top - 80));
+        (string Picture, Rect2 At) last = ("", default);
+        // To the first update it is blinked out in: 87 left is the first of its last 90 that is 5 or more past a multiple of 8.
+        while (drop.UpdatesLeft > 87)
+        {
+            play.Run(1);
+            play.Session.DrawLooks();
+            if (!Flashes(drop))
+                last = LastUnflashed(drop);
+        }
+
+        Expect.Equal(0f, BeamShooting.PictureOf(drop).Modulate.A);
+        Expect.Equal(0, Drawn(PenOf(room, "lying")).Count);
+        drop.Position = PixelPosition.FromWhole(drop.Position.X.Whole + 14, drop.Position.Y.Whole - 6);
+        play.Run(1);
+        play.Session.DrawLooks();
+        Expect.Equal(0, Drawn(PenOf(room, "lying")).Count);
+        drop.Collect();
+        play.Run(1);
+        play.Session.DrawLooks();
+        (_, Rect2 to, _, _) = Drawn(DropPenOf(room)).Single();
+        Expect.Equal(last.At.GetCenter() + new Vector2(14, -6), to.GetCenter());
+    }
+
     /// <summary>
     /// Plays on, a frame for each update, until the remains of an enemy just killed leave their drop: the drop, and how many bits
     /// of the kinds <paramref name="kinds"/> lay about just before.
@@ -1261,11 +1423,71 @@ public sealed class ExplosionsModChecks
     }
 
     /// <summary>
-    /// A small energy drop, which the game draws in depth, has nothing drawn about it by the mod while the 3D effects are on, and
+    /// A drop of energy lies as the mod's ball, of its own size, with the 3D effects on and off, in place of the game's shape in depth
+    /// and its pictures; taken, the ball's pixels are drawn going.
+    /// </summary>
+    [Check]
+    public void ADropOfEnergyLiesAsABallWithThe3DEffectsOnAndOffAndGoesInItsPixels()
+    {
+        EnergyLiesAsABall("pickups/small_energy.json", 8);
+        EnergyLiesAsABall("pickups/big_energy.json", 16);
+    }
+
+    /// <summary>Fails unless the drop of energy at <paramref name="file"/> lies and goes as a ball <paramref name="size"/> pixels across.</summary>
+    /// <param name="file">The drop's data, by its path among the game's assets.</param>
+    /// <param name="size">How many pixels across the ball's still picture is.</param>
+    private static void EnergyLiesAsABall(string file, int size)
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions", "plasma_health_orbs"));
+        Room room = play.Enter("rooms/crateria/landing_site.room", "AtGunship");
+        play.Run(2);
+        Vector2I at = Air(play);
+        Pickup drop = Pickups.Of(PickupType.Read(play.Session.Content, file), PixelPosition.FromWhole(at.X, at.Y));
+        Expect.True(room.Spawn(drop), "the drop is left");
+        for (int update = 0; update < 20; update++)
+        {
+            play.Run(1);
+            play.Session.DrawLooks();
+            LiesAsABall();
+        }
+
+        play.ShowIn3D(false);
+        for (int update = 0; update < 40; update++)
+        {
+            play.Run(1);
+            play.Session.DrawLooks();
+            LiesAsABall();
+        }
+
+        Expect.Equal(0, Drawn(DropPenOf(room)).Count);
+        drop.Collect();
+        play.Run(1);
+        play.Session.DrawLooks();
+        Expect.Equal(0, Drawn(PenOf(room, "orb")).Count);
+        (Texture2D still, Rect2 lay, _, _) = Drawn(DropPenOf(room)).Single();
+        Expect.Equal(new Rect2(at.X - size / 2, at.Y - size / 2, size, size), lay);
+        // The white of the light on it, up and to the left of its middle, as the shader has it.
+        int white = size == 16 ? 5 : 2;
+        Expect.Equal(Color.Color8(248, 248, 248), still.GetImage().GetPixel(white, white));
+
+        // Its own picture clear, nothing in depth, and one ball about its middle, whichever of its pictures it would show.
+        void LiesAsABall()
+        {
+            Expect.Equal(0, SpitsInDepth(play));
+            Expect.Equal(0f, BeamShooting.PictureOf(drop).Modulate.A);
+            Expect.Equal(0, Drawn(PenOf(room, "lying")).Count + Drawn(PenOf(room, "glow")).Count + Drawn(PenOf(room, "drop")).Count);
+            (Texture2D _, Rect2 to, Rect2 _, Color tint) = Drawn(PenOf(room, "orb")).Single();
+            Expect.Equal(new Rect2(at.X - size / 2, at.Y - size / 2, size, size), to);
+            Expect.Equal(size == 16 ? 1f : 0f, tint.R);
+        }
+    }
+
+    /// <summary>
+    /// With the option of the plasma orbs off, a small energy drop, which the game draws in depth, has nothing drawn about it by the mod while the 3D effects are on, and
     /// its outline and glow while they are off.
     /// </summary>
     [Check]
-    public void ADropOfEnergyTheGameDrawsInDepthIsTheGamesAloneAndWithThe3DEffectsOffIsOutlined()
+    public void WithoutTheOrbsADropOfEnergyTheGameDrawsInDepthIsTheGamesAloneAndWithThe3DEffectsOffIsOutlined()
     {
         using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions"));
         Room room = play.Enter("rooms/crateria/landing_site.room", "AtGunship");

@@ -51,7 +51,7 @@ namespace Game.Menus;
 /// </summary>
 /// <param name="opens">The mod, by its id, whose page it opens on where it is installed, as a failure of it leads here (<see cref="ModFailureMode"/>); null to begin at the first page.</param>
 /// <param name="back">What going back from it leads to; null for the title.</param>
-public partial class ModsMode(string? opens = null, Func<GameMode>? back = null) : GameMode
+public partial class ModsMode(string? opens = null, Func<GameMode>? back = null) : GameMode, Settings.IShownUnfiltered
 {
     /// <summary>How far apart the first page's lines stand.</summary>
     private const int LineStep = 10;
@@ -888,7 +888,7 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     /// <summary>Opens a chooser for a mod's archive, a music pack, a shader or a sprite sheet to install (<see cref="FileChooser"/>).</summary>
     private void ChooseFile() =>
         FileChooser.Show(this, Said("mods_choose"), "", DisplayServer.FileDialogMode.OpenFile,
-            ["*.zip", "*.png", "*.slang", "*.glsl", "*.pcm"], FileChosen);
+            ["*.zip,*.png,*.slang,*.glsl,*.pcm"], FileChosen);
 
     /// <summary>
     /// Installs the file the player chose, apart from play: an archive with a manifest as it is, where it is made for the

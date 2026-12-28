@@ -44,7 +44,7 @@ namespace Game.Menus;
 /// page: the one pressed for it, or, of its standard key and controller's button, the one of the device the player
 /// is on.
 /// </remarks>
-public partial class OptionsMode : GameMode
+public partial class OptionsMode : GameMode, Settings.IShownUnfiltered
 {
     /// <summary>The rows of the cartridge's first page, from the top.</summary>
     private static readonly string[] PrimaryRows = ["start_game", "english_text", "japanese_text", "controller_settings", "special_settings"];

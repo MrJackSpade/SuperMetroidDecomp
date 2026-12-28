@@ -100,7 +100,8 @@ public partial class AssetsSetup : Control
     private void Choose()
     {
         _choosing = true;
-        FileChooser.Show(this, Words.Get(SetupWords.Asks), "", DisplayServer.FileDialogMode.OpenFile, [.. Maker.Filters, InstalledAssets.ZipFilter], Chosen);
+        // One filter of every name: of several, the chooser offers one at a time, and macOS greys out the rest.
+        FileChooser.Show(this, Words.Get(SetupWords.Asks), "", DisplayServer.FileDialogMode.OpenFile, [string.Join(',', [.. Maker.Filters, InstalledAssets.ZipFilter])], Chosen);
     }
 
     /// <summary>Takes the file the player chose, or their leaving the chooser without one, keeps it and starts the making.</summary>

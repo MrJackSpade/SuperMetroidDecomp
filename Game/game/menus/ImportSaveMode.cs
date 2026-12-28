@@ -25,7 +25,7 @@ namespace Game.Menus;
 /// controls and special settings it keeps with each file are not taken, the player's settings being one set (#4647).
 /// A game taken up, or BACK, goes back to the choice of saved game.
 /// </summary>
-public partial class ImportSaveMode : GameMode
+public partial class ImportSaveMode : GameMode, Settings.IShownUnfiltered
 {
     /// <summary>Why a file's saved games are not offered: none is refused, or it cannot be read, holds no saved game of Super Metroid, holds only empty ones, or holds one the game cannot take up.</summary>
     public enum Refusal
@@ -128,7 +128,7 @@ public partial class ImportSaveMode : GameMode
     public static void Choose(Node over, GameSession session, Action<string> chosen, Action? cancelled = null)
     {
         ArgumentNullException.ThrowIfNull(session);
-        FileChooser.Show(over, session.Text.Get("import_choose"), "", DisplayServer.FileDialogMode.OpenFile, ["*.srm", "*.sav"], (chose, files) =>
+        FileChooser.Show(over, session.Text.Get("import_choose"), "", DisplayServer.FileDialogMode.OpenFile, ["*.srm,*.sav"], (chose, files) =>
         {
             if (chose && files.Length > 0)
                 chosen(files[0]);

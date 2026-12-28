@@ -477,7 +477,7 @@ The rules a control scheme may play by, as a mod's scheme lists them under `rule
 | `shoots_as_aimed` | A shot out of a spin jump leaves the way she is asked to aim, and not always level. |
 | `keeps_angle` | While a diagonal is asked for she keeps to it: up and down do not aim her away from it, but crouch her and stand her up once she aims that way already, and a spin jump goes on spinning. Rolled up in the ball it is both diagonals, as a crystal flash asks for. |
 | `readies_ammunition` | Ammunition is out only while `ready_ammunition` is held, with nothing to choose first: the next item is then the other of the Missiles and the Super Missiles, and asked for with a full charge it lets loose the beam's special attack. |
-| `settles_running` | The scheme says itself whether she runs, by `run`: the player's AUTO RUN is not added to it. |
+| `settles_running` | The scheme says itself whether she runs, by `run`: the player's AUTO RUN is not added to it, and the run toggled has her walk where it says she runs. |
 
 ## Sounds
 

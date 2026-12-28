@@ -1,7 +1,7 @@
 // GBA, a way to play with the controls as Metroid Fusion and Zero Mission have them: one button aims diagonally, one has the missiles
 // out, or the Power Bombs in the ball, for as long as it is held, and she runs without being asked. An input named as one of the
 // game's own starts on the buttons the player has for that: "run" is the game's run button, which here has her walk. MORPH rolls
-// her up, or out, at a press, and is on no button until the player gives it one. Its rules are how it is played for as long as it is in
+// her up, or out, at a press, and TOGGLE RUN has her walk until it is pressed again: both are on no button until the player gives them one. Its rules are how it is played for as long as it is in
 // use: no player asks for one, and none has a button.
 {
   "name": "GBA",
@@ -21,6 +21,7 @@
     "run": { "name": "mapping_walk", "buttons": ["key:C", "face:0"] },
     "xray": { "name": "mapping_xray", "buttons": ["key:S", "face:2"] },
     "grapple": { "name": "mapping_grapple", "buttons": ["key:E", "axis:5+"] },
-    "morph": { "name": "mapping_morph" }
+    "morph": { "name": "mapping_morph" },
+    "toggle_run": { "name": "mapping_toggle_run" }
   }
 }

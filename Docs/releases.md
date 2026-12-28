@@ -55,6 +55,10 @@ by its launcher, `SuperMetroidRebirthDiagnostic.exe`, beside the game; and the A
 `Diagnostic/Android` on the game's own Android engine, as every Android export here is (`Tools/export-android.ps1`
 for the repository's local builds).
 
+The map editor is a Godot project of its own beside the Windows game too (MapEditor/README.md): `SuperMetroidRebirthMapEditor.exe` with
+`data_MapEditor_windows_x86_64`, exported from `MapEditor` on the game's own Windows template. It reads the assets the game made beside it.
+A branch without the project is released without it.
+
 The APK carries no debug symbols or documentation (#4816). The release keeps the compiled game's symbols as an asset
 of their own, `SuperMetroid-Rebirth-android-arm64-symbols.dbg.gz`, to name the frames of an Android crash report:
 `libEngine.so` as shipped is stripped, and a report gives only addresses.

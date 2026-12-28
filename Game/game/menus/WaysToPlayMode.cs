@@ -15,7 +15,7 @@ namespace Game.Menus;
 /// </summary>
 /// <param name="newGameFacts">The facts the game begun records as it begins: its difficulty (<see cref="NewGameMode"/>).</param>
 /// <param name="back">The page of the new game as it was left, which going back goes to.</param>
-public partial class WaysToPlayMode(IReadOnlyList<string> newGameFacts, Func<GameMode> back) : GameMode
+public partial class WaysToPlayMode(IReadOnlyList<string> newGameFacts, Func<GameMode> back) : GameMode, Settings.IShownUnfiltered
 {
     /// <summary>The ways the mods give, each its data file and what that says, in the order of their rows; none until the page is shown.</summary>
     private (string Path, ScriptedScreenData Data)[] _ways = [];

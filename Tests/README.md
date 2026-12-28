@@ -17,6 +17,7 @@ frame by frame from the same inputs. The checks below confirm a change; the movi
 | `Engine/` | Checks of the shared engine (`../Engine`), and the runner that finds and runs every check (`TestRunner.cs`, `test_runner.tscn`). The checks are Godot C# classes, run in the editor's build of the checks' project. |
 | `Game/` | Checks of the game itself (`../Game/game`), the movies' player (`movies/`), the recorder (`tools/recorder`), the maker of the mods' clips (`tools/clips`), and the scenes that take screenshots of the game for a visual change (`fx_shots.tscn`, `shot_sheet.tscn`, `blast_sheet.tscn`). |
 | `Diagnostic/` | Checks of the diagnostic (`../Diagnostic`): its frame summary and what its launcher says to it. |
+| `MapEditor/` | Checks of the map editor (`../MapEditor`): what it does to a room, and that the game takes the mod it saves. |
 | `Tools/` | Programs that make, convert and check test data, and the checks that read the project's sources as text. Each has its own notes. |
 | `TestFixtures/` | What the checks read: the recorded movies that judge the game (`replay-traces/`, one folder each), captures of the cartridge, the movies they came from, and an example mod. |
 | `GlitchDemos/` | Recorded movies of glitch techniques, the sources of some of the movies in `TestFixtures`. |

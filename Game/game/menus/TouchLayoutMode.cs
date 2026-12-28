@@ -10,7 +10,7 @@ namespace Game.Menus;
 /// Its own two buttons are the modern menus' where the options are; the controls are as they stand over play.
 /// </summary>
 /// <param name="over">The options menu it was opened from, kept beneath it and handed back to.</param>
-public partial class TouchLayoutMode(GameMode over) : TouchLayoutScreen(over)
+public partial class TouchLayoutMode(GameMode over) : TouchLayoutScreen(over), Settings.IShownUnfiltered
 {
     /// <summary>Whether the options it was opened from are the modern ones.</summary>
     private bool Modern => Keeps is OptionsMenuMode && MainMenu.Drawn(Session);

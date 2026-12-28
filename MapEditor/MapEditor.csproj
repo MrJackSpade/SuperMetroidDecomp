@@ -1,0 +1,35 @@
+<Project>
+  <!-- The map editor (MapEditor/README.md): a program of its own beside the Windows game, which makes rooms and tiles and
+       saves them as a mod. The shared engine and the game are folders of its res:// (project.godot,
+       filesystem/resource_folders). It compiles all of the game, as it plays the room being made, and gives the loop a start
+       of its own (play/GameLoop.PlayHere.cs) in place of the player's. -->
+  <Import Project="../Engine/Godot/GodotProject.props" />
+  <Import Project="../Game/GameValues.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>MapEditor</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Engine/Godot/**/*.cs" Exclude="../Engine/Godot/core/GameLoop.PlayerStart.cs" />
+    <Compile Include="../Game/game/**/*.cs" />
+    <Compile Include="mod/**/*.cs;rooms/**/*.cs;tiles/**/*.cs;ui/**/*.cs;play/**/*.cs" />
+  </ItemGroup>
+  <PropertyGroup Condition=" $(Configuration.StartsWith('Export')) ">
+    <!-- What the editor is shipped as is the program alone: no symbols, nor the comments of what it is built from. -->
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
+  </PropertyGroup>
+  <ItemGroup Condition=" $(Configuration.StartsWith('Export')) ">
+    <!-- What only Godot's own editor runs is in no exported program. -->
+    <Compile Remove="../Engine/Godot/editor/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Engine/Shared/Scripting/Engine.Scripting.csproj" />
+    <EmbeddedResource Include="words.json" LogicalName="MapEditor.words.json" />
+  </ItemGroup>
+  <Import Project="../Engine/Shared/Scripting/Engine.Luau.targets" />
+  <Import Project="../Game/ModVersions.targets" />
+  <Import Project="../Engine/Godot/GodotProject.targets" />
+</Project>

@@ -10,6 +10,8 @@ render_mode unshaded;
 
 // Where the one who took it stands in the room, in whole pixels.
 uniform vec2 taker;
+// Whether black pixels of the picture are none of it, as in one the look made, every pixel of which is drawn.
+instance uniform float hollow = 0.0;
 
 varying vec4 drawn;
 varying vec2 at;
@@ -58,7 +60,7 @@ void fragment() {
     for (int y = 0; y < size.y; y++) {
         for (int x = 0; x < size.x; x++) {
             vec4 pixel = texelFetch(TEXTURE, ivec2(x, y), 0);
-            if (pixel.a < 128.0 / 255.0) {
+            if (pixel.a < 128.0 / 255.0 || (hollow > 0.5 && pixel.r + pixel.g + pixel.b == 0.0)) {
                 continue;
             }
             index += 1.0;

@@ -35,7 +35,7 @@ namespace Game.Menus;
 /// tester's debug page, shown alone, is drawn as a list in the look of the game's own menus (<see cref="ListedOptionsLook"/>).
 /// Nothing of it is the cartridge's.
 /// </summary>
-public partial class OptionsMenuMode : GameMode
+public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
 {
     // Every word the menu shows is the game's, in its text, asked for by name (#4834); a page is known by the name of
     // its heading's words, which is the same in every language.
@@ -405,7 +405,7 @@ public partial class OptionsMenuMode : GameMode
         }
 
         _look = Drawn
-            ? _tabsLook = new ModernSettingsLook(this, Session, depth, paused: _sheeted)
+            ? _tabsLook = new ModernSettingsLook(this, Session, depth, paused: _sheeted) { FilterOf = PresetAt }
             : Tabbed
             ? _tabsLook = new PauseOptionsLook(this, Session, Ring?.OptionsDress ?? PauseScreen.OptionsDressOf(Session.Content), Ring is { } ring ? ring.OptionsBar : null, depth)
             : new ListedOptionsLook(this, Session, data, depth);
@@ -964,7 +964,7 @@ public partial class OptionsMenuMode : GameMode
     private OptionsPage FilterPageOf()
     {
         HashSet<string> shared = [.. Presets.GroupBy(FilterPresets.NameOf, StringComparer.OrdinalIgnoreCase).Where(alike => alike.Count() > 1).Select(alike => alike.Key)];
-        OptionsRow[] presets = [.. Presets.Where(preset => preset.Contains(_presetSearch, StringComparison.OrdinalIgnoreCase))
+        OptionsRow[] presets = [.. PresetsShown
             .Select(preset => PresetRow(preset, shared.Contains(FilterPresets.NameOf(preset))))];
         OptionsRow[] rows =
         [
@@ -974,6 +974,16 @@ public partial class OptionsMenuMode : GameMode
         return Page(FilterPage, rows, within: DisplayPage, valuesFollowNames: true,
             opensAt: () => Math.Max(0, Array.FindIndex(rows, row => row.IsOn?.Invoke() == true))) with { Names = FilterNameX };
     }
+
+    /// <summary>The presets on the Filter page: those the mods give that what is searched for is in.</summary>
+    private IEnumerable<string> PresetsShown => Presets.Where(preset => preset.Contains(_presetSearch, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The preset the row at <paramref name="row"/> of the page shown chooses: on the Filter page, one of those under its search.</summary>
+    private string? PresetAt(int row) => Book.Pages[Book.Page].Name == FilterPage && row > 0 ? PresetsShown.ElementAtOrDefault(row - 1) : null;
+
+    /// <summary>With the room shown alone, the filter the cursor is on, over all of it.</summary>
+    /// <inheritdoc/>
+    string? Settings.IShownUnfiltered.FilterTried => _look is ModernSettingsLook { Screen.RoomIsClear: true } ? PresetAt(Book.Row) : null;
 
     /// <summary>The presets the mods give, read once.</summary>
     private IReadOnlyList<string> Presets => _presets ??= FilterPresets.All(Session.Content);
@@ -990,11 +1000,11 @@ public partial class OptionsMenuMode : GameMode
         bool Chosen() => Filter == preset;
         string folder = FilterPresets.FolderOf(preset);
         string name = !nameShared || folder.Length == 0 ? FilterPresets.NameOf(preset) : $"{folder[(folder.LastIndexOf('/') + 1)..]}/{FilterPresets.NameOf(preset)}";
-        return new(Fitted(name), () => Chosen() ? FilterStatus() : "", _ => Filter = Chosen() ? null : preset, IsOn: Chosen);
+        return new(Fitted(name), () => Chosen() ? FilterStatus() : "", _ => Filter = Chosen() ? null : preset, IsOn: Chosen) { ShowsInRoom = true };
     }
 
     /// <summary>Whether the picture is drawn through the preset chosen: ON, or CAN'T USE when it cannot be.</summary>
-    private string FilterStatus() => Words(Session.Service<ShownSettings>().Filter(Session) is not null ? "menu_on" : "menu_cant_use");
+    private string FilterStatus() => Words(Session.Service<ShownSettings>().Chosen(Session) is not null ? "menu_on" : "menu_cant_use");
 
     /// <summary>As much of a name as fits on the Filter page.</summary>
     /// <param name="name">A preset's name, or what is searched for, cut at <see cref="FilterNameLetters"/> characters.</param>

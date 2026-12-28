@@ -9,7 +9,8 @@ namespace Game.Settings;
 /// <summary>
 /// What the game's own settings do that is not one line where they are asked: the session's looks shown as they set
 /// them, every update of play and at once as the options menu changes them, and the filter the picture is drawn through,
-/// which is the tube's of old while the mode in control is shown on one (<see cref="IShownOnCrt"/>). It keeps the filters
+/// which is the tube's of old while the mode in control is shown on one (<see cref="IShownOnCrt"/>), and none over
+/// the start screen and the menus (<see cref="IShownUnfiltered"/>). It keeps the filters
 /// it makes, and frees one it makes no more. A preset whose filter lost Godot's rendering context is not made again on
 /// this device (<see cref="UndrawablePresets"/>, #4934).
 /// </summary>
@@ -28,6 +29,13 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     /// <summary>The preset whose filter the picture was last given to be drawn through; none for none or the tube's.</summary>
     private string? _drawn;
 
+    /// <summary>The filter tried in place of the one chosen, and its preset (<see cref="IShownUnfiltered.FilterTried"/>); none while none is.</summary>
+    private RetroArchFilter? _tried;
+    private string? _triedPreset;
+
+    /// <summary>The preset whose filter a scene of the menus is being shown through (<c>ModernLiveRoom</c>), which would be what lost the rendering context; null for none.</summary>
+    public string? Previewed { get; set; }
+
     /// <summary>Why the preset the settings name cannot be drawn through, if it cannot; the picture is then shown as it is.</summary>
     public string? FilterFailure { get; private set; }
 
@@ -35,8 +43,8 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     private const float CartridgeFramesPerSecond = 60.0988f;
 
     /// <summary>
-    /// The filter the picture is drawn through: the preset the settings name, made once as it is chosen. A preset that
-    /// cannot be read or drawn leaves the picture as it is, its reason logged and kept (<see cref="FilterFailure"/>).
+    /// The filter the picture is drawn through now: the preset the settings name (<see cref="Chosen"/>), in the game alone. The
+    /// start screen and the menus are shown as they are.
     /// </summary>
     /// <param name="session">The game, by its player's settings and the mode in control.</param>
     /// <returns>The filter; null for the picture as it is.</returns>
@@ -54,10 +62,46 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
         // The tube's filter is let go as soon as nothing is shown on it, the picture setting it aside as it is asked.
         _crt?.QueueFree();
         _crt = null;
+        RetroArchFilter? chosen = Chosen(session);
+        string? tried = (session.Mode as IShownUnfiltered)?.FilterTried;
+        if (tried is not null && tried != _preset)
+        {
+            RetroArchFilter? trying = Tried(session, tried);
+            _drawn = trying is null ? null : tried;
+            return trying;
+        }
+
+        _tried?.QueueFree();
+        (_tried, _triedPreset) = (null, null);
+
+        // The looks' shaders are drawn only as the menu of mods is left.
+        bool unfiltered = tried is null && session.Mode is IShownUnfiltered or Engine.Looks.LookShadersMode;
+        _drawn = unfiltered || chosen is null ? null : _preset;
+        return unfiltered ? null : chosen;
+    }
+
+    /// <summary>The filter tried over the whole picture, of <paramref name="preset"/>, made once as it is first asked for; null for one that cannot be used.</summary>
+    private RetroArchFilter? Tried(GameSession session, string preset)
+    {
+        if (preset == _triedPreset)
+            return _tried;
+        _tried?.QueueFree();
+        (_tried, _triedPreset) = (Read(session, preset, out _), preset);
+        return _tried;
+    }
+
+    /// <summary>
+    /// The filter of the preset the settings name, whether or not the picture is drawn through it now: made once as it is chosen. A
+    /// preset that cannot be read or drawn has none, its reason logged and kept (<see cref="FilterFailure"/>).
+    /// </summary>
+    /// <param name="session">The game, by its player's settings.</param>
+    /// <returns>The filter; null for none chosen, or one that cannot be used.</returns>
+    public RetroArchFilter? Chosen(GameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
         string? preset = new PlayerSettings(session.Configuration).Filter;
         if (preset != _preset)
             Make(session, preset);
-        _drawn = _filter is null ? null : _preset;
         return _filter;
     }
 
@@ -72,21 +116,35 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
         FilterFailure = null;
         if (preset is null)
             return;
+        _filter = Read(session, preset, out string? failure);
+        FilterFailure = failure;
+    }
+
+    /// <summary>A filter of <paramref name="preset"/>, which whoever asks for it keeps and frees.</summary>
+    /// <param name="session">The game, for the content the preset is in.</param>
+    /// <param name="preset">The preset's name.</param>
+    /// <param name="failure">Why it cannot be used, which is logged; null where it can be.</param>
+    /// <returns>The filter; null for one that cannot be read, or not drawn on this device.</returns>
+    public RetroArchFilter? Read(GameSession session, string preset, out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        failure = null;
         if (undrawable.Has(preset))
         {
-            FilterFailure = $"Godot's rendering context was lost drawing it on this device ({undrawable.File}).";
-            GD.PushError($"The filter \"{preset}\" cannot be used: {FilterFailure}");
-            return;
+            failure = $"Godot's rendering context was lost drawing it on this device ({undrawable.File}).";
+            GD.PushError($"The filter \"{preset}\" cannot be used: {failure}");
+            return null;
         }
 
         try
         {
-            _filter = RetroArchFilter.Load(FilterPresets.PathOf(session.Content, preset), CartridgeFramesPerSecond);
+            return RetroArchFilter.Load(FilterPresets.PathOf(session.Content, preset), CartridgeFramesPerSecond);
         }
         catch (Exception exception) when (exception is GlslException or FormatException or IOException or Engine.Content.ContentException)
         {
-            FilterFailure = exception.Message;
+            failure = exception.Message;
             GD.PushError($"The filter \"{preset}\" cannot be used: {exception}");
+            return null;
         }
     }
 
@@ -96,10 +154,11 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     /// </summary>
     public void ContextLost()
     {
-        if (_drawn is null)
-            return;
-        undrawable.Add(_drawn);
-        GD.PrintErr($"The filter \"{_drawn}\" was drawing the picture as the rendering context was lost: it is not drawn on this device again.");
+        foreach (string drawn in new[] { _drawn, Previewed }.OfType<string>().Distinct())
+        {
+            undrawable.Add(drawn);
+            GD.PrintErr($"The filter \"{drawn}\" was drawing a picture as the rendering context was lost: it is not drawn on this device again.");
+        }
     }
 
     /// <summary>

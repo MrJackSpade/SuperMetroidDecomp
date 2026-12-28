@@ -370,6 +370,9 @@ switching on what another thing is, an interface is missing.
   file (`engine/editor/`: `RoomFormatLoader`, `RoomFormatSaver`, `RoomWriter`), a file saved unchanged coming out byte for
   byte as it was, and what a room's file cannot hold refused by name. It edits a mod's rooms the same way, the mod laid over
   the game's, and saves what differs from them into the mod. No scene of a room is kept.
+- Players have an editor of their own, a program beside the Windows game ([the map editor](../MapEditor/README.md)). It changes the same
+  files as values, with no scene, shows them with the game's own pictures, and saves a mod's zip. It is a Godot project that compiles the
+  engine and the game, and the game holds none of its code.
 - Scene node order is for the editor's convenience and never decides gameplay order. Where order matters it is
   stated explicitly in the room's data.
 - A room's file is authored content. Runtime changes (a destroyed block, an opened door) live in runtime state and never
@@ -730,6 +733,9 @@ How what the player does becomes what Samus and the menus are told to do, by the
   - Each stands on a `ModernScreen`: its scene, its page (`ModernPage`, shown a `ModernSheet`), and the buttons in the display's corner (`CornerButtons`).
     The scene and the list of the menus along the top stay from one menu to the next.
   - Over a paused game the settings are a sheet dropped over the page shown, which a button held lifts to show the room.
+  - The player's filter is not drawn over any of it, nor over the start screen and its demos (`IShownUnfiltered`): it is for the game, the pause screen's own pages among it.
+    The Filter page shows the one the cursor rests on: in the scene beside the rows, at the size of the game's own pixels (`ModernLiveRoom.Filter`), and
+    over the whole room while the settings are lifted off it (`IShownUnfiltered.FilterTried`).
 - **A game shown within a menu** (`ModernLiveRoom`, #5786) is a second session, played beside the game's own: what a setting or a mod
   does, and the room a saved game is in.
   - Its page steps it, within the update of the mode in control, and its looks are drawn with the game's own, while it is seen
@@ -1030,7 +1036,7 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 ## Building and checking
 
 - The Godot projects are built and run from the command line without opening the editor.
-  `Tools/build-godot.ps1 -Project <folder>` builds one (`Game`, `Tests/Windows`, `Diagnostic/Windows`), and
+  `Tools/build-godot.ps1 -Project <folder>` builds one (`Game`, `Tests/Windows`, `Diagnostic/Windows`, `MapEditor`), and
   `Tests/check.ps1` builds the checks' project, has Godot import what it holds when that has changed
   (`Tools/import-godot.ps1`), and runs its checks; they are the only way they are built or checked.
   The glitch checks' fixtures come through Git LFS, which a clone skips; the README says how to fetch them.

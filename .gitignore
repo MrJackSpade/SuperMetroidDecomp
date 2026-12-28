@@ -96,6 +96,8 @@ Game/.godot/
 /Diagnostic/Windows/.export-engine/
 /Diagnostic/Android/.godot/
 /Diagnostic/Android/.export-engine/
+/MapEditor/.godot/
+/MapEditor/.export-engine/
 /Tests/Windows/.godot/
 /Tests/Android/.godot/
 /Tests/Android/.export-engine/

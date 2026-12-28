@@ -38,6 +38,11 @@ class ReleaseTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "missing SuperMetroidRebirthDemos.exe"):
                     release.package("rebirth-windows", source, Path(root) / "out")
                 (source / "SuperMetroidRebirthDemos.exe").write_bytes(b"synthetic diagnostic build")
+            # The map editor goes beside the game on a branch that has it.
+            if release.MAP_EDITOR:
+                with self.assertRaisesRegex(ValueError, "missing SuperMetroidRebirthMapEditor.exe"):
+                    release.package("rebirth-windows", source, Path(root) / "out")
+                (source / "SuperMetroidRebirthMapEditor.exe").write_bytes(b"synthetic map editor")
             release.package("rebirth-windows", source, Path(root) / "out")
             with zipfile.ZipFile(Path(root) / "out/SuperMetroid-Rebirth-windows-x64.zip") as archive:
                 self.assertEqual(sorted(archive.namelist()), sorted(release.REBIRTH_WINDOWS_FILES))

@@ -210,6 +210,23 @@ jobs:
             if ($LASTEXITCODE) { throw "the diagnostic's export failed with $LASTEXITCODE" }
             if (-not (Test-Path out/rebirth-windows/SuperMetroidRebirthDemos.exe)) { throw "The diagnostic's export made no build." }
           }
+          if ($env:MAP_EDITOR -eq 'true') {
+            # The map editor goes beside the game too: a Godot project of its own, which reads the assets the game makes there.
+            New-Item -ItemType Directory -Force Game/assets | Out-Null
+            python .github/workflows/tools/release.py fetch-template windows "MapEditor/$env:ENGINE_FOLDER"
+            if ($LASTEXITCODE) { throw "fetch-template windows failed with $LASTEXITCODE" }
+            python .github/workflows/tools/release.py stamp-version MapEditor/project.godot $env:RELEASE_VERSION map-editor
+            if ($LASTEXITCODE) { throw "stamp-version failed with $LASTEXITCODE" }
+            python .github/workflows/tools/release.py stamp-windows MapEditor/export_presets.cfg $env:RELEASE_VERSION $env:RELEASE_CODE
+            if ($LASTEXITCODE) { throw "stamp-windows failed with $LASTEXITCODE" }
+            dotnet build MapEditor/MapEditor.csproj --configuration Debug --nologo
+            if ($LASTEXITCODE) { throw "the map editor's build failed with $LASTEXITCODE" }
+            & $env:GODOT --headless --path MapEditor --import
+            if ($LASTEXITCODE) { throw "the map editor's import failed with $LASTEXITCODE" }
+            & $env:GODOT --headless --path MapEditor --export-release "Windows Map Editor" "$PWD/out/rebirth-windows/SuperMetroidRebirthMapEditor.exe"
+            if ($LASTEXITCODE) { throw "the map editor's export failed with $LASTEXITCODE" }
+            if (-not (Test-Path out/rebirth-windows/SuperMetroidRebirthMapEditor.exe)) { throw "The map editor's export made no build." }
+          }
           # How to set the game up is on the wiki; a branch from before it was carries it as a file, which goes beside the game.
           if (Test-Path "$env:GAME_DIR/REBIRTH-SETUP.md") { Copy-Item "$env:GAME_DIR/REBIRTH-SETUP.md" out/rebirth-windows/ }
           # The fonts' credits go beside the game, as their license asks.

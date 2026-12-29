@@ -80,8 +80,9 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
         """;
 
     /// <summary>
-    /// The core for a card that cannot be given Godot's lighting: the same look as its material's, its light worked out
-    /// here, from where and as strong as the scene's is (the key light and the light about it, below).
+    /// The core: shaded as Godot shades a standard material of roughness 0.2 and full specular, its light worked out here,
+    /// from where and as strong as the scene's is (the key light and the light about it, below), never by Godot's lighting,
+    /// whose shader the drivers of some cards crash compiling (#4960, #5886).
     /// </summary>
     private const string CoreUnlitCode = """
         shader_type spatial;
@@ -126,7 +127,10 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
         };
 
-        /// <summary>What sees the ball straight on, with no perspective, and the light all about it.</summary>
+        /// <summary>
+        /// What sees the ball straight on, with no perspective, and the light all about it, which lights nothing, every look
+        /// of the scene being unshaded: it is the light <see cref="CoreUnlitCode"/> works out.
+        /// </summary>
         public readonly Camera3D Camera = new()
         {
             Name = "Camera", Projection = Camera3D.ProjectionType.Orthogonal, Size = 16, Near = 1, Far = 100, Position = new Vector3(0, 0, 50),
@@ -140,10 +144,8 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
         /// <summary>The shell's look.</summary>
         public readonly ShaderMaterial Shell = new() { Shader = KeptShaders.Of(ShellShader) };
 
-        /// <summary>The core's look: lit by Godot, or working its light out where the card cannot be given Godot's.</summary>
-        public readonly Material Core = CardFault.LightingIn3D.IsHere
-            ? new ShaderMaterial { Shader = KeptShaders.Of(CoreUnlitCode) }
-            : new StandardMaterial3D { Roughness = 0.2f, MetallicSpecular = 1 };
+        /// <summary>The core's look.</summary>
+        public readonly ShaderMaterial Core = new() { Shader = KeptShaders.Of(CoreUnlitCode) };
 
         /// <summary>The ball as the scene draws it, shown where the item's picture lies.</summary>
         public readonly Sprite2D Shown = new() { Name = "Shown" };
@@ -166,7 +168,10 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
         public Model(Node2D owner)
         {
             Scene.AddChild(Camera);
-            // A light from above and to the left, so the core shows its roundness and its glint.
+            // A light from above and to the left, which lights nothing, every look of the scene being unshaded: it is the light
+            // CoreUnlitCode works out, so the core shows its roundness and its glint. It stays, as the scene the shaders are
+            // drawn in before play has one (ShaderSetup): without a directional light the renderer compiles every shader
+            // again, unshaded ones too, and play would compile what the setup did not (#5886).
             Scene.AddChild(new DirectionalLight3D { Name = "Key", Rotation = new Vector3(Mathf.DegToRad(-35), Mathf.DegToRad(-40), 0), LightEnergy = 1.1f });
             Scene.AddChild(new MeshInstance3D
             {
@@ -280,10 +285,7 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
 
         model.Shell.SetShaderParameter(BandUniform, look.Band);
         model.Shell.SetShaderParameter(RimUniform, look.Rim);
-        if (model.Core is ShaderMaterial unlit)
-            unlit.SetShaderParameter(ColourUniform, look.Core);
-        else
-            ((StandardMaterial3D)model.Core).AlbedoColor = look.Core;
+        model.Core.SetShaderParameter(ColourUniform, look.Core);
 
         // Drawn at the window's size: as many of the window's pixels to each of the game's as the display shows.
         PixelRect view = room.Session.Shown.RectOf(room.Session.Camera);

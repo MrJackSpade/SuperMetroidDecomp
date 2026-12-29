@@ -779,13 +779,9 @@ How what the player does becomes what Samus and the menus are told to do, by the
   room compiled shaders as it was entered, again on each visit, whatever was drawn before play, and a driver whose
   compiler cannot be called on several threads at once crashed there (#4898). Extending it: no class makes a `Shader` of
   its own; a filter's, read from a player's file, is the one exception, and goes with its filter.
-- **One graphics card's fault.** A driver can fail at a shader that breaks no rule and draws everywhere else, and no one
-  shader suits every driver there is. So a known fault is one card's, not everyone's: `CardFault` names what fails and the
-  cards it fails on, what draws it draws something else there that looks the same, and `ShaderSetup` leaves out what those
-  cards cannot draw. Everyone else is drawn what they were. Extending it: a card that fails as a known one does is added
-  to that fault, by the name the crash's screen gives; a fault of another kind is another `CardFault`, with a drawing for
-  it where the thing is drawn. The first is Godot's lighting in 3D (`LightingIn3D`, #4960), in whose place the thing's own
-  shader works the same light out (`WorkedOutLight`).
+- **Light in 3D.** 3D things work their own light out (`WorkedOutLight`) on every card: Godot's lit shader is never
+  drawn, as the drivers of several cards crash compiling it (#4960, #5886). Extending it: a 3D look is `unshaded`, and
+  shows light by working it out as `WorkedOutLight` does.
 - **The light's fields.** The light on a room's rock and in its open air is not worked out by Godot's lights
   (`LightFields`, #4737, #4892): Godot works a light out again for every lit item at every pixel of the display,
   and the rock's layers and the air, each lit whole by every light, were the dearest things a room drew. The room's

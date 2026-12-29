@@ -102,7 +102,11 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
         };
 
-        /// <summary>What sees the part of the scene on the display, with no perspective, and the light all about it.</summary>
+        /// <summary>
+        /// What sees the part of the scene on the display, with no perspective, and the light all about it, which lights
+        /// nothing, every look of the scene being unshaded: it is the light the flare's solid pieces work out
+        /// (<see cref="FlareInDepth"/>).
+        /// </summary>
         public Camera3D Camera { get; } = new()
         {
             Name = "Camera", Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 400,
@@ -124,7 +128,10 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
             (Scene.Name, Shown.Name) = (name + "Scene", name + "Shown");
             Scene.AddChild(Camera);
 
-            // A light from above and to the left, so each form shows its roundness.
+            // A light from above and to the left, which lights nothing, every look of the scene being unshaded: it is the light
+            // the flare's solid pieces work out, so each shows its roundness. It stays, as the scene the shaders are drawn in
+            // before play has the same (ShaderSetup): without a directional light the renderer compiles every shader again,
+            // unshaded ones too, and play would compile what the setup did not (#5886).
             Scene.AddChild(new DirectionalLight3D { Name = "Key", Rotation = new Vector3(Mathf.DegToRad(-40), Mathf.DegToRad(-35), 0), LightEnergy = 0.6f });
             owner.AddChild(Scene);
             Shown.Texture = Scene.GetTexture();

@@ -20,7 +20,7 @@ namespace Game.Enemies;
 /// while frozen; unfrozen it takes only a power bomb's.
 /// </remarks>
 [ModOverridable]
-public partial class Metroid : Enemy
+public partial class Metroid : Enemy, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override MetroidValues Values => (MetroidValues)base.Values;
@@ -91,6 +91,16 @@ public partial class Metroid : Enemy
         _shell = new TimelinePlayer(Timelines.Get("shell"));
         // Its shell shows from its first update in the room, before its first turn (#4276).
         ShowShell();
+    }
+
+    /// <summary>What it shows as its room is entered, before anything in it has played: its brain as it begins to chase, and its shell over it, seen through as it is shown.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The pictures, the first beneath the others.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Visual"), Timelines.Get("chasing").Steps[0]),
+            Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Shell"), Timelines.Get("shell").Steps[0], strength: SeenThrough)];
     }
 
     /// <inheritdoc/>

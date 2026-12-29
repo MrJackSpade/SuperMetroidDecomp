@@ -212,6 +212,34 @@ public sealed class MapEditorChecks : IDisposable
         Expect.Equal(new Rect2I(45 * Tile.Size, 8 * Tile.Size, Tile.Size, Tile.Size), new Rect2I(RoomEdits.PlaceOf(tank)!.Value + corner, (Vector2I)picture.GetSize()), "where the missile tank is drawn");
     }
 
+    /// <summary>
+    /// A room is drawn as the game shows it as it is entered (#5822-#5835): a step of several pieces whole, a thing the game puts
+    /// together of several pictures with all of them, the patches its things lay then, Ceres's doors and its turning floor.
+    /// </summary>
+    [Check]
+    public void ARoomIsDrawnAsItIsEntered()
+    {
+        var things = new ThingSettings(_project);
+        JsonObject save = _project.Room("rooms/maridia/glass_tunnel_save.room"), refill = _project.Room("rooms/maridia/maridia_energy_refill.room");
+        Expect.True(things.PictureOf(save.ThingOf("PipeMouthUpsideDown")!, "save_station") is not null, "the pipe mouth under the save station, a step of pieces");
+        Expect.True(things.PictureOf(_project.Room("rooms/maridia/east_tunnel.room").ThingOf("Gate")!, "sandless_maridia") is not null, "East Tunnel's gate, a step of pieces");
+        Expect.True(things.PictureOf(_project.Room("rooms/maridia/glass_tunnel.room").ThingOf("GlassTube")!, "sandless_maridia") is not null, "the glass tube, by the picture its data names");
+
+        // The station with its arms shows more than its picture at rest does by itself.
+        ContentLibrary blue = _project.Content.DrawnWith("blue_refill");
+        int whole = Shown(things.PictureOf(refill.ThingOf("EnergyStation")!, "blue_refill")!.Value.Picture);
+        int alone = Shown(blue.LoadPicture(FrameTimeline.Read(blue, "objects/energy_station_rest.json").Steps[0].Picture));
+        Expect.True(whole > alone, $"the energy station shows {whole} pixels with its arms, {alone} at rest by itself");
+
+        Expect.Equal("draygon_cannon_upper_left_broken", string.Join(',', _project.Room("rooms/maridia/draygon.room").ThingsOf().Members
+            .Select(each => each.Value).OfType<JsonObject>().SelectMany(things.PatchesOf)), "the patches Draygon's room's things lay as it is entered");
+        Expect.Equal(2, Doors.In(_project, "rooms/ceres/falling_tile.room").Count(door => door.Leads), "Ceres's doors");
+        Expect.True(things.BehindOf(_project.Room("rooms/ceres/ceres_elevator.room").ThingOf("Floor")!) is { IsRock: true }, "Ceres's elevator shaft, a turning floor drawn as its rock");
+
+        static int Shown(Texture2D picture) => ContentLibrary.PixelsOf(picture) is var pixels
+            ? Stamp.Places(new Rect2I(Vector2I.Zero, pixels.GetSize())).Count(at => pixels.GetPixel(at.X, at.Y).A > 0) : 0;
+    }
+
     /// <summary>Whatever of the palette is put in a room is told enough that the game makes the room.</summary>
     [Check]
     public void EveryThingOfThePaletteCanBePutInARoom()

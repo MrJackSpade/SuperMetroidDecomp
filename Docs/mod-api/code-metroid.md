@@ -27,6 +27,16 @@ Sets it: how much ice damage freezes it.
 | --- | --- | --- |
 | `ice_damage_to_freeze` | whole number | How much ice damage freezes it. |
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered, before anything in it has played: its brain as it begins to chase, and its shell over it, seen through as it is shown.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
 #### `self:drain(samus)`
 
 Drains one update's share of an energy from her, lessened by her suit, at once: a part more than it holds over takes a whole energy, with no hurt, flash or knockback.
@@ -207,6 +217,16 @@ The part of an energy it holds over from what it last drained: each of the cartr
 How much ice damage freezes it.
 
 **Gives** whole number.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered, before anything in it has played: its brain as it begins to chase, and its shell over it, seen through as it is shown.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
 #### `is_power_bomb(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
 

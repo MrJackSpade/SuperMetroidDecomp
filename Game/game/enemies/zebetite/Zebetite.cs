@@ -26,7 +26,7 @@ namespace Game.Enemies;
 /// it falls, each of itself as it is then.</para>
 /// </remarks>
 [ModOverridable]
-public partial class Zebetite : Enemy
+public partial class Zebetite : Enemy, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override ZebetiteValues Values => (ZebetiteValues)base.Values;
@@ -241,6 +241,24 @@ public partial class Zebetite : Enemy
         _makesLower = barrier.Pair;
         Shape(barrier.HalfHeight);
         ShowHealth();
+    }
+
+    /// <summary>What it shows as its room is entered, before anything in it has played: the first of the barriers, whole, where it stands with none fallen, a column or the two stubs of a pair, wherever its room's file places it.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The pictures, the first beneath the others.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        if (_barriers.Count == 0 || GetNodeOrNull<ActorVisual>("Visual") is not { } visual)
+            return [];
+        Barrier first = _barriers[0];
+        var placed = (Vector2I)((Node2D)this).Position.Round();
+        var whole = new TimelineStep((first.Pair ? _pairPictures : _pictures).At(Values.MaxHealth), 1, []);
+        Rooms.RestPicture shown = Rooms.RestPicture.Of(content, visual, whole);
+        Vector2I upper = new Vector2I(first.X, first.Pair ? first.Y - Values.PairOffset : first.Y) - placed;
+        return first.Pair
+            ? [shown with { At = shown.At + upper }, shown with { At = shown.At + upper + new Vector2I(0, Values.PairOffset * 2) }]
+            : [shown with { At = shown.At + upper }];
     }
 
     /// <summary>Sizes its column.</summary>

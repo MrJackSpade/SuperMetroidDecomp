@@ -42,8 +42,10 @@ public sealed partial class EngineAssetWriter
                 [.. BarrierFrame.Select(block => new EngineLayouts.PatchCell(block.Column, block.Row, RoomCollisionType.SolidBlock, block.Block, block.Mirroring))]);
             for (int column = 0; column < BarrierColumns; column++)
             {
-                Layouts.Patch(room, state, $"barrier_{BarrierColumns - column}", new Position16<RoomBlocks>((ushort)(BarrierLeft + column), BarrierTop),
-                    LeftToAFixture(ObjectiveBarrier, state,
+                string barrier = $"barrier_{BarrierColumns - column}";
+                var at = new Position16<RoomBlocks>((ushort)(BarrierLeft + column), BarrierTop);
+                Layouts.Patch(room, state, barrier, at,
+                    LeftToAFixture(ObjectiveBarrier, room, state, barrier, at,
                         [.. Enumerable.Range(0, BarrierHeight).Select(row => new EngineLayouts.PatchCell(0, row, RoomCollisionType.SolidBlock, BarrierBlock, BlockMirroring.None))]));
             }
         }

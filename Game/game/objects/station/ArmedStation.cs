@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Actors.Components;
+using Engine.Content;
 using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
@@ -25,7 +26,7 @@ namespace Game;
 /// </para>
 /// </remarks>
 [ModOverridable]
-public partial class ArmedStation : Station, ISetInRock
+public partial class ArmedStation : Station, ISetInRock, Rooms.IShownAtRest
 {
     /// <summary>The data file of the timeline of the arm that reaches out, drawn as the left one.</summary>
     [Export(PropertyHint.File)]
@@ -45,13 +46,27 @@ public partial class ArmedStation : Station, ISetInRock
     {
         base.OnEnterRoom();
         (_reach, _reaching, _wasAtWork) = (FrameTimeline.Read(Room.Content, ArmTimeline), null, false);
-        foreach (Facing side in (Facing[])[Facing.Left, Facing.Right])
+        foreach (Facing side in Sides)
         {
             ActorVisual arm = ArmOn(side);
             arm.Bind(Room.Content);
             arm.Mirror(side == Facing.Right);
             arm.Show(_reach.Steps[0]);
         }
+    }
+
+    /// <summary>The sides of the station its arms are on.</summary>
+    private static readonly Facing[] Sides = [Facing.Left, Facing.Right];
+
+    /// <summary>What it shows as its room is entered, before anything in it has played: at rest, with both its arms drawn in.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The pictures, the first beneath the others.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        TimelineStep arm = FrameTimeline.Read(content, ArmTimeline).Steps[0];
+        return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Visual"), FrameTimeline.Read(content, RestTimeline).Steps[0]),
+            .. Sides.Select(side => Rooms.RestPicture.Of(content, ArmOn(side), arm, mirrored: side == Facing.Right))];
     }
 
     /// <inheritdoc/>

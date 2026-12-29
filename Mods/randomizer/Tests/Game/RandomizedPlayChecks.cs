@@ -164,8 +164,8 @@ public sealed class RandomizedPlayChecks
         HashSet<string> locked = [.. RandomizerMod.LockedItems()];
         var spawned = new List<string>();
         // The rooms whose items any state holds once the randomizer's fact is recorded, and the Morph Ball's.
-        IEnumerable<string> rooms = Engine.Content.OwnFiles.All
-            .Where(file => file.Key.EndsWith(RoomBuilder.Ending, StringComparison.Ordinal) && file.Value.Contains($"\"{Data.StoryEvents.AllItemsSpawn}\"", StringComparison.Ordinal))
+        IEnumerable<string> rooms = RandomizerMod.GameRooms()
+            .Where(file => file.Value.Contains($"\"{Data.StoryEvents.AllItemsSpawn}\"", StringComparison.Ordinal))
             .Select(file => file.Key).Append("rooms/brinstar/morph_ball.room").Distinct().Order(StringComparer.Ordinal);
         foreach (string scene in rooms)
         {

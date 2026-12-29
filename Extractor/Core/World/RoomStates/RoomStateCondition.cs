@@ -25,23 +25,23 @@ internal abstract partial record RoomStateCondition
 
     /// <summary>A persistent event test.</summary>
     /// <param name="StoryEvent">The event that must have happened.</param>
-    private sealed partial record EventSet(StoryEvent StoryEvent) : RoomStateCondition
+    internal sealed partial record EventSet(StoryEvent StoryEvent) : RoomStateCondition
     {
     }
 
     /// <summary>A defeated-boss test against the room's area.</summary>
     /// <param name="Bosses">The bosses of which one dead is enough.</param>
-    private sealed partial record BossesDead(DefeatedBosses Bosses) : RoomStateCondition
+    internal sealed partial record BossesDead(DefeatedBosses Bosses) : RoomStateCondition
     {
     }
 
     /// <summary>The power-bomb equipment test.</summary>
-    private sealed partial record PowerBombsCarried : RoomStateCondition
+    internal sealed partial record PowerBombsCarried : RoomStateCondition
     {
     }
 
     /// <summary>The morph-ball-and-missiles equipment test.</summary>
-    private sealed partial record MorphBallAndMissilesCarried : RoomStateCondition
+    internal sealed partial record MorphBallAndMissilesCarried : RoomStateCondition
     {
     }
 }

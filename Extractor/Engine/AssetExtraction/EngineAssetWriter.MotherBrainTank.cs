@@ -60,6 +60,42 @@ public sealed partial class EngineAssetWriter
         WriteTankGlows(path, drawn);
     }
 
+    /// <summary>
+    /// Places the tank in a state of Mother Brain's room: a look for each stage of its glass but the last, each shown while its
+    /// stage's patch is applied and hidden while the next one's is, the first in the data file's first look; and once the glass
+    /// is gone what is left, its two sides and its foot, shown while that patch is. A state that begins with the glass gone, broken
+    /// or drawn gone already, has no tank. What is left is hidden as the pipes that fall clear its cells (<see cref="EngineLayouts.HideFixturesUnder"/>).
+    /// </summary>
+    /// <param name="room">Her room.</param>
+    /// <param name="state">The state.</param>
+    /// <param name="block">The block the glass stands at, the last of the tank's first row.</param>
+    /// <param name="stages">The glass's pictures in the order it breaks, the last being the glass gone.</param>
+    /// <param name="goneAlready">The pictures of the glass drawn gone already, into a room just entered.</param>
+    private void PlaceMotherBrainTank(
+        RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> block, IReadOnlyList<MotherBrainGlassDraw> stages, IReadOnlyList<MotherBrainGlassDraw> goneAlready)
+    {
+        const int across = 4;
+        string gone = GlassPatch(stages[^1]);
+        for (int stage = 0; stage < stages.Count - 1; stage++)
+        {
+            Layouts.PlaceFixture(room, state, new FixturePlaceData
+            {
+                Kind = "shown", Name = MotherBrainTank, Pictured = MotherBrainTank, Column = block.X - (across - 1), Row = block.Y, Columns = across, Rows = across,
+                Links = 1, Look = stage == 0 ? "" : TankLook(stages[stage]), ShownWhileChanged = GlassPatch(stages[stage]),
+                HiddenWhileChanged = [GlassPatch(stages[stage + 1])], GoneWhileChanged = [gone, .. goneAlready.Select(GlassPatch)],
+            });
+        }
+
+        foreach ((string look, int column, int row, int size) in new[] { ("left", 2, 0, 1), ("right", 1, 0, 1), ("foot", 2, 2, 2) })
+        {
+            Layouts.PlaceFixture(room, state, new FixturePlaceData
+            {
+                Kind = "shown", Name = MotherBrainTankRim, Pictured = MotherBrainTankRim, Column = block.X - column, Row = block.Y + row, Columns = size, Rows = 2,
+                Links = 1, Look = look, ShownWhileChanged = gone,
+            });
+        }
+    }
+
     /// <summary>Writes the two pictures of what is left of the tank once its glass is gone, held to being all of it.</summary>
     /// <param name="graphics">The set of graphics it is drawn in.</param>
     /// <param name="drawn">All that is left, where it lies among the tank's cells: in the two columns in the middle.</param>

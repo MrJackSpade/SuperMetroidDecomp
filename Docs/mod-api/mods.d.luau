@@ -12323,6 +12323,10 @@ export type ArmedStation = Station & {
     -- Sets it: the data file of the timeline of the arm that reaches out, drawn as the left one.
     --   arm_timeline: The data file of the timeline of the arm that reaches out, drawn as the left one.
     set_arm_timeline: (self: ArmedStation, arm_timeline: string) -> (),
+    -- What it shows as its room is entered, before anything in it has played: at rest, with both its arms drawn in.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: (self: ArmedStation, content: any) -> {any},
     -- The arm on a side of the station.
     --   side: The side of the station, not the way Samus faces.
     --   Gives: The arm's visual.
@@ -12354,6 +12358,10 @@ export type ArmedStation = Station & {
 export type ArmedStationCode = StationCode & {
     -- The data file of the timeline of the arm that reaches out, drawn as the left one.
     arm_timeline: ((self: ArmedStation) -> string)?,
+    -- What it shows as its room is entered, before anything in it has played: at rest, with both its arms drawn in.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: ((self: ArmedStation, content: any) -> {any})?,
     -- The arm on a side of the station.
     --   side: The side of the station, not the way Samus faces.
     --   Gives: The arm's visual.
@@ -15142,6 +15150,12 @@ export type Crocomire = Boss & {
     shape_solid: (self: Crocomire) -> (),
     -- How far the wall it hides behind is rattled up or down this update, in pixels; zero when it is not.
     wall_rumble: (self: Crocomire) -> number,
+    -- The timeline it shows as it enters its room: its skeleton's, or its sway as it waits.
+    starts_on: (self: Crocomire) -> string,
+    -- What it shows as its room is entered, before anything in it has played: its skeleton's first picture where it lies beaten, or its sway's as it waits.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: (self: Crocomire, content: any) -> {any},
     -- Gives the room back its own place for Samus in the view.
     release_samus_in_view: (self: Crocomire) -> (),
     -- What the piece of it a shot has met does with one, in the pose it is in.
@@ -15438,6 +15452,12 @@ export type CrocomireCode = BossCode & {
     shape_solid: ((self: Crocomire) -> ())?,
     -- How far the wall it hides behind is rattled up or down this update, in pixels; zero when it is not.
     wall_rumble: ((self: Crocomire) -> number)?,
+    -- The timeline it shows as it enters its room: its skeleton's, or its sway as it waits.
+    starts_on: ((self: Crocomire) -> string)?,
+    -- What it shows as its room is entered, before anything in it has played: its skeleton's first picture where it lies beaten, or its sway's as it waits.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: ((self: Crocomire, content: any) -> {any})?,
     -- Gives the room back its own place for Samus in the view.
     release_samus_in_view: ((self: Crocomire) -> ())?,
     -- What the piece of it a shot has met does with one, in the pose it is in.
@@ -16328,6 +16348,18 @@ export type DraygonCannon = Enemy & {
     -- Has its pictures, drawn as it faces left and all of one size, reach out of the wall to the side it faces: where it faces right they are turned over about its place, and lie before that where the turn brings them to the place its data gives.
     --   visual: What shows them, showing one.
     face_out_of_the_wall: (self: DraygonCannon, visual: any) -> (),
+    -- How its pictures are turned as it faces a way, and where their corner then lies from its place (face out of the wall).
+    --   facing: The way it faces.
+    --   size_x: The size of its pictures, all of one size. Across.
+    --   size_y: The size of its pictures, all of one size. Down.
+    --   Gives: The turn, and the corner.
+    out_of_the_wall: (self: DraygonCannon, facing: "left" | "right", size_x: number, size_y: number) -> ("none" | "flip_x" | "flip_y" | "swap_axes", number, number),
+    -- What it shows as its room is entered, before anything in it has played: its housing, and its shield or, broken from the start, its sparks, facing out of its wall.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: (self: DraygonCannon, content: any) -> {any},
+    -- The patches of its room's tiles it lays as its room is entered: its broken patch, where it starts broken.
+    patches_at_rest: (self: DraygonCannon) -> {string},
     -- Shows its housing by the timeline of a name for the way it faces.
     --   timeline: The timeline's name, without the way it faces.
     show_housing: (self: DraygonCannon, timeline: string) -> (),
@@ -16380,6 +16412,18 @@ export type DraygonCannonCode = EnemyCode & {
     -- Has its pictures, drawn as it faces left and all of one size, reach out of the wall to the side it faces: where it faces right they are turned over about its place, and lie before that where the turn brings them to the place its data gives.
     --   visual: What shows them, showing one.
     face_out_of_the_wall: ((self: DraygonCannon, visual: any) -> ())?,
+    -- How its pictures are turned as it faces a way, and where their corner then lies from its place (face out of the wall).
+    --   facing: The way it faces.
+    --   size_x: The size of its pictures, all of one size. Across.
+    --   size_y: The size of its pictures, all of one size. Down.
+    --   Gives: The turn, and the corner.
+    out_of_the_wall: ((self: DraygonCannon, facing: "left" | "right", size_x: number, size_y: number) -> ("none" | "flip_x" | "flip_y" | "swap_axes", number, number))?,
+    -- What it shows as its room is entered, before anything in it has played: its housing, and its shield or, broken from the start, its sparks, facing out of its wall.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: ((self: DraygonCannon, content: any) -> {any})?,
+    -- The patches of its room's tiles it lays as its room is entered: its broken patch, where it starts broken.
+    patches_at_rest: ((self: DraygonCannon) -> {string})?,
     -- Shows its housing by the timeline of a name for the way it faces.
     --   timeline: The timeline's name, without the way it faces.
     show_housing: ((self: DraygonCannon, timeline: string) -> ())?,
@@ -16590,6 +16634,10 @@ export type EyeDoorEye = Enemy & {
     side: (self: EyeDoorEye) -> string,
     -- Takes the shot it has yet to take, while it takes shots: a missile counts a hit and a super missile every hit it needs, and any other shot only makes the dud's sound.
     take_strike: (self: EyeDoorEye) -> (),
+    -- What it shows as its room is entered, before anything in it has played: its closed eye, in the growth about its door, facing out of the door as it starts.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: (self: EyeDoorEye, content: any) -> {any},
     -- Decides what it does next, each time what it was doing has played out.
     on_timeline_done: (self: EyeDoorEye) -> (),
     -- It watches Samus, unless she is right in front of it, when it keeps its lid down.
@@ -16712,6 +16760,10 @@ export type EyeDoorEyeCode = EnemyCode & {
     side: ((self: EyeDoorEye) -> string)?,
     -- Takes the shot it has yet to take, while it takes shots: a missile counts a hit and a super missile every hit it needs, and any other shot only makes the dud's sound.
     take_strike: ((self: EyeDoorEye) -> ())?,
+    -- What it shows as its room is entered, before anything in it has played: its closed eye, in the growth about its door, facing out of the door as it starts.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: ((self: EyeDoorEye, content: any) -> {any})?,
     -- Decides what it does next, each time what it was doing has played out.
     on_timeline_done: ((self: EyeDoorEye) -> ())?,
     -- It watches Samus, unless she is right in front of it, when it keeps its lid down.
@@ -18945,6 +18997,10 @@ export type Metroid = Enemy & {
     -- Sets it: how much ice damage freezes it.
     --   ice_damage_to_freeze: How much ice damage freezes it.
     set_ice_damage_to_freeze: (self: Metroid, ice_damage_to_freeze: number) -> (),
+    -- What it shows as its room is entered, before anything in it has played: its brain as it begins to chase, and its shell over it, seen through as it is shown.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: (self: Metroid, content: any) -> {any},
     -- Drains one update's share of an energy from her, lessened by her suit, at once: a part more than it holds over takes a whole energy, with no hurt, flash or knockback.
     --   samus: The player it touches, whose suit lessens the share and whose energy is lost.
     drain: (self: Metroid, samus: Player) -> (),
@@ -19020,6 +19076,10 @@ export type Metroid = Enemy & {
 export type MetroidCode = EnemyCode & {
     -- How much ice damage freezes it.
     ice_damage_to_freeze: ((self: Metroid) -> number)?,
+    -- What it shows as its room is entered, before anything in it has played: its brain as it begins to chase, and its shell over it, seen through as it is shown.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: ((self: Metroid, content: any) -> {any})?,
     -- Whether `hit` is a power bomb's blast.
     --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
     --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
@@ -19481,6 +19541,10 @@ export type MotherBrain = Boss & {
     --   x: Where her head is. Across.
     --   y: Where her head is. Down.
     set_head_position: (self: MotherBrain, x: number, y: number) -> (),
+    -- What it shows as its room is entered, before anything in it has played: her brain alone, in her glass where she is placed: her body is not shown until it rises.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: (self: MotherBrain, content: any) -> {any},
     -- In her tank. Once the glass is gone and her health with it, and Samus has come close, she seems to die.
     --   samus: The player, whose place across the room is asked.
     step_glass: (self: MotherBrain, samus: Player) -> (),
@@ -20282,6 +20346,10 @@ export type MotherBrainCode = BossCode & {
     colours: ((self: MotherBrain) -> any)?,
     -- Where her head is.
     head_position: ((self: MotherBrain) -> (number, number))?,
+    -- What it shows as its room is entered, before anything in it has played: her brain alone, in her glass where she is placed: her body is not shown until it rises.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: ((self: MotherBrain, content: any) -> {any})?,
     -- What a hit on her head does to her walking, once she is out of the tank.
     --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
     --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
@@ -23738,6 +23806,15 @@ export type Shaktool = Enemy & {
     -- Sets it: whether it now and then stops as it curls and fires three orbs from its head. The game's own does not.
     --   attacks: Whether it now and then stops as it curls and fires three orbs from its head. The game's own does not.
     set_attacks: (self: Shaktool, attacks: boolean) -> (),
+    -- Where in the room each part is as it enters its room: each at its starting angle about the part before it.
+    --   first_x: Where its first part is: where its room's file places it. Across.
+    --   first_y: Where its first part is: where its room's file places it. Down.
+    --   Gives: Each part's place, the first first.
+    starting_places: (self: Shaktool, first_x: number, first_y: number) -> {{x: number, y: number}},
+    -- What it shows as its room is entered, before anything in it has played: its chain as it lies when it enters its room: its head, where it stands then, and each other part about it.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: (self: Shaktool, content: any) -> {any},
     -- Which of its parts, counted from nought, `hurtbox` is.
     --   hurtbox: The collider a hit landed on, named "Hurtbox" and the part's number from one; any other is an error.
     --   Gives: The part's number, from 0.
@@ -23898,6 +23975,15 @@ export type ShaktoolCode = EnemyCode & {
     starts_clockwise: ((self: Shaktool) -> boolean)?,
     -- Whether it now and then stops as it curls and fires three orbs from its head. The game's own does not.
     attacks: ((self: Shaktool) -> boolean)?,
+    -- Where in the room each part is as it enters its room: each at its starting angle about the part before it.
+    --   first_x: Where its first part is: where its room's file places it. Across.
+    --   first_y: Where its first part is: where its room's file places it. Down.
+    --   Gives: Each part's place, the first first.
+    starting_places: ((self: Shaktool, first_x: number, first_y: number) -> {{x: number, y: number}})?,
+    -- What it shows as its room is entered, before anything in it has played: its chain as it lies when it enters its room: its head, where it stands then, and each other part about it.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: ((self: Shaktool, content: any) -> {any})?,
     -- Which of its parts, counted from nought, `hurtbox` is.
     --   hurtbox: The collider a hit landed on, named "Hurtbox" and the part's number from one; any other is an error.
     --   Gives: The part's number, from 0.
@@ -25816,6 +25902,10 @@ export type Zebetite = Enemy & {
     fall: (self: Zebetite) -> (),
     -- Stands the barrier whose turn it is where it belongs, or is gone if none is left: at its upper stub where it is a pair, whose lower stub it makes on its first turn.
     stand: (self: Zebetite) -> (),
+    -- What it shows as its room is entered, before anything in it has played: the first of the barriers, whole, where it stands with none fallen, a column or the two stubs of a pair, wherever its room's file places it.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: (self: Zebetite, content: any) -> {any},
     -- Sizes its column.
     --   half_height: How far its hurtbox and its solid reach above and below its middle, in pixels; their width stays.
     shape: (self: Zebetite, half_height: number) -> (),
@@ -25866,6 +25956,10 @@ export type ZebetiteCode = EnemyCode & {
     fall: ((self: Zebetite) -> ())?,
     -- Stands the barrier whose turn it is where it belongs, or is gone if none is left: at its upper stub where it is a pair, whose lower stub it makes on its first turn.
     stand: ((self: Zebetite) -> ())?,
+    -- What it shows as its room is entered, before anything in it has played: the first of the barriers, whole, where it stands with none fallen, a column or the two stubs of a pair, wherever its room's file places it.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: ((self: Zebetite, content: any) -> {any})?,
     -- Sizes its column.
     --   half_height: How far its hurtbox and its solid reach above and below its middle, in pixels; their width stays.
     shape: ((self: Zebetite, half_height: number) -> ())?,
@@ -26723,6 +26817,10 @@ export type GlassTube = Object & {
     shard_visuals: (self: GlassTube) -> any,
     -- The water the tube holds back.
     water: (self: GlassTube) -> any,
+    -- What it shows as its room is entered, before anything in it has played: whole, as it is until it is broken: its intact picture on each of its visuals.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: (self: GlassTube, content: any) -> {any},
     -- Whether hits of a side can land on it now: not the enemies', and only while it is whole.
     --   side: Whose hit it is: the player's, the enemies' or the room's.
     --   Gives: True where one can.
@@ -26803,6 +26901,10 @@ export type GlassTubeCode = ObjectCode & {
     shard_visuals: ((self: GlassTube) -> any)?,
     -- The water the tube holds back.
     water: ((self: GlassTube) -> any)?,
+    -- What it shows as its room is entered, before anything in it has played: whole, as it is until it is broken: its intact picture on each of its visuals.
+    --   content: The library its definition is read from, drawn with its room's graphics.
+    --   Gives: The pictures, the first beneath the others.
+    shown_at_rest: ((self: GlassTube, content: any) -> {any})?,
     -- Whether hits of a side can land on it now: not the enemies', and only while it is whole.
     --   side: Whose hit it is: the player's, the enemies' or the room's.
     --   Gives: True where one can.

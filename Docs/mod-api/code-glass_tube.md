@@ -45,6 +45,16 @@ The water the tube holds back.
 
 **Gives** something of the game's own, to keep and to give back.
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered, before anything in it has played: whole, as it is until it is broken: its intact picture on each of its visuals.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
 #### `self:is_hit_by(side)`
 
 Whether hits of a side can land on it now: not the enemies', and only while it is whole.
@@ -239,6 +249,16 @@ The visuals of its shards, each and its mirror image across the tube, in the ord
 The water the tube holds back.
 
 **Gives** something of the game's own, to keep and to give back.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered, before anything in it has played: whole, as it is until it is broken: its intact picture on each of its visuals.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
 #### `is_hit_by(self, side)`
 

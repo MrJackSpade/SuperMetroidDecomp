@@ -67,8 +67,8 @@ a person describing the game to someone would never mention it. Add it here when
 - It has three layers: `engine/` (a game engine with nothing of Super Metroid in it), `game/` (Super Metroid in
   code, built on the engine, including its compatibility layer) and `assets/` (Super Metroid's art, audio and room
   layouts as plain, neutral, editable files). `engine/` never references `game/`. What is the project's own and yet data,
-  the rooms and what the definitions and equipment say, is in `game/world/`, laid out as the assets are, beneath them
-  (`OwnFiles`). The project's own pictures and sounds, those that are no part of the cartridge's, are kept with the asset
+  what the definitions and equipment say, is in `game/world/`, laid out as the assets are, beneath them (`OwnFiles`). The
+  rooms are the cartridge's, and assets: the extractor writes them (#5821). The project's own pictures and sounds, those that are no part of the cartridge's, are kept with the asset
   extractor (`Own/`, and `Shapes/` for the shapes it draws symbols and its own letters and figures from), which writes them into the assets with the rest.
 - [The type system](godot-types.md) gives the folder tree, every kind of type the game is made of, what each owns
   and manages, the rules for access and inheritance, and the questions that decide where a thing belongs. Work
@@ -362,7 +362,7 @@ switching on what another thing is, an interface is missing.
 
 ## Rooms and scenes
 
-- A room is its file (`game/world/rooms/<area>/<room>.room`, #4976): JSON that gives its own settings and, by name, each
+- A room is its file (`rooms/<area>/<room>.room` in the assets, which the extractor writes from the cartridge, #4976, #5821): JSON that gives its own settings and, by name, each
   thing that stands in it, by its kind or its definition, its place and its settings. `RoomBuilder` builds the room from it,
   for the game and for Godot's editor alike. The tile layout is an asset the `Terrain` loads, shown in the editor but never
   stored in the room (type system, "Assets").

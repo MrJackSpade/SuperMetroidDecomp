@@ -1,5 +1,7 @@
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Json;
+using Engine.Shared;
 using Engine.World;
 using Godot;
 
@@ -40,6 +42,12 @@ internal enum SettingForm
 /// <param name="Choices">The words of a choice; none for any other.</param>
 internal sealed record ThingSetting(string Name, SettingForm Form, JsonValue Without, IReadOnlyList<string> Choices);
 
+/// <summary>How a picture behind a room lies in it (<see cref="ThingSettings.BehindOf"/>).</summary>
+/// <param name="Repeats">Whether it repeats over all of the room.</param>
+/// <param name="At">Where its corner lies in the room, in pixels, where it does not repeat.</param>
+/// <param name="IsRock">Whether it is the room's rock, a turning floor's, which is shown as the tiles are, and not behind them.</param>
+internal sealed record Behind(bool Repeats, Vector2I At, bool IsRock);
+
 /// <summary>
 /// What each thing of a room is: its settings, which are the properties its class shows, and the picture it is seen by. It is asked of one
 /// made as the game makes it, and let go of; nothing of it is taken into a room or played.
@@ -52,8 +60,17 @@ internal sealed class ThingSettings(ModProject project)
     /// <summary>The settings of each thing asked about so far, by what it is.</summary>
     private readonly Dictionary<string, IReadOnlyList<ThingSetting>> _settings = new(StringComparer.Ordinal);
 
-    /// <summary>The pictures found so far, by what a thing is, the graphics of its room, and its look.</summary>
-    private readonly Dictionary<(string What, string Graphics, string Look), (Texture2D Picture, Vector2I At)?> _pictures = [];
+    /// <summary>The pictures found so far, by the thing as its room's file says it, and the graphics of its room.</summary>
+    private readonly Dictionary<(string Thing, string Graphics), (Texture2D Picture, Vector2I At)?> _pictures = [];
+
+    /// <summary>The patches of its room's tiles each thing lays as its room is entered, by the thing as its room's file says it.</summary>
+    private readonly Dictionary<string, IReadOnlyList<string>> _patches = new(StringComparer.Ordinal);
+
+    /// <summary>How each thing that is a picture behind its room lies, by the thing as its room's file says it; null for any other.</summary>
+    private readonly Dictionary<string, Behind?> _behind = new(StringComparer.Ordinal);
+
+    /// <summary>The depth each thing is drawn at, by the thing as its room's file says it.</summary>
+    private readonly Dictionary<string, int> _depths = new(StringComparer.Ordinal);
 
     /// <summary>How many times other files had been laid as those were found (<see cref="ContentLibrary.Layings"/>).</summary>
     private int _layings;
@@ -64,6 +81,9 @@ internal sealed class ThingSettings(ModProject project)
         if (_layings == project.Content.Layings)
             return;
         _pictures.Clear();
+        _patches.Clear();
+        _behind.Clear();
+        _depths.Clear();
         _settings.Clear();
         _layings = project.Content.Layings;
     }
@@ -171,23 +191,39 @@ internal sealed class ThingSettings(ModProject project)
         _ => Vector2I.Zero,
     };
 
-    /// <summary>The picture a thing is seen by, and where its corner lies from the thing's place; null for one with none.</summary>
+    /// <summary>A thing as its room's file says it: made as the game makes it, its settings given, and where it is placed.</summary>
+    private Node MadeAs(JsonObject thing)
+    {
+        Node made = Made(RoomEdits.WhatIs(thing));
+        foreach ((string name, JsonValue value) in thing.Members)
+        {
+            if (name is "definition" or "kind" or "at" or "parts" || !PlacedSettings.Has(made, name))
+                continue;
+            (StringName property, Variant given) = PlacedSettings.Read(made, name, value, RoomEdits.WhatIs(thing));
+            made.Set(property, given);
+        }
+
+        if (made is Node2D placed && RoomEdits.PlaceOf(thing) is { } at)
+            placed.Position = at;
+        return made;
+    }
+
+    /// <summary>The picture a thing is seen by as its room is entered, and where its corner lies from the thing's place; null for one with none.</summary>
     /// <param name="thing">The thing as its room's file says it.</param>
     /// <param name="graphics">The set of graphics its room is drawn with.</param>
     public (Texture2D Picture, Vector2I At)? PictureOf(JsonObject thing, string graphics)
     {
-        string what = thing.Text("definition"), look = thing.Text("look");
+        string what = thing.Text("definition");
         if (what.Length == 0)
             return null;
         KeepTrue();
-        if (_pictures.TryGetValue((what, graphics, look), out var known))
+        string key = thing.ToString();
+        if (_pictures.TryGetValue((key, graphics), out var known))
             return known;
-        Node made = Made(what);
+        Node made = MadeAs(thing);
         try
         {
-            if (look.Length > 0)
-                made.Set("Look", look);
-            return _pictures[(what, graphics, look)] = Seen(made, what, graphics);
+            return _pictures[(key, graphics)] = Seen(made, what, graphics);
         }
         finally
         {
@@ -195,29 +231,169 @@ internal sealed class ThingSettings(ModProject project)
         }
     }
 
-    /// <summary>The first picture of a thing's first visual, as its definition gives it, or its scene.</summary>
+    /// <summary>The patches of its room's tiles a thing lays as its room is entered, by their names; none for most.</summary>
+    /// <param name="thing">The thing as its room's file says it.</param>
+    public IReadOnlyList<string> PatchesOf(JsonObject thing)
+    {
+        if (thing.Text("definition").Length == 0)
+            return [];
+        KeepTrue();
+        string key = thing.ToString();
+        if (_patches.TryGetValue(key, out IReadOnlyList<string>? known))
+            return known;
+        Node made = MadeAs(thing);
+        try
+        {
+            return _patches[key] = made is Game.Rooms.IShownAtRest shown ? shown.PatchesAtRest : [];
+        }
+        finally
+        {
+            made.Free();
+        }
+    }
+
+    /// <summary>
+    /// The depth a thing is drawn at against the room's tiles and its other things (<see cref="RoomDepth"/>): where its first visual is
+    /// drawn, or the thing itself where it has none.
+    /// </summary>
+    /// <param name="thing">The thing as its room's file says it.</param>
+    public int DepthOf(JsonObject thing)
+    {
+        if (thing.Text("definition").Length == 0)
+            return RoomDepth.Things;
+        KeepTrue();
+        string key = thing.ToString();
+        if (_depths.TryGetValue(key, out int known))
+            return known;
+        Node made = MadeAs(thing);
+        try
+        {
+            int own = made is CanvasItem item ? item.ZIndex : RoomDepth.Things;
+            return _depths[key] = made.GetChildren().OfType<ActorVisual>().FirstOrDefault() is { } visual ? visual.ZAsRelative ? own + visual.ZIndex : visual.ZIndex : own;
+        }
+        finally
+        {
+            made.Free();
+        }
+    }
+
+    /// <summary>How a thing that is a picture behind its room lies (<see cref="Backdrop"/>); null for a thing that is none.</summary>
+    /// <param name="thing">The thing as its room's file says it.</param>
+    public Behind? BehindOf(JsonObject thing)
+    {
+        if (thing.Text("kind").Length == 0 || thing.Text("picture").Length == 0)
+            return null;
+        KeepTrue();
+        string key = thing.ToString();
+        if (_behind.TryGetValue(key, out Behind? known))
+            return known;
+        Node made = MadeAs(thing);
+        try
+        {
+            return _behind[key] = made switch
+            {
+                TurningFloor floor => new Behind(floor.Repeats, floor.LiesAt + floor.PictureCorner, IsRock: true),
+                Backdrop backdrop => new Behind(backdrop.Repeats, backdrop.LiesAt, IsRock: false),
+                _ => null,
+            };
+        }
+        finally
+        {
+            made.Free();
+        }
+    }
+
+    /// <summary>
+    /// What a thing shows as its room is entered, all of it together: what its class says it shows then, or else the first step its
+    /// definition shows on its first visual. Null where the graphics have none of it.
+    /// </summary>
     private (Texture2D, Vector2I)? Seen(Node made, string what, string graphics)
     {
         ContentLibrary content = graphics.Length > 0 ? project.Content.DrawnWith(graphics) : project.Content;
-        Engine.Actors.Components.ActorVisual? visual = made.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault();
-        FirstSeen first = FirstSeen.Of(content, what);
-        // What is seen by a timeline of its scene's, as a station at rest is.
-        if (first.Picture.Length == 0 && Written(made, "RestTimeline")?.Value is JsonText { Value.Length: > 0 } rest)
-            first = FirstSeen.OfTimelineFile(content, rest.Value);
-        string picture = first.Picture.Replace(Engine.Actors.Enemy.LookPlaceholder, made.Get("Look").AsString(), StringComparison.Ordinal);
-        if (picture.Length == 0)
-            picture = visual?.Picture ?? "";
-        // A picture drawn for a set of graphics that has none is one its rooms have no such thing in: it is shown by its name.
-        if (picture.Length == 0 || !Known(content, picture))
+        IReadOnlyList<Game.Rooms.RestPicture> shown;
+        try
+        {
+            shown = made is Game.Rooms.IShownAtRest rest ? rest.ShownAtRest(content) : FirstShown(made, what, content);
+        }
+        catch (ContentException)
+        {
+            // The set names no colouring for the thing, as Ceres's do none for a door of Zebes: its rooms have no such thing in, and
+            // it is shown by its name.
             return null;
-        PictureTurn turn = PictureTurns.Then(first.Turn, visual?.Turned ?? PictureTurn.None);
-        // An item has no visual until it is in its room, where it is given one about its place.
-        Vector2I own = visual?.PictureOffset ?? (made is Engine.World.Objects.Item item ? -item.Size / 2 : Vector2I.Zero);
-        Vector2I at = own + first.At;
-        if (turn == PictureTurn.None)
-            return (content.LoadPicture(picture), at);
-        (string turned, Vector2I corner) = content.Laid([new PicturePart(picture, at, PictureTurn.None, null)], turn);
-        return (content.LoadPicture(turned), corner);
+        }
+
+        // A picture drawn for a set of graphics that has none is one its rooms have no such thing in: it is shown by its name.
+        if (shown.Count == 0 || !shown.All(each => Known(content, each.Picture)))
+            return null;
+        return Together(content, shown);
+    }
+
+    /// <summary>The first step a thing's definition shows, on its first visual, where that visual puts it.</summary>
+    private static IReadOnlyList<Game.Rooms.RestPicture> FirstShown(Node made, string what, ContentLibrary content)
+    {
+        ActorVisual? own = made.GetChildren().OfType<ActorVisual>().FirstOrDefault();
+        string rest = Written(made, "RestTimeline")?.Value is JsonText { Value.Length: > 0 } timeline ? timeline.Value : "";
+        TimelineStep? step = FirstSeen.StepOf(content, what, rest);
+        if (step is null && own?.Picture is { Length: > 0 } picture)
+            step = new TimelineStep(picture, 1, []);
+        if (step is null)
+            return [];
+        string look = made.Get("Look").AsString();
+        step = step with
+        {
+            Picture = step.Picture.Replace(Engine.Actors.Enemy.LookPlaceholder, look, StringComparison.Ordinal),
+            Pieces = step.Pieces?.Select(piece => piece with { Picture = piece.Picture.Replace(Engine.Actors.Enemy.LookPlaceholder, look, StringComparison.Ordinal) }).ToList(),
+        };
+
+        // Its definition's offset is its visuals' offset, as the game gives it them; an item has no visual until it is in its room,
+        // where it is given one about its place.
+        Vector2I? offset = FirstSeen.OffsetOf(content, what);
+        ActorVisual visual = own ?? new ActorVisual { PictureOffset = made is Engine.World.Objects.Item item ? -item.Size / 2 : Vector2I.Zero };
+        try
+        {
+            if (offset is { } definition)
+                visual.PictureOffset = own is null ? visual.PictureOffset + definition : definition;
+            return [Game.Rooms.RestPicture.Of(content, visual, step)];
+        }
+        finally
+        {
+            if (own is null)
+                visual.Free();
+        }
+    }
+
+    /// <summary>Pictures laid together into one, and where its corner lies from the thing's place.</summary>
+    private static (Texture2D, Vector2I) Together(ContentLibrary content, IReadOnlyList<Game.Rooms.RestPicture> shown)
+    {
+        if (shown is [{ Turn: PictureTurn.None, Strength: 1 } alone])
+            return (content.LoadPicture(alone.Picture), alone.At);
+        var images = shown.Select(each => (Each: each, Image: Pixels(content, each))).ToList();
+        Rect2I all = images.Select(each => new Rect2I(each.Each.At, each.Image.GetSize())).Aggregate((whole, each) => whole.Merge(each));
+        Image together = Image.CreateEmpty(all.Size.X, all.Size.Y, false, Image.Format.Rgba8);
+        foreach ((Game.Rooms.RestPicture each, Image image) in images)
+            together.BlendRect(image, new Rect2I(Vector2I.Zero, image.GetSize()), each.At - all.Position);
+        return (ImageTexture.CreateFromImage(together), all.Position);
+    }
+
+    /// <summary>A picture's pixels as a thing shows it: turned, and as much of it seen as it shows.</summary>
+    private static Image Pixels(ContentLibrary content, Game.Rooms.RestPicture shown)
+    {
+        var image = (Image)ContentLibrary.PixelsOf(content.LoadPicture(shown.Picture)).Duplicate();
+        image.Convert(Image.Format.Rgba8);
+        PictureTurns.Turn(image, shown.Turn);
+        if (shown.Strength < 1)
+        {
+            for (int y = 0; y < image.GetHeight(); y++)
+            {
+                for (int x = 0; x < image.GetWidth(); x++)
+                {
+                    Color pixel = image.GetPixel(x, y);
+                    image.SetPixel(x, y, pixel with { A = pixel.A * shown.Strength });
+                }
+            }
+        }
+
+        return image;
     }
 
     /// <summary>Whether a set of graphics has a picture, its colouring among those the set says.</summary>

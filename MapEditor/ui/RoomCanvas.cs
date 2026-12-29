@@ -346,7 +346,7 @@ internal sealed partial class RoomCanvas : Control
     private Rect2 AreaOf(JsonObject thing)
     {
         Vector2I at = RoomEdits.PlaceOf(thing) ?? Vector2I.Zero;
-        if (thing.Text("kind") == Doors.Kind)
+        if (Doors.IsDoor(thing))
             return Doors.AreaOf(Doors.Of(_editor.Room, "", thing).At);
         if (_editor.Things.PictureOf(thing, Graphics) is { } seen)
             return new Rect2(at + seen.At, seen.Picture.GetSize());
@@ -367,7 +367,7 @@ internal sealed partial class RoomCanvas : Control
         foreach ((string name, JsonValue value) in _editor.RoomFile.ThingsOf().Members)
         {
             var thing = (JsonObject)value;
-            bool isDoor = thing.Text("kind") == Doors.Kind || thing.Text("definition").StartsWith("objects/doorway_", StringComparison.Ordinal);
+            bool isDoor = Doors.IsDoor(thing) || thing.Text("definition").StartsWith("objects/doorway_", StringComparison.Ordinal);
             Layer layer = isDoor ? Layer.Doors : IsZone(thing) ? Layer.CameraZones : Layer.Things;
             if (RoomEdits.PlaceOf(thing) is not null && _editor.Layers.Contains(layer))
                 yield return (name, thing);
@@ -379,7 +379,7 @@ internal sealed partial class RoomCanvas : Control
         .OrderBy(each => AreaOf(each.Thing).Area).Select(each => each.Name).FirstOrDefault() ?? "";
 
     /// <summary>The door that the one at a place in the room leads to; null where there is none, or it leads nowhere.</summary>
-    private Door? WayAt(Vector2 at) => ThingAt(at) is { Length: > 0 } name && _editor.RoomFile.ThingOf(name) is { } thing && thing.Text("kind") == Doors.Kind
+    private Door? WayAt(Vector2 at) => ThingAt(at) is { Length: > 0 } name && _editor.RoomFile.ThingOf(name) is { } thing && Doors.IsDoor(thing)
         ? Doors.From(_editor.Project, Doors.Of(_editor.Room, name, thing)) : null;
 
     /// <inheritdoc/>
@@ -393,12 +393,22 @@ internal sealed partial class RoomCanvas : Control
         DrawSetTransform(_corner, 0, new Vector2(_zoom, _zoom));
         DrawRect(whole, layout.Behind);
         if (_editor.Layers.Contains(Layer.Backdrop))
-            DrawBackdrop(whole);
+            DrawBackdrop(whole, rock: false);
+        (string Name, JsonObject Thing)[] shown = [.. Shown()];
+        foreach ((string name, JsonObject thing) in shown.Where(each => RoomPicture.IsBehindTiles(_editor.Things, _editor.RoomFile, each.Name)))
+            DrawThing(name, thing);
         if (_editor.Layers.Contains(Layer.Tiles))
-            DrawTiles(layout);
+        {
+            DrawBackdrop(whole, rock: true);
+            DrawTiles(RoomPicture.AtRest(_editor.Things, _editor.RoomFile, layout));
+        }
+
+        // What stands behind the tiles is chosen all the same, and its line is seen over them.
+        if (shown.FirstOrDefault(each => each.Name == _editor.Thing && RoomPicture.IsBehindTiles(_editor.Things, _editor.RoomFile, each.Name)) is { Thing: not null } chosen)
+            DrawRect(AreaOf(chosen.Thing).Grow(Thick(1)), Colors.White, filled: false, Thick(2));
         if (_editor.Layers.Contains(Layer.Liquid))
             DrawLiquid(whole);
-        foreach ((string name, JsonObject thing) in Shown())
+        foreach ((string name, JsonObject thing) in shown.Where(each => !RoomPicture.IsBehindTiles(_editor.Things, _editor.RoomFile, each.Name)))
             DrawThing(name, thing);
         DrawGrid(layout, whole);
         if (_editor.Layers.Contains(Layer.Collision))
@@ -410,11 +420,20 @@ internal sealed partial class RoomCanvas : Control
     /// <summary>A line's width in the room's pixels that is as wide as given in the window's.</summary>
     private float Thick(float pixels) => pixels / _zoom;
 
-    /// <summary>Draws the picture behind the room, repeated over all of it as it lies while the view is at its top left.</summary>
-    private void DrawBackdrop(Rect2 whole)
+    /// <summary>
+    /// Draws the pictures behind the room as each lies while the view is at its top left, one that repeats over all of it, faded; or the
+    /// room's rock that a turning floor is, whole, with the tiles.
+    /// </summary>
+    private void DrawBackdrop(Rect2 whole, bool rock)
     {
-        foreach (Texture2D picture in RoomPicture.BackdropsOf(_editor.Project, _editor.RoomFile, Graphics))
-            DrawTextureRect(picture, whole, tile: true, new Color(1, 1, 1, 0.55f));
+        foreach ((Texture2D picture, Behind lies) in RoomPicture.BackdropsOf(_editor.Project, _editor.Things, _editor.RoomFile, Graphics).Where(each => each.Lies.IsRock == rock))
+        {
+            var seen = new Color(1, 1, 1, rock ? 1 : 0.55f);
+            if (lies.Repeats)
+                DrawTextureRect(picture, whole, tile: true, seen);
+            else
+                DrawTexture(picture, lies.At, seen);
+        }
     }
 
     /// <summary>Draws the tiles, each screen's picture made again only where its tiles are otherwise.</summary>
@@ -475,7 +494,7 @@ internal sealed partial class RoomCanvas : Control
     {
         Rect2 area = AreaOf(thing);
         Color? line = name == _editor.Thing ? Colors.White : null;
-        if (thing.Text("kind") == Doors.Kind)
+        if (Doors.IsDoor(thing))
         {
             Door door = Doors.Of(_editor.Room, name, thing);
             if (RoomPicture.CapOf(_editor.Things, door, Graphics) is { } picture)

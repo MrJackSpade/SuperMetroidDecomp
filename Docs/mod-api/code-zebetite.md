@@ -47,6 +47,16 @@ It falls. The lower stub of a pair is simply gone; the Zebetite is remembered fa
 
 Stands the barrier whose turn it is where it belongs, or is gone if none is left: at its upper stub where it is a pair, whose lower stub it makes on its first turn.
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered, before anything in it has played: the first of the barriers, whole, where it stands with none fallen, a column or the two stubs of a pair, wherever its room's file places it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
 #### `self:shape(half_height)`
 
 Sizes its column.
@@ -164,6 +174,16 @@ It falls. The lower stub of a pair is simply gone; the Zebetite is remembered fa
 #### `stand(self)`
 
 Stands the barrier whose turn it is where it belongs, or is gone if none is left: at its upper stub where it is a pair, whose lower stub it makes on its first turn.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered, before anything in it has played: the first of the barriers, whole, where it stands with none fallen, a column or the two stubs of a pair, wherever its room's file places it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
 #### `shape(self, half_height)`
 

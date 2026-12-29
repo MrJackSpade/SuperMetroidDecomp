@@ -63,13 +63,13 @@ class in Engine/Shared/Core/Values reads, as its JSON reader names them.
 | `enemies/alcoon.json` | `Alcoon` |  |
 | `enemies/alcoon_fireball.json` | `AlcoonFireball` |  |
 | `enemies/armored_zoomer.json` | `Crawler` |  |
-| `enemies/atomic.json` | `Atomic` | answers, colliders, contact_damage, death, drops, dud, frozen_colours, health, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, picture_offset, reactions, scene, shots, standing, status_sounds, stunned_while_hurt, timelines |
+| `enemies/atomic.json` | `Atomic` | answers, code, colliders, contact_damage, death, drops, dud, frozen_colours, health, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, picture_offset, reactions, scene, shots, standing, status_sounds, stunned_while_hurt, timelines |
 | `enemies/baby_metroid.json` | `BabyMetroid` |  |
 | `enemies/baby_turtle.json` | `BabyTurtle` |  |
 | `enemies/bang.json` | `Bang` |  |
 | `enemies/beetom.json` | `Beetom` |  |
 | `enemies/boulder.json` | `Boulder` |  |
-| `enemies/boyon.json` | `Boyon` | answers, colliders, contact_damage, death, drops, dud, frozen_colours, health, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, picture_offset, reactions, scene, shots, standing, status_sounds, stunned_while_hurt, timelines |
+| `enemies/boyon.json` | `Boyon` | answers, code, colliders, contact_damage, death, drops, dud, frozen_colours, health, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, picture_offset, reactions, scene, shots, standing, status_sounds, stunned_while_hurt, timelines |
 | `enemies/bull.json` | `Bull` |  |
 | `enemies/cacatac.json` | `Cacatac` |  |
 | `enemies/choot.json` | `Choot` |  |
@@ -122,7 +122,7 @@ class in Engine/Shared/Core/Values reads, as its JSON reader names them.
 | `enemies/metroid.json` | `Metroid` |  |
 | `enemies/mochtroid.json` | `Mochtroid` |  |
 | `enemies/mouth_creature.json` | `MouthCreature` |  |
-| `enemies/multiviola.json` | `Multiviola` | answers, colliders, contact_damage, death, drops, dud, frozen_colours, health, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, picture_offset, reactions, scene, shots, standing, status_sounds, stunned_while_hurt, timelines |
+| `enemies/multiviola.json` | `Multiviola` | answers, code, colliders, contact_damage, death, drops, dud, frozen_colours, health, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, picture_offset, reactions, scene, shots, standing, status_sounds, stunned_while_hurt, timelines |
 | `enemies/namihe.json` | `Fune` |  |
 | `enemies/ninja_pirate_gold.json` | `NinjaPirate` |  |
 | `enemies/ninja_pirate_silver.json` | `NinjaPirate` |  |
@@ -138,7 +138,7 @@ class in Engine/Shared/Core/Values reads, as its JSON reader names them.
 | `enemies/puyo.json` | `Puyo` |  |
 | `enemies/reflec.json` | `Reflec` |  |
 | `enemies/rinka.json` | `Rinka` |  |
-| `enemies/rinka_spawner.json` | `RinkaSpawner` | colliders, picture_offset, scene, timelines |
+| `enemies/rinka_spawner.json` | `RinkaSpawner` | code, colliders, picture_offset, scene, timelines |
 | `enemies/rio.json` | `Rio` |  |
 | `enemies/ripper.json` | `Ripper` |  |
 | `enemies/sbug.json` | `Sbug` |  |
@@ -151,11 +151,11 @@ class in Engine/Shared/Core/Values reads, as its JSON reader names them.
 | `enemies/sidehopper_large.json` | `Hopper` |  |
 | `enemies/sidehopper_tourian.json` | `Hopper` |  |
 | `enemies/skree.json` | `Diver` |  |
-| `enemies/skultera.json` | `Skultera` | answers, colliders, contact_damage, death, drops, dud, frozen_colours, health, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, picture_offset, reactions, scene, shots, standing, status_sounds, stunned_while_hurt, timelines |
+| `enemies/skultera.json` | `Skultera` | answers, code, colliders, contact_damage, death, drops, dud, frozen_colours, health, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, picture_offset, reactions, scene, shots, standing, status_sounds, stunned_while_hurt, timelines |
 | `enemies/sova.json` | `Crawler` |  |
 | `enemies/spark.json` | `Spark` |  |
 | `enemies/squeept.json` | `Squeept` |  |
-| `enemies/squeept_flame.json` | `SqueeptFlame` | colliders, picture_offset, scene, timelines |
+| `enemies/squeept_flame.json` | `SqueeptFlame` | code, colliders, picture_offset, scene, timelines |
 | `enemies/stoke.json` | `Stoke` |  |
 | `enemies/suspensor_platform.json` | `Tripper` |  |
 | `enemies/tripper.json` | `Tripper` |  |
@@ -183,170 +183,170 @@ class in Engine/Shared/Core/Values reads, as its JSON reader names them.
 | `enemies/zoa.json` | `Zoa` |  |
 | `enemies/zoomer.json` | `Crawler` |  |
 | `hud/hud.json` | `Hud` |  |
-| `items/bombs.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/charge_beam.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/energy_tank.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/grapple_beam.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/gravity_suit.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/hi_jump_boots.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/ice_beam.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/missile_tank.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/morph_ball.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/plasma_beam.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/power_bomb_tank.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/reserve_tank.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/screw_attack.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/space_jump.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/spazer_beam.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/speed_booster.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/spring_ball.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/super_missile_tank.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/varia_suit.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/wave_beam.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `items/xray_scope.json` | `PlacedItem` | colliders, picture_offset, scene, timelines |
-| `objects/atomic_dome.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/atomic_housing_joint.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/atomic_housing_length.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/atomic_housing_ring.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/atomic_housing_tangled_wires.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/atomic_housing_wires.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/attic_chain.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/attic_insulator.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/broken_tank_remains.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/broken_tank_top.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/ceres_door_frame.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/ceres_door_frame_mirrored.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/ceres_door_left.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/ceres_door_right.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `items/bombs.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/charge_beam.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/energy_tank.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/grapple_beam.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/gravity_suit.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/hi_jump_boots.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/ice_beam.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/missile_tank.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/morph_ball.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/plasma_beam.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/power_bomb_tank.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/reserve_tank.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/screw_attack.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/space_jump.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/spazer_beam.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/speed_booster.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/spring_ball.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/super_missile_tank.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/varia_suit.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/wave_beam.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `items/xray_scope.json` | `PlacedItem` | code, colliders, picture_offset, scene, timelines |
+| `objects/atomic_dome.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/atomic_housing_joint.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/atomic_housing_length.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/atomic_housing_ring.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/atomic_housing_tangled_wires.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/atomic_housing_wires.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/attic_chain.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/attic_insulator.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/broken_tank_remains.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/broken_tank_top.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/ceres_door_frame.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/ceres_door_frame_mirrored.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/ceres_door_left.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/ceres_door_right.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
 | `objects/ceres_elevator_door.json` | `CeresElevatorDoor` |  |
-| `objects/ceres_ridley_room_door.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/ceres_sign.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/ceres_sign_mirrored.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/ceres_steam_down.json` | `SteamVent` | colliders, hit_damage, hits_without_damage, picture_offset, scene, timelines |
-| `objects/ceres_steam_left.json` | `SteamVent` | colliders, hit_damage, hits_without_damage, picture_offset, scene, timelines |
-| `objects/ceres_steam_right.json` | `SteamVent` | colliders, hit_damage, hits_without_damage, picture_offset, scene, timelines |
-| `objects/ceres_steam_up.json` | `SteamVent` | colliders, hit_damage, hits_without_damage, picture_offset, scene, timelines |
-| `objects/crate.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/crateria_tunnel_length.json` | `Fixture` | colliders, picture_offset, scene, timelines |
+| `objects/ceres_ridley_room_door.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/ceres_sign.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/ceres_sign_mirrored.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/ceres_steam_down.json` | `SteamVent` | code, colliders, hit_damage, hits_without_damage, picture_offset, scene, timelines |
+| `objects/ceres_steam_left.json` | `SteamVent` | code, colliders, hit_damage, hits_without_damage, picture_offset, scene, timelines |
+| `objects/ceres_steam_right.json` | `SteamVent` | code, colliders, hit_damage, hits_without_damage, picture_offset, scene, timelines |
+| `objects/ceres_steam_up.json` | `SteamVent` | code, colliders, hit_damage, hits_without_damage, picture_offset, scene, timelines |
+| `objects/crate.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/crateria_tunnel_length.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
 | `objects/dachora.json` | `Dachora` |  |
-| `objects/dead_soldier.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/demon_head_post.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/demon_head_post_mirrored.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/door_cap_blue_down.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_blue_left.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_blue_right.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_blue_up.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_eye_left.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_eye_right.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_green_down.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_green_left.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_green_right.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_green_up.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_grey_down.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_grey_left.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_grey_right.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_grey_up.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_red_down.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_red_left.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_red_right.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_red_up.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_yellow_down.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_yellow_left.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_yellow_right.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/door_cap_yellow_up.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/doorway_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/doorway_left.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/doorway_right.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/doorway_up.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/dragon_head.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/elevator.json` | `Elevator` | colliders, picture_offset, scene, timelines |
-| `objects/elevator_frame.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/empty_atomic_dome.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/empty_atomic_dome_upside_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/energy_station.json` | `ArmedStation` | colliders, picture_offset, refills, scene, timelines, works_when_full |
-| `objects/escape_dachora.json` | `EscapeDachora` | colliders, picture_offset, scene, timelines |
-| `objects/escape_etecoon.json` | `EscapeEtecoon` | colliders, picture_offset, scene, timelines |
-| `objects/escape_gate.json` | `Fixture` | colliders, picture_offset, scene, timelines |
+| `objects/dead_soldier.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/demon_head_post.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/demon_head_post_mirrored.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/door_cap_blue_down.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_blue_left.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_blue_right.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_blue_up.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_eye_left.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_eye_right.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_green_down.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_green_left.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_green_right.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_green_up.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_grey_down.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_grey_left.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_grey_right.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_grey_up.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_red_down.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_red_left.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_red_right.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_red_up.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_yellow_down.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_yellow_left.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_yellow_right.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/door_cap_yellow_up.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/doorway_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/doorway_left.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/doorway_right.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/doorway_up.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/dragon_head.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/elevator.json` | `Elevator` | code, colliders, picture_offset, scene, timelines |
+| `objects/elevator_frame.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/empty_atomic_dome.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/empty_atomic_dome_upside_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/energy_station.json` | `ArmedStation` | code, colliders, picture_offset, refills, scene, timelines, works_when_full |
+| `objects/escape_dachora.json` | `EscapeDachora` | code, colliders, picture_offset, scene, timelines |
+| `objects/escape_etecoon.json` | `EscapeEtecoon` | code, colliders, picture_offset, scene, timelines |
+| `objects/escape_gate.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
 | `objects/etecoon.json` | `Etecoon` |  |
-| `objects/floor_vent.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/gate.json` | `Gate` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/floor_vent.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/gate.json` | `Gate` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
 | `objects/gate_switch.json` | `GateSwitch` |  |
-| `objects/giant_mushroom_cap.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/giant_mushroom_foot.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/giant_mushroom_slope_foot.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/giant_mushroom_stalk.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/giant_mushroom_tall_stalk_left.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/giant_mushroom_tall_stalk_right.json` | `Fixture` | colliders, picture_offset, scene, timelines |
+| `objects/giant_mushroom_cap.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/giant_mushroom_foot.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/giant_mushroom_slope_foot.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/giant_mushroom_stalk.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/giant_mushroom_tall_stalk_left.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/giant_mushroom_tall_stalk_right.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
 | `objects/glass_tube.json` | `GlassTube` |  |
-| `objects/green_brinstar_lamp.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/growing_shutter_housing.json` | `Fixture` | colliders, picture_offset, scene, timelines |
+| `objects/green_brinstar_lamp.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/growing_shutter_housing.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
 | `objects/gunship.json` | `Gunship` |  |
-| `objects/hanging_pod.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/hanging_pod_fitting.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/hanging_pod_link.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/headless_idol.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/headless_idol_cut_on_left.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/headless_idol_cut_on_right.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/item_shell.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
-| `objects/laboratory_machine_bottom.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/laboratory_machine_top.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/map_station.json` | `ArmedStation` | colliders, picture_offset, refills, scene, timelines, works_when_full |
-| `objects/maridia_pipe_flare.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/maridia_pipe_flare_upside_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/missile_station.json` | `ArmedStation` | colliders, picture_offset, refills, scene, timelines, works_when_full |
+| `objects/hanging_pod.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/hanging_pod_fitting.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/hanging_pod_link.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/headless_idol.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/headless_idol_cut_on_left.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/headless_idol_cut_on_right.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/item_shell.json` | `Barrier` | any_hit, close_sound, code, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
+| `objects/laboratory_machine_bottom.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/laboratory_machine_top.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/map_station.json` | `ArmedStation` | code, colliders, picture_offset, refills, scene, timelines, works_when_full |
+| `objects/maridia_pipe_flare.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/maridia_pipe_flare_upside_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/missile_station.json` | `ArmedStation` | code, colliders, picture_offset, refills, scene, timelines, works_when_full |
 | `objects/morph_ball_eye.json` | `MorphBallEye` |  |
-| `objects/mother_brain_escape_door.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/mother_brain_tank.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/mother_brain_tank_rim.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/mother_brain_tube_left.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/mother_brain_tube_right.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/norfair_ceiling_ornament.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/norfair_claw.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/norfair_claw_mirrored.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/norfair_pipe_opening.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/objective_barrier.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/phantoon_fight_door.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_cap.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_cap_mirrored.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_cap_upside_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_cap_upside_down_mirrored.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_collar.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_flange.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_flange_upside_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_joint.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_joint_upside_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_joint_upside_down_cut_on_right.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_length.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_length_upside_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_mouth.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_mouth_upside_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_opening.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_opening_facing_left.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/pipe_opening_facing_right.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/ragged_headless_idol.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/samus_eater_plant.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/samus_eater_plant_upside_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
+| `objects/mother_brain_escape_door.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/mother_brain_tank.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/mother_brain_tank_rim.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/mother_brain_tube_left.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/mother_brain_tube_right.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/norfair_ceiling_ornament.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/norfair_claw.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/norfair_claw_mirrored.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/norfair_pipe_opening.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/objective_barrier.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/phantoon_fight_door.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_cap.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_cap_mirrored.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_cap_upside_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_cap_upside_down_mirrored.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_collar.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_flange.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_flange_upside_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_joint.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_joint_upside_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_joint_upside_down_cut_on_right.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_length.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_length_upside_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_mouth.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_mouth_upside_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_opening.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_opening_facing_left.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/pipe_opening_facing_right.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/ragged_headless_idol.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/samus_eater_plant.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/samus_eater_plant_upside_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
 | `objects/save_station.json` | `SaveStation` |  |
-| `objects/seated_chozo.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/seated_chozo_mirrored.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/seated_idol.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/spore_spawn_flower.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/standing_chozo.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/statues_hallway_lamp.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/statues_hallway_lamp_upside_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/torn_tube_mouth.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/torn_tube_mouth_mirrored.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/tourian_bulb.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/tourian_post.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/tourian_post_mirrored.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/tourian_post_upside_down.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/tube_mouth.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/tube_mouth_mirrored.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/tunnel_doorway_left.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/tunnel_doorway_right.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/unpowered_map_station.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/unpowered_save_station.json` | `Fixture` | colliders, picture_offset, scene, timelines |
-| `objects/warehouse_monster.json` | `Fixture` | colliders, picture_offset, scene, timelines |
+| `objects/seated_chozo.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/seated_chozo_mirrored.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/seated_idol.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/spore_spawn_flower.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/standing_chozo.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/statues_hallway_lamp.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/statues_hallway_lamp_upside_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/torn_tube_mouth.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/torn_tube_mouth_mirrored.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/tourian_bulb.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/tourian_post.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/tourian_post_mirrored.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/tourian_post_upside_down.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/tube_mouth.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/tube_mouth_mirrored.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/tunnel_doorway_left.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/tunnel_doorway_right.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/unpowered_map_station.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/unpowered_save_station.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
+| `objects/warehouse_monster.json` | `Fixture` | code, colliders, picture_offset, scene, timelines |
 | `samus/power_bomb.json` | `PowerBomb` |  |
 | `samus/samus.json` | `Samus` |  |
 
@@ -356,8 +356,6 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 
 | File | Patches |
 | --- | --- |
-| `cinematics/intro_discovery_room.json` |  |
-| `cinematics/intro_mother_brain_room.json` |  |
 | `rooms/brinstar/alpha_power_bomb_in_red_brinstar_kraid.json` |  |
 | `rooms/brinstar/below_spazer_in_red_brinstar_kraid.json` |  |
 | `rooms/brinstar/beta_power_bomb_in_red_brinstar_kraid.json` |  |
@@ -650,195 +648,192 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `audio/music_versions.json` | `game/compatibility/CartridgeSounds.cs`, `game/data/DataForms.cs` |
 | `audio/sound_hearing.json` | `game/compatibility/HeardLibraries.cs`, `game/data/DataForms.cs` |
 | `audio/sound_versions.json` | `game/compatibility/CartridgeSounds.cs`, `game/data/DataForms.cs` |
-| `backdrops/scrolling_sky_bands.json` | `game/data/DataForms.cs`, `game/world/rooms/crateria/east_ocean.room`, `game/world/rooms/crateria/landing_site.room` and 2 more |
-| `backdrops/{graphics}/brinstar_blue_grid_blocks.png` | `game/world/rooms/brinstar/alpha_power_bomb.room`, `game/world/rooms/brinstar/spazer.room` |
-| `backdrops/{graphics}/brinstar_dark_pattern.png` | `game/world/rooms/brinstar/big_pink.room` |
-| `backdrops/{graphics}/brinstar_horizontal_glow_patches.png` | `game/world/rooms/brinstar/etecoon_energy_tank.room`, `game/world/rooms/brinstar/etecoon_super.room`, `game/world/rooms/brinstar/green_brinstar_beetoms.room` and 2 more |
-| `backdrops/{graphics}/brinstar_large_horizontal_pattern.png` | `game/world/rooms/brinstar/brinstar_reserve_tank.room` |
-| `backdrops/{graphics}/brinstar_mechanical_room.png` | `game/world/rooms/brinstar/warehouse_entrance.room` |
-| `backdrops/{graphics}/brinstar_mechanical_room_spike_floor.png` | `game/world/rooms/brinstar/xray_scope.room` |
-| `backdrops/{graphics}/brinstar_medium_horizontal_pattern.png` | `game/world/rooms/brinstar/brinstar_pre_map.room` |
-| `backdrops/{graphics}/brinstar_narrow_vertical_tower_brick.png` | `game/world/rooms/brinstar/beta_power_bomb.room`, `game/world/rooms/brinstar/skree_boost.room` |
-| `backdrops/{graphics}/brinstar_narrow_vertical_tower_brick_vines.png` | `game/world/rooms/brinstar/mini_kraid.room` |
-| `backdrops/{graphics}/brinstar_small_pattern.png` | `game/world/rooms/brinstar/construction_zone.room`, `game/world/rooms/brinstar/first_missile.room`, `game/world/rooms/brinstar/spore_spawn_super.room` |
-| `backdrops/{graphics}/brinstar_spheres_pattern.png` | `game/world/rooms/brinstar/green_hill_zone.room` |
-| `backdrops/{graphics}/brinstar_thin_horizontal_pattern.png` | `game/world/rooms/brinstar/early_supers.room`, `game/world/rooms/brinstar/pink_brinstar_hoppers.room`, `game/world/rooms/brinstar/pink_brinstar_power_bombs.room` and 1 more |
-| `backdrops/{graphics}/brinstar_varied_small_pattern.png` | `game/world/rooms/brinstar/billy_mays.room`, `game/world/rooms/brinstar/blue_brinstar_boulders.room`, `game/world/rooms/brinstar/blue_brinstar_energy_tank.room` and 1 more |
-| `backdrops/{graphics}/brinstar_vertical_brick.png` | `game/world/rooms/brinstar/below_spazer.room` |
-| `backdrops/{graphics}/brinstar_vertical_glow_patches.png` | `game/world/rooms/brinstar/green_brinstar_main_shaft.room` |
-| `backdrops/{graphics}/brinstar_vertical_tower.png` | `game/world/rooms/brinstar/hellway.room` |
-| `backdrops/{graphics}/brinstar_wide_vertical_tower_brick.png` | `game/world/rooms/brinstar/red_tower.room` |
-| `backdrops/{graphics}/ceres_baby_horizontal.png` | `game/world/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/ceres_baby_round.png` | `game/world/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/ceres_baby_vertical.png` | `game/world/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/ceres_capsule_hall.png` | `game/world/rooms/ceres/ceres_ridley_hallway.room`, `game/world/rooms/ceres/falling_tile.room`, `game/world/rooms/ceres/magnet_stairs.room` |
-| `backdrops/{graphics}/ceres_elevator_dark.png` | `game/world/rooms/ceres/ceres_elevator.room` |
-| `backdrops/{graphics}/ceres_elevator_lamp.png` | `game/world/rooms/ceres/ceres_elevator.room` |
-| `backdrops/{graphics}/ceres_elevator_light.png` | `game/world/rooms/ceres/ceres_elevator.room` |
-| `backdrops/{graphics}/ceres_elevator_shaft.png` | `game/world/rooms/ceres/ceres_elevator.room` |
-| `backdrops/{graphics}/ceres_ridley_floor.png` | `game/world/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/ceres_wings_lowered.png` | `game/world/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/ceres_wings_raised.png` | `game/world/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/crateria_brick_room.png` | `game/world/rooms/crateria/final_missile_bombway.room`, `game/world/rooms/crateria/green_pirates_shaft.room` |
-| `backdrops/{graphics}/crateria_brick_room_wall_art.png` | `game/world/rooms/crateria/pre_map_flyway.room` |
-| `backdrops/{graphics}/crateria_brick_room_wall_art_dark.png` | `game/world/rooms/crateria/flyway.room` |
-| `backdrops/{graphics}/crateria_elevator.png` | `game/world/rooms/crateria/elevator_to_blue_brinstar.room`, `game/world/rooms/crateria/forgotten_highway_elevator.room`, `game/world/rooms/crateria/green_brinstar_elevator.room` and 1 more |
-| `backdrops/{graphics}/crateria_horizontal_pattern_rocks.png` | `game/world/rooms/crateria/bowling_alley_path.room`, `game/world/rooms/crateria/gauntlet_energy_tank.room`, `game/world/rooms/crateria/gauntlet_entrance.room` |
-| `backdrops/{graphics}/crateria_mechanical.png` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/crateria_super.room` and 2 more |
-| `backdrops/{graphics}/crateria_purple_rocks.png` | `game/world/rooms/crateria/lower_mushrooms.room`, `game/world/rooms/crateria/terminator.room` |
-| `backdrops/{graphics}/crateria_rocks.png` | `game/world/rooms/crateria/crab_maze.room`, `game/world/rooms/crateria/crateria_kihunter.room`, `game/world/rooms/crateria/crateria_power_bombs.room` and 2 more |
-| `backdrops/{graphics}/crateria_vertical_pattern_rocks.png` | `game/world/rooms/crateria/forgotten_highway_elbow.room`, `game/world/rooms/crateria/forgotten_highway_kagos.room` |
-| `backdrops/{graphics}/level_aqueduct.png` | `game/world/rooms/maridia/aqueduct.room`, `game/world/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_bat_cave.png` | `game/world/rooms/norfair/bat_cave.room` |
-| `backdrops/{graphics}/level_below_botwoon_energy_tank.png` | `game/world/rooms/maridia/below_botwoon_energy_tank.room` |
-| `backdrops/{graphics}/level_botwoon.png` | `game/world/rooms/maridia/botwoon.room` |
-| `backdrops/{graphics}/level_botwoon_energy_tank.png` | `game/world/rooms/maridia/botwoon_energy_tank.room` |
-| `backdrops/{graphics}/level_botwoon_hallway.png` | `game/world/rooms/maridia/botwoon_hallway.room`, `game/world/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_botwoon_quicksand.png` | `game/world/rooms/maridia/botwoon_quicksand.room` |
-| `backdrops/{graphics}/level_bowling_alley.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
-| `backdrops/{graphics}/level_bug_sand_hole.png` | `game/world/rooms/maridia/bug_sand_hole.room` |
-| `backdrops/{graphics}/level_butterfly.png` | `game/world/rooms/maridia/butterfly.room` |
-| `backdrops/{graphics}/level_caterpillar.png` | `game/world/rooms/brinstar/caterpillar.room` |
-| `backdrops/{graphics}/level_ceres_ridley.png` | `game/world/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/level_colosseum.png` | `game/world/rooms/maridia/colosseum.room` |
-| `backdrops/{graphics}/level_crab_hole.png` | `game/world/rooms/maridia/crab_hole.room` |
-| `backdrops/{graphics}/level_crab_shaft.png` | `game/world/rooms/maridia/crab_shaft.room` |
-| `backdrops/{graphics}/level_crateria_tube.png` | `game/world/rooms/crateria/crateria_tube.room` |
-| `backdrops/{graphics}/level_crocomire_escape.png` | `game/world/rooms/norfair/crocomire_escape.room` |
-| `backdrops/{graphics}/level_dachora.png` | `game/world/rooms/brinstar/dachora.room` |
-| `backdrops/{graphics}/level_dead_scientist.png` | `game/world/rooms/ceres/dead_scientist.room` |
-| `backdrops/{graphics}/level_double_chamber.png` | `game/world/rooms/norfair/double_chamber.room` |
-| `backdrops/{graphics}/level_east_cactus_alley.png` | `game/world/rooms/maridia/east_cactus_alley.room` |
-| `backdrops/{graphics}/level_east_pants.png` | `game/world/rooms/maridia/east_pants.room` |
-| `backdrops/{graphics}/level_east_sand_hole.png` | `game/world/rooms/maridia/east_sand_hole.room`, `game/world/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_east_tunnel.png` | `game/world/rooms/maridia/east_tunnel.room` |
-| `backdrops/{graphics}/level_fish_tank.png` | `game/world/rooms/maridia/fish_tank.room` |
-| `backdrops/{graphics}/level_glass_tunnel.png` | `game/world/rooms/maridia/glass_tunnel.room` |
-| `backdrops/{graphics}/level_golden_torizo.png` | `game/world/rooms/norfair/golden_torizo.room` |
-| `backdrops/{graphics}/level_green_brinstar_firefleas.png` | `game/world/rooms/brinstar/green_brinstar_firefleas.room` |
-| `backdrops/{graphics}/level_halfie_climb.png` | `game/world/rooms/maridia/halfie_climb.room` |
-| `backdrops/{graphics}/level_hi_jump_energy_tank.png` | `game/world/rooms/norfair/hi_jump_energy_tank.room` |
-| `backdrops/{graphics}/level_hopper_energy_tank.png` | `game/world/rooms/brinstar/hopper_energy_tank.room` |
-| `backdrops/{graphics}/level_kassiuz.png` | `game/world/rooms/maridia/kassiuz.room` |
-| `backdrops/{graphics}/level_kraid_eye_door.png` | `game/world/rooms/brinstar/kraid_eye_door.room` |
-| `backdrops/{graphics}/level_kronic_boost.png` | `game/world/rooms/norfair/kronic_boost.room` |
-| `backdrops/{graphics}/level_lower_norfair_fireflea.png` | `game/world/rooms/norfair/lower_norfair_fireflea.room` |
-| `backdrops/{graphics}/level_main_street.png` | `game/world/rooms/maridia/main_street.room` |
-| `backdrops/{graphics}/level_mama_turtle.png` | `game/world/rooms/maridia/mama_turtle.room` |
-| `backdrops/{graphics}/level_maridia_elevator.png` | `game/world/rooms/maridia/maridia_elevator.room` |
-| `backdrops/{graphics}/level_mt_everest.png` | `game/world/rooms/maridia/mt_everest.room` |
-| `backdrops/{graphics}/level_northwest_maridia_bug.png` | `game/world/rooms/maridia/northwest_maridia_bug.room` |
-| `backdrops/{graphics}/level_oasis.png` | `game/world/rooms/maridia/oasis.room` |
-| `backdrops/{graphics}/level_pants.png` | `game/world/rooms/maridia/pants.room` |
-| `backdrops/{graphics}/level_plasma.png` | `game/world/rooms/maridia/plasma.room` |
-| `backdrops/{graphics}/level_plasma_beach_quicksand.png` | `game/world/rooms/maridia/plasma_beach_quicksand.room` |
-| `backdrops/{graphics}/level_plasma_spark.png` | `game/world/rooms/maridia/plasma_spark.room`, `game/world/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_plasma_tutorial.png` | `game/world/rooms/maridia/plasma_tutorial.room` |
-| `backdrops/{graphics}/level_post_crocomire_farming.png` | `game/world/rooms/norfair/post_crocomire_farming.room` |
-| `backdrops/{graphics}/level_post_crocomire_jump.png` | `game/world/rooms/norfair/post_crocomire_jump.room` |
-| `backdrops/{graphics}/level_pseudo_plasma_spark.png` | `game/world/rooms/maridia/pseudo_plasma_spark.room`, `game/world/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_red_brinstar_firefleas.png` | `game/world/rooms/brinstar/red_brinstar_firefleas.room` |
-| `backdrops/{graphics}/level_red_fish.png` | `game/world/rooms/maridia/red_fish.room` |
-| `backdrops/{graphics}/level_shaktool.png` | `game/world/rooms/maridia/shaktool.room` |
-| `backdrops/{graphics}/level_single_chamber.png` | `game/world/rooms/norfair/single_chamber.room` |
-| `backdrops/{graphics}/level_space_jump.png` | `game/world/rooms/maridia/space_jump.room` |
-| `backdrops/{graphics}/level_spore_spawn.png` | `game/world/rooms/brinstar/spore_spawn.room` |
-| `backdrops/{graphics}/level_spore_spawn_farming.png` | `game/world/rooms/brinstar/spore_spawn_farming.room` |
-| `backdrops/{graphics}/level_springball.png` | `game/world/rooms/maridia/springball.room` |
-| `backdrops/{graphics}/level_the_precious.png` | `game/world/rooms/maridia/the_precious.room` |
-| `backdrops/{graphics}/level_thread_the_needle.png` | `game/world/rooms/maridia/thread_the_needle.room` |
-| `backdrops/{graphics}/level_toilet.png` | `game/world/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_upper_norfair_farming.png` | `game/world/rooms/norfair/upper_norfair_farming.room` |
-| `backdrops/{graphics}/level_varia_suit.png` | `game/world/rooms/brinstar/varia_suit.room` |
-| `backdrops/{graphics}/level_volcano.png` | `game/world/rooms/norfair/volcano.room` |
-| `backdrops/{graphics}/level_warehouse_energy_tank.png` | `game/world/rooms/brinstar/warehouse_energy_tank.room` |
-| `backdrops/{graphics}/level_warehouse_kihunter.png` | `game/world/rooms/brinstar/warehouse_kihunter.room` |
-| `backdrops/{graphics}/level_warehouse_zeela.png` | `game/world/rooms/brinstar/warehouse_zeela.room` |
-| `backdrops/{graphics}/level_watering_hole.png` | `game/world/rooms/maridia/watering_hole.room` |
-| `backdrops/{graphics}/level_west_cactus_alley.png` | `game/world/rooms/maridia/west_cactus_alley.room` |
-| `backdrops/{graphics}/level_west_sand_hall_tunnel.png` | `game/world/rooms/maridia/west_sand_hall_tunnel.room` |
-| `backdrops/{graphics}/level_west_sand_hole.png` | `game/world/rooms/maridia/toilet.room`, `game/world/rooms/maridia/west_sand_hole.room` |
-| `backdrops/{graphics}/level_west_tunnel.png` | `game/world/rooms/maridia/west_tunnel.room` |
-| `backdrops/{graphics}/level_wrecked_ship_energy_tank.png` | `game/world/rooms/wrecked_ship/wrecked_ship_energy_tank.room` |
-| `backdrops/{graphics}/maridia_brown_wall.png` | `game/world/rooms/maridia/crab_tunnel.room` |
-| `backdrops/{graphics}/maridia_falling_sand.png` | `game/world/rooms/maridia/east_aqueduct_quicksand.room`, `game/world/rooms/maridia/toilet.room`, `game/world/rooms/maridia/west_aqueduct_quicksand.room` |
-| `backdrops/{graphics}/maridia_green_wall.png` | `game/world/rooms/maridia/east_sand_hall.room`, `game/world/rooms/maridia/west_sand_hall.room` |
-| `backdrops/{graphics}/norfair_bubbles.png` | `game/world/rooms/norfair/bubble_mountain.room`, `game/world/rooms/norfair/green_bubbles_missiles.room` |
-| `backdrops/{graphics}/norfair_cavern_horizontal_ruins.png` | `game/world/rooms/norfair/worst_room_in_the_game.room` |
-| `backdrops/{graphics}/norfair_cavern_room_pillars.png` | `game/world/rooms/norfair/acid_statue.room`, `game/world/rooms/norfair/lower_norfair_escape_power_bombs.room`, `game/world/rooms/norfair/ridley.room` and 3 more |
-| `backdrops/{graphics}/norfair_cavern_stalactites.png` | `game/world/rooms/norfair/acid_snakes_tunnel.room`, `game/world/rooms/norfair/grapple_tutorial1.room`, `game/world/rooms/norfair/lower_norfair_elevator.room` and 7 more |
-| `backdrops/{graphics}/norfair_cavern_vertical.png` | `game/world/rooms/norfair/business_center.room`, `game/world/rooms/norfair/crumble_shaft.room`, `game/world/rooms/norfair/grapple_beam.room` and 3 more |
-| `backdrops/{graphics}/norfair_cavern_vertical_ruins.png` | `game/world/rooms/norfair/fast_ripper.room`, `game/world/rooms/norfair/main_hall.room`, `game/world/rooms/norfair/pillar.room` |
-| `backdrops/{graphics}/norfair_green_rocks_red_below.png` | `game/world/rooms/norfair/cathedral.room`, `game/world/rooms/norfair/cathedral_entrance.room` |
-| `backdrops/{graphics}/norfair_purple_patches.png` | `game/world/rooms/norfair/lower_norfair_spring_ball_maze.room`, `game/world/rooms/norfair/mickey_mouse.room`, `game/world/rooms/norfair/norfair_reserve_tank.room` and 3 more |
-| `backdrops/{graphics}/norfair_room_statues.png` | `game/world/rooms/norfair/lower_norfair_farming.room`, `game/world/rooms/norfair/metal_pirates.room`, `game/world/rooms/norfair/plowerhouse.room` |
-| `backdrops/{graphics}/norfair_small_pattern_brown_purple.png` | `game/world/rooms/norfair/amphitheatre.room`, `game/world/rooms/norfair/crocomire_speedway.room`, `game/world/rooms/norfair/grapple_tutorial3.room` and 6 more |
-| `backdrops/{graphics}/norfair_small_pattern_brown_purple_bright.png` | `game/world/rooms/norfair/frog_speedway.room`, `game/world/rooms/norfair/hi_jump_boots.room`, `game/world/rooms/norfair/ice_beam_acid.room` and 2 more |
-| `backdrops/{graphics}/norfair_vertical_pattern_brick.png` | `game/world/rooms/norfair/fast_pillars_setup.room` |
-| `backdrops/{graphics}/scrolling_sky_landing_site.png` | `game/world/rooms/crateria/landing_site.room` |
-| `backdrops/{graphics}/scrolling_sky_ocean.png` | `game/world/rooms/crateria/east_ocean.room`, `game/world/rooms/crateria/pre_bowling.room`, `game/world/rooms/crateria/west_ocean.room` |
-| `backdrops/{graphics}/scrolling_sky_ocean_crateria_lake.json` | `game/world/rooms/crateria/east_ocean.room`, `game/world/rooms/crateria/west_ocean.room` |
-| `backdrops/{graphics}/station_columns.png` | `game/world/rooms/brinstar/big_pink_save_room.room`, `game/world/rooms/brinstar/dachora_energy_refill.room`, `game/world/rooms/brinstar/etecoon_save.room` and 30 more |
-| `backdrops/{graphics}/statues_hallway_grey_tower_brick.png` | `game/world/rooms/crateria/statues_hallway.room` |
-| `backdrops/{graphics}/tourian_mechanical_room.png` | `game/world/rooms/tourian/metroids2.room`, `game/world/rooms/tourian/metroids4.room`, `game/world/rooms/tourian/tourian_first.room` |
-| `backdrops/{graphics}/tourian_mechanical_room_letterbox.png` | `game/world/rooms/tourian/metroids1.room`, `game/world/rooms/tourian/metroids3.room` |
-| `backdrops/{graphics}/tourian_pipe_room.png` | `game/world/rooms/tourian/tourian_escape3.room`, `game/world/rooms/tourian/tourian_escape4.room` |
-| `backdrops/{graphics}/tourian_pipe_room_dark.png` | `game/world/rooms/tourian/mother_brain.room` |
-| `backdrops/{graphics}/tourian_pipe_room_letterbox.png` | `game/world/rooms/tourian/tourian_escape1.room` |
-| `backdrops/{graphics}/tourian_pipe_room_vertical_separation.png` | `game/world/rooms/tourian/rinka_shaft.room`, `game/world/rooms/tourian/tourian_escape2.room` |
-| `backdrops/{graphics}/tourian_vertical_structures.png` | `game/world/rooms/tourian/big_boy.room`, `game/world/rooms/tourian/blue_hopper.room`, `game/world/rooms/tourian/dust_torizo.room` and 2 more |
-| `backdrops/{graphics}/wrecked_ship_columns_tubes.png` | `game/world/rooms/wrecked_ship/basement.room`, `game/world/rooms/wrecked_ship/spiky_death.room` |
-| `backdrops/{graphics}/wrecked_ship_entrance_hall.png` | `game/world/rooms/wrecked_ship/wrecked_ship_entrance.room` |
-| `backdrops/{graphics}/wrecked_ship_experiment_room.png` | `game/world/rooms/wrecked_ship/attic.room` |
-| `backdrops/{graphics}/wrecked_ship_experiment_room_wrecked_ship_screen.json` | `game/world/rooms/wrecked_ship/attic.room` |
-| `backdrops/{graphics}/wrecked_ship_panels_vents.png` | `game/world/rooms/wrecked_ship/gravity_suit.room`, `game/world/rooms/wrecked_ship/sponge_bath.room`, `game/world/rooms/wrecked_ship/wrecked_ship_east_super.room` and 1 more |
-| `backdrops/{graphics}/wrecked_ship_panels_vents_horizontal.png` | `game/world/rooms/wrecked_ship/electric_death.room`, `game/world/rooms/wrecked_ship/wrecked_ship_east_super.room`, `game/world/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
-| `backdrops/{graphics}/wrecked_ship_panels_vents_vertical.png` | `game/world/rooms/wrecked_ship/assembly_line.room` |
+| `backdrops/scrolling_sky_bands.json` | `assets/rooms/crateria/east_ocean.room`, `assets/rooms/crateria/landing_site.room`, `assets/rooms/crateria/pre_bowling.room` and 2 more |
+| `backdrops/{graphics}/brinstar_blue_grid_blocks.png` | `assets/rooms/brinstar/alpha_power_bomb.room`, `assets/rooms/brinstar/spazer.room` |
+| `backdrops/{graphics}/brinstar_dark_pattern.png` | `assets/rooms/brinstar/big_pink.room` |
+| `backdrops/{graphics}/brinstar_horizontal_glow_patches.png` | `assets/rooms/brinstar/etecoon_energy_tank.room`, `assets/rooms/brinstar/etecoon_super.room`, `assets/rooms/brinstar/green_brinstar_beetoms.room` and 2 more |
+| `backdrops/{graphics}/brinstar_large_horizontal_pattern.png` | `assets/rooms/brinstar/brinstar_reserve_tank.room` |
+| `backdrops/{graphics}/brinstar_mechanical_room.png` | `assets/rooms/brinstar/warehouse_entrance.room` |
+| `backdrops/{graphics}/brinstar_mechanical_room_spike_floor.png` | `assets/rooms/brinstar/xray_scope.room` |
+| `backdrops/{graphics}/brinstar_medium_horizontal_pattern.png` | `assets/rooms/brinstar/brinstar_pre_map.room` |
+| `backdrops/{graphics}/brinstar_narrow_vertical_tower_brick.png` | `assets/rooms/brinstar/beta_power_bomb.room`, `assets/rooms/brinstar/skree_boost.room` |
+| `backdrops/{graphics}/brinstar_narrow_vertical_tower_brick_vines.png` | `assets/rooms/brinstar/mini_kraid.room` |
+| `backdrops/{graphics}/brinstar_small_pattern.png` | `assets/rooms/brinstar/construction_zone.room`, `assets/rooms/brinstar/first_missile.room`, `assets/rooms/brinstar/spore_spawn_super.room` |
+| `backdrops/{graphics}/brinstar_spheres_pattern.png` | `assets/rooms/brinstar/green_hill_zone.room` |
+| `backdrops/{graphics}/brinstar_thin_horizontal_pattern.png` | `assets/rooms/brinstar/early_supers.room`, `assets/rooms/brinstar/pink_brinstar_hoppers.room`, `assets/rooms/brinstar/pink_brinstar_power_bombs.room` and 1 more |
+| `backdrops/{graphics}/brinstar_varied_small_pattern.png` | `assets/rooms/brinstar/billy_mays.room`, `assets/rooms/brinstar/blue_brinstar_boulders.room`, `assets/rooms/brinstar/blue_brinstar_energy_tank.room` and 1 more |
+| `backdrops/{graphics}/brinstar_vertical_brick.png` | `assets/rooms/brinstar/below_spazer.room` |
+| `backdrops/{graphics}/brinstar_vertical_glow_patches.png` | `assets/rooms/brinstar/green_brinstar_main_shaft.room` |
+| `backdrops/{graphics}/brinstar_vertical_tower.png` | `assets/rooms/brinstar/hellway.room` |
+| `backdrops/{graphics}/brinstar_wide_vertical_tower_brick.png` | `assets/rooms/brinstar/red_tower.room` |
+| `backdrops/{graphics}/ceres_baby_horizontal.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/{graphics}/ceres_baby_round.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/{graphics}/ceres_baby_vertical.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/{graphics}/ceres_capsule_hall.png` | `assets/rooms/ceres/ceres_ridley_hallway.room`, `assets/rooms/ceres/falling_tile.room`, `assets/rooms/ceres/magnet_stairs.room` |
+| `backdrops/{graphics}/ceres_elevator_dark.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/{graphics}/ceres_elevator_lamp.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/{graphics}/ceres_elevator_light.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/{graphics}/ceres_elevator_shaft.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/{graphics}/ceres_ridley_floor.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/{graphics}/ceres_wings_lowered.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/{graphics}/ceres_wings_raised.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/{graphics}/crateria_brick_room.png` | `assets/rooms/crateria/final_missile_bombway.room`, `assets/rooms/crateria/green_pirates_shaft.room` |
+| `backdrops/{graphics}/crateria_brick_room_wall_art.png` | `assets/rooms/crateria/pre_map_flyway.room` |
+| `backdrops/{graphics}/crateria_brick_room_wall_art_dark.png` | `assets/rooms/crateria/flyway.room` |
+| `backdrops/{graphics}/crateria_elevator.png` | `assets/rooms/crateria/elevator_to_blue_brinstar.room`, `assets/rooms/crateria/forgotten_highway_elevator.room`, `assets/rooms/crateria/green_brinstar_elevator.room` and 1 more |
+| `backdrops/{graphics}/crateria_horizontal_pattern_rocks.png` | `assets/rooms/crateria/bowling_alley_path.room`, `assets/rooms/crateria/gauntlet_energy_tank.room`, `assets/rooms/crateria/gauntlet_entrance.room` |
+| `backdrops/{graphics}/crateria_mechanical.png` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/crateria_super.room` and 2 more |
+| `backdrops/{graphics}/crateria_purple_rocks.png` | `assets/rooms/crateria/lower_mushrooms.room`, `assets/rooms/crateria/terminator.room` |
+| `backdrops/{graphics}/crateria_rocks.png` | `assets/rooms/crateria/crab_maze.room`, `assets/rooms/crateria/crateria_kihunter.room`, `assets/rooms/crateria/crateria_power_bombs.room` and 2 more |
+| `backdrops/{graphics}/crateria_vertical_pattern_rocks.png` | `assets/rooms/crateria/forgotten_highway_elbow.room`, `assets/rooms/crateria/forgotten_highway_kagos.room` |
+| `backdrops/{graphics}/level_aqueduct.png` | `assets/rooms/maridia/aqueduct.room`, `assets/rooms/maridia/toilet.room` |
+| `backdrops/{graphics}/level_bat_cave.png` | `assets/rooms/norfair/bat_cave.room` |
+| `backdrops/{graphics}/level_below_botwoon_energy_tank.png` | `assets/rooms/maridia/below_botwoon_energy_tank.room` |
+| `backdrops/{graphics}/level_botwoon.png` | `assets/rooms/maridia/botwoon.room` |
+| `backdrops/{graphics}/level_botwoon_energy_tank.png` | `assets/rooms/maridia/botwoon_energy_tank.room` |
+| `backdrops/{graphics}/level_botwoon_hallway.png` | `assets/rooms/maridia/botwoon_hallway.room`, `assets/rooms/maridia/toilet.room` |
+| `backdrops/{graphics}/level_botwoon_quicksand.png` | `assets/rooms/maridia/botwoon_quicksand.room` |
+| `backdrops/{graphics}/level_bowling_alley.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `backdrops/{graphics}/level_bug_sand_hole.png` | `assets/rooms/maridia/bug_sand_hole.room` |
+| `backdrops/{graphics}/level_butterfly.png` | `assets/rooms/maridia/butterfly.room` |
+| `backdrops/{graphics}/level_caterpillar.png` | `assets/rooms/brinstar/caterpillar.room` |
+| `backdrops/{graphics}/level_ceres_ridley.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/{graphics}/level_colosseum.png` | `assets/rooms/maridia/colosseum.room` |
+| `backdrops/{graphics}/level_crab_hole.png` | `assets/rooms/maridia/crab_hole.room` |
+| `backdrops/{graphics}/level_crab_shaft.png` | `assets/rooms/maridia/crab_shaft.room` |
+| `backdrops/{graphics}/level_crateria_tube.png` | `assets/rooms/crateria/crateria_tube.room` |
+| `backdrops/{graphics}/level_crocomire_escape.png` | `assets/rooms/norfair/crocomire_escape.room` |
+| `backdrops/{graphics}/level_dachora.png` | `assets/rooms/brinstar/dachora.room` |
+| `backdrops/{graphics}/level_dead_scientist.png` | `assets/rooms/ceres/dead_scientist.room` |
+| `backdrops/{graphics}/level_double_chamber.png` | `assets/rooms/norfair/double_chamber.room` |
+| `backdrops/{graphics}/level_east_cactus_alley.png` | `assets/rooms/maridia/east_cactus_alley.room` |
+| `backdrops/{graphics}/level_east_pants.png` | `assets/rooms/maridia/east_pants.room` |
+| `backdrops/{graphics}/level_east_sand_hole.png` | `assets/rooms/maridia/east_sand_hole.room`, `assets/rooms/maridia/toilet.room` |
+| `backdrops/{graphics}/level_east_tunnel.png` | `assets/rooms/maridia/east_tunnel.room` |
+| `backdrops/{graphics}/level_fish_tank.png` | `assets/rooms/maridia/fish_tank.room` |
+| `backdrops/{graphics}/level_glass_tunnel.png` | `assets/rooms/maridia/glass_tunnel.room` |
+| `backdrops/{graphics}/level_golden_torizo.png` | `assets/rooms/norfair/golden_torizo.room` |
+| `backdrops/{graphics}/level_green_brinstar_firefleas.png` | `assets/rooms/brinstar/green_brinstar_firefleas.room` |
+| `backdrops/{graphics}/level_halfie_climb.png` | `assets/rooms/maridia/halfie_climb.room` |
+| `backdrops/{graphics}/level_hi_jump_energy_tank.png` | `assets/rooms/norfair/hi_jump_energy_tank.room` |
+| `backdrops/{graphics}/level_hopper_energy_tank.png` | `assets/rooms/brinstar/hopper_energy_tank.room` |
+| `backdrops/{graphics}/level_kassiuz.png` | `assets/rooms/maridia/kassiuz.room` |
+| `backdrops/{graphics}/level_kraid_eye_door.png` | `assets/rooms/brinstar/kraid_eye_door.room` |
+| `backdrops/{graphics}/level_kronic_boost.png` | `assets/rooms/norfair/kronic_boost.room` |
+| `backdrops/{graphics}/level_lower_norfair_fireflea.png` | `assets/rooms/norfair/lower_norfair_fireflea.room` |
+| `backdrops/{graphics}/level_main_street.png` | `assets/rooms/maridia/main_street.room` |
+| `backdrops/{graphics}/level_mama_turtle.png` | `assets/rooms/maridia/mama_turtle.room` |
+| `backdrops/{graphics}/level_maridia_elevator.png` | `assets/rooms/maridia/maridia_elevator.room` |
+| `backdrops/{graphics}/level_mt_everest.png` | `assets/rooms/maridia/mt_everest.room` |
+| `backdrops/{graphics}/level_northwest_maridia_bug.png` | `assets/rooms/maridia/northwest_maridia_bug.room` |
+| `backdrops/{graphics}/level_oasis.png` | `assets/rooms/maridia/oasis.room` |
+| `backdrops/{graphics}/level_pants.png` | `assets/rooms/maridia/pants.room` |
+| `backdrops/{graphics}/level_plasma.png` | `assets/rooms/maridia/plasma.room` |
+| `backdrops/{graphics}/level_plasma_beach_quicksand.png` | `assets/rooms/maridia/plasma_beach_quicksand.room` |
+| `backdrops/{graphics}/level_plasma_spark.png` | `assets/rooms/maridia/plasma_spark.room`, `assets/rooms/maridia/toilet.room` |
+| `backdrops/{graphics}/level_plasma_tutorial.png` | `assets/rooms/maridia/plasma_tutorial.room` |
+| `backdrops/{graphics}/level_post_crocomire_farming.png` | `assets/rooms/norfair/post_crocomire_farming.room` |
+| `backdrops/{graphics}/level_post_crocomire_jump.png` | `assets/rooms/norfair/post_crocomire_jump.room` |
+| `backdrops/{graphics}/level_pseudo_plasma_spark.png` | `assets/rooms/maridia/pseudo_plasma_spark.room`, `assets/rooms/maridia/toilet.room` |
+| `backdrops/{graphics}/level_red_brinstar_firefleas.png` | `assets/rooms/brinstar/red_brinstar_firefleas.room` |
+| `backdrops/{graphics}/level_red_fish.png` | `assets/rooms/maridia/red_fish.room` |
+| `backdrops/{graphics}/level_shaktool.png` | `assets/rooms/maridia/shaktool.room` |
+| `backdrops/{graphics}/level_single_chamber.png` | `assets/rooms/norfair/single_chamber.room` |
+| `backdrops/{graphics}/level_space_jump.png` | `assets/rooms/maridia/space_jump.room` |
+| `backdrops/{graphics}/level_spore_spawn.png` | `assets/rooms/brinstar/spore_spawn.room` |
+| `backdrops/{graphics}/level_spore_spawn_farming.png` | `assets/rooms/brinstar/spore_spawn_farming.room` |
+| `backdrops/{graphics}/level_springball.png` | `assets/rooms/maridia/springball.room` |
+| `backdrops/{graphics}/level_the_precious.png` | `assets/rooms/maridia/the_precious.room` |
+| `backdrops/{graphics}/level_thread_the_needle.png` | `assets/rooms/maridia/thread_the_needle.room` |
+| `backdrops/{graphics}/level_toilet.png` | `assets/rooms/maridia/toilet.room` |
+| `backdrops/{graphics}/level_upper_norfair_farming.png` | `assets/rooms/norfair/upper_norfair_farming.room` |
+| `backdrops/{graphics}/level_varia_suit.png` | `assets/rooms/brinstar/varia_suit.room` |
+| `backdrops/{graphics}/level_volcano.png` | `assets/rooms/norfair/volcano.room` |
+| `backdrops/{graphics}/level_warehouse_energy_tank.png` | `assets/rooms/brinstar/warehouse_energy_tank.room` |
+| `backdrops/{graphics}/level_warehouse_kihunter.png` | `assets/rooms/brinstar/warehouse_kihunter.room` |
+| `backdrops/{graphics}/level_warehouse_zeela.png` | `assets/rooms/brinstar/warehouse_zeela.room` |
+| `backdrops/{graphics}/level_watering_hole.png` | `assets/rooms/maridia/watering_hole.room` |
+| `backdrops/{graphics}/level_west_cactus_alley.png` | `assets/rooms/maridia/west_cactus_alley.room` |
+| `backdrops/{graphics}/level_west_sand_hall_tunnel.png` | `assets/rooms/maridia/west_sand_hall_tunnel.room` |
+| `backdrops/{graphics}/level_west_sand_hole.png` | `assets/rooms/maridia/toilet.room`, `assets/rooms/maridia/west_sand_hole.room` |
+| `backdrops/{graphics}/level_west_tunnel.png` | `assets/rooms/maridia/west_tunnel.room` |
+| `backdrops/{graphics}/level_wrecked_ship_energy_tank.png` | `assets/rooms/wrecked_ship/wrecked_ship_energy_tank.room` |
+| `backdrops/{graphics}/maridia_brown_wall.png` | `assets/rooms/maridia/crab_tunnel.room` |
+| `backdrops/{graphics}/maridia_falling_sand.png` | `assets/rooms/maridia/east_aqueduct_quicksand.room`, `assets/rooms/maridia/toilet.room`, `assets/rooms/maridia/west_aqueduct_quicksand.room` |
+| `backdrops/{graphics}/maridia_green_wall.png` | `assets/rooms/maridia/east_sand_hall.room`, `assets/rooms/maridia/west_sand_hall.room` |
+| `backdrops/{graphics}/norfair_bubbles.png` | `assets/rooms/norfair/bubble_mountain.room`, `assets/rooms/norfair/green_bubbles_missiles.room` |
+| `backdrops/{graphics}/norfair_cavern_horizontal_ruins.png` | `assets/rooms/norfair/worst_room_in_the_game.room` |
+| `backdrops/{graphics}/norfair_cavern_room_pillars.png` | `assets/rooms/norfair/acid_statue.room`, `assets/rooms/norfair/lower_norfair_escape_power_bombs.room`, `assets/rooms/norfair/ridley.room` and 3 more |
+| `backdrops/{graphics}/norfair_cavern_stalactites.png` | `assets/rooms/norfair/acid_snakes_tunnel.room`, `assets/rooms/norfair/grapple_tutorial1.room`, `assets/rooms/norfair/lower_norfair_elevator.room` and 7 more |
+| `backdrops/{graphics}/norfair_cavern_vertical.png` | `assets/rooms/norfair/business_center.room`, `assets/rooms/norfair/crumble_shaft.room`, `assets/rooms/norfair/grapple_beam.room` and 3 more |
+| `backdrops/{graphics}/norfair_cavern_vertical_ruins.png` | `assets/rooms/norfair/fast_ripper.room`, `assets/rooms/norfair/main_hall.room`, `assets/rooms/norfair/pillar.room` |
+| `backdrops/{graphics}/norfair_green_rocks_red_below.png` | `assets/rooms/norfair/cathedral.room`, `assets/rooms/norfair/cathedral_entrance.room` |
+| `backdrops/{graphics}/norfair_purple_patches.png` | `assets/rooms/norfair/lower_norfair_spring_ball_maze.room`, `assets/rooms/norfair/mickey_mouse.room`, `assets/rooms/norfair/norfair_reserve_tank.room` and 3 more |
+| `backdrops/{graphics}/norfair_room_statues.png` | `assets/rooms/norfair/lower_norfair_farming.room`, `assets/rooms/norfair/metal_pirates.room`, `assets/rooms/norfair/plowerhouse.room` |
+| `backdrops/{graphics}/norfair_small_pattern_brown_purple.png` | `assets/rooms/norfair/amphitheatre.room`, `assets/rooms/norfair/crocomire_speedway.room`, `assets/rooms/norfair/grapple_tutorial3.room` and 6 more |
+| `backdrops/{graphics}/norfair_small_pattern_brown_purple_bright.png` | `assets/rooms/norfair/frog_speedway.room`, `assets/rooms/norfair/hi_jump_boots.room`, `assets/rooms/norfair/ice_beam_acid.room` and 2 more |
+| `backdrops/{graphics}/norfair_vertical_pattern_brick.png` | `assets/rooms/norfair/fast_pillars_setup.room` |
+| `backdrops/{graphics}/scrolling_sky_landing_site.png` | `assets/rooms/crateria/landing_site.room` |
+| `backdrops/{graphics}/scrolling_sky_ocean.png` | `assets/rooms/crateria/east_ocean.room`, `assets/rooms/crateria/pre_bowling.room`, `assets/rooms/crateria/west_ocean.room` |
+| `backdrops/{graphics}/scrolling_sky_ocean_crateria_lake.json` | `assets/rooms/crateria/east_ocean.room`, `assets/rooms/crateria/west_ocean.room` |
+| `backdrops/{graphics}/station_columns.png` | `assets/rooms/brinstar/big_pink_save_room.room`, `assets/rooms/brinstar/dachora_energy_refill.room`, `assets/rooms/brinstar/etecoon_save.room` and 30 more |
+| `backdrops/{graphics}/statues_hallway_grey_tower_brick.png` | `assets/rooms/crateria/statues_hallway.room` |
+| `backdrops/{graphics}/tourian_mechanical_room.png` | `assets/rooms/tourian/metroids2.room`, `assets/rooms/tourian/metroids4.room`, `assets/rooms/tourian/tourian_first.room` |
+| `backdrops/{graphics}/tourian_mechanical_room_letterbox.png` | `assets/rooms/tourian/metroids1.room`, `assets/rooms/tourian/metroids3.room` |
+| `backdrops/{graphics}/tourian_pipe_room.png` | `assets/rooms/tourian/tourian_escape3.room`, `assets/rooms/tourian/tourian_escape4.room` |
+| `backdrops/{graphics}/tourian_pipe_room_dark.png` | `assets/rooms/tourian/mother_brain.room` |
+| `backdrops/{graphics}/tourian_pipe_room_letterbox.png` | `assets/rooms/tourian/tourian_escape1.room` |
+| `backdrops/{graphics}/tourian_pipe_room_vertical_separation.png` | `assets/rooms/tourian/rinka_shaft.room`, `assets/rooms/tourian/tourian_escape2.room` |
+| `backdrops/{graphics}/tourian_vertical_structures.png` | `assets/rooms/tourian/big_boy.room`, `assets/rooms/tourian/blue_hopper.room`, `assets/rooms/tourian/dust_torizo.room` and 2 more |
+| `backdrops/{graphics}/wrecked_ship_columns_tubes.png` | `assets/rooms/wrecked_ship/basement.room`, `assets/rooms/wrecked_ship/spiky_death.room` |
+| `backdrops/{graphics}/wrecked_ship_entrance_hall.png` | `assets/rooms/wrecked_ship/wrecked_ship_entrance.room` |
+| `backdrops/{graphics}/wrecked_ship_experiment_room.png` | `assets/rooms/wrecked_ship/attic.room` |
+| `backdrops/{graphics}/wrecked_ship_experiment_room_wrecked_ship_screen.json` | `assets/rooms/wrecked_ship/attic.room` |
+| `backdrops/{graphics}/wrecked_ship_panels_vents.png` | `assets/rooms/wrecked_ship/gravity_suit.room`, `assets/rooms/wrecked_ship/sponge_bath.room`, `assets/rooms/wrecked_ship/wrecked_ship_east_super.room` and 1 more |
+| `backdrops/{graphics}/wrecked_ship_panels_vents_horizontal.png` | `assets/rooms/wrecked_ship/electric_death.room`, `assets/rooms/wrecked_ship/wrecked_ship_east_super.room`, `assets/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
+| `backdrops/{graphics}/wrecked_ship_panels_vents_vertical.png` | `assets/rooms/wrecked_ship/assembly_line.room` |
 | `bosses/mother_brain_baby.json` | `game/bosses/mother_brain/mother_brain.tscn` |
 | `cinematics/ceres_destruction.json` | `game/cinematics/CeresDestruction.cs`, `game/data/DataForms.cs` |
 | `cinematics/ending.json` | `game/cinematics/Ending.cs`, `game/data/DataForms.cs` |
 | `cinematics/intro.json` | `game/cinematics/Intro.cs`, `game/data/DataForms.cs`, `game/menus/TitleMode.cs` |
-| `cinematics/intro_discovery_room.png` | `game/world/cinematics/intro_discovery_room.room` |
-| `cinematics/intro_mother_brain_room.png` | `game/world/cinematics/intro_mother_brain_room.room` |
-| `cinematics/intro_mother_brain_room_lights.json` | `game/data/DataForms.cs`, `game/world/cinematics/intro_mother_brain_room.room` |
-| `colours/{graphics}/beacon_flashing.json` | `game/world/rooms/brinstar/caterpillar.room`, `game/world/rooms/brinstar/red_tower.room`, `game/world/rooms/brinstar/warehouse_energy_tank.room` and 3 more |
-| `colours/{graphics}/brinstar_blue_background_spores.json` | `game/world/rooms/brinstar/etecoon_energy_tank.room`, `game/world/rooms/brinstar/etecoon_super.room`, `game/world/rooms/brinstar/green_brinstar_main_shaft.room` and 3 more |
-| `colours/{graphics}/brinstar_red_background_glow.json` | `game/world/rooms/brinstar/caterpillar.room`, `game/world/rooms/brinstar/hellway.room`, `game/world/rooms/brinstar/red_tower.room` |
-| `colours/{graphics}/crateria_escape_yellow_lightning.json` | `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/landing_site.room` |
-| `colours/{graphics}/crateria_lightning.json` | `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/landing_site.room` |
-| `colours/{graphics}/maridia_background_waterfalls.json` | `game/world/rooms/maridia/colosseum.room`, `game/world/rooms/maridia/east_cactus_alley.room`, `game/world/rooms/maridia/halfie_climb.room` |
-| `colours/{graphics}/maridia_sand_falls.json` | `game/world/rooms/maridia/aqueduct_save.room`, `game/world/rooms/maridia/botwoon.room`, `game/world/rooms/maridia/botwoon_quicksand.room` and 3 more |
-| `colours/{graphics}/maridia_sand_pits.json` | `game/world/rooms/maridia/aqueduct.room`, `game/world/rooms/maridia/below_botwoon_energy_tank.room`, `game/world/rooms/maridia/botwoon_energy_tank.room` and 11 more |
+| `cinematics/intro_mother_brain_room_lights.json` | `game/data/DataForms.cs` |
+| `colours/{graphics}/beacon_flashing.json` | `assets/rooms/brinstar/caterpillar.room`, `assets/rooms/brinstar/red_tower.room`, `assets/rooms/brinstar/warehouse_energy_tank.room` and 3 more |
+| `colours/{graphics}/brinstar_blue_background_spores.json` | `assets/rooms/brinstar/etecoon_energy_tank.room`, `assets/rooms/brinstar/etecoon_super.room`, `assets/rooms/brinstar/green_brinstar_main_shaft.room` and 3 more |
+| `colours/{graphics}/brinstar_red_background_glow.json` | `assets/rooms/brinstar/caterpillar.room`, `assets/rooms/brinstar/hellway.room`, `assets/rooms/brinstar/red_tower.room` |
+| `colours/{graphics}/crateria_escape_yellow_lightning.json` | `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/landing_site.room` |
+| `colours/{graphics}/crateria_lightning.json` | `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/landing_site.room` |
+| `colours/{graphics}/maridia_background_waterfalls.json` | `assets/rooms/maridia/colosseum.room`, `assets/rooms/maridia/east_cactus_alley.room`, `assets/rooms/maridia/halfie_climb.room` |
+| `colours/{graphics}/maridia_sand_falls.json` | `assets/rooms/maridia/aqueduct_save.room`, `assets/rooms/maridia/botwoon.room`, `assets/rooms/maridia/botwoon_quicksand.room` and 3 more |
+| `colours/{graphics}/maridia_sand_pits.json` | `assets/rooms/maridia/aqueduct.room`, `assets/rooms/maridia/below_botwoon_energy_tank.room`, `assets/rooms/maridia/botwoon_energy_tank.room` and 11 more |
 | `colours/{graphics}/norfair_dark_foreground_heat_glow.json` | `game/rooms/laying/RoomHeat.cs` |
 | `colours/{graphics}/norfair_foreground_and_heat_phase.json` | `game/rooms/laying/RoomHeat.cs` |
 | `colours/{graphics}/norfair_green_foreground_heat_glow.json` | `game/rooms/laying/RoomHeat.cs` |
 | `colours/{graphics}/norfair_purple_foreground_heat_glow.json` | `game/rooms/laying/RoomHeat.cs` |
-| `colours/{graphics}/old_tourian_background_panels_flash_yellow.json` | `game/world/rooms/crateria/climb.room` |
-| `colours/{graphics}/old_tourian_background_railings_flash_yellow.json` | `game/world/rooms/crateria/climb.room` |
-| `colours/{graphics}/old_tourian_red_flashing.json` | `game/world/rooms/crateria/climb.room` |
-| `colours/{graphics}/parlor_escape_sky_flicker.json` | `game/world/rooms/crateria/parlor.room` |
-| `colours/{graphics}/spore_spawn_blue_background_spores.json` | `game/world/rooms/brinstar/spore_spawn.room` |
-| `colours/{graphics}/tourian_background_red_flashing.json` | `game/world/rooms/tourian/mother_brain.room`, `game/world/rooms/tourian/tourian_escape1.room`, `game/world/rooms/tourian/tourian_escape2.room` and 2 more |
-| `colours/{graphics}/tourian_general_level_red_flashing.json` | `game/world/rooms/tourian/mother_brain.room`, `game/world/rooms/tourian/tourian_escape1.room`, `game/world/rooms/tourian/tourian_escape2.room` and 2 more |
-| `colours/{graphics}/tourian_glowing_arkanoid_blocks_and_red_orbs.json` | `game/world/rooms/tourian/big_boy.room`, `game/world/rooms/tourian/blue_hopper.room`, `game/world/rooms/tourian/dust_torizo.room` and 9 more |
-| `colours/{graphics}/tourian_red_flashing_arkanoid_blocks_and_red_orbs.json` | `game/world/rooms/tourian/mother_brain.room`, `game/world/rooms/tourian/tourian_escape1.room`, `game/world/rooms/tourian/tourian_escape2.room` and 2 more |
-| `colours/{graphics}/upper_crateria_red_flashing.json` | `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/landing_site.room`, `game/world/rooms/crateria/parlor.room` |
-| `colours/{graphics}/wrecked_ship_green_lights.json` | `game/world/rooms/wrecked_ship/assembly_line.room`, `game/world/rooms/wrecked_ship/attic.room`, `game/world/rooms/wrecked_ship/basement.room` and 10 more |
-| `effects/backdrop_wave_heat.json` | `game/rooms/laying/RoomHeat.cs`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/crateria_power_bombs.room` and 3 more |
+| `colours/{graphics}/old_tourian_background_panels_flash_yellow.json` | `assets/rooms/crateria/climb.room` |
+| `colours/{graphics}/old_tourian_background_railings_flash_yellow.json` | `assets/rooms/crateria/climb.room` |
+| `colours/{graphics}/old_tourian_red_flashing.json` | `assets/rooms/crateria/climb.room` |
+| `colours/{graphics}/parlor_escape_sky_flicker.json` | `assets/rooms/crateria/parlor.room` |
+| `colours/{graphics}/spore_spawn_blue_background_spores.json` | `assets/rooms/brinstar/spore_spawn.room` |
+| `colours/{graphics}/tourian_background_red_flashing.json` | `assets/rooms/tourian/mother_brain.room`, `assets/rooms/tourian/tourian_escape1.room`, `assets/rooms/tourian/tourian_escape2.room` and 2 more |
+| `colours/{graphics}/tourian_general_level_red_flashing.json` | `assets/rooms/tourian/mother_brain.room`, `assets/rooms/tourian/tourian_escape1.room`, `assets/rooms/tourian/tourian_escape2.room` and 2 more |
+| `colours/{graphics}/tourian_glowing_arkanoid_blocks_and_red_orbs.json` | `assets/rooms/tourian/big_boy.room`, `assets/rooms/tourian/blue_hopper.room`, `assets/rooms/tourian/dust_torizo.room` and 9 more |
+| `colours/{graphics}/tourian_red_flashing_arkanoid_blocks_and_red_orbs.json` | `assets/rooms/tourian/mother_brain.room`, `assets/rooms/tourian/tourian_escape1.room`, `assets/rooms/tourian/tourian_escape2.room` and 2 more |
+| `colours/{graphics}/upper_crateria_red_flashing.json` | `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/landing_site.room`, `assets/rooms/crateria/parlor.room` |
+| `colours/{graphics}/wrecked_ship_green_lights.json` | `assets/rooms/wrecked_ship/assembly_line.room`, `assets/rooms/wrecked_ship/attic.room`, `assets/rooms/wrecked_ship/basement.room` and 10 more |
+| `effects/backdrop_wave_heat.json` | `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/crateria_power_bombs.room`, `assets/rooms/crateria/gauntlet_energy_tank.room` and 3 more |
 | `effects/backdrop_wave_water.json` | `game/rooms/laying/RoomLiquid.cs` |
-| `effects/big_dust_cloud.json` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/flyway.room` and 6 more |
-| `effects/ceres_debris_dark.json` | `game/world/rooms/ceres/falling_tile.room` |
-| `effects/ceres_debris_light.json` | `game/world/rooms/ceres/falling_tile.room` |
-| `effects/ceres_haze.json` | `game/world/rooms/ceres/ceres_elevator.room`, `game/world/rooms/ceres/ceres_ridley.room`, `game/world/rooms/ceres/ceres_ridley_hallway.room` and 3 more |
-| `effects/ceres_haze_escape.json` | `game/world/rooms/ceres/ceres_elevator.room`, `game/world/rooms/ceres/ceres_ridley.room`, `game/world/rooms/ceres/ceres_ridley_hallway.room` and 3 more |
-| `effects/enemy_death_normal.json` | `game/menus/GraphicsPreview.cs` |
-| `effects/fog.json` | `game/data/DataForms.cs`, `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room` and 18 more |
-| `effects/rain.json` | `game/data/DataForms.cs`, `game/world/rooms/crateria/landing_site.room` |
-| `effects/short_big_dust_cloud.json` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/flyway.room` and 6 more |
-| `effects/small_explosion.json` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/flyway.room` and 6 more |
-| `effects/smoke.json` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/flyway.room` and 6 more |
-| `effects/smoke_puff.json` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/flyway.room` and 6 more |
-| `effects/spores.json` | `game/data/DataForms.cs`, `game/world/rooms/brinstar/big_pink.room`, `game/world/rooms/brinstar/dachora.room` and 2 more |
+| `effects/big_dust_cloud.json` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/flyway.room` and 6 more |
+| `effects/ceres_debris_dark.json` | `assets/rooms/ceres/falling_tile.room` |
+| `effects/ceres_debris_light.json` | `assets/rooms/ceres/falling_tile.room` |
+| `effects/ceres_haze.json` | `assets/rooms/ceres/ceres_elevator.room`, `assets/rooms/ceres/ceres_ridley.room`, `assets/rooms/ceres/ceres_ridley_hallway.room` and 3 more |
+| `effects/ceres_haze_escape.json` | `assets/rooms/ceres/ceres_elevator.room`, `assets/rooms/ceres/ceres_ridley.room`, `assets/rooms/ceres/ceres_ridley_hallway.room` and 3 more |
+| `effects/fog.json` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/pit.room` and 18 more |
+| `effects/rain.json` | `assets/rooms/crateria/landing_site.room`, `game/data/DataForms.cs` |
+| `effects/short_big_dust_cloud.json` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/flyway.room` and 6 more |
+| `effects/small_explosion.json` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/flyway.room` and 6 more |
+| `effects/smoke.json` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/flyway.room` and 6 more |
+| `effects/smoke_puff.json` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/flyway.room` and 6 more |
+| `effects/spores.json` | `assets/rooms/brinstar/big_pink.room`, `assets/rooms/brinstar/dachora.room`, `assets/rooms/brinstar/spore_spawn_farming.room` and 2 more |
 | `enemies/evir_spit.json` | `game/enemies/evir/evir.tscn` |
 | `hud/floating/auto_empty.png` | `game/world/hud/styles.json` |
 | `hud/floating/auto_filled.png` | `game/world/hud/styles.json` |
@@ -897,16 +892,17 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `items/{message}.json` | `game/menus/ItemMessages.cs` |
 | `lettering/cut_4.json` | `game/world/hud/styles.json` |
 | `lettering/cut_7.json` | `game/world/hud/visor_messages.json` |
-| `liquids/acid.json` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/gauntlet_energy_tank.room` and 24 more |
-| `liquids/acid_lava.json` | `game/world/rooms/norfair/crocomire.room`, `game/world/rooms/tourian/metroids1.room`, `game/world/rooms/tourian/metroids3.room` and 2 more |
-| `liquids/acid_water.json` | `game/world/rooms/crateria/crateria_power_bombs.room`, `game/world/rooms/crateria/crateria_super.room` |
-| `liquids/lava.json` | `game/world/rooms/crateria/climb.room`, `game/world/rooms/norfair/acid_snakes_tunnel.room`, `game/world/rooms/norfair/bat_cave.room` and 37 more |
-| `liquids/water.json` | `game/world/rooms/brinstar/below_spazer.room`, `game/world/rooms/brinstar/blue_brinstar_boulders.room`, `game/world/rooms/brinstar/skree_boost.room` and 13 more |
-| `liquids/water_green.json` | `game/world/rooms/maridia/east_pants.room`, `game/world/rooms/maridia/east_sand_hall.room`, `game/world/rooms/maridia/oasis.room` and 5 more |
-| `liquids/water_indigo.json` | `game/world/rooms/maridia/aqueduct_save.room`, `game/world/rooms/maridia/bug_sand_hole.room`, `game/world/rooms/maridia/butterfly.room` and 7 more |
-| `liquids/water_purple.json` | `game/world/rooms/maridia/aqueduct.room`, `game/world/rooms/maridia/below_botwoon_energy_tank.room`, `game/world/rooms/maridia/botwoon.room` and 11 more |
-| `liquids/water_teal.json` | `game/world/rooms/maridia/crab_hole.room`, `game/world/rooms/maridia/crab_shaft.room`, `game/world/rooms/maridia/crab_tunnel.room` and 9 more |
-| `menus/file_select.json` | `game/data/DataForms.cs`, `game/menus/FileSelectMode.cs`, `game/menus/ImportSaveMode.cs` |
+| `liquids/acid.json` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/gauntlet_energy_tank.room` and 24 more |
+| `liquids/acid_lava.json` | `assets/rooms/norfair/crocomire.room`, `assets/rooms/tourian/metroids1.room`, `assets/rooms/tourian/metroids3.room` and 2 more |
+| `liquids/acid_water.json` | `assets/rooms/crateria/crateria_power_bombs.room`, `assets/rooms/crateria/crateria_super.room` |
+| `liquids/lava.json` | `assets/rooms/crateria/climb.room`, `assets/rooms/norfair/acid_snakes_tunnel.room`, `assets/rooms/norfair/bat_cave.room` and 37 more |
+| `liquids/water.json` | `assets/rooms/brinstar/below_spazer.room`, `assets/rooms/brinstar/blue_brinstar_boulders.room`, `assets/rooms/brinstar/skree_boost.room` and 13 more |
+| `liquids/water_green.json` | `assets/rooms/maridia/east_pants.room`, `assets/rooms/maridia/east_sand_hall.room`, `assets/rooms/maridia/oasis.room` and 5 more |
+| `liquids/water_indigo.json` | `assets/rooms/maridia/aqueduct_save.room`, `assets/rooms/maridia/bug_sand_hole.room`, `assets/rooms/maridia/butterfly.room` and 7 more |
+| `liquids/water_purple.json` | `assets/rooms/maridia/aqueduct.room`, `assets/rooms/maridia/below_botwoon_energy_tank.room`, `assets/rooms/maridia/botwoon.room` and 11 more |
+| `liquids/water_teal.json` | `assets/rooms/maridia/crab_hole.room`, `assets/rooms/maridia/crab_shaft.room`, `assets/rooms/maridia/crab_tunnel.room` and 9 more |
+| `menus/demos/second_set_3.json` | `game/menus/LiveScenes.cs` |
+| `menus/file_select.json` | `game/data/DataForms.cs`, `game/menus/FileSelectMode.cs`, `game/menus/ImportSaveMode.cs` and 1 more |
 | `menus/game_over.json` | `game/data/DataForms.cs`, `game/menus/GameOverMode.cs` |
 | `menus/lettering/small_0.json` | `game/world/hud/styles.json` |
 | `menus/new_game.json` | `game/data/DataForms.cs`, `game/menus/GameLoad.cs` |
@@ -915,6 +911,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `menus/title.json` | `engine/core/DemoSchedule.cs`, `game/data/DataForms.cs` |
 | `menus/title/copyright.json` | `game/data/DataForms.cs`, `game/menus/TitleCopyright.cs` |
 | `messages/box.json` | `game/data/DataForms.cs` |
+| `messages/conversation.json` | `game/data/DataForms.cs` |
 | `messages/lettering/key_a.png` | `game/world/hud/visor_messages.json` |
 | `messages/lettering/key_b.png` | `game/world/hud/visor_messages.json` |
 | `messages/lettering/key_circle.png` | `game/world/hud/visor_messages.json` |
@@ -924,8 +921,8 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `messages/lettering/key_left.png` | `game/world/hud/visor_messages.json` |
 | `messages/lettering/key_r.png` | `game/world/hud/visor_messages.json` |
 | `messages/lettering/key_right.png` | `game/world/hud/visor_messages.json` |
-| `messages/lettering/key_select.png` | `game/menus/TitleRestLook.cs`, `game/world/hud/visor_messages.json` |
-| `messages/lettering/key_select_low.png` | `game/menus/TitleRestLook.cs` |
+| `messages/lettering/key_select.png` | `game/menus/CornerButtons.cs`, `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_select_low.png` | `game/menus/CornerButtons.cs` |
 | `messages/lettering/key_square.png` | `game/world/hud/visor_messages.json` |
 | `messages/lettering/key_triangle.png` | `game/world/hud/visor_messages.json` |
 | `messages/lettering/key_up.png` | `game/world/hud/visor_messages.json` |
@@ -936,10 +933,10 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `messages/lettering/key_xbox_y.png` | `game/world/hud/visor_messages.json` |
 | `messages/lettering/key_y.png` | `game/world/hud/visor_messages.json` |
 | `messages/lettering/text_font.json` | `game/world/hud/styles.json` |
-| `objects/ceres_arrival_pad.json` | `game/world/rooms/ceres/ceres_elevator.room` |
-| `objects/ceres_arrival_platform.json` | `game/world/rooms/ceres/ceres_elevator.room` |
-| `objects/ceres_doors_escaping.json` | `game/data/DataForms.cs`, `game/world/rooms/ceres/ceres_elevator.room`, `game/world/rooms/ceres/ceres_ridley.room` and 4 more |
-| `objects/ceres_getaway_wings.json` | `game/data/DataForms.cs`, `game/world/rooms/ceres/ceres_ridley.room` |
+| `objects/ceres_arrival_pad.json` | `assets/rooms/ceres/ceres_elevator.room` |
+| `objects/ceres_arrival_platform.json` | `assets/rooms/ceres/ceres_elevator.room` |
+| `objects/ceres_doors_escaping.json` | `assets/rooms/ceres/ceres_elevator.room`, `assets/rooms/ceres/ceres_ridley.room`, `assets/rooms/ceres/ceres_ridley_hallway.room` and 4 more |
+| `objects/ceres_getaway_wings.json` | `assets/rooms/ceres/ceres_ridley.room`, `game/data/DataForms.cs` |
 | `objects/energy_station_arm.json` | `game/objects/station/energy_station.tscn` |
 | `objects/energy_station_rest.json` | `game/objects/station/energy_station.tscn` |
 | `objects/gunship/glow.json` | `game/data/DataForms.cs` |
@@ -948,38 +945,37 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `objects/map_station_rest.json` | `game/objects/station/map_station.tscn` |
 | `objects/missile_station_arm.json` | `game/objects/station/missile_station.tscn` |
 | `objects/missile_station_rest.json` | `game/objects/station/missile_station.tscn` |
-| `objects/samus_eater.json` | `game/data/DataForms.cs`, `game/world/rooms/brinstar/alpha_power_bomb.room`, `game/world/rooms/brinstar/below_spazer.room` and 52 more |
+| `objects/samus_eater.json` | `assets/rooms/brinstar/alpha_power_bomb.room`, `assets/rooms/brinstar/below_spazer.room`, `assets/rooms/brinstar/beta_power_bomb.room` and 52 more |
 | `objects/save_station_electricity.json` | `game/objects/station/save_station.tscn` |
 | `objects/save_station_rest.json` | `game/objects/station/save_station.tscn` |
 | `objects/save_station_working.json` | `game/objects/station/save_station.tscn` |
-| `pause/config_letters.json` | `game/pause/PauseScreen.cs` |
+| `pause/config_letters.json` | `game/pause/PauseScreen.Settings.cs`, `game/pause/PauseScreen.cs` |
 | `pause/objective_done.png` | `game/pause/PauseScreen.cs` |
 | `pause/options_box.png` | `game/world/hud/visor_messages.json` |
 | `pause/pause.json` | `game/data/DataForms.cs`, `game/pause/PauseFile.cs` |
 | `pause/settings_letters.json` | `game/pause/PauseScreen.Settings.cs` |
 | `rooms/door_passage.json` | `game/data/DataForms.cs`, `game/rooms/doors/DoorTransitionMode.cs` |
-| `rooms/escape_shaft_wall_blast.json` | `game/world/rooms/crateria/climb.room` |
+| `rooms/escape_shaft_wall_blast.json` | `assets/rooms/crateria/climb.room` |
 | `rooms/scroll_layouts.json` | `game/compatibility/KeptScrollCells.cs`, `game/data/DataForms.cs` |
-| `rooms/tourian_statue_hall.json` | `game/data/DataForms.cs`, `game/world/rooms/crateria/statues.room` |
+| `rooms/tourian_statue_hall.json` | `assets/rooms/crateria/statues.room`, `game/data/DataForms.cs` |
 | `samus/colours.json` | `game/data/DataForms.cs`, `game/samus/Samus.Colours.cs`, `game/sprites/SamusSpriteImport.cs` |
 | `samus/death.json` | `game/data/DataForms.cs`, `game/samus/DeathMode.cs` |
-| `samus/shots/missile_burst.json` | `game/menus/GraphicsPreview.cs` |
 | `sounds/enemy_low_warble.ogg` | `game/world/hud/styles.json` |
 | `sounds/samus_hud_weapon_select.ogg` | `game/world/hud/styles.json` |
 | `sounds/samus_map_return.ogg` | `game/world/hud/styles.json` |
 | `sounds/samus_menu_cursor.ogg` | `game/world/hud/styles.json` |
-| `text/emergency.json` | `game/data/DataForms.cs`, `game/world/rooms/ceres/ceres_ridley.room` |
-| `tiles/clear.png` | `game/world/rooms/brinstar/alpha_power_bomb.room`, `game/world/rooms/brinstar/beta_power_bomb.room`, `game/world/rooms/brinstar/big_pink.room` and 102 more |
-| `tiles/clear_glass.png` | `game/world/rooms/maridia/glass_tunnel.room`, `game/world/rooms/wrecked_ship/attic.room`, `game/world/rooms/wrecked_ship/wrecked_ship_east_super.room` and 1 more |
-| `tiles/red_brinstar_kraid/436.png` | `game/world/rooms/brinstar/warehouse_entrance.room` |
-| `tiles/shared/bowling_alley_chozo_bottom_left.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
-| `tiles/shared/bowling_alley_chozo_bottom_middle.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
-| `tiles/shared/bowling_alley_chozo_bottom_right.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
-| `tiles/shared/bowling_alley_chozo_middle.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
-| `tiles/shared/bowling_alley_chozo_middle_left.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
-| `tiles/shared/bowling_alley_chozo_middle_right.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
-| `tiles/shared/bowling_alley_chozo_top_middle.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
-| `tiles/shared/bowling_alley_chozo_top_right.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
-| `tiles/{graphics}/1023.png` | `game/world/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
+| `text/emergency.json` | `assets/rooms/ceres/ceres_ridley.room`, `game/data/DataForms.cs` |
+| `tiles/clear.png` | `assets/rooms/brinstar/alpha_power_bomb.room`, `assets/rooms/brinstar/beta_power_bomb.room`, `assets/rooms/brinstar/big_pink.room` and 102 more |
+| `tiles/clear_glass.png` | `assets/rooms/maridia/glass_tunnel.room`, `assets/rooms/wrecked_ship/attic.room`, `assets/rooms/wrecked_ship/wrecked_ship_east_super.room` and 1 more |
+| `tiles/red_brinstar_kraid/436.png` | `assets/rooms/brinstar/warehouse_entrance.room` |
+| `tiles/shared/bowling_alley_chozo_bottom_left.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `tiles/shared/bowling_alley_chozo_bottom_middle.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `tiles/shared/bowling_alley_chozo_bottom_right.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `tiles/shared/bowling_alley_chozo_middle.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `tiles/shared/bowling_alley_chozo_middle_left.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `tiles/shared/bowling_alley_chozo_middle_right.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `tiles/shared/bowling_alley_chozo_top_middle.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `tiles/shared/bowling_alley_chozo_top_right.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `tiles/{graphics}/1023.png` | `assets/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
 | `tiles/{graphics}/colourings.json` | `engine/content/ContentLibrary.cs` |
 | `tiles/{graphics}/door_lit.json` | `game/rooms/doors/DoorTransitionMode.cs` |

@@ -185,6 +185,10 @@ public sealed partial class EngineAssetWriter
         ("assets_part_rooms_colour_effects", "the rooms' colour effects", writer => writer.WriteRoomColourEffects()),
         // The hot rooms' glow reads the rooms' blocks as they were cut and their heat effects' colours.
         ("assets_part_hot_rooms_glow", "the hot rooms' glow", writer => writer.WriteHeatGlows()),
+        // The rooms' files read the layouts, their fixtures and the colour effects shown on them, the looks of the rooms'
+        // enemies and the areas' maps, and whether each picture they name was written (#5821).
+        ("assets_part_room_files", "the rooms' files", writer =>
+            new RoomFileWriter(writer._tree, writer.Layouts, writer._roomLooks, writer._fixtureColours, writer._areaCells).Write()),
         // The lamps over the growing shutters read the pictures of their housings.
         ("assets_part_shutters_lamps", "the shutters' lamps", writer => writer.WriteShutterLampGlows()),
         // The glowing enemies' emission maps read their pictures once every enemy has written them.
@@ -406,6 +410,26 @@ public sealed partial class EngineAssetWriter
             EngineSheetPictures set = _sheets.Cut(_tree, AssetFamilyNames.EnemySheetDirectoryName, $"{folder}_{look.Word}", look.Sheet);
             if (!set.LaidOutAs(laidOut))
                 throw new InvalidDataException($"The look {look.Word} of {enemy} ({look.Sheet}) differs from its look {looks[0].Word} ({looks[0].Sheet}) in more than its colours.");
+            NoteRoomLooks(enemy, look);
+        }
+    }
+
+    /// <summary>Notes the look an old enemy is drawn in by the rooms of each population that draws it so (<see cref="WriteRoomLooks"/>).</summary>
+    /// <param name="enemy">The old enemy, by the assets' name for it.</param>
+    /// <param name="look">The look, with the populations that draw it.</param>
+    /// <exception cref="InvalidDataException">The rooms of a population draw it in two looks.</exception>
+    private void NoteRoomLooks(string enemy, EngineEnemyLook look)
+    {
+        foreach (string population in look.Populations)
+        {
+            lock (_roomLooksGate)
+            {
+                if (!_roomLooks.TryGetValue(population, out SortedDictionary<string, string>? drawnThere))
+                    _roomLooks[population] = drawnThere = new SortedDictionary<string, string>(StringComparer.Ordinal);
+                if (drawnThere.TryGetValue(enemy, out string? had) && had != look.Word)
+                    throw new InvalidDataException($"The rooms of {population} draw {enemy} in the looks {had} and {look.Word}.");
+                drawnThere[enemy] = look.Word;
+            }
         }
     }
 
@@ -444,6 +468,19 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>What a picture's name holds where the word of the look it is shown in goes, after the enemy's folder and an underscore.</summary>
     private const string LookPlaceholder = "_{look}";
+
+    /// <summary>For each room's enemy population, the word of the look each enemy drawn in a look of the room's own is drawn in there.</summary>
+    private readonly SortedDictionary<string, SortedDictionary<string, string>> _roomLooks = new(StringComparer.Ordinal);
+
+    /// <summary>Taken around each change of <see cref="_roomLooks"/>: enemies are written in the rooms' parts and alongside them at once.</summary>
+    private readonly Lock _roomLooksGate = new();
+
+    /// <summary>The colour effects each fixture of each layout is shown, kept for the rooms' files once the rooms' colour effects are written.</summary>
+    private FixtureColoursData _fixtureColours = new();
+
+    /// <summary>The cells of each area's map, by the area's name, kept for the rooms' files as the maps are written.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<(int Column, int Row)>> _areaCells = new(StringComparer.Ordinal);
+
 
     /// <summary>
     /// Starts an enemy's data file whose pictures are cut from the sheets <paramref name="named"/> into

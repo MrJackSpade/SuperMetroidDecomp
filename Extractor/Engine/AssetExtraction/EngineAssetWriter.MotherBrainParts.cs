@@ -151,6 +151,7 @@ public sealed partial class EngineAssetWriter
         foreach ((RoomDefinition room, RoomStateSettings state) in states)
         {
             Position16<RoomBlocks> block = MotherBrainGlassBlock(state);
+            PlaceMotherBrainTank(room, state, block, drawOrders[0], drawOrders[1]);
             foreach (MotherBrainGlassDraw[] drawOrder in drawOrders)
             {
                 var drawnBefore = new List<EngineLayouts.PatchCell>();

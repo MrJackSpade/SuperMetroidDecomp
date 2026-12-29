@@ -136,7 +136,8 @@ internal static class Words
             foreach (Match name in Regex.Matches(text, @"^(?:DoneMessage|AsksFirst|SaveQuestion|SavedMessage) = ""([a-z0-9_]+)""", RegexOptions.Multiline))
                 askedMessages[name.Groups[1].Value] = where;
         }
-        string rooms = Path.Combine(Project.Game, "game", "world", "rooms");
+        // The rooms' files the extractor makes (#5821).
+        string rooms = Path.Combine(Project.Game, "assets", "rooms");
         foreach (string path in Directory.EnumerateDirectories(rooms).SelectMany(folder => Directory.EnumerateFiles(folder, "*.room")))
         {
             string where = Project.FromRepository(path);

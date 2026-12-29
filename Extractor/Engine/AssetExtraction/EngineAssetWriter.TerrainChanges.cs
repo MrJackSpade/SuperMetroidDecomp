@@ -82,7 +82,7 @@ public sealed partial class EngineAssetWriter
             foreach ((RoomDefinition room, RoomStateSettings state) in states)
             {
                 IReadOnlyList<EngineLayouts.PatchCell> cells = [.. Layouts.PatchCells(directory, (picture, shape))];
-                Layouts.Patch(room, state, patch, at, fixture is null ? cells : LeftToAFixture(fixture, state, cells));
+                Layouts.Patch(room, state, patch, at, fixture is null ? cells : LeftToAFixture(fixture, room, state, patch, at, cells));
             }
 
             var step = new PatchStepData { Patch = patch };

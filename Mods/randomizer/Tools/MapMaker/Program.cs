@@ -13,7 +13,7 @@ namespace MapMaker;
 /// generator, https://github.com/blkerby/map-gen, and its randomizer, https://github.com/blkerby/MapRandomizer): every
 /// room of Zebes is laid on one map, a door joined only to a door of its kind it meets there, and the map is then parted
 /// into the six areas, each drawn on its own area's map. The maps are written in this game's rooms and exits, read from
-/// the room scenes (Game/game/world/rooms), each room named by its scene's path within that folder (crateria/landing_site),
+/// the rooms' files the asset extractor makes (Game/assets/rooms), each room named by its scene's path within that folder (crateria/landing_site),
 /// to the Randomizer mod's randomizer/maps.json. None of Map Rando's maps is used.
 /// </summary>
 /// <remarks>
@@ -91,7 +91,7 @@ internal static partial class Program
         string output = Path.Combine(modFolder, MapPool.File), making = Path.Combine(root, Own, "making", "maps.json");
         var watch = Stopwatch.StartNew();
         ModelFiles files = ModelFiles.In(Path.Combine(root, Own, "model"));
-        Scenes scenes = Scenes.Read(Path.Combine(root, "Game", "game", "world"), Path.Combine(root, "Tests", "Tools", "MovieTrace", "legacy-definitions.json"));
+        Scenes scenes = Scenes.Read(Path.Combine(root, "Game", "assets"), Path.Combine(root, "Tests", "Tools", "MovieTrace", "legacy-definitions.json"));
         var world = new World(scenes, files.Rooms, LogicNames(Path.Combine(modFolder, "randomizer", "logic.json")));
         var graph = new StartGraph(files.StartWays, world, files.Rooms);
         string held = File.Exists(making) ? making : output;

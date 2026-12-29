@@ -1,5 +1,6 @@
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.AssetExtraction.SheetFamilies;
+using SuperMetroid.Core.Spatial;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Rooms.LevelData;
 using SuperMetroid.Core.Bosses.Phantoon;
@@ -165,6 +166,17 @@ public sealed partial class EngineAssetWriter
             Rooms = sets.Rooms.Where(set => !RoomObjects.DrawsNothing(set.Key, directory, door)).ToDictionary(set => set.Key, set => set.Value, StringComparer.Ordinal),
         };
         WriteFixtureFileOf(folder, RoomObjects.Picture(directory, door, folder, name: "phantoon_fight_door", placed: sets));
+
+        // It stands where the old door is drawn, in each state of the room whose set of graphics draws it, while the fight door is.
+        foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States()
+            .Where(placed => placed.Room == RoomDefinitions.Phantoon && sets.Rooms.ContainsKey(placed.State.GraphicsSet.ToString())))
+        {
+            Layouts.PlaceFixture(room, state, new FixturePlaceData
+            {
+                Kind = "thing", Name = "phantoon_fight_door", Pictured = "phantoon_fight_door", Column = PhantoonDoorChangeDefinitions.Block.X,
+                Row = PhantoonDoorChangeDefinitions.Block.Y, Columns = 1, Rows = 1, Links = 1, ShownWhileChanged = FightDoorPatch,
+            });
+        }
     }
 
     /// <summary>The folder of a still thing's pictures, one in it for each set of graphics or each colouring; its data file is named so too.</summary>
@@ -220,20 +232,34 @@ public sealed partial class EngineAssetWriter
             .Write();
     }
 
+    /// <summary>What each still thing a change to a room draws looks like, by its room, the set of graphics and its name, which the room's colour effects are shown on.</summary>
+    private readonly Dictionary<(RoomDefinition Room, string Set, string Name), EngineLayouts.LaidBlocks> _drawnByChanges = [];
+
     /// <summary>
     /// Writes the still thing that <paramref name="cells"/>, the blocks of a change to a room, draw: its picture in the
     /// state's set of graphics, exactly as they draw it, with its part in front and the maps of regions the room's changes
     /// of colours read, and its data file. Several changes that draw the same thing share it.
     /// </summary>
     /// <param name="name">What the thing is called.</param>
+    /// <param name="room">The room.</param>
     /// <param name="state">The state whose layout is changed.</param>
+    /// <param name="patch">The change's patch, which the thing is shown while (<see cref="EngineLayouts.PlaceFixture"/>).</param>
+    /// <param name="origin">The block the change is made at, where the thing stands.</param>
     /// <param name="cells">The change's blocks, counted from where the thing stands.</param>
     /// <returns>The same blocks with what they show left to the thing, which the room places and shows while the change is applied.</returns>
     /// <exception cref="InvalidDataException">One of the blocks draws nothing, or another change draws something else under the name.</exception>
-    private IReadOnlyList<EngineLayouts.PatchCell> LeftToAFixture(string name, RoomStateSettings state, IReadOnlyList<EngineLayouts.PatchCell> cells)
+    private IReadOnlyList<EngineLayouts.PatchCell> LeftToAFixture(
+        string name, RoomDefinition room, RoomStateSettings state, string patch, Position16<RoomBlocks> origin, IReadOnlyList<EngineLayouts.PatchCell> cells)
     {
-        WriteFixturePicture(name, state, Layouts.Drawn(name, state, cells), PictureSource.Made("a still thing laid from the blocks a change to its room draws it with"));
+        EngineLayouts.LaidBlocks drawn = Layouts.Drawn(name, state, cells);
+        WriteFixturePicture(name, state, drawn, PictureSource.Made("a still thing laid from the blocks a change to its room draws it with"));
+        _drawnByChanges.TryAdd((room, GraphicsFolder(state), name), drawn);
         WriteFixtureFile(name, name, [0]);
+        Layouts.PlaceFixture(room, state, new FixturePlaceData
+        {
+            Kind = "thing", Name = name, Pictured = name, Column = origin.X, Row = origin.Y, Links = 1,
+            Columns = cells.Max(cell => cell.Across) + 1, Rows = cells.Max(cell => cell.Down) + 1, ShownWhileChanged = patch,
+        });
         return [.. cells.Select(cell => cell with { Block = null, Mirroring = BlockMirroring.None, ShownByAThing = true })];
     }
 

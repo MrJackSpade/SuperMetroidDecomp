@@ -36,7 +36,7 @@ namespace Game.Objects;
 /// whole, goes on being shown.</para>
 /// </remarks>
 [ModOverridable]
-public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLook
+public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLook, Rooms.IShownAtRest
 {
     /// <summary>How the shards the tube breaks into fly.</summary>
     private static class Shard
@@ -252,6 +252,16 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
 
         _phase = Phase.Intact;
         Show(Values.IntactPicture);
+    }
+
+    /// <summary>What it shows as its room is entered, before anything in it has played: whole, as it is until it is broken: its intact picture on each of its visuals.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The pictures, the first beneath the others.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        var intact = new TimelineStep(Values.IntactPicture, 1, []);
+        return [.. GetChildren().OfType<ActorVisual>().Select(visual => Rooms.RestPicture.Of(content, visual, intact))];
     }
 
     /// <summary>Whether hits of a side can land on it now: not the enemies', and only while it is whole.</summary>

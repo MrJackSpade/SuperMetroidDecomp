@@ -111,7 +111,7 @@ public sealed class ObjectiveChecks
     [Check]
     public void AnXMarksEachObjectiveOnTheMapUntilItIsDone()
     {
-        string scenes = string.Concat(Engine.Content.OwnFiles.All.Where(file => file.Key.EndsWith(RoomBuilder.Ending, StringComparison.Ordinal)).Select(file => file.Value));
+        string scenes = string.Concat(RandomizerMod.GameRooms().Values);
         foreach (LayoutObjective objective in RandomizerMod.Objectives())
         {
             string fact = objective.Done;

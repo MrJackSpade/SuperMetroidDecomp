@@ -35,7 +35,7 @@ namespace Game.Enemies;
 /// mirrored about. Its shots are "spit" and "sweat".
 /// </remarks>
 [ModOverridable]
-public partial class EyeDoorEye : Enemy
+public partial class EyeDoorEye : Enemy, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override EyeDoorEyeValues Values => (EyeDoorEyeValues)base.Values;
@@ -211,6 +211,17 @@ public partial class EyeDoorEye : Enemy
         Begin(Doing.Closed, "closed");
         // The growth looks for Samus on its first update.
         StopPart(Growth);
+    }
+
+    /// <summary>What it shows as its room is entered, before anything in it has played: its closed eye, in the growth about its door, facing out of the door as it starts.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The pictures, the first beneath the others.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        bool mirrored = StartsFacing == Facing.Right;
+        return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>(Growth), Timelines.Get("part_still").Steps[0], mirrored),
+            Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Visual"), Timelines.Get("closed").Steps[0], mirrored)];
     }
 
     /// <inheritdoc/>

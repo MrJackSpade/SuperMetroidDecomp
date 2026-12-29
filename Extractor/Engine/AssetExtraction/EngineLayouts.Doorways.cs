@@ -77,8 +77,10 @@ internal sealed partial class EngineLayouts
     /// <param name="rows">How many of its rows are the room's.</param>
     /// <param name="placed">The tiles the room's things put over the level's own, which draw no doorway.</param>
     /// <param name="capCells">The cells doors' caps stand in, each with the block of the open doorway it shows.</param>
+    /// <param name="found">Where each doorway found is added, by its name and its first cell.</param>
     private HashSet<int> DoorwaysIn(
-        RoomStateSettings state, RoomLevel level, int rows, Dictionary<int, TileData> placed, Dictionary<int, (int Block, BlockMirroring Mirroring)> capCells)
+        RoomStateSettings state, RoomLevel level, int rows, Dictionary<int, TileData> placed, Dictionary<int, (int Block, BlockMirroring Mirroring)> capCells,
+        List<(string Name, int Column, int Row)> found)
     {
         var cells = new HashSet<int>();
         foreach (DoorwayInBlocks doorway in Doorways)
@@ -90,6 +92,7 @@ internal sealed partial class EngineLayouts
                     if (!doorway.Cells.All(cell => Shows((y + cell.Down) * level.Size.X + x + cell.Across, cell)))
                         continue;
                     cells.UnionWith(doorway.Cells.Select(cell => (y + cell.Down) * level.Size.X + x + cell.Across));
+                    found.Add((doorway.Name, x, y));
                     _doorwaysDrawn.TryAdd((doorway.Name, state.GraphicsSet), (doorway, state));
                 }
             }

@@ -121,6 +121,22 @@ internal sealed class RoomLayout
         return Settled(_rest, Columns, Rows, tiles);
     }
 
+    /// <summary>
+    /// The layout as it is drawn with patches of its file laid over it, in order, as things of its room lay them as it is entered:
+    /// each tile of a patch in place of the one under it.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The file has no patch of one of the names.</exception>
+    public RoomLayout Patched(IEnumerable<string> patches)
+    {
+        string[] laid = [.. patches];
+        return laid.Length == 0 ? this : With(laid.SelectMany(name =>
+        {
+            TerrainPatchData patch = _rest.Patches?.GetValueOrDefault(name) ?? throw new InvalidDataException($"The layout has no patch \"{name}\".");
+            return patch.Rows.SelectMany((letters, row) => letters.Select((letter, column) =>
+                (new Vector2I(patch.Column + column, patch.Row + row), Tile.Of(_rest.Tiles[letter.ToString()]))));
+        }));
+    }
+
     /// <summary>A layout of the tiles given, those of blocks of several that are not whole each by itself.</summary>
     private static RoomLayout Settled(TerrainLayoutData rest, int columns, int rows, Tile[] tiles)
     {

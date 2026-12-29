@@ -27,6 +27,16 @@ Sets it: the data file of the timeline of the arm that reaches out, drawn as the
 | --- | --- | --- |
 | `arm_timeline` | text | The data file of the timeline of the arm that reaches out, drawn as the left one. |
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered, before anything in it has played: at rest, with both its arms drawn in.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
 #### `self:arm_on(side)`
 
 The arm on a side of the station.
@@ -95,6 +105,16 @@ Sets it: whether the station was at work when last looked at, so that an arm rea
 The data file of the timeline of the arm that reaches out, drawn as the left one.
 
 **Gives** text.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered, before anything in it has played: at rest, with both its arms drawn in.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
 #### `arm_on(self, side)`
 

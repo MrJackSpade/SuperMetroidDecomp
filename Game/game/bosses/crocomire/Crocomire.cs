@@ -52,7 +52,7 @@ namespace Game.Enemies;
 /// is then.</para>
 /// </remarks>
 [ModOverridable]
-public partial class Crocomire : Boss, ILatchable
+public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override CrocomireValues Values => (CrocomireValues)base.Values;
@@ -433,6 +433,18 @@ public partial class Crocomire : Boss, ILatchable
     }
 
     /// <inheritdoc/>
+    /// <summary>The timeline it shows as it enters its room: its skeleton's, or its sway as it waits.</summary>
+    protected virtual string StartsOn => Corpse ? "dead" : "idle_sway";
+
+    /// <summary>What it shows as its room is entered, before anything in it has played: its skeleton's first picture where it lies beaten, or its sway's as it waits.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The pictures, the first beneath the others.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Visual"), Timelines.Get(StartsOn).Steps[0])];
+    }
+
     protected override void OnEnterRoom()
     {
         AlwaysActive = true;
@@ -442,7 +454,7 @@ public partial class Crocomire : Boss, ILatchable
         {
             _dying = Dying.Corpse;
             ShapeSolid();
-            Play("dead");
+            Play(StartsOn);
             // Beaten, its room is open from the left to the screen before the bridge.
             this.Tell(ArenaScreens, "open_to_top");
             return;
@@ -450,7 +462,7 @@ public partial class Crocomire : Boss, ILatchable
 
         // Its fight keeps Samus where a boss's does in the view, from its setup until its skeleton is carried off.
         Room.KeepPlayerInViewAt(Values.SamusInViewFacingRight, Values.SamusInViewFacingLeft);
-        Play("idle_sway");
+        Play(StartsOn);
         _tongue = new TimelinePlayer(Timelines.Get("tongue"));
         // The screens behind its wall are shut while it lives, but not in a randomizer game, where she may come in behind it by the
         // left door, which opens them for her to be seen in, as Map Rando has it (#5761). The room has them shut from the start.

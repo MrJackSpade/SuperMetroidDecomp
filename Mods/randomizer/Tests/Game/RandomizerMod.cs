@@ -28,6 +28,14 @@ internal static class RandomizerMod
         return content;
     }
 
+    /// <summary>Each of the game's rooms' files, by its path in the assets tree, with its text: the rooms the extractor made.</summary>
+    public static IReadOnlyDictionary<string, string> GameRooms()
+    {
+        var content = ContentLibrary.ForProject();
+        return content.FilesWithin("rooms").Where(file => file.EndsWith(RoomBuilder.Ending, StringComparison.Ordinal))
+            .ToDictionary(file => "rooms/" + file, file => content.ReadText("rooms/" + file), StringComparer.Ordinal);
+    }
+
     /// <summary>What the function <paramref name="function"/> of the mod's file <paramref name="file"/> gives, given the worker and then <paramref name="given"/>.</summary>
     /// <param name="file">The file's path in the mod, or in its checks where it begins <c>tests/</c>.</param>
     /// <param name="function">The name the file's module gives the function by; it is an error for it to give none.</param>

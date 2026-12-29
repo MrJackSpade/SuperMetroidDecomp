@@ -375,6 +375,15 @@ public sealed partial class EngineAssetWriter
                     : MotherBrainFakeDeathObjectDrawDefinitions.MuralInteriorRow),
             _ => throw new InvalidDataException("Mother Brain's room is changed by something that is not one of her own frames."),
         };
+        // A pipe that falls clears its cells, and what is left of her tank and the pipes that stood there are gone with them.
+        string Gone(int index, MotherBrainTubeDrop drop)
+        {
+            string patch = Change($"tube_gone_{index + 1}", drop.Clears);
+            foreach ((RoomDefinition room, RoomStateSettings state) in states)
+                Layouts.HideFixturesUnder(room, state, patch, [MotherBrainTankRim, EngineLayouts.MotherBrainTubeLeft, EngineLayouts.MotherBrainTubeRight]);
+            return patch;
+        }
+
         string Change(string name, RoomObjectSpawnRequest<MotherBrainRoomMutation> change, string? fixture = null)
         {
             TerrainChangeAt(states, name, change.Block, MotherBrainRoomMutationDefinitions.Changes[change.RoomObject], fakeDeath, Drawn, leaves: name, fixture: fixture);
@@ -429,7 +438,7 @@ public sealed partial class EngineAssetWriter
             MotherBrainTubeDrop drop = MotherBrainTubeCollapseDefinitions.Drops[index];
             var listed = new TubeDropData
             {
-                Patch = Change($"tube_gone_{index + 1}", drop.Clears),
+                Patch = Gone(index, drop),
                 Wait = drop is MotherBrainFollowedTubeDrop followed ? followed.WaitAfterUpdates : 0,
             };
             switch (drop)

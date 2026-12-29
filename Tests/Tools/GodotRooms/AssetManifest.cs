@@ -31,6 +31,11 @@ internal static class AssetManifest
         Project.Files([extension], folder => folder.Contains(".godot", StringComparison.Ordinal) || folder.Contains("/tests", StringComparison.Ordinal)
                                              || folder.Contains("/assets", StringComparison.Ordinal));
 
+    /// <summary>The rooms' files the extractor made, in the project's assets, by their paths in the project.</summary>
+    private static IEnumerable<ProjectFile> AssetRooms() =>
+        Directory.EnumerateFiles(System.IO.Path.Combine(Project.Game, "assets", "rooms"), "*.room", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+            .Select(path => new ProjectFile(path, System.IO.Path.GetRelativePath(Project.Game, path).Replace('\\', '/')));
+
     /// <summary>A property's name in snake case, as the generated JSON reader writes it (Engine.Json.Generator's Snake).</summary>
     /// <param name="name">A property's name in C#, such as <c>ContactSpeed</c>.</param>
     private static string Snake(string name)
@@ -295,10 +300,11 @@ internal static class AssetManifest
                     Add(others, file.Groups[1].Value, path.Path);
             }
         }
-        // The project's own files: a definition is given to the thing its scene is, and a room's file names its things'.
-        foreach (ProjectFile path in Files(".json").Concat(Files(".room")))
+        // The project's own files, and the rooms' files the extractor makes (#5821): a definition is given to the thing its scene is,
+        // and a room's file names its things'.
+        foreach (ProjectFile path in Files(".json").Concat(AssetRooms()))
         {
-            if (!path.Path.StartsWith("game/world/", StringComparison.Ordinal))
+            if (!path.Path.StartsWith("game/world/", StringComparison.Ordinal) && !path.Path.StartsWith("assets/rooms/", StringComparison.Ordinal))
                 continue;
             JsonNode? own = JsonNode.Parse(Project.Read(path.FullPath));
             if (path.Path.EndsWith(".json", StringComparison.Ordinal) && own is JsonObject definition

@@ -84,8 +84,18 @@ public sealed partial class EngineAssetWriter
         foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States().Where(placed => placed.Room == RoomDefinitions.TourianEscape1))
         {
             RoomObjectPlacement gate = state.ObjectPopulation.Placements.ToArray().Single(placement => placement.Setup is MotherBrainEscapeRoomGateSetup);
-            Layouts.Patch(room, state, "escape_gate_gone", gate.Block,
-                MotherBrainEscapeGateDraws.Family.Shape(MotherBrainEscapeGateDraw.Closed).Cells.Select(part => Layouts.AsLevel(state, gate.Block, part.Cell.X, part.Cell.Y)));
+            RoomBlockShapeCell[] shape = [.. MotherBrainEscapeGateDraws.Family.Shape(MotherBrainEscapeGateDraw.Closed).Cells];
+            Layouts.Patch(room, state, "escape_gate_gone", gate.Block, shape.Select(part => Layouts.AsLevel(state, gate.Block, part.Cell.X, part.Cell.Y)));
+            // What the gate's object draws shut, which the room's colour effects are shown on (WriteFixtureColours).
+            _drawnByChanges.TryAdd((room, GraphicsFolder(state), EscapeGateFolder["objects/".Length..]), Layouts.Drawn(EscapeGateFolder, state,
+                [.. Layouts.PatchCells(AssetFamilyNames.RoomObjectEscapeGateVisualDirectoryName,
+                    (MotherBrainEscapeGateDrawKeys.Written.Of(MotherBrainEscapeGateDraw.Closed), MotherBrainEscapeGateDraws.Family.Shape(MotherBrainEscapeGateDraw.Closed)))]));
+            // The gate is a thing placed where its object is, there until the patch takes it away.
+            Layouts.PlaceFixture(room, state, new FixturePlaceData
+            {
+                Kind = "thing", Name = EscapeGateFolder["objects/".Length..], Pictured = EscapeGateFolder["objects/".Length..], Column = gate.Block.X, Row = gate.Block.Y,
+                Columns = 1, Rows = 1, Links = 1, HiddenWhileChanged = ["escape_gate_gone"],
+            });
         }
 
         // The entrance's treadmill: the door come in by starts its belt one way, and with the ship's power it carries.
@@ -107,6 +117,8 @@ public sealed partial class EngineAssetWriter
             // the room, which is there until the fight door is drawn in its place (#5504).
             Layouts.Patch(room, state, FightDoorHeldPatch, PhantoonDoorChangeDefinitions.Block,
                 [new EngineLayouts.PatchCell(0, 0, RoomCollisionType.SolidBlock, null, BlockMirroring.None, ShownByAThing: true)]);
+            // The doorway the fight door is drawn over is hidden while it is.
+            Layouts.HideFixturesUnder(room, state, FightDoorPatch, [.. EngineLayouts.Doorways.Select(doorway => doorway.Name)]);
             Layouts.Patch(room, state, FightDoorPatch, PhantoonDoorChangeDefinitions.Block,
                 Layouts.PatchCells(AssetFamilyNames.RoomObjectPhantoonDoorVisualDirectoryName,
                     (PhantoonDoorDrawKeys.Written.Of(PhantoonDoorDraw.FightDoor), PhantoonDoorObjectDrawDefinitions.Shapes[PhantoonDoorDraw.FightDoor]))

@@ -57,13 +57,6 @@ local PlainList = {
 }
 local Plain = doors(PlainList)
 
--- The doors that are another's over again, as the bridge through the West Ocean has the doors at its ends once more, each
--- with the door whose cap it has.
-local Follows = {
-	[Common.mapExit("crateria/west_ocean|ToMoatAt80x38")] = Common.mapExit("crateria/west_ocean|ToMoat"),
-	[Common.mapExit("crateria/west_ocean|ToWreckedShipEntranceAt95x38")] = Common.mapExit("crateria/west_ocean|ToWreckedShipEntrance"),
-}
-
 -- The doors of those that are grey in a randomizer game alone, as Map Rando's patches make them (#5007), each with what
 -- its opening is remembered by: green on the cartridge, Spore Spawn's, and blue, the Metal Pirates'. Their scenes hold
 -- them grey once every item is there (all_items_spawn), and open them as their rooms do.
@@ -113,22 +106,17 @@ function Doors.rules(world)
 		end
 	end
 	local missing = {}
-	for _, set in { Kept, Plain, Follows } do
+	for _, set in { Kept, Plain } do
 		for door in set do
 			if not capped[door] then
 				table.insert(missing, door)
 			end
 		end
 	end
-	for _, door in Follows do
-		if not capped[door] then
-			table.insert(missing, door)
-		end
-	end
 	assert(#missing == 0, "No cap stands at the doors " .. table.concat(missing, ", ") .. ", which the rules of doors name.")
 	local dealt = {}
 	for door, cell in capped do
-		if not Kept[door] and not Plain[door] and not Follows[door] then
+		if not Kept[door] and not Plain[door] then
 			dealt[door] = cell
 		end
 	end
@@ -189,11 +177,6 @@ function Doors.deal(rules, leadsTo: (string) -> string?, counts, random, undealt
 			coloured[here], coloured[there] = true, true
 			local cap = { colour = colours[at], rememberedAs = "door opened: " .. one }
 			caps[one], caps[other] = cap, cap
-		end
-	end
-	for door, main in Follows do
-		if caps[main] then
-			caps[door] = caps[main]
 		end
 	end
 	return caps

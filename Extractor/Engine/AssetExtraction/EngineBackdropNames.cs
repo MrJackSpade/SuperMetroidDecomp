@@ -25,7 +25,7 @@ internal static partial class EngineBackdropNames
     private const string OceanSky = "scrolling_sky_ocean";
 
     /// <summary>The name of each picture several backgrounds or levels show, by the name each of them would have of its own.</summary>
-    private static readonly Dictionary<string, string> Shared = new(StringComparer.Ordinal)
+    internal static IReadOnlyDictionary<string, string> Shared { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["level_energy_refill_room_door_on_left"] = StationColumns,
         ["level_energy_refill_room_door_on_right"] = StationColumns,

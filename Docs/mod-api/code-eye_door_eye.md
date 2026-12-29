@@ -43,6 +43,16 @@ The way it faces, as its timelines that differ by it name it.
 
 Takes the shot it has yet to take, while it takes shots: a missile counts a hit and a super missile every hit it needs, and any other shot only makes the dud's sound.
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered, before anything in it has played: its closed eye, in the growth about its door, facing out of the door as it starts.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
 #### `self:on_timeline_done()`
 
 Decides what it does next, each time what it was doing has played out.
@@ -337,6 +347,16 @@ The way it faces, as its timelines that differ by it name it.
 #### `take_strike(self)`
 
 Takes the shot it has yet to take, while it takes shots: a missile counts a hit and a super missile every hit it needs, and any other shot only makes the dud's sound.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered, before anything in it has played: its closed eye, in the growth about its door, facing out of the door as it starts.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
 #### `on_timeline_done(self)`
 

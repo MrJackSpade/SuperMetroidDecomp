@@ -27,7 +27,7 @@ namespace Game.Enemies;
 /// the room's tiles and shakes with them, where the shield shakes as an enemy does.</para>
 /// </remarks>
 [ModOverridable]
-public partial class DraygonCannon : Enemy, ILatchable
+public partial class DraygonCannon : Enemy, ILatchable, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override DraygonCannonValues Values => (DraygonCannonValues)base.Values;
@@ -151,13 +151,35 @@ public partial class DraygonCannon : Enemy, ILatchable
     /// place its data gives.
     /// </summary>
     /// <param name="visual">What shows them, showing one.</param>
-    protected virtual void FaceOutOfTheWall(ActorVisual visual)
+    protected virtual void FaceOutOfTheWall(ActorVisual visual) =>
+        (visual.Turned, visual.PictureOffset) = OutOfTheWall(Facing, (Vector2I)visual.ShownPicture!.GetSize());
+
+    /// <summary>How its pictures are turned as it faces a way, and where their corner then lies from its place (<see cref="FaceOutOfTheWall"/>).</summary>
+    /// <param name="facing">The way it faces.</param>
+    /// <param name="size">The size of its pictures, all of one size.</param>
+    /// <returns>The turn, and the corner.</returns>
+    protected virtual (PictureTurn Turn, Vector2I Offset) OutOfTheWall(Facing facing, Vector2I size)
     {
-        visual.Turned = Facing == Facing.Right ? PictureTurn.FlipX : PictureTurn.None;
-        var lies = new Rect2I(_pictureOffsets[Facing], (Vector2I)visual.ShownPicture!.GetSize());
+        PictureTurn turn = facing == Facing.Right ? PictureTurn.FlipX : PictureTurn.None;
         // Turning over undoes itself.
-        visual.PictureOffset = PictureTurns.About(visual.Turned, lies).Position;
+        return (turn, PictureTurns.About(turn, new Rect2I(_pictureOffsets[facing], size)).Position);
     }
+
+    /// <summary>What it shows as its room is entered, before anything in it has played: its housing, and its shield or, broken from the start, its sparks, facing out of its wall.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The pictures, the first beneath the others.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        ActorVisual visual = GetNode<ActorVisual>("Visual");
+        TimelineStep shown = Timelines.Get(StartsBroken ? "sparks" : "shield").Steps[0];
+        (visual.Turned, visual.PictureOffset) = OutOfTheWall(StartsFacing, (Vector2I)content.LoadPicture(shown.Picture).GetSize());
+        TimelineStep housing = Timelines.Get($"{(StartsBroken ? "broken_housing" : "housing")}_{StartsFacing.Word()}").Steps[0];
+        return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>(HousingPart), housing), Rooms.RestPicture.Of(content, visual, shown)];
+    }
+
+    /// <summary>The patches of its room's tiles it lays as its room is entered: its broken patch, where it starts broken.</summary>
+    public virtual IReadOnlyList<string> PatchesAtRest => StartsBroken ? [BrokenPatch] : [];
 
     /// <summary>
     /// Keeps its housing with the room's rock as it is drawn: a shake throws the rock one way and shows an enemy shaken

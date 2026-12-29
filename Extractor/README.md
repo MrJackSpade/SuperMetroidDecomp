@@ -18,7 +18,7 @@ of the files the game reads:
 | `SuperMetroid.RebirthAssets` | The program (`SuperMetroidRebirthAssets`) shipped beside the game: `SuperMetroidRebirthAssets ROM FOLDER` makes the assets into `FOLDER`. It reports its progress on standard output, a line of JSON each, and stops when its standard input closes (the game that asked for the assets went away). |
 | `SuperMetroid.AssetExtraction.Rebirth` | What it writes: every asset format of the Godot engine, from the decoded cartridge (`RebirthAssets.Make`). |
 | `SuperMetroid.AssetExtraction` | Reading the cartridge: decompression, levels, pictures, palettes, sounds. |
-| `SuperMetroid.Core` | The old game's definitions the extractor reads: rooms, doors, enemies, animations, the tables of the game's behaviour. Some of the room tools in `tools/godot-rooms` read files of it as text. |
+| `SuperMetroid.Core` | The old game's definitions the extractor reads: rooms, doors, enemies, animations, the tables of the game's behaviour. |
 | `OggVorbisEncoder` | The Ogg Vorbis encoder the sounds are written with. |
 | `SuperMetroid.Generators` | The source generator that gives the extractor its version (`CodeIdentityGenerator`): a hash of the code, so assets made by another extractor are made again. |
 

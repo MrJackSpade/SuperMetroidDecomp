@@ -61,6 +61,18 @@ public sealed partial class EngineAssetWriter
             }
         }
 
+        // The frame stands where its room places the elevator's platform.
+        foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States())
+        {
+            foreach (RoomObjectPlacement placement in state.ObjectPopulation.Placements.ToArray().Where(placement => placement.Setup is ElevatorPlatformSetup))
+            {
+                Layouts.PlaceFixture(room, state, new FixturePlaceData
+                {
+                    Kind = "shown", Name = ElevatorFrame, Pictured = ElevatorFrame, Column = placement.Block.X, Row = placement.Block.Y, Columns = 1, Rows = 1, Links = 1,
+                });
+            }
+        }
+
         new EngineObjectFile<RoomObjectValues>(_tree, $"{FixtureFolder(ElevatorFrame)}.json")
             .With(v => v.PictureOffset = At(0, 0))
             .Timeline("idle", new TimelineData

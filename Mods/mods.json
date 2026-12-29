@@ -181,7 +181,7 @@
       "name": "Super Metroid Redux",
       "author": "ShadowOne333",
       "description": "The Redux patch's changes.",
-      "revision": 18,
+      "revision": 19,
       "settings": {
         "coloured_samus": "graphics"
       },
@@ -383,8 +383,8 @@
       "files": {
         "bosses/ceres_ridley.json": 1037,
         "controls/played.luau": 258,
-        "controls/redux.json": 1522,
-        "controls/redux.luau": 7931,
+        "controls/redux.json": 1643,
+        "controls/redux.luau": 11032,
         "controls/rules.json": 154,
         "controls/rules/count_played.luau": 291,
         "languages/brazilian_portuguese.json": 55,
@@ -1050,7 +1050,7 @@
       "name": "Randomizer",
       "author": "MrJackSpade",
       "description": "Randomizes a new file, as a way to play: where its items lie, how the doors between its areas join, and where its rooms lie on a map made as Map Rando makes its own. Every world is proven finishable by logic made from sm-json-data (CC BY 4.0).",
-      "revision": 3,
+      "revision": 4,
       "tags": [
         "randomizer",
         "code"
@@ -1068,16 +1068,16 @@
         "randomizer/areas.luau": 7476,
         "randomizer/bosses.luau": 10692,
         "randomizer/common.luau": 3663,
-        "randomizer/doors.luau": 12372,
+        "randomizer/doors.luau": 11741,
         "randomizer/escape.json": 130165,
         "randomizer/escape.luau": 5376,
         "randomizer/filler.luau": 10830,
         "randomizer/generate.luau": 8834,
         "randomizer/graph.luau": 4457,
         "randomizer/holdings.luau": 2985,
-        "randomizer/logic.json": 1607052,
+        "randomizer/logic.json": 1606359,
         "randomizer/logic.luau": 8804,
-        "randomizer/maps.json": 2205083,
+        "randomizer/maps.json": 2191261,
         "randomizer/maps.luau": 10576,
         "randomizer/objectives.luau": 6978,
         "randomizer/page.luau": 8550,

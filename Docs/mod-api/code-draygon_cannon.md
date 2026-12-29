@@ -111,6 +111,34 @@ Has its pictures, drawn as it faces left and all of one size, reach out of the w
 | --- | --- | --- |
 | `visual` | something of the game's own, to keep and to give back | What shows them, showing one. |
 
+#### `self:out_of_the_wall(facing, size_x, size_y)`
+
+How its pictures are turned as it faces a way, and where their corner then lies from its place (face out of the wall).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `facing` | one of "left", "right" | The way it faces. |
+| `size_x` | whole number | The size of its pictures, all of one size. Across. |
+| `size_y` | whole number | The size of its pictures, all of one size. Down. |
+
+**Gives** turn: one of "none", "flip_x", "flip_y", "swap_axes", offset_x: whole number, offset_y: whole number: the turn, and the corner.
+
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered, before anything in it has played: its housing, and its shield or, broken from the start, its sparks, facing out of its wall.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
+#### `self:patches_at_rest()`
+
+The patches of its room's tiles it lays as its room is entered: its broken patch, where it starts broken.
+
+**Gives** table, a list of text.
+
 #### `self:show_housing(timeline)`
 
 Shows its housing by the timeline of a name for the way it faces.
@@ -238,6 +266,34 @@ Has its pictures, drawn as it faces left and all of one size, reach out of the w
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `visual` | something of the game's own, to keep and to give back | What shows them, showing one. |
+
+#### `out_of_the_wall(self, facing, size_x, size_y)`
+
+How its pictures are turned as it faces a way, and where their corner then lies from its place (face out of the wall).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `facing` | one of "left", "right" | The way it faces. |
+| `size_x` | whole number | The size of its pictures, all of one size. Across. |
+| `size_y` | whole number | The size of its pictures, all of one size. Down. |
+
+**Gives** turn: one of "none", "flip_x", "flip_y", "swap_axes", offset_x: whole number, offset_y: whole number: the turn, and the corner.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered, before anything in it has played: its housing, and its shield or, broken from the start, its sparks, facing out of its wall.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
+#### `patches_at_rest(self)`
+
+The patches of its room's tiles it lays as its room is entered: its broken patch, where it starts broken.
+
+**Gives** table, a list of text.
 
 #### `show_housing(self, timeline)`
 

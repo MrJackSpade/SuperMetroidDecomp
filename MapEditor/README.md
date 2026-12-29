@@ -43,6 +43,14 @@ reads the assets the game made beside it, so the game is started once first.
 - A tile the mod draws is a PNG for each of its pictures under `tiles/<mod>/`, a file beside them that says how it behaves, by which it is opened
   again, and its name in `pictures.json`, by which the game turns it.
 
+- A room is drawn as the game shows it as it is entered. A thing whose look the game puts together as it enters its room says what it
+  shows then (`Game.Rooms.IShownAtRest`): a refill station with its arms, a Metroid's shell over its brain, Shaktool's chain, Mother
+  Brain's brain in her glass, the eye door's growth. Any other shows the first step of its definition's first timeline, read as the game
+  reads a timeline, so that a step of several pieces, as a gate's, is drawn whole. The patches its things lay then, as a cannon of
+  Draygon's broken from the start, are laid over the tiles. What the game draws behind the tiles is drawn behind them: a thing at a depth
+  behind theirs, or at theirs and before the room's terrain in its file, as a pipe set in the rock.
+- Every door in a wall is shown and linked, Ceres's among them; only the standard door is made, moved and capped. A turning floor, as
+  Ceres's elevator shaft, is the room's rock, drawn where it lies level with the tiles.
 - A backdrop shown only when something is so is drawn, the first where a room has several: they are the same place before and after. A sky's
   bands stand where they start. A picture saved of a room has no liquid in it, whose colour here is only a sign of it.
 - An item or enemy of the mod's own is a data file made from one of the game's (`made_from`), and says only what it has otherwise. What is

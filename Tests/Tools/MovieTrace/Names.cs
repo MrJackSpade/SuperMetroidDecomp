@@ -39,7 +39,7 @@ internal static class Names
     /// <param name="name">A name of the old code's, such as <c>GreenBrinstarMainShaft</c>.</param>
     public static string Snake(string name) => Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "_").ToLowerInvariant();
 
-    /// <summary>The room's file, by its path in the assets tree (Game/game/world).</summary>
+    /// <summary>The room's file, by its path in the assets tree (Game/assets), which the extractor writes.</summary>
     /// <param name="room">The old code's room, whose area names the folder; whether the file is there is not looked at.</param>
     public static string RoomFile(Room room) => $"rooms/{Snake(room.Area)}/{Snake(room.Name)}.room";
 }

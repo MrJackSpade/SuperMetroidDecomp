@@ -262,6 +262,8 @@ public sealed partial class EngineAssetWriter
 
         string firstSet = $"{folder}_{drawnIn[0].Word}";
         EngineSheetPictures pictures = CutIn(drawnIn[0]);
+        foreach (EngineEnemyLook look in drawnIn)
+            NoteRoomLooks(eye, look);
         foreach (EngineEnemyLook look in drawnIn.Skip(1))
         {
             if (!CutIn(look).LaidOutAs(pictures))

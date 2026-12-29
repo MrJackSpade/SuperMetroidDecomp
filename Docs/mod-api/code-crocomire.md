@@ -180,6 +180,22 @@ How far the wall it hides behind is rattled up or down this update, in pixels; z
 
 **Gives** whole number.
 
+#### `self:starts_on()`
+
+The timeline it shows as it enters its room: its skeleton's, or its sway as it waits.
+
+**Gives** text.
+
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered, before anything in it has played: its skeleton's first picture where it lies beaten, or its sway's as it waits.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
 #### `self:release_samus_in_view()`
 
 Gives the room back its own place for Samus in the view.
@@ -955,6 +971,22 @@ Puts its solid body as the fight has it: its whole size while it fights, as high
 How far the wall it hides behind is rattled up or down this update, in pixels; zero when it is not.
 
 **Gives** whole number.
+
+#### `starts_on(self)`
+
+The timeline it shows as it enters its room: its skeleton's, or its sway as it waits.
+
+**Gives** text.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered, before anything in it has played: its skeleton's first picture where it lies beaten, or its sway's as it waits.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
 #### `release_samus_in_view(self)`
 

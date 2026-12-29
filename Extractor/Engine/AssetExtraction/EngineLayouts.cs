@@ -334,6 +334,40 @@ internal sealed partial class EngineLayouts
             if (layout.Drips.Count > 0)
                 _tree.WriteData(DripsPath(path), new DripsData { Drips = layout.Drips, Blocks = layout.DripBlocks }.Serialize());
         }
+
+        var caps = new BlueCapsData();
+        foreach ((string path, Layout layout) in _layouts.OrderBy(built => built.Key, StringComparer.Ordinal))
+            caps.Layouts[path] = layout.BlueCaps;
+        BlueCaps = caps;
+        KeepDoorBlocks();
+        KeepFixturePlaces();
+    }
+
+    /// <summary>
+    /// Keeps, for the rooms' files, where every retail room's door blocks lead in each level its states use (<see cref="DoorBlocks"/>): by
+    /// the room's, the level's and each exit's name, the blocks leading through the exit in rows from the top, each row
+    /// from the left.
+    /// </summary>
+    private void KeepDoorBlocks()
+    {
+        var rooms = new DoorBlocksData();
+        foreach (IGrouping<RoomDefinition, RoomLevelUse> room in RoomDoorBlockExtractor.RetailUses
+                     .GroupBy(use => use.Room).OrderBy(uses => uses.Key.Name, StringComparer.Ordinal))
+        {
+            var levels = new Dictionary<string, Dictionary<string, List<Point>>>(StringComparer.Ordinal);
+            foreach (RoomLevelUse use in room.OrderBy(use => use.Level.Name, StringComparer.Ordinal))
+            {
+                var exits = new Dictionary<string, List<Point>>(StringComparer.Ordinal);
+                foreach (IGrouping<string, RoomDoorBlock> exit in _levels.DoorBlocks(use.Room, use.Level)
+                             .OrderBy(block => block.Block.Y).ThenBy(block => block.Block.X)
+                             .GroupBy(block => RoomDoorBlockExtractor.NameOf(block.Exit))
+                             .OrderBy(blocks => blocks.Key, StringComparer.Ordinal))
+                    exits[exit.Key] = [.. exit.Select(block => new Point { X = (int)block.Block.X, Y = (int)block.Block.Y })];
+                levels[use.Level.Name] = exits;
+            }
+            rooms.Rooms[room.Key.Name] = levels;
+        }
+        DoorBlocks = rooms;
     }
 
     /// <summary>The letter of a tile in a layout, given the first time the layout has that tile.</summary>
@@ -455,6 +489,7 @@ internal sealed partial class EngineLayouts
         }
 
         var patch = new TerrainPatchData { Column = left, Row = top, Rows = rows };
+        layout.Patched[name] = [.. last.Keys.Select(at => (origin.X + at.Across, origin.Y + at.Down))];
         if (layout.Patches.TryGetValue(name, out TerrainPatchData? given))
         {
             if (given.Serialize() != patch.Serialize())
@@ -856,7 +891,7 @@ internal sealed partial class EngineLayouts
         // A few of the cartridge's levels run on below their room (Double Chamber's and the Bowling Alley's each hold
         // a screen more of rows than the room has). The layout is the room's own rows: its screens are the room's.
         int roomRows = room.Size.Y * (256 / Block);
-        HashSet<int> ofDoorways = DoorwaysIn(state, level, Math.Min(roomRows, level.Size.Y), placed, capCells);
+        HashSet<int> ofDoorways = DoorwaysIn(state, level, Math.Min(roomRows, level.Size.Y), placed, capCells, _doorwaysAt[path] = []);
         var plants = new List<(int X, int Y, SpecialAirReaction Kind)>();
         var tiles = new TileData[level.Size.X * level.Size.Y];
         for (int y = 0; y < level.Size.Y; y++)
@@ -921,6 +956,7 @@ internal sealed partial class EngineLayouts
             layout.Rows.RemoveRange(roomRows, layout.Rows.Count - roomRows);
 
         _graphicsSets.Add(tileset);
+        _plantsAt[path] = [.. plants.Select(plant => (EngineSheets.FileName(plant.Kind.ToString()), plant.X, plant.Y))];
         foreach ((int x, int y, SpecialAirReaction kind) in plants)
             PatchPlant(room, state, x, y, kind);
         HalfwayReads(room, level, tileset, layout);

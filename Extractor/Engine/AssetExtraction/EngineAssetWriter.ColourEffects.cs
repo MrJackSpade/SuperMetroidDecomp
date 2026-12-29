@@ -1,6 +1,7 @@
 using SuperMetroid.AssetExtraction.Fx;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Animation;
+using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Fx;
 using SuperMetroid.Core.Fx.ColourEffects;
@@ -48,8 +49,71 @@ public sealed partial class EngineAssetWriter
             }
         }
 
+        var written = new Dictionary<(string Set, ColourEffectId Effect), ColourStepsData>();
         foreach (((string set, ColourEffectId effect), SortedDictionary<string, string> places) in shownOn)
-            _tree.WriteData(ColourStepsPath(set, effect), ColourSteps(effect, places).Serialize());
+        {
+            written[(set, effect)] = ColourSteps(effect, places);
+            _tree.WriteData(ColourStepsPath(set, effect), written[(set, effect)].Serialize());
+        }
+
+        KeepFixtureColours(written);
+    }
+
+    /// <summary>
+    /// Keeps, for the rooms' files, the colour effects each still thing of each layout drawn with blocks is shown: those of its
+    /// room that change a colour of its picture (<see cref="_fixtureColours"/>).
+    /// </summary>
+    /// <param name="written">The steps of each effect in each set of graphics.</param>
+    private void KeepFixtureColours(IReadOnlyDictionary<(string Set, ColourEffectId Effect), ColourStepsData> written)
+    {
+        var colours = new FixtureColoursData();
+        foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States())
+        {
+            string set = GraphicsFolder(state), layout = EngineLayouts.PathOf(room, state);
+            IEnumerable<(string Name, string Pictured, EngineLayouts.LaidBlocks Drawn, bool OfAChange)> things = EngineLayouts.ThingsInBlocks
+                .Where(thing => thing.IsDrawnIn(room, state) && !thing.Moves)
+                .Select(thing => (thing.Name, thing.Pictured, Layouts.Drawn(thing, state), false))
+                .Concat(_drawnByChanges.Where(drawn => drawn.Key.Room == room && drawn.Key.Set == set)
+                    .Select(drawn => (drawn.Key.Name, drawn.Key.Name, drawn.Value, true)));
+            // What an enemy spawns as it dies, as Mother Brain's escape's flashes, is shown on what her death's changes draw, the
+            // level's own things being gone by then.
+            HashSet<ColourEffectId> spawned = [.. PaletteFxRoomShades.SpawnedByEnemiesIn(state).Except((state.Fx?.Effects ?? []).SelectMany(record => record.ColourEffects))];
+            foreach ((string name, string pictured, EngineLayouts.LaidBlocks drawn, bool ofAChange) in things)
+            {
+                foreach (ColourEffectId effect in RoomColourEffectsOf(state).Distinct().Where(effect => ofAChange || !spawned.Contains(effect)))
+                {
+                    if (!written.TryGetValue((set, effect), out ColourStepsData? steps) || !Changes(steps, FixturePictureFolder(pictured, set), drawn))
+                        continue;
+                    if (!colours.Layouts.TryGetValue(layout, out Dictionary<string, List<string>>? ofLayout))
+                        colours.Layouts[layout] = ofLayout = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+                    if (!ofLayout.TryGetValue(name, out List<string>? effects))
+                        ofLayout[name] = effects = [];
+                    string written1 = EngineSheets.FileName(effect.ToString());
+                    if (!effects.Contains(written1))
+                        effects.Add(written1);
+                }
+            }
+        }
+
+        _fixtureColours = colours;
+
+        // Whether a step of the effect changes a colour that the picture shows, in the region the step says, if it says one.
+        static bool Changes(ColourStepsData steps, string folder, EngineLayouts.LaidBlocks drawn)
+        {
+            foreach (string key in steps.Steps.SelectMany(step => step.Colours.GetValueOrDefault(folder)?.Keys ?? Enumerable.Empty<string>()).Distinct())
+            {
+                string[] parts = key.Split('/');
+                int colour = int.Parse(parts[0], System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
+                int? region = parts.Length > 1 ? int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) : null;
+                if (Shows(drawn.Pixels, drawn.Regions, colour, region) || Shows(drawn.Front, drawn.FrontRegions, colour, region))
+                    return true;
+            }
+
+            return false;
+        }
+
+        static bool Shows(RgbaPixel[] pixels, int[] regions, int colour, int? region) => Enumerable.Range(0, pixels.Length).Any(at =>
+            pixels[at].A != 0 && (pixels[at].R << 16 | pixels[at].G << 8 | pixels[at].B) == colour && (region is not int only || regions[at] == only));
     }
 
     /// <summary>

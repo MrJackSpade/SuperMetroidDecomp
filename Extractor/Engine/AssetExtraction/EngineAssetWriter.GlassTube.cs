@@ -82,6 +82,19 @@ public sealed partial class EngineAssetWriter
             foreach (ThingInBlocks mouth in EngineLayouts.TornTubeMouths(room, placement))
                 LeaveToATornMouth(mouth, state, open, mouth.Column - placement.Block.X);
             Layouts.Patch(room, state, TubeOpenPatch, placement.Block, open.Values);
+
+            // Every state has the pipe's mouths, whole until the tube breaks, then torn: in one where it is broken already, the
+            // patch is applied as the room is entered.
+            foreach ((ThingInBlocks mouth, bool torn) in EngineLayouts.WholeTubeMouths(room, placement).Select(mouth => (mouth, false))
+                .Concat(EngineLayouts.TornTubeMouths(room, placement).Select(mouth => (mouth, true))))
+            {
+                Layouts.PlaceFixture(room, state, new FixturePlaceData
+                {
+                    Kind = "thing", Name = mouth.Name, Pictured = mouth.Pictured, Column = mouth.Column, Row = mouth.Row, Columns = mouth.Cells.Max(cells => cells.Length),
+                    Rows = mouth.Cells.Count, Turn = mouth.MirrorOf is null ? 0 : (int)mouth.Turn, Links = 1,
+                    ShownWhileChanged = torn ? TubeOpenPatch : "", HiddenWhileChanged = torn ? [] : [TubeOpenPatch],
+                });
+            }
         }
 
         if (!whole)

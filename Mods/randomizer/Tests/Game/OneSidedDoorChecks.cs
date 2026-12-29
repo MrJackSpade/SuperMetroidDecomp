@@ -187,7 +187,7 @@ public sealed class OneSidedDoorChecks
     /// <param name="facts">The names of facts of the story, as the randomizer's escape records them.</param>
     private static void EachIsAskedAfter(string[] facts)
     {
-        string scenes = string.Concat(Engine.Content.OwnFiles.All.Where(file => file.Key.EndsWith(RoomBuilder.Ending, StringComparison.Ordinal)).Select(file => file.Value));
+        string scenes = string.Concat(RandomizerMod.GameRooms().Values);
         Expect.Equal("", string.Join(", ", facts.Where(fact => !StoryEvents.All.Contains(fact) && !scenes.Contains($"\"{fact}\"", StringComparison.Ordinal))));
     }
 

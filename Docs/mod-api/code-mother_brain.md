@@ -995,6 +995,16 @@ Sets it: where her head is.
 | `x` | number | Where her head is. Across. |
 | `y` | number | Where her head is. Down. |
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered, before anything in it has played: her brain alone, in her glass where she is placed: her body is not shown until it rises.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
 #### `self:step_glass(samus)`
 
 In her tank. Once the glass is gone and her health with it, and Samus has come close, she seems to die.
@@ -3073,6 +3083,16 @@ Her colours as her fight changes them, read with her data.
 Where her head is.
 
 **Gives** x: number, y: number.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered, before anything in it has played: her brain alone, in her glass where she is placed: her body is not shown until it rises.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
 #### `on_later_head_hit(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, missile)`
 

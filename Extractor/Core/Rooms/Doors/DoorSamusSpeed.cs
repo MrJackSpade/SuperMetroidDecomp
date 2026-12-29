@@ -13,6 +13,9 @@ public readonly partial record struct DoorSamusSpeed
     /// <param name="perStep">Pixels a step of the scroll, or null for the default of the door's axis.</param>
     private DoorSamusSpeed(SignedEightEight? perStep) => _perStep = perStep;
 
+    /// <summary>How far Samus is moved each step; none for the default of the door's axis.</summary>
+    internal SignedEightEight? PerStep => _perStep;
+
     /// <summary>The game's default push for the door's axis; most doors use it.</summary>
     public static DoorSamusSpeed AxisDefault { get; } = new(null);
 

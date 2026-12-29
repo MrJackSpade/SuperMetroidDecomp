@@ -49,6 +49,58 @@ public sealed class ReduxIntentChecks
         }
     }
 
+    /// <summary>
+    /// Under REDUX, whose X-RAY has item cancel's button, that and down pressed together roll her up, with the scope hers or
+    /// not, and with AIM held too. Down first crouches her, as in Redux, and the button is then the scope's, as it is without down.
+    /// </summary>
+    [Check]
+    public void UnderReduxTheXrayButtonAndDownRollHerUp()
+    {
+        foreach (bool scope in new[] { false, true })
+        {
+            foreach (int first in new[] { 0, 1, 12 })
+            {
+                using GlitchPlay play = Play(ReduxPhysicsChecks.Profile);
+                new PlayerChoices(play.Session.Configuration).ControlStyle = "redux";
+                if (scope)
+                    play.Give(Equipment.XrayScope);
+                play.RunInputs(first, "down");
+                play.RunInputs(20, "down", "xray");
+                string state = play.Samus.State.GetType().Name;
+                Expect.True(first == 0 ? play.Samus.State is CrawlingState : scope ? play.Samus.State is XrayState : play.Samus.State is CrouchingState, $"down {first} updates before, the scope hers {scope}: {state}");
+            }
+        }
+
+        using GlitchPlay aims = Play(ReduxPhysicsChecks.Profile);
+        new PlayerChoices(aims.Session.Configuration).ControlStyle = "redux";
+        aims.RunInputs(12, "jump");
+        aims.RunInputs(2, "jump", "aim");
+        aims.RunInputs(20, "aim", "down", "xray");
+        Expect.True(aims.Samus.State is CrawlingState, $"in the air with AIM held she rolls up, not {aims.Samus.State.GetType().Name}");
+
+        // Standing with an angle kept, down only steps it, as $B8:A000 has no roll there; running aiming diagonally down she rolls up.
+        using GlitchPlay stands = Play(ReduxPhysicsChecks.Profile);
+        new PlayerChoices(stands.Session.Configuration).ControlStyle = "redux";
+        stands.RunInputs(10, "aim");
+        stands.RunInputs(20, "aim", "down", "xray");
+        Expect.True(stands.Samus.State is StandingState && stands.Samus.Aim == Aim.DiagonalDown, $"standing with AIM held she aims diagonally down, not {stands.Samus.State.GetType().Name}, {stands.Samus.Aim}");
+
+        using GlitchPlay runs = Play(ReduxPhysicsChecks.Profile);
+        new PlayerChoices(runs.Session.Configuration).ControlStyle = "redux";
+        runs.RunInputs(10, "aim");
+        runs.RunInputs(10, "aim", "right", "down");
+        Expect.True(runs.Samus.State is RunningState && runs.Samus.Aim == Aim.DiagonalDown, $"she runs aiming diagonally down, not {runs.Samus.State.GetType().Name}, {runs.Samus.Aim}");
+        runs.RunInputs(10, "aim", "right", "down", "xray");
+        Expect.True(runs.Samus.State is CrawlingState, $"running aiming so with AIM held she rolls up, not {runs.Samus.State.GetType().Name}");
+
+        using GlitchPlay looks = Play(ReduxPhysicsChecks.Profile);
+        new PlayerChoices(looks.Session.Configuration).ControlStyle = "redux";
+        looks.Give(Equipment.XrayScope);
+        looks.RunInputs(4, "xray");
+        looks.RunInputs(20, "xray", "down");
+        Expect.True(looks.Samus.State is XrayState, $"an open scope is aimed down and stays open, not {looks.Samus.State.GetType().Name}");
+    }
+
     /// <summary>For how many updates a bomb laid with the shot lies before it goes off.</summary>
     /// <param name="play">The play, with her in the ball.</param>
     /// <param name="held">What is held as it is laid, and until it is gone.</param>

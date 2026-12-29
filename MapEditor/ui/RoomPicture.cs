@@ -11,25 +11,51 @@ namespace MapEditor;
 internal static class RoomPicture
 {
     /// <summary>
-    /// The pictures behind a room, each as it lies while the view is at the room's top left, a sky's bands where they start. Of those shown
-    /// only when something is so, one alone is: they are the same place before and after something happens.
+    /// The pictures behind a room, each as it lies while the view is at the room's top left, a sky's bands where they start, and a turning
+    /// floor where it lies level. Of those shown only when something is so, one alone is: they are the same place before and after something
+    /// happens.
     /// </summary>
     /// <param name="project">The mod.</param>
+    /// <param name="things">What each thing of the room is.</param>
     /// <param name="room">The room's file.</param>
     /// <param name="graphics">The set of graphics it is drawn with.</param>
-    public static IEnumerable<Texture2D> BackdropsOf(ModProject project, JsonObject room, string graphics)
+    public static IEnumerable<(Texture2D Picture, Behind Lies)> BackdropsOf(ModProject project, ThingSettings things, JsonObject room, string graphics)
     {
         bool hasOneOfSeveral = false;
-        foreach (JsonObject thing in room.ThingsOf().Members.Select(each => each.Value).OfType<JsonObject>().Where(thing => thing.Text("kind") is "backdrop" or "banded_backdrop"))
+        foreach (JsonObject thing in room.ThingsOf().Members.Select(each => each.Value).OfType<JsonObject>())
         {
+            if (things.BehindOf(thing) is not { } lies)
+                continue;
             string picture = thing.Text("picture").Replace(ContentLibrary.GraphicsPlaceholder, graphics, StringComparison.Ordinal);
             bool isOneOfSeveral = thing["present_when"] is not null;
-            if (picture.Length == 0 || (isOneOfSeveral && hasOneOfSeveral) || !project.Content.Has(picture))
+            if ((isOneOfSeveral && hasOneOfSeveral) || !project.Content.Has(picture))
                 continue;
             hasOneOfSeveral |= isOneOfSeveral;
-            yield return project.Content.LoadPicture(picture);
+            yield return (project.Content.LoadPicture(picture), lies);
         }
     }
+
+    /// <summary>
+    /// Whether a thing of a room is drawn behind its tiles: at a depth behind theirs, or at theirs and before its terrain in its file, as
+    /// the game draws what is at one depth in the order the room has it (<see cref="Engine.World.RoomDepth"/>), a pipe set in the rock.
+    /// </summary>
+    /// <param name="things">What each thing of the room is.</param>
+    /// <param name="room">The room's file.</param>
+    /// <param name="name">The thing's name in it.</param>
+    public static bool IsBehindTiles(ThingSettings things, JsonObject room, string name)
+    {
+        var all = room.ThingsOf().Members.Select(each => each.Key).ToList();
+        int depth = things.DepthOf(room.ThingOf(name)!);
+        int terrain = all.FindIndex(each => room.ThingOf(each)!.Text("kind") == "terrain");
+        return depth < Engine.World.RoomDepth.Tiles || (depth == Engine.World.RoomDepth.Tiles && terrain >= 0 && all.IndexOf(name) < terrain);
+    }
+
+    /// <summary>A room's layout as it is drawn as the room is entered: with the patches its things lay then laid over it.</summary>
+    /// <param name="things">What each thing of the room is.</param>
+    /// <param name="room">The room's file.</param>
+    /// <param name="layout">The layout drawn.</param>
+    public static RoomLayout AtRest(ThingSettings things, JsonObject room, RoomLayout layout) =>
+        layout.Patched(room.ThingsOf().Members.Select(each => each.Value).OfType<JsonObject>().SelectMany(things.PatchesOf));
 
     /// <summary>A door's cap as it stands before the doorway, and where; null where the graphics have none.</summary>
     public static (Texture2D Picture, Vector2I At)? CapOf(ThingSettings things, Door door, string graphics)
@@ -52,12 +78,19 @@ internal static class RoomPicture
     {
         ModProject project = editor.Project;
         JsonObject file = project.Room(room);
-        RoomLayout layout = project.Layout(Editor.LayoutOf(file, version));
+        RoomLayout layout = AtRest(editor.Things, file, project.Layout(Editor.LayoutOf(file, version)));
         var size = new Vector2I(layout.Columns, layout.Rows) * Tile.Size;
         Image whole = Image.CreateEmpty(size.X, size.Y, false, Image.Format.Rgba8);
         whole.Fill(layout.Behind);
-        foreach (Image picture in BackdropsOf(project, file, layout.Graphics).Select(PixelsOf))
+        foreach ((Texture2D texture, Behind lies) in BackdropsOf(project, editor.Things, file, layout.Graphics))
         {
+            Image picture = PixelsOf(texture);
+            if (!lies.Repeats)
+            {
+                Lay(whole, picture, lies.At);
+                continue;
+            }
+
             for (int y = 0; y < size.Y; y += picture.GetHeight())
             {
                 for (int x = 0; x < size.X; x += picture.GetWidth())
@@ -65,27 +98,32 @@ internal static class RoomPicture
             }
         }
 
+        LayThings(behind: true);
         foreach (Vector2I at in Stamp.Places(new Rect2I(0, 0, layout.Columns, layout.Rows)))
         {
             if (editor.Pictures.Of(layout[at.X, at.Y], layout.Graphics) is { } picture)
                 Lay(whole, picture, at * Tile.Size);
         }
 
-        foreach ((string name, JsonValue value) in file.ThingsOf().Members)
-        {
-            var thing = (JsonObject)value;
-            if (RoomEdits.PlaceOf(thing) is not { } at)
-                continue;
-            if (thing.Text("kind") == Doors.Kind)
-            {
-                if (CapOf(editor.Things, Doors.Of(room, name, thing), layout.Graphics) is { } cap)
-                    Lay(whole, PixelsOf(cap.Picture), cap.At);
-            }
-            else if (editor.Things.PictureOf(thing, layout.Graphics) is { } seen)
-                Lay(whole, PixelsOf(seen.Picture), at + seen.At);
-        }
-
+        LayThings(behind: false);
         return whole;
+
+        void LayThings(bool behind)
+        {
+            foreach ((string name, JsonValue value) in file.ThingsOf().Members)
+            {
+                var thing = (JsonObject)value;
+                if (RoomEdits.PlaceOf(thing) is not { } at || IsBehindTiles(editor.Things, file, name) != behind)
+                    continue;
+                if (thing.Text("kind") == Doors.Kind)
+                {
+                    if (CapOf(editor.Things, Doors.Of(room, name, thing), layout.Graphics) is { } cap)
+                        Lay(whole, PixelsOf(cap.Picture), cap.At);
+                }
+                else if (editor.Things.PictureOf(thing, layout.Graphics) is { } seen)
+                    Lay(whole, PixelsOf(seen.Picture), at + seen.At);
+            }
+        }
     }
 
     /// <summary>The rooms of an area together, each where its map has it, one pixel for each of the game's.</summary>

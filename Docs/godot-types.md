@@ -897,7 +897,7 @@ section 2.
 - **A weapon, item, liquid, pickup or hit kind:** a data file or a name, listed in the `GameDefinition`.
 - **A block:** a `BlockType` made from the block rules.
 - **A fixture:** existing room object kinds placed together, with settings. A new kind only by section 5's note.
-- **A room:** a file under `game/world/rooms/<area>/`, made in Godot's editor, and a `RoomSequence` in `game/rooms/<area>/` if
+- **A room:** a file under the assets' `rooms/<area>/`, which the extractor writes from the cartridge, and a `RoomSequence` in `game/rooms/<area>/` if
   it has one of its own, listed in `RoomKinds`.
 - **A piece of equipment:** its abilities in `game/world/equipment.json`; a new ability is a constant in `Abilities` and is
   asked for where it acts.

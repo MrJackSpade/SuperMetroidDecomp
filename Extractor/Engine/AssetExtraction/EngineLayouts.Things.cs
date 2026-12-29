@@ -39,8 +39,6 @@ internal sealed partial class EngineLayouts
         new("ceres_door_frame_mirrored", RoomDefinitions.FallingTile, 30, 6, ["##", "##", "##", "##"], MirrorOf: "ceres_door_frame"),
         new("ceres_door_frame", RoomDefinitions.MagnetStairs, 0, 6, ["##", "##", "##", "##"]),
         new("ceres_door_frame_mirrored", RoomDefinitions.MagnetStairs, 14, 22, ["##", "##", "##", "##"], MirrorOf: "ceres_door_frame"),
-        new("ceres_door_frame", RoomDefinitions.DeadScientist, 0, 6, ["##", "##", "##", "##"]),
-        new("ceres_door_frame_mirrored", RoomDefinitions.DeadScientist, 30, 6, ["##", "##", "##", "##"], MirrorOf: "ceres_door_frame"),
         new("ceres_door_frame", RoomDefinitions.CeresRidleyHallway, 0, 6, ["##", "##", "##", "##"]),
         new("ceres_door_frame_mirrored", RoomDefinitions.CeresRidleyHallway, 30, 6, ["##", "##", "##", "##"], MirrorOf: "ceres_door_frame"),
 
@@ -55,6 +53,16 @@ internal sealed partial class EngineLayouts
             Wall: new(6, [new(0, 8, 8), new(0, 41, 82), new(8, 74, 90)])),
 
         // The insulators in the Wrecked Ship's attic, each on a chain from ceiling to floor, three links above it and three below (#5586).
+
+        // The demon's heads on posts, one picture, mirrored on the left of Bubble Mountain's gateway (#5584). The twelve that
+        // are blocks that break, in four rooms more, are their rooms' blocks.
+        new("demon_head_post", RoomDefinitions.BubbleMountain, 18, 36, ["#", "#"]),
+        new("demon_head_post_mirrored", RoomDefinitions.BubbleMountain, 12, 36, ["#", "#"], MirrorOf: "demon_head_post"),
+
+        // The giant mushrooms of two rooms of Crateria, each a cap on a stalk on a foot. The cap is one for all eight. The
+        // stalks of the Lower Mushrooms' four are alike; the Terminator's are taller, with the topmost leaf hanging to the left or
+        // to the right, and stand on a slope. The ends of the roots below a foot, and beside one on the slope, are drawn in the
+        // blocks of the rock they go into, and stay the room's with it (#5582).
         new("attic_insulator", RoomDefinitions.Attic, 10, 8, ["#", "#", "#"]),
         new("attic_insulator", RoomDefinitions.Attic, 26, 8, ["#", "#", "#"]),
         new("attic_insulator", RoomDefinitions.Attic, 38, 8, ["#", "#", "#"]),
@@ -79,39 +87,29 @@ internal sealed partial class EngineLayouts
         new("attic_chain", RoomDefinitions.Attic, 86, 11, ["#", "#", "#"], Links: 3),
         new("attic_chain", RoomDefinitions.Attic, 101, 5, ["#", "#", "#"], Links: 3),
         new("attic_chain", RoomDefinitions.Attic, 101, 11, ["#", "#", "#"], Links: 3),
-
-        // The demon's heads on posts, one picture, mirrored on the left of Bubble Mountain's gateway (#5584). The twelve that
-        // are blocks that break, in four rooms more, are their rooms' blocks.
-        new("demon_head_post", RoomDefinitions.BubbleMountain, 18, 36, ["#", "#"]),
-        new("demon_head_post_mirrored", RoomDefinitions.BubbleMountain, 12, 36, ["#", "#"], MirrorOf: "demon_head_post"),
-
-        // The giant mushrooms of two rooms of Crateria, each a cap on a stalk on a foot. The cap is one for all eight. The
-        // stalks of the Lower Mushrooms' four are alike; the Terminator's are taller, with the topmost leaf hanging to the left or
-        // to the right, and stand on a slope. The ends of the roots below a foot, and beside one on the slope, are drawn in the
-        // blocks of the rock they go into, and stay the room's with it (#5582).
         new("giant_mushroom_cap", RoomDefinitions.LowerMushrooms, 10, 6, ["###", "###"]),
-        new("giant_mushroom_cap", RoomDefinitions.LowerMushrooms, 25, 7, ["###", "###"]),
-        new("giant_mushroom_cap", RoomDefinitions.LowerMushrooms, 35, 6, ["###", "###"]),
-        new("giant_mushroom_cap", RoomDefinitions.LowerMushrooms, 46, 7, ["###", "###"]),
-        new("giant_mushroom_cap", RoomDefinitions.Terminator, 22, 35, ["###", "###"]),
-        new("giant_mushroom_cap", RoomDefinitions.Terminator, 40, 26, ["###", "###"]),
-        new("giant_mushroom_cap", RoomDefinitions.Terminator, 54, 19, ["###", "###"]),
-        new("giant_mushroom_cap", RoomDefinitions.Terminator, 72, 10, ["###", "###"]),
         new("giant_mushroom_stalk", RoomDefinitions.LowerMushrooms, 10, 8, ["##.", ".##", "##."]),
-        new("giant_mushroom_stalk", RoomDefinitions.LowerMushrooms, 25, 9, ["##.", ".##", "##."]),
-        new("giant_mushroom_stalk", RoomDefinitions.LowerMushrooms, 35, 8, ["##.", ".##", "##."]),
-        new("giant_mushroom_stalk", RoomDefinitions.LowerMushrooms, 46, 9, ["##.", ".##", "##."]),
-        new("giant_mushroom_tall_stalk_left", RoomDefinitions.Terminator, 22, 37, ["##.", ".##", "##.", ".#."]),
-        new("giant_mushroom_tall_stalk_left", RoomDefinitions.Terminator, 54, 21, ["##.", ".##", "##.", ".#."]),
-        new("giant_mushroom_tall_stalk_right", RoomDefinitions.Terminator, 40, 28, [".##", "##.", ".##", "##."]),
-        new("giant_mushroom_tall_stalk_right", RoomDefinitions.Terminator, 72, 12, [".##", "##.", ".##", "##."]),
         new("giant_mushroom_foot", RoomDefinitions.LowerMushrooms, 10, 11, ["###"]),
+        new("giant_mushroom_cap", RoomDefinitions.LowerMushrooms, 25, 7, ["###", "###"]),
+        new("giant_mushroom_stalk", RoomDefinitions.LowerMushrooms, 25, 9, ["##.", ".##", "##."]),
         new("giant_mushroom_foot", RoomDefinitions.LowerMushrooms, 25, 12, ["###"]),
+        new("giant_mushroom_cap", RoomDefinitions.LowerMushrooms, 35, 6, ["###", "###"]),
+        new("giant_mushroom_stalk", RoomDefinitions.LowerMushrooms, 35, 8, ["##.", ".##", "##."]),
         new("giant_mushroom_foot", RoomDefinitions.LowerMushrooms, 35, 11, ["###"]),
+        new("giant_mushroom_cap", RoomDefinitions.LowerMushrooms, 46, 7, ["###", "###"]),
+        new("giant_mushroom_stalk", RoomDefinitions.LowerMushrooms, 46, 9, ["##.", ".##", "##."]),
         new("giant_mushroom_foot", RoomDefinitions.LowerMushrooms, 46, 12, ["###"]),
+        new("giant_mushroom_cap", RoomDefinitions.Terminator, 22, 35, ["###", "###"]),
+        new("giant_mushroom_tall_stalk_left", RoomDefinitions.Terminator, 22, 37, ["##.", ".##", "##.", ".#."]),
         new("giant_mushroom_slope_foot", RoomDefinitions.Terminator, 22, 41, ["##"]),
+        new("giant_mushroom_cap", RoomDefinitions.Terminator, 40, 26, ["###", "###"]),
+        new("giant_mushroom_tall_stalk_right", RoomDefinitions.Terminator, 40, 28, [".##", "##.", ".##", "##."]),
         new("giant_mushroom_slope_foot", RoomDefinitions.Terminator, 40, 32, ["##"]),
+        new("giant_mushroom_cap", RoomDefinitions.Terminator, 54, 19, ["###", "###"]),
+        new("giant_mushroom_tall_stalk_left", RoomDefinitions.Terminator, 54, 21, ["##.", ".##", "##.", ".#."]),
         new("giant_mushroom_slope_foot", RoomDefinitions.Terminator, 54, 25, ["##"]),
+        new("giant_mushroom_cap", RoomDefinitions.Terminator, 72, 10, ["###", "###"]),
+        new("giant_mushroom_tall_stalk_right", RoomDefinitions.Terminator, 72, 12, [".##", "##.", ".##", "##."]),
         new("giant_mushroom_slope_foot", RoomDefinitions.Terminator, 72, 16, ["##"]),
 
         // The monster built into the Warehouse Entrance's wall, whose jaws Samus walks through: its head and neck, and the hind
@@ -261,6 +259,7 @@ internal sealed partial class EngineLayouts
 
         // The housings the growing shutters hang from, each by its middle cell, where its lamp is: green Brinstar's set into the
         // ceiling, Norfair's under the pipes (#5589).
+        new("pipe_opening", RoomDefinitions.EarlySupers, 8, 27, ["##"]),
         new(GrowingShutterHousing, RoomDefinitions.EarlySupers, 24, 18, ["###"]),
         new(GrowingShutterHousing, RoomDefinitions.EarlySupers, 33, 18, ["###"]),
         new(GrowingShutterHousing, RoomDefinitions.EarlySupers, 39, 18, ["###"]),
@@ -436,6 +435,14 @@ internal sealed partial class EngineLayouts
         .. StandingPipe("jl", 4, 14, [RoomDefinitions.KraidRefill, RoomDefinitions.TourianRecharge]),
         .. StandingPipe("jl", 10, 14, [RoomDefinitions.KraidRefill, RoomDefinitions.TourianRecharge]),
         .. StandingPipe("jlll", 0, 12, [RoomDefinitions.MaridiaEnergyRefill, RoomDefinitions.MaridiaMissileRefill, RoomDefinitions.GoldenTorizoEnergyRefill], cells: "+#"),
+        new("pipe_joint_upside_down_cut_on_right", RoomDefinitions.MaridiaEnergyRefill, 3, 13, ["#"], MirrorOf: "pipe_joint", Turn: PictureTurn.FlipY, CutRight: 1),
+        new("pipe_joint_upside_down_cut_on_right", RoomDefinitions.MaridiaMissileRefill, 3, 13, ["#"], MirrorOf: "pipe_joint", Turn: PictureTurn.FlipY, CutRight: 1),
+        new("pipe_joint_upside_down_cut_on_right", RoomDefinitions.GoldenTorizoEnergyRefill, 3, 13, ["#"], MirrorOf: "pipe_joint", Turn: PictureTurn.FlipY, CutRight: 1),
+        new("pipe_joint_upside_down_cut_on_right", RoomDefinitions.UpperNorfairRefill, 3, 13, ["#"], MirrorOf: "pipe_joint", Turn: PictureTurn.FlipY, CutRight: 1),
+        new("pipe_collar", RoomDefinitions.MaridiaEnergyRefill, 4, 13, ["##"]),
+        new("pipe_collar", RoomDefinitions.MaridiaMissileRefill, 4, 13, ["##"]),
+        new("pipe_collar", RoomDefinitions.GoldenTorizoEnergyRefill, 4, 13, ["##"]),
+        new("pipe_collar", RoomDefinitions.UpperNorfairRefill, 4, 13, ["##"]),
         .. StandingPipe("jl", 4, 14, [RoomDefinitions.MaridiaEnergyRefill, RoomDefinitions.MaridiaMissileRefill, RoomDefinitions.GoldenTorizoEnergyRefill]),
         .. StandingPipe("jll", 13, 13, [RoomDefinitions.MaridiaEnergyRefill, RoomDefinitions.MaridiaMissileRefill, RoomDefinitions.GoldenTorizoEnergyRefill]),
         .. StandingPipe("jll", 0, 13, [RoomDefinitions.UpperNorfairRefill], cells: "+#"),
@@ -446,14 +453,6 @@ internal sealed partial class EngineLayouts
         // The collar between the vent in the floor of four refill rooms and the pipe under it, and the half that is seen of a joint
         // beside it. The collar has clear pixels, which the whole joint would show through, so what stands there is the piece of the
         // joint's picture that is seen (#5583).
-        new("pipe_joint_upside_down_cut_on_right", RoomDefinitions.MaridiaEnergyRefill, 3, 13, ["#"], MirrorOf: "pipe_joint", Turn: PictureTurn.FlipY, CutRight: 1),
-        new("pipe_joint_upside_down_cut_on_right", RoomDefinitions.MaridiaMissileRefill, 3, 13, ["#"], MirrorOf: "pipe_joint", Turn: PictureTurn.FlipY, CutRight: 1),
-        new("pipe_joint_upside_down_cut_on_right", RoomDefinitions.GoldenTorizoEnergyRefill, 3, 13, ["#"], MirrorOf: "pipe_joint", Turn: PictureTurn.FlipY, CutRight: 1),
-        new("pipe_joint_upside_down_cut_on_right", RoomDefinitions.UpperNorfairRefill, 3, 13, ["#"], MirrorOf: "pipe_joint", Turn: PictureTurn.FlipY, CutRight: 1),
-        new("pipe_collar", RoomDefinitions.MaridiaEnergyRefill, 4, 13, ["##"]),
-        new("pipe_collar", RoomDefinitions.MaridiaMissileRefill, 4, 13, ["##"]),
-        new("pipe_collar", RoomDefinitions.GoldenTorizoEnergyRefill, 4, 13, ["##"]),
-        new("pipe_collar", RoomDefinitions.UpperNorfairRefill, 4, 13, ["##"]),
 
         // The openings of the pipes that enemies come out of in green and red Brinstar, one picture shown upright on a floor and lying
         // on its side on a wall. Two of Green Hill Zone's are the ends of a pipe that Samus passes through, which the X-ray scope sees
@@ -461,7 +460,6 @@ internal sealed partial class EngineLayouts
         new("pipe_opening", RoomDefinitions.BigPink, 43, 9, ["##"]),
         new("pipe_opening", RoomDefinitions.BigPink, 42, 34, ["##"]),
         new("pipe_opening", RoomDefinitions.BigPink, 49, 84, ["##"]),
-        new("pipe_opening", RoomDefinitions.EarlySupers, 8, 27, ["##"]),
         new("pipe_opening", RoomDefinitions.EtecoonEnergyTank, 36, 29, ["##"]),
         new("pipe_opening", RoomDefinitions.EtecoonEnergyTank, 46, 29, ["##"]),
         new("pipe_opening", RoomDefinitions.EtecoonEnergyTank, 66, 29, ["##"]),
@@ -511,6 +509,8 @@ internal sealed partial class EngineLayouts
             "...####...",
             "...####...",
         ]),
+        new("ceres_door_frame", RoomDefinitions.DeadScientist, 0, 6, ["##", "##", "##", "##"]),
+        new("ceres_door_frame_mirrored", RoomDefinitions.DeadScientist, 30, 6, ["##", "##", "##", "##"], MirrorOf: "ceres_door_frame"),
 
         // The plant round the hole in the floor of the Beta Power Bomb room, which looks as those that seize Samus do and is none: its
         // mouth is open air, which she falls through (#5542).
@@ -524,15 +524,15 @@ internal sealed partial class EngineLayouts
         new(EngineAssetWriter.PlantThing, RoomDefinitions.AlphaPowerBomb, 39, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
         new(EngineAssetWriter.PlantThing, RoomDefinitions.BetaPowerBomb, 13, 13, ["####", "####"], Moves: true, AirSeenAsNothing: true),
         new(EngineAssetWriter.PlantThing, RoomDefinitions.BetaPowerBomb, 21, 13, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 5, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 9, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 21, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true, AirSeenAsNothing: true),
         new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 6, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
         new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 10, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
         new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 14, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
         new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 24, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
         new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 28, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
         new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 32, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
-        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 5, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true, AirSeenAsNothing: true),
-        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 9, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true, AirSeenAsNothing: true),
-        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 21, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true, AirSeenAsNothing: true),
 
         // The soldier lying dead against a pillar outside Kraid's room (#5591).
         new("dead_soldier", RoomDefinitions.KraidEyeDoor, 19, 25, ["##.", "###"]),
@@ -905,15 +905,22 @@ internal sealed partial class EngineLayouts
         (int column, int row) = (placement.Block.X, placement.Block.Y);
         var tube = new ThingInBlocks(GlassTubeName, room, column + 1, row,
             ["##########", "##########", "##########", "##########", "##########", "##########"], LightPasses: true);
-        string[] mouth = ["#", "#", "#", "#", "#", "#"];
         return CellsOf(tube, level).All(cell => level.Foreground[cell.Row * level.Size.X + cell.Column].Appearance.Shows == RoomBlockShown.Block)
-            ?
-            [
-                tube,
-                new(TubeMouthName, room, column, row, mouth),
-                new($"{TubeMouthName}_mirrored", room, column + 11, row, mouth, MirrorOf: TubeMouthName),
-            ]
+            ? [tube, .. WholeTubeMouths(room, placement)]
             : TornTubeMouths(room, placement);
+    }
+
+    /// <summary>The mouths of the pipe that Maridia's glass tube joins while it is whole: a column of cells at either end of it, one picture, mirrored on the right.</summary>
+    /// <param name="room">The tube's room.</param>
+    /// <param name="placement">Where the room places the tube's object.</param>
+    internal static IReadOnlyList<ThingInBlocks> WholeTubeMouths(RoomDefinition room, RoomObjectPlacement placement)
+    {
+        string[] mouth = ["#", "#", "#", "#", "#", "#"];
+        return
+        [
+            new(TubeMouthName, room, placement.Block.X, placement.Block.Y, mouth),
+            new($"{TubeMouthName}_mirrored", room, placement.Block.X + 11, placement.Block.Y, mouth, MirrorOf: TubeMouthName),
+        ];
     }
 
     /// <summary>

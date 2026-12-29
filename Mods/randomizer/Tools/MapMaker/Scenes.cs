@@ -134,7 +134,7 @@ internal sealed class Room(string scene, string name, string area, (int X, int Y
     public List<Exit> Exits { get; } = [];
 }
 
-/// <summary>The world as its rooms' files write it (<c>Game/game/world/rooms</c>).</summary>
+/// <summary>The world as its rooms' files write it (<c>Game/assets/rooms</c>, which the asset extractor makes).</summary>
 internal sealed class Scenes
 {
     /// <summary>A room's pixels to a map cell.</summary>

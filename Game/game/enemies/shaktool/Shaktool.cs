@@ -40,7 +40,7 @@ namespace Game.Enemies;
 /// what a shot lands on, its first part and its last, and the hitboxes "Saw1" and "Saw2" its saws.
 /// </remarks>
 [ModOverridable]
-public partial class Shaktool : Enemy
+public partial class Shaktool : Enemy, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override ShaktoolValues Values => (ShaktoolValues)base.Values;
@@ -157,14 +157,12 @@ public partial class Shaktool : Enemy
     protected override void OnEnterRoom()
     {
         _clockwise = StartsClockwise;
-        _at[0] = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
+        StartingPlaces(PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole)).CopyTo(_at);
         for (int part = 0; part < Parts; part++)
         {
             _angle[part] = _startAngle[part];
             _turn[part] = _startTurn[part];
             _healthOfParts[part] = new Health(Values.MaxHealth);
-            if (part > 0)
-                _at[part] = _at[part - 1] + Reach(_angle[part]);
             if (part != Head)
                 _players[part] = new TimelinePlayer(Timelines.Get(_look[part]));
         }
@@ -181,6 +179,38 @@ public partial class Shaktool : Enemy
         Play(_look[Head]);
         // Its parts' timelines first move on in its first update, as the head's does.
         PlaceParts();
+    }
+
+    /// <summary>Where in the room each part is as it enters its room: each at its starting angle about the part before it.</summary>
+    /// <param name="first">Where its first part is: where its room's file places it.</param>
+    /// <returns>Each part's place, the first first.</returns>
+    protected virtual PixelPosition[] StartingPlaces(PixelPosition first)
+    {
+        var at = new PixelPosition[Parts];
+        at[0] = first;
+        for (int part = 1; part < Parts; part++)
+            at[part] = at[part - 1] + Reach(_startAngle[part]);
+        return at;
+    }
+
+    /// <summary>What it shows as its room is entered, before anything in it has played: its chain as it lies when it enters its room: its head, where it stands then, and each other part about it.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The pictures, the first beneath the others.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        PixelPosition[] at = StartingPlaces(PixelPosition.FromWhole(0, 0));
+        var shown = new List<Rooms.RestPicture>();
+        for (int part = 0; part < Parts; part++)
+        {
+            TimelineStep step = Timelines.Get(_look[part]).Steps[0];
+            if (step.Picture.Length == 0 || GetNodeOrNull<ActorVisual>(part == Head ? "Visual" : $"Part{part + 1}") is not { } visual)
+                continue;
+            Rooms.RestPicture picture = Rooms.RestPicture.Of(content, visual, step);
+            shown.Add(picture with { At = picture.At + new Vector2I(at[part].X.Whole, at[part].Y.Whole) });
+        }
+
+        return shown;
     }
 
     /// <inheritdoc/>

@@ -13,6 +13,9 @@ public readonly partial record struct ShutterRest
     /// <param name="updates">Zero or more updates, not checked here, or null for no end.</param>
     private ShutterRest(int? updates) => _updates = updates;
 
+    /// <summary>How many updates the rest lasts; none for a rest that never ends.</summary>
+    internal int? Updates => _updates;
+
     /// <summary>A rest that never ends: the shutter stays at the end it reached until a reaction starts it again.</summary>
     public static ShutterRest Permanent { get; } = new(null);
 

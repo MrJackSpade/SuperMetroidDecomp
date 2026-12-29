@@ -51,8 +51,29 @@ internal sealed record Door(DoorPlace At, string Name, string WayOut, string ToR
 /// </summary>
 internal static class Doors
 {
-    /// <summary>What a room's file calls the kind of a door.</summary>
+    /// <summary>What a room's file calls the kind of a door the editor makes, moves and caps whole.</summary>
     public const string Kind = "standard_door";
+
+    /// <summary>
+    /// The kinds of every door in a wall the game has, the standard door's among them, as Ceres's: each kind whose class is a door
+    /// of a room's (<see cref="RoomDoor"/>). Each is shown and linked as a door; only the standard door is made, moved and capped.
+    /// </summary>
+    private static readonly Lazy<HashSet<string>> InWalls = new(() =>
+    {
+        var kinds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Engine.World.PlacedKind kind in Engine.Core.GameDefinition.OfProject().AllPlacedKinds)
+        {
+            Node made = kind.Make();
+            if (made is RoomDoor)
+                kinds.Add(kind.Name);
+            made.Free();
+        }
+
+        return kinds;
+    });
+
+    /// <summary>Whether a thing of a room is a door in a wall, of any kind (<see cref="InWalls"/>).</summary>
+    public static bool IsDoor(JsonObject thing) => InWalls.Value.Contains(thing.Text("kind"));
 
     /// <summary>How far down, or across, a screen the middle of its side is where a door's doorway begins, in pixels.</summary>
     private const int Middle = 96;
@@ -65,7 +86,7 @@ internal static class Doors
 
     /// <summary>The doors a room's file gives.</summary>
     public static IReadOnlyList<Door> In(string room, JsonObject file) =>
-        [.. file.ThingsOf().Members.Where(each => each.Value is JsonObject thing && thing.Text("kind") == Kind).Select(each => Of(room, each.Key, (JsonObject)each.Value))];
+        [.. file.ThingsOf().Members.Where(each => each.Value is JsonObject thing && IsDoor(thing)).Select(each => Of(room, each.Key, (JsonObject)each.Value))];
 
     /// <summary>A door as a room's file says it.</summary>
     public static Door Of(string room, string name, JsonObject thing)

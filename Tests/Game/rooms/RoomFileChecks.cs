@@ -5,10 +5,10 @@ using Engine.World;
 
 namespace Game.Tests.Rooms;
 
-/// <summary>Checks of the rooms' files (#4976), which Godot's editor opens and saves as scenes.</summary>
+/// <summary>Checks of the rooms' files (#4976), which the asset extractor makes (#5821) and Godot's editor opens and saves as scenes.</summary>
 public sealed class RoomFileChecks
 {
-    /// <summary>Every room of the game, opened for editing and saved with nothing changed, is the same file to the byte.</summary>
+    /// <summary>Every room of the game the extractor made, opened for editing and saved with nothing changed, is the same file to the byte.</summary>
     [Check]
     public void ARoomOpenedAndSavedUnchangedIsTheSameFile()
     {
@@ -17,12 +17,12 @@ public sealed class RoomFileChecks
         var builder = new RoomBuilder(content, kinds, forEditing: true);
         var writer = new RoomWriter(content, kinds);
         var changed = new List<string>();
-        foreach (string path in OwnFiles.All.Keys.Where(path => path.EndsWith(RoomBuilder.Ending, StringComparison.Ordinal)))
+        foreach (string path in ProjectDefinition.Loaded.RoomsIn(content))
         {
             Room room = builder.Build(path);
             using Godot.PackedScene scene = RoomWriter.Pack(room);
             room.Free();
-            if (writer.Write(scene) != OwnFiles.All[path])
+            if (writer.Write(scene) != content.ReadText(path))
                 changed.Add(path);
         }
 

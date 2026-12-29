@@ -40,7 +40,7 @@ namespace Game.Enemies;
 /// (<see cref="MotherBrainColours"/>). All her places are in the room's own pixels.</para>
 /// </remarks>
 [ModOverridable]
-public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.IDarkened, IGoesOnAfterPause
+public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.IDarkened, IGoesOnAfterPause, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override MotherBrainValues Values => (MotherBrainValues)base.Values;
@@ -309,8 +309,21 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         TimelineStep joint = Timelines.Get("neck").Steps[0];
         for (int each = 0; each < _neck.Length; each++)
             GetNode<ActorVisual>($"Neck{each}").Show(joint);
-        PlayHead("whole_head_mouth_closed");
+        PlayHead(FirstHead);
         Room.Liquid?.HeadFor(_liquidRise.Height, _liquidRise.Speed, _liquidRise.Delay);
+    }
+
+    /// <summary>The timeline her brain plays first, in her glass.</summary>
+    private const string FirstHead = "whole_head_mouth_closed";
+
+    /// <summary>What it shows as its room is entered, before anything in it has played: her brain alone, in her glass where she is placed: her body is not shown until it rises.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The pictures, the first beneath the others.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        TimelineStep head = Timelines.Get(FirstHead).Steps.First(step => step.Picture.Length > 0);
+        return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Head"), head)];
     }
 
     /// <inheritdoc/>

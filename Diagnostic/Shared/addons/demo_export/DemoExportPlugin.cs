@@ -31,7 +31,7 @@ public partial class DemoExportPlugin : EditorExportPlugin
     /// </summary>
     private static readonly string[] ThingFolders = ["res://game/enemies/", "res://game/bosses/", "res://game/cinematics/"];
 
-    /// <summary>The game's own data files, in which a room names a definition by its path.</summary>
+    /// <summary>The game's own data files, the definitions a room names by their paths. The rooms themselves are assets, which the extractor makes.</summary>
     private const string World = "res://game/world/";
 
     /// <summary>The folders of the things the demos use, found as the export begins.</summary>
@@ -44,16 +44,21 @@ public partial class DemoExportPlugin : EditorExportPlugin
     public override void _ExportBegin(string[] features, bool isDebug, string path, uint flags)
     {
         _used.Clear();
-        var files = new Queue<string>(DemoRooms.Select(room => World + room));
+        Engine.Content.ContentLibrary assets = Engine.Content.ContentLibrary.ForEditor;
+        var files = new Queue<string>(DemoRooms);
         var read = new HashSet<string>(StringComparer.Ordinal);
         var resources = new HashSet<string>(StringComparer.Ordinal);
         while (files.TryDequeue(out string? file))
         {
             if (!read.Add(file))
                 continue;
-            using JsonDocument data = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(file) is { Length: > 0 } text
-                ? text
-                : throw new InvalidOperationException($"{file}, which a demo uses, cannot be read: {Godot.FileAccess.GetOpenError()}."));
+            // A demo's room is read from the assets; a definition it names, from the game's own files.
+            string text = file.StartsWith(World, StringComparison.Ordinal)
+                ? Godot.FileAccess.GetFileAsString(file) is { Length: > 0 } own
+                    ? own
+                    : throw new InvalidOperationException($"{file}, which a demo uses, cannot be read: {Godot.FileAccess.GetOpenError()}.")
+                : assets.ReadText(file);
+            using JsonDocument data = JsonDocument.Parse(text);
             foreach (string named in Named(data.RootElement))
             {
                 // A definition names another as a path from the world's files, a scene as its res:// path. A door's room

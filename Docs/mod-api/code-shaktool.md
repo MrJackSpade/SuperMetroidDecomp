@@ -41,6 +41,27 @@ Sets it: whether it now and then stops as it curls and fires three orbs from its
 | --- | --- | --- |
 | `attacks` | boolean | Whether it now and then stops as it curls and fires three orbs from its head. The game's own does not. |
 
+#### `self:starting_places(first_x, first_y)`
+
+Where in the room each part is as it enters its room: each at its starting angle about the part before it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `first_x` | number | Where its first part is: where its room's file places it. Across. |
+| `first_y` | number | Where its first part is: where its room's file places it. Down. |
+
+**Gives** table, a list of table of `x`, `y`: each part's place, the first first.
+
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered, before anything in it has played: its chain as it lies when it enters its room: its head, where it stands then, and each other part about it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
 #### `self:part_of(hurtbox)`
 
 Which of its parts, counted from nought, `hurtbox` is.
@@ -436,6 +457,27 @@ Whether its chain curls clockwise to start with.
 Whether it now and then stops as it curls and fires three orbs from its head. The game's own does not.
 
 **Gives** boolean.
+
+#### `starting_places(self, first_x, first_y)`
+
+Where in the room each part is as it enters its room: each at its starting angle about the part before it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `first_x` | number | Where its first part is: where its room's file places it. Across. |
+| `first_y` | number | Where its first part is: where its room's file places it. Down. |
+
+**Gives** table, a list of table of `x`, `y`: each part's place, the first first.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered, before anything in it has played: its chain as it lies when it enters its room: its head, where it stands then, and each other part about it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
 #### `part_of(self, hurtbox)`
 

@@ -12,7 +12,7 @@ holds the game's own code and content, and what the project needs to build and e
 | --- | --- |
 | `project.godot`, `export_presets.cfg` | The project's settings, and how it is exported for Windows, Linux, macOS and Android. |
 | `Engine.csproj`, `Engine.sln`, `NuGet.config` | The game's C#, which compiles into one library with the shared engine (`../Engine`) and the projects of `../Shared`. |
-| `game/` | The game itself: its code, its scenes, its rooms and world (`game/world`), its fonts and icons, and the definition the project starts from. |
+| `game/` | The game itself: its code, its scenes, its world (`game/world`), its fonts and icons, and the definition the project starts from. |
 | `assets/` | The game's pictures, sounds and data, made from the player's own ROM by the asset extractor. Nothing in it is kept in Git. |
 | `addons/rooms/` | The editor plugin that opens and saves the game's rooms, each a JSON file, as scenes. |
 | `packages/` | Our own build of Godot's C# library, which the game is compiled against. |

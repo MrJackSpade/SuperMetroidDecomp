@@ -735,15 +735,22 @@ def release_info(tag):
     return json.loads(result) if result else None
 
 
+#: Put before a test release's notes (a tag with a pre-release suffix, lb-unstable among them), wherever they are shown:
+#: the release's text, which RecompLauncher shows, and its Discord announcement. The owner's, 2026-12-29.
+UNSTABLE_WARNING = ("⚠️ **This is an unstable build.** It's in active development, hasn't been tested, and will likely have "
+                    "bugs. If you're not here to bug hunt, download the latest stable release instead: "
+                    "https://github.com/MrJackSpade/SuperMetroidDecomp/releases/latest")
+
+
 def release_notes(tag):
     # The tag's message, which the private repository's sync gave it. Read from GitHub, as the checkout leaves the tag as
-    # its bare commit.
+    # its bare commit. A test release's notes begin with the warning that it is one.
     repo = os.environ["GH_REPO"]
     tagged = json.loads(gh("api", f"repos/{repo}/git/ref/tags/{tag}"))["object"]
     notes = json.loads(gh("api", f"repos/{repo}/git/tags/{tagged['sha']}"))["message"].strip() if tagged["type"] == "tag" else ""
     if not notes:
         raise ValueError(f"{tag} carries no release notes: its tag has no message.")
-    return notes
+    return f"{UNSTABLE_WARNING}\n\n{notes}" if "-" in tag else notes
 
 
 def set_body(release, body):

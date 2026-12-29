@@ -88,6 +88,8 @@
  "side:Up": "ceiling",
  "side:Down": "floor",
  "door_leads_nowhere": "{0}: a door leads nowhere",
+ "backdrop_picture_missing": "{0}: its backdrop's picture {1} is not there",
+ "png_of_own": "From a PNG…",
  "rooms_overlap": "{0} is on top of {1} on the map",
  "some_overlap": "Rooms overlap",
  "at": "Position",

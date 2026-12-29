@@ -11,28 +11,55 @@ namespace MapEditor;
 internal static class RoomPicture
 {
     /// <summary>
-    /// The pictures behind a room, each as it lies while the view is at the room's top left, a sky's bands where they start, and a turning
-    /// floor where it lies level. Of those shown only when something is so, one alone is: they are the same place before and after something
-    /// happens.
+    /// The pictures behind a room as one of its versions shows them, each as it lies while the view is at the room's top left, a sky's bands
+    /// where they start, and a turning floor where it lies level. One shown only in some of the room's versions is shown in those; of the
+    /// others shown only when something is so, one alone is: they are the same place before and after something happens. A picture that is
+    /// not there is given as none, to be shown as wrong, as the game fails at it as the room is entered.
     /// </summary>
     /// <param name="project">The mod.</param>
     /// <param name="things">What each thing of the room is.</param>
     /// <param name="room">The room's file.</param>
-    /// <param name="graphics">The set of graphics it is drawn with.</param>
-    public static IEnumerable<(Texture2D Picture, Behind Lies)> BackdropsOf(ModProject project, ThingSettings things, JsonObject room, string graphics)
+    /// <param name="version">The version shown, by its name.</param>
+    /// <param name="graphics">The set of graphics it is drawn with, which a picture of a mod's that leaves its graphics to the room goes by.</param>
+    public static IEnumerable<(Texture2D? Picture, string Named, Behind Lies)> BackdropsOf(ModProject project, ThingSettings things, JsonObject room, string version, string graphics)
     {
+        (JsonObject Thing, Behind Lies)[] behind = [.. room.ThingsOf().Members.Select(each => each.Value).OfType<JsonObject>()
+            .Select(thing => (Thing: thing, Lies: things.BehindOf(thing))).Where(each => each.Lies is not null).Select(each => (each.Thing, each.Lies!))];
+        JsonValue?[] versions = [.. Editor.VersionsOf(room).Select(each => ConditionOf(room, each))];
+        JsonValue? shown = ConditionOf(room, version);
         bool hasOneOfSeveral = false;
-        foreach (JsonObject thing in room.ThingsOf().Members.Select(each => each.Value).OfType<JsonObject>())
+        foreach ((JsonObject thing, Behind lies) in behind)
         {
-            if (things.BehindOf(thing) is not { } lies)
+            JsonValue? when = thing["present_when"];
+            bool ofVersions = when is not null && versions.Any(each => each is not null && IsIn(each, when));
+            if (ofVersions ? shown is null || !IsIn(shown, when!) : when is not null && hasOneOfSeveral)
                 continue;
+            hasOneOfSeveral |= when is not null && !ofVersions;
             string picture = thing.Text("picture").Replace(ContentLibrary.GraphicsPlaceholder, graphics, StringComparison.Ordinal);
-            bool isOneOfSeveral = thing["present_when"] is not null;
-            if ((isOneOfSeveral && hasOneOfSeveral) || !project.Content.Has(picture))
-                continue;
-            hasOneOfSeveral |= isOneOfSeveral;
-            yield return (project.Content.LoadPicture(picture), lies);
+            yield return (project.Content.Has(picture) ? project.Content.LoadPicture(picture) : null, picture, lies);
         }
+
+        // Whether a condition is one a thing's is, or one of those it holds on.
+        static bool IsIn(JsonValue condition, JsonValue thing) =>
+            condition.Same(thing) || (thing is JsonObject { Members.Count: 1 } one && one["any"] is JsonArray ways && ways.Items.Any(way => condition.Same(way)));
+    }
+
+    /// <summary>
+    /// The condition a room's version is chosen on, as a thing placed in that version alone is given it: its own, and none of those before
+    /// it; null for a room of one version.
+    /// </summary>
+    private static JsonValue? ConditionOf(JsonObject room, string version)
+    {
+        if (room["versions"] is not JsonObject { Members.Count: > 1 } versions)
+            return null;
+        JsonValue[] earlier = [.. versions.Members.TakeWhile(each => each.Key != version).Select(each => ((JsonObject)each.Value)["when"]).OfType<JsonValue>()];
+        JsonValue? own = (versions[version] as JsonObject)?["when"];
+        var parts = new List<JsonValue>();
+        if (own is not null)
+            parts.Add(own);
+        if (earlier.Length > 0)
+            parts.Add(new JsonObject().Add("none", new JsonArray(earlier)));
+        return parts.Count == 1 ? parts[0] : new JsonObject().Add("all", new JsonArray([.. parts]));
     }
 
     /// <summary>
@@ -82,9 +109,9 @@ internal static class RoomPicture
         var size = new Vector2I(layout.Columns, layout.Rows) * Tile.Size;
         Image whole = Image.CreateEmpty(size.X, size.Y, false, Image.Format.Rgba8);
         whole.Fill(layout.Behind);
-        foreach ((Texture2D texture, Behind lies) in BackdropsOf(project, editor.Things, file, layout.Graphics))
+        foreach ((Texture2D? texture, string named, Behind lies) in BackdropsOf(project, editor.Things, file, version, layout.Graphics))
         {
-            Image picture = PixelsOf(texture);
+            Image picture = PixelsOf(texture ?? throw new InvalidDataException(Words.Of("backdrop_picture_missing", Words.Named(room), named)));
             if (!lies.Repeats)
             {
                 Lay(whole, picture, lies.At);

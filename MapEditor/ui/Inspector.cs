@@ -144,8 +144,28 @@ internal sealed partial class Inspector : VBoxContainer
             })));
         }
 
+        if (Backdrops.IsBackdrop(_editor.Project, thing))
+            AddChild(Look.Named(Words.Of("picture"), BackdropPicture(name, thing)));
         Settings(RoomEdits.WhatIs(thing), thing, [], (setting, given) => _editor.EditRoom(room => room.EditThing(name, each =>
             given is null ? RoomEdits.Unset(_editor.Project, _editor.Room, name, each, setting.Name, setting.Without) : each.With(setting.Name, given))));
+    }
+
+    /// <summary>
+    /// The picture of a backdrop of the room: any of the game's backdrop pictures, or the mod's, or a PNG chosen to be the mod's own. One it
+    /// names that is not there is listed as it is, and told of among the room's problems.
+    /// </summary>
+    private Control BackdropPicture(string name, JsonObject thing)
+    {
+        ModProject project = _editor.Project;
+        string now = thing.Text("picture");
+        List<string> pictures = [.. Backdrops.PicturesOf(project)];
+        if (!pictures.Contains(now))
+            pictures.Insert(0, now);
+        OptionButton list = Look.List(pictures.Select(Backdrops.Called), pictures.IndexOf(now),
+            at => _editor.EditRoom(room => room.EditThing(name, each => each.With("picture", new JsonText(pictures[at])))));
+        list.TooltipText = now;
+        return new VBoxContainer().Wide().Holding(list, Look.Button(Words.Of("png_of_own"), () =>
+            _window.ChooseFile(Words.Of("png_of_own"), "*.png", saves: false, "", file => project.Edit(state => Backdrops.WithOwnPicture(project, state, _editor.Room, name, file)))));
     }
 
     /// <summary>The room: its size, what it is drawn with and plays, and what of it has no place.</summary>

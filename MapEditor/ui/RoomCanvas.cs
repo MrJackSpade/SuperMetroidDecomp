@@ -422,14 +422,17 @@ internal sealed partial class RoomCanvas : Control
 
     /// <summary>
     /// Draws the pictures behind the room as each lies while the view is at its top left, one that repeats over all of it, faded; or the
-    /// room's rock that a turning floor is, whole, with the tiles.
+    /// room's rock that a turning floor is, whole, with the tiles. One whose picture is not there is shown as wrong over all the room, and
+    /// told of among the room's problems.
     /// </summary>
     private void DrawBackdrop(Rect2 whole, bool rock)
     {
-        foreach ((Texture2D picture, Behind lies) in RoomPicture.BackdropsOf(_editor.Project, _editor.Things, _editor.RoomFile, Graphics).Where(each => each.Lies.IsRock == rock))
+        foreach ((Texture2D? picture, _, Behind lies) in RoomPicture.BackdropsOf(_editor.Project, _editor.Things, _editor.RoomFile, _editor.Version, Graphics).Where(each => each.Lies.IsRock == rock))
         {
             var seen = new Color(1, 1, 1, rock ? 1 : 0.55f);
-            if (lies.Repeats)
+            if (picture is null)
+                DrawRect(whole, new Color(Look.Wrong, 0.25f));
+            else if (lies.Repeats)
                 DrawTextureRect(picture, whole, tile: true, seen);
             else
                 DrawTexture(picture, lies.At, seen);

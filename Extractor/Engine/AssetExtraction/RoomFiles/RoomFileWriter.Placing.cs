@@ -432,7 +432,7 @@ internal sealed partial class RoomFileWriter
 
             string chosenOn = condition is null ? "" : VersionName(room, condition);
             var played = new Sequences(room, state, condition, byName, (RoomFile(RoomDefinitions.LandingSite), "AtZebesArrival"), things,
-                EngineBackdropNames.Shared, PictureInAnySet);
+                EngineBackdropNames.Shared, PictureHeld);
             foreach (Placed backdrop in played.Things.Where(thing => thing.Name == "Backdrop" && thing.Settings.Has("picture")))
             {
                 // Where the effect lays the background behind the room, the background is not shown itself but taken from the
@@ -441,7 +441,7 @@ internal sealed partial class RoomFileWriter
                     backdrop.Settings["darkens_room"] = true;
                 string picture = (string)backdrop.Settings["picture"]!;
                 string[] moving = [.. EffectAnimations(state).Select(animation => $"{picture[..^".png".Length]}_{RoomJson.Snake(animation)}.json")
-                    .Where(file => _tree.Holds(file.Replace("{graphics}", RoomJson.Snake(state.GraphicsSet.ToString()), StringComparison.Ordinal)))];
+                    .Where(_tree.Holds)];
                 if (moving.Length > 1)
                     throw new InvalidDataException($"{room.Name}: its backdrop is moved by {moving.Length} animations, and a backdrop steps through one set of pictures.");
                 if (moving.Length == 1)
@@ -509,12 +509,11 @@ internal sealed partial class RoomFileWriter
     /// <summary>The pictures the assets hold, as written so far.</summary>
     private HashSet<string>? _pictures;
 
-    /// <summary>Whether some set of graphics holds the backdrop picture <paramref name="path"/>, named with <c>{graphics}</c> for the set.</summary>
-    private bool PictureInAnySet(string path)
+    /// <summary>Whether the assets hold the picture <paramref name="path"/>.</summary>
+    private bool PictureHeld(string path)
     {
         _pictures ??= new HashSet<string>(_tree.WrittenPaths, StringComparer.Ordinal);
-        string name = path[(path.LastIndexOf('/') + 1)..];
-        return _pictures.Any(picture => picture.StartsWith("backdrops/", StringComparison.Ordinal) && picture.EndsWith("/" + name, StringComparison.Ordinal));
+        return _pictures.Contains(path);
     }
 
     /// <summary>What a link names: one thing, or a list of them.</summary>

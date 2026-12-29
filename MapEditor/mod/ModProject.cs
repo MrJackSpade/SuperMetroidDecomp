@@ -11,16 +11,18 @@ namespace MapEditor;
 
 /// <summary>
 /// All a mod being made has otherwise than it was opened: each room, layout and area's map that was changed or made, whole, and the
-/// tiles it draws; its own text files that were changed or made; and the files of its own that are deleted. It is one value that is never
+/// tiles it draws; its own text files that were changed or made; the pictures of its own it was given since, as a backdrop's PNG, by their
+/// paths; and the files of its own that are deleted. It is one value that is never
 /// changed in place, so that undoing is going back to the one before.
 /// </summary>
 internal sealed record ModState(
     ImmutableDictionary<string, JsonObject> Rooms, ImmutableDictionary<string, RoomLayout> Layouts, ImmutableDictionary<string, JsonObject> Areas,
-    ImmutableDictionary<string, CustomTile> Tiles, ImmutableDictionary<string, string> Texts, ImmutableHashSet<string> Gone)
+    ImmutableDictionary<string, CustomTile> Tiles, ImmutableDictionary<string, string> Texts, ImmutableHashSet<string> Gone, ImmutableDictionary<string, byte[]> Pictures)
 {
     /// <summary>A mod with nothing in it.</summary>
     public static ModState Nothing { get; } = new(ImmutableDictionary<string, JsonObject>.Empty, ImmutableDictionary<string, RoomLayout>.Empty,
-        ImmutableDictionary<string, JsonObject>.Empty, ImmutableDictionary<string, CustomTile>.Empty, ImmutableDictionary<string, string>.Empty, ImmutableHashSet<string>.Empty);
+        ImmutableDictionary<string, JsonObject>.Empty, ImmutableDictionary<string, CustomTile>.Empty, ImmutableDictionary<string, string>.Empty, ImmutableHashSet<string>.Empty,
+        ImmutableDictionary<string, byte[]>.Empty);
 }
 
 /// <summary>
@@ -51,7 +53,8 @@ internal sealed class ModProject
     private IReadOnlyList<string> _areas = [];
 
     /// <summary>What of the state is laid over the files beside the mod as it was opened (<see cref="LayMade"/>).</summary>
-    private (ImmutableDictionary<string, string> Texts, ImmutableDictionary<string, CustomTile>? Tiles) _made = (ImmutableDictionary<string, string>.Empty, null);
+    private (ImmutableDictionary<string, string> Texts, ImmutableDictionary<string, CustomTile>? Tiles, ImmutableDictionary<string, byte[]> Pictures) _made =
+        (ImmutableDictionary<string, string>.Empty, null, ImmutableDictionary<string, byte[]>.Empty);
 
     /// <summary>What glows in the game's rooms, read as a room's glow is first needed.</summary>
     private readonly Lazy<GlowPictures> _glows;
@@ -143,7 +146,7 @@ internal sealed class ModProject
         Content.LayOver([_folder]);
         _rooms = Content.Rooms;
         _areas = Content.DataNamesIn("areas");
-        _made = (ImmutableDictionary<string, string>.Empty, null);
+        _made = (ImmutableDictionary<string, string>.Empty, null, ImmutableDictionary<string, byte[]>.Empty);
         _past.Clear();
         _undone.Clear();
         _read.Clear();
@@ -211,24 +214,31 @@ internal sealed class ModProject
         ? Directory.EnumerateFiles(Path.Combine(_folder, folder), "*.json").Select(file => $"{folder}/{Path.GetFileName(file)}") : [];
 
     /// <summary>
-    /// Lays what the mod has made since it was opened, its items and enemies with the tiles they are seen by, over the files the editor
-    /// reads (<see cref="Content"/>), so that they are placed and seen as the game's are. It does nothing where they are laid as they are.
+    /// Lays what the mod has made since it was opened, its items and enemies with the tiles they are seen by, and the pictures of its own
+    /// it was given, over the files the editor reads (<see cref="Content"/>), so that they are placed and seen as the game's are. It does
+    /// nothing where they are laid as they are.
     /// </summary>
     public void LayMade()
     {
         var texts = State.Texts.Where(text => !text.Key.EndsWith(".luau", StringComparison.Ordinal)).ToImmutableDictionary(StringComparer.Ordinal);
         bool showsTiles = State.Tiles.Values.Any(tile => MadeThings.ShownBy(this, State, tile.Path).Any());
-        if (texts.Count == _made.Texts.Count && texts.All(text => _made.Texts.GetValueOrDefault(text.Key) == text.Value) && ReferenceEquals(_made.Tiles, showsTiles ? State.Tiles : null))
+        if (texts.Count == _made.Texts.Count && texts.All(text => _made.Texts.GetValueOrDefault(text.Key) == text.Value) && ReferenceEquals(_made.Tiles, showsTiles ? State.Tiles : null)
+            && ReferenceEquals(_made.Pictures, State.Pictures))
             return;
-        _made = (texts, showsTiles ? State.Tiles : null);
+        _made = (texts, showsTiles ? State.Tiles : null, State.Pictures);
         var files = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         foreach ((string path, string text) in State.Texts)
             files[path] = System.Text.Encoding.UTF8.GetBytes(text);
         if (showsTiles)
             PutTiles(files, []);
+        PutPictures(files);
         Write(files, _folder + ".made");
         Content.LayOverChanged([_folder + ".made", _folder]);
     }
+
+    /// <summary>The pictures the mod as it was opened names, by their paths.</summary>
+    public IEnumerable<string> OpenedPictures => HasLaid(PictureNames.File)
+        ? ((JsonObject?)((JsonObject)JsonValue.Parse(OpenedText(PictureNames.File)!))["pictures"])?.Members.Select(each => each.Key) ?? [] : [];
 
     /// <summary>Whether a room is the mod's own, which the game has none of.</summary>
     public bool IsNew(string room) => !_gameRooms.Contains(room);
@@ -313,6 +323,7 @@ internal sealed class ModProject
         foreach (string path in files.Keys.Where(path => path.StartsWith("areas/", StringComparison.Ordinal) && path.EndsWith(".json", StringComparison.Ordinal)).ToArray())
             Put(AreaMap.HudFileOf(path), AreaMap.ForHud(this, path) + "\n");
         PutTiles(files, before);
+        PutPictures(files);
         files[InstalledMods.ManifestFile] = System.Text.Encoding.UTF8.GetBytes(InstalledMods.Checked(Manifest).Serialize());
         return files;
 
@@ -363,6 +374,27 @@ internal sealed class ModProject
             files.Remove(PictureNames.File);
     }
 
+    /// <summary>Puts among a mod's files the pictures of its own it was given since it was opened, and their names, by which the game reads them.</summary>
+    /// <param name="files">The mod's files, which these are put among.</param>
+    private void PutPictures(SortedDictionary<string, byte[]> files)
+    {
+        if (State.Pictures.Count == 0)
+            return;
+        JsonObject list = files.TryGetValue(PictureNames.File, out byte[]? given) ? (JsonObject)JsonValue.Parse(System.Text.Encoding.UTF8.GetString(given)) : new JsonObject();
+        JsonObject names = list["pictures"] as JsonObject ?? new JsonObject();
+        foreach ((string path, byte[] picture) in State.Pictures.OrderBy(each => each.Key, StringComparer.Ordinal))
+        {
+            var image = new Image();
+            if (image.LoadPngFromBuffer(picture) != Error.Ok)
+                throw new InvalidDataException(Words.Of("not_a_png", path));
+            files[path] = picture;
+            names = names.With(path, new JsonObject().Add("id", new JsonText(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(picture))[..16].ToLowerInvariant()))
+                .Add("turn", new JsonNumber(0)).Add("size", JsonEdit.List(image.GetWidth(), image.GetHeight())));
+        }
+
+        files[PictureNames.File] = System.Text.Encoding.UTF8.GetBytes(list.With("pictures", names) + "\n");
+    }
+
     /// <summary>Writes the mod's files into a folder, in place of all it holds.</summary>
     public void WriteTo(string folder) => Write(Files(), folder);
 
@@ -398,6 +430,9 @@ internal sealed class ModProject
                 Definition.CreateRoom(room, tried).Free();
                 foreach (string layout in LayoutsOf(Room(room)))
                     TerrainLayout.Read(tried, layout);
+                // A backdrop loads its picture only as its room is entered: one that is not there is found here, not then.
+                if (Backdrops.WithoutPictures(this, tried, Room(room), LayoutsOf(Room(room)).Select(layout => TerrainLayout.Read(tried, layout).Graphics)).FirstOrDefault() is { Thing.Length: > 0 } without)
+                    return Words.Of("backdrop_picture_missing", Words.Named(room), without.Picture);
             }
 
             return MadeThings.WrongIn(this, tried);

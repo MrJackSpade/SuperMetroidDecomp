@@ -1396,7 +1396,7 @@ internal sealed partial class RoomFileWriter
      -512,
      1024
     ],
-    "backdrop": "backdrops/{graphics}/level_aqueduct.png",
+    "backdrop": "backdrops/sandy_maridia/level_aqueduct.png",
     "shows": [
      [
       -128,
@@ -1423,7 +1423,7 @@ internal sealed partial class RoomFileWriter
      -512,
      768
     ],
-    "backdrop": "backdrops/{graphics}/level_botwoon_hallway.png",
+    "backdrop": "backdrops/sandy_maridia/level_botwoon_hallway.png",
     "shows": [
      [
       -128,
@@ -1450,7 +1450,7 @@ internal sealed partial class RoomFileWriter
      256,
      1792
     ],
-    "backdrop": "backdrops/{graphics}/maridia_falling_sand.png",
+    "backdrop": "backdrops/sandy_maridia/maridia_falling_sand.png",
     "shows": [
      [
       256,
@@ -1471,7 +1471,7 @@ internal sealed partial class RoomFileWriter
      256,
      2304
     ],
-    "backdrop": "backdrops/{graphics}/level_east_sand_hole.png",
+    "backdrop": "backdrops/sandy_maridia/level_east_sand_hole.png",
     "shows": [
      [
       256,
@@ -1492,7 +1492,7 @@ internal sealed partial class RoomFileWriter
      0,
      -768
     ],
-    "backdrop": "backdrops/{graphics}/level_plasma_spark.png",
+    "backdrop": "backdrops/sandless_maridia/level_plasma_spark.png",
     "shows": [
      [
       256,
@@ -1513,7 +1513,7 @@ internal sealed partial class RoomFileWriter
      -1024,
      -256
     ],
-    "backdrop": "backdrops/{graphics}/level_pseudo_plasma_spark.png",
+    "backdrop": "backdrops/sandless_maridia/level_pseudo_plasma_spark.png",
     "shows": [
      [
       -128,
@@ -1534,7 +1534,7 @@ internal sealed partial class RoomFileWriter
      -256,
      1792
     ],
-    "backdrop": "backdrops/{graphics}/maridia_falling_sand.png",
+    "backdrop": "backdrops/sandy_maridia/maridia_falling_sand.png",
     "shows": [
      [
       -128,
@@ -1555,7 +1555,7 @@ internal sealed partial class RoomFileWriter
      -512,
      2304
     ],
-    "backdrop": "backdrops/{graphics}/level_west_sand_hole.png",
+    "backdrop": "backdrops/sandy_maridia/level_west_sand_hole.png",
     "shows": [
      [
       -128,
@@ -1804,7 +1804,7 @@ internal sealed partial class RoomFileWriter
       256
      ]
     ],
-    "cover": "backdrops/{graphics}/level_lower_norfair_fireflea.png",
+    "cover": "backdrops/unheated_norfair/level_lower_norfair_fireflea.png",
     "cover_part": [
      240,
      80,

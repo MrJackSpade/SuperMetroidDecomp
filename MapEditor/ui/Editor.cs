@@ -300,6 +300,10 @@ internal sealed class Editor
 
             if (Project.IsNew(room) && Overlaps(room) is { } under)
                 problems.Add((Words.Of("rooms_overlap", Words.Named(room), Words.Named(under)), room, ""));
+
+            Engine.Json.JsonObject file = Project.Room(room);
+            foreach ((string thing, string picture) in Backdrops.WithoutPictures(Project, Project.Content, file, ModProject.LayoutsOf(file).Select(layout => Project.Layout(layout).Graphics)))
+                problems.Add((Words.Of("backdrop_picture_missing", Words.Named(room), picture), room, thing));
         }
 
         return problems;

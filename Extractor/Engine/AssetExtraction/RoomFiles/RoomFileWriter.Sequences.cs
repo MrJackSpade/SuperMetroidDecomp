@@ -261,7 +261,7 @@ internal sealed partial class RoomFileWriter
 
         /// <summary>One of the pictures shown on a turning floor, which is kept once for each set of graphics it is coloured by.</summary>
         /// <param name="name">The picture's name.</param>
-        internal static string FloorPicture(string name) => $"backdrops/{{graphics}}/ceres_{name}.png";
+        private string FloorPicture(string name) => $"backdrops/{_graphics}/ceres_{name}.png";
 
         /// <summary>A list of text as a room's file writes one.</summary>
         /// <param name="values">The text.</param>
@@ -309,6 +309,12 @@ internal sealed partial class RoomFileWriter
 
         private readonly Func<string, bool> _pictureExists;
 
+        /// <summary>
+        /// The folder of the version's set of graphics, whose pictures behind the room it names by their own paths: a backdrop is
+        /// an image of its own, and nothing of it goes by the room's graphics as the room is played (#5839).
+        /// </summary>
+        private readonly string _graphics;
+
         /// <summary>The sequences and backdrops of one version of a room.</summary>
         /// <param name="room">The room.</param>
         /// <param name="state">The version.</param>
@@ -320,10 +326,7 @@ internal sealed partial class RoomFileWriter
         /// The names of the pictures behind the rooms that several backgrounds or levels share, as the asset extractor writes
         /// them, by the name each would have of its own.
         /// </param>
-        /// <param name="pictureExists">
-        /// Whether the assets hold a picture by a path, given with its set of graphics left as "{graphics}": whether any set
-        /// holds it.
-        /// </param>
+        /// <param name="pictureExists">Whether the assets hold a picture by a path.</param>
         /// <exception cref="InvalidDataException">A setup ends the escape's harder shaking in a room with no escape.</exception>
         internal Sequences(RoomDefinition room, RoomStateSettings state, RoomStateCondition? chosenOn,
             IReadOnlyDictionary<string, Placed> named, (string Room, string Entry) landing, IReadOnlyList<Placed> things,
@@ -331,6 +334,7 @@ internal sealed partial class RoomFileWriter
         {
             _sharedBackdrops = sharedBackdrops;
             _pictureExists = pictureExists;
+            _graphics = EngineRoomObjects.GraphicsName(state.GraphicsSet.ToString());
             List<object> whole = RoomJson.Numbers(room.Size.X * Screen, room.Size.Y * Screen);
             string background = state.Background?.Name ?? "null";
             string main = state.MainBehavior.Name, setup = state.SetupBehavior.Name;
@@ -354,7 +358,8 @@ internal sealed partial class RoomFileWriter
             {
                 BackgroundScrollModes modes = state.BackgroundScrollModes;
                 Placed backdrop = Standing(BackdropKind, "Backdrop", (0, 0))
-                    // A background is coloured by the room's set of graphics, so its picture is kept once for each set.
+                    // A background is coloured by the room's set of graphics, so its picture is kept once for each set, and the
+                    // version names the one of its own set.
                     .With("picture", BackdropPicture(RoomJson.Snake(background)))
                     .With("scroll_share", ScrollShare(Share(modes.Horizontal), Share(modes.Vertical)))
                     // The escape's open sky elsewhere shines as the Landing Site's does (ShiningSkySetups).
@@ -522,14 +527,15 @@ internal sealed partial class RoomFileWriter
         private void Link(Placed teller, string setting, IReadOnlyList<Placed> targets) => Links.Add((teller, setting, new PlacedRefs(targets)));
 
         /// <summary>
-        /// The picture behind a room that a background or a level is, by the name it would have of its own; null where the
-        /// extractor writes none, as the statues' hall's, whose guardians are cut out of it whole.
+        /// The picture behind a room that a background or a level is, by the name it would have of its own, as the version's set
+        /// of graphics colours it; null where the extractor writes none, as the statues' hall's, whose guardians are cut out of it
+        /// whole.
         /// </summary>
         /// <param name="own">The name it would have of its own.</param>
         private string? BackdropPicture(string own)
         {
             string name = _sharedBackdrops.TryGetValue(own, out string? shared) ? shared : own;
-            string picture = $"backdrops/{{graphics}}/{name}.png";
+            string picture = $"backdrops/{_graphics}/{name}.png";
             return _pictureExists(picture) ? picture : null;
         }
 
@@ -583,7 +589,7 @@ internal sealed partial class RoomFileWriter
                 // The floor he flies off over is put away until he does: the room rests on its own picture. Nothing shows beyond
                 // its edges: the cartridge's floor for his flight does not come round again, as the shaft's does.
                 Placed floor = Standing(TurningFloorKind, "Floor", (0, 0))
-                    .With("picture", "backdrops/{graphics}/ceres_ridley_floor.png")
+                    .With("picture", $"backdrops/{_graphics}/ceres_ridley_floor.png")
                     .With("repeats", false)
                     .With("cut_at_room", true)
                     .With("visible", false);
@@ -615,7 +621,7 @@ internal sealed partial class RoomFileWriter
                 // The platform she lands on gives off light of its own as it flickers, as the arrival's pad does (#4377); and the
                 // lamp at the foot of its dock, in the colours the room's glow throbs it in (#4547).
                 Placed floor = Standing(TurningFloorKind, "Floor", (0, 0))
-                    .With("picture", "backdrops/{graphics}/ceres_elevator_shaft.png")
+                    .With("picture", $"backdrops/{_graphics}/ceres_elevator_shaft.png")
                     .With("lies_at", RoomJson.Numbers(0, -1));
                 floor.Children.Add(("Platform", Part(VisualKind, FloorPlatformAt)));
                 floor.Children.Add(("PlatformGlow", Part(EmissionKind, (0, 0), ("visual", "Platform"))));
@@ -623,7 +629,11 @@ internal sealed partial class RoomFileWriter
                 floor.Children.Add(("LampGlow", Part(EmissionKind, (0, 0), ("visual", "Lamp"), ("follows_colours", true))));
                 Things.Add(floor);
                 if (named.TryGetValue("ElevatorDoor", out Placed? elevatorDoor))
+                {
                     Link(elevatorDoor, "floor", floor);
+                    // It lights the elevator's pad on the floor, by turns light and dark, in the version's own pictures.
+                    elevatorDoor.With("platform_pictures", Strings(new[] { "elevator_light", "elevator_dark" }.Select(FloorPicture)));
+                }
                 if (ridleyGone)
                 {
                     Placed shaft = Sequence("ceres_shaft", "Shaft",

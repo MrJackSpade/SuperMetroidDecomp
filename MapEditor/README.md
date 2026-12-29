@@ -51,7 +51,12 @@ reads the assets the game made beside it, so the game is started once first.
   behind theirs, or at theirs and before the room's terrain in its file, as a pipe set in the rock.
 - Every door in a wall is shown and linked, Ceres's among them; only the standard door is made, moved and capped. A turning floor, as
   Ceres's elevator shaft, is the room's rock, drawn where it lies level with the tiles.
-- A backdrop shown only when something is so is drawn, the first where a room has several: they are the same place before and after. A sky's
+- A backdrop's picture is an image of its own, named by its path whatever the room is drawn with (`Backdrops`): the rooms the asset
+  extractor makes name each one's PNG, one for each graphics their versions are drawn in, shown in those versions. The Backdrop's panel
+  chooses any of the game's backdrop pictures, or a PNG made the mod's own (`backdrops/<mod>/<name>.png`, named in `pictures.json`). One that
+  is not there is shown as wrong over the room, listed among the room's problems, and refused before the mod is played or saved.
+- Of the backdrops shown only in some of a room's versions, those of the version shown are drawn. Of the others shown only when something
+  is so, the first is drawn where a room has several: they are the same place before and after. A sky's
   bands stand where they start. A picture saved of a room has no liquid in it, whose colour here is only a sign of it.
 - An item or enemy of the mod's own is a data file made from one of the game's (`made_from`), and says only what it has otherwise. What is
   made is laid over the files the editor reads (`ModProject.LayMade`), so that it is placed and seen as the game's are.

@@ -1197,11 +1197,8 @@ internal sealed partial class RoomFileWriter
 
         private static Placed CeresElevatorDoor(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)
         {
-            // It lights the elevator's pad on the floor, by turns light and dark.
-            Placed placed = Thing("objects/ceres_elevator_door.json", "ElevatorDoor");
-            Set(placed, "platform_pictures",
-                RoomJson.Texts(new[] { "light", "dark" }.Select(look => $"backdrops/{{graphics}}/ceres_elevator_{look}.png")), RoomJson.Texts([]));
-            return placed;
+            // The pictures it lights the elevator's pad by are the floor's, which the version names (Sequences).
+            return Thing("objects/ceres_elevator_door.json", "ElevatorDoor");
         }
 
         private static Placed CeresRidleyRoomDoor(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)

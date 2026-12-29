@@ -184,6 +184,58 @@ public sealed class MapEditorChecks : IDisposable
         Dictionary<string, string> Said() => _project.Files().ToDictionary(file => file.Key, file => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(file.Value)), StringComparer.Ordinal);
     }
 
+    /// <summary>
+    /// A backdrop's picture is an image of its own (#5839): the game's rooms name each one's PNG, whatever they are drawn with, and every one
+    /// is there; one of the mod's own is saved with it and played; one that is not there is told of before the mod is played.
+    /// </summary>
+    [Check]
+    public void ABackdropIsAPictureOfItsOwn()
+    {
+        foreach (string room in _project.Game.Rooms)
+        {
+            JsonObject file = _project.Room(room);
+            // Whatever of the backdrops' folder a room names, a backdrop's or a sprite's kept there, is named by its own path and is there.
+            foreach (string named in Texts(file).Where(text => text.StartsWith(Backdrops.Folder + "/", StringComparison.Ordinal)))
+            {
+                Expect.True(!named.Contains(ContentLibrary.GraphicsPlaceholder, StringComparison.Ordinal), $"{room} names {named} by its graphics");
+                Expect.True(_project.Game.Has(named), $"{room} names {named}, which is not there");
+            }
+
+            Expect.Equal("", string.Join(", ", Backdrops.WithoutPictures(_project, _project.Game, file, ModProject.LayoutsOf(file).Select(layout => _project.Layout(layout).Graphics))), room);
+        }
+
+        // The Wrecked Ship's power on shows the backdrop coloured for it.
+        JsonObject attic = _project.Room("rooms/wrecked_ship/assembly_line.room");
+        Expect.True(attic.ThingsOf().Members.Select(each => each.Value).OfType<JsonObject>().Any(thing => thing.Text("picture").StartsWith("backdrops/wrecked_ship_power_on/", StringComparison.Ordinal)
+            && thing["present_when"]!.Same(new JsonObject().Add("fact_recorded", new JsonText("phantoon_defeated")))), "the Assembly Line's backdrop with the power on");
+
+        Make();
+        const string backdrop = "Backdrop";
+        _project.Edit(state => state.EditRoom(_project, Made, json => json.Within("things", things => things.With(backdrop, _project.Usual.New("backdrop", Made, "unheated_norfair")))));
+        Expect.Equal("nothing", Wrong, "with a backdrop as the game's rooms most often have one");
+        string png = Path.Combine(_folder, "Stars Above.png");
+        Image stars = Image.CreateEmpty(64, 32, false, Image.Format.Rgba8);
+        stars.Fill(new Color("203050"));
+        stars.SavePng(png);
+        _project.Edit(state => Backdrops.WithOwnPicture(_project, state, Made, backdrop, png));
+        string picture = _project.Room(Made).ThingOf(backdrop)!.Text("picture");
+        Expect.Equal($"backdrops/{_project.Manifest.Id}/stars_above.png", picture, "the picture of the mod's own");
+        Expect.True(_project.Files().ContainsKey(picture), "the picture among the mod's files");
+        Expect.True(((JsonObject)((JsonObject)JsonValue.Parse(System.Text.Encoding.UTF8.GetString(_project.Files()[PictureNames.File])))["pictures"]!)[picture] is not null, "its name among the mod's pictures");
+        Expect.Equal("nothing", Wrong, "with a picture of its own");
+
+        _project.Edit(state => state.EditRoom(_project, Made, json => json.EditThing(backdrop, each => each.With("picture", new JsonText("backdrops/nowhere/none.png")))));
+        Expect.True(Wrong.Contains("backdrops/nowhere/none.png", StringComparison.Ordinal), $"a picture that is not there: {Wrong}");
+
+        static IEnumerable<string> Texts(JsonValue value) => value switch
+        {
+            JsonText text => [text.Value],
+            JsonObject json => json.Members.SelectMany(each => Texts(each.Value)),
+            JsonArray list => list.Items.SelectMany(Texts),
+            _ => [],
+        };
+    }
+
     /// <summary>A hot room of the game's whose tiles are changed has its glow drawn again: as it was where its tiles are as they were, and gone where one is taken away.</summary>
     [Check]
     public void AHotRoomChangedGlowsAsItsTilesDo()

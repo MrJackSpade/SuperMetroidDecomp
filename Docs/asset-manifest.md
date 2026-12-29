@@ -648,150 +648,174 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `audio/music_versions.json` | `game/compatibility/CartridgeSounds.cs`, `game/data/DataForms.cs` |
 | `audio/sound_hearing.json` | `game/compatibility/HeardLibraries.cs`, `game/data/DataForms.cs` |
 | `audio/sound_versions.json` | `game/compatibility/CartridgeSounds.cs`, `game/data/DataForms.cs` |
+| `backdrops/blue_ceres/ceres_capsule_hall.png` | `assets/rooms/ceres/ceres_ridley_hallway.room`, `assets/rooms/ceres/falling_tile.room`, `assets/rooms/ceres/magnet_stairs.room` |
+| `backdrops/blue_ceres/level_dead_scientist.png` | `assets/rooms/ceres/dead_scientist.room` |
+| `backdrops/blue_ceres_elevator/ceres_elevator_dark.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/blue_ceres_elevator/ceres_elevator_lamp.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/blue_ceres_elevator/ceres_elevator_light.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/blue_ceres_elevator/ceres_elevator_shaft.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/blue_ceres_ridley/ceres_baby_horizontal.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/blue_ceres_ridley/ceres_baby_round.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/blue_ceres_ridley/ceres_baby_vertical.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/blue_ceres_ridley/ceres_ridley_floor.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/blue_ceres_ridley/ceres_wings_lowered.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/blue_ceres_ridley/ceres_wings_raised.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/blue_ceres_ridley/level_ceres_ridley.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/blue_refill/station_columns.png` | `assets/rooms/brinstar/dachora_energy_refill.room`, `assets/rooms/brinstar/red_tower_refill.room`, `assets/rooms/maridia/maridia_energy_refill.room` and 3 more |
+| `backdrops/green_blue_brinstar/brinstar_dark_pattern.png` | `assets/rooms/brinstar/big_pink.room` |
+| `backdrops/green_blue_brinstar/brinstar_horizontal_glow_patches.png` | `assets/rooms/brinstar/etecoon_energy_tank.room`, `assets/rooms/brinstar/etecoon_super.room`, `assets/rooms/brinstar/green_brinstar_beetoms.room` and 2 more |
+| `backdrops/green_blue_brinstar/brinstar_large_horizontal_pattern.png` | `assets/rooms/brinstar/brinstar_reserve_tank.room` |
+| `backdrops/green_blue_brinstar/brinstar_medium_horizontal_pattern.png` | `assets/rooms/brinstar/brinstar_pre_map.room` |
+| `backdrops/green_blue_brinstar/brinstar_small_pattern.png` | `assets/rooms/brinstar/construction_zone.room`, `assets/rooms/brinstar/first_missile.room`, `assets/rooms/brinstar/spore_spawn_super.room` |
+| `backdrops/green_blue_brinstar/brinstar_spheres_pattern.png` | `assets/rooms/brinstar/green_hill_zone.room` |
+| `backdrops/green_blue_brinstar/brinstar_thin_horizontal_pattern.png` | `assets/rooms/brinstar/early_supers.room`, `assets/rooms/brinstar/pink_brinstar_hoppers.room`, `assets/rooms/brinstar/pink_brinstar_power_bombs.room` and 1 more |
+| `backdrops/green_blue_brinstar/brinstar_varied_small_pattern.png` | `assets/rooms/brinstar/billy_mays.room`, `assets/rooms/brinstar/blue_brinstar_boulders.room`, `assets/rooms/brinstar/blue_brinstar_energy_tank.room` and 1 more |
+| `backdrops/green_blue_brinstar/brinstar_vertical_glow_patches.png` | `assets/rooms/brinstar/green_brinstar_main_shaft.room` |
+| `backdrops/green_blue_brinstar/level_dachora.png` | `assets/rooms/brinstar/dachora.room` |
+| `backdrops/green_blue_brinstar/level_green_brinstar_firefleas.png` | `assets/rooms/brinstar/green_brinstar_firefleas.room` |
+| `backdrops/green_blue_brinstar/level_hopper_energy_tank.png` | `assets/rooms/brinstar/hopper_energy_tank.room` |
+| `backdrops/green_blue_brinstar/level_spore_spawn.png` | `assets/rooms/brinstar/spore_spawn.room` |
+| `backdrops/green_blue_brinstar/level_spore_spawn_farming.png` | `assets/rooms/brinstar/spore_spawn_farming.room` |
+| `backdrops/heated_norfair/level_bat_cave.png` | `assets/rooms/norfair/bat_cave.room` |
+| `backdrops/heated_norfair/level_crocomire_escape.png` | `assets/rooms/norfair/crocomire_escape.room` |
+| `backdrops/heated_norfair/level_double_chamber.png` | `assets/rooms/norfair/double_chamber.room` |
+| `backdrops/heated_norfair/level_golden_torizo.png` | `assets/rooms/norfair/golden_torizo.room` |
+| `backdrops/heated_norfair/level_kronic_boost.png` | `assets/rooms/norfair/kronic_boost.room` |
+| `backdrops/heated_norfair/level_post_crocomire_farming.png` | `assets/rooms/norfair/post_crocomire_farming.room` |
+| `backdrops/heated_norfair/level_single_chamber.png` | `assets/rooms/norfair/single_chamber.room` |
+| `backdrops/heated_norfair/level_upper_norfair_farming.png` | `assets/rooms/norfair/upper_norfair_farming.room` |
+| `backdrops/heated_norfair/level_volcano.png` | `assets/rooms/norfair/volcano.room` |
+| `backdrops/heated_norfair/norfair_bubbles.png` | `assets/rooms/norfair/bubble_mountain.room`, `assets/rooms/norfair/green_bubbles_missiles.room` |
+| `backdrops/heated_norfair/norfair_cavern_horizontal_ruins.png` | `assets/rooms/norfair/worst_room_in_the_game.room` |
+| `backdrops/heated_norfair/norfair_cavern_room_pillars.png` | `assets/rooms/norfair/acid_statue.room`, `assets/rooms/norfair/lower_norfair_escape_power_bombs.room`, `assets/rooms/norfair/ridley.room` and 3 more |
+| `backdrops/heated_norfair/norfair_cavern_stalactites.png` | `assets/rooms/norfair/acid_snakes_tunnel.room`, `assets/rooms/norfair/lower_norfair_elevator.room`, `assets/rooms/norfair/magdollite_tunnel.room` and 5 more |
+| `backdrops/heated_norfair/norfair_cavern_vertical.png` | `assets/rooms/norfair/crumble_shaft.room`, `assets/rooms/norfair/red_pirate_shaft.room` |
+| `backdrops/heated_norfair/norfair_cavern_vertical_ruins.png` | `assets/rooms/norfair/fast_ripper.room`, `assets/rooms/norfair/main_hall.room`, `assets/rooms/norfair/pillar.room` |
+| `backdrops/heated_norfair/norfair_green_rocks_red_below.png` | `assets/rooms/norfair/cathedral.room`, `assets/rooms/norfair/cathedral_entrance.room` |
+| `backdrops/heated_norfair/norfair_purple_patches.png` | `assets/rooms/norfair/lower_norfair_spring_ball_maze.room`, `assets/rooms/norfair/mickey_mouse.room`, `assets/rooms/norfair/norfair_reserve_tank.room` and 3 more |
+| `backdrops/heated_norfair/norfair_room_statues.png` | `assets/rooms/norfair/lower_norfair_farming.room`, `assets/rooms/norfair/metal_pirates.room`, `assets/rooms/norfair/plowerhouse.room` |
+| `backdrops/heated_norfair/norfair_small_pattern_brown_purple.png` | `assets/rooms/norfair/amphitheatre.room`, `assets/rooms/norfair/crocomire_speedway.room`, `assets/rooms/norfair/ice_beam_snake.room` and 3 more |
+| `backdrops/heated_norfair/norfair_small_pattern_brown_purple_bright.png` | `assets/rooms/norfair/ice_beam_acid.room`, `assets/rooms/norfair/ice_beam_tutorial.room`, `assets/rooms/norfair/speed_booster.room` |
+| `backdrops/heated_norfair/norfair_vertical_pattern_brick.png` | `assets/rooms/norfair/fast_pillars_setup.room` |
+| `backdrops/lower_crateria/crateria_brick_room.png` | `assets/rooms/crateria/final_missile_bombway.room`, `assets/rooms/crateria/green_pirates_shaft.room` |
+| `backdrops/lower_crateria/crateria_brick_room_wall_art.png` | `assets/rooms/crateria/pre_map_flyway.room` |
+| `backdrops/lower_crateria/crateria_brick_room_wall_art_dark.png` | `assets/rooms/crateria/flyway.room` |
+| `backdrops/lower_crateria/crateria_elevator.png` | `assets/rooms/crateria/elevator_to_blue_brinstar.room`, `assets/rooms/crateria/forgotten_highway_elevator.room`, `assets/rooms/crateria/green_brinstar_elevator.room` and 1 more |
+| `backdrops/lower_crateria/crateria_mechanical.png` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/crateria_super.room` and 2 more |
+| `backdrops/lower_crateria/crateria_purple_rocks.png` | `assets/rooms/crateria/lower_mushrooms.room`, `assets/rooms/crateria/terminator.room` |
+| `backdrops/map_statues/station_columns.png` | `assets/rooms/brinstar/green_brinstar_map.room`, `assets/rooms/crateria/crateria_map.room`, `assets/rooms/maridia/maridia_map.room` and 3 more |
+| `backdrops/mother_brain/tourian_pipe_room_dark.png` | `assets/rooms/tourian/mother_brain.room` |
+| `backdrops/old_tourian/crateria_mechanical.png` | `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/pit.room` |
+| `backdrops/red_brinstar_kraid/brinstar_blue_grid_blocks.png` | `assets/rooms/brinstar/alpha_power_bomb.room`, `assets/rooms/brinstar/spazer.room` |
+| `backdrops/red_brinstar_kraid/brinstar_mechanical_room.png` | `assets/rooms/brinstar/warehouse_entrance.room` |
+| `backdrops/red_brinstar_kraid/brinstar_mechanical_room_spike_floor.png` | `assets/rooms/brinstar/xray_scope.room` |
+| `backdrops/red_brinstar_kraid/brinstar_narrow_vertical_tower_brick.png` | `assets/rooms/brinstar/beta_power_bomb.room`, `assets/rooms/brinstar/skree_boost.room` |
+| `backdrops/red_brinstar_kraid/brinstar_narrow_vertical_tower_brick_vines.png` | `assets/rooms/brinstar/mini_kraid.room` |
+| `backdrops/red_brinstar_kraid/brinstar_vertical_brick.png` | `assets/rooms/brinstar/below_spazer.room` |
+| `backdrops/red_brinstar_kraid/brinstar_vertical_tower.png` | `assets/rooms/brinstar/hellway.room` |
+| `backdrops/red_brinstar_kraid/brinstar_wide_vertical_tower_brick.png` | `assets/rooms/brinstar/red_tower.room` |
+| `backdrops/red_brinstar_kraid/level_caterpillar.png` | `assets/rooms/brinstar/caterpillar.room` |
+| `backdrops/red_brinstar_kraid/level_kraid_eye_door.png` | `assets/rooms/brinstar/kraid_eye_door.room` |
+| `backdrops/red_brinstar_kraid/level_red_brinstar_firefleas.png` | `assets/rooms/brinstar/red_brinstar_firefleas.room` |
+| `backdrops/red_brinstar_kraid/level_varia_suit.png` | `assets/rooms/brinstar/varia_suit.room` |
+| `backdrops/red_brinstar_kraid/level_warehouse_energy_tank.png` | `assets/rooms/brinstar/warehouse_energy_tank.room` |
+| `backdrops/red_brinstar_kraid/level_warehouse_kihunter.png` | `assets/rooms/brinstar/warehouse_kihunter.room` |
+| `backdrops/red_brinstar_kraid/level_warehouse_zeela.png` | `assets/rooms/brinstar/warehouse_zeela.room` |
+| `backdrops/sandless_maridia/level_crab_hole.png` | `assets/rooms/maridia/crab_hole.room` |
+| `backdrops/sandless_maridia/level_crab_shaft.png` | `assets/rooms/maridia/crab_shaft.room` |
+| `backdrops/sandless_maridia/level_east_tunnel.png` | `assets/rooms/maridia/east_tunnel.room` |
+| `backdrops/sandless_maridia/level_fish_tank.png` | `assets/rooms/maridia/fish_tank.room` |
+| `backdrops/sandless_maridia/level_glass_tunnel.png` | `assets/rooms/maridia/glass_tunnel.room` |
+| `backdrops/sandless_maridia/level_kassiuz.png` | `assets/rooms/maridia/kassiuz.room` |
+| `backdrops/sandless_maridia/level_main_street.png` | `assets/rooms/maridia/main_street.room` |
+| `backdrops/sandless_maridia/level_mama_turtle.png` | `assets/rooms/maridia/mama_turtle.room` |
+| `backdrops/sandless_maridia/level_maridia_elevator.png` | `assets/rooms/maridia/maridia_elevator.room` |
+| `backdrops/sandless_maridia/level_mt_everest.png` | `assets/rooms/maridia/mt_everest.room` |
+| `backdrops/sandless_maridia/level_northwest_maridia_bug.png` | `assets/rooms/maridia/northwest_maridia_bug.room` |
+| `backdrops/sandless_maridia/level_plasma.png` | `assets/rooms/maridia/plasma.room` |
+| `backdrops/sandless_maridia/level_plasma_spark.png` | `assets/rooms/maridia/plasma_spark.room`, `assets/rooms/maridia/toilet.room` |
+| `backdrops/sandless_maridia/level_plasma_tutorial.png` | `assets/rooms/maridia/plasma_tutorial.room` |
+| `backdrops/sandless_maridia/level_pseudo_plasma_spark.png` | `assets/rooms/maridia/pseudo_plasma_spark.room`, `assets/rooms/maridia/toilet.room` |
+| `backdrops/sandless_maridia/level_red_fish.png` | `assets/rooms/maridia/red_fish.room` |
+| `backdrops/sandless_maridia/level_thread_the_needle.png` | `assets/rooms/maridia/thread_the_needle.room` |
+| `backdrops/sandless_maridia/level_watering_hole.png` | `assets/rooms/maridia/watering_hole.room` |
+| `backdrops/sandless_maridia/level_west_sand_hall_tunnel.png` | `assets/rooms/maridia/west_sand_hall_tunnel.room` |
+| `backdrops/sandless_maridia/level_west_tunnel.png` | `assets/rooms/maridia/west_tunnel.room` |
+| `backdrops/sandless_maridia/maridia_brown_wall.png` | `assets/rooms/maridia/crab_tunnel.room` |
+| `backdrops/sandy_maridia/level_aqueduct.png` | `assets/rooms/maridia/aqueduct.room`, `assets/rooms/maridia/toilet.room` |
+| `backdrops/sandy_maridia/level_below_botwoon_energy_tank.png` | `assets/rooms/maridia/below_botwoon_energy_tank.room` |
+| `backdrops/sandy_maridia/level_botwoon.png` | `assets/rooms/maridia/botwoon.room` |
+| `backdrops/sandy_maridia/level_botwoon_energy_tank.png` | `assets/rooms/maridia/botwoon_energy_tank.room` |
+| `backdrops/sandy_maridia/level_botwoon_hallway.png` | `assets/rooms/maridia/botwoon_hallway.room`, `assets/rooms/maridia/toilet.room` |
+| `backdrops/sandy_maridia/level_botwoon_quicksand.png` | `assets/rooms/maridia/botwoon_quicksand.room` |
+| `backdrops/sandy_maridia/level_bug_sand_hole.png` | `assets/rooms/maridia/bug_sand_hole.room` |
+| `backdrops/sandy_maridia/level_butterfly.png` | `assets/rooms/maridia/butterfly.room` |
+| `backdrops/sandy_maridia/level_colosseum.png` | `assets/rooms/maridia/colosseum.room` |
+| `backdrops/sandy_maridia/level_east_cactus_alley.png` | `assets/rooms/maridia/east_cactus_alley.room` |
+| `backdrops/sandy_maridia/level_east_pants.png` | `assets/rooms/maridia/east_pants.room` |
+| `backdrops/sandy_maridia/level_east_sand_hole.png` | `assets/rooms/maridia/east_sand_hole.room`, `assets/rooms/maridia/toilet.room` |
+| `backdrops/sandy_maridia/level_halfie_climb.png` | `assets/rooms/maridia/halfie_climb.room` |
+| `backdrops/sandy_maridia/level_oasis.png` | `assets/rooms/maridia/oasis.room` |
+| `backdrops/sandy_maridia/level_pants.png` | `assets/rooms/maridia/pants.room` |
+| `backdrops/sandy_maridia/level_plasma_beach_quicksand.png` | `assets/rooms/maridia/plasma_beach_quicksand.room` |
+| `backdrops/sandy_maridia/level_shaktool.png` | `assets/rooms/maridia/shaktool.room` |
+| `backdrops/sandy_maridia/level_space_jump.png` | `assets/rooms/maridia/space_jump.room` |
+| `backdrops/sandy_maridia/level_springball.png` | `assets/rooms/maridia/springball.room` |
+| `backdrops/sandy_maridia/level_the_precious.png` | `assets/rooms/maridia/the_precious.room` |
+| `backdrops/sandy_maridia/level_toilet.png` | `assets/rooms/maridia/toilet.room` |
+| `backdrops/sandy_maridia/level_west_cactus_alley.png` | `assets/rooms/maridia/west_cactus_alley.room` |
+| `backdrops/sandy_maridia/level_west_sand_hole.png` | `assets/rooms/maridia/toilet.room`, `assets/rooms/maridia/west_sand_hole.room` |
+| `backdrops/sandy_maridia/maridia_falling_sand.png` | `assets/rooms/maridia/east_aqueduct_quicksand.room`, `assets/rooms/maridia/toilet.room`, `assets/rooms/maridia/west_aqueduct_quicksand.room` |
+| `backdrops/sandy_maridia/maridia_green_wall.png` | `assets/rooms/maridia/east_sand_hall.room`, `assets/rooms/maridia/west_sand_hall.room` |
+| `backdrops/save_station/station_columns.png` | `assets/rooms/brinstar/big_pink_save_room.room`, `assets/rooms/brinstar/etecoon_save.room`, `assets/rooms/brinstar/green_brinstar_save.room` and 15 more |
 | `backdrops/scrolling_sky_bands.json` | `assets/rooms/crateria/east_ocean.room`, `assets/rooms/crateria/landing_site.room`, `assets/rooms/crateria/pre_bowling.room` and 2 more |
-| `backdrops/{graphics}/brinstar_blue_grid_blocks.png` | `assets/rooms/brinstar/alpha_power_bomb.room`, `assets/rooms/brinstar/spazer.room` |
-| `backdrops/{graphics}/brinstar_dark_pattern.png` | `assets/rooms/brinstar/big_pink.room` |
-| `backdrops/{graphics}/brinstar_horizontal_glow_patches.png` | `assets/rooms/brinstar/etecoon_energy_tank.room`, `assets/rooms/brinstar/etecoon_super.room`, `assets/rooms/brinstar/green_brinstar_beetoms.room` and 2 more |
-| `backdrops/{graphics}/brinstar_large_horizontal_pattern.png` | `assets/rooms/brinstar/brinstar_reserve_tank.room` |
-| `backdrops/{graphics}/brinstar_mechanical_room.png` | `assets/rooms/brinstar/warehouse_entrance.room` |
-| `backdrops/{graphics}/brinstar_mechanical_room_spike_floor.png` | `assets/rooms/brinstar/xray_scope.room` |
-| `backdrops/{graphics}/brinstar_medium_horizontal_pattern.png` | `assets/rooms/brinstar/brinstar_pre_map.room` |
-| `backdrops/{graphics}/brinstar_narrow_vertical_tower_brick.png` | `assets/rooms/brinstar/beta_power_bomb.room`, `assets/rooms/brinstar/skree_boost.room` |
-| `backdrops/{graphics}/brinstar_narrow_vertical_tower_brick_vines.png` | `assets/rooms/brinstar/mini_kraid.room` |
-| `backdrops/{graphics}/brinstar_small_pattern.png` | `assets/rooms/brinstar/construction_zone.room`, `assets/rooms/brinstar/first_missile.room`, `assets/rooms/brinstar/spore_spawn_super.room` |
-| `backdrops/{graphics}/brinstar_spheres_pattern.png` | `assets/rooms/brinstar/green_hill_zone.room` |
-| `backdrops/{graphics}/brinstar_thin_horizontal_pattern.png` | `assets/rooms/brinstar/early_supers.room`, `assets/rooms/brinstar/pink_brinstar_hoppers.room`, `assets/rooms/brinstar/pink_brinstar_power_bombs.room` and 1 more |
-| `backdrops/{graphics}/brinstar_varied_small_pattern.png` | `assets/rooms/brinstar/billy_mays.room`, `assets/rooms/brinstar/blue_brinstar_boulders.room`, `assets/rooms/brinstar/blue_brinstar_energy_tank.room` and 1 more |
-| `backdrops/{graphics}/brinstar_vertical_brick.png` | `assets/rooms/brinstar/below_spazer.room` |
-| `backdrops/{graphics}/brinstar_vertical_glow_patches.png` | `assets/rooms/brinstar/green_brinstar_main_shaft.room` |
-| `backdrops/{graphics}/brinstar_vertical_tower.png` | `assets/rooms/brinstar/hellway.room` |
-| `backdrops/{graphics}/brinstar_wide_vertical_tower_brick.png` | `assets/rooms/brinstar/red_tower.room` |
-| `backdrops/{graphics}/ceres_baby_horizontal.png` | `assets/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/ceres_baby_round.png` | `assets/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/ceres_baby_vertical.png` | `assets/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/ceres_capsule_hall.png` | `assets/rooms/ceres/ceres_ridley_hallway.room`, `assets/rooms/ceres/falling_tile.room`, `assets/rooms/ceres/magnet_stairs.room` |
-| `backdrops/{graphics}/ceres_elevator_dark.png` | `assets/rooms/ceres/ceres_elevator.room` |
-| `backdrops/{graphics}/ceres_elevator_lamp.png` | `assets/rooms/ceres/ceres_elevator.room` |
-| `backdrops/{graphics}/ceres_elevator_light.png` | `assets/rooms/ceres/ceres_elevator.room` |
-| `backdrops/{graphics}/ceres_elevator_shaft.png` | `assets/rooms/ceres/ceres_elevator.room` |
-| `backdrops/{graphics}/ceres_ridley_floor.png` | `assets/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/ceres_wings_lowered.png` | `assets/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/ceres_wings_raised.png` | `assets/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/crateria_brick_room.png` | `assets/rooms/crateria/final_missile_bombway.room`, `assets/rooms/crateria/green_pirates_shaft.room` |
-| `backdrops/{graphics}/crateria_brick_room_wall_art.png` | `assets/rooms/crateria/pre_map_flyway.room` |
-| `backdrops/{graphics}/crateria_brick_room_wall_art_dark.png` | `assets/rooms/crateria/flyway.room` |
-| `backdrops/{graphics}/crateria_elevator.png` | `assets/rooms/crateria/elevator_to_blue_brinstar.room`, `assets/rooms/crateria/forgotten_highway_elevator.room`, `assets/rooms/crateria/green_brinstar_elevator.room` and 1 more |
-| `backdrops/{graphics}/crateria_horizontal_pattern_rocks.png` | `assets/rooms/crateria/bowling_alley_path.room`, `assets/rooms/crateria/gauntlet_energy_tank.room`, `assets/rooms/crateria/gauntlet_entrance.room` |
-| `backdrops/{graphics}/crateria_mechanical.png` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/crateria_super.room` and 2 more |
-| `backdrops/{graphics}/crateria_purple_rocks.png` | `assets/rooms/crateria/lower_mushrooms.room`, `assets/rooms/crateria/terminator.room` |
-| `backdrops/{graphics}/crateria_rocks.png` | `assets/rooms/crateria/crab_maze.room`, `assets/rooms/crateria/crateria_kihunter.room`, `assets/rooms/crateria/crateria_power_bombs.room` and 2 more |
-| `backdrops/{graphics}/crateria_vertical_pattern_rocks.png` | `assets/rooms/crateria/forgotten_highway_elbow.room`, `assets/rooms/crateria/forgotten_highway_kagos.room` |
-| `backdrops/{graphics}/level_aqueduct.png` | `assets/rooms/maridia/aqueduct.room`, `assets/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_bat_cave.png` | `assets/rooms/norfair/bat_cave.room` |
-| `backdrops/{graphics}/level_below_botwoon_energy_tank.png` | `assets/rooms/maridia/below_botwoon_energy_tank.room` |
-| `backdrops/{graphics}/level_botwoon.png` | `assets/rooms/maridia/botwoon.room` |
-| `backdrops/{graphics}/level_botwoon_energy_tank.png` | `assets/rooms/maridia/botwoon_energy_tank.room` |
-| `backdrops/{graphics}/level_botwoon_hallway.png` | `assets/rooms/maridia/botwoon_hallway.room`, `assets/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_botwoon_quicksand.png` | `assets/rooms/maridia/botwoon_quicksand.room` |
-| `backdrops/{graphics}/level_bowling_alley.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
-| `backdrops/{graphics}/level_bug_sand_hole.png` | `assets/rooms/maridia/bug_sand_hole.room` |
-| `backdrops/{graphics}/level_butterfly.png` | `assets/rooms/maridia/butterfly.room` |
-| `backdrops/{graphics}/level_caterpillar.png` | `assets/rooms/brinstar/caterpillar.room` |
-| `backdrops/{graphics}/level_ceres_ridley.png` | `assets/rooms/ceres/ceres_ridley.room` |
-| `backdrops/{graphics}/level_colosseum.png` | `assets/rooms/maridia/colosseum.room` |
-| `backdrops/{graphics}/level_crab_hole.png` | `assets/rooms/maridia/crab_hole.room` |
-| `backdrops/{graphics}/level_crab_shaft.png` | `assets/rooms/maridia/crab_shaft.room` |
-| `backdrops/{graphics}/level_crateria_tube.png` | `assets/rooms/crateria/crateria_tube.room` |
-| `backdrops/{graphics}/level_crocomire_escape.png` | `assets/rooms/norfair/crocomire_escape.room` |
-| `backdrops/{graphics}/level_dachora.png` | `assets/rooms/brinstar/dachora.room` |
-| `backdrops/{graphics}/level_dead_scientist.png` | `assets/rooms/ceres/dead_scientist.room` |
-| `backdrops/{graphics}/level_double_chamber.png` | `assets/rooms/norfair/double_chamber.room` |
-| `backdrops/{graphics}/level_east_cactus_alley.png` | `assets/rooms/maridia/east_cactus_alley.room` |
-| `backdrops/{graphics}/level_east_pants.png` | `assets/rooms/maridia/east_pants.room` |
-| `backdrops/{graphics}/level_east_sand_hole.png` | `assets/rooms/maridia/east_sand_hole.room`, `assets/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_east_tunnel.png` | `assets/rooms/maridia/east_tunnel.room` |
-| `backdrops/{graphics}/level_fish_tank.png` | `assets/rooms/maridia/fish_tank.room` |
-| `backdrops/{graphics}/level_glass_tunnel.png` | `assets/rooms/maridia/glass_tunnel.room` |
-| `backdrops/{graphics}/level_golden_torizo.png` | `assets/rooms/norfair/golden_torizo.room` |
-| `backdrops/{graphics}/level_green_brinstar_firefleas.png` | `assets/rooms/brinstar/green_brinstar_firefleas.room` |
-| `backdrops/{graphics}/level_halfie_climb.png` | `assets/rooms/maridia/halfie_climb.room` |
-| `backdrops/{graphics}/level_hi_jump_energy_tank.png` | `assets/rooms/norfair/hi_jump_energy_tank.room` |
-| `backdrops/{graphics}/level_hopper_energy_tank.png` | `assets/rooms/brinstar/hopper_energy_tank.room` |
-| `backdrops/{graphics}/level_kassiuz.png` | `assets/rooms/maridia/kassiuz.room` |
-| `backdrops/{graphics}/level_kraid_eye_door.png` | `assets/rooms/brinstar/kraid_eye_door.room` |
-| `backdrops/{graphics}/level_kronic_boost.png` | `assets/rooms/norfair/kronic_boost.room` |
-| `backdrops/{graphics}/level_lower_norfair_fireflea.png` | `assets/rooms/norfair/lower_norfair_fireflea.room` |
-| `backdrops/{graphics}/level_main_street.png` | `assets/rooms/maridia/main_street.room` |
-| `backdrops/{graphics}/level_mama_turtle.png` | `assets/rooms/maridia/mama_turtle.room` |
-| `backdrops/{graphics}/level_maridia_elevator.png` | `assets/rooms/maridia/maridia_elevator.room` |
-| `backdrops/{graphics}/level_mt_everest.png` | `assets/rooms/maridia/mt_everest.room` |
-| `backdrops/{graphics}/level_northwest_maridia_bug.png` | `assets/rooms/maridia/northwest_maridia_bug.room` |
-| `backdrops/{graphics}/level_oasis.png` | `assets/rooms/maridia/oasis.room` |
-| `backdrops/{graphics}/level_pants.png` | `assets/rooms/maridia/pants.room` |
-| `backdrops/{graphics}/level_plasma.png` | `assets/rooms/maridia/plasma.room` |
-| `backdrops/{graphics}/level_plasma_beach_quicksand.png` | `assets/rooms/maridia/plasma_beach_quicksand.room` |
-| `backdrops/{graphics}/level_plasma_spark.png` | `assets/rooms/maridia/plasma_spark.room`, `assets/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_plasma_tutorial.png` | `assets/rooms/maridia/plasma_tutorial.room` |
-| `backdrops/{graphics}/level_post_crocomire_farming.png` | `assets/rooms/norfair/post_crocomire_farming.room` |
-| `backdrops/{graphics}/level_post_crocomire_jump.png` | `assets/rooms/norfair/post_crocomire_jump.room` |
-| `backdrops/{graphics}/level_pseudo_plasma_spark.png` | `assets/rooms/maridia/pseudo_plasma_spark.room`, `assets/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_red_brinstar_firefleas.png` | `assets/rooms/brinstar/red_brinstar_firefleas.room` |
-| `backdrops/{graphics}/level_red_fish.png` | `assets/rooms/maridia/red_fish.room` |
-| `backdrops/{graphics}/level_shaktool.png` | `assets/rooms/maridia/shaktool.room` |
-| `backdrops/{graphics}/level_single_chamber.png` | `assets/rooms/norfair/single_chamber.room` |
-| `backdrops/{graphics}/level_space_jump.png` | `assets/rooms/maridia/space_jump.room` |
-| `backdrops/{graphics}/level_spore_spawn.png` | `assets/rooms/brinstar/spore_spawn.room` |
-| `backdrops/{graphics}/level_spore_spawn_farming.png` | `assets/rooms/brinstar/spore_spawn_farming.room` |
-| `backdrops/{graphics}/level_springball.png` | `assets/rooms/maridia/springball.room` |
-| `backdrops/{graphics}/level_the_precious.png` | `assets/rooms/maridia/the_precious.room` |
-| `backdrops/{graphics}/level_thread_the_needle.png` | `assets/rooms/maridia/thread_the_needle.room` |
-| `backdrops/{graphics}/level_toilet.png` | `assets/rooms/maridia/toilet.room` |
-| `backdrops/{graphics}/level_upper_norfair_farming.png` | `assets/rooms/norfair/upper_norfair_farming.room` |
-| `backdrops/{graphics}/level_varia_suit.png` | `assets/rooms/brinstar/varia_suit.room` |
-| `backdrops/{graphics}/level_volcano.png` | `assets/rooms/norfair/volcano.room` |
-| `backdrops/{graphics}/level_warehouse_energy_tank.png` | `assets/rooms/brinstar/warehouse_energy_tank.room` |
-| `backdrops/{graphics}/level_warehouse_kihunter.png` | `assets/rooms/brinstar/warehouse_kihunter.room` |
-| `backdrops/{graphics}/level_warehouse_zeela.png` | `assets/rooms/brinstar/warehouse_zeela.room` |
-| `backdrops/{graphics}/level_watering_hole.png` | `assets/rooms/maridia/watering_hole.room` |
-| `backdrops/{graphics}/level_west_cactus_alley.png` | `assets/rooms/maridia/west_cactus_alley.room` |
-| `backdrops/{graphics}/level_west_sand_hall_tunnel.png` | `assets/rooms/maridia/west_sand_hall_tunnel.room` |
-| `backdrops/{graphics}/level_west_sand_hole.png` | `assets/rooms/maridia/toilet.room`, `assets/rooms/maridia/west_sand_hole.room` |
-| `backdrops/{graphics}/level_west_tunnel.png` | `assets/rooms/maridia/west_tunnel.room` |
-| `backdrops/{graphics}/level_wrecked_ship_energy_tank.png` | `assets/rooms/wrecked_ship/wrecked_ship_energy_tank.room` |
-| `backdrops/{graphics}/maridia_brown_wall.png` | `assets/rooms/maridia/crab_tunnel.room` |
-| `backdrops/{graphics}/maridia_falling_sand.png` | `assets/rooms/maridia/east_aqueduct_quicksand.room`, `assets/rooms/maridia/toilet.room`, `assets/rooms/maridia/west_aqueduct_quicksand.room` |
-| `backdrops/{graphics}/maridia_green_wall.png` | `assets/rooms/maridia/east_sand_hall.room`, `assets/rooms/maridia/west_sand_hall.room` |
-| `backdrops/{graphics}/norfair_bubbles.png` | `assets/rooms/norfair/bubble_mountain.room`, `assets/rooms/norfair/green_bubbles_missiles.room` |
-| `backdrops/{graphics}/norfair_cavern_horizontal_ruins.png` | `assets/rooms/norfair/worst_room_in_the_game.room` |
-| `backdrops/{graphics}/norfair_cavern_room_pillars.png` | `assets/rooms/norfair/acid_statue.room`, `assets/rooms/norfair/lower_norfair_escape_power_bombs.room`, `assets/rooms/norfair/ridley.room` and 3 more |
-| `backdrops/{graphics}/norfair_cavern_stalactites.png` | `assets/rooms/norfair/acid_snakes_tunnel.room`, `assets/rooms/norfair/grapple_tutorial1.room`, `assets/rooms/norfair/lower_norfair_elevator.room` and 7 more |
-| `backdrops/{graphics}/norfair_cavern_vertical.png` | `assets/rooms/norfair/business_center.room`, `assets/rooms/norfair/crumble_shaft.room`, `assets/rooms/norfair/grapple_beam.room` and 3 more |
-| `backdrops/{graphics}/norfair_cavern_vertical_ruins.png` | `assets/rooms/norfair/fast_ripper.room`, `assets/rooms/norfair/main_hall.room`, `assets/rooms/norfair/pillar.room` |
-| `backdrops/{graphics}/norfair_green_rocks_red_below.png` | `assets/rooms/norfair/cathedral.room`, `assets/rooms/norfair/cathedral_entrance.room` |
-| `backdrops/{graphics}/norfair_purple_patches.png` | `assets/rooms/norfair/lower_norfair_spring_ball_maze.room`, `assets/rooms/norfair/mickey_mouse.room`, `assets/rooms/norfair/norfair_reserve_tank.room` and 3 more |
-| `backdrops/{graphics}/norfair_room_statues.png` | `assets/rooms/norfair/lower_norfair_farming.room`, `assets/rooms/norfair/metal_pirates.room`, `assets/rooms/norfair/plowerhouse.room` |
-| `backdrops/{graphics}/norfair_small_pattern_brown_purple.png` | `assets/rooms/norfair/amphitheatre.room`, `assets/rooms/norfair/crocomire_speedway.room`, `assets/rooms/norfair/grapple_tutorial3.room` and 6 more |
-| `backdrops/{graphics}/norfair_small_pattern_brown_purple_bright.png` | `assets/rooms/norfair/frog_speedway.room`, `assets/rooms/norfair/hi_jump_boots.room`, `assets/rooms/norfair/ice_beam_acid.room` and 2 more |
-| `backdrops/{graphics}/norfair_vertical_pattern_brick.png` | `assets/rooms/norfair/fast_pillars_setup.room` |
-| `backdrops/{graphics}/scrolling_sky_landing_site.png` | `assets/rooms/crateria/landing_site.room` |
-| `backdrops/{graphics}/scrolling_sky_ocean.png` | `assets/rooms/crateria/east_ocean.room`, `assets/rooms/crateria/pre_bowling.room`, `assets/rooms/crateria/west_ocean.room` |
-| `backdrops/{graphics}/scrolling_sky_ocean_crateria_lake.json` | `assets/rooms/crateria/east_ocean.room`, `assets/rooms/crateria/west_ocean.room` |
-| `backdrops/{graphics}/station_columns.png` | `assets/rooms/brinstar/big_pink_save_room.room`, `assets/rooms/brinstar/dachora_energy_refill.room`, `assets/rooms/brinstar/etecoon_save.room` and 30 more |
-| `backdrops/{graphics}/statues_hallway_grey_tower_brick.png` | `assets/rooms/crateria/statues_hallway.room` |
-| `backdrops/{graphics}/tourian_mechanical_room.png` | `assets/rooms/tourian/metroids2.room`, `assets/rooms/tourian/metroids4.room`, `assets/rooms/tourian/tourian_first.room` |
-| `backdrops/{graphics}/tourian_mechanical_room_letterbox.png` | `assets/rooms/tourian/metroids1.room`, `assets/rooms/tourian/metroids3.room` |
-| `backdrops/{graphics}/tourian_pipe_room.png` | `assets/rooms/tourian/tourian_escape3.room`, `assets/rooms/tourian/tourian_escape4.room` |
-| `backdrops/{graphics}/tourian_pipe_room_dark.png` | `assets/rooms/tourian/mother_brain.room` |
-| `backdrops/{graphics}/tourian_pipe_room_letterbox.png` | `assets/rooms/tourian/tourian_escape1.room` |
-| `backdrops/{graphics}/tourian_pipe_room_vertical_separation.png` | `assets/rooms/tourian/rinka_shaft.room`, `assets/rooms/tourian/tourian_escape2.room` |
-| `backdrops/{graphics}/tourian_vertical_structures.png` | `assets/rooms/tourian/big_boy.room`, `assets/rooms/tourian/blue_hopper.room`, `assets/rooms/tourian/dust_torizo.room` and 2 more |
-| `backdrops/{graphics}/wrecked_ship_columns_tubes.png` | `assets/rooms/wrecked_ship/basement.room`, `assets/rooms/wrecked_ship/spiky_death.room` |
-| `backdrops/{graphics}/wrecked_ship_entrance_hall.png` | `assets/rooms/wrecked_ship/wrecked_ship_entrance.room` |
-| `backdrops/{graphics}/wrecked_ship_experiment_room.png` | `assets/rooms/wrecked_ship/attic.room` |
-| `backdrops/{graphics}/wrecked_ship_experiment_room_wrecked_ship_screen.json` | `assets/rooms/wrecked_ship/attic.room` |
-| `backdrops/{graphics}/wrecked_ship_panels_vents.png` | `assets/rooms/wrecked_ship/gravity_suit.room`, `assets/rooms/wrecked_ship/sponge_bath.room`, `assets/rooms/wrecked_ship/wrecked_ship_east_super.room` and 1 more |
-| `backdrops/{graphics}/wrecked_ship_panels_vents_horizontal.png` | `assets/rooms/wrecked_ship/electric_death.room`, `assets/rooms/wrecked_ship/wrecked_ship_east_super.room`, `assets/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
-| `backdrops/{graphics}/wrecked_ship_panels_vents_vertical.png` | `assets/rooms/wrecked_ship/assembly_line.room` |
+| `backdrops/statues_hall/statues_hallway_grey_tower_brick.png` | `assets/rooms/crateria/statues_hallway.room` |
+| `backdrops/tourian/tourian_mechanical_room.png` | `assets/rooms/tourian/metroids2.room`, `assets/rooms/tourian/metroids4.room`, `assets/rooms/tourian/tourian_first.room` |
+| `backdrops/tourian/tourian_mechanical_room_letterbox.png` | `assets/rooms/tourian/metroids1.room`, `assets/rooms/tourian/metroids3.room` |
+| `backdrops/tourian/tourian_pipe_room.png` | `assets/rooms/tourian/tourian_escape3.room`, `assets/rooms/tourian/tourian_escape4.room` |
+| `backdrops/tourian/tourian_pipe_room_letterbox.png` | `assets/rooms/tourian/tourian_escape1.room` |
+| `backdrops/tourian/tourian_pipe_room_vertical_separation.png` | `assets/rooms/tourian/rinka_shaft.room`, `assets/rooms/tourian/tourian_escape2.room` |
+| `backdrops/tourian/tourian_vertical_structures.png` | `assets/rooms/tourian/big_boy.room`, `assets/rooms/tourian/blue_hopper.room`, `assets/rooms/tourian/dust_torizo.room` and 2 more |
+| `backdrops/unheated_norfair/level_hi_jump_energy_tank.png` | `assets/rooms/norfair/hi_jump_energy_tank.room` |
+| `backdrops/unheated_norfair/level_lower_norfair_fireflea.png` | `assets/rooms/norfair/lower_norfair_fireflea.room` |
+| `backdrops/unheated_norfair/level_post_crocomire_jump.png` | `assets/rooms/norfair/post_crocomire_jump.room` |
+| `backdrops/unheated_norfair/norfair_cavern_stalactites.png` | `assets/rooms/norfair/grapple_tutorial1.room`, `assets/rooms/norfair/post_crocomire_missile.room` |
+| `backdrops/unheated_norfair/norfair_cavern_vertical.png` | `assets/rooms/norfair/business_center.room`, `assets/rooms/norfair/grapple_beam.room`, `assets/rooms/norfair/grapple_tutorial2.room` and 1 more |
+| `backdrops/unheated_norfair/norfair_small_pattern_brown_purple.png` | `assets/rooms/norfair/grapple_tutorial3.room`, `assets/rooms/norfair/ice_beam.room`, `assets/rooms/norfair/ice_beam_gate.room` |
+| `backdrops/unheated_norfair/norfair_small_pattern_brown_purple_bright.png` | `assets/rooms/norfair/frog_speedway.room`, `assets/rooms/norfair/hi_jump_boots.room` |
+| `backdrops/upper_crateria/crateria_horizontal_pattern_rocks.png` | `assets/rooms/crateria/bowling_alley_path.room`, `assets/rooms/crateria/gauntlet_energy_tank.room`, `assets/rooms/crateria/gauntlet_entrance.room` |
+| `backdrops/upper_crateria/crateria_rocks.png` | `assets/rooms/crateria/crab_maze.room`, `assets/rooms/crateria/crateria_kihunter.room`, `assets/rooms/crateria/crateria_power_bombs.room` and 2 more |
+| `backdrops/upper_crateria/crateria_vertical_pattern_rocks.png` | `assets/rooms/crateria/forgotten_highway_elbow.room`, `assets/rooms/crateria/forgotten_highway_kagos.room` |
+| `backdrops/upper_crateria/level_crateria_tube.png` | `assets/rooms/crateria/crateria_tube.room` |
+| `backdrops/upper_crateria/scrolling_sky_landing_site.png` | `assets/rooms/crateria/landing_site.room` |
+| `backdrops/upper_crateria/scrolling_sky_ocean.png` | `assets/rooms/crateria/east_ocean.room`, `assets/rooms/crateria/pre_bowling.room`, `assets/rooms/crateria/west_ocean.room` |
+| `backdrops/upper_crateria/scrolling_sky_ocean_crateria_lake.json` | `assets/rooms/crateria/east_ocean.room`, `assets/rooms/crateria/west_ocean.room` |
+| `backdrops/white_ceres/ceres_capsule_hall.png` | `assets/rooms/ceres/ceres_ridley_hallway.room`, `assets/rooms/ceres/falling_tile.room`, `assets/rooms/ceres/magnet_stairs.room` |
+| `backdrops/white_ceres/level_dead_scientist.png` | `assets/rooms/ceres/dead_scientist.room` |
+| `backdrops/white_ceres_elevator/ceres_elevator_dark.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/white_ceres_elevator/ceres_elevator_lamp.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/white_ceres_elevator/ceres_elevator_light.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/white_ceres_elevator/ceres_elevator_shaft.png` | `assets/rooms/ceres/ceres_elevator.room` |
+| `backdrops/white_ceres_ridley/level_ceres_ridley.png` | `assets/rooms/ceres/ceres_ridley.room` |
+| `backdrops/wrecked_ship_map_power_off/station_columns.png` | `assets/rooms/wrecked_ship/wrecked_ship_map.room`, `assets/rooms/wrecked_ship/wrecked_ship_save.room` |
+| `backdrops/wrecked_ship_power_off/level_bowling_alley.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `backdrops/wrecked_ship_power_off/level_wrecked_ship_energy_tank.png` | `assets/rooms/wrecked_ship/wrecked_ship_energy_tank.room` |
+| `backdrops/wrecked_ship_power_off/wrecked_ship_columns_tubes.png` | `assets/rooms/wrecked_ship/basement.room`, `assets/rooms/wrecked_ship/spiky_death.room` |
+| `backdrops/wrecked_ship_power_off/wrecked_ship_entrance_hall.png` | `assets/rooms/wrecked_ship/wrecked_ship_entrance.room` |
+| `backdrops/wrecked_ship_power_off/wrecked_ship_experiment_room.png` | `assets/rooms/wrecked_ship/attic.room` |
+| `backdrops/wrecked_ship_power_off/wrecked_ship_panels_vents.png` | `assets/rooms/wrecked_ship/gravity_suit.room`, `assets/rooms/wrecked_ship/sponge_bath.room`, `assets/rooms/wrecked_ship/wrecked_ship_west_super.room` |
+| `backdrops/wrecked_ship_power_off/wrecked_ship_panels_vents_horizontal.png` | `assets/rooms/wrecked_ship/electric_death.room`, `assets/rooms/wrecked_ship/wrecked_ship_east_super.room`, `assets/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
+| `backdrops/wrecked_ship_power_off/wrecked_ship_panels_vents_vertical.png` | `assets/rooms/wrecked_ship/assembly_line.room` |
+| `backdrops/wrecked_ship_power_on/level_bowling_alley.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `backdrops/wrecked_ship_power_on/level_wrecked_ship_energy_tank.png` | `assets/rooms/wrecked_ship/wrecked_ship_energy_tank.room` |
+| `backdrops/wrecked_ship_power_on/wrecked_ship_columns_tubes.png` | `assets/rooms/wrecked_ship/basement.room`, `assets/rooms/wrecked_ship/spiky_death.room` |
+| `backdrops/wrecked_ship_power_on/wrecked_ship_entrance_hall.png` | `assets/rooms/wrecked_ship/wrecked_ship_entrance.room` |
+| `backdrops/wrecked_ship_power_on/wrecked_ship_experiment_room.png` | `assets/rooms/wrecked_ship/attic.room` |
+| `backdrops/wrecked_ship_power_on/wrecked_ship_experiment_room_wrecked_ship_screen.json` | `assets/rooms/wrecked_ship/attic.room` |
+| `backdrops/wrecked_ship_power_on/wrecked_ship_panels_vents.png` | `assets/rooms/wrecked_ship/gravity_suit.room`, `assets/rooms/wrecked_ship/sponge_bath.room`, `assets/rooms/wrecked_ship/wrecked_ship_east_super.room` and 1 more |
+| `backdrops/wrecked_ship_power_on/wrecked_ship_panels_vents_horizontal.png` | `assets/rooms/wrecked_ship/electric_death.room`, `assets/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
+| `backdrops/wrecked_ship_power_on/wrecked_ship_panels_vents_vertical.png` | `assets/rooms/wrecked_ship/assembly_line.room` |
+| `backdrops/yellow_refill/station_columns.png` | `assets/rooms/brinstar/green_brinstar_missile_refill.room`, `assets/rooms/brinstar/kraid_refill.room`, `assets/rooms/tourian/tourian_recharge.room` |
 | `bosses/mother_brain_baby.json` | `game/bosses/mother_brain/mother_brain.tscn` |
 | `cinematics/ceres_destruction.json` | `game/cinematics/CeresDestruction.cs`, `game/data/DataForms.cs` |
 | `cinematics/ending.json` | `game/cinematics/Ending.cs`, `game/data/DataForms.cs` |

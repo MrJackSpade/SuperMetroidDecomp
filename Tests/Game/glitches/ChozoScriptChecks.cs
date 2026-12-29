@@ -232,7 +232,7 @@ public sealed class ChozoScriptChecks
     public void EachLineIsLaidAsTheScriptsFontLaysIt()
     {
         int glyphs = 0, leftOut = 0, small = 0, pictures = 0;
-        foreach (string language in new[] { "english", "french", "italian", "spanish", "brazilian_portuguese" })
+        foreach (string language in new[] { "english", "french", "italian", "spanish", "brazilian_portuguese", "german" })
         {
             using ModPlaying play = Looked();
             new PlayerChoices(play.Session.Configuration).Language = language;

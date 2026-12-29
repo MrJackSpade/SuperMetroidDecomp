@@ -333,7 +333,7 @@ public sealed class HudNamesChecks
         LetterFont letters = LetterFont.Read(content, data.Lettering), under = LetterFont.Read(content, data.UnderLettering);
         Expect.True(data.Scrambled.All(letters.Has) && data.UnderScrambled.All(under.Has), "the letters they are scrambled in are theirs");
         var wrong = new List<string>();
-        foreach (string language in new[] { "english", "japanese", "french", "italian", "spanish", "brazilian_portuguese" })
+        foreach (string language in new[] { "english", "japanese", "french", "italian", "spanish", "brazilian_portuguese", "german" })
         {
             GameText text = GameText.Read(content, $"{ProjectDefinition.Loaded.LanguagesFolder}/{language}.json");
             string[] areas = [.. data.Areas.Values.Select(text.Get)];

@@ -1,0 +1,11 @@
+{
+  "grapple_beam_controls_gba": "{grapple} HALTEN.",
+  "mapping_aim": "ZIELEN",
+  "mapping_arm": "BEREIT",
+  "mapping_walk": "GEHEN",
+  "missile_tank_controls_gba": "{ready} HALTEN UND {attack} DRÜCKEN.",
+  "power_bomb_tank_controls_gba": "ALS KUGEL {ready} HALTEN UND {attack} DRÜCKEN.",
+  "speed_booster_controls_gba": "RENNE.",
+  "super_missile_tank_controls_gba": "{ready} HALTEN UND {attack} DRÜCKEN. RAKETEN MIT {item_select} WECHSELN.",
+  "xray_scope_controls_gba": "{xray} HALTEN."
+}

@@ -29,7 +29,7 @@ public sealed class VisorBandChecks
         GameSession session = play.Session;
         MessageBoxStyle style = MessageBoxStyle.Read(session.Content, session.Definition.MessageBoxFile);
         int checkedLetters = 0;
-        foreach (string language in new[] { "english", "spanish", "brazilian_portuguese", "french", "italian" })
+        foreach (string language in new[] { "english", "spanish", "brazilian_portuguese", "french", "italian", "german" })
         {
             new PlayerChoices(session.Configuration).Language = language;
             foreach (string message in session.Text.Names.Where(name => name.EndsWith("_description", StringComparison.Ordinal)).Select(name => name[..^"_description".Length]).Where(message => session.Text.Has(message + "_title")).ToList())

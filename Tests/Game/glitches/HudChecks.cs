@@ -139,7 +139,7 @@ public sealed class HudChecks
         Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
         LetterFont energy = LetterFont.Read(content, StripWords.EnergyLetters), full = LetterFont.Read(content, StripWords.AutoFullLetters), empty = LetterFont.Read(content, StripWords.AutoEmptyLetters);
         LetterFont readout = ReadoutLook.Read(content).Auto;
-        foreach (string language in new[] { "english", "japanese", "french", "italian", "spanish", "brazilian_portuguese" })
+        foreach (string language in new[] { "english", "japanese", "french", "italian", "spanish", "brazilian_portuguese", "german" })
         {
             GameText text = GameText.Read(content, $"{ProjectDefinition.Loaded.LanguagesFolder}/{language}.json");
             string word = text.Get("hud_energy"), auto = text.Get("hud_auto");

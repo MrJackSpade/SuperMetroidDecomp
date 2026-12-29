@@ -218,6 +218,26 @@ public sealed class GameModsChecks
         Expect.Equal("nothing", again.Unfit(Engine.Mods.ModThings.Api)?.Mod ?? "nothing");
     }
 
+    /// <summary>
+    /// The game started with an options file whose aspect ratio is none of its own, and whose ending time is no number, starts
+    /// with the defaults, tells of both before its title, and goes on to the title, where they are not told of again (#5803).
+    /// </summary>
+    [Check]
+    public void TheGameStartsWithSettingsThatCannotBeAndTellsOfThem()
+    {
+        using var play = new ModPlay();
+        Directory.CreateDirectory(play.Folder);
+        File.WriteAllText(Path.Combine(play.Folder, "options.json"),
+            """{ "Settings": { "DisplaySettings:AspectRatio": "2560X1440", "PlaySettings:EndingTime": "soon", "DisplaySettings:Resolution": "1440" } }""");
+        play.Start();
+        Expect.Equal(new Vector2I(2560, 1440), new Settings.WindowShape(play.Session.Configuration).WindowSize);
+        play.Session.Step(new GameInput([], []));
+        Expect.True(play.Session.Mode is SettingsPassedOverMode, $"{play.Session.Mode.GetType().Name} is in control");
+        play.Press(GameAction.Confirm);
+        play.Session.Step(new GameInput([], []));
+        Expect.True(play.Session.Mode is TitleMode, $"{play.Session.Mode.GetType().Name} is in control");
+    }
+
     /// <summary>A mod set aside and told of stays set aside, and is not told of again, as another is switched: the player stays where they are.</summary>
     [Check]
     public void AModSetAsideIsNotToldOfAgainAsAnotherIsSwitched()

@@ -244,6 +244,25 @@ public sealed class ReduxAimLockChecks
         }
     }
 
+    /// <summary>With no quick morph to ask for, or no ball to roll into, down and the X-ray button leave the angle AIM keeps as down alone does: stepped once.</summary>
+    [Check]
+    public void TheXrayButtonHeldWithDownKeepsTheAngleInTheAir()
+    {
+        foreach ((ProjectMod mod, bool ball) in new[] { (new ProjectMod("redux"), true), (new ProjectMod("redux", "classic_moves", "physics"), true), (ReduxPhysicsChecks.Profile, false) })
+        {
+            using GlitchPlay play = ReduxPlays.Play(Floor(), PixelPosition.FromWhole(256, 176), mod);
+            new PlayerChoices(play.Session.Configuration).ControlStyle = "redux";
+            if (ball)
+                play.Give(Equipment.MorphBall);
+            Hold(play, 60);
+            Hold(play, 12, "jump");
+            Hold(play, 3, "jump", Lock);
+            Expect.Equal(Aim.DiagonalUp, play.Samus.Aim, "in the air the aim is diagonally up");
+            Hold(play, 6, "jump", Lock, "down", "xray");
+            Expect.True(play.Samus.State is JumpingState && play.Samus.Aim == Aim.DiagonalDown, $"with {mod}, the ball hers {ball}, down steps it diagonally down: {Pose(play.Samus)}");
+        }
+    }
+
     /// <summary>A tap of down with the aim held, aiming straight down in the air, rolls her up, as it does with no aim held.</summary>
     [Check]
     public void AimingStraightDownInTheAirATapOfDownRollsHerUp()
@@ -258,6 +277,27 @@ public sealed class ReduxAimLockChecks
         Hold(play, 1, Lock, "jump", "down");
         Hold(play, 4, Lock);
         Expect.Equal(Player.Crawling, samus.Form, $"a tap of down rolls her up: {Pose(samus)}");
+    }
+
+    /// <summary>AIM held in a shinespark's windup launches her diagonally the way she faces, by Redux's windup and by the cartridge's.</summary>
+    [Check]
+    public void TheAimLaunchesAShinesparkDiagonally()
+    {
+        foreach (string[] options in new string[][] { ["physics"], [] })
+        {
+            foreach (bool aims in new[] { true, false })
+            {
+                using GlitchPlay play = ReduxPlays.Play(Floor(), PixelPosition.FromWhole(256, 176), new ProjectMod("redux", options));
+                new PlayerChoices(play.Session.Configuration).ControlStyle = "redux";
+                play.RunInputs(60);
+                play.Samus.StoreShine();
+                play.RunInputs(6, "jump");
+                Expect.True(play.Samus.State is ShinesparkState { IsWindingUp: true }, "she winds up");
+                play.RunInputs(3, aims ? ["jump", "aim"] : ["jump"]);
+                string look = (play.Samus.State as IPlayerLook)?.Look ?? "";
+                Expect.Equal(aims ? "shinespark_diagonal" : "shinespark_windup", look, $"AIM held {aims}, options {string.Join(",", options)}");
+            }
+        }
     }
 
     /// <summary>Row 7: rolled up, the aim aims nothing: up and down with it are the ball's as ever.</summary>

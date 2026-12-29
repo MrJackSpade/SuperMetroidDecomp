@@ -1,13 +1,13 @@
-// REDUX, the cartridge's controls with Redux's aim lock (Control Freak's pose table at $B8:A000) and its selection
-// ($90:C4B5). AIM keeps the angle Samus has while it is held, and taps of down and up step it. The next item goes round what can
-// be chosen, and ARM, held, has the shot fire it. Redux took item cancel out and made its button the X-ray scope's. AIM is on L
-// and ARM on R, and every button starts where the GBA style has it, so the game's one-button-aim styles agree. She never moonwalks:
-// Redux took the moonwalk out.
+// REDUX, the cartridge's controls with Redux's aim lock (Control Freak's pose table at $B8:A000). AIM keeps the angle Samus has
+// while it is held, and taps of down and up step it. ARM, held, arms her with what the next item chose of the Missiles, the Super
+// Missiles and the Grapple Beam, and with the Power Bombs in the ball; let go, she has the beam alone. Redux took item cancel out and made its
+// button the X-ray scope's; with down held it rolls her up. AIM is on L and ARM on R, and every button starts where the GBA style has
+// it, so the game's one-button-aim styles agree. She never moonwalks: Redux took the moonwalk out.
 {
   "name": "REDUX",
   "for": "physical",
   "code": "controls/redux.luau",
-  "rules": ["never_moonwalks"],
+  "rules": ["never_moonwalks", "readies_ammunition"],
   "inputs": {
     "up": { "name": "mapping_up", "buttons": ["key:Up", "pad:11", "axis:1-"] },
     "down": { "name": "mapping_down", "buttons": ["key:Down", "pad:12", "axis:1+"] },

@@ -31,6 +31,8 @@ REPOSITORY = Path(__file__).resolve().parents[3]
 # tools/, diagnostic/android). Every branch is released by these tools.
 NEW_LAYOUT = (REPOSITORY / "Game" / "project.godot").is_file()
 GAME = REPOSITORY / ("Game" if NEW_LAYOUT else "godot")
+# Whether the branch has the map editor, a Godot project of its own shipped beside the Windows game.
+MAP_EDITOR = (REPOSITORY / "MapEditor" / "project.godot").is_file()
 
 
 def tool_folder(old, new):
@@ -216,6 +218,8 @@ REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.e
 # In the new layout the Windows diagnostic's launcher starts the diagnostic's own build of the game, shipped beside it.
 if NEW_LAYOUT:
     REBIRTH_WINDOWS_FILES += ("SuperMetroidRebirthDemos.exe",)
+if MAP_EDITOR:
+    REBIRTH_WINDOWS_FILES += ("SuperMetroidRebirthMapEditor.exe",)
 # What each of Rebirth's computer builds must carry.
 REBIRTH_DESKTOP_FILES = {"rebirth-windows": REBIRTH_WINDOWS_FILES} | {
     f"rebirth-{kind}-{machine}": (*linux_programs(machine), *SETUP_GUIDE, "CREDITS.md",
@@ -901,6 +905,7 @@ def main():
         # The folder our fork's templates are fetched into, and what our editor's files are named, as the branch's fork
         # builds are named (fork_name).
         values += f"ENGINE_FOLDER={engine_folder()}\n"
+        values += f"MAP_EDITOR={'true' if MAP_EDITOR else 'false'}\n"
         if NEW_LAYOUT:
             values += f"EDITOR_RELEASE={editor_release()}\nEDITOR_NAME={fork_name()}_editor\n"
         if MACOS:

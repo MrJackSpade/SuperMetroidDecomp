@@ -1,28 +1,26 @@
 --!strict
 -- What the REDUX scheme's inputs mean: the cartridge's, but for AIM, which keeps the angle she has while it is held and has taps
--- of down and up step it ($B8:A000), and ARM, which has the shot fire the chosen item while it is held. The next item goes round
--- Missiles, Super Missiles, Power Bombs and the Grapple Beam, passing over what she has none of, from the Missiles a new game
--- chooses ($90:C4B5, $8B:AF44). Item cancel's button looks through the X-ray scope while it is held ($88:8737).
---
--- The chosen item is what the game has her armed with, which the HUD shows; without ARM the shot is the beam's all the same.
+-- of down and up step it ($B8:A000), and ARM, which arms her with the chosen item while it is held, or the Power Bombs in the ball. Let
+-- go, she is armed with the beam alone. The next item goes round the Missiles, the Super Missiles and the Grapple Beam, passing over
+-- the Power Bombs ($90:C4C7), and held with a full charge lets the beam's special attack loose ($90:CCC0). An item she has none of is
+-- found out by asking for it, and gives way to the next. Item cancel's button looks through the X-ray scope while it is held ($88:8737),
+-- and with down held is item cancel's too, as the quick morph asks for.
 local played = require("controls/played.luau")
 
 local Redux = {}
 
--- What the next item goes round, and by which intent each is chosen; chosen again, it is put away.
-local ROUND = { "missiles", "super_missiles", "power_bombs", "grapple_beam" }
-local CHOOSE = { missiles = "choose_missile", super_missiles = "choose_super_missile", power_bombs = "choose_power_bomb", grapple_beam = "choose_grapple" }
+-- What the next item goes round, and the intent that arms her with each.
+local ROUND = { "missiles", "super_missiles", "grapple_beam" }
+local CHOOSE = { missiles = "choose_missile", super_missiles = "choose_super_missile", grapple_beam = "choose_grapple" }
 
--- How many updates the shot has been let go for before what is chosen is changed: a change forgets the beam's charge, and the
--- update the shot is let go on fires it.
+-- How many updates the shot has been let go for before ARM has an item out: the beam's charge is fired on the first, and an item
+-- taken sooner forgets it.
 local LET_GO = 2
 
 local HELD = { held = true, pressed = false }
 local PRESSED = { held = true, pressed = true }
-
-local function after(item: string): string
-	return ROUND[(table.find(ROUND, item) :: number) % #ROUND + 1]
-end
+-- As an item is asked for: held, it would be part of what is held together, as for a crystal flash or shaking a Beetom off.
+local TAPPED = { held = false, pressed = true }
 
 -- The angle kept from the one she has: a tap of down steps it from straight up to diagonally up and on to diagonally down, a tap of
 -- up back; straight down, as only the air has it, is kept, and a tap of up steps it to diagonally down. Aiming neither up nor
@@ -44,15 +42,16 @@ end
 
 -- Asks for an angle, and for nothing else of up and down but the one passed on as pressed. Straight up is up in the air; on the
 -- ground it is both diagonals, which aim straight up there and ride no elevator, and diagonally up as she walks, since she never
--- walks aiming straight up.
+-- walks aiming straight up. Down with the X-ray button is held on beside the angle, for the quick morph to find; only pressed does
+-- it crouch her.
 local function aims(wants, angle: string, in_air: boolean, walks: boolean, passed: string?)
-	wants.up, wants.down = false, false
+	wants.up, wants.down = false, if wants.item_cancel.held then HELD else false
 	if angle == "diagonal_down" then
 		wants.angle_down = HELD
 	elseif angle == "down" then
 		wants.down = HELD
 	elseif angle == "up" and in_air then
-		wants.up = HELD
+		wants.up, wants.down = HELD, false
 	else
 		wants.angle_up = HELD
 		if angle == "up" and not walks then
@@ -101,45 +100,119 @@ local function keep_angle(wants, inputs, situation)
 		else
 			wants.up, wants.down = false, false
 		end
+	elseif state == "shinespark" then
+		-- Winding up she has no angle to keep: AIM launches her diagonally, as the cartridge's angle-up button does.
+		wants.angle_up = HELD
 	end
 end
 
--- Has her armed with the item chosen: the next item, one pressed on the update before if that was played, and one that is passed
--- over where she could not be armed with it.
-local function choose(self, wants, inputs, situation)
+-- The next of the round.
+local function after(item: string): string
+	return ROUND[(table.find(ROUND, item) :: number) % #ROUND + 1]
+end
+
+-- Arms her with the chosen item while ARM is held, and puts it away after. What is armed is known an update after it is asked for.
+-- The next item is taken out for an update even without ARM: so one she has none of is passed over at once, and the missiles chosen
+-- are the ones shown as ready.
+local function arm(self: any, wants: any, inputs, situation)
 	local was_played = played.updates ~= self.played
 	self.played = played.updates
-	if was_played and self.pressed_next then
-		self.chosen, self.asked = after(self.chosen), nil
+	local armed, shot = situation.in_hand, inputs.attack
+	local in_ball = situation.form == "crawling"
+	local free = situation.state ~= "xray" and not situation.in_anothers_hands
+	-- The scope and the Power Bombs in the ball are out only for as long as their buttons are held, and what was armed is back after.
+	local scoped = armed == "xray_scope" and (inputs.xray.held or self.looked)
+	self.looked = inputs.xray.held
+	-- Whether what is armed stays so by itself, with nothing of the update before to come back.
+	local settled = was_played and self.quiet and free and not scoped
+
+	-- What was asked for is ARM's though the scope or another has her by now.
+	if was_played and self.asked ~= nil and armed == self.asked then
+		self.out = armed
+	elseif settled and self.asked ~= nil then
+		self.chosen = after(self.chosen)
+		self.seeks -= 1
+	end
+	if settled then
+		if armed ~= self.out then
+			self.out = ""
+			if CHOOSE[armed] and not self.puts_away then
+				-- An item tapped on the HUD is the one chosen, and stays armed.
+				self.chosen = armed
+			end
+		end
+		if armed == self.out then
+			self.puts_away = false
+		end
+		if armed == self.chosen then
+			self.seeks = 0
+		end
+	end
+	self.asked = nil
+
+	-- Pressed while the game is paused, the button is the pause screen's.
+	if was_played and self.pressed_next and free then
+		self.chosen, self.seeks = after(self.chosen), #ROUND
+		self.puts_away = self.puts_away or (armed ~= "" and armed ~= self.out)
 	end
 	self.pressed_next = inputs.item_select.pressed
 
-	self.let_go = if inputs.attack.held then 0 else self.let_go + 1
-	-- The scope, or a Power Bomb used in the ball, is what she is armed with for as long as it is held, and the choice is back after.
-	local borrowed = inputs.xray.held or (inputs.ready.held and situation.form == "crawling") or situation.state == "xray"
-	local free = not borrowed and not self.borrowed and not situation.in_anothers_hands
-	self.borrowed = borrowed
-
-	local armed = situation.in_hand
-	if inputs.attack.held and not inputs.ready.held and armed == "power_bombs" and free then
-		-- The beam charged with the Power Bombs chosen lets its special attack loose by itself: not without ARM.
-		wants[CHOOSE.power_bombs] = PRESSED
-		self.asked = nil
-	elseif armed == self.chosen or not free or self.let_go < LET_GO then
-		self.asked = nil
-	else
-		if was_played and self.asked == self.chosen then
-			self.chosen = after(self.chosen)
+	-- A shot pressed without ARM is the beam's until it is let go, and so is its charge.
+	if shot.held then
+		self.let_go = 0
+		if not inputs.ready.held then
+			self.beams = true
+		elseif shot.pressed then
+			self.beams = false
 		end
-		wants[CHOOSE[self.chosen]] = PRESSED
+	elseif was_played then
+		self.let_go += 1
+	end
+	local ready = inputs.ready.held and not (self.beams and self.let_go < LET_GO)
+
+	local borrows = scoped or (ready and in_ball)
+	wants.ready_ammunition = ready and in_ball
+	self.quiet = free and not borrows
+	-- The grapple's line is let go of with the shot, and not with ARM or the next item ($90:DD3D).
+	local line = armed == "grapple_beam" and shot.held and not shot.pressed
+
+	-- With no shot asked for now or just before, none is fired as an item taken out without ARM.
+	local seeks = self.seeks > 0 and self.let_go >= LET_GO
+	if settled and not borrows and armed ~= self.chosen and ((ready and (shot.pressed or not shot.held)) or seeks) then
+		wants[CHOOSE[self.chosen]] = TAPPED
 		self.asked = self.chosen
+	elseif armed ~= "" and armed == self.out then
+		-- Put away on the first update after a door or a pause too, which a shot pressed as it ended is fired on.
+		wants.item_cancel.pressed = free and not borrows and not line and not inputs.ready.held
+	elseif settled and not borrows and not line and armed ~= "" and self.puts_away and self.let_go >= LET_GO then
+		wants.item_cancel.pressed = true
+	end
+	-- So is one pressed with ARM that finds the item not armed.
+	if shot.held and not in_ball and armed ~= self.chosen and self.asked == nil then
+		self.beams = true
+	end
+	if shot.held then
+		wants.special_attack = inputs.item_select
+	end
+	-- An item is back for an update after the scope, though ARM is not held: the shot is the beam's all the same, and one pressed
+	-- as the scope is looked through is not kept for then.
+	if self.out ~= "" and not inputs.ready.held and not line then
+		wants.attack, wants.use_in_hand = { held = shot.held, pressed = shot.pressed and situation.state ~= "xray" }, false
 	end
 end
 
 function Redux.step(self, inputs, situation)
 	if self.chosen == nil then
-		self.chosen, self.let_go = ROUND[1], LET_GO
+		self.chosen, self.let_go, self.out, self.puts_away, self.seeks = ROUND[1], LET_GO, "", true, 0
 	end
+
+	-- Item cancel is asked for where the quick morph is there to take it. An open scope is aimed with down, and stays the scope's.
+	local cancels = inputs.xray.held
+		and inputs.down.held
+		and situation.state ~= "xray"
+		and situation.may_crawl
+		and option("physics")
+		and not option("classic_moves")
 	local wants = {
 		up = inputs.up,
 		down = inputs.down,
@@ -147,21 +220,11 @@ function Redux.step(self, inputs, situation)
 		right = inputs.right,
 		jump = inputs.jump,
 		run = inputs.run,
+		use_in_hand = inputs.attack,
+		item_cancel = { held = cancels, pressed = false },
 		use_xray = inputs.xray,
 	} :: any
-
-	if not inputs.ready.held then
-		wants.attack = inputs.attack
-	elseif situation.form == "crawling" then
-		wants.use_power_bomb = inputs.attack
-	elseif self.chosen == "power_bombs" then
-		-- They have no shot as she stands: the beam charges on, and once it is full its special attack is let loose.
-		wants.attack = inputs.attack
-		wants.special_attack = inputs.attack
-	else
-		wants.use_in_hand = inputs.attack
-	end
-	choose(self, wants, inputs, situation)
+	arm(self, wants, inputs, situation)
 	if inputs.aim.held then
 		keep_angle(wants, inputs, situation)
 	end

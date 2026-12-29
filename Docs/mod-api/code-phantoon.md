@@ -99,13 +99,9 @@ Draws the room's door for the fight and puts its cap out of sight, or draws the 
 | --- | --- | --- |
 | `walled` | boolean | Whether the door is drawn shut for the fight, or as it was. |
 
-#### `self:close_after_damage(way_out)`
+#### `self:close_after_damage()`
 
-Shuts its eye after it has taken enough, and sends it off by the given way out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `way_out` | one of "waiting_on_eye", "spawn_starting_flames", "wait_before_starting_flames", "starting_flames_orbit", "fade_in_at_start", "pick_first_pattern", "figure_eight", "eye_tracks", "become_solid_and_swoop", "swooping", "fade_out_while_swooping", "hidden_wait", "pick_next_appearance", "fade_in_before_figure_eight", "become_solid_after_rain", "fade_in_during_rain", "track_during_rain", "fade_out_during_rain", "spawn_rain", "fade_out_before_first_rain", "fade_out_before_rage", "hidden_before_rage", "fade_in_for_rage", "enraged", "fade_out_after_rage", "fatal_swoop", "dying_fades", "dying_explosions", "begin_dissolve", "dissolving", "dying_fade_out", "almost_dead", "dead" | The fading from sight that follows: before its rage, or the swoop's. |
+Shuts its eye after it has taken enough; whoever asked sends it off by its way out.
 
 #### `self:begin_tracking()`
 
@@ -413,17 +409,9 @@ Sets it: how many times it has been heard coming into sight.
 
 #### `self:phase()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "waiting_on_eye", "spawn_starting_flames", "wait_before_starting_flames", "starting_flames_orbit", "fade_in_at_start", "pick_first_pattern", "figure_eight", "eye_tracks", "become_solid_and_swoop", "swooping", "fade_out_while_swooping", "hidden_wait", "pick_next_appearance", "fade_in_before_figure_eight", "become_solid_after_rain", "fade_in_during_rain", "track_during_rain", "fade_out_during_rain", "spawn_rain", "fade_out_before_first_rain", "fade_out_before_rage", "hidden_before_rage", "fade_in_for_rage", "enraged", "fade_out_after_rage", "fatal_swoop", "dying_fades", "dying_explosions", "begin_dissolve", "dissolving", "dying_fade_out", "almost_dead", "dead".
-
-#### `self:set_phase(phase)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `phase` | one of "waiting_on_eye", "spawn_starting_flames", "wait_before_starting_flames", "starting_flames_orbit", "fade_in_at_start", "pick_first_pattern", "figure_eight", "eye_tracks", "become_solid_and_swoop", "swooping", "fade_out_while_swooping", "hidden_wait", "pick_next_appearance", "fade_in_before_figure_eight", "become_solid_after_rain", "fade_in_during_rain", "track_during_rain", "fade_out_during_rain", "spawn_rain", "fade_out_before_first_rain", "fade_out_before_rage", "hidden_before_rage", "fade_in_for_rage", "enraged", "fade_out_after_rage", "fatal_swoop", "dying_fades", "dying_explosions", "begin_dissolve", "dissolving", "dying_fade_out", "almost_dead", "dead" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:wait()`
 
@@ -903,13 +891,9 @@ Draws the room's door for the fight and puts its cap out of sight, or draws the 
 | --- | --- | --- |
 | `walled` | boolean | Whether the door is drawn shut for the fight, or as it was. |
 
-#### `close_after_damage(self, way_out)`
+#### `close_after_damage(self)`
 
-Shuts its eye after it has taken enough, and sends it off by the given way out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `way_out` | one of "waiting_on_eye", "spawn_starting_flames", "wait_before_starting_flames", "starting_flames_orbit", "fade_in_at_start", "pick_first_pattern", "figure_eight", "eye_tracks", "become_solid_and_swoop", "swooping", "fade_out_while_swooping", "hidden_wait", "pick_next_appearance", "fade_in_before_figure_eight", "become_solid_after_rain", "fade_in_during_rain", "track_during_rain", "fade_out_during_rain", "spawn_rain", "fade_out_before_first_rain", "fade_out_before_rage", "hidden_before_rage", "fade_in_for_rage", "enraged", "fade_out_after_rage", "fatal_swoop", "dying_fades", "dying_explosions", "begin_dissolve", "dissolving", "dying_fade_out", "almost_dead", "dead" | The fading from sight that follows: before its rage, or the swoop's. |
+Shuts its eye after it has taken enough; whoever asked sends it off by its way out.
 
 #### `begin_tracking(self)`
 

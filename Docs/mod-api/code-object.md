@@ -11,6 +11,36 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### object: what you can call
 
+#### `self:lit()`
+
+The pixels the light it carries reaches, about its place (light); null for one that carries none. A kind whose light is put out and lit says when.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
+
+#### `self:let_go_of_all()`
+
+Lets go of every hold it has on the player, as it is taken out of its room (remove).
+
+#### `self:new_tether(tether)`
+
+Keeps `tether` as a tether of this object's on the player, as an enemy keeps one (new tether): it is ended, if it ties, as the object leaves its room, and as the player does. A hit that lands on the object is the object's to give it (take hit). Returns the tether.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tether` | something of the game's own, to keep and to give back | The tether, which ties no one yet. |
+
+**Gives** something of the game's own, to keep and to give back: the same tether, kept.
+
+#### `self:new_hold(hold)`
+
+Keeps `hold` as a hold of this object's on the player, as an enemy keeps one (new hold): it is let go, if it holds, as the object leaves its room, and as the player does. Returns the hold.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | something of the game's own, to keep and to give back | The hold, which has not begun. |
+
+**Gives** something of the game's own, to keep and to give back: the same hold, kept.
+
 #### `self:data_file()`
 
 The data file its values are read from (values); none for a kind that takes nothing from one, as an item, which reads its item type, and a map station do: it keeps its kind's own values and reads nothing.
@@ -267,6 +297,18 @@ Shows on each of its visuals the picture its look has come to.
 
 Puts its node where it is, so that it is drawn there.
 
+#### `self:holds_on_player()`
+
+The holds it has on the player, each let go as it leaves its room.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:tethers_on_player()`
+
+The tethers it has on the player, each ended as it leaves its room.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
 #### `self:values_field()`
 
 Its values, read as it enters its room; null before.
@@ -296,6 +338,36 @@ Sets it: the room it has entered; null before.
 | `room_field` | room; may be left out | The room it has entered; null before. |
 
 ### object: what your code may give
+
+#### `lit(self)`
+
+The pixels the light it carries reaches, about its place (light); null for one that carries none. A kind whose light is put out and lit says when.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
+
+#### `let_go_of_all(self)`
+
+Lets go of every hold it has on the player, as it is taken out of its room (remove).
+
+#### `new_tether(self, tether)`
+
+Keeps `tether` as a tether of this object's on the player, as an enemy keeps one (new tether): it is ended, if it ties, as the object leaves its room, and as the player does. A hit that lands on the object is the object's to give it (take hit). Returns the tether.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tether` | something of the game's own, to keep and to give back | The tether, which ties no one yet. |
+
+**Gives** something of the game's own, to keep and to give back: the same tether, kept.
+
+#### `new_hold(self, hold)`
+
+Keeps `hold` as a hold of this object's on the player, as an enemy keeps one (new hold): it is let go, if it holds, as the object leaves its room, and as the player does. Returns the hold.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | something of the game's own, to keep and to give back | The hold, which has not begun. |
+
+**Gives** something of the game's own, to keep and to give back: the same hold, kept.
 
 #### `data_file(self)`
 

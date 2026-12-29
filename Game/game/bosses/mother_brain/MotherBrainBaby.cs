@@ -45,104 +45,6 @@ public partial class MotherBrainBaby : Enemy
     [Export]
     public virtual Vector2I ArrivalPlace { get; set; } = new(320, 96);
 
-    /// <summary>What it is doing, in the order it does it.</summary>
-    protected internal enum Phase
-    {
-        /// <summary>It waits out of view while Mother Brain's last beam gathers.</summary>
-        DashOntoScreen,
-
-        /// <summary>It swoops in, curving slowly.</summary>
-        CurveTowardHead,
-
-        /// <summary>It curves hard up toward Mother Brain's head, faster.</summary>
-        GetInHerFace,
-
-        /// <summary>It is drawn onto the top of her head.</summary>
-        LatchOntoMotherBrain,
-
-        /// <summary>It has her stumble back a step.</summary>
-        SetMotherBrainStumbling,
-
-        /// <summary>It closes the last of the way to her head, and begins to drain her there.</summary>
-        BeginDraining,
-
-        /// <summary>It drains her until she is lifeless.</summary>
-        WaitForCorpse,
-
-        /// <summary>It holds on to her a while longer.</summary>
-        StopDraining,
-
-        /// <summary>It lets go of her with a puff of dust, and begins to rise.</summary>
-        LetGo,
-
-        /// <summary>It rises to the ceiling.</summary>
-        MoveToCeiling,
-
-        /// <summary>It flies its way to Samus, crying now and then.</summary>
-        MoveToSamus,
-
-        /// <summary>It is drawn to Samus until it settles on her.</summary>
-        LatchOntoSamus,
-
-        /// <summary>It gives her energy, one each update, until she is full, and fills her reserve.</summary>
-        HealSamus,
-
-        /// <summary>It stays on her and takes Mother Brain's rings, until it can take no more.</summary>
-        ShieldSamus,
-
-        /// <summary>It lets go of her, and tells Mother Brain so.</summary>
-        ReleaseSamus,
-
-        /// <summary>It rises over Samus.</summary>
-        StareDown,
-
-        /// <summary>It flies to the room's right edge.</summary>
-        FlyToRightEdge,
-
-        /// <summary>It drops to where its charge starts, and has Mother Brain fire her last volley.</summary>
-        MoveToChargeStart,
-
-        /// <summary>It sets off toward her.</summary>
-        BeginCharge,
-
-        /// <summary>It charges her, until her rings have killed it.</summary>
-        Charge,
-
-        /// <summary>It shakes where it was struck, the room dark and silent.</summary>
-        TakeFinalBlow,
-
-        /// <summary>It begins to sink, and the music that plays for Samus is asked for at the end of it.</summary>
-        PlaySamusTheme,
-
-        /// <summary>Samus is held still to take in what it leaves her.</summary>
-        PrepareSamus,
-
-        /// <summary>It sinks, flickering and bursting, and fades to black.</summary>
-        DeathSequence,
-
-        /// <summary>It is gone from sight, and Samus's glow slows on.</summary>
-        PauseAfterFade,
-
-        /// <summary>Samus glows on as she is.</summary>
-        LetSamusGlow,
-
-        /// <summary>The room's lights come back, after which Samus has the hyper beam and Mother Brain fights on.</summary>
-        LightsReturn,
-    }
-
-    /// <summary>How the glow it gives Samus as it dies stands.</summary>
-    protected internal enum SamusGlow
-    {
-        /// <summary>It gives her none yet.</summary>
-        None,
-
-        /// <summary>She is to glow once it has sunk nearly to her.</summary>
-        WhenItHasFallenToHer,
-
-        /// <summary>She glows, each colour held longer as time goes on.</summary>
-        Slowing,
-    }
-
     /// <summary>The way it takes to Samus: each place, and what turns it about when it strays out of view on the way.</summary>
     private static readonly (PixelPosition Target, Pixels Kick)[] Route =
     [
@@ -183,8 +85,14 @@ public partial class MotherBrainBaby : Enemy
     /// <summary>The Mother Brain whose fight it has come to; null until it is told.</summary>
     private MotherBrain? _mother;
 
-    /// <summary>What it is doing.</summary>
-    private Phase _phase;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrainBaby> _phase;
+
+    /// <summary>Whether the step of its stage asked for the next to be played on this update too.</summary>
+    private bool _again;
+
+    /// <summary>Where Mother Brain's head was as this update began.</summary>
+    private PixelPosition _motherHead;
 
     /// <summary>How many more updates it goes on with what it is doing, where that has a length.</summary>
     private int _timer;
@@ -221,8 +129,15 @@ public partial class MotherBrainBaby : Enemy
     /// <summary>How many steps of the room's lights' coming back have been shown.</summary>
     private int _lightsShown;
 
-    /// <summary>How the glow it gives Samus stands.</summary>
-    private SamusGlow _samusGlow;
+    /// <summary>How the glow it gives Samus stands, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrainBaby> _samusGlow;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public MotherBrainBaby()
+    {
+        _phase = new StateMachine<MotherBrainBaby>(this, new DashOntoScreen());
+        _samusGlow = new StateMachine<MotherBrainBaby>(this, new None());
+    }
 
     /// <summary>How far on the glow is toward holding each colour an update longer, in 256ths.</summary>
     private int _glowPart;
@@ -303,7 +218,8 @@ public partial class MotherBrainBaby : Enemy
             Pixels.FromWhole(ArrivalPlace.X), Pixels.FromParts(ArrivalPlace.Y, _mother?.PartOfAPixelLeftInFirstPlace ?? 0));
         Velocity = PixelVelocity.Zero;
         _energyLeft = Values.ShieldingHealth;
-        (_phase, _timer) = (Phase.DashOntoScreen, 249);
+        _timer = 249;
+        _phase.ChangeTo(new DashOntoScreen());
         (_fadeStep, _fadeWait) = (0, 1);
         _blasts.Begin();
         (_fadeShown, _coloursChanged) = (null, true);
@@ -320,17 +236,17 @@ public partial class MotherBrainBaby : Enemy
         Player samus = Room.Player;
         PixelPosition head = mother.HeadPosition;
 
-        if (_pendingCries != 0 && _phase is Phase.HealSamus or Phase.ShieldSamus)
+        if (_pendingCries != 0 && _phase.Current is HealSamus or ShieldSamus)
         {
             _pendingCries = 0;
             Sound(Values.CrySound);
         }
 
         // Once it touches her it closes the last of the way and settles on her.
-        if (_phase == Phase.LatchOntoSamus && Touches(samus) && CloseOn(samus.Position + OnSamus, Gentle))
+        if (_phase.Current is LatchOntoSamus && Touches(samus) && CloseOn(samus.Position + OnSamus, Gentle))
         {
             Velocity = PixelVelocity.Zero;
-            _phase = Phase.HealSamus;
+            _phase.ChangeTo(new HealSamus());
         }
 
         while (StepPhase(mother, samus, head))
@@ -351,259 +267,556 @@ public partial class MotherBrainBaby : Enemy
     /// <returns>True where the next step is played on this update too.</returns>
     protected virtual bool StepPhase(MotherBrain mother, Player samus, PixelPosition head)
     {
-        PixelOffset shake = ShakeOffsets[Updates / 2 % 4];
-        switch (_phase)
+        _motherHead = head;
+        _phase.Step();
+        return _again;
+    }
+
+    /// <summary>It waits out of view while Mother Brain's last beam gathers.</summary>
+    private sealed class DashOntoScreen : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
         {
-            case Phase.DashOntoScreen:
-                if (--_timer > 0)
-                    return false;
-                (_heading, _speed) = (216 * 256, Pixels.FromWhole(10));
-                (_phase, _timer) = (Phase.CurveTowardHead, 11);
-                return true;
+            if (--baby._timer > 0)
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            (baby._heading, baby._speed) = (216 * 256, Pixels.FromWhole(10));
+            baby._timer = 11;
+            baby._phase.ChangeTo(new CurveTowardHead());
+            baby._again = true;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.CurveTowardHead:
-                Swoop(384, 176 * 256, Pixels.FromWhole(10));
-                if (--_timer <= 0)
-                    (_phase, _timer) = (Phase.GetInHerFace, 10);
-                return false;
+    /// <summary>It swoops in, curving slowly.</summary>
+    private sealed class CurveTowardHead : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            baby.Swoop(384, 176 * 256, Pixels.FromWhole(10));
+            if (--baby._timer <= 0)
+            {
+                baby._timer = 10;
+                baby._phase.ChangeTo(new GetInHerFace());
+            }
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.GetInHerFace:
-                Swoop(1536, 130 * 256, Pixels.FromWhole(14));
-                if (!IsAt(head, 4) && --_timer > 0)
-                    return false;
-                _phase = Phase.LatchOntoMotherBrain;
-                PutSamus(samus, DrainedState.Pose.Standing);
-                return false;
+    /// <summary>It curves hard up toward Mother Brain's head, faster.</summary>
+    private sealed class GetInHerFace : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            PixelPosition head = baby._motherHead;
+            baby.Swoop(1536, 130 * 256, Pixels.FromWhole(14));
+            if (!baby.IsAt(head, 4) && --baby._timer > 0)
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            baby._phase.ChangeTo(new LatchOntoMotherBrain());
+            baby.PutSamus(samus, DrainedState.Pose.Standing);
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.LatchOntoMotherBrain:
-                FlyToward(head + OnHerHead, 16, Hard);
-                if (IsAt(head + OnHerHead, 8))
-                    _phase = Phase.SetMotherBrainStumbling;
-                return false;
+    /// <summary>It is drawn onto the top of her head.</summary>
+    private sealed class LatchOntoMotherBrain : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            PixelPosition head = baby._motherHead;
+            baby.FlyToward(head + OnHerHead, 16, Hard);
+            if (baby.IsAt(head + OnHerHead, 8))
+                baby._phase.ChangeTo(new SetMotherBrainStumbling());
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.SetMotherBrainStumbling:
-                mother.StumbleFromBaby();
-                _phase = Phase.BeginDraining;
-                return true;
+    /// <summary>It has her stumble back a step.</summary>
+    private sealed class SetMotherBrainStumbling : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            MotherBrain mother = baby._mother!;
+            mother.StumbleFromBaby();
+            baby._phase.ChangeTo(new BeginDraining());
+            baby._again = true;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.BeginDraining:
-                if (!CloseOn(head + OnHerHead, Pixels.FromWhole(2)))
-                    return false;
-                Velocity = PixelVelocity.Zero;
-                PlaceAt(head + OnHerHead);
-                Play("draining_mother_brain", restart: true);
-                _phase = Phase.WaitForCorpse;
-                mother.BeDrainedByBaby();
-                return false;
+    /// <summary>It closes the last of the way to her head, and begins to drain her there.</summary>
+    private sealed class BeginDraining : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            PixelPosition head = baby._motherHead;
+            MotherBrain mother = baby._mother!;
+            if (!baby.CloseOn(head + OnHerHead, Pixels.FromWhole(2)))
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            baby.Velocity = PixelVelocity.Zero;
+            baby.PlaceAt(head + OnHerHead);
+            baby.Play("draining_mother_brain", restart: true);
+            baby._phase.ChangeTo(new WaitForCorpse());
+            mother.BeDrainedByBaby();
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.WaitForCorpse:
-                PlaceAt(head + shake + OnHerHead);
-                if (mother.IsDrainedLifeless)
-                    (_phase, _timer) = (Phase.StopDraining, 65);
-                return false;
+    /// <summary>It drains her until she is lifeless.</summary>
+    private sealed class WaitForCorpse : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            PixelPosition head = baby._motherHead;
+            MotherBrain mother = baby._mother!;
+            PixelOffset shake = ShakeOffsets[baby.Updates / 2 % 4];
+            baby.PlaceAt(head + shake + OnHerHead);
+            if (mother.IsDrainedLifeless)
+            {
+                baby._timer = 65;
+                baby._phase.ChangeTo(new StopDraining());
+            }
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.StopDraining:
-                PlaceAt(head + OnHerHead);
-                if (--_timer > 0)
-                    return false;
-                Play("idle_pulse", restart: true);
-                (_phase, _timer) = (Phase.LetGo, 33);
-                Velocity = PixelVelocity.Zero;
-                return false;
+    /// <summary>It holds on to her a while longer.</summary>
+    private sealed class StopDraining : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            PixelPosition head = baby._motherHead;
+            baby.PlaceAt(head + OnHerHead);
+            if (--baby._timer > 0)
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            baby.Play("idle_pulse", restart: true);
+            baby._timer = 33;
+            baby._phase.ChangeTo(new LetGo());
+            baby.Velocity = PixelVelocity.Zero;
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.LetGo:
-                if (--_timer <= 0)
-                {
-                    foreach (PixelOffset dust in ReleaseDust)
-                        Leave(Values.DustEffect, head + dust);
-                    _phase = Phase.MoveToCeiling;
-                }
+    /// <summary>It lets go of her with a puff of dust, and begins to rise.</summary>
+    private sealed class LetGo : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            PixelPosition head = baby._motherHead;
+            if (--baby._timer <= 0)
+            {
+                foreach (PixelOffset dust in ReleaseDust)
+                    baby.Leave(baby.Values.DustEffect, head + dust);
+                baby._phase.ChangeTo(new MoveToCeiling());
+            }
 
-                RiseToCeiling(samus, head);
-                return false;
+            baby.RiseToCeiling(samus, head);
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.MoveToCeiling:
-                RiseToCeiling(samus, head);
-                return false;
+    /// <summary>It rises to the ceiling.</summary>
+    private sealed class MoveToCeiling : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            PixelPosition head = baby._motherHead;
+            baby.RiseToCeiling(samus, head);
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.MoveToSamus:
-                if ((Random.Last.Number & 0xFFF) >= 4000)
-                    Sound(Values.RemorseCrySound);
-                (PixelPosition target, Pixels kick) = Route[_leg];
-                FlyToward(target, 16, kick);
-                if (!IsAt(target, 4))
-                    return false;
-                if (_leg + 1 < Route.Length)
-                    _leg++;
-                else
-                    _phase = Phase.LatchOntoSamus;
-                return false;
+    /// <summary>It flies its way to Samus, crying now and then.</summary>
+    private sealed class MoveToSamus : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            if ((baby.Random.Last.Number & 0xFFF) >= 4000)
+                baby.Sound(baby.Values.RemorseCrySound);
+            (PixelPosition target, Pixels kick) = Route[baby._leg];
+            baby.FlyToward(target, 16, kick);
+            if (!baby.IsAt(target, 4))
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            if (baby._leg + 1 < Route.Length)
+                baby._leg++;
+            else
+                baby._phase.ChangeTo(new LatchOntoSamus());
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.LatchOntoSamus:
-                FlyToward(samus.Position + OnSamus, 16, Hard);
-                return false;
+    /// <summary>It is drawn to Samus until it settles on her.</summary>
+    private sealed class LatchOntoSamus : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            baby.FlyToward(samus.Position + OnSamus, 16, Hard);
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.HealSamus:
-                PlaceAt(samus.Position + shake + OnSamus);
-                Inventory inventory = samus.Inventory;
-                if (inventory.Amount(Inventory.Energy) >= 81 && Room.Session.EnemyPasses % 8 == 0 && Values.HealSound.Length > 0)
-                    Room.Session.Sounds.Request(Values.HealSound, channel: "pickups", priority: SoundPriority.Low, from: this);
-                inventory.Add(Inventory.Energy, 1);
-                if (!inventory.IsFull(Inventory.Energy))
-                    return false;
-                inventory.Fill(Amounts.ReserveEnergy);
-                _phase = Phase.ShieldSamus;
-                return false;
+    /// <summary>It gives her energy, one each update, until she is full, and fills her reserve.</summary>
+    private sealed class HealSamus : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            PixelOffset shake = ShakeOffsets[baby.Updates / 2 % 4];
+            baby.PlaceAt(samus.Position + shake + OnSamus);
+            Inventory inventory = samus.Inventory;
+            if (inventory.Amount(Inventory.Energy) >= 81 && baby.Room.EnemyPasses % 8 == 0 && baby.Values.HealSound.Length > 0)
+                baby.Room.Sounds.Request(baby.Values.HealSound, channel: "pickups", priority: SoundPriority.Low, from: baby);
+            samus.Restore(Inventory.Energy, 1);
+            if (!inventory.IsFull(Inventory.Energy))
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            samus.RestoreAll(Amounts.ReserveEnergy);
+            baby._phase.ChangeTo(new ShieldSamus());
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.ShieldSamus:
-                if (_ringShake > 0)
-                {
-                    PixelOffset jolt = ShakeOffsets[_ringShake / 2 % 4];
-                    PlaceAt(samus.Position + jolt + jolt + OnSamus);
-                }
+    /// <summary>It stays on her and takes Mother Brain's rings, until it can take no more.</summary>
+    private sealed class ShieldSamus : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            if (baby._ringShake > 0)
+            {
+                PixelOffset jolt = ShakeOffsets[baby._ringShake / 2 % 4];
+                baby.PlaceAt(samus.Position + jolt + jolt + OnSamus);
+            }
 
-                if (_energyLeft != 0)
-                    return false;
-                _energyLeft = 320;
-                _phase = Phase.ReleaseSamus;
-                return false;
+            if (baby._energyLeft != 0)
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            baby._energyLeft = 320;
+            baby._phase.ChangeTo(new ReleaseSamus());
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.ReleaseSamus:
-                mother.PrepareForLastBabyAttack();
-                _phase = Phase.StareDown;
-                return true;
+    /// <summary>It lets go of her, and tells Mother Brain so.</summary>
+    private sealed class ReleaseSamus : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            MotherBrain mother = baby._mother!;
+            mother.PrepareForLastBabyAttack();
+            baby._phase.ChangeTo(new StareDown());
+            baby._again = true;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.StareDown:
-                var stare = PixelPosition.FromWhole(samus.Position.X.Whole - 4, 96);
-                FlyToward(stare, 16, Gentle);
-                if (IsAt(stare, 4))
-                    _phase = Phase.FlyToRightEdge;
-                return false;
+    /// <summary>It rises over Samus.</summary>
+    private sealed class StareDown : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            var stare = PixelPosition.FromWhole(samus.Position.X.Whole - 4, 96);
+            baby.FlyToward(stare, 16, Gentle);
+            if (baby.IsAt(stare, 4))
+                baby._phase.ChangeTo(new FlyToRightEdge());
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.FlyToRightEdge:
-                var edge = PixelPosition.FromWhole(272, 64);
-                FlyToward(edge, 16, Gentle);
-                if (IsAt(edge, 4))
-                    _phase = Phase.MoveToChargeStart;
-                return false;
+    /// <summary>It flies to the room's right edge.</summary>
+    private sealed class FlyToRightEdge : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            var edge = PixelPosition.FromWhole(272, 64);
+            baby.FlyToward(edge, 16, Gentle);
+            if (baby.IsAt(edge, 4))
+                baby._phase.ChangeTo(new MoveToChargeStart());
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.MoveToChargeStart:
-                var start = PixelPosition.FromWhole(305, 160);
-                FlyToward(start, 16, Gentle);
-                if (!IsAt(start, 4))
-                    return false;
-                _energyLeft = 79;
-                mother.FireLastBabyAttack();
-                _phase = Phase.BeginCharge;
-                return false;
+    /// <summary>It drops to where its charge starts, and has Mother Brain fire her last volley.</summary>
+    private sealed class MoveToChargeStart : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            MotherBrain mother = baby._mother!;
+            var start = PixelPosition.FromWhole(305, 160);
+            baby.FlyToward(start, 16, Gentle);
+            if (!baby.IsAt(start, 4))
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            baby._energyLeft = 79;
+            mother.FireLastBabyAttack();
+            baby._phase.ChangeTo(new BeginCharge());
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.BeginCharge:
-                var aim = PixelPosition.FromWhole(290, 128);
-                FlyToward(aim, 6, Hard);
-                if (IsAt(aim, 4))
-                    _phase = Phase.Charge;
-                return false;
+    /// <summary>It sets off toward her.</summary>
+    private sealed class BeginCharge : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            var aim = PixelPosition.FromWhole(290, 128);
+            baby.FlyToward(aim, 6, Hard);
+            if (baby.IsAt(aim, 4))
+                baby._phase.ChangeTo(new Charge());
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.Charge:
-                FlyToward(head + PixelOffset.FromWhole(0, -32), 4, Hard);
-                if (_energyLeft != 0)
-                    return false;
-                Play("taking_fatal_blow", restart: true);
-                Velocity = PixelVelocity.Zero;
-                (_phase, _timer) = (Phase.TakeFinalBlow, 17);
-                _struckAt = Position;
-                Sound(Values.DeathSound);
-                mother.PutLightsOut();
-                Room.Session.Sounds.RequestMusic("");
-                return true;
+    /// <summary>It charges her, until her rings have killed it.</summary>
+    private sealed class Charge : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            PixelPosition head = baby._motherHead;
+            MotherBrain mother = baby._mother!;
+            baby.FlyToward(head + PixelOffset.FromWhole(0, -32), 4, Hard);
+            if (baby._energyLeft != 0)
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            baby.Play("taking_fatal_blow", restart: true);
+            baby.Velocity = PixelVelocity.Zero;
+            baby._timer = 17;
+            baby._phase.ChangeTo(new TakeFinalBlow());
+            baby._struckAt = baby.Position;
+            baby.Sound(baby.Values.DeathSound);
+            mother.PutLightsOut();
+            baby.Room.Sounds.RequestMusic("");
+            baby._again = true;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.TakeFinalBlow:
-                Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(1 / 256.0));
-                PlaceAt(_struckAt + shake);
-                if (--_timer > 0)
-                    return false;
-                PlaceAt(_struckAt);
-                (_phase, _timer) = (Phase.PlaySamusTheme, 57);
-                return true;
+    /// <summary>It shakes where it was struck, the room dark and silent.</summary>
+    private sealed class TakeFinalBlow : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            PixelOffset shake = ShakeOffsets[baby.Updates / 2 % 4];
+            baby.Velocity = baby.Velocity.WithY(baby.Velocity.Y - Pixels.FromNumber(1 / 256.0));
+            baby.PlaceAt(baby._struckAt + shake);
+            if (--baby._timer > 0)
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            baby.PlaceAt(baby._struckAt);
+            baby._timer = 57;
+            baby._phase.ChangeTo(new PlaySamusTheme());
+            baby._again = true;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.PlaySamusTheme:
-                if (--_timer > 0)
-                    return false;
-                Compatibility.CartridgeSounds.Of(Room.Session).AskMusicSet("samus_theme_upper_crateria");
-                if (SamusThemeMusic.Length > 0)
-                    Room.Session.Sounds.RequestMusic(SamusThemeMusic);
-                (_phase, _timer) = (Phase.PrepareSamus, 13);
-                return true;
+    /// <summary>It begins to sink, and the music that plays for Samus is asked for at the end of it.</summary>
+    private sealed class PlaySamusTheme : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            if (--baby._timer > 0)
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            Compatibility.CartridgeSounds.Of(baby.Room.Session).AskMusicSet(Game.Data.MusicSets.SamusThemeUpperCrateria);
+            if (baby.SamusThemeMusic.Length > 0)
+                baby.Room.Sounds.RequestMusic(baby.SamusThemeMusic);
+            baby._timer = 13;
+            baby._phase.ChangeTo(new PrepareSamus());
+            baby._again = true;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.PrepareSamus:
-                if (--_timer > 0)
-                    return false;
-                // Only a drained Samus is frozen as she takes in the hyper beam: the cartridge sets no pose here, only
-                // the picture of her drained animation, so one who got away from the drain is left as she is.
-                if (samus.State is DrainedState heldDrained)
-                    heldDrained.Put(DrainedState.Pose.Frozen);
-                _samusGlow = SamusGlow.WhenItHasFallenToHer;
-                _phase = Phase.DeathSequence;
-                return false;
+    /// <summary>Samus is held still to take in what it leaves her.</summary>
+    private sealed class PrepareSamus : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            if (--baby._timer > 0)
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            // Only a drained Samus is frozen as she takes in the hyper beam: the cartridge sets no pose here, only
+            // the picture of her drained animation, so one who got away from the drain is left as she is.
+            ((IDrained)samus).PoseDrained(DrainedState.Pose.Frozen);
+            baby._samusGlow.ChangeTo(new WhenItHasFallenToHer());
+            baby._phase.ChangeTo(new DeathSequence());
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.DeathSequence:
-                StepSamusGlow(samus);
-                // It sinks, slowing across.
-                Pixels across = Velocity.X.Abs() - Pixels.FromNumber(0.125);
-                across = across.IsNegative ? Pixels.Zero : Velocity.X.IsNegative ? -across : across;
-                Velocity = new PixelVelocity(across, Velocity.Y + Pixels.FromNumber(1 / 128.0));
-                if (FadeToBlack())
-                {
-                    Visual?.SetShown(false);
-                    (_phase, _timer) = (Phase.PauseAfterFade, 132);
-                    return false;
-                }
+    /// <summary>It sinks, flickering and bursting, and fades to black.</summary>
+    private sealed class DeathSequence : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            baby.StepSamusGlow(samus);
+            // It sinks, slowing across.
+            Pixels across = baby.Velocity.X.Abs() - Pixels.FromNumber(0.125);
+            across = across.IsNegative ? Pixels.Zero : baby.Velocity.X.IsNegative ? -across : across;
+            baby.Velocity = new PixelVelocity(across, baby.Velocity.Y + Pixels.FromNumber(1 / 128.0));
+            if (baby.FadeToBlack())
+            {
+                baby.Visual?.SetShown(false);
+                baby._timer = 132;
+                baby._phase.ChangeTo(new PauseAfterFade());
+                baby._again = false;
+                return baby._phase.Current;
+            }
 
-                if (_blasts.Step() is { } from)
-                {
-                    Leave(Values.ExplosionEffect, Position + from);
-                    Sound(Values.ExplosionSound);
-                }
+            if (baby._blasts.Step() is { } from)
+            {
+                baby.Leave(baby.Values.ExplosionEffect, baby.Position + from);
+                baby.Sound(baby.Values.ExplosionSound);
+            }
 
-                Visual?.SetShown(Updates % 2 != 0);
-                return false;
+            baby.Visual?.SetShown(baby.Updates % 2 != 0);
+            baby._again = false;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.PauseAfterFade:
-                StepSamusGlow(samus);
-                if (--_timer > 0)
-                    return false;
-                (_phase, _timer) = (Phase.LetSamusGlow, 177);
-                return true;
+    /// <summary>It is gone from sight, and Samus's glow slows on.</summary>
+    private sealed class PauseAfterFade : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            baby.StepSamusGlow(samus);
+            if (--baby._timer > 0)
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            baby._timer = 177;
+            baby._phase.ChangeTo(new LetSamusGlow());
+            baby._again = true;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.LetSamusGlow:
-                if (--_timer > 0)
-                    return false;
-                (_phase, _lightsShown) = (Phase.LightsReturn, 0);
-                return true;
+    /// <summary>Samus glows on as she is.</summary>
+    private sealed class LetSamusGlow : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            if (--baby._timer > 0)
+            {
+                baby._again = false;
+                return baby._phase.Current;
+            }
+            baby._lightsShown = 0;
+            baby._phase.ChangeTo(new LightsReturn());
+            baby._again = true;
+            return baby._phase.Current;
+        }
+    }
 
-            case Phase.LightsReturn:
-                // Each update shows the next step of the lights' coming back, the first on the update the glow's wait
-                // ran out; the update after the last ends the scene.
-                if (_lightsShown < mother.LightsBackSteps)
-                {
-                    mother.ShowLightsBack(_lightsShown++);
-                    return false;
-                }
+    /// <summary>The room's lights come back, after which Samus has the hyper beam and Mother Brain fights on.</summary>
+    private sealed class LightsReturn : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            MotherBrain mother = baby._mother!;
+            // Each update shows the next step of the lights' coming back, the first on the update the glow's wait
+            // ran out; the update after the last ends the scene.
+            if (baby._lightsShown < mother.LightsBackSteps)
+            {
+                mother.ShowLightsBack(baby._lightsShown++);
+                baby._again = false;
+                return baby._phase.Current;
+            }
 
-                mother.BeginThirdPhase();
-                // Samus stops glowing, is released and gets to her feet, and has the hyper beam.
-                if (samus.State is DrainedState drained)
-                {
-                    drained.Glows = false;
-                    drained.Put(DrainedState.Pose.Released);
-                }
+            mother.BeginThirdPhase();
+            // Samus stops glowing, is released and gets to her feet, and has the hyper beam.
+            var her = (IDrained)samus;
+            her.EndDrainedGlow();
+            her.PoseDrained(DrainedState.Pose.Released);
 
-                ((Samus)samus).GiveHyperBeam();
-                Vanish();
-                return false;
-
-            default:
-                throw new InvalidOperationException($"The giant Metroid has no step {_phase}.");
+            ((ITakesTheHyperBeam)samus).GiveHyperBeam();
+            baby.Vanish();
+            baby._again = false;
+            return baby._phase.Current;
         }
     }
 
@@ -617,34 +830,60 @@ public partial class MotherBrainBaby : Enemy
         if (!IsAt(target, 4))
             return;
         PutSamus(samus, DrainedState.Pose.Kneeling);
-        (_phase, _leg) = (Phase.MoveToSamus, 0);
+        _leg = 0;
+        _phase.ChangeTo(new MoveToSamus());
     }
 
     /// <summary>Samus begins to glow once it has fallen nearly to her, and the glow slows as it goes on.</summary>
     /// <param name="samus">The player; one no longer drained has no glow from it.</param>
     protected virtual void StepSamusGlow(Player samus)
     {
-        if (samus.State is not DrainedState drained)
+        var drained = (IDrained)samus;
+        if (!drained.IsDrained)
             return;
-        switch (_samusGlow)
+        _samusGlow.Step();
+    }
+
+    /// <summary>It gives her none yet.</summary>
+    private sealed class None : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
         {
-            case SamusGlow.None:
-                break;
-            case SamusGlow.WhenItHasFallenToHer:
-                if (Position.Y.Whole + 16 < samus.Position.Y.Whole)
-                    break;
-                (drained.Glows, drained.GlowHold) = (true, 1);
-                _samusGlow = SamusGlow.Slowing;
-                break;
-            case SamusGlow.Slowing:
-                _glowPart += 3;
-                if (_glowPart < 256)
-                    break;
-                _glowPart -= 256;
-                drained.GlowHold = Math.Min(drained.GlowHold + 1, 10);
-                break;
-            default:
-                throw new InvalidOperationException($"The glow the giant Metroid gives Samus has no step {_samusGlow}.");
+            return baby._samusGlow.Current;
+        }
+    }
+
+    /// <summary>She is to glow once it has sunk nearly to her.</summary>
+    private sealed class WhenItHasFallenToHer : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            var drained = (IDrained)samus;
+            if (baby.Position.Y.Whole + 16 < samus.Position.Y.Whole)
+                return baby._samusGlow.Current;
+            drained.BeginDrainedGlow();
+            baby._samusGlow.ChangeTo(new Slowing());
+            return baby._samusGlow.Current;
+        }
+    }
+
+    /// <summary>She glows, each colour held longer as time goes on.</summary>
+    private sealed class Slowing : State<MotherBrainBaby>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrainBaby> Step(MotherBrainBaby baby)
+        {
+            Player samus = baby.Room.Player;
+            var drained = (IDrained)samus;
+            baby._glowPart += 3;
+            if (baby._glowPart < 256)
+                return baby._samusGlow.Current;
+            baby._glowPart -= 256;
+            drained.SlowDrainedGlow(10);
+            return baby._samusGlow.Current;
         }
     }
 
@@ -685,10 +924,7 @@ public partial class MotherBrainBaby : Enemy
     /// <param name="pose">The pose of a drained Samus they are put in.</param>
     protected virtual void PutSamus(Player samus, DrainedState.Pose pose)
     {
-        if (samus.State is DrainedState drained)
-            drained.Put(pose);
-        else
-            samus.ChangeState(DrainedState.Of(samus, pose, canStand: false, movesAs: samus.State));
+        ((IDrained)samus).BeDrainedIn(pose);
     }
 
     /// <summary>Draws it toward a place.</summary>
@@ -696,7 +932,7 @@ public partial class MotherBrainBaby : Enemy
     /// <param name="divisor">How gently it is drawn, from 1, the hardest, to 16: its pull is its distance from the place over this.</param>
     /// <param name="wrongWayKick">What more turns it about each update it flies away from the place across, out of view.</param>
     protected virtual void FlyToward(PixelPosition target, int divisor, Pixels wrongWayKick) =>
-        Velocity = GradualFlight.Toward(Position, Velocity, target, divisor, wrongWayKick, Room.Session.Camera.View);
+        Velocity = GradualFlight.Toward(Position, Velocity, target, divisor, wrongWayKick, Room.Camera.View);
 
     /// <summary>Whether it is over a place, give or take <paramref name="reach"/> pixels beyond its own.</summary>
     /// <param name="place">The place in the room.</param>
@@ -777,10 +1013,7 @@ public partial class MotherBrainBaby : Enemy
         _heading = ahead >= 0 ? ((turned % full) + full) % full : target;
         // Each part is the speed in 256ths of a pixel along the heading's coarse sine, as the cartridge splits it.
         int angle = Turns.Wrap(_heading >> 8);
-        int speedIn256ths = _speed.Whole * 256 + _speed.Fraction / 256;
-        Velocity = new PixelVelocity(
-            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, angle)),
-            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, angle + Turns.PerTurn / 4)));
+        Velocity = CartridgeAngles.AlongHeadingFromDown(CartridgeAngles.In256ths(_speed), angle);
     }
 
     /// <summary>
@@ -793,6 +1026,6 @@ public partial class MotherBrainBaby : Enemy
     protected virtual void Leave(string effect, PixelPosition at)
     {
         if (effect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Compatibility.EnemyEffects.Leave(Room, effect, at);
     }
 }

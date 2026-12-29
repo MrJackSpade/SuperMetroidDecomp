@@ -35,8 +35,20 @@ namespace Game.Objects;
 /// </para>
 /// </remarks>
 [ModOverridable]
-public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesGround
+public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesGround, Engine.Core.ITakes<Escape>, Engine.Core.ITakes<ElevatorJourney>
 {
+    /// <summary>The session's escape's countdown, handed as this is made.</summary>
+    private Escape _escape = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Escape>.Take(Escape service) => _escape = service;
+
+    /// <summary>The session's elevator's journey, handed as this is made.</summary>
+    private ElevatorJourney _journey = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<ElevatorJourney>.Take(ElevatorJourney service) => _journey = service;
+
     /// <inheritdoc/>
     public override GunshipValues Values => (GunshipValues)base.Values;
 
@@ -120,70 +132,6 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
     [Export]
     public virtual string SavesAt { get; set; } = "";
 
-    /// <summary>What it is doing: its landing, its rest, a visit of hers, and its leaving, in order; it bobs in those from the landing hatch to the engines.</summary>
-    protected internal enum Phase
-    {
-        /// <summary>Coming down out of the sky with her aboard.</summary>
-        DescendToLand,
-
-        /// <summary>Settling at its landing height, sinking a little and rising again.</summary>
-        LandingBrakes,
-
-        /// <summary>Its hatch opening for her to arrive by.</summary>
-        WaitForLandingHatch,
-
-        /// <summary>Raising her out onto the hull.</summary>
-        RaiseArrival,
-
-        /// <summary>Its hatch closing behind her, after which she is let go and the game is saved.</summary>
-        FinishLanding,
-
-        /// <summary>Hovering, until she asks to be taken in.</summary>
-        Idle,
-
-        /// <summary>Its hatch opening to take her in.</summary>
-        WaitForHatchToOpen,
-
-        /// <summary>Lowering her in.</summary>
-        LowerSamus,
-
-        /// <summary>Its hatch closing over her.</summary>
-        WaitForHatchToClose,
-
-        /// <summary>Refilling her; or, once the escape has begun, stopping the countdown to leave.</summary>
-        RefillOrLeave,
-
-        /// <summary>Asking her whether to save.</summary>
-        AskToSave,
-
-        /// <summary>Saving, where the HUD tells of it in place of a message.</summary>
-        Saving,
-
-        /// <summary>Its hatch opening to let her out.</summary>
-        WaitForExitHatch,
-
-        /// <summary>Raising her out onto the hull again.</summary>
-        RaiseSamus,
-
-        /// <summary>Its hatch closing behind her, after which she is let go.</summary>
-        FinishExit,
-
-        /// <summary>A moment before its engines catch.</summary>
-        WaitForEngines,
-
-        /// <summary>Shaking on the ground as they catch, raising dust.</summary>
-        FireUpEngines,
-
-        /// <summary>Rising at one speed.</summary>
-        SteadyLiftoff,
-
-        /// <summary>Rising faster and faster.</summary>
-        AcceleratingLiftoff,
-
-        /// <summary>Gone from the planet, what follows it told to start; it still rises.</summary>
-        Away,
-    }
-
     /// <summary>How far each update of its settling moves it, and how far each beat of its bobbing does.</summary>
     private static readonly int[] LandingBrakes = [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1];
 
@@ -202,17 +150,23 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
     /// <summary>How much of each thing she carries the ship gives her each update she is aboard.</summary>
     private const int RefillEach = 2;
 
-    /// <summary>What it is doing now.</summary>
-    private Phase _phase;
+    /// <summary>What it is doing now, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Gunship> _phase;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Gunship()
+    {
+        _phase = new StateMachine<Gunship>(this, new DescendToLand());
+    }
 
     /// <summary>
     /// Whether she is inside it now: coming down with it and rising out of it, taken in, refilled, asked and let out
     /// again, or leaving the planet. Her visor gives off no light while she is (#4381): it showed through the hull.
     /// </summary>
-    public virtual bool HasHerAboard => _phase is not (Phase.Idle or Phase.FinishLanding or Phase.FinishExit or Phase.WaitForHatchToOpen);
+    public virtual bool HasHerAboard => _phase.Current is not (Idle or FinishLanding or FinishExit or WaitForHatchToOpen);
 
     /// <summary>How much of its saving it has done, from 0 to 1; none while it is not saving.</summary>
-    public virtual float? WorkDone => _phase != Phase.Saving ? null : _timer == 0 ? 1 : 1 - _timer / (float)Values.SavingUpdates;
+    public virtual float? WorkDone => _phase.Current is not Saving ? null : _timer == 0 ? 1 : 1 - _timer / (float)Values.SavingUpdates;
 
     /// <summary>The message that says its work is done.</summary>
     public virtual string DoneMessage => SavedMessage;
@@ -273,7 +227,8 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
     protected override void OnEnterRoom()
     {
         _restY = Position.Y.Whole;
-        (_phase, _bob, _bobWait, _hoverWait) = (Phase.Idle, 0, 1, 71);
+        (_bob, _bobWait, _hoverWait) = (0, 1, 71);
+        _phase.ChangeTo(new Idle());
         GetNodeOrNull<ActorVisual>("Hull")?.Show(Values.HullPicture);
         if (GetNodeOrNull<ActorVisual>("Pad") is { } pad)
             pad.Position = new Vector2(0, -Values.PadAboveTop);
@@ -305,13 +260,13 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
         // The band's red as its glow shows it now, its light as strong as that is bright.
         Color red = hull.ShownAs(BandPictured, BandRegion);
         float level = Math.Max(red.R, Math.Max(red.G, red.B));
-        _bandLight.Enabled = hull.IsVisibleInTree() && hull.ShownEmission is not null && level > 0 && Room.Session.Light.Shows(Look.Lighting);
+        _bandLight.Enabled = hull.IsVisibleInTree() && hull.ShownEmission is not null && level > 0 && Room.Light.Shows(Look.Lighting);
         if (!_bandLight.Enabled || hull.ShownEmission is not { } map)
             return;
         _bandLight.Texture = BandFan(map);
         // The light thrown down is red, black to full as the band pulses: the band's own reds lean to pink (their blue).
         _bandLight.Color = Red;
-        _bandLight.Energy = BandStrength * level * Room.Session.Light.Given;
+        _bandLight.Energy = BandStrength * level * Room.Light.Given;
         // At the middle of the rows it is made about, at the foot of the hull's picture.
         _bandLight.GlobalPosition = hull.ToGlobal(hull.ShownMiddle + new Vector2(0, (map.GetSize().Y - BandRows) / 2));
     }
@@ -420,193 +375,355 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
         Player samus = Room.Player;
         samus.ChangeState(FacingForwardState.Of(samus));
         PlaceAbout(samus);
-        (_phase, _hoverWait) = (Phase.DescendToLand, 1);
+        _hoverWait = 1;
+        _phase.ChangeTo(new DescendToLand());
     }
 
     /// <inheritdoc/>
     protected override void OnStep()
     {
-        Player samus = Room.Player;
         if (--_hoverWait <= 0)
         {
             _hoverWait = 70;
             Sound(Values.HoverSound);
         }
 
-        if (_phase is >= Phase.WaitForLandingHatch and <= Phase.WaitForEngines)
+        if (_phase.Current is Landed)
             Bob();
         _pad?.Step();
         if (_pad is not null)
             GetNodeOrNull<ActorVisual>("Pad")?.Show(_pad.Shown);
 
-        switch (_phase)
+        _phase.Step();
+    }
+
+    /// <summary>A stage it is landed in, from its settling until its engines fire: it bobs through every one.</summary>
+    private abstract class Landed : State<Gunship>;
+
+    /// <summary>Coming down out of the sky with her aboard.</summary>
+    private sealed class DescendToLand : State<Gunship>
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
         {
-            case Phase.DescendToLand:
-                MoveWithSamus(samus, Pixels.FromNumber(Position.Y.Whole < _restY - Values.DescentSlowsAbove ? 4.5 : 2.5));
-                if (Position.Y.Whole < _restY)
-                    break;
+            Player samus = ship.Room.Player;
+            ship.MoveWithSamus(samus, Pixels.FromNumber(ship.Position.Y.Whole < ship._restY - ship.Values.DescentSlowsAbove ? 4.5 : 2.5));
+            if (ship.Position.Y.Whole < ship._restY)
+                return ship._phase.Current;
 
-                // The ship alone is set at its landing height, keeping its part of a pixel; Samus stays as far down
-                // as the last of the descent took her.
-                Position = new PixelPosition(Position.X, Position.Y.WithWhole(_restY));
-                (_phase, _brake) = (Phase.LandingBrakes, 0);
-                break;
+            // The ship alone is set at its landing height, keeping its part of a pixel; Samus stays as far down
+            // as the last of the descent took her.
+            ship.Position = new PixelPosition(ship.Position.X, ship.Position.Y.WithWhole(ship._restY));
+            ship._brake = 0;
+            ship._phase.ChangeTo(new LandingBrakesStage());
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.LandingBrakes:
-                MoveWithSamus(samus, Pixels.FromWhole(LandingBrakes[_brake]));
-                if (++_brake < LandingBrakes.Length)
-                    break;
-                (_bob, _bobWait) = (0, 1);
+    /// <summary>Settling at its landing height, sinking a little and rising again.</summary>
+    private sealed class LandingBrakesStage : State<Gunship>
+    {
+        /// <inheritdoc/>
+        public override string Name => "LandingBrakes";
 
-                // She is put a pixel right of the ship's middle, which the view does not follow as a move of hers.
-                samus.Position = new PixelPosition(samus.Position.X.WithWhole(Position.X.Whole + 1), samus.Position.Y);
-                Room.Session.Camera.TakePlayerToHaveStoodAtX(samus.Position.X.Whole);
-                OpenHatch();
-                _phase = Phase.WaitForLandingHatch;
-                break;
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            ship.MoveWithSamus(samus, Pixels.FromWhole(LandingBrakes[ship._brake]));
+            if (++ship._brake < LandingBrakes.Length)
+                return ship._phase.Current;
+            (ship._bob, ship._bobWait) = (0, 1);
 
-            case Phase.WaitForLandingHatch:
-                if (--_timer <= 0)
-                    _phase = Phase.RaiseArrival;
-                break;
+            // She is put a pixel right of the ship's middle, which the view does not follow as a move of hers.
+            samus.BeMovedAcrossUnfollowed(new PixelPosition(samus.Position.X.WithWhole(ship.Position.X.Whole + 1), samus.Position.Y));
+            ship.OpenHatch();
+            ship._phase.ChangeTo(new WaitForLandingHatch());
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.RaiseArrival:
-                samus.Position -= PixelOffset.FromWhole(0, 1);
-                if (samus.Position.Y.Whole >= _restY - 30)
-                    break;
-                CloseHatch();
-                _phase = Phase.FinishLanding;
-                break;
+    /// <summary>Its hatch opening for her to arrive by.</summary>
+    private sealed class WaitForLandingHatch : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            if (--ship._timer <= 0)
+                ship._phase.ChangeTo(new RaiseArrival());
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.FinishLanding:
-                if (--_timer > 0)
-                    break;
-                _phase = Phase.Idle;
+    /// <summary>Raising her out onto the hull.</summary>
+    private sealed class RaiseArrival : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            samus.BeMovedBy(PixelOffset.FromWhole(0, -1));
+            if (samus.Position.Y.Whole >= ship._restY - 30)
+                return ship._phase.Current;
+            ship.CloseHatch();
+            ship._phase.ChangeTo(new FinishLanding());
+            return ship._phase.Current;
+        }
+    }
 
-                // She is let go still in the front view.
-                samus.ChangeState(StandingForwardState.Of(samus));
-                // Having landed, the game is saved.
-                Save();
-                break;
+    /// <summary>Its hatch closing behind her, after which she is let go and the game is saved.</summary>
+    private sealed class FinishLanding : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            if (--ship._timer > 0)
+                return ship._phase.Current;
+            ship._phase.ChangeTo(new Idle());
 
-            case Phase.Idle:
-                TakeSamusIn(samus);
-                break;
+            // She is let go still in the front view.
+            samus.ChangeState(StandingForwardState.Of(samus));
+            // Having landed, the game is saved.
+            ship.Save();
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.WaitForHatchToOpen:
-                if (--_timer <= 0)
-                    _phase = Phase.LowerSamus;
-                break;
+    /// <summary>Hovering, until she asks to be taken in.</summary>
+    private sealed class Idle : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            ship.TakeSamusIn(samus);
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.LowerSamus:
-                samus.Position += PixelOffset.FromWhole(0, 2);
-                if (samus.Position.Y.Whole < _restY + 18)
-                    break;
-                CloseHatch();
-                _phase = Phase.WaitForHatchToClose;
-                break;
+    /// <summary>Its hatch opening to take her in.</summary>
+    private sealed class WaitForHatchToOpen : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            if (--ship._timer <= 0)
+                ship._phase.ChangeTo(new LowerSamus());
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.WaitForHatchToClose:
-                if (--_timer <= 0)
-                    _phase = Phase.RefillOrLeave;
-                break;
+    /// <summary>Lowering her in.</summary>
+    private sealed class LowerSamus : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            samus.BeMovedBy(PixelOffset.FromWhole(0, 2));
+            if (samus.Position.Y.Whole < ship._restY + 18)
+                return ship._phase.Current;
+            ship.CloseHatch();
+            ship._phase.ChangeTo(new WaitForHatchToClose());
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.RefillOrLeave:
-                if (Room.Session.Progress.Has(StoryEvents.EscapeStarted))
-                {
-                    // She has made it: the countdown stops.
-                    Room.Session.Service<Escape>().Stop();
-                    (_phase, _timer) = (Phase.WaitForEngines, 5);
-                    break;
-                }
+    /// <summary>Its hatch closing over her.</summary>
+    private sealed class WaitForHatchToClose : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            if (--ship._timer <= 0)
+                ship._phase.ChangeTo(new RefillOrLeave());
+            return ship._phase.Current;
+        }
+    }
 
-                if (!Refill(samus))
-                    _phase = Phase.AskToSave;
-                break;
+    /// <summary>Refilling her; or, once the escape has begun, stopping the countdown to leave.</summary>
+    private sealed class RefillOrLeave : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            if (ship.Room.Progress.Has(StoryEvents.EscapeStarted))
+            {
+                // She has made it: the countdown stops.
+                ship._escape.Stop();
+                ship._timer = 5;
+                ship._phase.ChangeTo(new WaitForEngines());
+                return ship._phase.Current;
+            }
 
-            case Phase.AskToSave:
-                // The saving is heard and told of before the answer comes back: play stays stopped through both,
-                // and the answer is back before the ship's next turn. Where the HUD tells that the game is saved in place of
-                // the message, the question alone stops play, and the ship saves in a step of its own.
-                if (SaveQuestion.Length == 0)
-                    Answered(yes: false);
-                else if (SavedMessage.Length > 0 && !Room.Session.Definition.ShowsDoneMessage(Room.Session, SavedMessage))
-                    Room.Session.RequestQuestion(SaveQuestion, BeginSaving);
-                else
-                    Room.Session.RequestQuestion(SaveQuestion, Answered, SavedMessage.Length == 0 ? null
-                        : new MessageAfterYes(Values.SavingSound, Values.SavingUpdates, SavedMessage, Values.SavedMessageHoldUpdates, Values.SavedMessageBeforeOpeningUpdates));
-                break;
+            if (!ship.Refill(samus))
+                ship._phase.ChangeTo(new AskToSave());
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.Saving:
-                if (_timer == 0)
-                    LetHerOut();
-                else
-                    _timer--;
-                break;
+    /// <summary>Asking her whether to save.</summary>
+    private sealed class AskToSave : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            // The saving is heard and told of before the answer comes back: play stays stopped through both,
+            // and the answer is back before the ship's next turn. Where the HUD tells that the game is saved in place of
+            // the message, the question alone stops play, and the ship saves in a step of its own.
+            if (ship.SaveQuestion.Length == 0)
+                ship.Answered(yes: false);
+            else if (ship.SavedMessage.Length > 0 && !ship.Room.Definition.ShowsDoneMessage(ship.Room.Session, ship.SavedMessage))
+                ship.Room.RequestQuestion(ship.SaveQuestion, ship.BeginSaving);
+            else
+                ship.Room.RequestQuestion(ship.SaveQuestion, ship.Answered, ship.SavedMessage.Length == 0 ? null
+                    : new MessageAfterYes(ship.Values.SavingSound, ship.Values.SavingUpdates, ship.SavedMessage, ship.Values.SavedMessageHoldUpdates, ship.Values.SavedMessageBeforeOpeningUpdates));
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.WaitForExitHatch:
-                if (--_timer <= 0)
-                    _phase = Phase.RaiseSamus;
-                break;
+    /// <summary>Saving, where the HUD tells of it in place of a message.</summary>
+    private sealed class Saving : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            if (ship._timer == 0)
+                ship.LetHerOut();
+            else
+                ship._timer--;
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.RaiseSamus:
-                samus.Position -= PixelOffset.FromWhole(0, 2);
-                if (samus.Position.Y.Whole >= _restY - 30)
-                    break;
-                CloseHatch();
-                _phase = Phase.FinishExit;
-                break;
+    /// <summary>Its hatch opening to let her out.</summary>
+    private sealed class WaitForExitHatch : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            if (--ship._timer <= 0)
+                ship._phase.ChangeTo(new RaiseSamus());
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.FinishExit:
-                if (--_timer > 0)
-                    break;
-                _phase = Phase.Idle;
-                samus.ChangeState(StandingForwardState.Of(samus));
-                break;
+    /// <summary>Raising her out onto the hull again.</summary>
+    private sealed class RaiseSamus : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            samus.BeMovedBy(PixelOffset.FromWhole(0, -2));
+            if (samus.Position.Y.Whole >= ship._restY - 30)
+                return ship._phase.Current;
+            ship.CloseHatch();
+            ship._phase.ChangeTo(new FinishExit());
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.WaitForEngines:
-                if (--_timer <= 0)
-                    (_phase, _rumble) = (Phase.FireUpEngines, 0);
-                break;
+    /// <summary>Its hatch closing behind her, after which she is let go.</summary>
+    private sealed class FinishExit : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            if (--ship._timer > 0)
+                return ship._phase.Current;
+            ship._phase.ChangeTo(new Idle());
+            samus.ChangeState(StandingForwardState.Of(samus));
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.FireUpEngines:
-                // It shakes on the ground, harder as its engines catch, and raises dust.
-                int shake = (_rumble >= 64 ? 2 : 1) * (_rumble % 2 == 1 ? 1 : -1);
-                samus.Position += PixelOffset.FromWhole(0, shake);
-                PlaceAbout(samus);
-                if (++_rumble == 64)
-                {
-                    // Each cloud is one of the enemies' shots on the cartridge: it holds one of the room's places while
-                    // it plays, and is not made with none free. Those to the right come first.
-                    RaiseDust(samus, toLeft: false);
-                    RaiseDust(samus, toLeft: true);
-                }
+    /// <summary>A moment before its engines catch.</summary>
+    private sealed class WaitForEngines : Landed
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            if (--ship._timer <= 0)
+            {
+                ship._rumble = 0;
+                ship._phase.ChangeTo(new FireUpEngines());
+            }
+            return ship._phase.Current;
+        }
+    }
 
-                if (_rumble >= 128)
-                    _phase = Phase.SteadyLiftoff;
-                break;
+    /// <summary>Shaking on the ground as they catch, raising dust.</summary>
+    private sealed class FireUpEngines : State<Gunship>
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            // It shakes on the ground, harder as its engines catch, and raises dust.
+            int shake = (ship._rumble >= 64 ? 2 : 1) * (ship._rumble % 2 == 1 ? 1 : -1);
+            samus.BeMovedBy(PixelOffset.FromWhole(0, shake));
+            ship.PlaceAbout(samus);
+            if (++ship._rumble == 64)
+            {
+                // Each cloud is one of the enemies' shots on the cartridge: it holds one of the room's places while
+                // it plays, and is not made with none free. Those to the right come first.
+                ship.RaiseDust(samus, toLeft: false);
+                ship.RaiseDust(samus, toLeft: true);
+            }
 
-            case Phase.SteadyLiftoff:
-                samus.Position -= PixelOffset.FromWhole(0, 2);
-                PlaceAbout(samus);
-                if (Position.Y.Whole < _restY - 223)
-                    (_phase, _escapeSpeed) = (Phase.AcceleratingLiftoff, Pixels.FromWhole(2));
-                break;
+            if (ship._rumble >= 128)
+                ship._phase.ChangeTo(new SteadyLiftoff());
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.AcceleratingLiftoff:
-                Accelerate(samus);
-                if (Position.Y.Whole >= _restY - 863)
-                    break;
-                _phase = Phase.Away;
-                this.Tell(ToldWhenAway, "start");
-                break;
+    /// <summary>Rising at one speed.</summary>
+    private sealed class SteadyLiftoff : State<Gunship>
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            samus.BeMovedBy(PixelOffset.FromWhole(0, -2));
+            ship.PlaceAbout(samus);
+            if (ship.Position.Y.Whole < ship._restY - 223)
+            {
+                ship._escapeSpeed = Pixels.FromWhole(2);
+                ship._phase.ChangeTo(new AcceleratingLiftoff());
+            }
+            return ship._phase.Current;
+        }
+    }
 
-            case Phase.Away:
-                Accelerate(samus);
-                break;
+    /// <summary>Rising faster and faster.</summary>
+    private sealed class AcceleratingLiftoff : State<Gunship>
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            ship.Accelerate(samus);
+            if (ship.Position.Y.Whole >= ship._restY - 863)
+                return ship._phase.Current;
+            ship._phase.ChangeTo(new Away());
+            ship.Tell(ship.ToldWhenAway, "start");
+            return ship._phase.Current;
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"The gunship has no step {_phase}.");
+    /// <summary>Gone from the planet, what follows it told to start; it still rises.</summary>
+    private sealed class Away : State<Gunship>
+    {
+        /// <inheritdoc/>
+        public override State<Gunship> Step(Gunship ship)
+        {
+            Player samus = ship.Room.Player;
+            ship.Accelerate(samus);
+            return ship._phase.Current;
         }
     }
 
@@ -622,17 +739,16 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
         samus.ChangeState(FacingForwardState.Of(samus, turned: true));
 
         // Going aboard ends an elevator's ride and disarms its door.
-        Room.Session.Service<ElevatorJourney>().End();
+        _journey.End();
 
         // She is put over the ship's middle, keeping her part of a pixel, and the view does not follow that.
         if (samus.Position.X.Whole != Position.X.Whole)
         {
-            samus.Position = new PixelPosition(samus.Position.X.WithWhole(Position.X.Whole), samus.Position.Y);
-            Room.Session.Camera.TakePlayerToHaveStoodAtX(samus.Position.X.Whole);
+            samus.BeMovedAcrossUnfollowed(new PixelPosition(samus.Position.X.WithWhole(Position.X.Whole), samus.Position.Y));
         }
 
         OpenHatch();
-        _phase = Phase.WaitForHatchToOpen;
+        _phase.ChangeTo(new WaitForHatchToOpen());
     }
 
     /// <summary>
@@ -652,7 +768,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
     protected virtual void LetHerOut()
     {
         OpenHatch();
-        _phase = Phase.WaitForExitHatch;
+        _phase.ChangeTo(new WaitForExitHatch());
     }
 
     /// <summary>Her answer has come back, where the HUD tells of the saving: a yes saves, as a station does as its work begins, with its sound, and she waits it out.</summary>
@@ -667,8 +783,9 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
 
         Save();
         if (Values.SavingSound.Length > 0)
-            Room.Session.Sounds.Request(Values.SavingSound, channel: "menu");
-        (_phase, _timer) = (Phase.Saving, Values.SavingUpdates);
+            Room.Sounds.Request(Values.SavingSound, channel: "menu");
+        _timer = Values.SavingUpdates;
+        _phase.ChangeTo(new Saving());
     }
 
     /// <summary>Saves the game, to resume at the entry point it names.</summary>
@@ -676,7 +793,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
     {
         if (SavesAt.Length == 0)
             throw new InvalidOperationException($"The gunship \"{Name}\" names no entry point for a game saved in it to resume at.");
-        Room.Session.RequestSave(Room.SceneFilePath, SavesAt);
+        Room.RequestSave(Room.SceneFilePath, SavesAt);
     }
 
     /// <summary>Gives her <see cref="RefillEach"/> of her energy and of each kind of ammunition, her reserves taking the energy she has no room for.</summary>
@@ -724,7 +841,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
         _escapeSpeed += Pixels.FromNumber(0.25);
         if (_escapeSpeed >= Pixels.FromWhole(10))
             _escapeSpeed = Pixels.FromWhole(9);
-        samus.Position -= new PixelOffset(Pixels.Zero, _escapeSpeed);
+        samus.BeMovedBy(new PixelOffset(Pixels.Zero, -_escapeSpeed));
         PlaceAbout(samus);
     }
 
@@ -739,7 +856,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
     protected virtual void MoveWithSamus(Player samus, Pixels down)
     {
         Position += new PixelOffset(Pixels.Zero, down);
-        samus.Position += new PixelOffset(Pixels.Zero, down);
+        samus.BeMovedBy(new PixelOffset(Pixels.Zero, down));
     }
 
     /// <summary>It bobs where it hovers.</summary>

@@ -110,7 +110,7 @@ public static class DataForms
         DataForm.Of<MotherBrainTurretBulletValues>("bosses/mother_brain_turret_bullet.json"),
         DataForm.Of<PhantoonFlameValues>("bosses/phantoon_flame.json"),
         DataForm.Of<RidleyFireballValues>("bosses/ridley_fl*.json"),
-        DataForm.Of<RidleyFireballValues>("bosses/ridley_fireball.json"),
+        DataForm.Of<RidleyFireballValues>("bosses/ridley_fire.json"),
         DataForm.Of<SporeSpawnSporeValues>("bosses/spore_spawn_spore.json"),
         DataForm.Of<AlcoonFireballValues>("enemies/alcoon_fireball.json"),
         DataForm.Of<EyeDoorSpitValues>("enemies/eye_door_spit.json"),

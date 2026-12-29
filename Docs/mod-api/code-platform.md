@@ -140,19 +140,11 @@ Sets it: how many pixels over its top a rider's feet may be while they still sta
 | --- | --- | --- |
 | `rider_reach` | whole number | How many pixels over its top a rider's feet may be while they still stand on it (is ridden). |
 
-#### `self:does()`
+#### `self:is_at_far_end()`
 
-What it is doing.
+Whether it is at the far end of its line, resting there or staying.
 
-**Gives** one of "waiting", "going", "at_far_end", "returning", "resting_at_home".
-
-#### `self:set_does(does)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `does` | one of "waiting", "going", "at_far_end", "returning", "resting_at_home" | What it is doing. |
+**Gives** boolean.
 
 #### `self:is_ridden()`
 
@@ -174,30 +166,15 @@ Told a word by a trigger of the room, a rule or another thing of it.
 | --- | --- | --- |
 | `what` | text | The word; one it does not know is an error. |
 
-#### `self:wait_at_home()`
-
-Waits at its home to be set off, counting from now where it is set off by time.
-
-#### `self:is_set_off()`
+#### `self:is_set_off(waited)`
 
 Whether what sets it off has come.
 
-**Gives** boolean: true once it has.
-
-#### `self:rest(at, updates)`
-
-Begins a rest of `updates` at an end of its line; a negative rest is one it stays in.
-
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `at` | one of "waiting", "going", "at_far_end", "returning", "resting_at_home" | Which rest it is, by the end it is at. |
-| `updates` | whole number | How many updates it lasts; less than nothing for one it stays in. |
+| `waited` | boolean | Whether, for one set off by time, its updates have passed. |
 
-#### `self:rested()`
-
-Counts its wait down by one update, and returns whether it is over.
-
-**Gives** boolean: true once it is over.
+**Gives** boolean: true once it has.
 
 #### `self:move_toward(goal_x, goal_y, pace)`
 
@@ -207,9 +184,15 @@ Moves it one update's way toward `goal` and returns whether it has arrived. Whoe
 | --- | --- | --- |
 | `goal_x` | number | Where it is going. Across. |
 | `goal_y` | number | Where it is going. Down. |
-| `pace` | number | How fast it goes, in pixels an update. |
+| `pace` | number | How fast it goes, an update. |
 
 **Gives** boolean: true once it has arrived.
+
+#### `self:stage()`
+
+What it is doing; none before it is in a room.
+
+**Gives** the name of the state it is in or nil.
 
 #### `self:home()`
 
@@ -225,34 +208,6 @@ Sets it: the end of its line it was placed at.
 | --- | --- | --- |
 | `x` | number | The end of its line it was placed at. Across. |
 | `y` | number | The end of its line it was placed at. Down. |
-
-#### `self:wait()`
-
-The updates left of its rest at an end of its line.
-
-**Gives** whole number of updates left.
-
-#### `self:set_wait(wait)`
-
-Sets it: the updates left of its rest at an end of its line.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `wait` | whole number of updates left | The updates left of its rest at an end of its line. |
-
-#### `self:stays()`
-
-Whether its rest is one it stays in, going no further.
-
-**Gives** boolean.
-
-#### `self:set_stays(stays)`
-
-Sets it: whether its rest is one it stays in, going no further.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stays` | boolean | Whether its rest is one it stays in, going no further. |
 
 ### platform: what your code may give
 
@@ -310,11 +265,11 @@ How many pixels over its top a rider's feet may be while they still stand on it 
 
 **Gives** whole number.
 
-#### `does(self)`
+#### `is_at_far_end(self)`
 
-What it is doing.
+Whether it is at the far end of its line, resting there or staying.
 
-**Gives** one of "waiting", "going", "at_far_end", "returning", "resting_at_home".
+**Gives** boolean.
 
 #### `is_ridden(self)`
 
@@ -336,30 +291,15 @@ Told a word by a trigger of the room, a rule or another thing of it.
 | --- | --- | --- |
 | `what` | text | The word; one it does not know is an error. |
 
-#### `wait_at_home(self)`
-
-Waits at its home to be set off, counting from now where it is set off by time.
-
-#### `is_set_off(self)`
+#### `is_set_off(self, waited)`
 
 Whether what sets it off has come.
 
-**Gives** boolean: true once it has.
-
-#### `rest(self, at, updates)`
-
-Begins a rest of `updates` at an end of its line; a negative rest is one it stays in.
-
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `at` | one of "waiting", "going", "at_far_end", "returning", "resting_at_home" | Which rest it is, by the end it is at. |
-| `updates` | whole number | How many updates it lasts; less than nothing for one it stays in. |
+| `waited` | boolean | Whether, for one set off by time, its updates have passed. |
 
-#### `rested(self)`
-
-Counts its wait down by one update, and returns whether it is over.
-
-**Gives** boolean: true once it is over.
+**Gives** boolean: true once it has.
 
 #### `move_toward(self, goal_x, goal_y, pace)`
 
@@ -369,6 +309,6 @@ Moves it one update's way toward `goal` and returns whether it has arrived. Whoe
 | --- | --- | --- |
 | `goal_x` | number | Where it is going. Across. |
 | `goal_y` | number | Where it is going. Down. |
-| `pace` | number | How fast it goes, in pixels an update. |
+| `pace` | number | How fast it goes, an update. |
 
 **Gives** boolean: true once it has arrived.

@@ -54,8 +54,32 @@ namespace Game.Menus;
 /// short ("skip_fade_updates") and when the title is left ("leave_fade_updates"), and the levels of brightness the
 /// latter goes through ("leave_fade_levels").
 /// </remarks>
-public partial class TitleMode : GameMode, Settings.IShownUnfiltered
+public partial class TitleMode : GameMode, Settings.IShownUnfiltered, Engine.Core.ITakes<Compatibility.KeptExploredMaps>, Engine.Core.ITakes<DemoSchedule>, Engine.Core.ITakes<ReleaseCheck>, Engine.Core.ITakes<MenusCarried>
 {
+    /// <summary>What the session's menus leave one another, handed as this is made: the theme left playing among it.</summary>
+    private MenusCarried _carried = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<MenusCarried>.Take(MenusCarried service) => _carried = service;
+
+    /// <summary>The session's explored maps the cartridge keeps, handed as this is made.</summary>
+    private Compatibility.KeptExploredMaps _keptMaps = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Compatibility.KeptExploredMaps>.Take(Compatibility.KeptExploredMaps service) => _keptMaps = service;
+
+    /// <summary>The session's schedule of the title's demos, handed as this is made.</summary>
+    private DemoSchedule _demos = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<DemoSchedule>.Take(DemoSchedule service) => _demos = service;
+
+    /// <summary>The session's check for a newer release, handed as this is made.</summary>
+    private ReleaseCheck _release = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<ReleaseCheck>.Take(ReleaseCheck service) => _release = service;
+
     /// <summary>What a cue of the larva's timeline begins with; the name of the sound it asks for follows.</summary>
     private const string SoundCue = "sound:";
 
@@ -86,7 +110,7 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
 
     /// <summary>The data file of what it shows.</summary>
     [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = DemoSchedule.TitleDataFile;
+    public string DataFile { get; set; } = "menus/title.json";
 
     /// <summary>What the title is doing.</summary>
     private enum Doing
@@ -236,12 +260,6 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
     /// <summary>How many updates the lab has been powering down since the title was left lit; below none until it is.</summary>
     private int _leaving = -1;
 
-    /// <summary>
-    /// The theme left playing under the settings or the page of mods (<see cref="_ExitTree"/>): the session it plays in, how far into it the
-    /// music was, and when, in milliseconds. Another session's is not taken up: its theme is not playing.
-    /// </summary>
-    private static (GameSession Session, double At, ulong LeftAt)? s_themeCarried;
-
     /// <summary>How far into the theme its music is, while it plays.</summary>
     private double? Music => _themeAt >= 0 ? _themeAt : null;
 
@@ -385,8 +403,8 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
         if (_lit)
         {
             // Left for the settings or the mods, the theme plays on under them and is picked up where it is on coming back.
-            s_themeCarried = _doing is Doing.ToSettings or Doing.ToMods && EntranceHasMusic && _themeAt >= 0 ? (Session, _themeAt, Time.GetTicksMsec()) : null;
-            if (s_themeCarried is null)
+            _carried.Theme = _doing is Doing.ToSettings or Doing.ToMods && EntranceHasMusic && _themeAt >= 0 ? (_themeAt, Time.GetTicksMsec()) : null;
+            if (_carried.Theme is null)
                 Session.Sounds.StopMade(EntranceChannel);
             StopOpeningSounds();
             StopEntranceSounds();
@@ -512,11 +530,10 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
 
         PlaceCopyright();
         // A theme carried into the settings plays on only into the lit title at rest.
-        if (s_themeCarried is { } left && (left.Session != Session || !(_beginning == Beginning.AtRest && OnTheTheme)))
+        if (_carried.Theme is not null && !(_beginning == Beginning.AtRest && OnTheTheme))
         {
-            if (left.Session == Session)
-                Session.Sounds.StopMade(EntranceChannel);
-            s_themeCarried = null;
+            Session.Sounds.StopMade(EntranceChannel);
+            _carried.Theme = null;
         }
 
         if (_beginning == Beginning.AtRest)
@@ -531,7 +548,7 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
             if (_entranceLight is not null)
                 RestLit();
             // Come back to its rest, the title plays its theme again from where the entrance's cut of it begins.
-            if (OnTheTheme && s_themeCarried is { } carried)
+            if (OnTheTheme && _carried.Theme is { } carried)
             {
                 _themeAt = TitleEntrance.ThemeAfter(carried.At, (Time.GetTicksMsec() - carried.LeftAt) / 1000.0);
             }
@@ -540,7 +557,7 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
                 PlayTheme(TitleEntrance.ThemeEntranceCut);
             }
 
-            s_themeCarried = null;
+            _carried.Theme = null;
 
             _fade.FadeIn(opening.SkipFadeUpdates);
             return;
@@ -584,8 +601,8 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
             Session.Clock.Restart();
             Session.Random.Next();
             Compatibility.CartridgeSounds.Of(Session).Reset();
-            Session.Service<Compatibility.KeptExploredMaps>().ClearAll();
-            Session.Service<DemoSchedule>().StartOver(Session.Saves);
+            _keptMaps.ClearAll();
+            _demos.StartOver(Session.Saves);
             AskForMusic(opening);
             return this;
         }
@@ -732,7 +749,7 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
                 fade.Step();
                 if (!fade.IsDone)
                     return this;
-                string demo = Session.Service<DemoSchedule>().FromTitle(DemoSets(data));
+                string demo = _demos.FromTitle(DemoSets(data));
                 Session.BeginAgain();
                 return AttractDemoMode.Of(Session.Content, demo);
             default:
@@ -813,7 +830,7 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
     private Doing? StepRest(GameInput input)
     {
         TitleRestLook look = _look ?? throw NotShown();
-        string? update = Session.Service<ReleaseCheck>().NewerRelease?.Version;
+        string? update = _release.NewerRelease?.Version;
         // With the modern menus the title offers to begin alone, and what the corner's buttons did is in them.
         bool offers = !MainMenu.Drawn(Session), updateOffered = offers && update is not null;
         look.Step(_rest, update);
@@ -867,7 +884,7 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
                 return Doing.ToQuit;
             case TitleTake.Update:
                 // The release's page opens in the web browser; the title stays as it is.
-                OS.ShellOpen(Session.Service<ReleaseCheck>().NewerRelease?.Page ?? throw new InvalidOperationException("UPDATE is taken with no newer release."));
+                OS.ShellOpen(_release.NewerRelease?.Page ?? throw new InvalidOperationException("UPDATE is taken with no newer release."));
                 return null;
             default:
                 return null;
@@ -1085,7 +1102,7 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
     /// <param name="opening">The opening's data, which names the music; it is not asked for where the theme plays in its place.</param>
     private void AskForMusic(TitleOpeningData opening)
     {
-        Compatibility.CartridgeSounds.Of(Session).AskMusicSet("title_sequence");
+        Compatibility.CartridgeSounds.Of(Session).AskMusicSet(Game.Data.MusicSets.TitleSequence);
         // Where the entrance plays to its theme, the theme is the opening's music too, started as the opening goes on.
         if (!OnTheTheme)
             Session.Sounds.RequestMusic(opening.Music);
@@ -1419,7 +1436,7 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
             ShowFaded(copyright, _copyrightFade, data.Opening.Copyright);
 
         // What it offers shows as the title rests.
-        _look?.Show(_rest = default, Session.Service<ReleaseCheck>().NewerRelease?.Version);
+        _look?.Show(_rest = default, _release.NewerRelease?.Version);
     }
 
     /// <summary>
@@ -1518,7 +1535,7 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered
     private IReadOnlyList<IReadOnlyList<string>> DemoSets(TitleData data)
     {
         IEnumerable<List<string>> sets = data.DemoSets;
-        if (Session.Service<DemoSchedule>().ShowsCompletionSets)
+        if (_demos.ShowsCompletionSets)
             sets = sets.Concat(data.CompletedDemoSets);
         return [.. sets];
     }

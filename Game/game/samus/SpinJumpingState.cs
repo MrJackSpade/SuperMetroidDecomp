@@ -156,7 +156,7 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
                 if (!screw && !space)
                     owner.StopAcross();
                 else if (!screw)
-                    owner.Room.Session.Sounds.Request(Sounds.SpaceJump, channel: "samus");
+                    owner.Room.Sounds.Request(Sounds.SpaceJump, channel: "samus");
                 _looksForWalls = true;
                 break;
 
@@ -289,7 +289,7 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
             _spin = ((Samus)owner).SpinLook();
         BeginTurnPictures((Samus)owner);
         if (_spin == "space_jumping")
-            owner.Room.Session.Sounds.Request(Sounds.SpaceJump, channel: "samus");
+            owner.Room.Sounds.Request(Sounds.SpaceJump, channel: "samus");
     }
 
     /// <summary>Whether a liquid keeps the spin from jumping again and from hurting anything: one that hinders her, wholly over her.</summary>
@@ -330,7 +330,7 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
         {
             case OffWall.Launched:
                 // The wall jump takes the place of this update's rise or fall.
-                owner.Room.Session.Sounds.Request(Sounds.Land, channel: "samus");
+                owner.Room.Sounds.Request(Sounds.Land, channel: "samus");
                 return WallJumpingState.Of(owner);
             case OffWall.NoRoom:
                 // With no room above or below for the wall jump's taller body she is put in the crouch, as the
@@ -462,7 +462,7 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
         if (_pictureLeft <= 0)
             return;
         if (swamped && _pictureLeft == 1 && samus.Values.UnderwaterSpinSoundPictures.Contains(_picture))
-            samus.Room.Session.Sounds.Request(Sounds.UnderwaterSpinJump, channel: "samus");
+            samus.Room.Sounds.Request(Sounds.UnderwaterSpinJump, channel: "samus");
         if (--_pictureLeft > 0)
             return;
         int[] turn = TurnPictures(samus);
@@ -536,7 +536,7 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
             return;
         owner.Rise(owner.LaunchSpeed(offWall: false, owner.Form));
         if (_spin == "space_jumping")
-            owner.Room.Session.Sounds.Request(Sounds.SpaceJump, channel: "samus");
+            owner.Room.Sounds.Request(Sounds.SpaceJump, channel: "samus");
     }
 
     /// <summary>
@@ -552,7 +552,7 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
         string sound = SpinSound(owner);
         if (sound == Sounds.SpinJump && ((Samus)owner).IsShownByScene)
             return;
-        owner.Room.Session.Sounds.Request(sound, channel: "samus");
+        owner.Room.Sounds.Request(sound, channel: "samus");
     }
 
     /// <summary>The sound of the spin she is in, out of a liquid.</summary>

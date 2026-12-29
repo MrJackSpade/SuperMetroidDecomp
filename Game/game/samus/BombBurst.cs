@@ -63,7 +63,7 @@ public partial class BombBurst : Projectile
     /// <param name="across">1 where it is sent right, 0 where it is sent down.</param>
     /// <param name="down">1 where it is sent down, 0 where it is sent right.</param>
     /// <exception cref="InvalidOperationException">It is sent another way, or by a player who is not Samus, or what it would show has no timeline.</exception>
-    protected override void OnTurned(Player player, int across, int down)
+    protected internal override void OnTurned(Player player, int across, int down)
     {
         if (player is not Samus samus)
             throw new InvalidOperationException("The burst of a bomb that is no bomb of Samus's was sent on.");

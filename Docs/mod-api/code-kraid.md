@@ -262,6 +262,10 @@ Has it wait `updates` updates before it rises, in place of its own wait: the dem
 | --- | --- | --- |
 | `updates` | whole number | How many updates it waits from now. |
 
+#### `self:step_limbs()`
+
+Its foot and its arm, after the step of every stage but its last.
+
 #### `self:step_rise(samus)`
 
 Its rising out of the floor: Samus is kept to the first screen while rocks fly and it comes up, but not in a randomizer game, where she may come in by the door of the second and is let go back out by it, as Map Rando has it.
@@ -505,6 +509,20 @@ Moves one of its parts' timelines on, acts on its cues, and shows it. An arm its
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `part` | text | The part's name. |
+
+#### `self:fade_count_field()`
+
+The session's count of steps the gradual fades share, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_fade_count_field(fade_count_field)`
+
+Sets it: the session's count of steps the gradual fades share, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `fade_count_field` | something of the game's own, to keep and to give back | The session's count of steps the gradual fades share, handed as this is made. |
 
 #### `self:body_edge()`
 
@@ -882,101 +900,45 @@ The walks it may take next from each place it may stand, by how far across the r
 
 #### `self:stage()`
 
-The part of its fight it is in.
+The part of its fight it is in, each stage of it a state of its own.
 
-**Gives** one of "rising", "fighting", "growing", "dying", "sunk".
-
-#### `self:set_stage(stage)`
-
-Sets it: the part of its fight it is in.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stage` | one of "rising", "fighting", "growing", "dying", "sunk" | The part of its fight it is in. |
+**Gives** the name of the state it is in.
 
 #### `self:rise()`
 
-The step of its rise it is at.
+The step of its rise it is at, each stage of it a state of its own.
 
-**Gives** one of "wait", "show_body", "start_quake", "slow_rocks", "fast_rocks", "raise_body".
-
-#### `self:set_rise(rise)`
-
-Sets it: the step of its rise it is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `rise` | one of "wait", "show_body", "start_quake", "slow_rocks", "fast_rocks", "raise_body" | The step of its rise it is at. |
+**Gives** the name of the state it is in.
 
 #### `self:fight()`
 
-What its head is doing in the fight.
+What its head is doing in the fight, each stage of it a state of its own.
 
-**Gives** one of "first_thinking", "second_thinking", "mouth_open_attack", "mouth_open_reaction", "wait_before_eye_glow", "begin_eye_glow", "glow_eye", "unglow_eye", "head_before_growth".
-
-#### `self:set_fight(fight)`
-
-Sets it: what its head is doing in the fight.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `fight` | one of "first_thinking", "second_thinking", "mouth_open_attack", "mouth_open_reaction", "wait_before_eye_glow", "begin_eye_glow", "glow_eye", "unglow_eye", "head_before_growth" | What its head is doing in the fight. |
+**Gives** the name of the state it is in.
 
 #### `self:growth()`
 
-The step of its growth it is at.
+The step of its growth it is at, each stage of it a state of its own.
 
-**Gives** one of "release_camera", "break_ceiling", "bring_in_front", "settle_parts", "show_backdrop", "fade_backdrop".
-
-#### `self:set_growth(growth)`
-
-Sets it: the step of its growth it is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `growth` | one of "release_camera", "break_ceiling", "bring_in_front", "settle_parts", "show_backdrop", "fade_backdrop" | The step of its growth it is at. |
+**Gives** the name of the state it is in.
 
 #### `self:death()`
 
-The step of its death it is at.
+The step of its death it is at, each stage of it a state of its own.
 
-**Gives** one of "fade_out", "show_body", "start_sinking", "sink".
-
-#### `self:set_death(death)`
-
-Sets it: the step of its death it is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `death` | one of "fade_out", "show_body", "start_sinking", "sink" | The step of its death it is at. |
+**Gives** the name of the state it is in.
 
 #### `self:sinking()`
 
-The step it is at once sunk.
+The step it is at once sunk, each stage of it a state of its own.
 
-**Gives** one of "hide_body", "wait", "fade_in", "finished".
-
-#### `self:set_sinking(sinking)`
-
-Sets it: the step it is at once sunk.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `sinking` | one of "hide_body", "wait", "fade_in", "finished" | The step it is at once sunk. |
+**Gives** the name of the state it is in.
 
 #### `self:foot()`
 
-What its legs are doing.
+What its legs are doing, each stage of it a state of its own.
 
-**Gives** one of "resting", "first_thinking", "prepare_lunge", "lunge", "wait_before_retreat", "retreat", "walk_to_start", "wait_before_second", "second_begin", "second_thinking", "walking_right", "walking_left".
-
-#### `self:set_foot(foot)`
-
-Sets it: what its legs are doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `foot` | one of "resting", "first_thinking", "prepare_lunge", "lunge", "wait_before_retreat", "retreat", "walk_to_start", "wait_before_second", "second_begin", "second_thinking", "walking_right", "walking_left" | What its legs are doing. |
+**Gives** the name of the state it is in.
 
 #### `self:swing()`
 
@@ -1389,6 +1351,10 @@ Has it wait `updates` updates before it rises, in place of its own wait: the dem
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `updates` | whole number | How many updates it waits from now. |
+
+#### `step_limbs(self)`
+
+Its foot and its arm, after the step of every stage but its last.
 
 #### `step_rise(self, samus)`
 

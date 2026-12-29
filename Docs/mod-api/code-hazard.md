@@ -64,7 +64,7 @@ Sets it: the most updates it stays out of sight, covering nothing, once the room
 
 #### `self:area()`
 
-The region of the room the hazard covers; empty while it covers nothing.
+The region of the room the hazard covers; empty while it covers nothing, as its timeline said or as it is still out of sight.
 
 **Gives** left: whole number, top: whole number, width: whole number, height: whole number.
 
@@ -75,6 +75,14 @@ Hits the player if they are in the region it covers. Its touch is an enemy's: a 
 #### `self:step_look()`
 
 Moves what shows it on by one update and acts on its cues.
+
+#### `self:act_on(cue)`
+
+Acts on a cue its timeline has reached: "safe", or the region it covers from now on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `cue` | text | The cue. |
 
 #### `self:reach_of(cue)`
 
@@ -151,45 +159,23 @@ Sets it: the region its timeline last said it covers, from where it stands; null
 
 #### `self:safe()`
 
-Whether it covers nothing now, as its timeline said or as it is still out of sight.
+Whether its timeline last said it covers nothing.
 
 **Gives** boolean.
 
 #### `self:set_safe(safe)`
 
-Sets it: whether it covers nothing now, as its timeline said or as it is still out of sight.
+Sets it: whether its timeline last said it covers nothing.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `safe` | boolean | Whether it covers nothing now, as its timeline said or as it is still out of sight. |
+| `safe` | boolean | Whether its timeline last said it covers nothing. |
 
-#### `self:waiting()`
+#### `self:stage()`
 
-Whether it has yet to come into sight, and how many more of its turns it stays out for.
+Whether it is out of sight still or in sight; none before it is in a room.
 
-**Gives** boolean.
-
-#### `self:set_waiting(waiting)`
-
-Sets it: whether it has yet to come into sight, and how many more of its turns it stays out for.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `waiting` | boolean | Whether it has yet to come into sight, and how many more of its turns it stays out for. |
-
-#### `self:starts_in()`
-
-How many more of its turns it stays out of sight, while it is waiting.
-
-**Gives** whole number.
-
-#### `self:set_starts_in(starts_in)`
-
-Sets it: how many more of its turns it stays out of sight, while it is waiting.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `starts_in` | whole number | How many more of its turns it stays out of sight, while it is waiting. |
+**Gives** the name of the state it is in or nil.
 
 ### hazard: what your code may give
 
@@ -227,7 +213,7 @@ The most updates it stays out of sight, covering nothing, once the room is enter
 
 #### `area(self)`
 
-The region of the room the hazard covers; empty while it covers nothing.
+The region of the room the hazard covers; empty while it covers nothing, as its timeline said or as it is still out of sight.
 
 **Gives** left: whole number, top: whole number, width: whole number, height: whole number.
 
@@ -238,6 +224,14 @@ Hits the player if they are in the region it covers. Its touch is an enemy's: a 
 #### `step_look(self)`
 
 Moves what shows it on by one update and acts on its cues.
+
+#### `act_on(self, cue)`
+
+Acts on a cue its timeline has reached: "safe", or the region it covers from now on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `cue` | text | The cue. |
 
 #### `reach_of(self, cue)`
 

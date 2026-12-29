@@ -13,6 +13,18 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### beetom: what you can call
 
+#### `self:decide_afresh()`
+
+Has it tell afresh, on its next turn, whether Samus is near enough to lunge at.
+
+#### `self:idle()`
+
+Has it stay where it is for as long as its wait says.
+
+#### `self:begin_crawling()`
+
+Has it begin, on its next turn, to crawl the way it is heading.
+
 #### `self:struck()`
 
 Answers anything that lands on it: its next touch counts as taking hold afresh.
@@ -21,36 +33,9 @@ Answers anything that lands on it: its next touch counts as taking hold afresh.
 
 Picks what to do far from Samus, by one fresh random number: idle, or a short or long hop either way.
 
-#### `self:start_leap(rising, height, marks)`
-
-Starts a leap the way it is heading: one that climbs `height` pixels.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `rising` | one of "deciding", "choosing_far_away", "start_idling", "start_crawling", "start_short_hop", "start_long_hop", "start_lunge", "start_clinging", "start_dropping", "start_flung", "idling", "crawling", "short_hop_rising", "short_hop_falling", "long_hop_rising", "long_hop_falling", "lunge_rising", "lunge_falling", "clinging", "dropping", "flung" | What it is then doing: which leap it rises in. |
-| `height` | whole number | How high it climbs, in pixels. |
-| `marks` | whole number | How many marks an update the climb goes back along the curve, by which its start on it is found. |
-
 #### `self:crawl()`
 
 Crawls one update the way it is heading, turning round at a ledge or a wall.
-
-#### `self:rise(marks, falling)`
-
-Rises one update of a leap; a ceiling drops it, and the top of the leap turns it to falling.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `marks` | whole number | How many of the curve's marks slower it rises each update. |
-| `falling` | one of "deciding", "choosing_far_away", "start_idling", "start_crawling", "start_short_hop", "start_long_hop", "start_lunge", "start_clinging", "start_dropping", "start_flung", "idling", "crawling", "short_hop_rising", "short_hop_falling", "long_hop_rising", "long_hop_falling", "lunge_rising", "lunge_falling", "clinging", "dropping", "flung" | What it does from the leap's top on. |
-
-#### `self:fall(marks)`
-
-Falls one update of a leap; the floor sets it deciding again.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `marks` | whole number | How many of the curve's marks faster it falls each update. |
 
 #### `self:speed_up_fall(marks)`
 
@@ -78,6 +63,26 @@ The speed curve its leaps follow.
 
 **Gives** something of the game's own, to keep and to give back.
 
+#### `self:schemes()`
+
+The session's control schemes, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_schemes(schemes)`
+
+Sets it: the session's control schemes, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `schemes` | something of the game's own, to keep and to give back | The session's control schemes, handed as this is made. |
+
+#### `self:doing()`
+
+What it is doing, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
 #### `self:curve_field()`
 
 What curve gives; null until it is in a room.
@@ -91,20 +96,6 @@ Sets it: what curve gives; null until it is in a room.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `curve_field` | something of the game's own, to keep and to give back; may be left out | What curve gives; null until it is in a room. |
-
-#### `self:doing()`
-
-What it is doing.
-
-**Gives** one of "deciding", "choosing_far_away", "start_idling", "start_crawling", "start_short_hop", "start_long_hop", "start_lunge", "start_clinging", "start_dropping", "start_flung", "idling", "crawling", "short_hop_rising", "short_hop_falling", "long_hop_rising", "long_hop_falling", "lunge_rising", "lunge_falling", "clinging", "dropping", "flung".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "deciding", "choosing_far_away", "start_idling", "start_crawling", "start_short_hop", "start_long_hop", "start_lunge", "start_clinging", "start_dropping", "start_flung", "idling", "crawling", "short_hop_rising", "short_hop_falling", "long_hop_rising", "long_hop_falling", "lunge_rising", "lunge_falling", "clinging", "dropping", "flung" | What it is doing. |
 
 #### `self:heading()`
 
@@ -206,6 +197,18 @@ Sets it: the way the Beetom whose place it takes last faced; null for the first 
 
 ### beetom: what your code may give
 
+#### `decide_afresh(self)`
+
+Has it tell afresh, on its next turn, whether Samus is near enough to lunge at.
+
+#### `idle(self)`
+
+Has it stay where it is for as long as its wait says.
+
+#### `begin_crawling(self)`
+
+Has it begin, on its next turn, to crawl the way it is heading.
+
 #### `struck(self)`
 
 Answers anything that lands on it: its next touch counts as taking hold afresh.
@@ -214,36 +217,9 @@ Answers anything that lands on it: its next touch counts as taking hold afresh.
 
 Picks what to do far from Samus, by one fresh random number: idle, or a short or long hop either way.
 
-#### `start_leap(self, rising, height, marks)`
-
-Starts a leap the way it is heading: one that climbs `height` pixels.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `rising` | one of "deciding", "choosing_far_away", "start_idling", "start_crawling", "start_short_hop", "start_long_hop", "start_lunge", "start_clinging", "start_dropping", "start_flung", "idling", "crawling", "short_hop_rising", "short_hop_falling", "long_hop_rising", "long_hop_falling", "lunge_rising", "lunge_falling", "clinging", "dropping", "flung" | What it is then doing: which leap it rises in. |
-| `height` | whole number | How high it climbs, in pixels. |
-| `marks` | whole number | How many marks an update the climb goes back along the curve, by which its start on it is found. |
-
 #### `crawl(self)`
 
 Crawls one update the way it is heading, turning round at a ledge or a wall.
-
-#### `rise(self, marks, falling)`
-
-Rises one update of a leap; a ceiling drops it, and the top of the leap turns it to falling.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `marks` | whole number | How many of the curve's marks slower it rises each update. |
-| `falling` | one of "deciding", "choosing_far_away", "start_idling", "start_crawling", "start_short_hop", "start_long_hop", "start_lunge", "start_clinging", "start_dropping", "start_flung", "idling", "crawling", "short_hop_rising", "short_hop_falling", "long_hop_rising", "long_hop_falling", "lunge_rising", "lunge_falling", "clinging", "dropping", "flung" | What it does from the leap's top on. |
-
-#### `fall(self, marks)`
-
-Falls one update of a leap; the floor sets it deciding again.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `marks` | whole number | How many of the curve's marks faster it falls each update. |
 
 #### `speed_up_fall(self, marks)`
 

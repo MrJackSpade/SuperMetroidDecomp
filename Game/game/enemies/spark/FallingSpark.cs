@@ -40,7 +40,7 @@ public partial class FallingSpark : ValuedProjectile<FallingSparkValues>
 
         // Its trail is timed by the short count, which a door's scroll starts over, as the old game's sparks are, and
         // is left where this update's move takes it.
-        if (Values.TrailEffect.Length > 0 && room.Session.Clock.ShortUpdates % Values.TrailEvery == 0)
+        if (Values.TrailEffect.Length > 0 && room.Clock.ShortUpdates % Values.TrailEvery == 0)
             room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.TrailEffect), Position + Velocity.OverOneUpdate));
     }
 }

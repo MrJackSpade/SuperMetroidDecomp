@@ -167,7 +167,7 @@ public sealed class LiquidLooksChecks
     [Check]
     public void TheGamesLiquidsAreMadeOfThePartsItOffersALook()
     {
-        IReadOnlyDictionary<string, string> offered = ProjectDefinition.Loaded.LookPieces;
+        IReadOnlyDictionary<string, string> offered = Engine.World.Effects.LiquidParts.All;
         Expect.Equal("hot_liquid liquid liquid_splash water_body", string.Join(" ", offered.Keys.Order(StringComparer.Ordinal)));
         using var play = new ModPlaying(ModPlaying.NewGame);
         string water = LookOf(Begin(play, WaterRoom, WaterEntry)).Shader.Code, hot = LookOf(Begin(play, LavaRoom, LavaEntry)).Shader.Code;

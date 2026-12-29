@@ -29,7 +29,7 @@ public partial class Missile : Projectile
     protected virtual string Weapon => Arsenal.Missile;
 
     /// <inheritdoc/>
-    protected override void OnTurned(Player player, int across, int down)
+    protected internal override void OnTurned(Player player, int across, int down)
     {
         base.OnTurned(player, across, down);
         _turned = (player, across, down);

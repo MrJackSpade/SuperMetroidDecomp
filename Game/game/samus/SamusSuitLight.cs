@@ -1,3 +1,4 @@
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.World;
 using Godot;
@@ -30,34 +31,6 @@ namespace Game;
 /// </remarks>
 public partial class SamusSuitLight : Node2D
 {
-    /// <summary>What the light is doing, in the order it does it.</summary>
-    private enum Stage
-    {
-        /// <summary>Nothing shows yet.</summary>
-        Waiting,
-
-        /// <summary>A narrow beam reaches in from the top and the bottom until its halves meet.</summary>
-        Appearing,
-
-        /// <summary>The beam widens evenly.</summary>
-        Widening,
-
-        /// <summary>It widens with rounded sides to the whole screen, its colour whitening.</summary>
-        Curving,
-
-        /// <summary>It stands for the one update on which the suit is shown on her.</summary>
-        Revealing,
-
-        /// <summary>It closes from the top and the bottom, its colour settling to the suit's.</summary>
-        Closing,
-
-        /// <summary>Its middle line alone is left, and narrows from both ends.</summary>
-        Thinning,
-
-        /// <summary>It has gone out, or was never begun.</summary>
-        Done,
-    }
-
     /// <summary>What is lit of the screen, which says how the beam's edges and its progress are read.</summary>
     private enum Shape
     {
@@ -108,8 +81,17 @@ public partial class SamusSuitLight : Node2D
     /// <summary>The colour the light starts in and the one it settles to, by the suit's name.</summary>
     private readonly Dictionary<string, (int[] Starts, int[] Settles)> _suits = new(StringComparer.Ordinal);
 
-    /// <summary>What the light is doing.</summary>
-    private Stage _stage = Stage.Done;
+    /// <summary>What the light is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<SamusSuitLight> _stage;
+
+    /// <summary>Whether the step of its stage revealed the suit this update.</summary>
+    private bool _revealed;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public SamusSuitLight()
+    {
+        _stage = new StateMachine<SamusSuitLight>(this, new Done());
+    }
 
     /// <summary>
     /// How many updates it has waited, how many lines from each end it covers or has closed, the columns of its two
@@ -165,106 +147,174 @@ public partial class SamusSuitLight : Node2D
     {
         if (!_suits.TryGetValue(suit, out (int[] Starts, int[] Settles) colours))
             throw new InvalidOperationException($"Samus's data gives the suit's light no colours for \"{suit}\".");
-        (_stage, _waited, _covered, _left, _right, _speed) = (Stage.Waiting, 0, 0, 0, 0, _startSpeed);
+        (_waited, _covered, _left, _right, _speed) = (0, 0, 0, 0, _startSpeed);
+        _stage.ChangeTo(new Waiting());
         (_colour, _settlesTo) = ([.. colours.Starts], colours.Settles);
         _beam = (Shape.None, 0, 0, 0);
         BeginFlair();
     }
 
     /// <summary>Whether the light has gone out, which ends the collecting of the suit.</summary>
-    public bool IsDone => _stage == Stage.Done;
+    public bool IsDone => _stage.Current is Done;
 
     /// <summary>
     /// The count the cartridge's light keeps in the word a crystal flash counts its drains on: nought as it waits and
     /// appears, one as it widens, and so on to five as it thins, and nought again once it has gone out.
     /// </summary>
-    public int StageNumber => _stage is Stage.Waiting or Stage.Appearing or Stage.Done ? 0 : (int)_stage - 1;
+    public int StageNumber => _stage.Current switch { Widening => 1, Curving => 2, Revealing => 3, Closing => 4, Thinning => 5, _ => 0 };
 
     /// <summary>Moves the light on by one update.</summary>
     /// <returns>Whether this update is the one on which the light shows the suit on her.</returns>
     public bool Step()
     {
         _steppedThisUpdate = true;
-        bool reveals = _stage == Stage.Revealing;
-        int lines = _lines / 2;
-        switch (_stage)
+        _stage.Step();
+        return _revealed;
+    }
+
+    /// <summary>Nothing shows yet.</summary>
+    private sealed class Waiting : State<SamusSuitLight>
+    {
+        /// <inheritdoc/>
+        public override State<SamusSuitLight> Step(SamusSuitLight light)
         {
-            case Stage.Waiting:
-                if (++_waited >= _wait)
-                    _stage = Stage.Appearing;
-                break;
-
-            case Stage.Appearing:
-                _covered += _appearingLines;
-                _beam = (Shape.Growing, _narrow, _narrow, _covered);
-                if (_covered >= lines)
-                    (_stage, _left, _right) = (Stage.Widening, _narrow, _narrow);
-                break;
-
-            case Stage.Widening:
-            {
-                int left = _left - Whole(_speed);
-                (_left, _right) = (InRow(left), InRow(_right + Whole(_speed)));
-                _beam = (Shape.Column, _left, _right, 0);
-                if (left < _evenUntil)
-                    (_stage, _left, _right) = (Stage.Curving, _curveLeft, _curveRight);
-                break;
-            }
-
-            case Stage.Curving:
-            {
-                for (int channel = 0; channel < _colour.Length; channel++)
-                    _colour[channel] = Math.Min(_colour[channel] + _whitening, _white[channel]);
-                int left = _left - Whole(_speed), right = RowColumns - 1;
-                if (left <= 0)
-                    left = 0;
-                else
-                    right = Math.Min(_right + Whole(_speed), RowColumns - 1);
-                (_left, _right) = (InRow(left), InRow(right));
-                _beam = (Shape.Curved, _left, _right, 0);
-                _speed += _speedGain;
-                if (left == 0 && right == RowColumns - 1)
-                    (_stage, _speed, _covered) = (Stage.Revealing, _speed >> 1, 0);
-                break;
-            }
-
-            case Stage.Revealing:
-                // The suit is shown; the light stands as it is.
-                _stage = Stage.Closing;
-                break;
-
-            case Stage.Closing:
-                for (int channel = 0; channel < _colour.Length; channel++)
-                {
-                    if (_colour[channel] != _settlesTo[channel])
-                        _colour[channel] -= _settling;
-                }
-
-                _covered += Whole(_speed);
-                _beam = (Shape.Closing, _beam.Left, _beam.Right, _covered);
-                _speed = Math.Max(_speed - _speedLoss, _leastSpeed);
-                if (_covered >= lines)
-                    (_stage, _left, _right) = (Stage.Thinning, _thinningLeft, _thinningRight);
-                break;
-
-            case Stage.Thinning:
-                // An edge carried past either end of the screen's row comes round from the other, as the cartridge's
-                // edges, a byte each, do.
-                (_left, _right) = ((_left + _thinningStep) % RowColumns, (_right - _thinningStep + RowColumns) % RowColumns);
-                _beam = (Shape.Line, _left, _right, 0);
-                if (_left >= _thinnedAt)
-                    _stage = Stage.Done;
-                break;
-
-            case Stage.Done:
-                _beam = (Shape.None, 0, 0, 0);
-                break;
-
-            default:
-                throw new InvalidOperationException($"The suit's light has no stage {_stage}.");
+            if (++light._waited >= light._wait)
+                light._stage.ChangeTo(new Appearing());
+            light._revealed = false;
+            return light._stage.Current;
         }
+    }
 
-        return reveals;
+    /// <summary>A narrow beam reaches in from the top and the bottom until its halves meet.</summary>
+    private sealed class Appearing : State<SamusSuitLight>
+    {
+        /// <inheritdoc/>
+        public override State<SamusSuitLight> Step(SamusSuitLight light)
+        {
+            int lines = light._lines / 2;
+            light._covered += light._appearingLines;
+            light._beam = (Shape.Growing, light._narrow, light._narrow, light._covered);
+            if (light._covered >= lines)
+            {
+                (light._left, light._right) = (light._narrow, light._narrow);
+                light._stage.ChangeTo(new Widening());
+            }
+            light._revealed = false;
+            return light._stage.Current;
+        }
+    }
+
+    /// <summary>The beam widens evenly.</summary>
+    private sealed class Widening : State<SamusSuitLight>
+    {
+        /// <inheritdoc/>
+        public override State<SamusSuitLight> Step(SamusSuitLight light)
+        {
+        int left = light._left - Whole(light._speed);
+        (light._left, light._right) = (InRow(left), InRow(light._right + Whole(light._speed)));
+        light._beam = (Shape.Column, light._left, light._right, 0);
+        if (left < light._evenUntil)
+        {
+            (light._left, light._right) = (light._curveLeft, light._curveRight);
+            light._stage.ChangeTo(new Curving());
+        }
+        light._revealed = false;
+        return light._stage.Current;
+        }
+    }
+
+    /// <summary>It widens with rounded sides to the whole screen, its colour whitening.</summary>
+    private sealed class Curving : State<SamusSuitLight>
+    {
+        /// <inheritdoc/>
+        public override State<SamusSuitLight> Step(SamusSuitLight light)
+        {
+        for (int channel = 0; channel < light._colour.Length; channel++)
+            light._colour[channel] = Math.Min(light._colour[channel] + light._whitening, light._white[channel]);
+        int left = light._left - Whole(light._speed), right = RowColumns - 1;
+        if (left <= 0)
+            left = 0;
+        else
+            right = Math.Min(light._right + Whole(light._speed), RowColumns - 1);
+        (light._left, light._right) = (InRow(left), InRow(right));
+        light._beam = (Shape.Curved, light._left, light._right, 0);
+        light._speed += light._speedGain;
+        if (left == 0 && right == RowColumns - 1)
+        {
+            (light._speed, light._covered) = (light._speed >> 1, 0);
+            light._stage.ChangeTo(new Revealing());
+        }
+        light._revealed = false;
+        return light._stage.Current;
+        }
+    }
+
+    /// <summary>It stands for the one update on which the suit is shown on her.</summary>
+    private sealed class Revealing : State<SamusSuitLight>
+    {
+        /// <inheritdoc/>
+        public override State<SamusSuitLight> Step(SamusSuitLight light)
+        {
+            // The suit is shown; the light stands as it is.
+            light._stage.ChangeTo(new Closing());
+            light._revealed = true;
+            return light._stage.Current;
+        }
+    }
+
+    /// <summary>It closes from the top and the bottom, its colour settling to the suit's.</summary>
+    private sealed class Closing : State<SamusSuitLight>
+    {
+        /// <inheritdoc/>
+        public override State<SamusSuitLight> Step(SamusSuitLight light)
+        {
+            int lines = light._lines / 2;
+            for (int channel = 0; channel < light._colour.Length; channel++)
+            {
+                if (light._colour[channel] != light._settlesTo[channel])
+                    light._colour[channel] -= light._settling;
+            }
+
+            light._covered += Whole(light._speed);
+            light._beam = (Shape.Closing, light._beam.Left, light._beam.Right, light._covered);
+            light._speed = Math.Max(light._speed - light._speedLoss, light._leastSpeed);
+            if (light._covered >= lines)
+            {
+                (light._left, light._right) = (light._thinningLeft, light._thinningRight);
+                light._stage.ChangeTo(new Thinning());
+            }
+            light._revealed = false;
+            return light._stage.Current;
+        }
+    }
+
+    /// <summary>Its middle line alone is left, and narrows from both ends.</summary>
+    private sealed class Thinning : State<SamusSuitLight>
+    {
+        /// <inheritdoc/>
+        public override State<SamusSuitLight> Step(SamusSuitLight light)
+        {
+            // An edge carried past either end of the screen's row comes round from the other, as the cartridge's
+            // edges, a byte each, do.
+            (light._left, light._right) = ((light._left + light._thinningStep) % RowColumns, (light._right - light._thinningStep + RowColumns) % RowColumns);
+            light._beam = (Shape.Line, light._left, light._right, 0);
+            if (light._left >= light._thinnedAt)
+                light._stage.ChangeTo(new Done());
+            light._revealed = false;
+            return light._stage.Current;
+        }
+    }
+
+    /// <summary>It has gone out, or was never begun.</summary>
+    private sealed class Done : State<SamusSuitLight>
+    {
+        /// <inheritdoc/>
+        public override State<SamusSuitLight> Step(SamusSuitLight light)
+        {
+            light._beam = (Shape.None, 0, 0, 0);
+            light._revealed = false;
+            return light._stage.Current;
+        }
     }
 
     /// <summary>
@@ -282,7 +332,7 @@ public partial class SamusSuitLight : Node2D
         _shownColour = _colour.Length == 3
             ? new Color(_colour[0] / (float)_fullLevel, _colour[1] / (float)_fullLevel, _colour[2] / (float)_fullLevel)
             : Colors.Black;
-        Camera view = samus.Room.Session.Camera;
+        Camera view = samus.Room.Camera;
         _screenCorner = new Vector2(view.Left - samus.Position.X.Whole, view.Top - samus.Position.Y.Whole);
         ShowFlair(samus, stepped);
         QueueRedraw();

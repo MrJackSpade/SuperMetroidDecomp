@@ -40,8 +40,14 @@ namespace Game.Menus;
 /// "confirm_sound"); and the timelines "cursor", "helmet_away", "helmet_turn" (which ends by staying on its last
 /// picture) and the arrows'.
 /// </remarks>
-public partial class FileSelectMode : GameMode, Settings.IShownUnfiltered
+public partial class FileSelectMode : GameMode, Settings.IShownUnfiltered, Engine.Core.ITakes<Compatibility.KeptExploredMaps>
 {
+    /// <summary>The session's explored maps the cartridge keeps, handed as this is made.</summary>
+    private Compatibility.KeptExploredMaps _keptMaps = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Compatibility.KeptExploredMaps>.Take(Compatibility.KeptExploredMaps service) => _keptMaps = service;
+
     /// <summary>The data file of what it shows.</summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "menus/file_select.json";
@@ -173,12 +179,7 @@ public partial class FileSelectMode : GameMode, Settings.IShownUnfiltered
         AddChild(layer);
         var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Backdrop) };
         layer.AddChild(backdrop);
-        // Space reaches on across the wide screen, the stars beside the planet mirrored beyond the standard one's sides (#4435).
-        layer.AddChild(new WidePicture
-        {
-            Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Background),
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.BackgroundStarsWidth,
-        });
+        layer.AddChild(StarsBackdrop.Of(Session.Content, _data.Background, _data.BackgroundStarsWidth));
         _page = new Sprite2D { Name = "Page", Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         layer.AddChild(_page);
         _fields = new Node2D { Name = "Fields" };
@@ -262,9 +263,9 @@ public partial class FileSelectMode : GameMode, Settings.IShownUnfiltered
             case Asking.HelmetTurns:
                 // The turn ends once its last picture has shown its while; confirming again cuts it short. The helmet
                 // keeps the picture it has through the fade.
-                // The cartridge's options follow where play is held to the cartridge's; otherwise the game starts (#4460).
+                // The cartridge's options follow: this screen is shown only where play is held to the cartridge's.
                 if (--_turnLeft <= 0 || Confirms(input))
-                    FadeOutTo(() => Settings.CartridgePlay.Holds(Session) ? new OptionsMode() : GameLoad.OfChosen(Session));
+                    FadeOutTo(() => new OptionsMode());
                 break;
             case Asking.CopyFrom:
             case Asking.ClearWhich:
@@ -337,7 +338,7 @@ public partial class FileSelectMode : GameMode, Settings.IShownUnfiltered
         if (_row < SavedGames)
         {
             Session.Slot = _row + 1;
-            TakeSlotMaps(Session);
+            TakeSlotMaps(Session, _keptMaps);
             Sound(screen => screen.SelectSound);
             FrameTimeline turn = Timelines().Get("helmet_turn");
             _helmets[_row].Play(turn);
@@ -498,7 +499,7 @@ public partial class FileSelectMode : GameMode, Settings.IShownUnfiltered
             // Clearing a file starts a new one, as the cartridge has it: every copy of the explored map it keeps is
             // cleared, and the live map is loaded from one that is now empty.
             Session.Saves.Clear(_from + 1);
-            Session.Service<Compatibility.KeptExploredMaps>().ClearAll();
+            _keptMaps.ClearAll();
         }
         Show(copying ? Asking.CopyDone : Asking.ClearDone);
     }
@@ -685,9 +686,10 @@ public partial class FileSelectMode : GameMode, Settings.IShownUnfiltered
     /// game sets the copies from what it saved and loads the live map from the copy of the area it is taken up in; a new one
     /// clears the copies and leaves the live map as it was.
     /// </summary>
-    internal static void TakeSlotMaps(GameSession session)
+    /// <param name="session">The game, whose slot is the one chosen.</param>
+    /// <param name="maps">The explored maps the cartridge keeps.</param>
+    internal static void TakeSlotMaps(GameSession session, Compatibility.KeptExploredMaps maps)
     {
-        Compatibility.KeptExploredMaps maps = session.Service<Compatibility.KeptExploredMaps>();
         if (!session.Saves.Has(session.Slot))
         {
             maps.ClearCopies();

@@ -122,17 +122,9 @@ The sounds of its eight cries, by name, of which its cue "cry" sounds one at ran
 
 #### `self:moving()`
 
-How it is moving.
+How it is moving, each stage of it a state of its own.
 
-**Gives** one of "homing", "closing", "attached", "escaping".
-
-#### `self:set_moving(moving)`
-
-Sets it: how it is moving.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `moving` | one of "homing", "closing", "attached", "escaping" | How it is moving. |
+**Gives** the name of the state it is in.
 
 #### `self:escape_moves_left()`
 

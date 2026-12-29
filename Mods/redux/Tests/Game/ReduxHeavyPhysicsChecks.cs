@@ -27,26 +27,26 @@ public sealed class ReduxHeavyPhysicsChecks
         {
             IReadOnlyList<PlayerMedium> heavy = play.Samus.Mediums;
             PlayerMedium air = Of(heavy, PlayerMedium.Air);
-            Expect.Equal(0x3400 / 65536.0, air.Gravity);
-            Expect.Equal(6.875, air.JumpSpeed);
-            Expect.Equal(9.0, air.BoostedJumpSpeed);
-            Expect.Equal(7.625, air.WallJumpSpeed);
-            Expect.Equal(8.5, air.BoostedWallJumpSpeed);
-            Expect.Equal(3.75, air.Speeds["bomb_jump"]);
+            Expect.Equal(0x3400 / 65536.0, air.Gravity.ToNumber());
+            Expect.Equal(6.875, air.JumpSpeed.ToNumber());
+            Expect.Equal(9.0, air.BoostedJumpSpeed.ToNumber());
+            Expect.Equal(7.625, air.WallJumpSpeed.ToNumber());
+            Expect.Equal(8.5, air.BoostedWallJumpSpeed.ToNumber());
+            Expect.Equal(3.75, air.Speeds["bomb_jump"].ToNumber());
             Expect.Equal("2.25 2.375 2 2 3.25 3.375", string.Join(" ",
-                new[] { "jumping", "spin_jumping", "falling", "crawling_in_air", "crawling_jumping", "wall_jumping" }.Select(state => air.MovesFor(state).TopSpeed)));
+                new[] { "jumping", "spin_jumping", "falling", "crawling_in_air", "crawling_jumping", "wall_jumping" }.Select(state => air.MovesFor(state).Top.ToNumber())));
             Expect.Equal(2, Of(heavy, "water").PictureHold);
-            Expect.Equal(2.75, Of(heavy, "lava").JumpSpeed);
+            Expect.Equal(2.75, Of(heavy, "lava").JumpSpeed.ToNumber());
             foreach (PlayerMedium medium in heavy)
-                Expect.Equal(7.0, medium.FallSpeedLimit);
+                Expect.Equal(7.0, medium.FallSpeedLimit.ToNumber());
         }
 
         using (var play = ReduxPlays.Play("redux_heavy_cartridge"))
         {
             PlayerMedium own = Of(play.Samus.Mediums, PlayerMedium.Air);
-            Expect.Equal(4.875, own.JumpSpeed);
-            Expect.Equal(5.0, own.FallSpeedLimit);
-            Expect.Equal(1.25, own.MovesFor("jumping").TopSpeed);
+            Expect.Equal(4.875, own.JumpSpeed.ToNumber());
+            Expect.Equal(5.0, own.FallSpeedLimit.ToNumber());
+            Expect.Equal(1.25, own.MovesFor("jumping").Top.ToNumber());
         }
     }
 
@@ -60,16 +60,16 @@ public sealed class ReduxHeavyPhysicsChecks
         using var play = ReduxPlays.Play("redux_heavy_over_physics", new ProjectMod("redux", "heavy_physics", "physics"));
         IReadOnlyList<PlayerMedium> both = play.Samus.Mediums;
         PlayerMedium air = Of(both, PlayerMedium.Air);
-        Expect.Equal(3.25, air.MovesFor("crawling_jumping").TopSpeed);
-        Expect.Equal(1.0, air.Speeds["space_jump_least_fall"]);
+        Expect.Equal(3.25, air.MovesFor("crawling_jumping").Top.ToNumber());
+        Expect.Equal(1.0, air.Speeds["space_jump_least_fall"].ToNumber());
         Expect.Equal(2, Of(both, "water").PictureHold);
-        Expect.Equal(3.75, Of(both, "lava").JumpSpeed);
+        Expect.Equal(3.75, Of(both, "lava").JumpSpeed.ToNumber());
         Expect.True(play.Samus.Decides(PlayerDecisions.RollingBuildsDash), "the physics' rules hold under Heavy Physics");
 
         play.Step();
-        Expect.Equal(0x3400 / 65536.0, play.Samus.Medium.Gravity);
-        Expect.Equal(1.0, play.Samus.Medium.Speeds["space_jump_least_fall"]);
-        Expect.Equal(3.25, play.Samus.Medium.MovesFor("crawling_jumping").TopSpeed);
+        Expect.Equal(0x3400 / 65536.0, play.Samus.Medium.Gravity.ToNumber());
+        Expect.Equal(1.0, play.Samus.Medium.Speeds["space_jump_least_fall"].ToNumber());
+        Expect.Equal(3.25, play.Samus.Medium.MovesFor("crawling_jumping").Top.ToNumber());
     }
 
     /// <summary>Under Heavy Physics her fall stops gaining speed at seven whole pixels an update; on the cartridge at five.</summary>

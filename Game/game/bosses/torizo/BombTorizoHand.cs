@@ -35,22 +35,6 @@ public partial class BombTorizoHand : RoomObject
     [Export]
     public virtual Condition? CrumblesWhen { get; set; }
 
-    /// <summary>How far it has come toward crumbling away.</summary>
-    protected internal enum Stage
-    {
-        /// <summary>Its first update in the room, on which it does nothing.</summary>
-        Starting,
-
-        /// <summary>Its second, after which it looks for what has it crumble.</summary>
-        Arming,
-
-        /// <summary>It holds out its item until what has it crumble is so.</summary>
-        Resting,
-
-        /// <summary>It crumbles, a step at a time.</summary>
-        Crumbling,
-    }
-
     /// <summary>One step of its crumbling.</summary>
     /// <param name="Picture">The picture it shows; empty once the hand is cleared away.</param>
     /// <param name="Updates">How many updates the step lasts.</param>
@@ -69,8 +53,14 @@ public partial class BombTorizoHand : RoomObject
     /// <summary>The pieces that break off it, by name.</summary>
     private readonly Dictionary<string, Fragment> _fragments = new(StringComparer.Ordinal);
 
-    /// <summary>How far it has come toward crumbling away.</summary>
-    private Stage _stage;
+    /// <summary>How far it has come toward crumbling away, each stage of it a state of its own.</summary>
+    private readonly StateMachine<BombTorizoHand> _stage;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public BombTorizoHand()
+    {
+        _stage = new StateMachine<BombTorizoHand>(this, new Starting());
+    }
 
     /// <summary>The number in <see cref="_crumble"/> of the step it is at; -1 before the first.</summary>
     private int _step;
@@ -94,7 +84,7 @@ public partial class BombTorizoHand : RoomObject
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _stage = Stage.Starting;
+        _stage.ChangeTo(new Starting());
         _step = -1;
         _hold = 0;
         ShowPicture(_crumble[0].Picture);
@@ -104,59 +94,84 @@ public partial class BombTorizoHand : RoomObject
     protected override void OnStep()
     {
         Condition crumbles = CrumblesWhen ?? throw new InvalidOperationException($"The Torizo's hand \"{Name}\" is not told when to crumble.");
-        if (_stage == Stage.Resting && crumbles.IsTrue(Room))
+        if (_stage.Current is Resting && crumbles.IsTrue(Room))
         {
             foreach (Torizo torizo in Room.Enemies.OfType<Torizo>())
                 torizo.ShowLook(Values.DebrisLook);
-            _stage = Stage.Crumbling;
+            _stage.ChangeTo(new Crumbling());
             _hold = 1;
         }
 
         if (_hold > 0 && --_hold > 0)
             return;
 
-        switch (_stage)
+        _stage.Step();
+    }
+
+    /// <summary>Its first update in the room, on which it does nothing.</summary>
+    private sealed class Starting : State<BombTorizoHand>
+    {
+        /// <inheritdoc/>
+        public override State<BombTorizoHand> Step(BombTorizoHand hand)
         {
-            case Stage.Starting:
-                _stage = Stage.Arming;
-                break;
-
-            case Stage.Arming:
-                _stage = Stage.Resting;
-                break;
-
-            case Stage.Resting:
-                break;
-
-            case Stage.Crumbling:
-                if (++_step >= _crumble.Count)
-                {
-                    // The hand asks for the waking music as it goes; the Torizo asks for it again when it sees the hand gone.
-                    Room.Session.Sounds.RequestMusic(Music.TorizoAwakening);
-                    Room.Remove(this);
-                    return;
-                }
-
-                CrumbleStep step = _crumble[_step];
-                if (step.Fragment.Length > 0)
-                    Throw(step.Fragment);
-
-                // A step that shows nothing is the hand cleared away: what Samus stood on goes as it begins.
-                if (step.Picture.Length == 0)
-                {
-                    foreach (Collider solid in GetChildren().OfType<Collider>())
-                        solid.Enabled = false;
-                }
-
-                ShowPicture(step.Picture);
-                _hold = step.Updates;
-                return;
-
-            default:
-                throw new InvalidOperationException($"The Torizo's hand has no stage {_stage}.");
+            hand._stage.ChangeTo(new Arming());
+            hand._hold = 1;
+            return hand._stage.Current;
         }
+    }
 
-        _hold = 1;
+    /// <summary>Its second, after which it looks for what has it crumble.</summary>
+    private sealed class Arming : State<BombTorizoHand>
+    {
+        /// <inheritdoc/>
+        public override State<BombTorizoHand> Step(BombTorizoHand hand)
+        {
+            hand._stage.ChangeTo(new Resting());
+            hand._hold = 1;
+            return hand._stage.Current;
+        }
+    }
+
+    /// <summary>It holds out its item until what has it crumble is so.</summary>
+    private sealed class Resting : State<BombTorizoHand>
+    {
+        /// <inheritdoc/>
+        public override State<BombTorizoHand> Step(BombTorizoHand hand)
+        {
+            hand._hold = 1;
+            return hand._stage.Current;
+        }
+    }
+
+    /// <summary>It crumbles, a step at a time.</summary>
+    private sealed class Crumbling : State<BombTorizoHand>
+    {
+        /// <inheritdoc/>
+        public override State<BombTorizoHand> Step(BombTorizoHand hand)
+        {
+            if (++hand._step >= hand._crumble.Count)
+            {
+                // The hand asks for the waking music as it goes; the Torizo asks for it again when it sees the hand gone.
+                hand.Room.Sounds.RequestMusic(Music.TorizoAwakening);
+                hand.Room.Remove(hand);
+                return hand._stage.Current;
+            }
+
+            CrumbleStep step = hand._crumble[hand._step];
+            if (step.Fragment.Length > 0)
+                hand.Throw(step.Fragment);
+
+            // A step that shows nothing is the hand cleared away: what Samus stood on goes as it begins.
+            if (step.Picture.Length == 0)
+            {
+                foreach (Collider solid in hand.GetChildren().OfType<Collider>())
+                    solid.Enabled = false;
+            }
+
+            hand.ShowPicture(step.Picture);
+            hand._hold = step.Updates;
+            return hand._stage.Current;
+        }
     }
 
     /// <summary>Breaks a piece off and lets it fall.</summary>

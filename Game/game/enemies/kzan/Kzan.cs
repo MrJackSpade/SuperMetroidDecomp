@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Mods;
 using Engine.Shared;
@@ -33,33 +34,14 @@ public partial class Kzan : Enemy
     [Export]
     public virtual int FallDistance { get; set; } = 64;
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It hangs at the top of its run.</summary>
-        WaitingToFall,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Kzan> _doing;
 
-        /// <summary>It drops, faster and faster.</summary>
-        Falling,
-
-        /// <summary>It rests at the bottom of its run.</summary>
-        WaitingToRise,
-
-        /// <summary>It climbs back.</summary>
-        Rising,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>A Kzan, hanging at the top of its run.</summary>
+    public Kzan() => _doing = new StateMachine<Kzan>(this, new WaitingToFall());
 
     /// <summary>The updates left of its wait at the top, counted within sixteen bits, so that one of none goes round to the longest.</summary>
     private int _wait;
-
-    /// <summary>The updates left of its rest at the bottom.</summary>
-    private Countdown _rest;
-
-    /// <summary>How fast it drops now, in pixels an update; set to its first speed again before each drop.</summary>
-    private Pixels _speed;
 
     /// <summary>The height in the room it was placed at, in pixels: the top of its run.</summary>
     private int _top;
@@ -71,7 +53,6 @@ public partial class Kzan : Enemy
     protected override void OnEnterRoom()
     {
         Play("idle");
-        _speed = Pixels.FromNumber(FallSpeed);
         _top = Position.Y.Whole;
         _bottom = _top + FallDistance;
         _wait = FallWait;
@@ -94,56 +75,82 @@ public partial class Kzan : Enemy
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It hangs at the top of its run.</summary>
+    private sealed class WaitingToFall : State<Kzan>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<Kzan> Step(Kzan kzan)
         {
-            case Doing.WaitingToFall:
-                // The wait counts down past nothing and round again, so a wait of none is the longest of all.
-                _wait = (_wait - 1) & 0xFFFF;
-                if (_wait != 0)
-                    return;
-                _wait = FallWait;
-                _speed = Pixels.FromNumber(FallSpeed);
-                _doing = Doing.Falling;
-                return;
+            // The wait counts down past nothing and round again, so a wait of none is the longest of all.
+            kzan._wait = (kzan._wait - 1) & 0xFFFF;
+            if (kzan._wait != 0)
+                return this;
+            kzan._wait = kzan.FallWait;
+            return new Falling(Pixels.FromNumber(kzan.FallSpeed));
+        }
+    }
 
-            case Doing.Falling:
-                Pixels fallen = Position.Y + _speed;
-                if (fallen.Whole >= _bottom)
-                {
-                    fallen = fallen.WithWhole(_bottom);
-                    _rest = Countdown.Of(Values.RiseWait);
-                    _doing = Doing.WaitingToRise;
-                    Sound(Values.LandingSound);
-                }
+    /// <summary>It drops, faster and faster.</summary>
+    /// <param name="speed">How fast it drops at first, in pixels an update.</param>
+    private sealed class Falling(Pixels speed) : State<Kzan>
+    {
+        /// <summary>How fast it drops now, in pixels an update.</summary>
+        private Pixels _speed = speed;
 
-                MoveTo(fallen);
-                Pixels faster = _speed + Pixels.FromNumber(Values.FallQuickening), fastest = Pixels.FromNumber(Values.FastestFall);
-                _speed = faster < fastest ? faster : fastest;
-                return;
+        /// <inheritdoc/>
+        public override State<Kzan> Step(Kzan kzan)
+        {
+            State<Kzan> next = this;
+            Pixels fallen = kzan.Position.Y + _speed;
+            if (fallen.Whole >= kzan._bottom)
+            {
+                fallen = fallen.WithWhole(kzan._bottom);
+                next = new WaitingToRise(Countdown.Of(kzan.Values.RiseWait));
+                kzan.Sound(kzan.Values.LandingSound);
+            }
 
-            case Doing.WaitingToRise:
-                if (_rest.IsOver)
-                    return;
-                _rest = _rest.Stepped();
-                if (_rest.IsOver)
-                    _doing = Doing.Rising;
-                return;
+            kzan.MoveTo(fallen);
+            Pixels faster = _speed + Pixels.FromNumber(kzan.Values.FallQuickening), fastest = Pixels.FromNumber(kzan.Values.FastestFall);
+            _speed = faster < fastest ? faster : fastest;
+            return next;
+        }
+    }
 
-            case Doing.Rising:
-                Pixels risen = Position.Y - Pixels.FromNumber(Values.RiseSpeed);
-                if (risen.Whole < _top)
-                {
-                    risen = risen.WithWhole(_top);
-                    _doing = Doing.WaitingToFall;
-                }
+    /// <summary>It rests at the bottom of its run. One given no time to rest stays as it is.</summary>
+    /// <param name="rest">The updates left of its rest.</param>
+    private sealed class WaitingToRise(Countdown rest) : State<Kzan>
+    {
+        /// <summary>The updates left of its rest.</summary>
+        private Countdown _rest = rest;
 
-                MoveTo(risen);
-                return;
+        /// <inheritdoc/>
+        public override State<Kzan> Step(Kzan kzan)
+        {
+            if (_rest.IsOver)
+                return this;
+            _rest = _rest.Stepped();
+            return _rest.IsOver ? new Rising() : this;
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Undefined Kzan stage {_doing}.");
+    /// <summary>It climbs back.</summary>
+    private sealed class Rising : State<Kzan>
+    {
+        /// <inheritdoc/>
+        public override State<Kzan> Step(Kzan kzan)
+        {
+            State<Kzan> next = this;
+            Pixels risen = kzan.Position.Y - Pixels.FromNumber(kzan.Values.RiseSpeed);
+            if (risen.Whole < kzan._top)
+            {
+                risen = risen.WithWhole(kzan._top);
+                next = new WaitingToFall();
+            }
+
+            kzan.MoveTo(risen);
+            return next;
         }
     }
 }

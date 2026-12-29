@@ -270,7 +270,7 @@ public partial class SamusSuitLight
     {
         if (_flair is not { } flair || !_flairShowing)
             return;
-        if (!stepped && _stage != Stage.Done)
+        if (!stepped && _stage.Current is not Done)
             return;
 
         _flairUpdate++;
@@ -292,7 +292,7 @@ public partial class SamusSuitLight
             _itemPicture = samus.SuitItemPicture;
         }
 
-        if (_stage == Stage.Done && _wentOutAt < 0)
+        if (_stage.Current is Done && _wentOutAt < 0)
             _wentOutAt = _flairUpdate;
         if (_wentOutAt >= 0 && _flairUpdate - _wentOutAt >= flair.Afterglow.Count * flair.AfterglowEvery)
             _flairShowing = false;
@@ -423,7 +423,7 @@ public partial class SamusSuitLight
         string look = SamusLooks.Of(samus), suited = look + "_suited";
         string name = suit != "power" && samus.Timelines.Has(suited) ? suited : look;
         return samus.Timelines.Has(name) && samus.Timelines.Get(name).Steps is [{ } first, ..]
-            ? samus.Room.Session.Content.LoadTexture(first.Picture)
+            ? samus.Room.PlainContent.LoadTexture(first.Picture)
             : null;
     }
 

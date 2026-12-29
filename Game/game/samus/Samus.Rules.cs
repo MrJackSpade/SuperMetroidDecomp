@@ -87,5 +87,5 @@ public partial class Samus
 
     /// <summary>How long a picture of the spring ball's roll lasts now.</summary>
     protected virtual int RollPictureLength => BallRoll.PictureLength(DashSpeed.Whole,
-        Room.Liquid is { } liquid && liquid.Type.Name == WaterName && IsWhollyInLiquid && !Inventory.Can(Abilities.FreeInLiquid));
+        Room.Liquid is { } liquid && liquid.Type.Name == Game.Data.Liquids.Water && IsWhollyInLiquid && !Inventory.Can(Abilities.FreeInLiquid));
 }

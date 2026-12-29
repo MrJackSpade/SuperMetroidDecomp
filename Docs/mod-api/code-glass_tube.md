@@ -5,7 +5,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 ## glass_tube
 
-The glass tube of Maridia. It shows its glass, one picture, until it bursts; what is solid of it is the room's layout's to say. The mouths of the pipe it joins, whole and then torn, are things of their own, which the room shows by the change to its layout that opens the tube. Only a power bomb harms it. Once one has gone off against it, the next thing Samus does starts it cracking: she is held where she is, the crack spreads, and the tube bursts into shards and bubbles, shaking the room. From then on it is broken for good and the water is in. The shards and bubbles are its own, and it stays until the last of them is gone: a shard flies out and then sinks, swaying along an arc; a bubble rises, and sways as it goes. Each draws a random number for where its sway starts as it begins to sway. A shard is shown on every update, and one the cartridge shows by turns at its own column and mirrored across the tube is shown at both at once: the owner's ruling, as Classic draws them after #2639. A shard is taken away once it is far enough below the view.
+The glass tube of Maridia. It shows its glass, one picture, until it bursts; what is solid of it is the room's layout's to say. The mouths of the pipe it joins, whole and then torn, are things of their own, which the room shows by the change to its layout that opens the tube. Only a power bomb harms it. Once one has gone off against it, the next thing Samus does starts it cracking: she is held where she is, the crack spreads, and the tube bursts into shards and bubbles, shaking the room. From then on it is broken for good and the water is in. The shards and bubbles are its own, and it stays until the last of them is gone: a shard flies out and then sinks, swaying along an arc; a bubble rises, and sways as it goes. Each draws a random number for where its sway starts as it begins to sway. A shard is shown on every update, and one the cartridge shows by turns at its own column and mirrored across the tube is shown at both at once. A shard is taken away once it is far enough below the view.
 
 It has all a [object](code-object.md) has.
 
@@ -156,17 +156,9 @@ Its shards and bubbles still there, in the order they were let out; none before 
 
 #### `self:phase()`
 
-What has become of it so far.
+What has become of it so far, each stage of it a state of its own.
 
-**Gives** one of "intact", "waiting_for_samus", "cracking", "shattered", "settling".
-
-#### `self:set_phase(phase)`
-
-Sets it: what has become of it so far.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `phase` | one of "intact", "waiting_for_samus", "cracking", "shattered", "settling" | What has become of it so far. |
+**Gives** the name of the state it is in.
 
 #### `self:hold()`
 

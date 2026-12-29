@@ -5,7 +5,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 ## wave_shot
 
-A shot of the beams that pass through walls and strike what they pass, the Wave Beam's and the Hyper Beam's. It moves and strikes as any such shot does, but the blocks it strikes as it moves up or down are the ones the cartridge's Wave scan reads (its $94:A3E4): those its leading strip spans, taken in the room's reading order from the strip's first block. A strip past the room's right edge runs on into the next row's first blocks; one starting left of the room starts at the last column of the cartridge's count of columns, rows below. So a shot by a side edge strikes blocks along the far side of the room that it never comes near, and what stands on them, as a door's cap: the cartridge's scan reaches a door cap's block as it reaches any other (Classic #409).
+A shot of the beams that pass through walls and strike what they pass, the Wave Beam's and the Hyper Beam's. It moves and strikes as any such shot does, but the blocks it strikes as it moves up or down are the ones the cartridge's Wave scan reads (its $94:A3E4): those its leading strip spans, taken in the room's reading order from the strip's first block. A strip past the room's right edge runs on into the next row's first blocks; one starting left of the room starts at the last column of the cartridge's count of columns, rows below. So a shot by a side edge strikes blocks along the far side of the room that it never comes near, and what stands on them, as a door's cap: the cartridge's scan reaches a door cap's block as it reaches any other.
 
 It has all a [shot](code-shot.md) has.
 

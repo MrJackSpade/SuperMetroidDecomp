@@ -509,27 +509,6 @@ The beam from her hand: she backs right off, waits for her bombs to be gone, and
 
 Gathers the beam at her hand and aims it at Samus. With no place free in the room for its glow there is no beam, and what a beam still laying itself down goes by is left as it was.
 
-#### `self:along_heading(speed_in256ths, heading)`
-
-A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits it: across by the heading's sine, down by the sine a quarter turn on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `speed_in256ths` | whole number | The speed, in 256ths of a pixel an update. |
-| `heading` | whole number | The heading, in 256ths of a turn. |
-
-**Gives** x: number, y: number: the speed across and down.
-
-#### `self:in256ths(distance)`
-
-A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | number | The distance, or a speed an update. |
-
-**Gives** whole number: the distance in whole 256ths of a pixel.
-
 #### `self:lay_hand_beam_piece()`
 
 Lays down the next piece of the beam from her hand: a step further along its line and knocked a little off it by chance. One that lands outside the fighting floor blows up instead. With no place free in the room for it nothing is laid down, nothing blows up and no number is drawn, and the beam goes on from where it was.
@@ -1418,17 +1397,9 @@ Sets it: the terrain patch of the ceiling, laid as the room begins to flash.
 
 #### `self:descent()`
 
-The step of her seeming death she is at.
+The step of her seeming death she is at, each stage of it a state of its own.
 
-**Gives** one of "initial_pause", "pause_before_lock", "pause_before_music", "pause_before_unlock", "pause_before_flash", "fade_to_grey", "collapse_tubes".
-
-#### `self:set_descent(descent)`
-
-Sets it: the step of her seeming death she is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `descent` | one of "initial_pause", "pause_before_lock", "pause_before_music", "pause_before_unlock", "pause_before_flash", "fade_to_grey", "collapse_tubes" | The step of her seeming death she is at. |
+**Gives** the name of the state it is in.
 
 #### `self:lock()`
 
@@ -1438,17 +1409,9 @@ The hold her tubes' falling has on Samus, who can do nothing meanwhile.
 
 #### `self:ascent()`
 
-The step of her rising she is at.
+The step of her rising she is at, each stage of it a state of its own.
 
-**Gives** one of "draw_mural", "set_up_body", "set_up_brain", "pause_for_suspense", "prepare_for_rising", "wait_before_pause", "continue_pausing", "start_rising", "rise", "wait_until_standing", "colours_return".
-
-#### `self:set_ascent(ascent)`
-
-Sets it: the step of her rising she is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `ascent` | one of "draw_mural", "set_up_body", "set_up_brain", "pause_for_suspense", "prepare_for_rising", "wait_before_pause", "continue_pausing", "start_rising", "rise", "wait_until_standing", "colours_return" | The step of her rising she is at. |
+**Gives** the name of the state it is in.
 
 #### `self:next_tube()`
 
@@ -1644,45 +1607,35 @@ The beam's blasts still playing, each with where it stays from Samus.
 
 #### `self:finish_off()`
 
-The step of her finishing off Samus she is at.
+The step of her finishing off Samus she is at, each stage of it a state of its own.
 
-**Gives** one of "attack_until_samus_is_low", "stand_up", "admire", "charge_final_beam", "bring_in_baby", "fire_final_beam", "final_beam_holding".
+**Gives** the name of the state it is in.
 
-#### `self:set_finish_off(finish_off)`
+#### `self:again()`
 
-Sets it: the step of her finishing off Samus she is at.
+Whether the step of her late fight's stage asked for the next to be played on this update too.
+
+**Gives** boolean.
+
+#### `self:set_again(again)`
+
+Sets it: whether the step of her late fight's stage asked for the next to be played on this update too.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `finish_off` | one of "attack_until_samus_is_low", "stand_up", "admire", "charge_final_beam", "bring_in_baby", "fire_final_beam", "final_beam_holding" | The step of her finishing off Samus she is at. |
+| `again` | boolean | Whether the step of her late fight's stage asked for the next to be played on this update too. |
 
 #### `self:drain()`
 
-The step of her draining she is at.
+The step of her draining she is at, each stage of it a state of its own.
 
-**Gives** one of "taken_aback", "regain_balance", "firing_rainbow_beam", "rainbow_beam_run_out", "move_to_back_of_room", "slump_once_neck_is_raised", "wait_before_greying", "transition_to_grey".
-
-#### `self:set_drain(drain)`
-
-Sets it: the step of her draining she is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `drain` | one of "taken_aback", "regain_balance", "firing_rainbow_beam", "rainbow_beam_run_out", "move_to_back_of_room", "slump_once_neck_is_raised", "wait_before_greying", "transition_to_grey" | The step of her draining she is at. |
+**Gives** the name of the state it is in.
 
 #### `self:revival()`
 
-The step of her coming back she is at.
+The step of her coming back she is at, each stage of it a state of its own.
 
-**Gives** one of "inanimate_grey", "show_signs_of_life", "transition_from_grey", "wake_up", "wake_up_stretch", "walk_up_to_baby", "prepare_neck_for_baby_death", "finish_preparing_for_baby_death", "murder_baby_attack", "murder_baby_attack_cooldown", "prepare_for_final_baby_attack", "execute_final_baby_attack", "final_baby_attack_holding".
-
-#### `self:set_revival(revival)`
-
-Sets it: the step of her coming back she is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `revival` | one of "inanimate_grey", "show_signs_of_life", "transition_from_grey", "wake_up", "wake_up_stretch", "walk_up_to_baby", "prepare_neck_for_baby_death", "finish_preparing_for_baby_death", "murder_baby_attack", "murder_baby_attack_cooldown", "prepare_for_final_baby_attack", "execute_final_baby_attack", "final_baby_attack_holding" | The step of her coming back she is at. |
+**Gives** the name of the state it is in.
 
 #### `self:beam_width()`
 
@@ -1931,45 +1884,21 @@ The bombs she has thrown, those gone left in until they are next counted (bomb c
 
 #### `self:fight()`
 
-What she is doing in her second fight.
+What she is doing in her second fight, each stage of it a state of its own.
 
-**Gives** one of "stretching_shake_head", "stretching_bring_head_up", "stretching_finish", "thinking", "try_attack", "bomb_decide_walking", "bomb_walking_back", "bomb_crouch", "bomb_fired", "bomb_stand_up", "laser_aim_quickly", "laser_aim_slowly_and_fire", "laser_finish", "hand_beam".
-
-#### `self:set_fight(fight)`
-
-Sets it: what she is doing in her second fight.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `fight` | one of "stretching_shake_head", "stretching_bring_head_up", "stretching_finish", "thinking", "try_attack", "bomb_decide_walking", "bomb_walking_back", "bomb_crouch", "bomb_fired", "bomb_stand_up", "laser_aim_quickly", "laser_aim_slowly_and_fire", "laser_finish", "hand_beam" | What she is doing in her second fight. |
+**Gives** the name of the state it is in.
 
 #### `self:attack()`
 
-The step of her attack she is at.
+The step of her attack she is at, each stage of it a state of its own.
 
-**Gives** one of "choose", "cooldown", "end".
-
-#### `self:set_attack(attack)`
-
-Sets it: the step of her attack she is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `attack` | one of "choose", "cooldown", "end" | The step of her attack she is at. |
+**Gives** the name of the state it is in.
 
 #### `self:hand_beam()`
 
-The step of her hand's beam she is at.
+The step of her hand's beam she is at, each stage of it a state of its own.
 
-**Gives** one of "back_up", "wait_for_bombs", "firing", "finish".
-
-#### `self:set_hand_beam(hand_beam)`
-
-Sets it: the step of her hand's beam she is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hand_beam` | one of "back_up", "wait_for_bombs", "firing", "finish" | The step of her hand's beam she is at. |
+**Gives** the name of the state it is in.
 
 #### `self:attack_cooldown()`
 
@@ -2085,6 +2014,20 @@ Sets it: the way her hand's beam runs, in 256ths of a turn from straight down to
 | --- | --- | --- |
 | `hand_beam_angle` | whole number | The way her hand's beam runs, in 256ths of a turn from straight down toward the right. |
 
+#### `self:escape()`
+
+The session's escape's countdown, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_escape(escape)`
+
+Sets it: the session's escape's countdown, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `escape` | something of the game's own, to keep and to give back | The session's escape's countdown, handed as this is made. |
+
 #### `self:death_explosions()`
 
 Where she bursts as she dies, from her body, in groups of four taken in turn.
@@ -2131,45 +2074,35 @@ Sets it: the change to the terrain that opens the way out; null until her values
 
 #### `self:third()`
 
-What she is doing in her last form.
+What she is doing in her last form, each stage of it a state of its own.
 
-**Gives** one of "recover_make_some_distance", "recover_setup_for_fighting", "fighting_main", "fighting_attack_cooldown".
-
-#### `self:set_third(third)`
-
-Sets it: what she is doing in her last form.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `third` | one of "recover_make_some_distance", "recover_setup_for_fighting", "fighting_main", "fighting_attack_cooldown" | What she is doing in her last form. |
+**Gives** the name of the state it is in.
 
 #### `self:third_walk()`
 
-How she walks in her last form.
+How she walks in her last form, each stage of it a state of its own.
 
-**Gives** one of "inactive", "try_to_inch_forward", "retreat_quickly", "retreat_slowly".
+**Gives** the name of the state it is in.
 
-#### `self:set_third_walk(third_walk)`
+#### `self:walk_roll()`
 
-Sets it: how she walks in her last form.
+The number her last walk was given this update, whose second binary digit says how fast a step forward is.
+
+**Gives** whole number.
+
+#### `self:set_walk_roll(walk_roll)`
+
+Sets it: the number her last walk was given this update, whose second binary digit says how fast a step forward is.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `third_walk` | one of "inactive", "try_to_inch_forward", "retreat_quickly", "retreat_slowly" | How she walks in her last form. |
+| `walk_roll` | whole number | The number her last walk was given this update, whose second binary digit says how fast a step forward is. |
 
 #### `self:third_neck()`
 
-What her neck does in her last form.
+What her neck does in her last form, each stage of it a state of its own.
 
-**Gives** one of "inactive", "normal", "start_recoil_recovery", "recoil_recovery", "start_hyper_beam_recoil", "hyper_beam_recoil".
-
-#### `self:set_third_neck(third_neck)`
-
-Sets it: what her neck does in her last form.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `third_neck` | one of "inactive", "normal", "start_recoil_recovery", "recoil_recovery", "start_hyper_beam_recoil", "hyper_beam_recoil" | What her neck does in her last form. |
+**Gives** the name of the state it is in.
 
 #### `self:third_neck_timer()`
 
@@ -2201,17 +2134,9 @@ Sets it: how far across the room her step takes her in her last form, in pixels.
 
 #### `self:death()`
 
-The step of her death she is at.
+The step of her death she is at, each stage of it a state of its own.
 
-**Gives** one of "move_to_back_of_room", "idle_whilst_exploding", "stumble_to_middle_of_room", "brain_comes_away", "explodes_before_body_fades", "fade_out_body", "final_few_explosions", "realize_decapitation", "brain_falls_to_ground", "brain_settles", "lies_still_before_greying", "fade_to_grey", "corpse_tips_over", "corpse_rots_away", "pause_before_escape", "hold_before_escape", "start_escape", "type_out_escape_text", "escape_door_bursts", "blow_up_escape_door", "keep_earthquake_going".
-
-#### `self:set_death(death)`
-
-Sets it: the step of her death she is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `death` | one of "move_to_back_of_room", "idle_whilst_exploding", "stumble_to_middle_of_room", "brain_comes_away", "explodes_before_body_fades", "fade_out_body", "final_few_explosions", "realize_decapitation", "brain_falls_to_ground", "brain_settles", "lies_still_before_greying", "fade_to_grey", "corpse_tips_over", "corpse_rots_away", "pause_before_escape", "hold_before_escape", "start_escape", "type_out_escape_text", "escape_door_bursts", "blow_up_escape_door", "keep_earthquake_going" | The step of her death she is at. |
+**Gives** the name of the state it is in.
 
 #### `self:burst_wait()`
 
@@ -2808,27 +2733,6 @@ The beam from her hand: she backs right off, waits for her bombs to be gone, and
 #### `begin_hand_beam(self)`
 
 Gathers the beam at her hand and aims it at Samus. With no place free in the room for its glow there is no beam, and what a beam still laying itself down goes by is left as it was.
-
-#### `along_heading(self, speed_in256ths, heading)`
-
-A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits it: across by the heading's sine, down by the sine a quarter turn on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `speed_in256ths` | whole number | The speed, in 256ths of a pixel an update. |
-| `heading` | whole number | The heading, in 256ths of a turn. |
-
-**Gives** x: number, y: number: the speed across and down.
-
-#### `in256ths(self, distance)`
-
-A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | number | The distance, or a speed an update. |
-
-**Gives** whole number: the distance in whole 256ths of a pixel.
 
 #### `lay_hand_beam_piece(self)`
 

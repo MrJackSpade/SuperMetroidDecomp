@@ -29,17 +29,17 @@ Sets it: the Sidehopper it feeds on.
 
 #### `self:told_of_room()`
 
-What is told "close" as its room closes and "open" as it opens again.
+What is told "close" as its room closes and "open" as it opens again, in this order: the screens shut to the view, and what walls its arena in.
 
 **Gives** something of the game's own, to keep and to give back.
 
 #### `self:set_told_of_room(told_of_room)`
 
-Sets it: what is told "close" as its room closes and "open" as it opens again.
+Sets it: what is told "close" as its room closes and "open" as it opens again, in this order: the screens shut to the view, and what walls its arena in.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `told_of_room` | something of the game's own, to keep and to give back | What is told "close" as its room closes and "open" as it opens again. |
+| `told_of_room` | something of the game's own, to keep and to give back | What is told "close" as its room closes and "open" as it opens again, in this order: the screens shut to the view, and what walls its arena in. |
 
 #### `self:attack_music()`
 
@@ -218,19 +218,39 @@ Closes the last of the way to a place, gaining speed toward it and stopping dead
 
 **Gives** boolean: true once it is there.
 
-#### `self:doing()`
+#### `self:fade_count()`
 
-The step of its scene it is at.
+The session's count of steps the gradual fades share, handed as this is made.
 
-**Gives** one of "dormant", "wait_for_view", "begin_entrance_delay", "entrance_delay", "fly_to_sidehopper", "chase_sidehopper", "attach_to_sidehopper", "drain_sidehopper", "activate_sidehopper_corpse", "rise_after_feeding", "hover_near_samus", "chase_samus", "begin_draining_samus", "drain_samus", "begin_post_drain_pause", "post_drain_pause", "rise_after_draining_samus", "fly_beside_samus", "begin_exit", "exit", "hold_samus_before_release", "released_follow".
+**Gives** something of the game's own, to keep and to give back.
 
-#### `self:set_doing(doing)`
+#### `self:set_fade_count(fade_count)`
 
-Sets it: the step of its scene it is at.
+Sets it: the session's count of steps the gradual fades share, handed as this is made.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `doing` | one of "dormant", "wait_for_view", "begin_entrance_delay", "entrance_delay", "fly_to_sidehopper", "chase_sidehopper", "attach_to_sidehopper", "drain_sidehopper", "activate_sidehopper_corpse", "rise_after_feeding", "hover_near_samus", "chase_samus", "begin_draining_samus", "drain_samus", "begin_post_drain_pause", "post_drain_pause", "rise_after_draining_samus", "fly_beside_samus", "begin_exit", "exit", "hold_samus_before_release", "released_follow" | The step of its scene it is at. |
+| `fade_count` | something of the game's own, to keep and to give back | The session's count of steps the gradual fades share, handed as this is made. |
+
+#### `self:doing()`
+
+The step of its scene it is at, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
+#### `self:again()`
+
+Whether the step of its stage asked for the next to be played on this update too.
+
+**Gives** boolean.
+
+#### `self:set_again(again)`
+
+Sets it: whether the step of its stage asked for the next to be played on this update too.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `again` | boolean | Whether the step of its stage asked for the next to be played on this update too. |
 
 #### `self:timer()`
 
@@ -396,7 +416,7 @@ The Sidehopper it feeds on.
 
 #### `told_of_room(self)`
 
-What is told "close" as its room closes and "open" as it opens again.
+What is told "close" as its room closes and "open" as it opens again, in this order: the screens shut to the view, and what walls its arena in.
 
 **Gives** something of the game's own, to keep and to give back.
 

@@ -81,31 +81,9 @@ The name of the timeline for pointing along `heading`: eight ways, each an eight
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "waiting", "set_off", "running".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting", "set_off", "running" | What it is doing. |
-
-#### `self:dash()`
-
-For one that dashes: the updates left of its dash.
-
-**Gives** whole number of updates left.
-
-#### `self:set_dash(dash)`
-
-Sets it: for one that dashes: the updates left of its dash.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `dash` | whole number of updates left | For one that dashes: the updates left of its dash. |
+**Gives** the name of the state it is in.
 
 ### sbug: what your code may give
 

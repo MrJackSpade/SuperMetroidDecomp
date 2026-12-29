@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -17,7 +18,7 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>It plays "spinning". Its data gives "ledges": the left edge of Kraid's body it turns back from, for each height below "top".</remarks>
 [ModOverridable]
-public partial class KraidNail : Enemy
+public partial class KraidNail : Enemy, IKraidPart
 {
     /// <inheritdoc/>
     public override KraidNailValues Values => (KraidNailValues)base.Values;
@@ -33,22 +34,6 @@ public partial class KraidNail : Enemy
     [Export]
     public virtual Vector2I FarLeftStart { get; set; } = new(50, 240);
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Phase
-    {
-        /// <summary>It stands where it is until it is time to set off.</summary>
-        WaitBeforeLaunch,
-
-        /// <summary>It sets off on its next turn, from beside Kraid or from the far left.</summary>
-        Launch,
-
-        /// <summary>It waits unseen at the far left until the top spike is far enough right.</summary>
-        WaitForSpike,
-
-        /// <summary>It drifts across the room, turning back from what it meets.</summary>
-        Fly,
-    }
-
     /// <summary>
     /// The left edge of Kraid's body, from his place, that turns it back at heights below each "Top" from his place, in
     /// pixels: the first that holds is taken.
@@ -58,8 +43,14 @@ public partial class KraidNail : Enemy
     /// <summary>The Kraid it belongs to; null until its first turn finds him.</summary>
     private Kraid? _kraid;
 
-    /// <summary>What it is doing.</summary>
-    private Phase _phase;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<KraidNail> _phase;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public KraidNail()
+    {
+        _phase = new StateMachine<KraidNail>(this, new WaitBeforeLaunch());
+    }
 
     /// <summary>How many more updates it waits before it sets off.</summary>
     private int _wait;
@@ -106,10 +97,16 @@ public partial class KraidNail : Enemy
         Visual?.SetShown(false);
         // One that follows another is made in Kraid's parts' colours, as the old game's nail takes the shading its
         // place was left in. As the room is set up, Kraid shows them on the nails as he enters it.
-        Room.Enemies.OfType<Kraid>().FirstOrDefault()?.ShowPartColoursOn(this);
+        GroupMembers.OfType<Kraid>().FirstOrDefault()?.ShowPartColoursOn(this);
         // Its wait to set off starts as it is placed, whether or not Kraid has grown: as in the old game, it may fly
         // while Kraid is still rising, out of the view.
-        (_phase, _wait) = (Phase.WaitBeforeLaunch, Values.LaunchDelay);
+        _wait = Values.LaunchDelay;
+        _phase.ChangeTo(new WaitBeforeLaunch());
+    }
+
+    /// <summary>A touch of Kraid's arm is nothing to a nail.</summary>
+    public virtual void ArmTouched()
+    {
     }
 
     /// <inheritdoc/>
@@ -169,7 +166,7 @@ public partial class KraidNail : Enemy
         {
             // A nail comes back as a new one after it is shot, and Kraid may have gone meanwhile: its first turn then
             // finds none in the room, and it does as a nail whose Kraid has gone does. No more follow.
-            if (Room.Enemies.OfType<Kraid>().FirstOrDefault() is not { } found)
+            if (GroupMembers.OfType<Kraid>().FirstOrDefault() is not { } found)
             {
                 RespawnsWhenKilled = false;
                 Die();
@@ -193,40 +190,70 @@ public partial class KraidNail : Enemy
         {
             // As Kraid finishes growing, each nail stops where it is and waits its own time before it sets off again.
             _kraidHadGrown = true;
-            (_phase, _wait) = (Phase.WaitBeforeLaunch, FirstLaunchDelay);
+            _wait = FirstLaunchDelay;
+            _phase.ChangeTo(new WaitBeforeLaunch());
         }
 
-        switch (_phase)
+        _phase.Step();
+    }
+
+    /// <summary>It stands where it is until it is time to set off.</summary>
+    private sealed class WaitBeforeLaunch : State<KraidNail>
+    {
+        /// <inheritdoc/>
+        public override State<KraidNail> Step(KraidNail nail)
         {
-            case Phase.WaitBeforeLaunch:
-                if (--_wait <= 0)
-                    _phase = Phase.Launch;
-                break;
+            if (--nail._wait <= 0)
+                nail._phase.ChangeTo(new LaunchStage());
+            return nail._phase.Current;
+        }
+    }
 
-            case Phase.Launch:
-                Launch(kraid);
-                break;
+    /// <summary>It sets off on its next turn, from beside Kraid or from the far left.</summary>
+    private sealed class LaunchStage : State<KraidNail>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Launch";
 
-            case Phase.WaitForSpike:
-                KraidLint? top = Room.Enemies.OfType<KraidLint>().MinBy(lint => lint.Height);
-                if (top is not null && top.Position.X.Whole < 256)
-                    break;
-                _phase = Phase.Fly;
-                SetAway(false);
-                break;
+        /// <inheritdoc/>
+        public override State<KraidNail> Step(KraidNail nail)
+        {
+            Kraid kraid = nail._kraid!;
+            nail.Launch(kraid);
+            return nail._phase.Current;
+        }
+    }
 
-            case Phase.Fly:
-                bool turned = MoveAcrossBy(Flight.X, FliesAcross).Blocked;
-                if (!turned && !Flight.X.IsNegative && Body is { } body)
-                    turned = Position.X.Whole + body.Rect.Width / 2 >= kraid.Position.X.Whole + LedgeLeft(Position.Y.Whole - kraid.Position.Y.Whole);
-                if (turned)
-                    Flight = Flight.WithX(-Flight.X);
-                if (MoveDownBy(Flight.Y, Flies).Blocked)
-                    Flight = Flight.WithY(-Flight.Y);
-                break;
+    /// <summary>It waits unseen at the far left until the top spike is far enough right.</summary>
+    private sealed class WaitForSpike : State<KraidNail>
+    {
+        /// <inheritdoc/>
+        public override State<KraidNail> Step(KraidNail nail)
+        {
+            KraidLint? top = nail.GroupMembers.OfType<KraidLint>().MinBy(lint => lint.Height);
+            if (top is not null && top.Position.X.Whole < 256)
+                return nail._phase.Current;
+            nail._phase.ChangeTo(new Fly());
+            nail.SetAway(false);
+            return nail._phase.Current;
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Kraid's nail has no phase {_phase}.");
+    /// <summary>It drifts across the room, turning back from what it meets.</summary>
+    private sealed class Fly : State<KraidNail>
+    {
+        /// <inheritdoc/>
+        public override State<KraidNail> Step(KraidNail nail)
+        {
+            Kraid kraid = nail._kraid!;
+            bool turned = nail.MoveAcrossBy(nail.Flight.X, FliesAcross).Blocked;
+            if (!turned && !nail.Flight.X.IsNegative && nail.Body is { } body)
+                turned = nail.Position.X.Whole + body.Rect.Width / 2 >= kraid.Position.X.Whole + nail.LedgeLeft(nail.Position.Y.Whole - kraid.Position.Y.Whole);
+            if (turned)
+                nail.Flight = nail.Flight.WithX(-nail.Flight.X);
+            if (nail.MoveDownBy(nail.Flight.Y, Flies).Blocked)
+                nail.Flight = nail.Flight.WithY(-nail.Flight.Y);
+            return nail._phase.Current;
         }
     }
 
@@ -234,10 +261,10 @@ public partial class KraidNail : Enemy
     /// <param name="kraid">Its Kraid, beside whose body it sets off unless it starts from the far left.</param>
     protected virtual void Launch(Kraid kraid)
     {
-        KraidNail? fellow = Room.Enemies.OfType<KraidNail>().FirstOrDefault(nail => nail != this && !nail.IsDead);
+        KraidNail? fellow = GroupMembers.OfType<KraidNail>().FirstOrDefault();
         bool fellowRising = fellow is not null && fellow.Flight.Y.IsNegative;
         Flight = new PixelVelocity(Pixels.FromWhole(-1), Pixels.FromWhole(fellowRising ? 1 : -1));
-        _phase = Phase.Fly;
+        _phase.ChangeTo(new Fly());
         SetAway(false);
         if (Random.Last.Part(0, 1) != 1 || fellow is { StartedFarLeft: true })
         {
@@ -252,7 +279,7 @@ public partial class KraidNail : Enemy
         StartedFarLeft = true;
         Position = PixelPosition.FromWhole(FarLeftStart.X, FarLeftStart.Y);
         Flight = new PixelVelocity(Pixels.FromWhole(1), Pixels.Zero);
-        _phase = Phase.WaitForSpike;
+        _phase.ChangeTo(new WaitForSpike());
         SetAway(true);
     }
 

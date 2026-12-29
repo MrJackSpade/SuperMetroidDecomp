@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Core;
 using Engine.Shared;
@@ -24,81 +25,6 @@ public partial class MotherBrain
     /// <summary>Where her mouth is from her head.</summary>
     public virtual PixelOffset MouthOffset { get; } = PixelOffset.FromWhole(10, 16);
 
-    /// <summary>What she is doing in her second fight.</summary>
-    protected internal enum Fight
-    {
-        /// <summary>Just risen, she waits a little before she stretches.</summary>
-        StretchingShakeHead,
-
-        /// <summary>She stretches her neck, for as long as it takes.</summary>
-        StretchingBringHeadUp,
-
-        /// <summary>Her head has begun to bob, and she is about to fight.</summary>
-        StretchingFinish,
-
-        /// <summary>She decides what to do, and paces meanwhile.</summary>
-        Thinking,
-
-        /// <summary>She picks an attack and rests after it (<see cref="Attack"/>).</summary>
-        TryAttack,
-
-        /// <summary>She is to throw a bomb, and decides whether to back off first.</summary>
-        BombDecideWalking,
-
-        /// <summary>She backs off before a bomb.</summary>
-        BombWalkingBack,
-
-        /// <summary>She crouches before a bomb, and throws it once she is down.</summary>
-        BombCrouch,
-
-        /// <summary>She has begun to throw a bomb, and waits until it is well away.</summary>
-        BombFired,
-
-        /// <summary>She gets to her feet after a bomb.</summary>
-        BombStandUp,
-
-        /// <summary>She swings her head toward Samus's height.</summary>
-        LaserAimQuickly,
-
-        /// <summary>Her head swings on for a few updates, at the end of which she fires the laser.</summary>
-        LaserAimSlowlyAndFire,
-
-        /// <summary>She has fired the laser, and is about to bob again.</summary>
-        LaserFinish,
-
-        /// <summary>She fires the beam from her hand (<see cref="MotherBrain.HandBeam"/>).</summary>
-        HandBeam,
-    }
-
-    /// <summary>The steps of an attack she has decided on.</summary>
-    protected internal enum Attack
-    {
-        /// <summary>She picks which attack it is, and makes it.</summary>
-        Choose,
-
-        /// <summary>She rests after it.</summary>
-        Cooldown,
-
-        /// <summary>Her rest is over, and she thinks again on the next update.</summary>
-        End,
-    }
-
-    /// <summary>The steps of her firing the beam from her hand.</summary>
-    protected internal enum HandBeam
-    {
-        /// <summary>She backs off to the end of the room.</summary>
-        BackUp,
-
-        /// <summary>She waits until none of her bombs is left.</summary>
-        WaitForBombs,
-
-        /// <summary>Her body plays the firing, until its timeline says it is done.</summary>
-        Firing,
-
-        /// <summary>It is done, and she goes back to thinking.</summary>
-        Finish,
-    }
-
     /// <summary>The points of her mouth her drool hangs from, from her head, taken in turn.</summary>
     private static readonly PixelOffset[] DroolMouthPoints =
     [
@@ -109,14 +35,14 @@ public partial class MotherBrain
     /// <summary>The bombs she has thrown, those gone left in until they are next counted (<see cref="BombCount"/>).</summary>
     private readonly List<Projectile> _bombs = [];
 
-    /// <summary>What she is doing in her second fight.</summary>
-    private Fight _fight;
+    /// <summary>What she is doing in her second fight, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _fight;
 
-    /// <summary>The step of her attack she is at.</summary>
-    private Attack _attack;
+    /// <summary>The step of her attack she is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _attack;
 
-    /// <summary>The step of her hand's beam she is at.</summary>
-    private HandBeam _handBeam;
+    /// <summary>The step of her hand's beam she is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _handBeam;
 
     /// <summary>How many more updates she rests after an attack.</summary>
     private int _attackCooldown;
@@ -156,103 +82,190 @@ public partial class MotherBrain
     /// <param name="samus">The player she fights.</param>
     protected virtual void StepSecondPhase(Player samus)
     {
-        switch (_fight)
+        _fight.Step();
+    }
+
+    /// <summary>Just risen, she waits a little before she stretches.</summary>
+    private sealed class StretchingShakeHead : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            case Fight.StretchingShakeHead:
-                if (--PhaseTimer > 0)
-                    break;
-                PlayHead("stretching_phase2");
-                (_fight, NeckTurn, PhaseTimer) = (Fight.StretchingBringHeadUp, NeckSlow, 257);
-                goto case Fight.StretchingBringHeadUp;
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._fight.Current;
+            motherBrain.PlayHead("stretching_phase2");
+            (motherBrain.NeckTurn, motherBrain.PhaseTimer) = (NeckSlow, 257);
+            motherBrain._fight.ChangeTo(new StretchingBringHeadUp());
+            return new StretchingBringHeadUp().Step(motherBrain);
+        }
+    }
 
-            case Fight.StretchingBringHeadUp:
-                if (--PhaseTimer > 0)
-                    break;
-                (LowerNeckMove, UpperNeckMove) = (NeckMove.BobDown, NeckMove.BobUp);
-                (_fight, PhaseTimer) = (Fight.StretchingFinish, 65);
-                goto case Fight.StretchingFinish;
+    /// <summary>She stretches her neck, for as long as it takes.</summary>
+    private sealed class StretchingBringHeadUp : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._fight.Current;
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckMove.BobDown, NeckMove.BobUp);
+            motherBrain.PhaseTimer = 65;
+            motherBrain._fight.ChangeTo(new StretchingFinish());
+            return new StretchingFinish().Step(motherBrain);
+        }
+    }
 
-            case Fight.StretchingFinish:
-                if (--PhaseTimer > 0)
-                    break;
-                Breathes = true;
-                _fight = Fight.Thinking;
-                break;
+    /// <summary>Her head has begun to bob, and she is about to fight.</summary>
+    private sealed class StretchingFinish : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._fight.Current;
+            motherBrain.Breathes = true;
+            motherBrain._fight.ChangeTo(new Thinking());
+            return motherBrain._fight.Current;
+        }
+    }
 
-            case Fight.Thinking:
-                Think();
-                break;
+    /// <summary>She decides what to do, and paces meanwhile.</summary>
+    private sealed class Thinking : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.Think();
+            return motherBrain._fight.Current;
+        }
+    }
 
-            case Fight.TryAttack:
-                switch (_attack)
-                {
-                    case Attack.Choose:
-                        ChooseAttack(samus);
-                        break;
-                    case Attack.Cooldown:
-                        if (--_attackCooldown <= 0)
-                            _attack = Attack.End;
-                        break;
-                    case Attack.End:
-                        (_attack, _fight) = (Attack.Choose, Fight.Thinking);
-                        break;
-                    default:
-                        throw new InvalidOperationException($"Mother Brain's attack has no step {_attack}.");
-                }
+    /// <summary>She picks an attack and rests after it (<see cref="Attack"/>).</summary>
+    private sealed class TryAttack : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            Player samus = motherBrain.Room.Player;
+            motherBrain._attack.Step();
+            return motherBrain._fight.Current;
+        }
+    }
 
-                break;
+    /// <summary>She is to throw a bomb, and decides whether to back off first.</summary>
+    private sealed class BombDecideWalking : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.DecideBombWalk();
+            return motherBrain._fight.Current;
+        }
+    }
 
-            case Fight.BombDecideWalking:
-                DecideBombWalk();
-                break;
+    /// <summary>She backs off before a bomb.</summary>
+    private sealed class BombWalkingBack : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.WalkBackward(motherBrain._bodyTargetX, "medium"))
+                motherBrain.DecideBombCrouch();
+            return motherBrain._fight.Current;
+        }
+    }
 
-            case Fight.BombWalkingBack:
-                if (WalkBackward(_bodyTargetX, "medium"))
-                    DecideBombCrouch();
-                break;
+    /// <summary>She crouches before a bomb, and throws it once she is down.</summary>
+    private sealed class BombCrouch : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.TryCrouch())
+                motherBrain.ThrowBomb();
+            return motherBrain._fight.Current;
+        }
+    }
 
-            case Fight.BombCrouch:
-                if (TryCrouch())
-                    ThrowBomb();
-                break;
+    /// <summary>She has begun to throw a bomb, and waits until it is well away.</summary>
+    private sealed class BombFired : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._fight.Current;
+            motherBrain._fight.ChangeTo(motherBrain.TryStand() ? new Thinking() : new BombStandUp());
+            return motherBrain._fight.Current;
+        }
+    }
 
-            case Fight.BombFired:
-                if (--PhaseTimer > 0)
-                    break;
-                _fight = TryStand() ? Fight.Thinking : Fight.BombStandUp;
-                break;
+    /// <summary>She gets to her feet after a bomb.</summary>
+    private sealed class BombStandUp : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.TryStand())
+                motherBrain._fight.ChangeTo(new Thinking());
+            return motherBrain._fight.Current;
+        }
+    }
 
-            case Fight.BombStandUp:
-                if (TryStand())
-                    _fight = Fight.Thinking;
-                break;
+    /// <summary>She swings her head toward Samus's height.</summary>
+    private sealed class LaserAimQuickly : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            Player samus = motherBrain.Room.Player;
+            motherBrain.AimLaserQuickly(samus);
+            return motherBrain._fight.Current;
+        }
+    }
 
-            case Fight.LaserAimQuickly:
-                AimLaserQuickly(samus);
-                break;
+    /// <summary>Her head swings on for a few updates, at the end of which she fires the laser.</summary>
+    private sealed class LaserAimSlowlyAndFire : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._fight.Current;
+            motherBrain.NeckTurn = NeckSteady;
+            motherBrain.PlayHead("laser");
+            motherBrain.PhaseTimer = 17;
+            motherBrain._fight.ChangeTo(new LaserFinish());
+            return motherBrain._fight.Current;
+        }
+    }
 
-            case Fight.LaserAimSlowlyAndFire:
-                if (--PhaseTimer > 0)
-                    break;
-                NeckTurn = NeckSteady;
-                PlayHead("laser");
-                (_fight, PhaseTimer) = (Fight.LaserFinish, 17);
-                break;
+    /// <summary>She has fired the laser, and is about to bob again.</summary>
+    private sealed class LaserFinish : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._fight.Current;
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckMove.BobUp, NeckMove.BobUp);
+            motherBrain._fight.ChangeTo(new Thinking());
+            motherBrain.Think();
+            return motherBrain._fight.Current;
+        }
+    }
 
-            case Fight.LaserFinish:
-                if (--PhaseTimer > 0)
-                    break;
-                (LowerNeckMove, UpperNeckMove) = (NeckMove.BobUp, NeckMove.BobUp);
-                _fight = Fight.Thinking;
-                Think();
-                break;
+    /// <summary>She fires the beam from her hand (<see cref="MotherBrain.HandBeam"/>).</summary>
+    private sealed class FightHandBeam : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override string Name => "HandBeam";
 
-            case Fight.HandBeam:
-                StepHandBeam();
-                break;
-
-            default:
-                throw new InvalidOperationException($"Mother Brain's fight has no step {_fight}.");
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.StepHandBeam();
+            return motherBrain._fight.Current;
         }
     }
 
@@ -271,7 +284,7 @@ public partial class MotherBrain
         if (HeadHealth >= Values.FullStrengthHealth)
         {
             if (roll < 4096)
-                _fight = Fight.TryAttack;
+                _fight.ChangeTo(new TryAttack());
             else
                 Pace();
             return;
@@ -280,9 +293,9 @@ public partial class MotherBrain
         if (roll < 8192)
             Pace();
         else if (roll >= 40960)
-            _fight = Fight.TryAttack;
+            _fight.ChangeTo(new TryAttack());
         else
-            _fight = Fight.HandBeam;
+            _fight.ChangeTo(new FightHandBeam());
     }
 
     /// <summary>
@@ -397,7 +410,7 @@ public partial class MotherBrain
     protected virtual void ChooseAttack(Player samus)
     {
         _attackCooldown = 64;
-        _attack = Attack.Cooldown;
+        _attack.ChangeTo(new Cooldown());
         int roll = Random.Last.Part(0, 8);
         if (((IMovesAsAirborne)samus).MovesAsAirborne)
         {
@@ -412,7 +425,7 @@ public partial class MotherBrain
 
         if (roll >= 128 && BombCount < 1)
         {
-            _fight = Fight.BombDecideWalking;
+            _fight.ChangeTo(new BombDecideWalking());
             DecideBombWalk();
             return;
         }
@@ -434,7 +447,7 @@ public partial class MotherBrain
             default:
                 if (BombCount < 1)
                 {
-                    _fight = Fight.BombDecideWalking;
+                    _fight.ChangeTo(new BombDecideWalking());
                     DecideBombWalk();
                 }
 
@@ -454,7 +467,7 @@ public partial class MotherBrain
                 _bodyTargetX = targetX;
                 if (!WalkBackward(targetX, "medium"))
                 {
-                    _fight = Fight.BombWalkingBack;
+                    _fight.ChangeTo(new BombWalkingBack());
                     return;
                 }
             }
@@ -472,7 +485,7 @@ public partial class MotherBrain
             return;
         }
 
-        _fight = Fight.BombCrouch;
+        _fight.ChangeTo(new BombCrouch());
         if (TryCrouch())
             ThrowBomb();
     }
@@ -481,7 +494,8 @@ public partial class MotherBrain
     protected virtual void ThrowBomb()
     {
         PlayHead("bomb_phase2");
-        (_fight, PhaseTimer) = (Fight.BombFired, 45);
+        PhaseTimer = 45;
+        _fight.ChangeTo(new BombFired());
     }
 
     /// <summary>Swings her head toward Samus's height, fast, before the laser.</summary>
@@ -490,40 +504,65 @@ public partial class MotherBrain
     {
         NeckMove move = HeadPosition.Y.Whole >= samus.Position.Y.Whole ? NeckMove.Raise : NeckMove.Lower;
         (LowerNeckMove, UpperNeckMove, NeckTurn) = (move, move, NeckQuick);
-        (_fight, PhaseTimer) = (Fight.LaserAimSlowlyAndFire, 5);
+        PhaseTimer = 5;
+        _fight.ChangeTo(new LaserAimSlowlyAndFire());
     }
 
     /// <summary>The beam from her hand: she backs right off, waits for her bombs to be gone, and fires.</summary>
     protected virtual void StepHandBeam()
     {
-        switch (_handBeam)
+        _handBeam.Step();
+    }
+
+    /// <summary>She backs off to the end of the room.</summary>
+    private sealed class BackUp : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            case HandBeam.BackUp:
-                if (!WalkBackward(40, "slow"))
-                    break;
-                (LowerNeckMove, UpperNeckMove) = (NeckMove.Raise, NeckMove.Lower);
-                _handBeam = HandBeam.WaitForBombs;
-                break;
+            if (!motherBrain.WalkBackward(40, "slow"))
+                return motherBrain._handBeam.Current;
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckMove.Raise, NeckMove.Lower);
+            motherBrain._handBeam.ChangeTo(new WaitForBombs());
+            return motherBrain._handBeam.Current;
+        }
+    }
 
-            case HandBeam.WaitForBombs:
-                if (BombCount != 0)
-                    break;
-                Play("hand_beam", restart: true);
-                _handBeam = HandBeam.Firing;
-                break;
+    /// <summary>She waits until none of her bombs is left.</summary>
+    private sealed class WaitForBombs : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.BombCount != 0)
+                return motherBrain._handBeam.Current;
+            motherBrain.Play("hand_beam", restart: true);
+            motherBrain._handBeam.ChangeTo(new Firing());
+            return motherBrain._handBeam.Current;
+        }
+    }
 
-            case HandBeam.Firing:
-                break;
+    /// <summary>Her body plays the firing, until its timeline says it is done.</summary>
+    private sealed class Firing : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            return motherBrain._handBeam.Current;
+        }
+    }
 
-            case HandBeam.Finish:
-                PlayHead("neutral_phase2");
-                (LowerNeckMove, UpperNeckMove) = (NeckMove.BobDown, NeckMove.BobUp);
-                _handBeam = HandBeam.BackUp;
-                _fight = Fight.Thinking;
-                break;
-
-            default:
-                throw new InvalidOperationException($"Mother Brain's hand beam has no step {_handBeam}.");
+    /// <summary>It is done, and she goes back to thinking.</summary>
+    private sealed class Finish : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.PlayHead("neutral_phase2");
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckMove.BobDown, NeckMove.BobUp);
+            motherBrain._handBeam.ChangeTo(new BackUp());
+            motherBrain._fight.ChangeTo(new Thinking());
+            return motherBrain._handBeam.Current;
         }
     }
 
@@ -541,25 +580,9 @@ public partial class MotherBrain
         // pixels, a quarter turn on.
         int aim = CartridgeAngles.AimAngle(samus.X.Whole - _handBeamAt.X.Whole, samus.Y.Whole - _handBeamAt.Y.Whole);
         _handBeamAngle = Turns.Wrap(aim + Turns.PerTurn / 4);
-        _handBeamSpeed = AlongHeading(In256ths(Shot("hand_beam").Speed), _handBeamAngle);
+        _handBeamSpeed = CartridgeAngles.AlongHeadingFromDown(CartridgeAngles.In256ths(Shot("hand_beam").Speed), _handBeamAngle);
         ((MotherBrainHandBeam)Fire("hand_beam_charge", _handBeamAt, PixelVelocity.Zero)).FiredBy(this);
     }
-
-    /// <summary>
-    /// A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits
-    /// it: across by the heading's sine, down by the sine a quarter turn on.
-    /// </summary>
-    /// <param name="speedIn256ths">The speed, in 256ths of a pixel an update.</param>
-    /// <param name="heading">The heading, in 256ths of a turn.</param>
-    /// <returns>The speed across and down.</returns>
-    protected virtual PixelVelocity AlongHeading(int speedIn256ths, int heading) => new(
-        CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading)),
-        CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading + Turns.PerTurn / 4)));
-
-    /// <summary>A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.</summary>
-    /// <param name="distance">The distance, or a speed an update.</param>
-    /// <returns>The distance in whole 256ths of a pixel.</returns>
-    protected virtual int In256ths(Pixels distance) => distance.Whole * 256 + distance.Fraction / 256;
 
     /// <summary>
     /// Lays down the next piece of the beam from her hand: a step further along its line and knocked a little off it
@@ -573,7 +596,7 @@ public partial class MotherBrain
         _handBeamAt += _handBeamSpeed.OverOneUpdate;
         int turn = Turns.Wrap(_handBeamAngle + Random.Draw().Part(0, 8));
         int knock = Random.Draw().Part(8, 3);
-        PixelPosition at = _handBeamAt + AlongHeading(knock * 256, turn).OverOneUpdate;
+        PixelPosition at = _handBeamAt + CartridgeAngles.AlongHeadingFromDown(knock * 256, turn).OverOneUpdate;
         if (at.Y.Whole < 34 || at.Y.Whole >= 206 || at.X.Whole < 2 || at.X.Whole >= 238)
         {
             Leave(Values.BigExplosionEffect, at);
@@ -624,7 +647,7 @@ public partial class MotherBrain
                 break;
 
             case "ring":
-                var ring = (MotherBrainRing)Fire("ring", HeadPosition + MouthOffset, AlongHeading(In256ths(Shot("ring").Speed), _ringAngle));
+                var ring = (MotherBrainRing)Fire("ring", HeadPosition + MouthOffset, CartridgeAngles.AlongHeadingFromDown(CartridgeAngles.In256ths(Shot("ring").Speed), _ringAngle));
                 ring.HeldBy(this);
                 break;
 
@@ -640,7 +663,7 @@ public partial class MotherBrain
                 var bomb = (MotherBrainBomb)Fire("bomb", PixelPosition.FromWhole(HeadPosition.X.Whole + 12, HeadPosition.Y.Whole + 16), new PixelVelocity(Pixels.FromNumber(0.875), Pixels.FromWhole(1)));
                 if (bomb.GetParent() != Room)
                     break;
-                bomb.Flames = Number(parts[1]);
+                bomb.BurstInto(Number(parts[1]));
                 _bombs.Add(bomb);
                 break;
 
@@ -687,5 +710,40 @@ public partial class MotherBrain
         PixelPosition mouth = HeadPosition + MouthOffset;
         int angle = Turns.Wrap(CartridgeAngles.AimAngle(target.X.Whole - mouth.X.Whole, target.Y.Whole - mouth.Y.Whole) + Turns.PerTurn / 4);
         _ringAngle = angle is >= 16 and < 72 ? angle : angle is >= 72 and < 192 ? 72 : 16;
+    }
+
+    /// <summary>She picks which attack it is, and makes it.</summary>
+    private sealed class Choose : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.ChooseAttack(motherBrain.Room.Player);
+            return motherBrain._attack.Current;
+        }
+    }
+
+    /// <summary>She rests after it.</summary>
+    private sealed class Cooldown : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain._attackCooldown <= 0)
+                motherBrain._attack.ChangeTo(new End());
+            return motherBrain._attack.Current;
+        }
+    }
+
+    /// <summary>Her rest is over, and she thinks again on the next update.</summary>
+    private sealed class End : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain._attack.ChangeTo(new Choose());
+            motherBrain._fight.ChangeTo(new Thinking());
+            return motherBrain._attack.Current;
+        }
     }
 }

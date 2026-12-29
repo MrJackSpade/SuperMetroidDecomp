@@ -16,7 +16,7 @@ public partial class GameOverWithHud : GameMode
     public override GameMode Step(GameInput input)
     {
         new PlayerChoices(Session.Configuration).HudStyle = Style;
-        return GameOverMode.Of(Session);
+        return GameOverMode.Of(Session, Session.Service<Game.Settings.HudStyles>());
     }
 }
 
@@ -32,6 +32,6 @@ public partial class SavedThenMap(string style) : GameMode
     {
         new PlayerChoices(Session.Configuration).HudStyle = style;
         Session.Saves.Write(Session.Slot, SaveData.Capture(Session, Data.Gunship.Room, Data.Gunship.EntryPoint));
-        return SaveMapMode.Of(Session) ?? throw new InvalidOperationException("The game just saved has no map.");
+        return SaveMapMode.Of(Session, Session.Service<Game.Settings.HudStyles>()) ?? throw new InvalidOperationException("The game just saved has no map.");
     }
 }

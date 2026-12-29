@@ -21,17 +21,37 @@ The look the player is shown in, by its name.
 
 #### `self:stage()`
 
-How far the shove has got.
+How far the shove has got, each stage of it a state of its own.
 
-**Gives** one of "starting", "pushing", "setting_down".
+**Gives** the name of the state it is in.
 
-#### `self:set_stage(stage)`
+#### `self:shoved()`
 
-Sets it: how far the shove has got.
+Samus, as the step of its stage is given her this update.
+
+**Gives** player.
+
+#### `self:set_shoved(shoved)`
+
+Sets it: samus, as the step of its stage is given her this update.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `stage` | one of "starting", "pushing", "setting_down" | How far the shove has got. |
+| `shoved` | player | Samus, as the step of its stage is given her this update. |
+
+#### `self:next()`
+
+The state the step of its stage answered this update; none where she stays shoved.
+
+**Gives** player_state or nil.
+
+#### `self:set_next(next?)`
+
+Sets it: the state the step of its stage answered this update; none where she stays shoved.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `next` | player_state; may be left out | The state the step of its stage answered this update; none where she stays shoved. |
 
 #### `self:toward()`
 

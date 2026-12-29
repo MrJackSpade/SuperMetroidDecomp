@@ -6,5 +6,5 @@ namespace Game.Menus;
 public partial class DeathBlackOut
 {
     /// <summary>The game over screen.</summary>
-    private partial GameMode AfterBlackOut() => GameOverMode.Of(Session);
+    private partial GameMode AfterBlackOut() => GameOverMode.Of(Session, _hudStyles);
 }

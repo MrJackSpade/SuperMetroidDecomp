@@ -145,6 +145,15 @@ The one picture of a block of several tiles, and how the tiles lie on it.
 | `down` | a whole number | How many tiles the block is down. |
 | `tile_size` | a whole number | How many pixels a tile is across and down. |
 
+## Boiling
+
+How a hot liquid is drawn where it is drawn boiling: which of the two looks of one it has.
+
+| Word | What it is |
+| --- | --- |
+| `thick` | Thick and molten, as lava: its own colour added over what lies behind it, slow heavy bubbles, a low splash that cools as it falls. |
+| `thin` | Thin and caustic, as acid: what lies behind it seen through it, quick bubbles all through it, fumes, and a splash nearly water's. |
+
 ## CountedItemData
 
 An item the player holds a number of and uses up one at a time: which amount counts it, and what one does when used.
@@ -319,6 +328,7 @@ A kind of liquid: how it slows and harms, and how it is drawn.
 | `splash` | text; may be left out | The effect of a splash into it. |
 | `splash_sound` | text; may be left out | The sound of a splash into it. |
 | `splash_out_sound` | text; may be left out | The sound of a splash out of it. |
+| `boils` | one of [Boiling](#boiling); may be left out | Which look of a hot liquid it has where it is drawn boiling; not given for a liquid that does not boil. |
 
 ## LookData
 
@@ -673,6 +683,15 @@ A curve of speeds, one at each mark.
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `speeds` | a list, each a [Pixels](shared.md#pixels) | The speed at each mark. |
+
+## SpokenLineStyleData
+
+How the words a thing of a room says over play are shown: their lettering, and where they stand from the thing that says them.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `font` | text | The data file of the lettering the words are in. |
+| `rise` | a whole number | How far above the place of the thing that says them the foot of the words lies, in pixels. |
 
 ## StatueBaseData
 

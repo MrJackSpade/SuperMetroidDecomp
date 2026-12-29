@@ -12,5 +12,5 @@ internal static class Feeding
     /// <paramref name="leastEnergy"/> energy.
     /// </summary>
     public static bool SoundIsDue(Room room, int every, int leastEnergy) =>
-        room.Session.EnemyPasses % every == every - 1 && room.Player.Inventory.Amount(Inventory.Energy) >= leastEnergy;
+        room.EnemyPasses % every == every - 1 && room.Player.Inventory.Amount(Inventory.Energy) >= leastEnergy;
 }

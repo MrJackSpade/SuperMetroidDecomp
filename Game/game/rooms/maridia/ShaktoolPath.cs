@@ -31,18 +31,18 @@ public partial class ShaktoolPath : RoomSequence
         // Its first update only begins the watch.
         if (elapsed == 0)
             return false;
-        if (room.Projectiles.OfType<PowerBomb>().Any(bomb => bomb.IsExploding))
+        if (PowerBombBlasts.UnderWayIn(room))
         {
             int columns = Math.Max(1, (room.Terrain.WidthInPixels + SuperMetroid.RoomScreen - 1) / SuperMetroid.RoomScreen);
             int rows = Math.Max(1, (room.Terrain.HeightInPixels + SuperMetroid.RoomScreen - 1) / SuperMetroid.RoomScreen);
             for (int row = 0; row < rows; row++)
             {
                 for (int column = 0; column < columns; column++)
-                    room.Session.ScrollCells.Write(column, row, ScreenScroll.OpenAlignedToTop);
+                    room.ScrollCells.Write(column, row, ScreenScroll.OpenAlignedToTop);
             }
         }
 
         int at = room.Player.Position.X.Whole;
-        return room.Entry?.EntryPoint == FarEntry && room.Session.Progress.Has(Data.StoryEvents.AllItemsSpawn) ? at <= ClearedBackTo : at > ClearedPast;
+        return room.Entry?.EntryPoint == FarEntry && room.Progress.Has(Data.StoryEvents.AllItemsSpawn) ? at <= ClearedBackTo : at > ClearedPast;
     }
 }

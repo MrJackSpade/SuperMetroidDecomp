@@ -88,7 +88,7 @@ public partial class MotherBrainTurret : Enemy
             Room.Remove(place);
         _place = null;
         if (withSmoke && Values.SmokeEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.SmokeEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Compatibility.EnemyEffects.Leave(Room, Values.SmokeEffect, Position);
         Vanish();
     }
 
@@ -172,8 +172,8 @@ public partial class MotherBrainTurret : Enemy
     /// <returns>True while the point is in view.</returns>
     protected virtual bool IsWatched()
     {
-        PixelRect view = Room.Session.Camera.View;
-        PixelRect window = Room.Session.AboutPlay(new PixelRect(view.Left - Values.ViewAcross, view.Top - Values.ViewDown, Values.ViewWidth, Values.ViewHeight));
+        PixelRect view = Room.Camera.View;
+        PixelRect window = Room.AboutPlay(new PixelRect(view.Left - Values.ViewAcross, view.Top - Values.ViewDown, Values.ViewWidth, Values.ViewHeight));
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x >= window.Left && x < window.Right && y >= window.Top && y < window.Bottom;
     }

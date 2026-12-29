@@ -211,7 +211,7 @@ public partial class IntroEgg : RoomObject
         }
 
         if (Values.HatchSound.Length > 0)
-            Room.Session.Sounds.Request(Values.HatchSound, channel: "objects");
+            Room.Sounds.Request(Values.HatchSound, channel: "objects");
     }
 
     /// <summary>Plays the larva's update: moves it, has it cry, and shows it and the egg on their side of Samus.</summary>
@@ -331,7 +331,7 @@ public partial class IntroEgg : RoomObject
     protected virtual void Cry()
     {
         if (Values.CrySound.Length > 0)
-            Room.Session.Sounds.Request(Values.CrySound, channel: "objects");
+            Room.Sounds.Request(Values.CrySound, channel: "objects");
     }
 
     /// <summary>One of its two visuals.</summary>

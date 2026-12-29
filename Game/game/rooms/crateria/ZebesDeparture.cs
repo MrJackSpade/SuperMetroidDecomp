@@ -14,18 +14,24 @@ namespace Game.Rooms.Crateria;
 /// told on is the gunship's last of play, as the cartridge leaves play for its departure as that update ends, and it
 /// is still fully lit: the first level darker comes on the next.
 /// </remarks>
-public partial class ZebesDeparture : RoomSequence
+public partial class ZebesDeparture : RoomSequence, Engine.Core.ITakes<Escape>
 {
+    /// <summary>The session's escape's countdown, handed as this is made.</summary>
+    private Escape _escape = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Escape>.Take(Escape service) => _escape = service;
+
     /// <inheritdoc/>
     protected override bool Play(Room room, int elapsed)
     {
-        ScreenDarkness darkness = room.Session.Darkness;
+        ScreenDarkness darkness = room.Darkness;
         darkness.Show(elapsed);
         if (!darkness.IsBlack)
             return false;
-        room.Session.Sounds.RequestMusic("");
-        room.Session.Sounds.StopAll(SoundPriority.Essential);
-        room.Session.Service<Escape>().LeaveZebes();
+        room.Sounds.RequestMusic("");
+        room.Sounds.StopAll(SoundPriority.Essential);
+        _escape.LeaveZebes();
         return true;
     }
 }

@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -26,29 +27,11 @@ public partial class Rio : Enemy
     /// <inheritdoc/>
     protected override RioValues NewValues() => new();
 
-    protected internal enum Doing
-    {
-        /// <summary>It hovers until Samus is within reach across.</summary>
-        Waiting,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Rio> _doing;
 
-        /// <summary>It swoops down, its fall slowing, until it bottoms out or meets something.</summary>
-        Swooping,
-
-        /// <summary>It bottomed out above Samus, and drifts toward her until it is level with her.</summary>
-        Drifting,
-
-        /// <summary>It climbs, faster and faster, until it meets the ceiling.</summary>
-        Climbing,
-
-        /// <summary>It settles at the ceiling, until its timeline's cue "finished".</summary>
-        Landing,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
-
-    /// <summary>The speed across it swooped with, kept while it drifts and taken back as it climbs.</summary>
-    private Pixels _savedAcross;
+    /// <summary>A Rio, hovering.</summary>
+    public Rio() => _doing = new StateMachine<Rio>(this, new Waiting());
 
     /// <summary>Whether a timeline has given the cue "finished" that nothing has yet acted on.</summary>
     private bool _finished;
@@ -70,96 +53,122 @@ public partial class Rio : Enemy
     {
         // The original draws a number for every Rio every update and uses none of them; later draws depend on it.
         Random.Next();
-        switch (_doing)
+        _doing.Step();
+    }
+
+    /// <summary>It hovers until Samus is within reach across.</summary>
+    private sealed class Waiting : State<Rio>
+    {
+        /// <inheritdoc/>
+        public override State<Rio> Step(Rio rio)
         {
-            case Doing.Waiting:
-                if (!PlayerWithinAcross(Values.Reach))
-                    return;
-                Velocity = new PixelVelocity(TowardPlayer.Toward(Pixels.FromNumber(Values.AcrossSpeed)), Pixels.FromNumber(Values.DiveSpeed));
-                Play("swoop_start");
-                _doing = Doing.Swooping;
+            if (!rio.PlayerWithinAcross(rio.Values.Reach))
+                return this;
+            rio.Velocity = new PixelVelocity(
+                rio.TowardPlayer.Toward(Pixels.FromNumber(rio.Values.AcrossSpeed)), Pixels.FromNumber(rio.Values.DiveSpeed));
+            rio.Play("swoop_start");
 
-                // Its cry is heard only when the swoop begins inside the window in which enemies take turns.
-                if (IsWithinTurnReach)
-                    Sound(Values.DiveSound);
-                return;
+            // Its cry is heard only when the swoop begins inside the window in which enemies take turns.
+            if (rio.IsWithinTurnReach)
+                rio.Sound(rio.Values.DiveSound);
+            return new Swooping();
+        }
+    }
 
-            case Doing.Swooping:
-                if (MoveAcross(MovesAcross).Blocked)
-                {
-                    Velocity = new PixelVelocity(-Velocity.X, -Velocity.Y);
-                    _doing = Doing.Climbing;
-                    return;
-                }
+    /// <summary>It swoops down, its fall slowing, until it bottoms out or meets something.</summary>
+    private sealed class Swooping : State<Rio>
+    {
+        /// <inheritdoc/>
+        public override State<Rio> Step(Rio rio)
+        {
+            if (rio.MoveAcross(rio.MovesAcross).Blocked)
+            {
+                rio.Velocity = new PixelVelocity(-rio.Velocity.X, -rio.Velocity.Y);
+                return new Climbing();
+            }
 
-                if (MoveDown(Moves).Blocked)
-                {
-                    Velocity = Velocity.WithY(-Velocity.Y);
-                    _doing = Doing.Climbing;
-                    return;
-                }
+            if (rio.MoveDown(rio.Moves).Blocked)
+            {
+                rio.Velocity = rio.Velocity.WithY(-rio.Velocity.Y);
+                return new Climbing();
+            }
 
-                Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Values.Lift));
-                if (Velocity.Y.IsNegative)
-                {
-                    _savedAcross = Velocity.X;
-                    Velocity = PixelVelocity.Zero;
-                    _doing = Doing.Drifting;
-                }
-                else if (_finished)
-                {
-                    _finished = false;
-                    Play("swoop");
-                }
+            rio.Velocity = rio.Velocity.WithY(rio.Velocity.Y - Pixels.FromNumber(rio.Values.Lift));
+            if (rio.Velocity.Y.IsNegative)
+            {
+                Pixels across = rio.Velocity.X;
+                rio.Velocity = PixelVelocity.Zero;
+                return new Drifting(across);
+            }
 
-                return;
+            if (rio._finished)
+            {
+                rio._finished = false;
+                rio.Play("swoop");
+            }
 
-            case Doing.Drifting:
-                // Level with Samus, it takes back the speed across it swooped with and starts its climb.
-                if (Position.Y.Whole >= Target.Y.Whole)
-                {
-                    Velocity = new PixelVelocity(_savedAcross, -Pixels.FromNumber(Values.ReturnSpeed));
-                    _doing = Doing.Climbing;
-                    return;
-                }
+            return this;
+        }
+    }
 
-                // As the cartridge has it: the aim between whole pixels, counting up from right, and a pixel along its
-                // sine across and along its sine a quarter turn on down, in 256ths of a pixel.
-                int aim = CartridgeAngles.AimAngle(Target.X.Whole - Position.X.Whole, Target.Y.Whole - Position.Y.Whole);
-                Velocity = new PixelVelocity(
-                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, aim)),
-                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, aim + 64)));
-                MoveAcross(MovesAcross);
-                MoveDown(Moves);
-                return;
+    /// <summary>It bottomed out above Samus, and drifts toward her until it is level with her.</summary>
+    /// <param name="savedAcross">The speed across it swooped with, taken back as it climbs.</param>
+    private sealed class Drifting(Pixels savedAcross) : State<Rio>
+    {
+        /// <inheritdoc/>
+        public override State<Rio> Step(Rio rio)
+        {
+            // Level with Samus, it takes back the speed across it swooped with and starts its climb.
+            if (rio.Position.Y.Whole >= rio.Target.Y.Whole)
+            {
+                rio.Velocity = new PixelVelocity(savedAcross, -Pixels.FromNumber(rio.Values.ReturnSpeed));
+                return new Climbing();
+            }
 
-            case Doing.Climbing:
-                if (MoveAcross(MovesAcross).Blocked)
-                    Velocity = Velocity.WithX(-Velocity.X);
-                if (MoveDown(Moves).Blocked)
-                {
-                    // An animation's finish is kept until it is taken: one its swoop's opening gave after a wall or the
-                    // floor turned it back ends its landing at once.
-                    Play("land");
-                    _doing = Doing.Landing;
-                }
-                else
-                {
-                    Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Values.Lift));
-                }
+            // As the cartridge has it: the aim between whole pixels, counting up from right, and a pixel along its
+            // sine across and along its sine a quarter turn on down, in 256ths of a pixel.
+            int aim = CartridgeAngles.AimAngle(rio.Target.X.Whole - rio.Position.X.Whole, rio.Target.Y.Whole - rio.Position.Y.Whole);
+            rio.Velocity = new PixelVelocity(
+                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, aim)),
+                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, aim + 64)));
+            rio.MoveAcross(rio.MovesAcross);
+            rio.MoveDown(rio.Moves);
+            return this;
+        }
+    }
 
-                return;
+    /// <summary>It climbs, faster and faster, until it meets the ceiling.</summary>
+    private sealed class Climbing : State<Rio>
+    {
+        /// <inheritdoc/>
+        public override State<Rio> Step(Rio rio)
+        {
+            if (rio.MoveAcross(rio.MovesAcross).Blocked)
+                rio.Velocity = rio.Velocity.WithX(-rio.Velocity.X);
+            if (rio.MoveDown(rio.Moves).Blocked)
+            {
+                // An animation's finish is kept until it is taken: one its swoop's opening gave after a wall or the
+                // floor turned it back ends its landing at once.
+                rio.Play("land");
+                return new Landing();
+            }
 
-            case Doing.Landing:
-                if (!_finished)
-                    return;
-                _finished = false;
-                Play("hover");
-                _doing = Doing.Waiting;
-                return;
+            rio.Velocity = rio.Velocity.WithY(rio.Velocity.Y - Pixels.FromNumber(rio.Values.Lift));
+            return this;
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Undefined Rio stage {_doing}.");
+    /// <summary>It settles at the ceiling, until its timeline's cue "finished".</summary>
+    private sealed class Landing : State<Rio>
+    {
+        /// <inheritdoc/>
+        public override State<Rio> Step(Rio rio)
+        {
+            if (!rio._finished)
+                return this;
+            rio._finished = false;
+            rio.Play("hover");
+            return new Waiting();
         }
     }
 }

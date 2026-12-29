@@ -116,7 +116,7 @@ public partial class Reflec : Enemy, ITurnsShots
     /// Shows the step its glow has come to by the count that starts over with each passage between rooms, so that one that has
     /// been out of view, and has taken no turns there, glows as the others do.
     /// </summary>
-    protected virtual void Glow() => _glow?.GoTo(Room.Session.Clock.ShortUpdates);
+    protected virtual void Glow() => _glow?.GoTo(Room.Clock.ShortUpdates);
 
     /// <summary>Its touch does nothing to Samus, nor hers to it.</summary>
     /// <param name="part">Its collider that meets her, which makes no difference.</param>

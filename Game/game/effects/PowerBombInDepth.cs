@@ -199,7 +199,7 @@ public partial class PowerBombInDepth : Node2D, Engine.Looks.IDrawnLook
 
         // With effects in depth switched off the bomb draws the cartridge's oval, and only the ball of fire's light is
         // left of this, lighting the room as the oval burns (#4639).
-        bool inDepth = room.Session.Light.Shows(Look.InDepth);
+        bool inDepth = room.Light.Shows(Look.InDepth);
 
         IReadOnlyList<int> ovals = bomb.ShownOvals, glows = bomb.ShownGlows;
         float full = ovals.Count == 0 ? 0 : ovals.Max();
@@ -230,8 +230,8 @@ public partial class PowerBombInDepth : Node2D, Engine.Looks.IDrawnLook
                 _blast.Visible = false;
             // At the share every light is given (#4673); the blast drawn stands in for the cartridge's oval, and shows whatever it.
             // With SOFT FLASHES it rises and falls by a fifth of its strongest an update at most, going out as gradually.
-            bool soft = room.Session.Light.SoftensFlashes;
-            float energy = _steady.Energy(room.Session.Light, room.Session.PlayedUpdates, bright > 0.02f || !soft ? 3.2f * bright * room.Session.Light.Given : 0, 3.2f * room.Session.Light.Given);
+            bool soft = room.Light.SoftensFlashes;
+            float energy = _steady.Energy(room.Light, room.PlayedUpdates, bright > 0.02f || !soft ? 3.2f * bright * room.Light.Given : 0, 3.2f * room.Light.Given);
             _light.Enabled = bright > 0.02f || (soft && energy > 0);
             _light.Energy = energy;
             _light.TextureScale = Math.Max(0.2f, radii.X / 110f);
@@ -264,7 +264,7 @@ public partial class PowerBombInDepth : Node2D, Engine.Looks.IDrawnLook
     /// <param name="room">The room it lights.</param>
     private void PutOut(Room room)
     {
-        float left = _light.Enabled ? _steady.Energy(room.Session.Light, room.Session.PlayedUpdates, 0, 3.2f * room.Session.Light.Given) : 0;
+        float left = _light.Enabled ? _steady.Energy(room.Light, room.PlayedUpdates, 0, 3.2f * room.Light.Given) : 0;
         if (left > 0)
         {
             _light.Energy = left;

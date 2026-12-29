@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -74,39 +75,14 @@ public partial class Shutter : Enemy
     [Export]
     public virtual int RestAfterDown { get; set; } = -1;
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It counts down to setting off.</summary>
-        WaitForTimer,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Shutter> _doing;
 
-        /// <summary>It waits for Samus to come near across.</summary>
-        WaitForSamus,
-
-        /// <summary>It sets off on its next turn.</summary>
-        Activate,
-
-        /// <summary>It stays where it is, and only being struck may move it.</summary>
-        Still,
-
-        /// <summary>It slides up.</summary>
-        MovingUp,
-
-        /// <summary>It slides down.</summary>
-        MovingDown,
-
-        /// <summary>It rests at the top before it goes back.</summary>
-        StoppedAfterUp,
-
-        /// <summary>It rests at the bottom before it goes back.</summary>
-        StoppedAfterDown,
-    }
+    /// <summary>A shutter, still until its room says what sets it moving.</summary>
+    public Shutter() => _doing = new StateMachine<Shutter>(this, new Still());
 
     /// <summary>How many updates a timer's count goes round in.</summary>
     private const int TimerTurn = 0x10000;
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
 
     /// <summary>For one on a timer: the updates left before it sets off.</summary>
     private int _timer;
@@ -160,76 +136,115 @@ public partial class Shutter : Enemy
         int home = Position.Y.Whole;
         (_top, _bottom) = MovesUpFirst ? (home - Travel, home) : (home, home + Travel);
         (_struckOnce, _nextStrikeUp, _timer) = (false, MovesUpFirst, TriggerAmount);
-        _doing = Trigger switch
+        _doing.ChangeTo(Trigger switch
         {
-            Triggers.Timer => Doing.WaitForTimer,
-            Triggers.SamusNear => Doing.WaitForSamus,
-            Triggers.AtOnce => Doing.Activate,
-            Triggers.StruckOnce or Triggers.StruckEachTime => Doing.Still,
+            Triggers.Timer => new WaitForTimer(),
+            Triggers.SamusNear => new WaitForSamus(),
+            Triggers.AtOnce => new Activate(),
+            Triggers.StruckOnce or Triggers.StruckEachTime => new Still(),
             _ => throw new InvalidOperationException($"A shutter has no trigger {Trigger}."),
-        };
+        });
     }
 
     /// <inheritdoc/>
     protected override void Behave()
     {
-        switch (_doing)
-        {
-            case Doing.WaitForTimer:
-                // The count is taken down before it is looked at and goes round below nought, as the cartridge's
-                // does (`$A2:EF15`): a wait of nought is the longest there is, not none.
-                _timer = (_timer - 1 + TimerTurn) % TimerTurn;
-                if (_timer != 0)
-                    break;
-                _timer = TriggerAmount;
-                SetOff();
-                break;
-
-            case Doing.WaitForSamus:
-                if (Math.Abs(Room.Player.Position.X.Whole - Position.X.Whole) < TriggerAmount)
-                    SetOff();
-                break;
-
-            case Doing.Activate:
-                SetOff();
-                break;
-
-            case Doing.Still:
-                break;
-
-            case Doing.MovingUp:
-                Move(up: true);
-                break;
-
-            case Doing.MovingDown:
-                Move(up: false);
-                break;
-
-            case Doing.StoppedAfterUp:
-            case Doing.StoppedAfterDown:
-                if (_rest > 0 && --_rest > 0)
-                    break;
-                bool wasUp = _doing == Doing.StoppedAfterUp;
-                // One that waits for Samus waits again before each move in its first direction.
-                _doing = Trigger == Triggers.SamusNear && MovesUpFirst != wasUp
-                    ? Doing.WaitForSamus
-                    : wasUp ? Doing.MovingDown : Doing.MovingUp;
-                SoundIfInView();
-                break;
-
-            default:
-                throw new InvalidOperationException($"A shutter has no step {_doing}.");
-        }
+        _doing.Step();
 
         // One not moving is struck by her body while that is an attack and rests against it, as the screw attack's does.
-        if (_doing is not (Doing.MovingUp or Doing.MovingDown) && PlayerRestsAgainstIt() && Room.Player.BodyPowers.Any(power => power.IsActive))
+        if (_doing.Current is not Moving && PlayerRestsAgainstIt() && Room.Player.BodyPowers.Any(power => power.IsActive))
             React();
+    }
+
+    /// <summary>It counts down to setting off.</summary>
+    private sealed class WaitForTimer : State<Shutter>
+    {
+        /// <inheritdoc/>
+        public override State<Shutter> Step(Shutter shutter)
+        {
+            // The count is taken down before it is looked at and goes round below nought, as the cartridge's
+            // does (`$A2:EF15`): a wait of nought is the longest there is, not none.
+            shutter._timer = (shutter._timer - 1 + TimerTurn) % TimerTurn;
+            if (shutter._timer != 0)
+                return this;
+            shutter._timer = shutter.TriggerAmount;
+            shutter.SetOff();
+            return shutter._doing.Current;
+        }
+    }
+
+    /// <summary>It waits for Samus to come near across.</summary>
+    private sealed class WaitForSamus : State<Shutter>
+    {
+        /// <inheritdoc/>
+        public override State<Shutter> Step(Shutter shutter)
+        {
+            if (Math.Abs(shutter.Room.Player.Position.X.Whole - shutter.Position.X.Whole) < shutter.TriggerAmount)
+                shutter.SetOff();
+            return shutter._doing.Current;
+        }
+    }
+
+    /// <summary>It sets off on its next turn.</summary>
+    private sealed class Activate : State<Shutter>
+    {
+        /// <inheritdoc/>
+        public override State<Shutter> Step(Shutter shutter)
+        {
+            shutter.SetOff();
+            return shutter._doing.Current;
+        }
+    }
+
+    /// <summary>It stays where it is, and only being struck may move it.</summary>
+    private sealed class Still : State<Shutter>
+    {
+        /// <inheritdoc/>
+        public override State<Shutter> Step(Shutter shutter)
+        {
+            return this;
+        }
+    }
+
+    /// <summary>It slides up or down.</summary>
+    /// <param name="up">Whether it slides up.</param>
+    private sealed class Moving(bool up) : State<Shutter>
+    {
+        /// <inheritdoc/>
+        public override string Name => up ? "MovingUp" : "MovingDown";
+
+        /// <inheritdoc/>
+        public override State<Shutter> Step(Shutter shutter)
+        {
+            shutter.Move(up);
+            return shutter._doing.Current;
+        }
+    }
+
+    /// <summary>It rests at an end of its travel before it goes back.</summary>
+    /// <param name="afterUp">Whether it rests at the top.</param>
+    private sealed class Stopped(bool afterUp) : State<Shutter>
+    {
+        /// <inheritdoc/>
+        public override string Name => afterUp ? "StoppedAfterUp" : "StoppedAfterDown";
+
+        /// <inheritdoc/>
+        public override State<Shutter> Step(Shutter shutter)
+        {
+            if (shutter._rest > 0 && --shutter._rest > 0)
+                return this;
+
+            // One that waits for Samus waits again before each move in its first direction.
+            shutter._doing.ChangeTo(shutter.Trigger == Triggers.SamusNear && shutter.MovesUpFirst != afterUp ? new WaitForSamus() : new Moving(!afterUp));
+            shutter.SoundIfInView();
+            return shutter._doing.Current;
+        }
     }
 
     /// <summary>Starts it sliding in its first direction, and is heard if it is in view.</summary>
     protected virtual void SetOff()
     {
-        _doing = MovesUpFirst ? Doing.MovingUp : Doing.MovingDown;
+        _doing.ChangeTo(new Moving(MovesUpFirst));
         SoundIfInView();
     }
 
@@ -247,12 +262,12 @@ public partial class Shutter : Enemy
         int rest = up ? RestAfterUp : RestAfterDown;
         if (rest < 0)
         {
-            _doing = Doing.Still;
+            _doing.ChangeTo(new Still());
             return;
         }
 
         _rest = rest + 1;
-        _doing = up ? Doing.StoppedAfterUp : Doing.StoppedAfterDown;
+        _doing.ChangeTo(new Stopped(up));
     }
 
     /// <summary>What being struck does to it.</summary>
@@ -271,9 +286,9 @@ public partial class Shutter : Enemy
             _struckOnce = true;
         }
 
-        if (_doing is Doing.MovingUp or Doing.MovingDown)
+        if (_doing.Current is Moving)
             return;
-        _doing = _nextStrikeUp ? Doing.MovingUp : Doing.MovingDown;
+        _doing.ChangeTo(new Moving(_nextStrikeUp));
         _nextStrikeUp = !_nextStrikeUp;
         SoundIfInView();
     }

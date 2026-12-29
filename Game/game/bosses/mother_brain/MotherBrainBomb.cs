@@ -46,7 +46,11 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
     private int _bounce = -1;
 
     /// <summary>How many flames follow one another each way from its burst.</summary>
-    public virtual int Flames { get; set; }
+    public virtual int Flames { get; private set; }
+
+    /// <summary>Says how many flames it bursts into, as what throws it does.</summary>
+    /// <param name="flames">How many flames.</param>
+    public virtual void BurstInto(int flames) => Flames = flames;
 
     /// <summary>Goes, destroyed by the burst of one of Samus's bombs, leaving its dust and what it may drop.</summary>
     /// <param name="room">The room it is in, which they are left in.</param>
@@ -56,7 +60,7 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
         // takes the highest free place, and is not made with none free; and what it drops comes last.
         End(room);
         if (Values.DustEffect.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.DustEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Compatibility.EnemyEffects.Leave(room, Values.DustEffect, Position);
         if (Settings.Drops is { } drops)
             Pickups.Dropped(room, drops, Position);
     }
@@ -118,14 +122,14 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
         Leave(room);
         if (Values.Flare.Length > 0)
         {
-            var fire = (RidleyFireball)ShotType.Read(room.Content, Values.Flare).Launch(Position, PixelVelocity.Zero, Side, Launcher, Hit.Source);
-            (fire.Afterburns, fire.RunsAcross, fire.FlameDamage) = (Flames, true, Values.FlameDamage);
+            var fire = (RidleyFire)ShotType.Read(room.Content, Values.Flare).Launch(Position, PixelVelocity.Zero, Side, Launcher, Hit.Source);
+            fire.RunAcross(Flames, Values.FlameDamage);
             GoOnInto(room, fire);
         }
 
         if (Values.ExplosionEffect.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.ExplosionEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Compatibility.EnemyEffects.Leave(room, Values.ExplosionEffect, Position);
         if (Values.ExplosionSound.Length > 0)
-            room.Session.Sounds.Request(Values.ExplosionSound, priority: SoundPriority.Low, from: this);
+            room.Sounds.Request(Values.ExplosionSound, priority: SoundPriority.Low, from: this);
     }
 }

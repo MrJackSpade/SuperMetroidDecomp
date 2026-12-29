@@ -19,11 +19,12 @@ public static class StationMessages
     /// held to the cartridge's, whose message holds play a while (<see cref="CartridgePlay.Holds"/>).
     /// </summary>
     /// <param name="session">The game: its style of the HUD, its settings and the room in play, with none of which the message is said.</param>
+    /// <param name="styles">The styles of the HUD.</param>
     /// <param name="doneMessage">The message's name.</param>
-    public static bool HudTells(GameSession session, string doneMessage)
+    public static bool HudTells(GameSession session, HudStyles styles, string doneMessage)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return HudStyles.Of(session).LookOf(session)?.TellsDone?.Contains(doneMessage) == true && !CartridgePlay.Holds(session)
+        return styles.LookOf(session)?.TellsDone?.Contains(doneMessage) == true && !CartridgePlay.Holds(session)
             && session.RoomInPlay is { } room && session.Decisions.To(Data.Decisions.HudTellsWorkDone, room);
     }
 

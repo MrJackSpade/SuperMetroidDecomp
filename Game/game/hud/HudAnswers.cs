@@ -53,7 +53,7 @@ internal sealed class HudAnswers(HudNames names)
     /// The HUD is shown as play stands in <paramref name="room"/>: takes a step for each update, however often it is shown in it. A name
     /// waits while none <paramref name="mayName"/> show, for what else is at the top or for a pause.
     /// </summary>
-    public void Step(GameSession session, Room room, bool mayName)
+    public void Step(GameSession session, Room room, Escape escape, bool mayName)
     {
         Player samus = room.Player;
         bool moves = VisorOptics.Moves(session.Configuration);
@@ -84,7 +84,6 @@ internal sealed class HudAnswers(HudNames names)
         if (!still)
             _moved = moved;
 
-        Escape escape = session.Service<Escape>();
         int? second = escape.IsShown ? escape.Seconds : null;
         _clickLeft = second is not null && _second is not null && second != _second ? ClickUpdates : Math.Max(0, _clickLeft - 1);
         _second = second;

@@ -150,7 +150,7 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     {
         base._Process(delta);
         if (_glow is not { HasBegun: true } glow || Visual is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture
-            || !Room.Session.Light.Shows(Engine.World.Look.Lighting))
+            || !Room.Light.Shows(Engine.World.Look.Lighting))
         {
             _light.Enabled = false;
             _shining = null;
@@ -177,8 +177,8 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
         _light.Texture = Engine.World.GlowLight.ShapeOf(mask).Light;
         // Its glowing pixels shine on its surface, at its picture's own depth, over it.
         (_shine.ZIndex, _shine.ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
-        float given = Room.Session.Light.Given;
-        float shine = ShineStrength * Room.Session.Light.Shining.R * now / brightest * given;
+        float given = Room.Light.Given;
+        float shine = ShineStrength * Room.Light.Shining.R * now / brightest * given;
         _shining = mask;
         _shine.QueueRedraw();
         _light.TextureScale = LightReach;

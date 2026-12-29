@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -23,29 +24,11 @@ namespace Game.Enemies;
 [ModOverridable]
 public partial class KagoBug : ValuedProjectile<KagoBugValues>
 {
-    protected internal enum Doing
-    {
-        /// <summary>It waits, where it came out or where it landed, before it jumps.</summary>
-        Waiting,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<KagoBug> _doing;
 
-        /// <summary>It sets itself to jump, until its timeline's cue "jump".</summary>
-        Poised,
-
-        /// <summary>It rises, until its speed is spent or it meets a block.</summary>
-        Jumping,
-
-        /// <summary>It falls until it lands.</summary>
-        Falling,
-
-        /// <summary>It has landed, until its timeline's cue "wait".</summary>
-        Landed,
-
-        /// <summary>A shot has got it, and its burst plays out where it is.</summary>
-        ShotDown,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>A Kago's bug, waiting where it came out.</summary>
+    public KagoBug() => _doing = new StateMachine<KagoBug>(this, new Waiting());
 
     /// <summary>The updates left of its wait before it sets itself to jump.</summary>
     private Countdown _wait;
@@ -72,7 +55,7 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
         // Shot down, it moves no more: it plays its burst out where it is, as its settings have it.
         HitResult result = base.TakeHit(hit, part);
         if (result == HitResult.Destroyed)
-            _doing = Doing.ShotDown;
+            _doing.ChangeTo(new ShotDown());
         return result;
     }
 
@@ -82,7 +65,7 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
         // It comes out where its hive is. Its first wait is a few updates longer by chance, read from the number
         // last drawn rather than a fresh one.
         _hiveAt = Position;
-        _wait = Countdown.Of(Values.ShortestWait + room.Session.Random.Last.Part(0, 3));
+        _wait = Countdown.Of(Values.ShortestWait + room.Random.Last.Part(0, 3));
         _untilSound = Countdown.Of(_wait.Remaining + Values.FirstSoundAfter);
     }
 
@@ -96,8 +79,8 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
                 break;
             case "wait":
                 // It waits standing, as it landed, a few updates longer by the number last drawn.
-                _wait = Countdown.Of(Values.ShortestWait + room.Session.Random.Last.Part(0, 5));
-                _doing = Doing.Waiting;
+                _wait = Countdown.Of(Values.ShortestWait + room.Random.Last.Part(0, 5));
+                _doing.ChangeTo(new Waiting());
                 break;
             default:
                 throw new InvalidOperationException($"A Kago's bug does not know the cue \"{cue}\".");
@@ -109,68 +92,109 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
 
     /// <summary>Plays its turn: it waits, sets itself, jumps or falls.</summary>
     /// <param name="room">The room it is in, whose blocks stop it.</param>
-    protected virtual void Behave(Room room)
+    protected virtual void Behave(Room room) => _doing.Step();
+
+    /// <summary>It waits, where it came out or where it landed, before it jumps.</summary>
+    private sealed class Waiting : State<KagoBug>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<KagoBug> Step(KagoBug bug)
         {
-            case Doing.Waiting:
-                StepSound(room);
-                CheckClear();
-                _wait = _wait.Stepped();
-                if (_wait.IsRunning)
-                    return;
-                PlayTimeline(Values.JumpStartTimeline);
-                _doing = Doing.Poised;
-                return;
+            bug.StepSound(bug.Room);
+            bug.CheckClear();
+            bug._wait = bug._wait.Stepped();
+            if (bug._wait.IsRunning)
+                return this;
+            bug.PlayTimeline(bug.Values.JumpStartTimeline);
+            return new Poised();
+        }
+    }
 
-            case Doing.Poised or Doing.Landed or Doing.ShotDown:
-                return;
+    /// <summary>It sets itself to jump, until its timeline's cue "jump".</summary>
+    private sealed class Poised : State<KagoBug>
+    {
+        /// <inheritdoc/>
+        public override State<KagoBug> Step(KagoBug bug)
+        {
+            return this;
+        }
+    }
 
-            case Doing.Jumping:
-                StepSound(room);
-                CheckClear();
-                if (MoveAgainstTerrain(room, Velocity.X, across: true))
-                {
-                    Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromNumber(Values.FallStartSpeed));
-                    BeginFall();
-                    return;
-                }
+    /// <summary>It rises, until its speed is spent or it meets a block.</summary>
+    private sealed class Jumping : State<KagoBug>
+    {
+        /// <inheritdoc/>
+        public override State<KagoBug> Step(KagoBug bug)
+        {
+            Room room = bug.Room;
+            bug.StepSound(room);
+            bug.CheckClear();
+            if (bug.MoveAgainstTerrain(room, bug.Velocity.X, across: true))
+            {
+                bug.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromNumber(bug.Values.FallStartSpeed));
+                bug.BeginFall();
+                return bug._doing.Current;
+            }
 
-                if (MoveAgainstTerrain(room, Velocity.Y, across: false))
-                {
-                    Velocity = Velocity.WithY(Pixels.FromNumber(Values.FallStartSpeed));
-                    BeginFall();
-                    return;
-                }
+            if (bug.MoveAgainstTerrain(room, bug.Velocity.Y, across: false))
+            {
+                bug.Velocity = bug.Velocity.WithY(Pixels.FromNumber(bug.Values.FallStartSpeed));
+                bug.BeginFall();
+                return bug._doing.Current;
+            }
 
-                Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(Values.Gravity));
-                if (!Velocity.Y.IsNegative)
-                    BeginFall();
-                return;
+            bug.Velocity = bug.Velocity.WithY(bug.Velocity.Y + Pixels.FromNumber(bug.Values.Gravity));
+            if (!bug.Velocity.Y.IsNegative)
+                bug.BeginFall();
+            return bug._doing.Current;
+        }
+    }
 
-            case Doing.Falling:
-                StepSound(room);
-                CheckClear();
-                if (MoveAgainstTerrain(room, Velocity.X, across: true))
-                {
-                    Velocity = Velocity.WithX(Pixels.Zero);
-                    return;
-                }
+    /// <summary>It falls until it lands.</summary>
+    private sealed class Falling : State<KagoBug>
+    {
+        /// <inheritdoc/>
+        public override State<KagoBug> Step(KagoBug bug)
+        {
+            Room room = bug.Room;
+            bug.StepSound(room);
+            bug.CheckClear();
+            if (bug.MoveAgainstTerrain(room, bug.Velocity.X, across: true))
+            {
+                bug.Velocity = bug.Velocity.WithX(Pixels.Zero);
+                return this;
+            }
 
-                if (MoveAgainstTerrain(room, Velocity.Y, across: false))
-                {
-                    // It keeps the speed it landed with, which is what its place is left with if it goes now; its
-                    // next jump gives it another.
-                    PlayTimeline(Values.LandedTimeline);
-                    _doing = Doing.Landed;
-                    return;
-                }
+            if (bug.MoveAgainstTerrain(room, bug.Velocity.Y, across: false))
+            {
+                // It keeps the speed it landed with, which is what its place is left with if it goes now; its
+                // next jump gives it another.
+                bug.PlayTimeline(bug.Values.LandedTimeline);
+                return new Landed();
+            }
 
-                Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(Values.Gravity));
-                return;
+            bug.Velocity = bug.Velocity.WithY(bug.Velocity.Y + Pixels.FromNumber(bug.Values.Gravity));
+            return this;
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Undefined Kago bug stage {_doing}.");
+    /// <summary>It has landed, until its timeline's cue "wait".</summary>
+    private sealed class Landed : State<KagoBug>
+    {
+        /// <inheritdoc/>
+        public override State<KagoBug> Step(KagoBug bug)
+        {
+            return this;
+        }
+    }
+
+    /// <summary>A shot has got it, and its burst plays out where it is.</summary>
+    private sealed class ShotDown : State<KagoBug>
+    {
+        /// <inheritdoc/>
+        public override State<KagoBug> Step(KagoBug bug)
+        {
+            return this;
         }
     }
 
@@ -182,7 +206,7 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
             return;
         _untilSound = _untilSound.Stepped();
         if (_untilSound.IsOver && Values.BugSound.Length > 0)
-            room.Session.Sounds.Request(Values.BugSound, channel: "enemies", from: this);
+            room.Sounds.Request(Values.BugSound, channel: "enemies", from: this);
     }
 
     /// <summary>Launches a jump: a random height, and back toward the hive when it has strayed, else either way by chance.</summary>
@@ -191,13 +215,13 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
     {
         StepSound(room);
         CheckClear();
-        RandomDraw last = room.Session.Random.Last;
+        RandomDraw last = room.Random.Last;
         int up = Values.JumpSpeed + last.Part(8, 2);
         int toHive = _hiveAt.X.Whole - Position.X.Whole;
         bool left = Math.Abs(toHive) >= Values.HomingDistance ? toHive < 0 : last.Part(8, 1) == 1;
         Pixels across = Pixels.FromNumber(Values.AcrossSpeed);
         Velocity = new PixelVelocity(left ? -across : across, -Pixels.FromWhole(up));
-        _doing = Doing.Jumping;
+        _doing.ChangeTo(new Jumping());
     }
 
     /// <summary>
@@ -213,7 +237,7 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
     /// <summary>Turns the jump into a fall.</summary>
     protected virtual void BeginFall()
     {
-        _doing = Doing.Falling;
+        _doing.ChangeTo(new Falling());
         PlayTimeline(Values.FallingTimeline);
     }
 }

@@ -49,28 +49,6 @@ public partial class Dachora : Creature
     [Export]
     public virtual double Gravity { get; set; } = 0.109375;
 
-    /// <summary>What it is doing, in the order it first does each.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>Standing, until Samus comes near.</summary>
-        Waiting,
-
-        /// <summary>Blinking at her before its first run.</summary>
-        Blinking,
-
-        /// <summary>Running along its corridor, faster and faster.</summary>
-        Running,
-
-        /// <summary>Crouched at the foot of the shaft, gathering itself.</summary>
-        Charging,
-
-        /// <summary>Shooting straight up the shaft.</summary>
-        Shinesparking,
-
-        /// <summary>Falling back from the ceiling.</summary>
-        Falling,
-    }
-
     /// <summary>The fastest it runs, in pixels an update, at which it is heard and glows.</summary>
     private static readonly Pixels TopSpeed = Pixels.FromWhole(8);
 
@@ -92,8 +70,14 @@ public partial class Dachora : Creature
     /// <summary>The frames of its shine glow, each the colours of its pictures it shows changed.</summary>
     private ColourSwap[][] _shineGlow = [];
 
-    /// <summary>What it is doing now.</summary>
-    private Doing _doing;
+    /// <summary>What it is doing now, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Dachora> _doing;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Dachora()
+    {
+        _doing = new StateMachine<Dachora>(this, new Waiting());
+    }
 
     /// <summary>How many updates of its blink, or of its gathering itself, are left.</summary>
     private int _timer;
@@ -158,7 +142,8 @@ public partial class Dachora : Creature
     protected override void OnEnterRoom()
     {
         Facing = StartsFacing;
-        (_doing, _speed) = (Doing.Waiting, Pixels.Zero);
+        _speed = Pixels.Zero;
+        _doing.ChangeTo(new Waiting());
         Play($"idle_{Side}");
         _trail.Clear();
         _echoAnimation = null;
@@ -172,72 +157,113 @@ public partial class Dachora : Creature
     /// <inheritdoc/>
     protected override void Behave()
     {
-        Player samus = Room.Player;
-        switch (_doing)
-        {
-            case Doing.Waiting:
-                MoveDownBy(Pixels.FromWhole(1), OverGround);
-                PixelOffset to = samus.Position - Position;
-                if (Math.Abs(to.Y.Whole) >= StartsWithin.Y || Math.Abs(to.X.Whole) >= StartsWithin.X)
-                    break;
-                Play($"blink_{Side}", restart: true);
-                (_doing, _timer) = (Doing.Blinking, 120);
-                Sound(Values.ActivationSound);
-                break;
-
-            case Doing.Blinking:
-                if (--_timer <= 0)
-                    BeginRun(afterStop: false);
-                break;
-
-            case Doing.Running:
-                Run();
-                break;
-
-            case Doing.Charging:
-                StepShineGlow();
-                if (--_timer > 0)
-                    break;
-                Play($"shinespark_{Side}", restart: true);
-                (_doing, _speed, _lift) = (Doing.Shinesparking, Pixels.Zero, Pixels.Zero);
-                Position -= PixelOffset.FromWhole(0, 8);
-                Sound(Values.LaunchSound);
-                // Its trail begins again: every echo gone, and all of them playing the timeline afresh.
-                _echoAnimation = new TimelinePlayer(Timelines.Get($"shinespark_{Side}"));
-                _trail.Clear();
-                break;
-
-            case Doing.Shinesparking:
-                StepShineGlow();
-                // An echo is left where it stands, before it moves, once every so many updates as it shoots up.
-                _trail.LeaveAt(Position);
-
-                // It gathers speed faster and faster on the way up.
-                _lift += Pixels.FromNumber(Gravity);
-                _speed += _lift;
-                Pixels rise = _speed.Whole >= 15 ? _speed.WithWhole(15) : _speed;
-                if (!MoveDownBy(-rise).Blocked)
-                    break;
-                Facing = Facing.Opposite();
-                Play($"falling_{Side}", restart: true);
-                (_doing, _speed) = (Doing.Falling, Pixels.Zero);
-                ShowColours([]);
-                Sound(Values.CeilingSound);
-                break;
-
-            case Doing.Falling:
-                _speed += Pixels.FromNumber(Gravity);
-                if (_speed >= FastestFall)
-                    _speed = FastestFall;
-                if (MoveDownBy(_speed).Blocked)
-                    BeginRun(afterStop: true);
-                break;
-
-            default:
-                throw new InvalidOperationException($"The Dachora has no step {_doing}.");
-        }
+        _doing.Step();
 
         StepEchoes();
+    }
+
+    /// <summary>Standing, until Samus comes near.</summary>
+    private sealed class Waiting : State<Dachora>
+    {
+        /// <inheritdoc/>
+        public override State<Dachora> Step(Dachora dachora)
+        {
+            Player samus = dachora.Room.Player;
+            dachora.MoveDownBy(Pixels.FromWhole(1), OverGround);
+            PixelOffset to = samus.Position - dachora.Position;
+            if (Math.Abs(to.Y.Whole) >= dachora.StartsWithin.Y || Math.Abs(to.X.Whole) >= dachora.StartsWithin.X)
+                return dachora._doing.Current;
+            dachora.Play($"blink_{dachora.Side}", restart: true);
+            dachora._timer = 120;
+            dachora._doing.ChangeTo(new Blinking());
+            dachora.Sound(dachora.Values.ActivationSound);
+            return dachora._doing.Current;
+        }
+    }
+
+    /// <summary>Blinking at her before its first run.</summary>
+    private sealed class Blinking : State<Dachora>
+    {
+        /// <inheritdoc/>
+        public override State<Dachora> Step(Dachora dachora)
+        {
+            if (--dachora._timer <= 0)
+                dachora.BeginRun(afterStop: false);
+            return dachora._doing.Current;
+        }
+    }
+
+    /// <summary>Running along its corridor, faster and faster.</summary>
+    private sealed class Running : State<Dachora>
+    {
+        /// <inheritdoc/>
+        public override State<Dachora> Step(Dachora dachora)
+        {
+            dachora.Run();
+            return dachora._doing.Current;
+        }
+    }
+
+    /// <summary>Crouched at the foot of the shaft, gathering itself.</summary>
+    private sealed class Charging : State<Dachora>
+    {
+        /// <inheritdoc/>
+        public override State<Dachora> Step(Dachora dachora)
+        {
+            dachora.StepShineGlow();
+            if (--dachora._timer > 0)
+                return dachora._doing.Current;
+            dachora.Play($"shinespark_{dachora.Side}", restart: true);
+            (dachora._speed, dachora._lift) = (Pixels.Zero, Pixels.Zero);
+            dachora._doing.ChangeTo(new Shinesparking());
+            dachora.Position -= PixelOffset.FromWhole(0, 8);
+            dachora.Sound(dachora.Values.LaunchSound);
+            // Its trail begins again: every echo gone, and all of them playing the timeline afresh.
+            dachora._echoAnimation = new TimelinePlayer(dachora.Timelines.Get($"shinespark_{dachora.Side}"));
+            dachora._trail.Clear();
+            return dachora._doing.Current;
+        }
+    }
+
+    /// <summary>Shooting straight up the shaft.</summary>
+    private sealed class Shinesparking : State<Dachora>
+    {
+        /// <inheritdoc/>
+        public override State<Dachora> Step(Dachora dachora)
+        {
+            dachora.StepShineGlow();
+            // An echo is left where it stands, before it moves, once every so many updates as it shoots up.
+            dachora._trail.LeaveAt(dachora.Position);
+
+            // It gathers speed faster and faster on the way up.
+            dachora._lift += Pixels.FromNumber(dachora.Gravity);
+            dachora._speed += dachora._lift;
+            Pixels rise = dachora._speed.Whole >= 15 ? dachora._speed.WithWhole(15) : dachora._speed;
+            if (!dachora.MoveDownBy(-rise).Blocked)
+                return dachora._doing.Current;
+            dachora.Facing = dachora.Facing.Opposite();
+            dachora.Play($"falling_{dachora.Side}", restart: true);
+            dachora._speed = Pixels.Zero;
+            dachora._doing.ChangeTo(new Falling());
+            dachora.ShowColours([]);
+            dachora.Sound(dachora.Values.CeilingSound);
+            return dachora._doing.Current;
+        }
+    }
+
+    /// <summary>Falling back from the ceiling.</summary>
+    private sealed class Falling : State<Dachora>
+    {
+        /// <inheritdoc/>
+        public override State<Dachora> Step(Dachora dachora)
+        {
+            dachora._speed += Pixels.FromNumber(dachora.Gravity);
+            if (dachora._speed >= FastestFall)
+                dachora._speed = FastestFall;
+            if (dachora.MoveDownBy(dachora._speed).Blocked)
+                dachora.BeginRun(afterStop: true);
+            return dachora._doing.Current;
+        }
     }
 
     /// <summary>
@@ -248,14 +274,15 @@ public partial class Dachora : Creature
     protected virtual void StepEchoes()
     {
         _echoAnimation?.Step();
-        _trail.Step(Position, Room.Session.Clock.ShortUpdates, _echoAnimation?.Shown);
+        _trail.Step(Position, Room.Clock.ShortUpdates, _echoAnimation?.Shown);
     }
 
     /// <summary>Starts a run from rest: after a wall or the ceiling stopped it, or not.</summary>
     /// <param name="afterStop">Whether something had stopped it: such a run is silent and shows no glow at its fastest.</param>
     protected virtual void BeginRun(bool afterStop)
     {
-        (_doing, _speed, _glowing, _runAfterStop) = (Doing.Running, Pixels.Zero, 0, afterStop);
+        (_speed, _glowing, _runAfterStop) = (Pixels.Zero, 0, afterStop);
+        _doing.ChangeTo(new Running());
         Play($"running_{Side}", restart: true);
         ShowColours([]);
     }
@@ -298,7 +325,8 @@ public partial class Dachora : Creature
             if (Position.X.Whole < ShootsUpAt)
                 return;
             Play($"charge_{Side}", restart: true);
-            (_doing, _timer, _speed, _glowing) = (Doing.Charging, 60, Pixels.Zero, 0);
+            (_timer, _speed, _glowing) = (60, Pixels.Zero, 0);
+            _doing.ChangeTo(new Charging());
             Position += PixelOffset.FromWhole(0, 8);
             Sound(Values.ChargeSound);
             return;

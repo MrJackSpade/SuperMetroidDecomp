@@ -52,9 +52,6 @@ public sealed partial class EndingData
     /// <summary>The finale's glow.</summary>
     public string FinaleGlow { get; set; } = "";
 
-    /// <summary>The blast's colours.</summary>
-    public ColourChangeData BlastColours { get; set; } = new();
-
     /// <summary>The blast flaring.</summary>
     public ColourStepsData BlastSupernova { get; set; } = new();
 

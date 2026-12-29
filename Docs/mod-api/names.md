@@ -125,6 +125,7 @@ The questions a condition can ask.
 | `enemy_hurt` | Has the named enemy been hurt in this room since it was set up, whether or not the hurt cost it health? |
 | `item_taken` | Has the player taken an item in this room since it was set up? It is about nothing named. |
 | `block_broken` | Is the block at a place in this room broken, nothing solid there now? The place, "x,y" in pixels from the room's top left, is what the condition is about: a part of a room hidden until the block that opens the way to it is broken. |
+| `layer_on` | Is the named layer of this room on (room layer)? One asked to be switched during an update is as it was until the update ends. |
 
 ## Decisions
 
@@ -331,6 +332,16 @@ The names of this game's kinds of damage, beside the engine's own two. A hit car
 | `saw` | A digging machine's saw, which cuts what only it can cut. |
 | `escape_beam` | The hyper beam through a randomizer game's escape, which opens what else takes a super missile, a power bomb or a bomb (beam also carries). |
 
+## Liquids
+
+The names of the kinds of liquid a room may hold, each the name of its liquid type.
+
+| Name | What it is |
+| --- | --- |
+| `water` | Water. |
+| `lava` | Lava. |
+| `acid` | Acid. |
+
 ## Look depths
 
 Where a look's pen draws among a room's pictures, by name: just in front of what lies at that depth of the room (room depth) as the room's looks begin, and behind whatever lies at the next. A thing that comes into the room later, as a shot, is drawn over a pen at its own depth, as it is drawn over whatever else came there before it.
@@ -406,6 +417,7 @@ The moments that are this game's own (moment), beside those of any room (room mo
 | `cue_reached` | An enemy's timeline has reached a cue; by the cue, or the enemy's name in the room. |
 | `trigger_entered` | The player has come into a trigger's region from outside it, while the trigger's condition holds; by the trigger's name in the room. Once for each time they come in, however long they stay. |
 | `trigger_used` | The player has used a trigger that is used by a press (used by), while its condition holds; by the trigger's name in the room. Once for each press. |
+| `amount_spent` | A rule of the player's has taken the last of an amount (amount rule data); by the amount's name. |
 | `baby_metroid_let_go` | The baby Metroid has drained Samus almost to nothing and lets her go, as her energy falls below 2 ($A9:F29A); by its name in the room, or its definition. |
 | `kraid_grows` | Kraid, an eighth of its health gone, begins to rise to its full height through the room's false roof; by its name in the room, or its definition. |
 
@@ -456,6 +468,23 @@ The names of the pieces of music, each the name of its file in the music folder.
 | `last_metroid_in_captivity` | The last Metroid is in captivity. |
 | `galaxy_at_peace` | The galaxy is at peace. |
 
+## Music sets
+
+The names of the sets of music the cartridge loads, each asked for as a scene or a fight comes to it.
+
+| Name | What it is |
+| --- | --- |
+| `title_sequence` | The title sequence's. |
+| `intro` | The intro's. |
+| `galaxy_at_peace` | The galaxy at peace, of the intro. |
+| `last_metroid_in_captivity` | The last Metroid in captivity, of the intro. |
+| `ceres` | Ceres station's. |
+| `mother_brain` | Mother Brain's. |
+| `ridley_and_draygon_battles` | The battles with Ridley and Draygon, which Mother Brain's last fight takes up. |
+| `samus_theme_upper_crateria` | Samus's theme, of upper Crateria. |
+| `zebes_explosion` | The planet's explosion. |
+| `credits` | The credits'. |
+
 ## Pages in the HUD's style
 
 The pages of words shown in the style of the HUD, by the name a look of the HUD is told each by.
@@ -465,6 +494,14 @@ The pages of words shown in the style of the HUD, by the name a look of the HUD 
 | `game_over` | The game over page: its title, its picture, its lines, and each answer with the cursor's place beside it. |
 | `ceres_warning` | The warning as an escape begins: its heading, and then the words that are typed under it. |
 | `save_map` | The map of a saved game as it is loaded: the planet, the map of the area saved in, the time played and the player's energy, and the answers. |
+
+## Room effects
+
+The names of the effects a room lays over itself that play asks for by name.
+
+| Name | What it is |
+| --- | --- |
+| `heat` | The heat of a hot room, which harms her without a suit that keeps it off. |
 
 ## Rules of a control scheme
 

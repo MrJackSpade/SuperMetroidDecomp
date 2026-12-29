@@ -1,6 +1,7 @@
+using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
-using Engine.Actors;
 using Engine.Mods;
 using Engine.Shared;
 using Engine.World.Objects;
@@ -39,30 +40,20 @@ public partial class EscapeEtecoon : Creature
     [Export]
     public virtual int LowTideSurface { get; set; } = 206;
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
+    /// <summary>What it is doing now, each stage of it a state of its own.</summary>
+    private readonly StateMachine<EscapeEtecoon> _doing;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public EscapeEtecoon()
     {
-        /// <summary>Running back and forth between the walls of its cell.</summary>
-        Running,
-
-        /// <summary>Standing by the wall, until the way out is open.</summary>
-        Waiting,
-
-        /// <summary>Showing its thanks where it stands.</summary>
-        Grateful,
-
-        /// <summary>Running out to the right, through anything, until it is past the room's edge.</summary>
-        Escaping,
+        _doing = new StateMachine<EscapeEtecoon>(this, new Running());
     }
-
-    /// <summary>What it is doing now.</summary>
-    private Doing _doing;
 
     /// <summary>Whether the one that waits has begun to show its thanks, which it does once.</summary>
     private bool _thanked;
 
     /// <summary>Whether Samus has opened the way out for the animals, in this visit or before it.</summary>
-    protected virtual bool HaveEscaped => Room.Session.Progress.Has(StoryEvents.AnimalsEscaped);
+    protected virtual bool HaveEscaped => Room.Progress.Has(StoryEvents.AnimalsEscaped);
 
     /// <inheritdoc/>
     /// <remarks>Come into once the animals have escaped, its cell is empty: it has gone (the owner's, 2026-12-03, #4429).</remarks>
@@ -76,7 +67,7 @@ public partial class EscapeEtecoon : Creature
 
         Facing = StartsFacing;
         _thanked = false;
-        _doing = Waits ? Doing.Waiting : Doing.Running;
+        _doing.ChangeTo(Waits ? new Waiting() : new Running());
         Play(Waits ? "stationary" : Facing == Facing.Left ? "running_left_low_tide" : "running_right_low_tide");
     }
 
@@ -94,10 +85,10 @@ public partial class EscapeEtecoon : Creature
                 Position += PixelOffset.FromWhole(parts.Whole(1), 0);
                 break;
             case "gratitude":
-                _doing = Doing.Grateful;
+                _doing.ChangeTo(new Grateful());
                 break;
             case "escape":
-                _doing = Doing.Escaping;
+                _doing.ChangeTo(new Escaping());
                 break;
             default:
                 throw new InvalidOperationException($"The trapped Etecoon's timeline \"{Playing}\" gives the cue \"{cue}\", which it does not know.");
@@ -107,39 +98,63 @@ public partial class EscapeEtecoon : Creature
     /// <inheritdoc/>
     protected override void Behave()
     {
-        switch (_doing)
+        _doing.Step();
+    }
+
+    /// <summary>Running back and forth between the walls of its cell.</summary>
+    private sealed class Running : State<EscapeEtecoon>
+    {
+        /// <inheritdoc/>
+        public override State<EscapeEtecoon> Step(EscapeEtecoon escapeEtecoon)
         {
-            case Doing.Running:
-                if (MoveAcrossBy(Pixels.FromNumber(Facing == Facing.Right ? RunSpeed : -RunSpeed)).Blocked)
-                {
-                    // At each wall it turns; once the way is open, its next run is its way out.
-                    Facing = Facing.Opposite();
-                    Play(HaveEscaped ? "running_for_escape" : Facing == Facing.Left ? "running_left_low_tide" : "running_right_low_tide", restart: true);
-                }
+            if (escapeEtecoon.MoveAcrossBy(Pixels.FromNumber(escapeEtecoon.Facing == Facing.Right ? escapeEtecoon.RunSpeed : -escapeEtecoon.RunSpeed)).Blocked)
+            {
+                // At each wall it turns; once the way is open, its next run is its way out.
+                escapeEtecoon.Facing = escapeEtecoon.Facing.Opposite();
+                escapeEtecoon.Play(escapeEtecoon.HaveEscaped ? "running_for_escape" : escapeEtecoon.Facing == Facing.Left ? "running_left_low_tide" : "running_right_low_tide", restart: true);
+            }
 
-                MoveDownBy(Pixels.FromWhole(1), SlopeTreatment.Climb);
-                break;
+            escapeEtecoon.MoveDownBy(Pixels.FromWhole(1), SlopeTreatment.Climb);
+            return escapeEtecoon._doing.Current;
+        }
+    }
 
-            case Doing.Waiting:
-                if (HaveEscaped && !_thanked)
-                {
-                    _thanked = true;
-                    Play("gratitude_then_escape", restart: true);
-                }
+    /// <summary>Standing by the wall, until the way out is open.</summary>
+    private sealed class Waiting : State<EscapeEtecoon>
+    {
+        /// <inheritdoc/>
+        public override State<EscapeEtecoon> Step(EscapeEtecoon escapeEtecoon)
+        {
+            if (escapeEtecoon.HaveEscaped && !escapeEtecoon._thanked)
+            {
+                escapeEtecoon._thanked = true;
+                escapeEtecoon.Play("gratitude_then_escape", restart: true);
+            }
 
-                break;
+            return escapeEtecoon._doing.Current;
+        }
+    }
 
-            case Doing.Grateful:
-                break;
+    /// <summary>Showing its thanks where it stands.</summary>
+    private sealed class Grateful : State<EscapeEtecoon>
+    {
+        /// <inheritdoc/>
+        public override State<EscapeEtecoon> Step(EscapeEtecoon escapeEtecoon)
+        {
+            return escapeEtecoon._doing.Current;
+        }
+    }
 
-            case Doing.Escaping:
-                Position += new PixelOffset(Pixels.FromNumber(3.5), Pixels.Zero);
-                if (Position.X.Whole > Room.Terrain.WidthInPixels + 64)
-                    Room.Remove(this);
-                break;
-
-            default:
-                throw new InvalidOperationException($"The trapped Etecoon has no step {_doing}.");
+    /// <summary>Running out to the right, through anything, until it is past the room's edge.</summary>
+    private sealed class Escaping : State<EscapeEtecoon>
+    {
+        /// <inheritdoc/>
+        public override State<EscapeEtecoon> Step(EscapeEtecoon escapeEtecoon)
+        {
+            escapeEtecoon.Position += new PixelOffset(Pixels.FromNumber(3.5), Pixels.Zero);
+            if (escapeEtecoon.Position.X.Whole > escapeEtecoon.Room.Terrain.WidthInPixels + 64)
+                escapeEtecoon.Room.Remove(escapeEtecoon);
+            return escapeEtecoon._doing.Current;
         }
     }
 }

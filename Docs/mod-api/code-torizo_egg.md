@@ -23,17 +23,9 @@ Tells it which way the Torizo faced as it was laid.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "bouncing", "charging", "dropping".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "bouncing", "charging", "dropping" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:laid_field()`
 

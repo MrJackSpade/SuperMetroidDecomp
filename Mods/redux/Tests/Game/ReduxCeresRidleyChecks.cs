@@ -21,7 +21,7 @@ public sealed class ReduxCeresRidleyChecks
         {
             using var play = new GlitchPlay("rooms/ceres/ceres_ridley.room", PixelPosition.FromWhole(60, 171), Facing.Right,
                 projectMods: [new ProjectMod("redux")], tasSync: tasSync);
-            return play.Room.Enemies.OfType<Ridley>().Single().HitsToEndFight;
+            return play.Room.Enemies.OfType<CeresRidley>().Single().HitsToEndFight;
         }
     }
 }

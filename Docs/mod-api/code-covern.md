@@ -48,6 +48,12 @@ Appears ahead of Samus along her course, and starts flickering in.
 
 Moves its flicker on by one update: at the end of a step that shows it, it is shown.
 
+#### `self:doing()`
+
+What it is doing, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
 #### `self:flicker()`
 
 What it flickers by while it is coming into sight or going, as its data gives it.
@@ -118,34 +124,6 @@ Sets it: the steps of its colours from its own to white.
 | --- | --- | --- |
 | `vanishing` | table, a list of something of the game's own, to keep and to give back | The steps of its colours from its own to white. |
 
-#### `self:doing()`
-
-What it is doing.
-
-**Gives** one of "away", "watching", "brightening", "materialising", "bobbing", "vanishing".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "away", "watching", "brightening", "materialising", "bobbing", "vanishing" | What it is doing. |
-
-#### `self:wait()`
-
-The updates it stays away for, or bobs for.
-
-**Gives** whole number of updates left.
-
-#### `self:set_wait(wait)`
-
-Sets it: the updates it stays away for, or bobs for.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `wait` | whole number of updates left | The updates it stays away for, or bobs for. |
-
 #### `self:still()`
 
 The updates Samus must still stand still for before it appears.
@@ -201,20 +179,6 @@ Sets it: the number of the next of those steps; past the last once all have show
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `fade_step` | whole number | The number of the next of those steps; past the last once all have shown. |
-
-#### `self:appeared_at_y()`
-
-How far down the room it appeared, in pixels, which it bobs about.
-
-**Gives** whole number.
-
-#### `self:set_appeared_at_y(appeared_at_y)`
-
-Sets it: how far down the room it appeared, in pixels, which it bobs about.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `appeared_at_y` | whole number | How far down the room it appeared, in pixels, which it bobs about. |
 
 #### `self:last_samus()`
 

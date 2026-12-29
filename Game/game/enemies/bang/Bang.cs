@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Mods;
 using Engine.Shared;
@@ -61,24 +62,11 @@ public partial class Bang : Enemy
     [Export]
     public virtual double MaximumSpeed { get; set; } = 3.99609375;
 
-    /// <summary>How it is moving.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It floats still for a moment.</summary>
-        Waiting,
+    /// <summary>How it is moving, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Bang> _doing;
 
-        /// <summary>It takes its line toward Samus.</summary>
-        Aiming,
-
-        /// <summary>It drifts along its line, gathering speed, until she is well off it.</summary>
-        Gathering,
-
-        /// <summary>It drifts on, meant to slow to a stop, after a drift or a knock.</summary>
-        Slowing,
-    }
-
-    /// <summary>How it is moving.</summary>
-    private Doing _doing;
+    /// <summary>A Bang, floating still.</summary>
+    public Bang() => _doing = new StateMachine<Bang>(this, new Waiting());
 
     /// <summary>The updates it goes on waiting. A knock leaves the count where it stands.</summary>
     private Countdown _wait;
@@ -226,54 +214,69 @@ public partial class Bang : Enemy
     }
 
     /// <summary>Plays one update of its moving about.</summary>
-    protected virtual void Move()
+    protected virtual void Move() => _doing.Step();
+
+    /// <summary>It floats still for a moment.</summary>
+    private sealed class Waiting : State<Bang>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<Bang> Step(Bang bang)
         {
-            case Doing.Waiting:
-                _wait = _wait.Stepped();
-                if (_wait.IsRunning)
-                    return;
-                _wait = Countdown.Of(Values.WaitUpdates);
-                _doing = Doing.Aiming;
-                return;
+            bang._wait = bang._wait.Stepped();
+            if (bang._wait.IsRunning)
+                return this;
+            bang._wait = Countdown.Of(bang.Values.WaitUpdates);
+            return new Aiming();
+        }
+    }
 
-            case Doing.Aiming:
-                _angle = CartridgeDrift.AngleToward(Position, Target);
-                (_speed, _gain) = (Pixels.Zero, Pixels.Zero);
-                _doing = Doing.Gathering;
-                return;
+    /// <summary>It takes its line toward Samus.</summary>
+    private sealed class Aiming : State<Bang>
+    {
+        /// <inheritdoc/>
+        public override State<Bang> Step(Bang bang)
+        {
+            bang._angle = CartridgeDrift.AngleToward(bang.Position, bang.Target);
+            (bang._speed, bang._gain) = (Pixels.Zero, Pixels.Zero);
+            return new Gathering();
+        }
+    }
 
-            case Doing.Gathering:
-                Position += CartridgeDrift.Step(_angle, _speed);
-                if (Tick(AccelerationInterval) && _speed < Pixels.FromNumber(MaximumSpeed))
-                {
-                    _gain += Pixels.FromNumber(Values.AccelerationStep);
-                    _speed += _gain;
-                }
+    /// <summary>It drifts along its line, gathering speed, until she is well off it.</summary>
+    private sealed class Gathering : State<Bang>
+    {
+        /// <inheritdoc/>
+        public override State<Bang> Step(Bang bang)
+        {
+            bang.Position += CartridgeDrift.Step(bang._angle, bang._speed);
+            if (bang.Tick(bang.AccelerationInterval) && bang._speed < Pixels.FromNumber(bang.MaximumSpeed))
+            {
+                bang._gain += Pixels.FromNumber(bang.Values.AccelerationStep);
+                bang._speed += bang._gain;
+            }
 
-                // How far she is off its line, the short way round, from where it has just moved to.
-                int off = Turns.Wrap(CartridgeDrift.AngleToward(Position, Target) - _angle);
-                if (Math.Min(off, Turns.PerTurn - off) >= Values.OffTargetTurn)
-                    _doing = Doing.Slowing;
-                return;
+            // How far she is off its line, the short way round, from where it has just moved to.
+            int off = Turns.Wrap(CartridgeDrift.AngleToward(bang.Position, bang.Target) - bang._angle);
+            return Math.Min(off, Turns.PerTurn - off) >= bang.Values.OffTargetTurn ? new Slowing() : this;
+        }
+    }
 
-            case Doing.Slowing:
-                Position += CartridgeDrift.Step(_angle, _speed);
-                if (Tick(DecelerationInterval))
-                {
-                    _gain -= Pixels.FromNumber(Values.AccelerationStep);
-                    _speed -= _gain;
-                }
+    /// <summary>It drifts on, meant to slow to a stop, after a drift or a knock.</summary>
+    private sealed class Slowing : State<Bang>
+    {
+        /// <inheritdoc/>
+        public override State<Bang> Step(Bang bang)
+        {
+            bang.Position += CartridgeDrift.Step(bang._angle, bang._speed);
+            if (bang.Tick(bang.DecelerationInterval))
+            {
+                bang._gain -= Pixels.FromNumber(bang.Values.AccelerationStep);
+                bang._speed -= bang._gain;
+            }
 
-                // The cartridge's fault, kept: it means to slow until its speed is gone, and asks whether there is any left
-                // the wrong way round. So it drifts one update at the speed it had, and stops dead.
-                if (!_speed.IsZero || _gain.IsZero || _gain.IsNegative)
-                    _doing = Doing.Waiting;
-                return;
-
-            default:
-                throw new InvalidOperationException($"Undefined Bang movement {_doing}.");
+            // The cartridge's fault, kept: it means to slow until its speed is gone, and asks whether there is any left
+            // the wrong way round. So it drifts one update at the speed it had, and stops dead.
+            return !bang._speed.IsZero || bang._gain.IsZero || bang._gain.IsNegative ? new Waiting() : this;
         }
     }
 
@@ -308,7 +311,7 @@ public partial class Bang : Enemy
         {
             _angle = CartridgeDrift.AngleOfKnock(hit.Direction);
             (_speed, _gain) = (Pixels.FromNumber(Values.KickSpeed), Pixels.FromNumber(Values.KickAcceleration));
-            _doing = Doing.Slowing;
+            _doing.ChangeTo(new Slowing());
         }
 
         if (_stage < LastStage)
@@ -347,9 +350,9 @@ public partial class Bang : Enemy
     /// </summary>
     protected virtual void ShowCoreColours()
     {
-        if (Visual is not { } core || (!_inBeamColours && !_showsBeamColours) || Room.Player is not Samus samus)
+        if (Visual is not { } core || (!_inBeamColours && !_showsBeamColours))
             return;
-        samus.Colours.ShowOnAnother(core, _inBeamColours);
+        ((ILendsBeamColours)Room.Player).ShowBeamColoursOn(core, _inBeamColours);
         _showsBeamColours = _inBeamColours;
     }
 }

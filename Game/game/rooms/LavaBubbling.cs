@@ -11,7 +11,7 @@ namespace Game.Rooms;
 public partial class LavaBubbling : LiquidBubbling
 {
     /// <summary>The bubbling, of lava until a room says otherwise.</summary>
-    public LavaBubbling() => Liquids = ["lava"];
+    public LavaBubbling() => Liquids = [Game.Data.Liquids.Lava];
 
     /// <summary>Where the digits the cartridge chose by lie once lava has stirred the number: the high half's lowest.</summary>
     protected override int ChoiceAt => 8;

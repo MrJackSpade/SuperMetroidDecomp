@@ -25,30 +25,14 @@ public partial class Squeept : Enemy
     /// <inheritdoc/>
     protected override SqueeptValues NewValues() => new();
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It is down in the lava, and leaps on its next turn.</summary>
-        BeginLeap,
-
-        /// <summary>It goes up, slowing.</summary>
-        Rising,
-
-        /// <summary>Slow enough near the top, it flips over, until its timeline's cue "flipped".</summary>
-        Flipping,
-
-        /// <summary>It has flipped over, and falls back from its next turn.</summary>
-        Flipped,
-
-        /// <summary>It falls until it is back in the lava.</summary>
-        FallingBack,
-    }
-
     /// <summary>The four speeds up its leaps may start with, in pixels an update, of which chance picks one.</summary>
     private readonly List<Pixels> _launchSpeeds = [];
 
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Squeept> _doing;
+
+    /// <summary>A Squeept, down in the lava.</summary>
+    public Squeept() => _doing = new StateMachine<Squeept>(this, new BeginLeap());
 
     /// <summary>Where it was placed, on whole pixels, which each leap ends by putting it back to.</summary>
     private PixelPosition _placed;
@@ -85,64 +69,93 @@ public partial class Squeept : Enemy
             return;
         }
 
-        if (_doing != Doing.Flipping)
-            throw new InvalidOperationException($"The Squeept \"{Name}\" finished its flip while it was {_doing}.");
-        _doing = Doing.Flipped;
+        if (_doing.Current is not Flipping)
+            throw new InvalidOperationException($"The Squeept \"{Name}\" finished its flip while it was {_doing.Current.Name}.");
+        _doing.ChangeTo(new Flipped());
     }
+
+    /// <summary>The number it drew on this update, as it draws one every update whether or not it is used.</summary>
+    private RandomDraw _draw;
+
+    /// <summary>The speed down it gains each update, in pixels an update.</summary>
+    protected virtual Pixels Gravity => Pixels.FromNumber(Values.Gravity);
 
     /// <inheritdoc/>
     protected override void Behave()
     {
         // It draws a number every update, whether or not it is used.
-        RandomDraw draw = Random.Draw();
-        Pixels gravity = Pixels.FromNumber(Values.Gravity);
-        switch (_doing)
+        _draw = Random.Draw();
+        _doing.Step();
+    }
+
+    /// <summary>It is down in the lava, and leaps on its next turn.</summary>
+    private sealed class BeginLeap : State<Squeept>
+    {
+        /// <inheritdoc/>
+        public override State<Squeept> Step(Squeept squeept)
         {
-            case Doing.BeginLeap:
-                Velocity = new PixelVelocity(Pixels.Zero, -_launchSpeeds[draw.Part(9, 2)]);
-                _doing = Doing.Rising;
-                AlwaysActive = true;
-                Sound(Values.JumpSound);
-                break;
+            squeept.Velocity = new PixelVelocity(Pixels.Zero, -squeept._launchSpeeds[squeept._draw.Part(9, 2)]);
+            squeept.AlwaysActive = true;
+            squeept.Sound(squeept.Values.JumpSound);
+            return new Rising();
+        }
+    }
 
-            case Doing.Rising:
-                Rise(gravity);
-                if (Velocity.Y.IsNegative && Velocity.Y >= -Pixels.FromNumber(Values.FlipSpeed))
-                {
-                    Play("jump");
-                    _doing = Doing.Flipping;
-                }
+    /// <summary>It goes up, slowing.</summary>
+    private sealed class Rising : State<Squeept>
+    {
+        /// <inheritdoc/>
+        public override State<Squeept> Step(Squeept squeept)
+        {
+            squeept.Rise(squeept.Gravity);
+            if (!squeept.Velocity.Y.IsNegative || squeept.Velocity.Y < -Pixels.FromNumber(squeept.Values.FlipSpeed))
+                return this;
+            squeept.Play("jump");
+            return new Flipping();
+        }
+    }
 
-                break;
+    /// <summary>Slow enough near the top, it flips over, until its timeline's cue "flipped".</summary>
+    private sealed class Flipping : State<Squeept>
+    {
+        /// <inheritdoc/>
+        public override State<Squeept> Step(Squeept squeept)
+        {
+            squeept.Rise(squeept.Gravity);
+            return this;
+        }
+    }
 
-            case Doing.Flipping:
-                Rise(gravity);
-                break;
+    /// <summary>It has flipped over, and falls back from its next turn.</summary>
+    private sealed class Flipped : State<Squeept>
+    {
+        /// <inheritdoc/>
+        public override State<Squeept> Step(Squeept squeept)
+        {
+            squeept.Rise(squeept.Gravity);
+            return new FallingBack();
+        }
+    }
 
-            case Doing.Flipped:
-                Rise(gravity);
-                _doing = Doing.FallingBack;
-                break;
+    /// <summary>It falls until it is back in the lava.</summary>
+    private sealed class FallingBack : State<Squeept>
+    {
+        /// <inheritdoc/>
+        public override State<Squeept> Step(Squeept squeept)
+        {
+            squeept.Position += new PixelOffset(Pixels.Zero, squeept.Velocity.Y);
+            if (squeept.Position.Y.Whole % squeept.Values.ScreenHeight < squeept.Values.ScreenHeight - squeept.Values.BlockHeight)
+            {
+                squeept.Velocity = squeept.Velocity.WithY(squeept.Velocity.Y + squeept.Gravity);
+                return this;
+            }
 
-            case Doing.FallingBack:
-                Position += new PixelOffset(Pixels.Zero, Velocity.Y);
-                if (Position.Y.Whole % Values.ScreenHeight >= Values.ScreenHeight - Values.BlockHeight)
-                {
-                    // Back where it was placed, keeping where it lay within a pixel for its next leap.
-                    Position = new PixelPosition(Pixels.FromParts(_placed.X.Whole, Position.X.Fraction), Pixels.FromParts(_placed.Y.Whole, Position.Y.Fraction));
-                    Play("hidden");
-                    _doing = Doing.BeginLeap;
-                    AlwaysActive = false;
-                }
-                else
-                {
-                    Velocity = Velocity.WithY(Velocity.Y + gravity);
-                }
-
-                break;
-
-            default:
-                throw new InvalidOperationException($"Undefined Squeept stage {_doing}.");
+            // Back where it was placed, keeping where it lay within a pixel for its next leap.
+            squeept.Position = new PixelPosition(
+                Pixels.FromParts(squeept._placed.X.Whole, squeept.Position.X.Fraction), Pixels.FromParts(squeept._placed.Y.Whole, squeept.Position.Y.Fraction));
+            squeept.Play("hidden");
+            squeept.AlwaysActive = false;
+            return new BeginLeap();
         }
     }
 

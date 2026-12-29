@@ -16,7 +16,7 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>Its data file names the timeline it lies in, "look", and how many "rows" of it there are to crumble.</remarks>
 [ModOverridable]
-public partial class Corpse : Enemy
+public partial class Corpse : Husk
 {
     /// <inheritdoc/>
     public override CorpseValues Values => (CorpseValues)base.Values;
@@ -24,18 +24,9 @@ public partial class Corpse : Enemy
     /// <inheritdoc/>
     protected override CorpseValues NewValues() => new();
 
-    /// <summary>
-    /// A drained husk that crumbles to dust gives off no light, the faint glow of every enemy included (the owner's,
-    /// 2026-12-03, #4437: "the "dusted" enemies that crumble when you touch them should not emit light").
-    /// </summary>
-    protected override bool GlowsFaintly => false;
-
     /// <summary>Where its dust rises from, from its middle, in pixels.</summary>
     [Export]
     public virtual Vector2I DustFrom { get; set; } = new(-14, 16);
-
-    /// <summary>How its rows come apart; null until something disturbs it.</summary>
-    private RowCrumble? _crumble;
 
     /// <summary>
     /// A hit starts it crumbling and lands as on any enemy that nothing harms: the shot goes on as from such an enemy,
@@ -55,49 +46,13 @@ public partial class Corpse : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _crumble = null;
+        LieWhole();
         Play(Values.LiesIn);
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
-    {
-        if (_crumble is null)
-        {
-            if (PlayerRestsAgainstIt())
-                _crumble = new RowCrumble(Values.Rows, Values.DisturbedUpdates);
-            return;
-        }
+    protected override void Behave() => StepHusk();
 
-        if (!_crumble.Step(LeaveDust))
-            return;
-        // Once it has started to go, nothing touches it.
-        AlwaysActive = true;
-        foreach (Collider part in GetChildren().OfType<Collider>())
-            part.Enabled = false;
-        Visual?.ShowRows(_crumble.Rows);
-        if (_crumble.IsOver)
-            Vanish();
-    }
-
-    /// <summary>Starts it crumbling at once.</summary>
-    protected virtual void Crumble()
-    {
-        _crumble ??= new RowCrumble(Values.Rows);
-        _crumble.StartNow();
-    }
-
-    /// <summary>
-    /// Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one
-    /// of the room's places while it plays and is not made with none free.
-    /// </summary>
-    protected virtual void LeaveDust()
-    {
-        RandomDraw roll = Random.Last;
-        int spread = roll.Part(1, 1) * 2 + roll.Part(3, 2) * 8;
-        if (Values.DustEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.DustEffect), Position + PixelOffset.FromWhole(DustFrom.X + spread, DustFrom.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-        if (Room.Session.EnemyPasses % 8 == 0)
-            Sound(Values.DustSound);
-    }
+    /// <inheritdoc/>
+    protected override PixelPosition DustAt() => DustBeside(DustFrom);
 }

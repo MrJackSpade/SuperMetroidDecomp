@@ -47,7 +47,7 @@ public partial class MotherBrainGlassShard : ValuedProjectile<MotherBrainGlassSh
 
         _speed = _speed.WithY(_speed.Y + Pixels.FromNumber(Values.Gravity));
         // One update in four it sheds a sparkle: when the sixth and eleventh binary digits of a fresh number are both clear.
-        GameRandom random = room.Session.Random;
+        GameRandom random = room.Random;
         RandomDraw roll = random.Draw();
         if (roll.Part(5, 1) != 0 || roll.Part(10, 1) != 0)
             return;

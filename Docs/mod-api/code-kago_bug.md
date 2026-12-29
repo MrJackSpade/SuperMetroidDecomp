@@ -47,17 +47,9 @@ Turns the jump into a fall.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "waiting", "poised", "jumping", "falling", "landed", "shot_down".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting", "poised", "jumping", "falling", "landed", "shot_down" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:wait()`
 

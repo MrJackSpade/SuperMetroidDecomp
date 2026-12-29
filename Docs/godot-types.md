@@ -56,13 +56,15 @@ want this, unchanged?"
 
 | Layer | What it is | Rule |
 | --- | --- | --- |
-| `Shared/` | What the game shares with the asset extractor and the map maker and needs no Godot: exact numbers (`Core/Shared/`), the classes of the engine's data files (`Core/Values/`, laid out as `engine/` is), how they are read (`Core/Json/`), and the classes of this game's own data files (`Game/Values/`, laid out as `game/` is, a project of their own that the engine does not reference). | References neither Godot nor the game's code. |
-| `godot/engine/` | A metroidvania engine: the loop, collision, rooms and world logic, every game system and piece of shared logic, and the bases that say what an enemy, a player, a projectile, a pickup, an item and a room object are and do. | Contains nothing a different metroidvania would not also want. It never names Samus, an enemy, an item or a room of this game, and never references `game/`. |
-| `godot/game/` | Super Metroid, in code: the particular things, each a thin class on an engine base plus its own behaviour. | Holds only what is specific to this game, including `game/compatibility/`. |
-| `godot/assets/` | Super Metroid's art, audio, room layouts and every value, made from the player's ROM. | Never committed, never shipped. Plain files in neutral formats. |
+| `Engine/Shared/`, `Shared/` | What the game shares with the asset extractor and the map maker and needs no Godot: exact numbers (`Engine/Shared/Core/Shared/`), the classes of the engine's data files (`Engine/Shared/Core/Values/`, laid out as `engine/` is), how they are read (`Engine/Shared/Core/Json/`), and the classes of this game's own data files (`Shared/Game/Values/`, laid out as `game/` is, a project of their own that the engine does not reference). | References neither Godot nor the game's code. |
+| `engine/` (`Engine/Godot`) | A metroidvania engine: the loop, collision, rooms and world logic, every game system and piece of shared logic, and the bases that say what an enemy, a player, a projectile, a pickup, an item and a room object are and do. | Contains nothing a different metroidvania would not also want. It never names Samus, an enemy, an item or a room of this game, and never references `game/`. |
+| `game/` (`Game/game`) | Super Metroid, in code: the particular things, each a thin class on an engine base plus its own behaviour. | Holds only what is specific to this game, including `game/compatibility/`. |
+| `assets/` | Super Metroid's art, audio, room layouts and every value, made from the player's ROM. | Never committed, never shipped. Plain files in neutral formats. |
+
+The folders are a project's own (`res://`): `engine/` is `Engine/Godot`, and `game/` is `Game/game`.
 
 ```text
-godot/
+res://
   engine/
     core/          the session, the loop, the modes, progress, saves, options, renderer, the start of a game,
                    a countdown over play
@@ -88,19 +90,21 @@ godot/
       hud/               what a HUD is made of: its canvas and drawing, how its parts move, energy that rolls, a countdown seen,
                          and the letters and message of a band
     filters/       RetroArch shader packs read into Godot shaders, the tube's filter, and what a device cannot draw
-    tests/         checks of the engine, using only its own stand-in content
   game/
     SuperMetroid.cs, game_definition.tres    this game's GameDefinition, the one thing the engine is pointed at
     samus/         Samus, her states, weapons, abilities, visuals
     enemies/<name>/  bosses/<name>/  objects/<name>/  rooms/<area>/  effects/
-    world/         the project's own data, laid out as the assets are: rooms, definitions, equipment
-    hud/  pause/  menus/  cinematics/  escape/  maps/  settings/  assists/
+    world/         the project's own data, laid out as the assets are: definitions, equipment, the opening's own rooms
+    hud/  pause/  menus/  cinematics/  escape/  settings/  assists/
+    fonts/  icon/  the project's own font files, and the pictures a program is known by
     data/          the names this game's code refers to
     saves/  sprites/  musicpacks/    what players import
     assets/        the making of the assets from the player's ROM, as the game starts
     compatibility/ this game's oddities that plug into the engine
-    tests/  tools/ checks and recordings, never in an exported game
 ```
+
+The checks are no part of either: the engine's are in `Engine/Tests/Engine`, using only its own stand-in content, and
+the game's in `Tests/Game`, each laid out as what it checks is, and neither is in an exported game.
 
 - A folder for one thing holds that thing's scene, scripts and settings, and nothing else. Something only one thing
   uses lives in that thing's folder: its states, a projectile only it fires. Something several things use lives in
@@ -282,9 +286,10 @@ the engine's drop table, with their numbers in the game's data.
 | `IConfiguration`, `ConfigurationRoot`, `ConfigurationBinder` | The player's configuration: values by their keys, and the groups of them the settings' generated code reads and writes. | Know any setting's meaning, or hold a value read by name for the game to go by. |
 | `SoundRequests`, `ISoundFlow` | Where gameplay asks to hear something; the game's way of deciding what is let in and when it starts. | Play anything, or depend on a sound device. |
 | `ISessionService` | What a session-long service of a game's is: begun again with the session, stepped once for each update of play, and able to ask to take play over. | Belong to a room. |
+| `ITakes<T>` | What depends on a session's service says so by, once for each service, and is handed it as it is made (`GameSession.Hand`, `SessionServices`). | Ask the session for a service. |
 | `IRoomPlay`, `PlayTerms` | What plays a room and has a part in its update; what may follow from one update of play. | Step the room's own things. |
 
-This game's session services are listed in `SuperMetroid.CreateServices`, `Escape` (the countdown) and `ElevatorJourney`
+This game's session services are listed in `SuperMetroid.AddServices`, `Escape` (the countdown) and `ElevatorJourney`
 (a ride that outlasts its room) among them. One is a service only because what it holds outlasts a room.
 
 **The world's layout.** How the world of one game is put together is one value, `WorldLayout`: where each exit leads, what
@@ -298,9 +303,16 @@ in its layout: what stands at its exits (`ExitHead`), where a player arriving th
 as Super Metroid adds a relaid world's escape, `LaidEscape`), which the engine keeps and saves and never reads; play never
 asks what made it.
 
+A game may have its rooms joined by where they lie (`GameDefinition.JoinsRoomsByPlace`, `WorldEdges`): the index makes an
+exit along each stretch of a room's edge that another room of its area lies against on the maps' cells (`JoinedEdge`), so
+that no room's file names a neighbour, and whoever passes through one arrives at the same place along the edge
+(`RoomEntry.Through`). They are exits like any other, and play still asks the layout where each leads. Super Metroid's
+rooms are joined by the exits their files place.
+
 **The modes.** The engine has `PlayingMode` (owns the room being played and steps it), `MessageBoxMode`, `ConversationMode`
 (what a character says, laid over play: asked for of the session as a message is, and given control once the update that
-asked has been played) and `Cinematic` (base), and the plain mode for each thing play hands over to: `RoomPassageMode` (a cut to the room an exit leads to; a game may make a `FadePassageMode` or a `ScrollPassageMode` in its place),
+asked has been played; where a part ends in answers the player chooses one, and a part may tell the game a word, to which
+the game may answer with the mode that follows the conversation, as its shop's screen, `GameDefinition.ConversationTold`) and `Cinematic` (base), and the plain mode for each thing play hands over to: `RoomPassageMode` (a cut to the room an exit leads to; a game may make a `FadePassageMode` or a `ScrollPassageMode` in its place),
 `PausedMode` (play held until the pause is pressed again) and `LoadingMode` (play taken up from what is saved, the plain
 death). Every other mode is the game's. What play hands over to is the mode the `GameDefinition` makes: for a passage
 between rooms, a pause, a death; the plain one, unless the game makes its own.
@@ -359,7 +371,7 @@ One per room of the game, built from its file by `RoomBuilder`.
 - **Steps, in this order** (`Room.Step`, `Room.Finish`):
   1. The opening: the liquid moves; sequences and projectiles with a part in it (`IOpeningStep`); the session services
      that open an update (`IUpdateOpener`).
-  2. The room's effects, all but those that step as the update ends, and the liquid's pictures.
+  2. The room's effects that step as the update opens (`IStepsAsUpdateOpens`), and the liquid's pictures.
   3. The first part of the player's update: the input is read and weapons fire.
   4. The player's own shots.
   5. The enemies, and as their pass ends the effects left to be seen.
@@ -369,8 +381,8 @@ One per room of the game, built from its file by `RoomBuilder`.
   9. Room objects, the terrain and the backdrops. A message asked for by now is shown here, and the rest waits for it.
   10. The enemies' shots tried against the player, then the player's shots against the enemies'.
   11. What a projectile and then an enemy has left for the end (`IClosingStep`).
-  12. The sequences that play before the view; the view follows the player; the session's services; the other sequences.
-  13. The settling of a player with no energy, the shaking, and what leaves and arrives.
+  12. The sequences that play before the view (`IPlaysBeforeView`); the view follows the player; the session's services; the other sequences.
+  13. The settling of a player with no energy, the effects that step as the update ends (`IStepsAsUpdateEnds`), the shaking among them, and what leaves and arrives.
 - **Draws at set depths** (`RoomDepth`). A thing has the depth of the room's things unless it takes another of those
   listed there; no thing picks a depth of its own outside them.
 - **Does not:** contain any enemy's or object's behaviour, or carry state to the next room.
@@ -386,8 +398,20 @@ room's sequences say what they hold; something told a word that can act only in 
 - The room's own settings are an ordered list of versions (`RoomVersion`), each with a `Condition`; the first whose
   condition is true is used, and the last has none.
 
+**Layers of a room.** What changes together while the room is played is a layer (`RoomLayer`): things placed with its
+name, and patches of the terrain, switched as one. A layer begins on where its condition holds as the room is set up, is
+switched by a word told to the room, and may be asked of by a `Condition`. Its things are those that live in a room, an
+enemy, a room object or a pickup, and they join after everything else in it. A version differs by what has happened
+before the room is entered; a layer differs while it is played.
+
+**Dark and light.** A room is dark to play where its version or a layer that is on says so (`Room.IsDark`). What gives
+light says the box it lights (`IGivesLight`): the player, a projectile and a room object do by their values. Play asks
+the room whether a place is lit (`Room.IsLit`), as an enemy that does not see in the dark asks of the player
+(`Enemy.SeesPlayer`); what is drawn of the dark (`DarkCover`) reads the same dark and the same lights, and nothing of
+play reads it back.
+
 **A room's place on the map.** The room turns the player's position into a cell; `Progress` records it; `MapView` draws
-it. This game reads every map through `AreaMaps`, which draws a world laid out anew from the pieces of its rooms.
+it. Markers the player places on a map are facts of `Progress` too, one to a cell, kept with the saved game. This game reads every map through `AreaMaps`, which draws a world laid out anew from the pieces of its rooms.
 
 ### Terrain and blocks
 
@@ -439,7 +463,8 @@ together: the `StandardDoor`, with its caps as its parts, and the `CeresDoor`.
 
 - A `RoomExit` is a region at the edge of a room. Play asks the session's layout where it leads, and the game for the mode
   that takes the player through. Every way out of a room is one, whether or not anything stands in front of it. This
-  game's are `Door`s, with a passage of their own (`DoorTransitionMode`).
+  game's are `Door`s, with a passage of their own (`DoorTransitionMode`). One with `entered_by` is taken only at a press
+  of that action by a player standing in it, as a doorway behind the room.
 - A `Barrier` stands wherever something must be got through. Its settings say its health, what each kind of hit takes off,
   what condition holds it shut or open, what opens it, whether it comes back, what it is remembered as, what it tells as
   it opens, and how it looks and sounds.
@@ -451,8 +476,8 @@ together: the `StandardDoor`, with its caps as its parts, and the `CeresDoor`.
 - A switch is a `Barrier` with one health whose opening tells another barrier something.
 - A wall that falls is a patch of the terrain.
 
-An elevator and a door's passage were first built from the general kinds alone. Full parity needs them update for update,
-which those kinds cannot say, so each is a kind of this game's own.
+An elevator and a door's passage are each a kind of this game's own: full parity needs them update for update, which the
+general kinds cannot say.
 
 ### RoomSequence (base)
 
@@ -467,13 +492,17 @@ belongs to an object in the room, or exist outside its room.
 | `Liquid` | A body of liquid, of a `LiquidType`: its level, its rise and fall, and whether a point is submerged. | Apply physics or damage. |
 | `RoomEffect` (base), `OverlayEffect` | A room-wide condition: its look, that it is active, and any ongoing damage it does. | Reach into the player or enemies. |
 | `Backdrop`, `BandedBackdrop`, `TurningFloor` | What is drawn behind the room. | Affect play. |
-| `Camera`, `IScrollCells` | The view play scrolls by, within the room and the screens closed to it; how each screen lets it in. A screen's size is the game's (`GameDefinition.ScreenSize`). The screen that decides the view's way is the one under the middle of the view's edge, unless the game's play rules say otherwise. | Know why a screen changes. |
+| `Camera`, `IScrollCells` | The view play scrolls by, within the room and the screens closed to it; how each screen lets it in. A screen's size is the game's (`GameDefinition.ScreenSize`). The screen that decides the view's way is the one under the middle of the view's edge, unless the game's play rules say otherwise. A game whose rooms are of any size keeps the view in each room's own rectangle instead (`GameDefinition.ViewKeptInRoomsOwnEdges`). | Know why a screen changes. |
 | `ShownView` | The part of the room on the display, which may be larger than the camera's view. Which enemies take turns and how far shots go are decided by it only where play is not held to the cartridge's (`GameSession.PlayView`). Whether a place or a rectangle is in view is asked of the room (`Room.IsInView`), which goes by the view the game's definition gives for it (`GameDefinition.ThingsView`), plainly the view of play. | Move the camera. |
 | `ViewReach`, `HiddenArea` | What a display larger than the camera's view may show of a room: no further than the camera could show from where the player can get, and not an area the player has not reached. | Affect play. |
 | `IShownRules` | What a game says of how one room is shown on a display larger than the camera's view, asked by `ShownView` as it places the display; the definition gives a room its rules (`GameDefinition.ShownRulesOf`), plainly none. Super Metroid's rooms were drawn for a smaller screen, and say theirs in `Game/game/rooms/display` (`WideDisplay`, the screens marked `ScreenClosedToDisplay`, `ScreenShownToDisplay` and `ScreenShownFromTop`, and `TilesBeside`). | Affect play, or hold a particular room's fix. |
 | `CameraZone`, `ViewFloor` | One screen, told how to let the view in; a height the view is kept above. | Hold the screen's state, which is the room's. |
-| `Trigger` | A region that tells something a word when the player enters or touches it, or tells nothing and is only the moment of their coming into it. One with `used_by` does so at each press of that action by a player standing in it instead, and one with `says` starts a conversation. | Hold logic. |
-| `ConversationPart`, `TaggedWords` | What a character may say, as data: lines, a portrait, the condition it is said under, the facts it records; and the tags written among words, done as the typing comes to them. | Show anything: `ConversationMode` and `TypedText` do. |
+| `Trigger` | A region that tells something a word when the player enters or touches it, or tells nothing and is only the moment of their coming into it. One with `used_by` does so at each press of that action by a player standing in it instead, and one with `says` starts a conversation. One used by a press may name the words of a prompt shown beside it while the player is in reach (`prompt`, `Room.PromptedBy`). | Hold logic. |
+| `ConditionRegion` | A region that gives the player a condition while they are in it. | Say what the condition does: the player's values do. |
+| `SpokenLine`, `LineChoice` | Words a thing of the room says over play, shown above it for a time while play goes on (`Room.Say`); a choice among lines that never gives one twice running, by a chance of its own. | Take control, as a conversation does, or draw on `GameRandom`. |
+| `RoomLayer` | What of a room is switched together while it is played: the condition it begins on by, its patches of the terrain, the words that switch it, and whether it darkens the room. | Hold the things placed in it, which are the room's. |
+| `IGivesLight`, `DarkCover` | What lights a box of a dark room about itself; what is drawn of the dark, over all of the room on the display but what its lights reach. | Affect play: the room answers what is lit. |
+| `ConversationPart`, `TaggedWords` | What a character may say, as data: lines, a portrait, the condition it is said under, the facts it records, the answers it ends in, the part that follows it, the item effect it does and the word it tells the game; and the tags written among words, done as the typing comes to them. | Show anything: `ConversationMode` and `TypedText` do. |
 | `CountedItem`, `ItemEffect`, `Shop` | An item held by count and used up; what an item does when used or bought, named in data (amounts expanded and added to, equipment granted, facts recorded); a shop's wares and prices, and the buying, all of the price or nothing. A currency is an amount of the inventory like any other. Super Metroid has none of the three. | Show anything, or be entered: a shop's screen and how it is come to are the game's. |
 | `ICarriesGround` | A thing whose body is the room's terrain, laid where it rests, though the thing comes and goes, as this game's gunship: which terrain it is, and how far the thing is from there. Rain meets it where the thing is seen. | Move the terrain, or change where play meets it. |
 | `Standing` | Where something stands among the room's things, against the player. | Say where a picture lies against the tiles. |
@@ -505,10 +534,29 @@ where a game must give its own answer.
   through poses, each with the box it strikes in ahead of the player, striking a thing once. The plain choice of state
   asks for the swing and the dodge, so a game that chooses its player's states itself, as Super Metroid does, has
   neither unless it asks.
+  A swing is asked for by a press, a tap or a hold of its action (`swings`, `SwingAsk`), may be made in the air and
+  may bounce the player off what it strikes; a dodge may have a wait before the next (`dodge_wait_updates`) and a hit of
+  its own on what it passes (`dodge_hit`).
+- **Conditions** are what is done to the player for a while, by name (`conditions`, `PlayerConditions`): one takes
+  control from them, swaps or steers their input, slows them, and names what is shown of it. A hit of a kind gives one
+  for a count of updates (`hit_conditions`), and what keeps one, as a `ConditionRegion`, gives it while it lasts.
+- **Amounts that drain and fill** as play goes on are rules of the player's values (`amount_rules`, `AmountRule`): by
+  where the player is, what they stand in and what they can do, each with numbers equipment changes, and a hit or a
+  condition when one runs out.
+- **Moves that stand with equipment** are a second set of a medium's move values, used while the player has the
+  ability named (`moves_with`); a move may gain and lose speed on slopes (`slope_acceleration`, `slope_top_speed`).
 - **A loadout** is slots beside the inventory's switches (`loadout_slots`): equipment marked `for_slots` grants what
   it grants only while it is in a slot, and what is slotted is kept in a saved game.
 - **Being moved.** Anything that moves the player against their will asks for the matching state and passes its data.
-  Nothing sets flags or velocities on the player.
+  Nothing sets flags or velocities on the player. Several things may hold the player at once (`Hold`), and what ties
+  them to a place (`Tether`) stops their moves at its reach and is no state of theirs.
+  - What holds, carries or pushes them asks by the player's own methods: where they are put (`BeMovedTo`, `BeMovedBy`, and
+    `BeMovedAcrossUnfollowed` and `BeMovedDownUnfollowed` where the view is not to follow it), their speed taken or cut
+    (`BeStopped`, `BeStoppedUpOrDown`, `BeTurnedBackUpOrDown`, `BeSlowedUpOrDownTo`, `BeSlowed`), the way they face and aim
+    (`BeTurnedToFace`, `LetAimGo`), and what is taken from them or given back (`Sap`, `Drain`, `Restore`, `RestoreAll`).
+  - The setters of `Position`, `Velocity` and `Facing` are public because the parts that move an entity write them
+    through `ICollisionOwner` and `IMoves`, and the player's states are classes of their own. They are for the entity's
+    own states and parts; another entity uses the methods.
 - **Does not:** know any enemy, boss, room object or item by type, or contain anything only Samus does.
 
 **The order of an update.** It has two parts, with the enemies between them. In the first weapons fire, from the state, the
@@ -555,7 +603,9 @@ made from it.
   What every fight is made of is the engine's, so that a boss holds only what is its own: `Boss` (an `Enemy` with the
   fight's music and the music of its being won, asked for at the boss's own moments), its stages as states with a
   `Pause` between two, its looks as it is worn down a `HealthBands`, its parts the enemy's named parts, a tail or a body
-  of segments a `Chain`, and what its death scatters `Enemy.DropScattered` over a `Scatter`.
+  of segments a `Chain`, and what its death scatters `Enemy.DropScattered` over a `Scatter`. A boss says when its
+  fight begins and ends (`BeginFight`, `EndFight`), and the room which boss is fought (`Room.BossFought`), for a bar of
+  its health to show.
 - **Colour and strength variants** are one scene with different data files.
 
 **Solid actors.** Any actor may have a solid collider, switched on or off, which blocks the player and can be stood on. A
@@ -627,7 +677,9 @@ updates one of them gives exactly is built of it; one that differs in a stage ke
 | `Flicker` | Something flickering into being: steps of so many updates, some of which show it. Its owner steps it and shows its visual when told to. |
 | `Afterimages` | The trail of its own pictures something fast leaves behind it: left at an interval, each lasting a time, by turns or growing fainter. |
 | `Chain`, `ChainLink`, `IChainRule` | Links that follow or hang from one another: each link a place, the way it points, and the visual and collider of its owner's that are put there. A rule places them each update: `ChainTrail` behind a leader along the way it came, `ChainSwing` hanging and swinging from a root, `ChainSpan` between two ends, `ChainArc` along an arc. A link is a part of its owner; one that must also be something else in the room, a shot say, is the game's to keep beside it. |
-| `Hold` | A hold something has on the player: taking them (at rest, or as they are), keeping them at a place on the holder, counting a struggle that breaks it, draining them at an interval, and letting go. An enemy's hold (`Enemy.NewHold`) is let go by the engine as the enemy dies, is frozen or leaves its room. Being held is the player's `HeldState`; the hold is the holder's side of it. |
+| `Hold` | A hold something has on the player: taking them (at rest, or as they are), keeping them at a place on the holder, counting a struggle that breaks it, draining them at an interval, and letting go. An enemy's hold (`Enemy.NewHold`) is let go by the engine as the enemy dies, is frozen or leaves its room. Each hold says the actions that struggle against it, and the player struggles against one at a time. Being held is the player's `HeldState`; the hold is the holder's side of it. |
+| `Tether` | What ties the player to an anchor: the box about it they may move in, the hit kinds that cut it, and its ending. An enemy's or a room object's (`NewTether`) ends with its owner. The mover stops the player's moves at its edge (`MoveOptions.KeptWithin`); it draws nobody back. |
+| `LatchLine`, `LineSwing`, `LineRide`, `IPullable` | A line that takes hold of what may be latched; hanging and swinging from it, reeled in and paid out within limits; riding a line between two places; what a line pulls toward the player says so itself. The states that hang, reel and ride are the game's. |
 | `ActorVisual` | Showing the frame gameplay selects, hurt flashes, glows and colour changes. Never advances gameplay. |
 | `ColliderPoses` | Where a thing's colliders are in each of its named poses, and how each part answers a hit and a touch in it. |
 | `HitAnswers` | The named answers an enemy's parts may give a hit in place of its reactions (a shell, an armoured side): rules of hit kinds, each saying the hit passes, is swallowed, is turned back or does nothing. A pose gives one to a part, a state to the whole enemy. |
@@ -650,6 +702,8 @@ another.
   Samus and its enemies. Solids are tried first, then the terrain the body's leading edge would end in.
 - Every move of the player's body goes through the player, who keeps what the update's moves reached, so that what is taken
   by a touch can ask (`Player.Reaches`).
+- A move may be kept within a box (`MoveOptions.KeptWithin`), and says when that stopped it (`MoveResult.StoppedByTether`):
+  it is how a `Tether` limits the player, by the one mover and not by a second way of moving.
 
 **Why, and extending it.** Collision finds; owners decide. That is why there is one mover and one overlap query for
 everything, with differences as options on the call. A new need is a new option whose default is the plain behaviour. The
@@ -670,7 +724,8 @@ Nothing in this section affects play. A look reads gameplay state and is never r
 | `ShownMessage` (base), `BoxedMessage`, `MessageBox` | What shows a message while its mode runs; the engine's own, in a box; the box. |
 | `MessageNotice` | A message shown over play as a notice, in the message box's look, while play goes on. Is no mode, and takes no input. |
 | `MessageLettering`, `WrittenMessage` | How a message is laid out, what its words name in braces and the glyph of the button an input is on; the words the game writes. |
-| `MapView` | Drawing an `Area`'s map from what `Progress` says. |
+| `MapView` | Drawing an `Area`'s map from what `Progress` says, the markers the player has placed among it. |
+| `BossBar`, `UsePrompt` | A bar of the health of the boss being fought, its stages marked; the words and the button's picture shown beside a thing to use. A game's own `GameHud` holds and places them. |
 | `GameHud` (base), `ScreenControl` | What is shown over play; a control on the screen that holds actions while touched. |
 | `TouchControl` (base), `TouchButton`, `TouchPad`, `TouchStick`, `TouchLook` (base) | The controls laid over play on a touch screen: each says what its inputs are doing by the fingers on it, and keeps the finger that came onto it. The lettering of their words is the game's. |
 | `TouchLayout`, `TouchOverlay`, `TouchLayoutScreen` (base) | Where the chosen touch scheme's controls stand, as the scheme lays them and the player moved them; the controls over play, read into the scheme each update; the screen they are moved and resized on. |
@@ -746,10 +801,10 @@ in `game/pause/`, its HUD in `game/hud/`, and what each setting is in `game/sett
 | Type | Job | Does not |
 | --- | --- | --- |
 | `LookHost`, `LiveLook`, `LookPen` | The looks of a room; one mod's look, with its code; what a look draws with at one depth. | Change anything of play, draw from play's chance, or run within an update but to load in the place of a thing being made in it. |
-| `SeenRoom`, `SeenPlayer`, `SeenEnemy`, `SeenLiquid`, `SeenObject`, `SeenEffect`, `SeenShot`, `SeenPickup`, `SeenRemains`, `SeenPosition`, `SeenPicture`, `SeenMap`; the game's `SeenRain`, `SeenFog`, `SeenDrips`, `SeenCrumbleDust`, `SeenPowerBomb`, `SeenShinespark`, `SeenSteamVent`, `SeenGlassTube`, `SeenCountdown`, `SeenEnergy` | One thing of the game as a look sees it. A view is the engine's where the thing is, and else beside the thing in `game/`. | Offer anything that changes the thing, keep anything of it in play, or read a picture back from the graphics card. |
-| `ILiquidStirred`; the game's `LiquidStir`, `SwimTrail` | What goes through a room's liquid, worked out by the game once an update: the splashes, what they throw up, the bodies at it and the player's way, for the game's own look of the liquid and for a mod's, which is told it through `SeenLiquid`. | Follow which of them draws the liquid, or change anything of play. |
+| `SeenRoom`, `SeenPlayer`, `SeenEnemy`, `SeenLiquid`, `SeenObject`, `SeenEffect`, `SeenShot`, `SeenPickup`, `SeenRemains`, `SeenPosition`, `SeenPicture`, `SeenMap`, `SeenRain`, `SeenFog`, `SeenDrips`, `SeenSteamVent`, `SeenCountdown`; the game's `SeenCrumbleDust`, `SeenPowerBomb`, `SeenShinespark`, `SeenGlassTube`, `SeenEnergy` | One thing of the game as a look sees it. A view is the engine's where the thing is, and else beside the thing in `game/`. | Offer anything that changes the thing, keep anything of it in play, or read a picture back from the graphics card. |
+| `ILiquidStirred`, `LiquidStir`, `SwimTrail` | What goes through a room's liquid, worked out once an update: the splashes, what they throw up, the bodies at it and the player's way, for the game's own look of the liquid and for a mod's, which is told it through `SeenLiquid`. | Follow which of them draws the liquid, or change anything of play. |
 | `LookLightKinds` | The kinds of the game's light that fall on what a pen or a kind of bit draws, by the names its data gives. | Light anything itself, or name one thing's light. |
-| `LookShaders`, `LookPieces` | A look's shaders, made through `KeptShaders`, and the parts each may take in: the engine's, and those the game offers through its definition (`GameDefinition.LookPieces`), as this game's liquids' (`LiquidParts`). | Compile anything in play that the start could draw before it. |
+| `LookShaders`, `LookPieces` | A look's shaders, made through `KeptShaders`, and the parts each may take in: the engine's, its liquids' among them (`LiquidParts`), and those a game offers through its definition (`GameDefinition.LookPieces`). | Compile anything in play that the start could draw before it. |
 | `LookPicture` | A picture a look made of its own from colours its code worked out. | Be written again once made. |
 | `LookSolid`, `LookTiles` | Where the room is solid, and its tiles and the picture behind it as they are drawn, for the shaders of the looks that ask, one for all of them. | Exist where no look asks, or be written but when the room's tiles change. |
 | `LookPass`, `LookBits` | A picture a look's shader draws anew from its last; the bits of one kind a look has thrown. | Be read back from the graphics card; be moved by a look's code. |
@@ -856,7 +911,9 @@ may take the place of any member of it, for each thing whose data names `code` o
 The build writes a class deriving from it (`Modded` and its name) that asks the code for each member and does as the class
 does where the code has none, and such a thing is made as that (`ModClass`); every other is made as the class itself. So
 everything the class declares is virtual but its fields, which code reads and sets, and its constructors; it has a comment, and
-its types cross to code; and the build fails on what does not. A helper that several classes share is in a class of its own,
+its types cross to code; and the build fails on what does not. A state machine among its fields is read by code as the name of
+the state it is in, and is not set: what code is to read or set of a stage is a field of the thing, and what code is to do in a stage's
+place is a member of the thing that the state calls. A helper that several classes share is in a class of its own,
 not a static member of one of them. Of the mods that name code for one thing, the one laid over the rest gives all of it.
 The player's code is named in their data file; as they are made once for a session, they are always made as the generated class,
 which has nothing to ask while no code is named. A mod whose options each change them has one file of code that asks which are on (`option`).

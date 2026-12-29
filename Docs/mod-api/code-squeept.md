@@ -25,6 +25,12 @@ The offset its pictures are drawn at, which its flame's are drawn at too.
 
 **Gives** x: whole number, y: whole number.
 
+#### `self:gravity()`
+
+The speed down it gains each update, in pixels an update.
+
+**Gives** number.
+
 #### `self:rise(gravity)`
 
 Moves it by its speed and lets gravity slow or quicken that.
@@ -41,17 +47,9 @@ The four speeds up its leaps may start with, in pixels an update, of which chanc
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "begin_leap", "rising", "flipping", "flipped", "falling_back".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "begin_leap", "rising", "flipping", "flipped", "falling_back" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:placed()`
 
@@ -68,6 +66,20 @@ Sets it: where it was placed, on whole pixels, which each leap ends by putting i
 | `x` | number | Where it was placed, on whole pixels, which each leap ends by putting it back to. Across. |
 | `y` | number | Where it was placed, on whole pixels, which each leap ends by putting it back to. Down. |
 
+#### `self:draw()`
+
+The number it drew on this update, as it draws one every update whether or not it is used.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_draw(draw)`
+
+Sets it: the number it drew on this update, as it draws one every update whether or not it is used.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `draw` | something of the game's own, to keep and to give back | The number it drew on this update, as it draws one every update whether or not it is used. |
+
 ### squeept: what your code may give
 
 #### `is_rising(self)`
@@ -81,6 +93,12 @@ Whether it is on its way up, as it is while its flame shows.
 The offset its pictures are drawn at, which its flame's are drawn at too.
 
 **Gives** x: whole number, y: whole number.
+
+#### `gravity(self)`
+
+The speed down it gains each update, in pixels an update.
+
+**Gives** number.
 
 #### `rise(self, gravity)`
 

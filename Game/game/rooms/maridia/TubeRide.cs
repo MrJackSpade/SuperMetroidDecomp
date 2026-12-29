@@ -50,7 +50,7 @@ public partial class TubeRide : RoomSequence
         if (elapsed == 0)
             _speed = Pixels.FromNumber(StartSpeed);
         Player samus = room.Player;
-        samus.Position = new PixelPosition(Pixels.FromWhole(HoldsAtX), samus.Position.Y);
+        samus.BeMovedTo(new PixelPosition(Pixels.FromWhole(HoldsAtX), samus.Position.Y));
         samus.MoveBodyDown(_speed, samus.BodyMoves with { StoppedBySolids = false });
 
         // She has moved after the room's own test of its exits: the door she has reached takes her on this update.
@@ -59,7 +59,7 @@ public partial class TubeRide : RoomSequence
         if (faster >= -top && faster <= top)
             _speed = faster;
         if (LateSound.Length > 0 && elapsed + 1 == LateSoundOnUpdate)
-            room.Session.Sounds.Request(LateSound, channel: "enemies", priority: SoundPriority.Normal);
+            room.Sounds.Request(LateSound, channel: "enemies", priority: SoundPriority.Normal);
         return false;
     }
 }

@@ -116,102 +116,6 @@ public partial class MotherBrain
         DecideNextAction,
     }
 
-    /// <summary>The steps of her finishing off a weak Samus.</summary>
-    protected internal enum FinishOff
-    {
-        /// <summary>She toys with Samus until a volley of rings would nearly kill her.</summary>
-        AttackUntilSamusIsLow,
-
-        /// <summary>She gets to her feet.</summary>
-        StandUp,
-
-        /// <summary>She looks on for a moment, and then stretches.</summary>
-        Admire,
-
-        /// <summary>She stretches, and then begins to gather her last beam.</summary>
-        ChargeFinalBeam,
-
-        /// <summary>A few updates later she draws her head back, and the giant Metroid comes into the room.</summary>
-        BringInBaby,
-
-        /// <summary>The beam gathers until she swings her head down and fires.</summary>
-        FireFinalBeam,
-
-        /// <summary>She fires, until the giant Metroid takes her.</summary>
-        FinalBeamHolding,
-    }
-
-    /// <summary>The steps of her being drained by the giant Metroid.</summary>
-    protected internal enum Drain
-    {
-        /// <summary>It has latched on, and her head is thrown back.</summary>
-        TakenAback,
-
-        /// <summary>Her head is held back a while, her colours going round the rainbow.</summary>
-        RegainBalance,
-
-        /// <summary>She staggers to and fro with her beam still firing, more and more slowly.</summary>
-        FiringRainbowBeam,
-
-        /// <summary>Her beam has given out, and she staggers through the last of it.</summary>
-        RainbowBeamRunOut,
-
-        /// <summary>She backs to the end of the room.</summary>
-        MoveToBackOfRoom,
-
-        /// <summary>She slumps into a crouch once her neck is still and she stands.</summary>
-        SlumpOnceNeckIsRaised,
-
-        /// <summary>She is slumped, her own colours still on her.</summary>
-        WaitBeforeGreying,
-
-        /// <summary>She greys a step at a time, and lies lifeless at the end of it.</summary>
-        TransitionToGrey,
-    }
-
-    /// <summary>The steps of her coming back to life, and of her killing the giant Metroid.</summary>
-    protected internal enum Revival
-    {
-        /// <summary>She is grey and lifeless, and how long she stays so is set.</summary>
-        InanimateGrey,
-
-        /// <summary>She is grey and lifeless, until she breathes and drools again.</summary>
-        ShowSignsOfLife,
-
-        /// <summary>Her colours come back a step at a time.</summary>
-        TransitionFromGrey,
-
-        /// <summary>She gets to her feet.</summary>
-        WakeUp,
-
-        /// <summary>Her head swings down for a moment before she stretches.</summary>
-        WakeUpStretch,
-
-        /// <summary>She stretches, and then walks up to the Metroid and Samus.</summary>
-        WalkUpToBaby,
-
-        /// <summary>Her head begins to bob.</summary>
-        PrepareNeckForBabyDeath,
-
-        /// <summary>She makes sure that she stands, and comes on.</summary>
-        FinishPreparingForBabyDeath,
-
-        /// <summary>She waits for chance to have her fire a volley at the Metroid, shifting how she stands meanwhile.</summary>
-        MurderBabyAttack,
-
-        /// <summary>She rests after a volley.</summary>
-        MurderBabyAttackCooldown,
-
-        /// <summary>The Metroid has let go of Samus, and she backs off for her last volley at it.</summary>
-        PrepareForFinalBabyAttack,
-
-        /// <summary>The Metroid comes at her, and she fires it.</summary>
-        ExecuteFinalBabyAttack,
-
-        /// <summary>She stands while the Metroid dies, until it says that her last form begins.</summary>
-        FinalBabyAttackHolding,
-    }
-
     /// <summary>One stage of her stagger as the Metroid drains her: how she walks, how fast her neck turns, and how long she then pauses.</summary>
     /// <param name="Speed">How fast she steps, as the walks are named: "really_fast" through "really_slow".</param>
     /// <param name="NeckTurn">How fast her neck turns, in 256ths of a step of angle an update.</param>
@@ -246,14 +150,17 @@ public partial class MotherBrain
     /// <summary>The step of her rainbow beam she is at.</summary>
     internal virtual Rainbow RainbowStage { get; set; }
 
-    /// <summary>The step of her finishing off Samus she is at.</summary>
-    private FinishOff _finishOff;
+    /// <summary>The step of her finishing off Samus she is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _finishOff;
 
-    /// <summary>The step of her draining she is at.</summary>
-    private Drain _drain;
+    /// <summary>Whether the step of her late fight's stage asked for the next to be played on this update too.</summary>
+    private bool _again;
 
-    /// <summary>The step of her coming back she is at.</summary>
-    private Revival _revival;
+    /// <summary>The step of her draining she is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _drain;
+
+    /// <summary>The step of her coming back she is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _revival;
 
     /// <summary>How wide the beam is, in halves of a step of angle.</summary>
     private int _beamWidth;
@@ -378,7 +285,8 @@ public partial class MotherBrain
         }
 
         WalkCredit = 0;
-        (_thirdNeck, PhaseTimer) = (ThirdNeck.StartHyperBeamRecoil, 1);
+        PhaseTimer = 1;
+        _thirdNeck.ChangeTo(new StartHyperBeamRecoil());
     }
 
     /// <summary>Acts on the cues of her brain's timelines that only her late fight gives.</summary>
@@ -469,7 +377,7 @@ public partial class MotherBrain
                 WidenBeam();
                 AimBeam(samus);
                 // She holds her fire while one of Samus's power bombs is going off.
-                if (!Room.Projectiles.OfType<PowerBomb>().Any() && --PhaseTimer <= 0)
+                if (!PowerBombBlasts.AnyBombIn(Room) && --PhaseTimer <= 0)
                     StartActiveBeam(samus);
                 return false;
 
@@ -496,7 +404,7 @@ public partial class MotherBrain
             case Rainbow.DrainingSamus:
                 ContinueBeam(samus, widening: true);
                 DrainSamus(samus);
-                if (samus.State is not DrainedState)
+                if (!((IDrained)samus).IsDrained)
                     return false;
                 MoveSamusDown(samus, samus.Position.Y.Whole <= BeamMiddleY ? Pixels.FromNumber(0.25) : Pixels.FromNumber(-0.25));
                 if (--PhaseTimer <= 0)
@@ -512,10 +420,11 @@ public partial class MotherBrain
                 _samusFall = new PixelVelocity(Pixels.FromWhole(-1), Pixels.Zero);
                 // The beam lets her go: her own move on this update is hers, as the cartridge gives her back her
                 // control, and she is put back on her knees on the next.
-                if (samus.State is DrainedState pinned)
+                var pinned = (IDrained)samus;
+                if (pinned.IsDrained)
                 {
-                    _samusCanStand = pinned.CanStand;
-                    pinned.Release();
+                    _samusCanStand = pinned.CanStandDrained;
+                    pinned.LetGoFromBeam();
                 }
 
                 StopBeamSound();
@@ -553,7 +462,8 @@ public partial class MotherBrain
 
                 WalkForward(Position.X.Whole + 16, "really_slow");
                 _babyCalled = false;
-                (LateStage, _finishOff) = (Late.FinishingOff, FinishOff.AttackUntilSamusIsLow);
+                LateStage = Late.FinishingOff;
+                _finishOff.ChangeTo(new AttackUntilSamusIsLow());
                 return false;
 
             default:
@@ -603,7 +513,7 @@ public partial class MotherBrain
         {
             _beamSounding = true;
             if (Values.RainbowBeamSound.Length > 0)
-                Room.Session.Sounds.Request(Values.RainbowBeamSound, channel: "beam", from: this);
+                Room.Sounds.Request(Values.RainbowBeamSound, channel: "beam", from: this);
         }
 
         _rainbowColours = true;
@@ -627,7 +537,7 @@ public partial class MotherBrain
     public virtual void GoOnAfterPause()
     {
         if (_beamSounding && Values.RainbowBeamSound.Length > 0)
-            Room.Session.Sounds.Request(Values.RainbowBeamSound, channel: "beam", from: this);
+            Room.Sounds.Request(Values.RainbowBeamSound, channel: "beam", from: this);
     }
 
     /// <summary>Ends the beam's sound, with the sound her data names for that.</summary>
@@ -635,7 +545,7 @@ public partial class MotherBrain
     {
         _beamSounding = false;
         if (Values.RainbowBeamStopSound.Length > 0)
-            Room.Session.Sounds.Request(Values.RainbowBeamStopSound, channel: "beam", from: this);
+            Room.Sounds.Request(Values.RainbowBeamStopSound, channel: "beam", from: this);
     }
 
     /// <summary>The blasts of the beam stay on Samus as she is thrown about.</summary>
@@ -652,13 +562,13 @@ public partial class MotherBrain
     /// <returns>True once she is against the wall.</returns>
     protected virtual bool ThrowSamusTowardWall(Player samus)
     {
-        if (samus.State is not DrainedState)
+        if (!((IDrained)samus).IsDrained)
             return true;
         Pixels speed = Pixels.FromWhole(16);
         if (MoveSamusAcross(samus, speed))
             return true;
         // Down by the push's speed along the beam's sine a quarter turn on, in 256ths of a pixel.
-        MoveSamusDown(samus, CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(In256ths(speed), _beamAngle + Turns.PerTurn / 4)));
+        MoveSamusDown(samus, CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(CartridgeAngles.In256ths(speed), _beamAngle + Turns.PerTurn / 4)));
         return false;
     }
 
@@ -672,13 +582,11 @@ public partial class MotherBrain
         // Every way out of the push tells the view she stood where it leaves her: the view sees no whole pixel of it.
         if (moved.X.Whole >= BeamWallX)
         {
-            samus.Position = new PixelPosition(Pixels.FromWhole(BeamWallX), samus.Position.Y);
-            samus.Room.Session.Camera.TakePlayerToHaveStoodAtX(BeamWallX);
+            samus.BeMovedAcrossUnfollowed(new PixelPosition(Pixels.FromWhole(BeamWallX), samus.Position.Y));
             return true;
         }
 
-        samus.Position = moved;
-        samus.Room.Session.Camera.TakePlayerToHaveStoodAtX(moved.X.Whole);
+        samus.BeMovedAcrossUnfollowed(moved);
         return false;
     }
 
@@ -692,13 +600,11 @@ public partial class MotherBrain
         bool high = moved.Y.Whole < BeamCeiling;
         if (high || moved.Y.Whole >= BeamFloor)
         {
-            samus.Position = new PixelPosition(samus.Position.X, Pixels.FromWhole(high ? BeamCeiling : BeamFloor));
-            samus.Room.Session.Camera.TakePlayerToHaveStoodAtY(high ? BeamCeiling : BeamFloor);
+            samus.BeMovedDownUnfollowed(new PixelPosition(samus.Position.X, Pixels.FromWhole(high ? BeamCeiling : BeamFloor)));
             return true;
         }
 
-        samus.Position = moved;
-        samus.Room.Session.Camera.TakePlayerToHaveStoodAtY(moved.Y.Whole);
+        samus.BeMovedDownUnfollowed(moved);
         return false;
     }
 
@@ -709,9 +615,9 @@ public partial class MotherBrain
         Inventory inventory = samus.Inventory;
         int energy = inventory.Amount(Inventory.Energy);
         int taken = inventory.Can(Abilities.DrainProtection) ? 1 : 2;
-        inventory.Lose(Inventory.Energy, Math.Min(energy, taken));
+        samus.Drain(Math.Min(energy, taken));
         var her = (IDrained)samus;
-        if (Room.Session.EnemyPasses % 4 == 0)
+        if (Room.EnemyPasses % 4 == 0)
         {
             her.LoseOneToDrain(Amounts.Missiles);
             her.LoseOneToDrain(Amounts.SuperMissiles);
@@ -727,7 +633,7 @@ public partial class MotherBrain
     /// <returns>True once she has landed.</returns>
     protected virtual bool DropSamus(Player samus)
     {
-        if (samus.State is not DrainedState)
+        if (!((IDrained)samus).IsDrained)
             return true;
         Pixels across = _samusFall.X + Pixels.FromNumber(1 / 128.0);
         _samusFall = _samusFall.WithX(across.IsNegative ? across : Pixels.Zero);
@@ -755,7 +661,7 @@ public partial class MotherBrain
             + new Vector2(CartridgeAngles.FineSignedSine(angle), CartridgeAngles.FineSignedSine(angle + Turns.PerTurn / 4)) * reach;
         // Every colour of the rainbow in turn, each pure: paler, the owner found them "too flat" (2026-12-07, #4711).
         beam.Show(new Vector2(mouth.X.Whole, mouth.Y.Whole), Edge(_beamAngle - half), Edge(_beamAngle + half),
-            Color.FromHsv(_rainbowColour % 12 / 12f, 1f, 1f), Room.Session.Light);
+            Color.FromHsv(_rainbowColour % 12 / 12f, 1f, 1f), Room.Light);
     }
 
     /// <summary>
@@ -786,55 +692,128 @@ public partial class MotherBrain
     /// <returns>Whether the next step is played within this update too.</returns>
     protected virtual bool StepFinishOff(Player samus)
     {
-        switch (_finishOff)
+        _finishOff.Step();
+        return _again;
+    }
+
+    /// <summary>She toys with Samus until a volley of rings would nearly kill her.</summary>
+    private sealed class AttackUntilSamusIsLow : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            case FinishOff.AttackUntilSamusIsLow:
-                ToyWithSamus(samus);
-                return false;
+            Player samus = motherBrain.Room.Player;
+            motherBrain.ToyWithSamus(samus);
+            motherBrain._again = false;
+            return motherBrain._finishOff.Current;
+        }
+    }
 
-            case FinishOff.StandUp:
-                if (!TryStand())
-                    return false;
-                (_finishOff, PhaseTimer) = (FinishOff.Admire, 17);
-                return true;
+    /// <summary>She gets to her feet.</summary>
+    private sealed class StandUp : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (!motherBrain.TryStand())
+            {
+                motherBrain._again = false;
+                return motherBrain._finishOff.Current;
+            }
+            motherBrain.PhaseTimer = 17;
+            motherBrain._finishOff.ChangeTo(new Admire());
+            motherBrain._again = true;
+            return motherBrain._finishOff.Current;
+        }
+    }
 
-            case FinishOff.Admire:
-                if (--PhaseTimer > 0)
-                    return false;
-                PlayHead("stretching_phase2");
-                (_finishOff, PhaseTimer) = (FinishOff.ChargeFinalBeam, 257);
-                return false;
+    /// <summary>She looks on for a moment, and then stretches.</summary>
+    private sealed class Admire : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._finishOff.Current;
+            }
+            motherBrain.PlayHead("stretching_phase2");
+            motherBrain.PhaseTimer = 257;
+            motherBrain._finishOff.ChangeTo(new ChargeFinalBeam());
+            motherBrain._again = false;
+            return motherBrain._finishOff.Current;
+        }
+    }
 
-            case FinishOff.ChargeFinalBeam:
-                if (--PhaseTimer > 0)
-                    return false;
-                PlayHead("charging_rainbow_beam");
-                (_finishOff, PhaseTimer) = (FinishOff.BringInBaby, 4);
-                return true;
+    /// <summary>She stretches, and then begins to gather her last beam.</summary>
+    private sealed class ChargeFinalBeam : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._finishOff.Current;
+            }
+            motherBrain.PlayHead("charging_rainbow_beam");
+            motherBrain.PhaseTimer = 4;
+            motherBrain._finishOff.ChangeTo(new BringInBaby());
+            motherBrain._again = true;
+            return motherBrain._finishOff.Current;
+        }
+    }
 
-            case FinishOff.BringInBaby:
-                if (--PhaseTimer > 0)
-                    return false;
-                RetractHead();
-                CallBaby();
-                (_finishOff, PhaseTimer) = (FinishOff.FireFinalBeam, 257);
-                return false;
+    /// <summary>A few updates later she draws her head back, and the giant Metroid comes into the room.</summary>
+    private sealed class BringInBaby : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._finishOff.Current;
+            }
+            motherBrain.RetractHead();
+            motherBrain.CallBaby();
+            motherBrain.PhaseTimer = 257;
+            motherBrain._finishOff.ChangeTo(new FireFinalBeam());
+            motherBrain._again = false;
+            return motherBrain._finishOff.Current;
+        }
+    }
 
-            case FinishOff.FireFinalBeam:
-                if (--PhaseTimer > 0)
-                    return false;
-                PlayHead("firing_rainbow_beam");
-                (LowerNeckMove, UpperNeckMove, NeckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
-                Sound(Values.ChargeStopSound);
-                _rainbowColour = 0;
-                _finishOff = FinishOff.FinalBeamHolding;
-                return false;
+    /// <summary>The beam gathers until she swings her head down and fires.</summary>
+    private sealed class FireFinalBeam : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._finishOff.Current;
+            }
+            motherBrain.PlayHead("firing_rainbow_beam");
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove, motherBrain.NeckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
+            motherBrain.Sound(motherBrain.Values.ChargeStopSound);
+            motherBrain._rainbowColour = 0;
+            motherBrain._finishOff.ChangeTo(new FinalBeamHolding());
+            motherBrain._again = false;
+            return motherBrain._finishOff.Current;
+        }
+    }
 
-            case FinishOff.FinalBeamHolding:
-                return false;
-
-            default:
-                throw new InvalidOperationException($"Mother Brain's finishing of Samus has no step {_finishOff}.");
+    /// <summary>She fires, until the giant Metroid takes her.</summary>
+    private sealed class FinalBeamHolding : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain._again = false;
+            return motherBrain._finishOff.Current;
         }
     }
 
@@ -848,7 +827,7 @@ public partial class MotherBrain
         int energy = samus.Inventory.Amount(Inventory.Energy);
         if (samus.EnergyLostTo(HitOf("ring")) * 4 + 20 >= energy)
         {
-            _finishOff = FinishOff.StandUp;
+            _finishOff.ChangeTo(new StandUp());
             return;
         }
 
@@ -902,22 +881,32 @@ public partial class MotherBrain
     /// <summary>The Metroid has latched on and begun to drain her.</summary>
     internal virtual void BeDrainedByBaby()
     {
-        (LateStage, _drain) = (Late.Drained, Drain.TakenAback);
+        LateStage = Late.Drained;
+        _drain.ChangeTo(new TakenAback());
         _beamSounding = true;
         if (Values.RainbowBeamSound.Length > 0)
-            Room.Session.Sounds.Request(Values.RainbowBeamSound, channel: "beam", from: this);
+            Room.Sounds.Request(Values.RainbowBeamSound, channel: "beam", from: this);
     }
 
     /// <summary>The Metroid, hurt, has let go of Samus: she backs off for her last volley at it.</summary>
-    internal virtual void PrepareForLastBabyAttack() => (LateStage, _revival) = (Late.Reviving, Revival.PrepareForFinalBabyAttack);
+    internal virtual void PrepareForLastBabyAttack()
+    {
+        LateStage = Late.Reviving;
+        _revival.ChangeTo(new PrepareForFinalBabyAttack());
+    }
 
     /// <summary>The Metroid is coming at her: she fires her last volley at it.</summary>
-    internal virtual void FireLastBabyAttack() => (LateStage, _revival) = (Late.Reviving, Revival.ExecuteFinalBabyAttack);
+    internal virtual void FireLastBabyAttack()
+    {
+        LateStage = Late.Reviving;
+        _revival.ChangeTo(new ExecuteFinalBabyAttack());
+    }
 
     /// <summary>The Metroid is dead and Samus has its gift: her last form's fight begins.</summary>
     internal virtual void BeginThirdPhase()
     {
-        (LateStage, _third) = (Late.ThirdPhase, Third.RecoverMakeSomeDistance);
+        LateStage = Late.ThirdPhase;
+        _third.ChangeTo(new RecoverMakeSomeDistance());
         _babyCalled = false;
         _baby = null;
     }
@@ -938,93 +927,182 @@ public partial class MotherBrain
     /// <returns>Whether the next step is played within this update too.</returns>
     protected virtual bool StepDrain()
     {
-        switch (_drain)
+        _drain.Step();
+        return _again;
+    }
+
+    /// <summary>It has latched on, and her head is thrown back.</summary>
+    private sealed class TakenAback : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            case Drain.TakenAback:
-                CurrentForm = Form.Drained;
-                (LowerNeckMove, UpperNeckMove, NeckTurn) = (NeckMove.Raise, NeckMove.Raise, NeckTakenAback);
-                (_drain, PhaseTimer) = (Drain.RegainBalance, 49);
-                return true;
+            motherBrain.CurrentForm = Form.Drained;
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove, motherBrain.NeckTurn) = (NeckMove.Raise, NeckMove.Raise, NeckTakenAback);
+            motherBrain.PhaseTimer = 49;
+            motherBrain._drain.ChangeTo(new RegainBalance());
+            motherBrain._again = true;
+            return motherBrain._drain.Current;
+        }
+    }
 
-            case Drain.RegainBalance:
-                _rainbowColours = true;
-                if (--PhaseTimer > 0)
-                    return false;
-                (_stagger, _staggerPause, _staggerSpeed) = (0, 0, "really_fast");
-                (LowerNeckMove, UpperNeckMove) = (NeckMove.BobDown, NeckMove.BobUp);
-                _drain = Drain.FiringRainbowBeam;
-                return false;
+    /// <summary>Her head is held back a while, her colours going round the rainbow.</summary>
+    private sealed class RegainBalance : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain._rainbowColours = true;
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._drain.Current;
+            }
+            (motherBrain._stagger, motherBrain._staggerPause, motherBrain._staggerSpeed) = (0, 0, "really_fast");
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckMove.BobDown, NeckMove.BobUp);
+            motherBrain._drain.ChangeTo(new FiringRainbowBeam());
+            motherBrain._again = false;
+            return motherBrain._drain.Current;
+        }
+    }
 
-            case Drain.FiringRainbowBeam:
-                if (BrainShake == 0)
-                    BrainShake = 50;
-                _rainbowColours = true;
-                StepStagger();
-                Stagger stage = Staggers[_stagger];
-                (_staggerSpeed, NeckTurn) = (stage.Speed, stage.NeckTurn);
-                if (!stage.BeamRunsOut)
-                    return false;
-                // Her beam gives out, and she is left pale.
-                _rainbowColours = false;
-                Colours.ShowDrainedRainbow();
-                StopBeamSound();
-                _drain = Drain.RainbowBeamRunOut;
-                return false;
+    /// <summary>She staggers to and fro with her beam still firing, more and more slowly.</summary>
+    private sealed class FiringRainbowBeam : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.BrainShake == 0)
+                motherBrain.BrainShake = 50;
+            motherBrain._rainbowColours = true;
+            motherBrain.StepStagger();
+            Stagger stage = Staggers[motherBrain._stagger];
+            (motherBrain._staggerSpeed, motherBrain.NeckTurn) = (stage.Speed, stage.NeckTurn);
+            if (!stage.BeamRunsOut)
+            {
+                motherBrain._again = false;
+                return motherBrain._drain.Current;
+            }
+            // Her beam gives out, and she is left pale.
+            motherBrain._rainbowColours = false;
+            motherBrain.Colours.ShowDrainedRainbow();
+            motherBrain.StopBeamSound();
+            motherBrain._drain.ChangeTo(new RainbowBeamRunOut());
+            motherBrain._again = false;
+            return motherBrain._drain.Current;
+        }
+    }
 
-            case Drain.RainbowBeamRunOut:
-                if (!StepStagger())
-                    return false;
-                (NeckTurn, LowerNeckMove, UpperNeckMove) = (NeckSlow, NeckMove.Raise, NeckMove.Raise);
-                PlayHead("dying_drool");
-                _drain = Drain.MoveToBackOfRoom;
-                return true;
+    /// <summary>Her beam has given out, and she staggers through the last of it.</summary>
+    private sealed class RainbowBeamRunOut : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (!motherBrain.StepStagger())
+            {
+                motherBrain._again = false;
+                return motherBrain._drain.Current;
+            }
+            (motherBrain.NeckTurn, motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckSlow, NeckMove.Raise, NeckMove.Raise);
+            motherBrain.PlayHead("dying_drool");
+            motherBrain._drain.ChangeTo(new MoveToBackOfRoom());
+            motherBrain._again = true;
+            return motherBrain._drain.Current;
+        }
+    }
 
-            case Drain.MoveToBackOfRoom:
-                if (!WalkBackward(40, "really_slow"))
-                    return false;
-                _drain = Drain.SlumpOnceNeckIsRaised;
-                UpperNeckMove = NeckMove.None;
-                return true;
+    /// <summary>She backs to the end of the room.</summary>
+    private sealed class MoveToBackOfRoom : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (!motherBrain.WalkBackward(40, "really_slow"))
+            {
+                motherBrain._again = false;
+                return motherBrain._drain.Current;
+            }
+            motherBrain._drain.ChangeTo(new SlumpOnceNeckIsRaised());
+            motherBrain.UpperNeckMove = NeckMove.None;
+            motherBrain._again = true;
+            return motherBrain._drain.Current;
+        }
+    }
 
-            case Drain.SlumpOnceNeckIsRaised:
-                if (LowerNeckMove != NeckMove.None || UpperNeckMove != NeckMove.None)
-                    return false;
-                Drools = false;
-                if (CurrentPose != Pose.Standing)
-                    return false;
-                Play("crouch_fast", restart: true);
-                (_drain, PhaseTimer) = (Drain.WaitBeforeGreying, 65);
-                return false;
+    /// <summary>She slumps into a crouch once her neck is still and she stands.</summary>
+    private sealed class SlumpOnceNeckIsRaised : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.LowerNeckMove != NeckMove.None || motherBrain.UpperNeckMove != NeckMove.None)
+            {
+                motherBrain._again = false;
+                return motherBrain._drain.Current;
+            }
+            motherBrain.Drools = false;
+            if (motherBrain.CurrentPose != Pose.Standing)
+            {
+                motherBrain._again = false;
+                return motherBrain._drain.Current;
+            }
+            motherBrain.Play("crouch_fast", restart: true);
+            motherBrain.PhaseTimer = 65;
+            motherBrain._drain.ChangeTo(new WaitBeforeGreying());
+            motherBrain._again = false;
+            return motherBrain._drain.Current;
+        }
+    }
 
-            case Drain.WaitBeforeGreying:
-                if (--PhaseTimer > 0)
-                    return false;
-                // Her first step toward grey shows a step's length from now, counting this update.
-                (_greyStep, _greyWait) = (0, Values.DrainedGreyStepUpdates);
-                _drain = Drain.TransitionToGrey;
-                return true;
+    /// <summary>She is slumped, her own colours still on her.</summary>
+    private sealed class WaitBeforeGreying : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._drain.Current;
+            }
+            // Her first step toward grey shows a step's length from now, counting this update.
+            (motherBrain._greyStep, motherBrain._greyWait) = (0, motherBrain.Values.DrainedGreyStepUpdates);
+            motherBrain._drain.ChangeTo(new TransitionToGrey());
+            motherBrain._again = true;
+            return motherBrain._drain.Current;
+        }
+    }
 
-            case Drain.TransitionToGrey:
-                // Each step shows for its updates, the last as well: she lies grey only on the update after the last
-                // has had them.
-                if (--_greyWait > 0)
-                    return false;
-                if (_greyStep < Colours.DrainSteps)
-                {
-                    _greyWait = Values.DrainedGreyStepUpdates;
-                    Colours.ShowDrain(_greyStep++);
-                    return false;
-                }
+    /// <summary>She greys a step at a time, and lies lifeless at the end of it.</summary>
+    private sealed class TransitionToGrey : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            // Each step shows for its updates, the last as well: she lies grey only on the update after the last
+            // has had them.
+            if (--motherBrain._greyWait > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._drain.Current;
+            }
+            if (motherBrain._greyStep < motherBrain.Colours.DrainSteps)
+            {
+                motherBrain._greyWait = motherBrain.Values.DrainedGreyStepUpdates;
+                motherBrain.Colours.ShowDrain(motherBrain._greyStep++);
+                motherBrain._again = false;
+                return motherBrain._drain.Current;
+            }
 
-                HeadHealth = Values.ThirdPhaseHealth;
-                _isCorpse = true;
-                Breathes = false;
-                CurrentForm = Form.SecondPhase;
-                (LateStage, _revival) = (Late.Reviving, Revival.InanimateGrey);
-                return false;
-
-            default:
-                throw new InvalidOperationException($"Mother Brain's draining has no step {_drain}.");
+            motherBrain.HeadHealth = motherBrain.Values.ThirdPhaseHealth;
+            motherBrain._isCorpse = true;
+            motherBrain.Breathes = false;
+            motherBrain.CurrentForm = Form.SecondPhase;
+            motherBrain.LateStage = Late.Reviving;
+            motherBrain._revival.ChangeTo(new InanimateGrey());
+            motherBrain._again = false;
+            return motherBrain._drain.Current;
         }
     }
 
@@ -1058,101 +1136,231 @@ public partial class MotherBrain
     /// <returns>Whether the next step is played within this update too.</returns>
     protected virtual bool StepRevival()
     {
-        switch (_revival)
+        _revival.Step();
+        return _again;
+    }
+
+    /// <summary>She is grey and lifeless, and how long she stays so is set.</summary>
+    private sealed class InanimateGrey : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            case Revival.InanimateGrey:
-                (_revival, PhaseTimer) = (Revival.ShowSignsOfLife, 769);
-                return false;
+            motherBrain.PhaseTimer = 769;
+            motherBrain._revival.ChangeTo(new ShowSignsOfLife());
+            motherBrain._again = false;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.ShowSignsOfLife:
-                if (--PhaseTimer > 0)
-                    return false;
-                (Breathes, Drools) = (true, true);
-                (_greyStep, _greyWait) = (Colours.DrainSteps, 225);
-                _revival = Revival.TransitionFromGrey;
-                return true;
+    /// <summary>She is grey and lifeless, until she breathes and drools again.</summary>
+    private sealed class ShowSignsOfLife : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._revival.Current;
+            }
+            (motherBrain.Breathes, motherBrain.Drools) = (true, true);
+            (motherBrain._greyStep, motherBrain._greyWait) = (motherBrain.Colours.DrainSteps, 225);
+            motherBrain._revival.ChangeTo(new TransitionFromGrey());
+            motherBrain._again = true;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.TransitionFromGrey:
-                // Each step shows for its updates, the last as well: she wakes only on the update after the last has
-                // had them.
-                if (--_greyWait > 0)
-                    return false;
-                if (_greyStep > 0)
-                {
-                    _greyWait = Values.DrainedGreyStepUpdates;
-                    Colours.ShowRevival(Colours.DrainSteps - _greyStep--);
-                    return false;
-                }
+    /// <summary>Her colours come back a step at a time.</summary>
+    private sealed class TransitionFromGrey : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            // Each step shows for its updates, the last as well: she wakes only on the update after the last has
+            // had them.
+            if (--motherBrain._greyWait > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._revival.Current;
+            }
+            if (motherBrain._greyStep > 0)
+            {
+                motherBrain._greyWait = motherBrain.Values.DrainedGreyStepUpdates;
+                motherBrain.Colours.ShowRevival(motherBrain.Colours.DrainSteps - motherBrain._greyStep--);
+                motherBrain._again = false;
+                return motherBrain._revival.Current;
+            }
 
-                _revival = Revival.WakeUp;
-                return true;
+            motherBrain._revival.ChangeTo(new WakeUp());
+            motherBrain._again = true;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.WakeUp:
-                if (!TryStand())
-                    return false;
-                (LowerNeckMove, UpperNeckMove, NeckTurn, NeckMoves) = (NeckMove.Lower, NeckMove.Lower, NeckFast, true);
-                (_revival, PhaseTimer) = (Revival.WakeUpStretch, 17);
-                return true;
+    /// <summary>She gets to her feet.</summary>
+    private sealed class WakeUp : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (!motherBrain.TryStand())
+            {
+                motherBrain._again = false;
+                return motherBrain._revival.Current;
+            }
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove, motherBrain.NeckTurn, motherBrain.NeckMoves) = (NeckMove.Lower, NeckMove.Lower, NeckFast, true);
+            motherBrain.PhaseTimer = 17;
+            motherBrain._revival.ChangeTo(new WakeUpStretch());
+            motherBrain._again = true;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.WakeUpStretch:
-                if (--PhaseTimer > 0)
-                    return false;
-                PlayHead("stretching_phase3");
-                (_revival, PhaseTimer) = (Revival.WalkUpToBaby, 129);
-                return true;
+    /// <summary>Her head swings down for a moment before she stretches.</summary>
+    private sealed class WakeUpStretch : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._revival.Current;
+            }
+            motherBrain.PlayHead("stretching_phase3");
+            motherBrain.PhaseTimer = 129;
+            motherBrain._revival.ChangeTo(new WalkUpToBaby());
+            motherBrain._again = true;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.WalkUpToBaby:
-                if (PhaseTimer > 0 && --PhaseTimer > 0)
-                    return false;
-                WalkForward(80, "fast");
-                if (Position.X.Whole <= 80)
-                    return false;
-                (_isCorpse, _hasRevived, _showsHealth) = (false, true, true);
-                _revival = Revival.PrepareNeckForBabyDeath;
-                return false;
+    /// <summary>She stretches, and then walks up to the Metroid and Samus.</summary>
+    private sealed class WalkUpToBaby : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.PhaseTimer > 0 && --motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._revival.Current;
+            }
+            motherBrain.WalkForward(80, "fast");
+            if (motherBrain.Position.X.Whole <= 80)
+            {
+                motherBrain._again = false;
+                return motherBrain._revival.Current;
+            }
+            (motherBrain._isCorpse, motherBrain._hasRevived, motherBrain._showsHealth) = (false, true, true);
+            motherBrain._revival.ChangeTo(new PrepareNeckForBabyDeath());
+            motherBrain._again = false;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.PrepareNeckForBabyDeath:
-                _babyAttacks = 0;
-                (NeckMoves, LowerNeckMove, UpperNeckMove, NeckTurn) = (true, NeckMove.BobDown, NeckMove.BobUp, NeckSlow);
-                _revival = Revival.FinishPreparingForBabyDeath;
-                return true;
+    /// <summary>Her head begins to bob.</summary>
+    private sealed class PrepareNeckForBabyDeath : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain._babyAttacks = 0;
+            (motherBrain.NeckMoves, motherBrain.LowerNeckMove, motherBrain.UpperNeckMove, motherBrain.NeckTurn) = (true, NeckMove.BobDown, NeckMove.BobUp, NeckSlow);
+            motherBrain._revival.ChangeTo(new FinishPreparingForBabyDeath());
+            motherBrain._again = true;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.FinishPreparingForBabyDeath:
-                if (!TryStand())
-                    return false;
-                _revival = Revival.MurderBabyAttack;
-                WalkForward(80, "really_slow");
-                return true;
+    /// <summary>She makes sure that she stands, and comes on.</summary>
+    private sealed class FinishPreparingForBabyDeath : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (!motherBrain.TryStand())
+            {
+                motherBrain._again = false;
+                return motherBrain._revival.Current;
+            }
+            motherBrain._revival.ChangeTo(new MurderBabyAttack());
+            motherBrain.WalkForward(80, "really_slow");
+            motherBrain._again = true;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.MurderBabyAttack:
-                uint roll = Random.Last.Number & 0xFFFF;
-                MaybeChangePosture(roll);
-                if (roll < 32768)
-                    return false;
-                PlayHead(_babyCalled ? "attacking_baby_metroid" : "four_onion_rings_phase3");
-                (_revival, PhaseTimer) = (Revival.MurderBabyAttackCooldown, 65);
-                return false;
+    /// <summary>She waits for chance to have her fire a volley at the Metroid, shifting how she stands meanwhile.</summary>
+    private sealed class MurderBabyAttack : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            uint roll = motherBrain.Random.Last.Number & 0xFFFF;
+            motherBrain.MaybeChangePosture(roll);
+            if (roll < 32768)
+            {
+                motherBrain._again = false;
+                return motherBrain._revival.Current;
+            }
+            motherBrain.PlayHead(motherBrain._babyCalled ? "attacking_baby_metroid" : "four_onion_rings_phase3");
+            motherBrain.PhaseTimer = 65;
+            motherBrain._revival.ChangeTo(new MurderBabyAttackCooldown());
+            motherBrain._again = false;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.MurderBabyAttackCooldown:
-                if (--PhaseTimer <= 0)
-                    _revival = Revival.MurderBabyAttack;
-                return false;
+    /// <summary>She rests after a volley.</summary>
+    private sealed class MurderBabyAttackCooldown : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer <= 0)
+                motherBrain._revival.ChangeTo(new MurderBabyAttack());
+            motherBrain._again = false;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.PrepareForFinalBabyAttack:
-                TryStand();
-                WalkBackward(64, "fast");
-                return false;
+    /// <summary>The Metroid has let go of Samus, and she backs off for her last volley at it.</summary>
+    private sealed class PrepareForFinalBabyAttack : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.TryStand();
+            motherBrain.WalkBackward(64, "fast");
+            motherBrain._again = false;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.ExecuteFinalBabyAttack:
-                PlayHead("attacking_baby_metroid");
-                _revival = Revival.FinalBabyAttackHolding;
-                return false;
+    /// <summary>The Metroid comes at her, and she fires it.</summary>
+    private sealed class ExecuteFinalBabyAttack : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.PlayHead("attacking_baby_metroid");
+            motherBrain._revival.ChangeTo(new FinalBabyAttackHolding());
+            motherBrain._again = false;
+            return motherBrain._revival.Current;
+        }
+    }
 
-            case Revival.FinalBabyAttackHolding:
-                return false;
-
-            default:
-                throw new InvalidOperationException($"Mother Brain's coming back has no step {_revival}.");
+    /// <summary>She stands while the Metroid dies, until it says that her last form begins.</summary>
+    private sealed class FinalBabyAttackHolding : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain._again = false;
+            return motherBrain._revival.Current;
         }
     }
 }

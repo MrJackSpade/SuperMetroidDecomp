@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -27,29 +28,11 @@ public partial class BabyTurtle : Enemy
     /// <inheritdoc/>
     protected override BabyTurtleValues NewValues() => new();
 
-    protected internal enum Doing
-    {
-        /// <summary>It crawls with no one on it, and hides when Samus stands on it.</summary>
-        Crawling,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<BabyTurtle> _doing;
 
-        /// <summary>It hides in its shell with Samus on it, or only just off.</summary>
-        HidingRidden,
-
-        /// <summary>It hides with no one on it: it comes out after a while, or spins off if she stands on it again.</summary>
-        Hiding,
-
-        /// <summary>It spins away, and nothing stops it yet.</summary>
-        SpinningFree,
-
-        /// <summary>It spins, and Samus can stop it by standing on it.</summary>
-        SpinningStoppable,
-
-        /// <summary>It came out of its shell with Samus on it, and crawls until she steps off.</summary>
-        CrawlingRidden,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>A baby turtle, crawling.</summary>
+    public BabyTurtle() => _doing = new StateMachine<BabyTurtle>(this, new Crawling());
 
     /// <summary>The updates left before it comes out of its shell, no one standing on it.</summary>
     private Countdown _wait;
@@ -95,11 +78,11 @@ public partial class BabyTurtle : Enemy
                     Play("leave_shell", restart: true);
                 break;
             case "out":
-                _doing = IsRiddenByPlayer(Riding.FeetAbove) ? Doing.CrawlingRidden : Doing.Crawling;
+                _doing.ChangeTo(IsRiddenByPlayer(Riding.FeetAbove) ? new CrawlingRidden() : new Crawling());
                 Play(Crawl, restart: true);
                 break;
             case "stoppable":
-                _doing = Doing.SpinningStoppable;
+                _doing.ChangeTo(new SpinningStoppable());
                 break;
             default:
                 base.OnCue(cue);
@@ -112,7 +95,7 @@ public partial class BabyTurtle : Enemy
     {
         // A bump turns it round, puts it clear of Samus, and wakes its mother: whatever else it is doing, and though
         // she stands higher than it, as the cartridge's touch looks only at whether it crawls with her riding it.
-        if (_doing == Doing.CrawlingRidden)
+        if (_doing.Current is CrawlingRidden)
             return;
         Facing = Facing.Opposite();
         _speed = Values.CrawlSpeed;
@@ -121,81 +104,112 @@ public partial class BabyTurtle : Enemy
         int halfWidth = Body is { } body ? body.Size.X / 2 : 0;
         int x = Position.X.Whole >= Room.Player.Position.X.Whole ? samus.Right + halfWidth : samus.Left - halfWidth;
         Position = new PixelPosition(Position.X.WithWhole(x), Position.Y);
-        _doing = Doing.Crawling;
+        _doing.ChangeTo(new Crawling());
         MoveAcrossBy(Facing.Toward(Pixels.FromWhole(_speed)));
         if (GroupMembers.OfType<MamaTurtle>().FirstOrDefault() is { } mother)
             mother.Rouse();
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It crawls with no one on it, and hides when Samus stands on it.</summary>
+    private sealed class Crawling : State<BabyTurtle>
     {
-        bool ridden = IsRiddenByPlayer(Riding.FeetAbove);
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<BabyTurtle> Step(BabyTurtle turtle)
         {
-            case Doing.Crawling:
-                if (!ridden)
-                    return;
-                _doing = Doing.HidingRidden;
-                _riderGone = Countdown.Of(Values.RiderLeftDelay);
-                Play(Facing == Facing.Left ? "hiding_left" : "hiding_right", restart: true);
-                return;
+            if (!turtle.IsRiddenByPlayer(Riding.FeetAbove))
+                return this;
+            turtle._doing.ChangeTo(new HidingRidden());
+            turtle._riderGone = Countdown.Of(turtle.Values.RiderLeftDelay);
+            turtle.Play(turtle.Facing == Facing.Left ? "hiding_left" : "hiding_right", restart: true);
+            return turtle._doing.Current;
+        }
+    }
 
-            case Doing.HidingRidden:
-                if (ridden)
-                {
-                    _riderGone = Countdown.Of(Values.RiderLeftDelay);
-                    return;
-                }
+    /// <summary>It hides in its shell with Samus on it, or only just off.</summary>
+    private sealed class HidingRidden : State<BabyTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<BabyTurtle> Step(BabyTurtle turtle)
+        {
+            if (turtle.IsRiddenByPlayer(Riding.FeetAbove))
+            {
+                turtle._riderGone = Countdown.Of(turtle.Values.RiderLeftDelay);
+                return this;
+            }
 
-                _riderGone = _riderGone.Stepped();
-                if (_riderGone.IsRunning)
-                    return;
-                _doing = Doing.Hiding;
-                _wait = Countdown.Of(Values.HideUpdates);
-                return;
+            turtle._riderGone = turtle._riderGone.Stepped();
+            if (turtle._riderGone.IsRunning)
+                return this;
+            turtle._wait = Countdown.Of(turtle.Values.HideUpdates);
+            return new Hiding();
+        }
+    }
 
-            case Doing.Hiding:
-                if (ridden)
-                {
-                    // Stood on again in its shell, it spins off the way Samus's pose faces, as the cartridge reads it: a
-                    // moonwalk's is the side she walks to.
-                    _doing = Doing.SpinningFree;
-                    Play("spinning", restart: true);
-                    Facing = Room.Player.PoseFacing;
-                    _speed = Values.SpinSpeed;
-                    return;
-                }
+    /// <summary>It hides with no one on it: it comes out after a while, or spins off if she stands on it again.</summary>
+    private sealed class Hiding : State<BabyTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<BabyTurtle> Step(BabyTurtle turtle)
+        {
+            if (turtle.IsRiddenByPlayer(Riding.FeetAbove))
+            {
+                // Stood on again in its shell, it spins off the way Samus's pose faces, as the cartridge reads it: a
+                // moonwalk's is the side she walks to.
+                turtle._doing.ChangeTo(new SpinningFree());
+                turtle.Play("spinning", restart: true);
+                turtle.Facing = turtle.Room.Player.PoseFacing;
+                turtle._speed = turtle.Values.SpinSpeed;
+                return turtle._doing.Current;
+            }
 
-                _wait = _wait.Stepped();
-                if (_wait.IsRunning)
-                    return;
-                Play(Crawl, restart: true);
-                _doing = Doing.Crawling;
-                return;
+            turtle._wait = turtle._wait.Stepped();
+            if (turtle._wait.IsRunning)
+                return this;
+            turtle.Play(turtle.Crawl, restart: true);
+            turtle._doing.ChangeTo(new Crawling());
+            return turtle._doing.Current;
+        }
+    }
 
-            case Doing.SpinningFree:
-                Spin();
-                return;
+    /// <summary>It spins away, and nothing stops it yet.</summary>
+    private sealed class SpinningFree : State<BabyTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<BabyTurtle> Step(BabyTurtle turtle)
+        {
+            turtle.Spin();
+            return turtle._doing.Current;
+        }
+    }
 
-            case Doing.SpinningStoppable:
-                if (ridden)
-                {
-                    Play(Crawl, restart: true);
-                    _doing = Doing.Crawling;
-                    return;
-                }
+    /// <summary>It spins, and Samus can stop it by standing on it.</summary>
+    private sealed class SpinningStoppable : State<BabyTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<BabyTurtle> Step(BabyTurtle turtle)
+        {
+            if (turtle.IsRiddenByPlayer(Riding.FeetAbove))
+            {
+                turtle.Play(turtle.Crawl, restart: true);
+                turtle._doing.ChangeTo(new Crawling());
+                return turtle._doing.Current;
+            }
 
-                Spin();
-                return;
+            turtle.Spin();
+            return turtle._doing.Current;
+        }
+    }
 
-            case Doing.CrawlingRidden:
-                if (!ridden)
-                    _doing = Doing.Crawling;
-                return;
-
-            default:
-                throw new InvalidOperationException($"Undefined Baby Turtle stage {_doing}.");
+    /// <summary>It came out of its shell with Samus on it, and crawls until she steps off.</summary>
+    private sealed class CrawlingRidden : State<BabyTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<BabyTurtle> Step(BabyTurtle turtle)
+        {
+            return turtle.IsRiddenByPlayer(Riding.FeetAbove) ? this : new Crawling();
         }
     }
 

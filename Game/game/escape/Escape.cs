@@ -9,7 +9,7 @@ namespace Game;
 /// what this game's has besides: how long each escape gives, its harder shaking, Samus's leaving of Ceres and of the
 /// planet, and the time up that takes play over when none is left.
 /// </summary>
-public sealed class Escape() : PlayCountdown(Cartridge)
+public sealed class Escape() : PlayCountdown(Cartridge), ITakes<Assists.TesterAssists>
 {
     /// <summary>How long Samus has to leave Ceres station, in hundredths of a second.</summary>
     public const int CeresTime = 1 * 60 * 100;
@@ -101,7 +101,18 @@ public sealed class Escape() : PlayCountdown(Cartridge)
     /// goes on through a door into the next of the escape's rooms that shakes harder by turns, standing still through
     /// any room between that does not, unless a room starts its shaking afresh.
     /// </summary>
-    public int HarderShakeLeft { get; set; }
+    public int HarderShakeLeft { get; private set; }
+
+    /// <summary>Begins a spell of the harder shaking.</summary>
+    /// <param name="updates">How many updates it lasts.</param>
+    public void BeginHarderShake(int updates) => HarderShakeLeft = updates;
+
+    /// <summary>Ends the spell of the harder shaking.</summary>
+    public void EndHarderShake() => HarderShakeLeft = 0;
+
+    /// <summary>Counts an update of the spell of the harder shaking. Returns whether that was its last.</summary>
+    /// <returns>True as the spell runs out.</returns>
+    public bool CountHarderShake() => --HarderShakeLeft == 0;
 
     /// <summary>
     /// The room play goes on in after her departure from Ceres, and the entry she comes in by, from when the station's
@@ -145,10 +156,16 @@ public sealed class Escape() : PlayCountdown(Cartridge)
     /// <inheritdoc/>
     protected override void OnExpired() => _timeUpDue = true;
 
+    /// <summary>The session's tester's assists, handed as the session is made.</summary>
+    private Assists.TesterAssists _assists = null!;
+
+    /// <inheritdoc/>
+    void ITakes<Assists.TesterAssists>.Take(Assists.TesterAssists service) => _assists = service;
+
     /// <summary>The tester's assists hold the countdown from running out (<see cref="Assists.TesterAssists.CountdownHeldAt"/>).</summary>
     /// <inheritdoc/>
     protected override int? HeldAt(GameSession session) =>
-        session.Service<Assists.TesterAssists>().Now(session).CountdownHolds ? Assists.TesterAssists.CountdownHeldAt : null;
+        _assists.Now(session).CountdownHolds ? Assists.TesterAssists.CountdownHeldAt : null;
 
     /// <inheritdoc/>
     public override void BeginAgain()

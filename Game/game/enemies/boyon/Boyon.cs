@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Mods;
 using Engine.Shared;
 using Godot;
@@ -32,27 +33,11 @@ public partial class Boyon : Enemy
     /// <summary>How many steps the curve has before its speed stops growing.</summary>
     private const int CurveSteps = 23;
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>Its first update: it works out the step its bounce starts at.</summary>
-        FindingBaseline,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Boyon> _doing;
 
-        /// <summary>It rests until Samus comes near.</summary>
-        Resting,
-
-        /// <summary>It rises in a bounce.</summary>
-        Rising,
-
-        /// <summary>It falls in one.</summary>
-        Falling,
-
-        /// <summary>It is back where it rests, still shown bouncing: it bounces again, or rests if she has gone.</summary>
-        Landed,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>A Boyon, yet to work out its bounce.</summary>
+    public Boyon() => _doing = new StateMachine<Boyon>(this, new FindingBaseline());
 
     /// <summary>How many steps down from the top of its arc it is; -1 once it has risen past the top.</summary>
     private int _step;
@@ -64,55 +49,81 @@ public partial class Boyon : Enemy
     protected override void OnEnterRoom() => Play("idle");
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>Its first update: it works out the step its bounce starts at.</summary>
+    private sealed class FindingBaseline : State<Boyon>
     {
-        // Its first update only works out where on the curve its bounce begins and ends: it neither moves nor looks
-        // for Samus.
-        if (_doing == Doing.FindingBaseline)
+        /// <inheritdoc/>
+        public override State<Boyon> Step(Boyon boyon)
         {
+            // Its first update only works out where on the curve its bounce begins and ends: it neither moves nor looks
+            // for Samus.
             Pixels fallen = Pixels.Zero;
-            _step = 0;
+            boyon._step = 0;
             do
             {
-                fallen += SpeedAt(_step);
-                _step++;
+                fallen += boyon.SpeedAt(boyon._step);
+                boyon._step++;
             }
-            while (fallen < Pixels.FromWhole(JumpHeight));
-            _baseline = _step;
-            _doing = Doing.Resting;
-            return;
+            while (fallen < Pixels.FromWhole(boyon.JumpHeight));
+            boyon._baseline = boyon._step;
+            return new Resting();
         }
+    }
 
-        if (_doing is Doing.Resting or Doing.Landed)
+    /// <summary>It rests until Samus comes near, and rises on the update she does.</summary>
+    private sealed class Resting : State<Boyon>
+    {
+        /// <inheritdoc/>
+        public override State<Boyon> Step(Boyon boyon)
         {
-            if (!PlayerWithinAcross(Reach))
+            if (!boyon.PlayerWithinAcross(boyon.Reach))
+                return this;
+            boyon.Play("bouncing", restart: true);
+            return new Rising().Step(boyon);
+        }
+    }
+
+    /// <summary>It rises in a bounce.</summary>
+    private sealed class Rising : State<Boyon>
+    {
+        /// <inheritdoc/>
+        public override State<Boyon> Step(Boyon boyon)
+        {
+            boyon.Position -= new PixelOffset(Pixels.Zero, Pixels.FromWhole(boyon.SpeedAt(boyon._step).Whole));
+            boyon._step--;
+            return boyon._step < 0 ? new Falling() : this;
+        }
+    }
+
+    /// <summary>It falls in one.</summary>
+    private sealed class Falling : State<Boyon>
+    {
+        /// <inheritdoc/>
+        public override State<Boyon> Step(Boyon boyon)
+        {
+            boyon._step++;
+            boyon.Position += new PixelOffset(Pixels.Zero, Pixels.FromWhole(boyon.SpeedAt(boyon._step).Whole));
+            return boyon._step >= boyon._baseline ? new Landed() : this;
+        }
+    }
+
+    /// <summary>It is back where it rests, still shown bouncing: it bounces again, or rests if she has gone.</summary>
+    private sealed class Landed : State<Boyon>
+    {
+        /// <inheritdoc/>
+        public override State<Boyon> Step(Boyon boyon)
+        {
+            if (!boyon.PlayerWithinAcross(boyon.Reach))
             {
-                if (_doing == Doing.Landed)
-                {
-                    _doing = Doing.Resting;
-                    Play("idle");
-                }
-
-                return;
+                boyon.Play("idle");
+                return new Resting();
             }
 
-            _doing = Doing.Rising;
-            Play("bouncing", restart: true);
+            boyon.Play("bouncing", restart: true);
+            return new Rising().Step(boyon);
         }
-
-        if (_doing == Doing.Rising)
-        {
-            Position -= new PixelOffset(Pixels.Zero, Pixels.FromWhole(SpeedAt(_step).Whole));
-            _step--;
-            if (_step < 0)
-                _doing = Doing.Falling;
-            return;
-        }
-
-        _step++;
-        Position += new PixelOffset(Pixels.Zero, Pixels.FromWhole(SpeedAt(_step).Whole));
-        if (_step >= _baseline)
-            _doing = Doing.Landed;
     }
 
     /// <summary>The speed of the bounce at a step down from the top of its arc.</summary>

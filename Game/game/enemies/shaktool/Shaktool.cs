@@ -571,10 +571,7 @@ public partial class Shaktool : Enemy, Rooms.IShownAtRest
         int reach = across != 0 && down != 0 ? Values.OrbReachAslant : Values.OrbReach;
         PixelPosition from = _at[Head] + PixelOffset.FromWhole(across * reach, down * reach);
         Pixels speed = Shot("orb_lead").Speed;
-        int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
-        var velocity = new PixelVelocity(
-            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, HeadAngle)),
-            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, HeadAngle - Turns.PerTurn / 4)));
+        PixelVelocity velocity = CartridgeAngles.AlongHeadingFromUp(CartridgeAngles.In256ths(speed), HeadAngle);
         ShaktoolOrb lead = Orb("orb_lead");
         Orb("orb_middle").Follow(lead);
         Orb("orb_last").Follow(lead);
@@ -591,9 +588,7 @@ public partial class Shaktool : Enemy, Rooms.IShownAtRest
     /// <param name="angle">The angle, in whole angle steps, 256 to a turn.</param>
     protected virtual void Nudge(int part, int angle)
     {
-        _at[part] += new PixelOffset(
-            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, angle)),
-            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, angle - Turns.PerTurn / 4)));
+        _at[part] += CartridgeAngles.AlongHeadingFromUp(256, angle).OverOneUpdate;
     }
 
     /// <summary>Moves a part's picture on, acting on its cues.</summary>

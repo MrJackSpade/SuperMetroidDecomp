@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -18,7 +19,7 @@ namespace Game.Enemies;
 /// <remarks>It plays "budding" until Kraid has grown and "grown" after. As it gathers it shows, every other update,
 /// the colours of its hurt flash ("hurt_colours") in place of Kraid's.</remarks>
 [ModOverridable]
-public partial class KraidLint : Enemy
+public partial class KraidLint : Enemy, IKraidPart
 {
     /// <inheritdoc/>
     public override KraidLintValues Values => (KraidLintValues)base.Values;
@@ -42,30 +43,17 @@ public partial class KraidLint : Enemy
     [Export]
     public virtual bool FiresWhenArmTouched { get; set; }
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Phase
-    {
-        /// <summary>It buds in his belly until Kraid has grown, and does nothing.</summary>
-        Inactive,
-
-        /// <summary>It is inside his belly, moving with him, until its turn to come out.</summary>
-        Align,
-
-        /// <summary>It pushes out of his belly, a pixel an update.</summary>
-        Produce,
-
-        /// <summary>It stands out of his belly, flashing as it gathers.</summary>
-        Charge,
-
-        /// <summary>It flies across the room to the left.</summary>
-        Fire,
-    }
-
     /// <summary>The Kraid it belongs to; null until its first turn finds him.</summary>
     private Kraid? _kraid;
 
-    /// <summary>What it is doing.</summary>
-    private Phase _phase;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<KraidLint> _phase;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public KraidLint()
+    {
+        _phase = new StateMachine<KraidLint>(this, new Inactive());
+    }
 
     /// <summary>How many more updates it waits inside his belly, or gathers.</summary>
     private int _wait;
@@ -142,6 +130,13 @@ public partial class KraidLint : Enemy
         ShowColours();
     }
 
+    /// <summary>A touch of Kraid's arm has the one it sets off fire at once, from its first turn on.</summary>
+    public virtual void ArmTouched()
+    {
+        if (FiresWhenArmTouched && _kraid is not null)
+            _phase.ChangeTo(new FireStage());
+    }
+
     /// <summary>Shows it in its flash's colours or in Kraid's, whichever it shows this update.</summary>
     [ModName("show_own_colours")]
     protected virtual void ShowColours()
@@ -166,10 +161,8 @@ public partial class KraidLint : Enemy
     {
         if (_kraid is null)
         {
-            _kraid = Room.Enemies.OfType<Kraid>().FirstOrDefault()
-                ?? throw new InvalidOperationException($"The spike \"{Name}\" is in a room with no Kraid.");
-            if (FiresWhenArmTouched)
-                _kraid.ArmTouched += () => _phase = Phase.Fire;
+            _kraid = GroupMembers.OfType<Kraid>().FirstOrDefault()
+                ?? throw new InvalidOperationException($"The spike \"{Name}\" is in no group with a Kraid.");
 
             // Until Kraid has grown, his budding spikes lie behind every tile of the room, and so behind his body, which
             // lies just behind the tiles: at the depth of a room's backdrop, of which his room has none.
@@ -204,58 +197,101 @@ public partial class KraidLint : Enemy
             // Grown, they stand among the room's things, behind his grown body, and come out from behind his belly.
             RoomDepth.Stand(this, Standing.Behind);
             Play("grown");
-            (_phase, _wait, _travel) = (Phase.Align, InitialDelay, 0);
+            (_wait, _travel) = (InitialDelay, 0);
+            _phase.ChangeTo(new Align());
         }
 
         StrikeSamus();
-        int halfWidth = Body is { } body ? body.Rect.Width / 2 : 0;
-        int emerged = EmergeOffset + kraid.Position.X.Whole - _travel;
-        switch (_phase)
+        _phase.Step();
+    }
+
+    /// <summary>It buds in his belly until Kraid has grown, and does nothing.</summary>
+    private sealed class Inactive : State<KraidLint>
+    {
+        /// <inheritdoc/>
+        public override State<KraidLint> Step(KraidLint lint)
         {
-            case Phase.Inactive:
-                break;
+            return lint._phase.Current;
+        }
+    }
 
-            case Phase.Align:
-                SetX(kraid.Position.X.Whole - halfWidth);
-                if (--_wait <= 0)
-                    _phase = Phase.Produce;
-                break;
+    /// <summary>It is inside his belly, moving with him, until its turn to come out.</summary>
+    private sealed class Align : State<KraidLint>
+    {
+        /// <inheritdoc/>
+        public override State<KraidLint> Step(KraidLint lint)
+        {
+            Kraid kraid = lint._kraid!;
+            int halfWidth = lint.Body is { } body ? body.Rect.Width / 2 : 0;
+            lint.SetX(kraid.Position.X.Whole - halfWidth);
+            if (--lint._wait <= 0)
+                lint._phase.ChangeTo(new Produce());
+            return lint._phase.Current;
+        }
+    }
 
-            case Phase.Produce:
-                _harmless = false;
-                ShowAsPlatform(true);
-                SetX(emerged);
-                if (++_travel >= Values.EmergePixels)
-                    (_phase, _wait) = (Phase.Charge, Values.ChargeUpdates);
-                break;
+    /// <summary>It pushes out of his belly, a pixel an update.</summary>
+    private sealed class Produce : State<KraidLint>
+    {
+        /// <inheritdoc/>
+        public override State<KraidLint> Step(KraidLint lint)
+        {
+            Kraid kraid = lint._kraid!;
+            int emerged = lint.EmergeOffset + kraid.Position.X.Whole - lint._travel;
+            lint._harmless = false;
+            lint.ShowAsPlatform(true);
+            lint.SetX(emerged);
+            if (++lint._travel >= lint.Values.EmergePixels)
+            {
+                lint._wait = lint.Values.ChargeUpdates;
+                lint._phase.ChangeTo(new Charge());
+            }
+            return lint._phase.Current;
+        }
+    }
 
-            case Phase.Charge:
-                // On the updates with an even count left it shows the flash's colours, and Kraid's on the others.
-                SetFlashing(_wait % 2 == 0);
-                SetX(emerged);
-                if (--_wait > 0)
-                    break;
-                _phase = Phase.Fire;
-                Sound(Values.FireSound);
-                break;
+    /// <summary>It stands out of his belly, flashing as it gathers.</summary>
+    private sealed class Charge : State<KraidLint>
+    {
+        /// <inheritdoc/>
+        public override State<KraidLint> Step(KraidLint lint)
+        {
+            Kraid kraid = lint._kraid!;
+            int emerged = lint.EmergeOffset + kraid.Position.X.Whole - lint._travel;
+            // On the updates with an even count left it shows the flash's colours, and Kraid's on the others.
+            lint.SetFlashing(lint._wait % 2 == 0);
+            lint.SetX(emerged);
+            if (--lint._wait > 0)
+                return lint._phase.Current;
+            lint._phase.ChangeTo(new FireStage());
+            lint.Sound(lint.Values.FireSound);
+            return lint._phase.Current;
+        }
+    }
 
-            case Phase.Fire:
-                // It flies on through whatever is there and pushes no one ahead of it, as the cartridge's does not:
-                // only Samus standing on it once it has moved goes with it, by its own way, as far as terrain lets her.
-                var flown = new PixelOffset(-Pixels.FromNumber(Values.FireSpeed), Pixels.Zero);
-                Position += flown;
-                if (IsRiddenByPlayer(Riding.FeetAbove))
-                    ShiftPlayer(flown);
-                if (Position.X.Whole < Values.HarmlessX)
-                    _harmless = true;
-                if (Position.X.Whole >= Values.ReturnX)
-                    break;
-                ShowAsPlatform(false);
-                (_phase, _wait, _travel) = (Phase.Align, Values.ReloadUpdates, 0);
-                break;
+    /// <summary>It flies across the room to the left.</summary>
+    private sealed class FireStage : State<KraidLint>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Fire";
 
-            default:
-                throw new InvalidOperationException($"Kraid's spike has no phase {_phase}.");
+        /// <inheritdoc/>
+        public override State<KraidLint> Step(KraidLint lint)
+        {
+            // It flies on through whatever is there and pushes no one ahead of it, as the cartridge's does not:
+            // only Samus standing on it once it has moved goes with it, by its own way, as far as terrain lets her.
+            var flown = new PixelOffset(-Pixels.FromNumber(lint.Values.FireSpeed), Pixels.Zero);
+            lint.Position += flown;
+            if (lint.IsRiddenByPlayer(Riding.FeetAbove))
+                lint.ShiftPlayer(flown);
+            if (lint.Position.X.Whole < lint.Values.HarmlessX)
+                lint._harmless = true;
+            if (lint.Position.X.Whole >= lint.Values.ReturnX)
+                return lint._phase.Current;
+            lint.ShowAsPlatform(false);
+            (lint._wait, lint._travel) = (lint.Values.ReloadUpdates, 0);
+            lint._phase.ChangeTo(new Align());
+            return lint._phase.Current;
         }
     }
 

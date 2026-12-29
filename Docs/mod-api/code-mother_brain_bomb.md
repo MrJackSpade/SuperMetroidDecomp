@@ -27,6 +27,14 @@ Sets it: how many flames follow one another each way from its burst.
 | --- | --- | --- |
 | `flames` | whole number | How many flames follow one another each way from its burst. |
 
+#### `self:burst_into(flames)`
+
+Says how many flames it bursts into, as what throws it does.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `flames` | whole number | How many flames. |
+
 #### `self:go_bombed(room)`
 
 Goes, destroyed by the burst of one of Samus's bombs, leaving its dust and what it may drop.
@@ -79,6 +87,14 @@ Sets it: the number in bounce gravities of the bounce it is in; -1 in its first 
 How many flames follow one another each way from its burst.
 
 **Gives** whole number.
+
+#### `burst_into(self, flames)`
+
+Says how many flames it bursts into, as what throws it does.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `flames` | whole number | How many flames. |
 
 #### `go_bombed(self, room)`
 

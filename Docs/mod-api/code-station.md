@@ -503,20 +503,6 @@ Starts its visuals on a timeline; empty leaves them as they are.
 | --- | --- | --- |
 | `timeline` | text | The timeline's data file, played from its start. |
 
-#### `self:working()`
-
-The updates of its work still to come, while it is busy.
-
-**Gives** whole number of updates left.
-
-#### `self:set_working(working)`
-
-Sets it: the updates of its work still to come, while it is busy.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `working` | whole number of updates left | The updates of its work still to come, while it is busy. |
-
 #### `self:done_sound_wait()`
 
 The updates left before the sound of its finishing is asked for; over when none is waiting.
@@ -545,20 +531,6 @@ Sets it: the updates left before it takes anyone again.
 | --- | --- | --- |
 | `resting` | whole number of updates left | The updates left before it takes anyone again. |
 
-#### `self:pause_wait()`
-
-The updates left before it pauses the game, its message not shown; over when it is not to.
-
-**Gives** whole number of updates left.
-
-#### `self:set_pause_wait(pause_wait)`
-
-Sets it: the updates left before it pauses the game, its message not shown; over when it is not to.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `pause_wait` | whole number of updates left | The updates left before it pauses the game, its message not shown; over when it is not to. |
-
 #### `self:finished()`
 
 Whether its work was finished on its last update.
@@ -573,33 +545,11 @@ Sets it: whether its work was finished on its last update.
 | --- | --- | --- |
 | `finished` | boolean | Whether its work was finished on its last update. |
 
-#### `self:busy()`
+#### `self:stage()`
 
-Whether it is at work, from its work's beginning until it has finished or been left.
+What it is doing: waiting to take someone, before its question, asking, at work, or about to pause the game; none before it is in a room.
 
-**Gives** boolean.
-
-#### `self:set_busy(busy)`
-
-Sets it: whether it is at work, from its work's beginning until it has finished or been left.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `busy` | boolean | Whether it is at work, from its work's beginning until it has finished or been left. |
-
-#### `self:asking()`
-
-Whether its question has been asked for and not yet answered.
-
-**Gives** boolean.
-
-#### `self:set_asking(asking)`
-
-Sets it: whether its question has been asked for and not yet answered.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `asking` | boolean | Whether its question has been asked for and not yet answered. |
+**Gives** the name of the state it is in or nil.
 
 #### `self:used_this_visit()`
 
@@ -629,34 +579,6 @@ Sets it: whether the player left a save made unasked and is still to step out of
 | --- | --- | --- |
 | `to_step_out` | boolean | Whether the player left a save made unasked and is still to step out of the station before it takes them again. |
 
-#### `self:prelude()`
-
-What it does with the player it holds before it asks, while that goes on; null when nothing does.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_prelude(prelude?)`
-
-Sets it: what it does with the player it holds before it asks, while that goes on; null when nothing does.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `prelude` | something of the game's own, to keep and to give back; may be left out | What it does with the player it holds before it asks, while that goes on; null when nothing does. |
-
-#### `self:effect()`
-
-The effect its work leaves, kept from the update it took the player on through its prelude.
-
-**Gives** text.
-
-#### `self:set_effect(effect)`
-
-Sets it: the effect its work leaves, kept from the update it took the player on through its prelude.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `effect` | text | The effect its work leaves, kept from the update it took the player on through its prelude. |
-
 #### `self:stood_in_last_update()`
 
 Whether one who stands in it stood plainly in it on the update before: one that takes on the update after (takes on update after) takes them then.
@@ -684,62 +606,6 @@ Sets it: the side of a station run against that took hold of the player as their
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `held_at` | one of "left", "right"; may be left out | The side of a station run against that took hold of the player as their run met it, asking nothing first; its work begins on its own turn (on step). Null while it holds no one so. |
-
-#### `self:unasked()`
-
-Whether the work under way saves as it ends, unasked, and may be left before then with nothing saved.
-
-**Gives** boolean.
-
-#### `self:set_unasked(unasked)`
-
-Sets it: whether the work under way saves as it ends, unasked, and may be left before then with nothing saved.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `unasked` | boolean | Whether the work under way saves as it ends, unasked, and may be left before then with nothing saved. |
-
-#### `self:tells_in_notice()`
-
-Whether that the work under way is done is told in a notice play goes on under.
-
-**Gives** boolean.
-
-#### `self:set_tells_in_notice(tells_in_notice)`
-
-Sets it: whether that the work under way is done is told in a notice play goes on under.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `tells_in_notice` | boolean | Whether that the work under way is done is told in a notice play goes on under. |
-
-#### `self:work_length()`
-
-How many updates the work last begun lasts in all, which how far along it is is told by (work done).
-
-**Gives** whole number.
-
-#### `self:set_work_length(work_length)`
-
-Sets it: how many updates the work last begun lasts in all, which how far along it is is told by (work done).
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `work_length` | whole number | How many updates the work last begun lasts in all, which how far along it is is told by (work done). |
-
-#### `self:working_effect_field()`
-
-The effect the work last begun left, put away where the work is cut short; it may have played out already. Null for none.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_working_effect_field(working_effect_field?)`
-
-Sets it: the effect the work last begun left, put away where the work is cut short; it may have played out already. Null for none.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `working_effect_field` | something of the game's own, to keep and to give back; may be left out | The effect the work last begun left, put away where the work is cut short; it may have played out already. Null for none. |
 
 #### `self:notice_up()`
 

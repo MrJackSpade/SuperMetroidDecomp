@@ -156,45 +156,21 @@ Moves the pillar's and hand's pictures on, puts them where they are, and sizes t
 
 #### `self:head()`
 
-What its head is doing.
+What its head is doing, each stage of it a state of its own.
 
-**Gives** one of "waiting", "submerging", "submerged", "waiting_for_arm", "arm_landed", "emerging", "surfaced".
-
-#### `self:set_head(head)`
-
-Sets it: what its head is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `head` | one of "waiting", "submerging", "submerged", "waiting_for_arm", "arm_landed", "emerging", "surfaced" | What its head is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:pillar()`
 
-What its pillar is doing.
+What its pillar is doing, each stage of it a state of its own.
 
-**Gives** one of "dormant", "released", "rising", "at_apex", "falling".
-
-#### `self:set_pillar(pillar)`
-
-Sets it: what its pillar is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `pillar` | one of "dormant", "released", "rising", "at_apex", "falling" | What its pillar is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:hand()`
 
-What its hand is doing.
+What its hand is doing, each stage of it a state of its own.
 
-**Gives** one of "waiting_for_attack", "throwing", "thrown", "rising_with_pillar", "falling_with_pillar".
-
-#### `self:set_hand(hand)`
-
-Sets it: what its hand is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hand` | one of "waiting_for_attack", "throwing", "thrown", "rising_with_pillar", "falling_with_pillar" | What its hand is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:origin_y()`
 

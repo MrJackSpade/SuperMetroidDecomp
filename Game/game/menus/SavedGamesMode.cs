@@ -16,8 +16,26 @@ namespace Game.Menus;
 /// IMPORT's page (<see cref="ImportSaveMode"/>). Choosing a saved game takes it up, and choosing a new one goes on to its
 /// page (<see cref="NewGameMode"/>). It is come to on the saved game last saved.
 /// </summary>
-public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered
+public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engine.Core.ITakes<Compatibility.KeptExploredMaps>, Engine.Core.ITakes<Game.Settings.HudStyles>, Engine.Core.ITakes<ReleaseCheck>
 {
+    /// <summary>The session's styles of the HUD, handed as this is made.</summary>
+    private Game.Settings.HudStyles _hudStyles = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Game.Settings.HudStyles>.Take(Game.Settings.HudStyles service) => _hudStyles = service;
+
+    /// <summary>The session's check for a newer release, handed as this is made.</summary>
+    private ReleaseCheck _release = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<ReleaseCheck>.Take(ReleaseCheck service) => _release = service;
+
+    /// <summary>The session's explored maps the cartridge keeps, handed as this is made.</summary>
+    private Compatibility.KeptExploredMaps _keptMaps = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Compatibility.KeptExploredMaps>.Take(Compatibility.KeptExploredMaps service) => _keptMaps = service;
+
     /// <summary>The data file of the choice of saved game, whose sounds it is heard by.</summary>
     private const string DataFile = "menus/file_select.json";
 
@@ -137,7 +155,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered
         AskSaves();
         _row = Latest ?? Listed[0];
         _modern = new ModernScreen(this, Session, depth: 10);
-        _top = new MenuTop(Session, _modern, MainMenuItem.SavedGames, MoveSound, MoveSound);
+        _top = new MenuTop(Session, _release, _modern, MainMenuItem.SavedGames, MoveSound, MoveSound);
         ShowPage();
     }
 
@@ -183,7 +201,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered
                 if (--_pressLeft > 0)
                     break;
                 _toPlay = Holds(Session.Slot - 1);
-                LeaveTo(() => GameLoad.OfChosen(Session));
+                LeaveTo(() => GameLoad.OfChosen(Session, _hudStyles));
                 break;
             case Asking.CopyTo:
                 StepCopyTo(input);
@@ -257,7 +275,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered
         }
 
         Session.Slot = _row + 1;
-        FileSelectMode.TakeSlotMaps(Session);
+        FileSelectMode.TakeSlotMaps(Session, _keptMaps);
         // A tap has pressed the bar already, and waited for it to be seen.
         bool tapped = taken && !input.Pointer.Pressed;
         if (!tapped)
@@ -371,7 +389,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered
             _copied = null;
         // Clearing a file starts a new one, as the cartridge has it: every copy of the explored map it keeps is cleared,
         // and the live map is loaded from one that is now empty.
-        Session.Service<Compatibility.KeptExploredMaps>().ClearAll();
+        _keptMaps.ClearAll();
         AskSaves();
         ShowMain(Listed[0]);
     }
@@ -522,7 +540,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered
     {
         ShowCorner();
         ModernSheet sheet = AsksWhether ? Question() : _asking == Asking.CopyTo ? Replaced() : First();
-        Modern.Page.Show(_asking is Asking.Main or Asking.Chosen ? sheet.Linked(Session, MainMenuItem.SavedGames) : sheet);
+        Modern.Page.Show(_asking is Asking.Main or Asking.Chosen ? sheet.Linked(Session, _release, MainMenuItem.SavedGames) : sheet);
     }
 
     /// <summary>The first page: the saved games, or where nothing is saved what there is to do instead of a list and a map with nothing on them.</summary>

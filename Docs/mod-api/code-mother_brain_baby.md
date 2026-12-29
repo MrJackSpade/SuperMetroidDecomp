@@ -217,17 +217,38 @@ Sets it: the Mother Brain whose fight it has come to; null until it is told.
 
 #### `self:phase()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "dash_onto_screen", "curve_toward_head", "get_in_her_face", "latch_onto_mother_brain", "set_mother_brain_stumbling", "begin_draining", "wait_for_corpse", "stop_draining", "let_go", "move_to_ceiling", "move_to_samus", "latch_onto_samus", "heal_samus", "shield_samus", "release_samus", "stare_down", "fly_to_right_edge", "move_to_charge_start", "begin_charge", "charge", "take_final_blow", "play_samus_theme", "prepare_samus", "death_sequence", "pause_after_fade", "let_samus_glow", "lights_return".
+**Gives** the name of the state it is in.
 
-#### `self:set_phase(phase)`
+#### `self:again()`
 
-Sets it: what it is doing.
+Whether the step of its stage asked for the next to be played on this update too.
+
+**Gives** boolean.
+
+#### `self:set_again(again)`
+
+Sets it: whether the step of its stage asked for the next to be played on this update too.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `phase` | one of "dash_onto_screen", "curve_toward_head", "get_in_her_face", "latch_onto_mother_brain", "set_mother_brain_stumbling", "begin_draining", "wait_for_corpse", "stop_draining", "let_go", "move_to_ceiling", "move_to_samus", "latch_onto_samus", "heal_samus", "shield_samus", "release_samus", "stare_down", "fly_to_right_edge", "move_to_charge_start", "begin_charge", "charge", "take_final_blow", "play_samus_theme", "prepare_samus", "death_sequence", "pause_after_fade", "let_samus_glow", "lights_return" | What it is doing. |
+| `again` | boolean | Whether the step of its stage asked for the next to be played on this update too. |
+
+#### `self:mother_head()`
+
+Where Mother Brain's head was as this update began.
+
+**Gives** x: number, y: number.
+
+#### `self:set_mother_head(x, y)`
+
+Sets it: where Mother Brain's head was as this update began.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | number | Where Mother Brain's head was as this update began. Across. |
+| `y` | number | Where Mother Brain's head was as this update began. Down. |
 
 #### `self:timer()`
 
@@ -392,17 +413,9 @@ Sets it: how many steps of the room's lights' coming back have been shown.
 
 #### `self:samus_glow()`
 
-How the glow it gives Samus stands.
+How the glow it gives Samus stands, each stage of it a state of its own.
 
-**Gives** one of "none", "when_it_has_fallen_to_her", "slowing".
-
-#### `self:set_samus_glow(samus_glow)`
-
-Sets it: how the glow it gives Samus stands.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus_glow` | one of "none", "when_it_has_fallen_to_her", "slowing" | How the glow it gives Samus stands. |
+**Gives** the name of the state it is in.
 
 #### `self:glow_part()`
 

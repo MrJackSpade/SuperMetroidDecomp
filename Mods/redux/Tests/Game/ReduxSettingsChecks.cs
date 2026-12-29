@@ -103,8 +103,8 @@ public sealed class ReduxSettingsChecks
         set?.Invoke(play.Session.Mods);
         play.Step(GameAction.Pause);
         StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, "the pause screen comes into use");
-        play.Step(Actions.MenuThird);
-        StepUntil(play, () => play.Session.Mode is OptionsMenuMode, "X drops the settings");
+        play.Step(Actions.MenuPageLeft);
+        StepUntil(play, () => play.Session.Mode is OptionsMenuMode, "L drops the settings");
         play.Steps(60);
         return play;
     }

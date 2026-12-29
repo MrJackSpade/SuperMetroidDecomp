@@ -4,6 +4,7 @@ using Engine.World;
 using Game.Compatibility;
 using Game.Data;
 using Game.Effects;
+using Game.Rooms.Norfair;
 using Godot;
 
 namespace Game;
@@ -249,7 +250,7 @@ public partial class SamusXray : Node2D
 
         Room room = samus.Room;
         _firefleaDark = room.GetChildren().OfType<FirefleaDarkness>().FirstOrDefault();
-        _light = room.Session.Light;
+        _light = room.Light;
         _showsRock = samus.Decides(Decisions.ScopeShowsRockBehind);
         bool seesFireflea = _firefleaDark is null || samus.Decides(Decisions.ScopeSeesThroughDarkenedRooms);
         _seesThrough = room.ShowsBlocksToSight && seesFireflea;
@@ -320,7 +321,7 @@ public partial class SamusXray : Node2D
         _warming = Countdown.Over;
         _sight = null;
         ShowBackdropsAgain();
-        samus.Room.Session.Sounds.Request(Sounds.XrayEnd, channel: "samus");
+        samus.Room.Sounds.Request(Sounds.XrayEnd, channel: "samus");
         Redraw();
     }
 

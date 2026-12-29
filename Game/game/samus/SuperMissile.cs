@@ -94,7 +94,7 @@ public partial class SuperMissile : Missile
 
     /// <inheritdoc/>
     /// <remarks>A super missile turned another way has its second point anew, from where it was turned.</remarks>
-    protected override void OnTurned(Player player, int across, int down)
+    protected internal override void OnTurned(Player player, int across, int down)
     {
         base.OnTurned(player, across, down);
         (_point, _pointGone) = (null, false);

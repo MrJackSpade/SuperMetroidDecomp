@@ -33,7 +33,7 @@ The wait before the next rock, by a fresh number.
 
 What it is doing, each stage of it a state of its own.
 
-**Gives** something of the game's own, to keep and to give back.
+**Gives** the name of the state it is in.
 
 #### `self:drifts()`
 

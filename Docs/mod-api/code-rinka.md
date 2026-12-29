@@ -27,6 +27,14 @@ Sets it: the source that made it, as those in Mother Brain's room are made; none
 | --- | --- | --- |
 | `source` | rinka_spawner; may be left out | The source that made it, as those in Mother Brain's room are made; none for one placed in its room. |
 
+#### `self:come_from(source)`
+
+Says which spawner it came from.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `source` | rinka_spawner | The spawner. |
+
 #### `self:quiet()`
 
 Whether it is one of Mother Brain's, which a source made: killed, it leaves only a puff, and forms again in its place in a little while rather than going (dies at once).
@@ -91,17 +99,9 @@ Sets it: what is left of its wait to form again, killed.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "forming", "aiming", "flying", "respawning".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "forming", "aiming", "flying", "respawning" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:aim()`
 
@@ -181,6 +181,14 @@ Sets it: where it forms: where it was placed in the room.
 The source that made it, as those in Mother Brain's room are made; none for one placed in its room.
 
 **Gives** rinka_spawner or nil.
+
+#### `come_from(self, source)`
+
+Says which spawner it came from.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `source` | rinka_spawner | The spawner. |
 
 #### `quiet(self)`
 

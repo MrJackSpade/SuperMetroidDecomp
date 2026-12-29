@@ -141,17 +141,9 @@ Each step of its hardening, in turn: the step's name, and its body, its stalk an
 
 #### `self:moving()`
 
-How it moves.
+How it moves, each stage of it a state of its own.
 
-**Gives** one of "idle", "descending", "swinging", "setup_death", "dying".
-
-#### `self:set_moving(moving)`
-
-Sets it: how it moves.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `moving` | one of "idle", "descending", "swinging", "setup_death", "dying" | How it moves. |
+**Gives** the name of the state it is in.
 
 #### `self:centre()`
 

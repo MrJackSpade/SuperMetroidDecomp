@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Mods;
 using Engine.Shared;
@@ -34,103 +35,102 @@ public partial class MouthCreature : Enemy
     /// <inheritdoc/>
     protected override MouthCreatureValues NewValues() => new();
 
-    /// <summary>How it is moving.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It floats still for a moment, and aims at Samus as that ends.</summary>
-        Waiting,
+    /// <summary>How it is moving, each way of it a state of its own.</summary>
+    private readonly StateMachine<MouthCreature> _doing;
 
-        /// <summary>It drifts along its line, gathering speed, until she is well off it.</summary>
-        Chasing,
-
-        /// <summary>It has bitten her, and draws back.</summary>
-        DrawingBack,
-    }
-
-    /// <summary>How it is moving.</summary>
-    private Doing _doing;
-
-    /// <summary>The updates it goes on waiting, or drawing back.</summary>
-    private Countdown _left;
-
-    /// <summary>The updates until its speed next grows.</summary>
-    private Countdown _interval;
+    /// <summary>A mouth creature, floating still.</summary>
+    public MouthCreature() => _doing = new StateMachine<MouthCreature>(this, new Waiting(Countdown.Over));
 
     /// <summary>The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.</summary>
     private int _angle;
 
-    /// <summary>Its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.</summary>
-    private Pixels _speed, _gain;
+    /// <summary>Its speed, in pixels an update, of which it drifts at nearly half.</summary>
+    private Pixels _speed;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
         Visual?.Mirror(Facing == Facing.Left);
-        Wait();
+        _doing.ChangeTo(new Waiting(Countdown.Of(Values.WaitUpdates)));
         Play(Shut);
     }
 
     /// <inheritdoc/>
     protected override void Behave()
     {
-        switch (_doing)
-        {
-            case Doing.Waiting:
-                _left = _left.Stepped();
-                if (_left.IsOver)
-                    Aim();
-                break;
-
-            case Doing.Chasing:
-                Chase();
-                break;
-
-            case Doing.DrawingBack:
-                Drift();
-                _left = _left.Stepped();
-                if (_left.IsOver)
-                    Wait();
-                break;
-
-            default:
-                throw new InvalidOperationException($"Undefined mouth creature movement {_doing}.");
-        }
-
+        _doing.Step();
         Play(PlayerWithin(Values.WideOpenWithin, Values.WideOpenWithin) ? WideOpen
             : PlayerWithin(Values.PartOpenWithin, Values.PartOpenWithin) ? PartOpen : Shut);
     }
 
-    /// <summary>Floats still for its wait.</summary>
-    protected virtual void Wait() => (_doing, _left) = (Doing.Waiting, Countdown.Of(Values.WaitUpdates));
-
-    /// <summary>Takes its line toward where Samus is, to drift along from its next turn, from no speed.</summary>
-    protected virtual void Aim()
+    /// <summary>It floats still for a moment, and aims at Samus as that ends.</summary>
+    /// <param name="left">The updates it goes on waiting.</param>
+    private sealed class Waiting(Countdown left) : State<MouthCreature>
     {
-        _angle = CartridgeDrift.AngleToward(Position, Target);
-        (_speed, _gain) = (Pixels.Zero, Pixels.Zero);
-        _interval = Countdown.Of(Values.AccelerationInterval);
-        _doing = Doing.Chasing;
+        /// <summary>The updates it goes on waiting.</summary>
+        private Countdown _left = left;
+
+        /// <inheritdoc/>
+        public override State<MouthCreature> Step(MouthCreature creature)
+        {
+            _left = _left.Stepped();
+            if (!_left.IsOver)
+                return this;
+
+            // It takes its line toward where Samus is, to drift along from its next turn, from no speed.
+            creature._angle = CartridgeDrift.AngleToward(creature.Position, creature.Target);
+            creature._speed = Pixels.Zero;
+            return new Chasing(Countdown.Of(creature.Values.AccelerationInterval));
+        }
     }
 
-    /// <summary>Drifts one update toward where Samus was, gathering speed, and stops once she is well off its line.</summary>
-    protected virtual void Chase()
+    /// <summary>It drifts along its line, gathering speed, until she is well off it.</summary>
+    /// <param name="interval">The updates until its speed first grows.</param>
+    private sealed class Chasing(Countdown interval) : State<MouthCreature>
     {
-        Drift();
-        _interval = _interval.Stepped();
-        if (_interval.IsOver)
-        {
-            _interval = Countdown.Of(Values.AccelerationInterval);
-            if (_speed < Pixels.FromNumber(Values.MaximumSpeed))
-            {
-                _gain += Pixels.FromNumber(Values.AccelerationStep);
-                _speed += _gain;
-            }
-        }
+        /// <summary>The updates until its speed next grows.</summary>
+        private Countdown _interval = interval;
 
-        // How far she is off its line, the short way round, from where it has just moved to.
-        int off = Turns.Wrap(CartridgeDrift.AngleToward(Position, Target) - _angle);
-        if (Math.Min(off, Turns.PerTurn - off) >= Values.OffTargetTurn)
-            Wait();
+        /// <summary>What its speed last grew by.</summary>
+        private Pixels _gain;
+
+        /// <inheritdoc/>
+        public override State<MouthCreature> Step(MouthCreature creature)
+        {
+            creature.Drift();
+            _interval = _interval.Stepped();
+            if (_interval.IsOver)
+            {
+                _interval = Countdown.Of(creature.Values.AccelerationInterval);
+                if (creature._speed < Pixels.FromNumber(creature.Values.MaximumSpeed))
+                {
+                    _gain += Pixels.FromNumber(creature.Values.AccelerationStep);
+                    creature._speed += _gain;
+                }
+            }
+
+            // How far she is off its line, the short way round, from where it has just moved to.
+            int off = Turns.Wrap(CartridgeDrift.AngleToward(creature.Position, creature.Target) - creature._angle);
+            return Math.Min(off, Turns.PerTurn - off) >= creature.Values.OffTargetTurn
+                ? new Waiting(Countdown.Of(creature.Values.WaitUpdates))
+                : this;
+        }
+    }
+
+    /// <summary>It has bitten her, and draws back.</summary>
+    /// <param name="left">The updates it goes on drawing back.</param>
+    private sealed class DrawingBack(Countdown left) : State<MouthCreature>
+    {
+        /// <summary>The updates it goes on drawing back.</summary>
+        private Countdown _left = left;
+
+        /// <inheritdoc/>
+        public override State<MouthCreature> Step(MouthCreature creature)
+        {
+            creature.Drift();
+            _left = _left.Stepped();
+            return _left.IsOver ? new Waiting(Countdown.Of(creature.Values.WaitUpdates)) : this;
+        }
     }
 
     /// <summary>Drifts one update along its line, facing the way it goes; going straight up or down it faces as it did.</summary>
@@ -160,6 +160,6 @@ public partial class MouthCreature : Enemy
     {
         _angle = Turns.Wrap(CartridgeDrift.AngleToward(Position, Target) + Turns.PerTurn / 2);
         _speed = Pixels.FromNumber(Values.DrawBackSpeed);
-        (_doing, _left) = (Doing.DrawingBack, Countdown.Of(Values.DrawBackUpdates));
+        _doing.ChangeTo(new DrawingBack(Countdown.Of(Values.DrawBackUpdates)));
     }
 }

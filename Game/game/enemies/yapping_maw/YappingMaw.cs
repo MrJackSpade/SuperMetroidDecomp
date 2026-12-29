@@ -55,21 +55,6 @@ public partial class YappingMaw : Enemy
     /// <summary>The distance on one axis, in pixels, from which it measures by that axis alone.</summary>
     private const int ShortProductReach = 255;
 
-    protected internal enum Doing
-    {
-        /// <summary>It waits for Samus to come within reach.</summary>
-        Watching,
-
-        /// <summary>It picks its way to strike and starts out on its next turn.</summary>
-        BeginStrike,
-
-        /// <summary>It darts out to full stretch and back.</summary>
-        Striking,
-
-        /// <summary>It is back, and chews for a while on whom it caught.</summary>
-        DrawnBack,
-    }
-
     /// <summary>Where it holds Samus from its mouth, by the way's name, read from its data.</summary>
     private readonly Dictionary<string, PixelOffset> _heldOffsets = new(StringComparer.Ordinal);
 
@@ -85,8 +70,8 @@ public partial class YappingMaw : Enemy
     /// <summary>The curve it darts out and back by, read as it enters its room; null until then.</summary>
     private SpeedCurve? _curve;
 
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<YappingMaw> _doing;
 
     /// <summary>Where it was placed, on whole pixels: the root of its neck, and what it measures to Samus from.</summary>
     private PixelPosition _origin;
@@ -116,7 +101,11 @@ public partial class YappingMaw : Enemy
     private readonly Hold _hold;
 
     /// <summary>A Yapping Maw, with its hold on Samus.</summary>
-    public YappingMaw() => _hold = NewHold(new Hold());
+    public YappingMaw()
+    {
+        _doing = new StateMachine<YappingMaw>(this, new Watching());
+        _hold = NewHold(new Hold());
+    }
 
     /// <summary>
     /// What it can catch Samus by: only while it reads below nothing. It counts down on every update, round within sixteen
@@ -200,7 +189,7 @@ public partial class YappingMaw : Enemy
 
         // The cartridge's Maw only stops her taking part: what she was doing, and the speed she had, are hers again
         // as it lets her go. Out of a spin or a wall jump it stands her up first, body and all.
-        if (samus.State is SpinJumpingState or WallJumpingState)
+        if (((ISpinJumps)samus).IsSpinningInTheAir)
         {
             // Held as one standing: that is how she is shown, and letting go leaves her at rest. The standing body is
             // hers at once, as the cartridge's Maw sets the standing pose's size as it stands her up.
@@ -233,55 +222,79 @@ public partial class YappingMaw : Enemy
         // 32768 updates, then reads as above nothing again and refuses for 32768, and so on until it starts again.
         _cooldown = unchecked((short)(_cooldown - 1));
         _inViewAsTurnBegan = Room.IsInView(Position.X.Whole, Position.Y.Whole);
-        switch (_doing)
-        {
-            case Doing.Watching:
-                (int distance, int bearing) = Measure();
-                if (distance < Values.SafetyDistance)
-                {
-                    _cooldown = Values.GrabCooldown;
-                    break;
-                }
-
-                if (distance >= ActivationDistance)
-                    break;
-                _reach = Math.Min(distance, Values.LongestReach);
-                _bearing = bearing;
-                _doing = Doing.BeginStrike;
-                break;
-
-            case Doing.BeginStrike:
-                _stretch = Pixels.Zero;
-                _place = 0;
-                _drawingBack = false;
-                // The way it strikes is the nearest of eight to its bearing, counted round clockwise from straight up.
-                _way = CartridgeAngles.EightWays[Turns.Wrap(QuarterTurn - _bearing + Turns.PerTurn / 16) * CartridgeAngles.EightWays.Count / Turns.PerTurn];
-                Play($"attack_{_way}", restart: true);
-                _heldAt = HeldOffset(_way);
-                _doing = Doing.Striking;
-                break;
-
-            case Doing.Striking:
-                Strike();
-                break;
-
-            case Doing.DrawnBack:
-                if (_hold.Holds)
-                    HoldSamus();
-                _drawnBack = _drawnBack.Stepped();
-                if (_drawnBack.IsRunning || Room.Player.IsDying)
-                    break;
-                LetGo();
-                _cooldown = Values.GrabCooldown;
-                _drawnBack = Countdown.Of(Values.RetractedHold);
-                _doing = Doing.Watching;
-                break;
-
-            default:
-                throw new InvalidOperationException($"Undefined Yapping Maw stage {_doing}.");
-        }
+        _doing.Step();
 
         ShowNeck();
+    }
+
+    /// <summary>It waits for Samus to come within reach.</summary>
+    private sealed class Watching : State<YappingMaw>
+    {
+        /// <inheritdoc/>
+        public override State<YappingMaw> Step(YappingMaw maw)
+        {
+            (int distance, int bearing) = maw.Measure();
+            if (distance < maw.Values.SafetyDistance)
+            {
+                maw._cooldown = maw.Values.GrabCooldown;
+                return maw._doing.Current;
+            }
+
+            if (distance >= maw.ActivationDistance)
+                return maw._doing.Current;
+            maw._reach = Math.Min(distance, maw.Values.LongestReach);
+            maw._bearing = bearing;
+            maw._doing.ChangeTo(new BeginStrike());
+            return maw._doing.Current;
+        }
+    }
+
+    /// <summary>It picks its way to strike and starts out on its next turn.</summary>
+    private sealed class BeginStrike : State<YappingMaw>
+    {
+        /// <inheritdoc/>
+        public override State<YappingMaw> Step(YappingMaw maw)
+        {
+            maw._stretch = Pixels.Zero;
+            maw._place = 0;
+            maw._drawingBack = false;
+            // The way it strikes is the nearest of eight to its bearing, counted round clockwise from straight up.
+            maw._way = CartridgeAngles.EightWays[Turns.Wrap(QuarterTurn - maw._bearing + Turns.PerTurn / 16) * CartridgeAngles.EightWays.Count / Turns.PerTurn];
+            maw.Play($"attack_{maw._way}", restart: true);
+            maw._heldAt = maw.HeldOffset(maw._way);
+            maw._doing.ChangeTo(new Striking());
+            return maw._doing.Current;
+        }
+    }
+
+    /// <summary>It darts out to full stretch and back.</summary>
+    private sealed class Striking : State<YappingMaw>
+    {
+        /// <inheritdoc/>
+        public override State<YappingMaw> Step(YappingMaw maw)
+        {
+            maw.Strike();
+            return maw._doing.Current;
+        }
+    }
+
+    /// <summary>It is back, and chews for a while on whom it caught.</summary>
+    private sealed class DrawnBack : State<YappingMaw>
+    {
+        /// <inheritdoc/>
+        public override State<YappingMaw> Step(YappingMaw maw)
+        {
+            if (maw._hold.Holds)
+                maw.HoldSamus();
+            maw._drawnBack = maw._drawnBack.Stepped();
+            if (maw._drawnBack.IsRunning || maw.Room.Player.IsDying)
+                return maw._doing.Current;
+            maw.LetGo();
+            maw._cooldown = maw.Values.GrabCooldown;
+            maw._drawnBack = Countdown.Of(maw.Values.RetractedHold);
+            maw._doing.ChangeTo(new Watching());
+            return maw._doing.Current;
+        }
     }
 
     /// <summary>Moves its strike on by one update: out to full stretch and back, faster all the while.</summary>
@@ -308,7 +321,7 @@ public partial class YappingMaw : Enemy
             return;
         }
 
-        _doing = Doing.DrawnBack;
+        _doing.ChangeTo(new DrawnBack());
         _cooldown = Values.GrabCooldown;
         string side = _way == "right" ? "right" : _way == "left" ? "left" : "straight";
         Play(Oriented($"cooldown_{side}"), restart: true);
@@ -418,14 +431,14 @@ public partial class YappingMaw : Enemy
     {
         PixelPosition at = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + _heldAt;
         Engine.Actors.Player samus = Room.Player;
-        samus.Position = new PixelPosition(samus.Position.X.WithWhole(at.X.Whole), samus.Position.Y.WithWhole(at.Y.Whole));
+        samus.BeMovedTo(new PixelPosition(samus.Position.X.WithWhole(at.X.Whole), samus.Position.Y.WithWhole(at.Y.Whole)));
 
         // Each placing has a grapple line she has out drop her, which on her next update stands her where she is
         // within its hold, as the cartridge's sets the line to its dropped step; and it holds the view to following her
         // by twelve pixels and one more.
         if (samus is IGrapples { LineIsOut: true } held)
             held.DropFromLine();
-        ((Samus)samus).CapViewAsHeld();
+        ((ICanBeSeized)samus).CapViewAsHeld();
     }
 
     /// <summary>Lets Samus go, if it holds her.</summary>

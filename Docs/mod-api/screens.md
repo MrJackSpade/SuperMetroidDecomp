@@ -60,6 +60,8 @@ How the game's conversations are shown: the box the words are typed in, where th
 | `portrait_y` | a whole number | How far down the standard screen the portrait's top left corner is. |
 | `words_x` | a whole number | How far across the standard screen the words begin. |
 | `words_y` | a whole number | How far down the standard screen the words begin. |
+| `answers_x` | a whole number; may be left out | How far across the standard screen the answers to choose among begin; none for where the words begin. |
+| `answers_y` | a whole number; may be left out | How far down the standard screen the answers to choose among begin; none for where the words begin. |
 | `updates_per_letter` | a whole number | How many updates each letter takes, until the words say otherwise. |
 | `letter_sound` | text | The sound of typing; empty for none. |
 | `letters_per_sound` | a whole number | How many letters each sound of typing is for. |
@@ -86,7 +88,6 @@ The ending: the escape, the blast, the credits and Samus's reward.
 | `burst_glow` | text | The glow of its burst. |
 | `finale_explosion` | text | The finale's explosion. |
 | `finale_glow` | text | The finale's glow. |
-| `blast_colours` | an object, each name with an object, each name with text | The blast's colours. |
 | `blast_supernova` | a [ColourStepsData](shared.md#colourstepsdata) | The blast flaring. |
 | `blast_wide` | a [ColourStepsData](shared.md#colourstepsdata) | The blast widening. |
 | `blast_space` | a [ColourStepsData](shared.md#colourstepsdata) | The space behind the planet whitening out. |
@@ -386,11 +387,10 @@ The HUD's timer.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `figures` | text | The lettering of its figures, a figure every digit spacing pixels. |
+| `figures` | text | The lettering of its figures. |
 | `label` | text | The picture of its label. |
 | `label_words` | a list, each a [PlacedWordsData](shared.md#placedwordsdata) | The words written over its label, placed from its corner. |
 | `label_at` | a [Point](shared.md#point) | Where its label lies. |
-| `digit_spacing` | a whole number | How far apart its digits lie. |
 | `minutes_at` | a [Point](shared.md#point) | Where its minutes lie. |
 | `seconds_at` | a [Point](shared.md#point) | Where its seconds lie. |
 | `hundredths_at` | a [Point](shared.md#point) | Where its hundredths lie. |
@@ -637,7 +637,6 @@ The pictures and colours the pause screen's options page is cut into.
 | `box` | text | A box of options. |
 | `heading` | text | A heading of a box. |
 | `label` | a [OptionsLabelsData](#optionslabelsdata) | How its labels look. |
-| `bracket` | text | The opening bracket about a field; the closing one is it, mirrored left to right. |
 | `knob` | text | A slider's knob. |
 | `selector` | text | The selector. |
 

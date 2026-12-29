@@ -135,7 +135,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
         _hand.Enabled = false;
         if (Values.ShutPatch.Length > 0)
             Room.Terrain.ApplyPatch(Values.ShutPatch);
-        if (RecordsFact.Length > 0 && Room.Session.Progress.Has(RecordsFact))
+        if (RecordsFact.Length > 0 && Room.Progress.Has(RecordsFact))
         {
             // Its work was done before.
             _awake = true;
@@ -281,9 +281,9 @@ public partial class ChozoStatue : Enemy, IClosingStep
         // Its hold only stops her taking part, as the cartridge's does: what she was doing is hers again as it lets go.
         HoldAsSheIs(samus);
         if (RecordsFact.Length > 0)
-            Room.Session.Progress.Record(RecordsFact);
+            Room.Progress.Record(RecordsFact);
         if (RecordsUse.Length > 0)
-            Room.Session.Progress.Record(RecordsUse);
+            Room.Progress.Record(RecordsUse);
         if (Values.HandPatch.Length > 0)
         {
             // The plug its hand pulls breaks up where it was.
@@ -340,8 +340,8 @@ public partial class ChozoStatue : Enemy, IClosingStep
         // sets only the whole of her place.
         if (_carrying)
         {
-            samus.Position = new PixelPosition(
-                samus.Position.X.WithWhole(Position.X.Whole + holdAcross), samus.Position.Y.WithWhole(Position.Y.Whole + holdDown));
+            samus.BeMovedTo(new PixelPosition(
+                samus.Position.X.WithWhole(Position.X.Whole + holdAcross), samus.Position.Y.WithWhole(Position.Y.Whole + holdDown)));
         }
     }
 

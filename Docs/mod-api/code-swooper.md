@@ -39,17 +39,9 @@ Starts the climb back to the perch.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "perched", "taking_off", "diving", "climbing", "landing".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "perched", "taking_off", "diving", "climbing", "landing" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:finished()`
 
@@ -78,6 +70,20 @@ Sets it: the timeline of the flames its cues last asked for, "flames_down" or "f
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `flames` | text; may be left out | The timeline of the flames its cues last asked for, "flames_down" or "flames_up"; null once they are put out. |
+
+#### `self:drawn()`
+
+The number it drew on this update, as it draws one every update, whatever it is doing.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_drawn(drawn)`
+
+Sets it: the number it drew on this update, as it draws one every update, whatever it is doing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `drawn` | something of the game's own, to keep and to give back | The number it drew on this update, as it draws one every update, whatever it is doing. |
 
 ### swooper: what your code may give
 

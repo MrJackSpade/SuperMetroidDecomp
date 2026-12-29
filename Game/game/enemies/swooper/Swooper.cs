@@ -30,26 +30,11 @@ public partial class Swooper : Enemy
     /// <inheritdoc/>
     protected override SwooperValues NewValues() => new();
 
-    protected internal enum Doing
-    {
-        /// <summary>It perches until Samus is within reach across and chance lets it go.</summary>
-        Perched,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Swooper> _doing;
 
-        /// <summary>It sets itself to swoop, until its timeline's cue "finished".</summary>
-        TakingOff,
-
-        /// <summary>It swoops down, its fall slowing, until it bottoms out or meets a floor.</summary>
-        Diving,
-
-        /// <summary>It climbs, faster and faster, until it meets the ceiling.</summary>
-        Climbing,
-
-        /// <summary>It settles at the ceiling, for as long as its landing's timeline takes, or one update where it has none.</summary>
-        Landing,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>A swooper, perched.</summary>
+    public Swooper() => _doing = new StateMachine<Swooper>(this, new Perched());
 
     /// <summary>Whether a timeline has given the cue "finished" that nothing has yet acted on.</summary>
     private bool _finished;
@@ -88,92 +73,120 @@ public partial class Swooper : Enemy
         }
     }
 
+    /// <summary>The number it drew on this update, as it draws one every update, whatever it is doing.</summary>
+    private RandomDraw _drawn;
+
     /// <inheritdoc/>
     protected override void Behave()
     {
         // It draws a number every update, whatever it is doing.
-        RandomDraw drawn = Random.Draw();
-        switch (_doing)
+        _drawn = Random.Draw();
+        _doing.Step();
+    }
+
+    /// <summary>It perches until Samus is within reach across and chance lets it go.</summary>
+    private sealed class Perched : State<Swooper>
+    {
+        /// <inheritdoc/>
+        public override State<Swooper> Step(Swooper swooper)
         {
-            case Doing.Perched:
-                // Chance holds it back when the lowest digit of each half of the number drawn is clear.
-                bool heldBack = drawn.Part(0, 1) == 0 && drawn.Part(8, 1) == 0;
-                if (heldBack || !PlayerWithinAcross(Values.Reach))
-                {
-                    if (_finished || Values.IdlesWheneverPerched)
-                        Play("idle");
-                    _finished = false;
-                    break;
-                }
+            // Chance holds it back when the lowest digit of each half of the number drawn is clear.
+            RandomDraw drawn = swooper._drawn;
+            bool heldBack = drawn.Part(0, 1) == 0 && drawn.Part(8, 1) == 0;
+            if (heldBack || !swooper.PlayerWithinAcross(swooper.Values.Reach))
+            {
+                if (swooper._finished || swooper.Values.IdlesWheneverPerched)
+                    swooper.Play("idle");
+                swooper._finished = false;
+                return this;
+            }
 
-                // The same number picks a fast or a slow swoop.
-                double dive = drawn.Part(2, 1) == 1 ? Values.SlowDiveSpeed : Values.DiveSpeed;
-                Velocity = new PixelVelocity(TowardPlayer.Toward(Pixels.FromNumber(Values.AcrossSpeed)), Pixels.FromNumber(dive));
-                Play("takeoff");
-                _doing = Doing.TakingOff;
-                break;
+            // The same number picks a fast or a slow swoop.
+            double dive = drawn.Part(2, 1) == 1 ? swooper.Values.SlowDiveSpeed : swooper.Values.DiveSpeed;
+            swooper.Velocity = new PixelVelocity(
+                swooper.TowardPlayer.Toward(Pixels.FromNumber(swooper.Values.AcrossSpeed)), Pixels.FromNumber(dive));
+            swooper.Play("takeoff");
+            return new TakingOff();
+        }
+    }
 
-            case Doing.TakingOff:
-                if (!_finished)
-                    break;
-                _finished = false;
-                Play("dive");
-                _doing = Doing.Diving;
-                Sound(Values.DiveSound);
-                break;
+    /// <summary>It sets itself to swoop, until its timeline's cue "finished".</summary>
+    private sealed class TakingOff : State<Swooper>
+    {
+        /// <inheritdoc/>
+        public override State<Swooper> Step(Swooper swooper)
+        {
+            if (!swooper._finished)
+                return this;
+            swooper._finished = false;
+            swooper.Play("dive");
+            swooper.Sound(swooper.Values.DiveSound);
+            return new Diving();
+        }
+    }
 
-            case Doing.Diving:
-                if (MoveAcross(MovesAcross).Blocked)
-                    Velocity = Velocity.WithX(-Velocity.X);
-                if (MoveDown(Moves).Blocked)
-                {
-                    BeginClimb();
-                    break;
-                }
+    /// <summary>It swoops down, its fall slowing, until it bottoms out or meets a floor.</summary>
+    private sealed class Diving : State<Swooper>
+    {
+        /// <inheritdoc/>
+        public override State<Swooper> Step(Swooper swooper)
+        {
+            if (swooper.MoveAcross(swooper.MovesAcross).Blocked)
+                swooper.Velocity = swooper.Velocity.WithX(-swooper.Velocity.X);
+            if (swooper.MoveDown(swooper.Moves).Blocked)
+            {
+                swooper.BeginClimb();
+                return swooper._doing.Current;
+            }
 
-                Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Values.Lift));
-                if (Velocity.Y.IsNegative)
-                    BeginClimb();
-                break;
+            swooper.Velocity = swooper.Velocity.WithY(swooper.Velocity.Y - Pixels.FromNumber(swooper.Values.Lift));
+            if (swooper.Velocity.Y.IsNegative)
+                swooper.BeginClimb();
+            return swooper._doing.Current;
+        }
+    }
 
-            case Doing.Climbing:
-                if (MoveAcross(MovesAcross).Blocked)
-                    Velocity = Velocity.WithX(-Velocity.X);
-                if (MoveDown(Moves).Blocked)
-                {
-                    // An animation's finish is kept until it is taken, through the landing: one its climb's start gave
-                    // ends a landing at once.
-                    if (Timelines.Has("land"))
-                        Play("land");
-                    _doing = Doing.Landing;
-                    break;
-                }
+    /// <summary>It climbs, faster and faster, until it meets the ceiling.</summary>
+    private sealed class Climbing : State<Swooper>
+    {
+        /// <inheritdoc/>
+        public override State<Swooper> Step(Swooper swooper)
+        {
+            if (swooper.MoveAcross(swooper.MovesAcross).Blocked)
+                swooper.Velocity = swooper.Velocity.WithX(-swooper.Velocity.X);
+            if (swooper.MoveDown(swooper.Moves).Blocked)
+            {
+                // An animation's finish is kept until it is taken, through the landing: one its climb's start gave
+                // ends a landing at once.
+                if (swooper.Timelines.Has("land"))
+                    swooper.Play("land");
+                return new Landing();
+            }
 
-                Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Values.Lift));
-                if (_finished)
-                {
-                    _finished = false;
-                    Play("climb");
-                }
+            swooper.Velocity = swooper.Velocity.WithY(swooper.Velocity.Y - Pixels.FromNumber(swooper.Values.Lift));
+            if (swooper._finished)
+            {
+                swooper._finished = false;
+                swooper.Play("climb");
+            }
 
-                break;
+            return this;
+        }
+    }
 
-            case Doing.Landing:
-                // With no timeline of its own the landing takes this one update and leaves the finish to the perch.
-                if (!Timelines.Has("land"))
-                {
-                    _doing = Doing.Perched;
-                    break;
-                }
-
-                if (!_finished)
-                    break;
-                _finished = false;
-                _doing = Doing.Perched;
-                break;
-
-            default:
-                throw new InvalidOperationException($"Undefined swooper stage {_doing}.");
+    /// <summary>It settles at the ceiling, for as long as its landing's timeline takes, or one update where it has none.</summary>
+    private sealed class Landing : State<Swooper>
+    {
+        /// <inheritdoc/>
+        public override State<Swooper> Step(Swooper swooper)
+        {
+            // With no timeline of its own the landing takes this one update and leaves the finish to the perch.
+            if (!swooper.Timelines.Has("land"))
+                return new Perched();
+            if (!swooper._finished)
+                return this;
+            swooper._finished = false;
+            return new Perched();
         }
     }
 
@@ -182,7 +195,7 @@ public partial class Swooper : Enemy
     {
         Velocity = Velocity.WithY(-Pixels.FromNumber(Values.ReturnSpeed));
         Play("climb_start");
-        _doing = Doing.Climbing;
+        _doing.ChangeTo(new Climbing());
         Sound(Values.ReturnSound);
     }
 }

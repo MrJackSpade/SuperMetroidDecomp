@@ -10,13 +10,19 @@ namespace Game;
 /// (<see cref="SpacetimeFold"/>, #4623).
 /// </summary>
 [ModOverridable]
-public partial class SpacetimeShot : Projectile
+public partial class SpacetimeShot : Projectile, Engine.Core.ITakes<SpacetimeTravel>
 {
+    /// <summary>The session's travel through spacetime, handed as this is made.</summary>
+    private SpacetimeTravel _travel = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<SpacetimeTravel>.Take(SpacetimeTravel service) => _travel = service;
+
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);
         base.OnLaunched(room);
-        room.Session.Service<SpacetimeTravel>().Ask();
+        _travel.Ask();
     }
 }

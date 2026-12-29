@@ -20,7 +20,7 @@ namespace Game.Enemies;
 public partial class Ridley
 {
     /// <summary>How long his death roar lasts, and how long the blasts break out over him before he breaks up.</summary>
-    private const int DeathRoarUpdates = 33, DeathExplosionsUpdates = 161;
+    protected const int DeathRoarUpdates = 33, DeathExplosionsUpdates = 161;
 
     /// <summary>One of the pieces he breaks into.</summary>
     /// <param name="Effect">The effect that shows it, whose name may hold "{side}" and "{tip}".</param>
@@ -38,6 +38,9 @@ public partial class Ridley
 
     /// <summary>His pieces in the air: what shows each, how fast it flies, how many moves it has left and how many it has made.</summary>
     private readonly List<(Effect Sprite, PixelVelocity Speed, int Left, int Moved)> _pieces = [];
+
+    /// <summary>Whether any of the pieces he broke into is still falling.</summary>
+    protected virtual bool PiecesStillFall => _pieces.Count > 0;
 
     /// <summary>What each piece may leave as it goes off.</summary>
     private DropTable _pieceDrops = DropTable.Nothing;
@@ -125,4 +128,14 @@ public partial class Ridley
             _pieces.RemoveAt(index);
         }
     }
+
+    /// <summary>
+    /// Leaves dust or a blast: on the cartridge each is one of the enemies' shots, which holds one of the room's places
+    /// while it plays and is not made with none free, and is gone on an update of its own that finds it outside the
+    /// view its enemies count.
+    /// </summary>
+    /// <param name="effect">The data file of the effect's timeline.</param>
+    /// <param name="at">Where in the room it plays.</param>
+    protected virtual void LeaveHoldingPlace(string effect, PixelPosition at) =>
+        Compatibility.EnemyEffects.Leave(Room, effect, at);
 }

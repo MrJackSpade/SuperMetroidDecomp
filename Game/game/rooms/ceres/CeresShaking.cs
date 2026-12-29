@@ -19,12 +19,12 @@ public partial class CeresShaking : RoomSequence
     /// <inheritdoc/>
     protected override bool Play(Room room, int elapsed)
     {
-        if (!room.Session.Progress.Has(StoryEvents.CeresSelfDestructStarted) || room.ShakeStrength > 0)
+        if (!room.Progress.Has(StoryEvents.CeresSelfDestructStarted) || room.ShakeStrength > 0)
             return false;
-        bool strong = room.Session.Random.Last.Part(0, 12) < 128;
+        bool strong = room.Random.Last.Part(0, 12) < 128;
         int updates = strong ? 4 : 2;
         room.Shake(strong ? 3 : 1, updates, ShakeWay.Both, Reach);
-        room.Session.Sounds.RequestRumble(new Rumble(RumbleStrength.Heavy, updates));
+        room.Sounds.RequestRumble(new Rumble(RumbleStrength.Heavy, updates));
         return false;
     }
 }

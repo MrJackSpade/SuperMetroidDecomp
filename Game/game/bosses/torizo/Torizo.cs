@@ -14,7 +14,8 @@ using Godot;
 namespace Game.Enemies;
 
 /// <summary>
-/// A Torizo: a Chozo statue that comes to life. Bomb Torizo sits holding the Bombs until its hand crumbles; Golden
+/// A Torizo: a Chozo statue that comes to life, of which there are two, each a class of its own that says what is
+/// its alone (<see cref="BombTorizo"/>, <see cref="GoldenTorizo"/>). Bomb Torizo sits holding the Bombs until its hand crumbles; Golden
 /// Torizo drops from above when Samus walks under it. Both walk at her, turning when she gets behind them, and from
 /// their timelines spew orbs, throw sonic booms and jump back when she comes close. Bomb Torizo swipes at her when
 /// she is behind it, and loses its gut and then its face as its health runs down. Golden Torizo dodges missiles,
@@ -50,17 +51,19 @@ namespace Game.Enemies;
 /// "landing_dust_left" and "landing_dust_right", and for a golden one "egg", "super_missile" and "eye_beam".</para>
 /// </remarks>
 [ModOverridable]
-public partial class Torizo : Boss
+public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
 {
+    /// <summary>The session's count of steps the gradual fades share, handed as this is made.</summary>
+    private SharedFadeCount _fadeCount = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<SharedFadeCount>.Take(SharedFadeCount service) => _fadeCount = service;
+
     /// <inheritdoc/>
     public override TorizoValues Values => (TorizoValues)base.Values;
 
     /// <inheritdoc/>
     protected override TorizoValues NewValues() => new();
-
-    /// <summary>Whether it is the golden one.</summary>
-    [Export]
-    public virtual bool Golden { get; set; }
 
     /// <summary>The music as it wakes, by name.</summary>
     [Export]
@@ -79,9 +82,6 @@ public partial class Torizo : Boss
     /// <summary>The colouring of its hurt flash, which hides its belly's glow while it shows.</summary>
     private const string WhiteColouring = "white";
 
-    /// <summary>The colouring Bomb Torizo shows between the white of its hurt flash.</summary>
-    private const string NormalColouring = "normal";
-
     /// <summary>The golden one wakes when Samus is right of here and below it, in the room's pixels.</summary>
     [Export]
     public virtual Vector2I WakeCorner { get; set; } = new(368, 320);
@@ -92,44 +92,6 @@ public partial class Torizo : Boss
 
     /// <summary>The farthest down it ever feels for the ground as it walks, in pixels.</summary>
     private const int FarthestGroundReach = 15;
-
-    /// <summary>What it does of itself each update beside its timeline, as the timeline's "stage:" cues say.</summary>
-    protected internal enum Stage
-    {
-        /// <summary>Nothing: its timeline alone moves it.</summary>
-        Idle,
-
-        /// <summary>It falls, or presses down where it rests.</summary>
-        Falling,
-
-        /// <summary>Bomb Torizo sits, solid, until the hand that holds its item has crumbled away.</summary>
-        WaitForHand,
-
-        /// <summary>Bomb Torizo fights, losing its gut and then its face as its health runs down.</summary>
-        Active,
-
-        /// <summary>Golden Torizo waits above for Samus to walk under it.</summary>
-        GoldenWait,
-
-        /// <summary>Golden Torizo fights.</summary>
-        GoldenActive,
-    }
-
-    /// <summary>How its body moves while it fights, as its timeline's "motion:" cues say.</summary>
-    protected internal enum Motion
-    {
-        /// <summary>It does not move of itself.</summary>
-        Still,
-
-        /// <summary>It walks, feeling for the ground under its stride and turning about when Samus has got behind it.</summary>
-        Walking,
-
-        /// <summary>It stands, and falls where nothing holds it up.</summary>
-        Standing,
-
-        /// <summary>It leaps, forward or back, until it lands.</summary>
-        Leaping,
-    }
 
     /// <summary>How much of Bomb Torizo has blown up; a dying Torizo of either kind counts as having lost both.</summary>
     protected internal enum Breakage
@@ -144,22 +106,6 @@ public partial class Torizo : Boss
         GutAndFaceBlownUp,
     }
 
-    /// <summary>Where its belly's glow stands.</summary>
-    protected internal enum BellyGlow
-    {
-        /// <summary>Its fight has not lit it.</summary>
-        Unlit,
-
-        /// <summary>Its fight lit it this update: its first step shows from the next.</summary>
-        Lit,
-
-        /// <summary>It steps on, round and round.</summary>
-        Glowing,
-
-        /// <summary>It ended as the Torizo's health ran out: the step it was on stays shown.</summary>
-        Out,
-    }
-
     private static readonly Pixels RestingFall = Pixels.FromWhole(1);
 
     /// <summary>The speed down it gains each update as it falls.</summary>
@@ -170,9 +116,6 @@ public partial class Torizo : Boss
 
     /// <summary>Its colourings by name, each a change of the colours of its pictures.</summary>
     private readonly Dictionary<string, ColourChange> _colourings = new(StringComparer.Ordinal);
-
-    /// <summary>For a golden one, the colouring it has from each least health, the highest first; empty for Bomb Torizo.</summary>
-    private readonly List<(int Health, ColourChange Colours)> _healthColourings = [];
 
     /// <summary>The colours its belly's glow changes as each colouring a fade runs toward shows them, by the colouring's name.</summary>
     private readonly Dictionary<string, ColourChange> _glowingBellies = new(StringComparer.Ordinal);
@@ -186,32 +129,25 @@ public partial class Torizo : Boss
     /// <summary>The eggs it has laid, those gone left in until it next looks whether any are left.</summary>
     private readonly List<Projectile> _eggs = [];
 
-    /// <summary>What it does of itself each update.</summary>
-    private Stage _stage = Stage.Falling;
+    /// <summary>What it does of itself each update, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Torizo> _stage;
 
-    /// <summary>How its body moves while it fights.</summary>
-    private Motion _motion;
+    /// <summary>How its body moves while it fights, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Torizo> _motion;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Torizo()
+    {
+        _bellyGlow = new StateMachine<Torizo>(this, new Unlit());
+        _stage = new StateMachine<Torizo>(this, new Falling());
+        _motion = new StateMachine<Torizo>(this, new Still());
+    }
 
     /// <summary>How much of it has blown up.</summary>
     private Breakage _breakage;
 
-    /// <summary>The foot that leads in the step it is in, its right or its left.</summary>
-    private Facing _leadingFoot = Facing.Left;
-
     /// <summary>Whether it is turning about, facing out of the screen, until its next step.</summary>
     private bool _turning;
-
-    /// <summary>Whether its timeline is in a part that shots do not break into.</summary>
-    private bool _locked;
-
-    /// <summary>Whether it is in one of its poses of sitting or standing up, in which it takes shots another way.</summary>
-    private bool _sitting;
-
-    /// <summary>Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.</summary>
-    private bool _caught;
-
-    /// <summary>Whether a shot has stunned it, so that it staggers when its walk next allows.</summary>
-    private bool _stunned;
 
     /// <summary>Whether its health is gone and it blows apart.</summary>
     private bool _dying;
@@ -219,17 +155,11 @@ public partial class Torizo : Boss
     /// <summary>Whether its speed down is only its pressing on the ground at rest, so that meeting the ground is no landing.</summary>
     private bool _restingFall;
 
-    /// <summary>How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.</summary>
-    private int _decisions;
-
     /// <summary>
     /// How far down it feels for the ground as it walks, in pixels: one more than its stride, and as far as it ever
     /// feels from a leap until its next step, the speed of the leap being what the old game measures it by.
     /// </summary>
     private int _groundReach = 1;
-
-    /// <summary>How many updates on end Samus has been space jumping, counted for a golden one alone.</summary>
-    private int _spaceJumping;
 
     /// <summary>The updates left before it turns about after a Samus who has got behind it; null while it is not to.</summary>
     private Countdown? _turnTowardSamus;
@@ -258,8 +188,8 @@ public partial class Torizo : Boss
     /// <summary>How many parts of the way its fade has moved from <see cref="_settled"/>; null while none runs.</summary>
     private int? _fadeMoved;
 
-    /// <summary>Where its belly's glow stands.</summary>
-    private BellyGlow _bellyGlow;
+    /// <summary>Where its belly's glow stands, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Torizo> _bellyGlow;
 
     /// <summary>The step of its belly's glow that shows, once it has shown one.</summary>
     private int _glowStep;
@@ -290,6 +220,27 @@ public partial class Torizo : Boss
     /// <summary>Whether the flames its eye beams leave on the floor are let burn at the moment.</summary>
     public virtual bool EyeBeamFlames { get; private set; }
 
+    /// <summary>The foot that leads in the step it is in, its right or its left.</summary>
+    protected virtual Facing LeadingFoot { get; private set; } = Facing.Left;
+
+    /// <summary>Whether its timeline is in a part that shots do not break into.</summary>
+    protected virtual bool IsLocked { get; private set; }
+
+    /// <summary>Whether it is in one of its poses of sitting or standing up, in which it takes shots another way.</summary>
+    protected virtual bool IsSitting { get; private set; }
+
+    /// <summary>Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.</summary>
+    protected virtual bool HasCaught { get; set; }
+
+    /// <summary>Whether a shot has stunned it, so that it staggers when its walk next allows.</summary>
+    protected virtual bool IsStunned { get; set; }
+
+    /// <summary>How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.</summary>
+    protected virtual int Decisions { get; set; }
+
+    /// <summary>Has it do nothing of itself, its timeline alone moving it.</summary>
+    protected virtual void StandIdle() => _stage.ChangeTo(new Idle());
+
     /// <summary>Whether it faces right.</summary>
     public virtual bool FacesRight => Facing == Facing.Right;
 
@@ -305,8 +256,6 @@ public partial class Torizo : Boss
         _colourings.Clear();
         foreach ((string name, ColourChangeData colours) in Values.Colourings)
             _colourings[name] = ColourChange.From(colours);
-        _healthColourings.Clear();
-        _healthColourings.AddRange((Values.HealthColourings ?? []).Select(band => (band.Health, ColourChange.From(band.Colours))));
         _glowingBellies.Clear();
         foreach ((string name, ColourChangeData colours) in Values.GlowingBellies)
             _glowingBellies[name] = ColourChange.From(colours);
@@ -325,7 +274,7 @@ public partial class Torizo : Boss
 
     /// <inheritdoc/>
     /// <remarks>Its fight lights its belly as it stands upright from its seat ("start_fight").</remarks>
-    public override bool HasRisenToFight => _bellyGlow != BellyGlow.Unlit;
+    public override bool HasRisenToFight => _bellyGlow.Current is not Unlit;
 
     /// <summary>It shows no flash of every enemy's: its own white colouring is its flash (<see cref="WhileHurt"/>).</summary>
     protected override bool ShowsHurtFlash => false;
@@ -347,10 +296,10 @@ public partial class Torizo : Boss
         _look = Values.StartLook;
         _shown = "";
         SetBox(null, sitting: false);
-        _bellyGlow = BellyGlow.Unlit;
+        _bellyGlow.ChangeTo(new Unlit());
         _fadeGoal = Values.StartColouring;
         ShowColouring(Colouring(Values.StartColouring));
-        _motion = Motion.Still;
+        _motion.ChangeTo(new Still());
         Velocity = PixelVelocity.Zero;
         FallAtRest();
         if (Solid is { } solid)
@@ -358,8 +307,6 @@ public partial class Torizo : Boss
         Play(Values.StartTimeline, restart: true);
         // Its colours are seen from its first picture.
         ShowColours();
-        if (Golden)
-            GrantSecretCode();
     }
 
     /// <inheritdoc/>
@@ -367,55 +314,17 @@ public partial class Torizo : Boss
     {
         bool bomb = hit.Carries(new HitKind(HitKinds.Bomb));
         bool shot = !bomb && IsProjectileHit(hit);
-        // A shot it does not take only strikes it, as the cartridge marks it without an impact: a plasma beam flies on.
-        if (shot && !Golden && (_sitting || IsFlashing || _locked))
-            return HitResult.Touched;
-        if (shot && Golden)
-        {
-            if (IsFlashing || (_sitting && _locked))
-                return HitResult.Touched;
-            if (!_sitting && !_locked)
-            {
-                if (_caught)
-                {
-                    _stunned = true;
-                }
-                else if (hit.Carries(new HitKind(HitKinds.Missile)))
-                {
-                    // A missile it sidesteps: the missile flies on.
-                    _stage = Stage.Idle;
-                    Play(FacesRight ? "golden_dodge_turning_right" : "golden_dodge_turning_left", restart: true);
-                    return HitResult.Ignored;
-                }
-                else if (hit.Carries(new HitKind(HitKinds.SuperMissile)))
-                {
-                    if (FacesSamus())
-                    {
-                        // A super missile from in front it catches, to throw back.
-                        _caught = true;
-                        _stage = Stage.Idle;
-                        string leg = (_leadingFoot != Facing) == FacesRight ? "left" : "right";
-                        Play($"golden_facing_{Side}_catching_super_missile_{leg}_leg_forward", restart: true);
-                        return HitResult.Absorbed;
-                    }
-                }
-                else
-                {
-                    _stunned = true;
-                }
-            }
-        }
-
-        if (bomb)
-        {
-            if (IsFlashing || (!Golden && (_sitting || _locked)) || (Golden && _sitting && _locked))
-                return HitResult.Ignored;
-            if (Golden && !_sitting && !_locked)
-                _stunned = true;
-        }
-
+        if (TakesAnotherWay(hit, bomb, shot) is { } taken)
+            return taken;
         return base.TakeHit(hit, part);
     }
+
+    /// <summary>What a hit it does not take as any enemy does comes to, as its kind takes shots and bombs.</summary>
+    /// <param name="hit">The hit.</param>
+    /// <param name="bomb">Whether it is a bomb's.</param>
+    /// <param name="shot">Whether it is a shot's: a beam's, a missile's or a super missile's.</param>
+    /// <returns>What the hit comes to; null for one it takes as any enemy does.</returns>
+    protected abstract HitResult? TakesAnotherWay(Hit hit, bool bomb, bool shot);
 
     /// <summary>Whether a hit is a shot's: a beam's, a missile's or a super missile's.</summary>
     /// <param name="hit">The hit, told by its kinds.</param>
@@ -445,119 +354,186 @@ public partial class Torizo : Boss
     {
         StepBellyGlow();
         ShowColours();
-        Player samus = Room.Player;
-        // Only a spin that shows itself the space jump's counts: the screw attack's, with the space jump on too, does not.
-        // The count rolls over from 65,535 to nothing, as the cartridge's does.
-        if (Golden)
-            _spaceJumping = samus.State is SpinJumpingState { ShownSound: Sounds.SpaceJump } ? (_spaceJumping + 1) & 0xFFFF : 0;
+        WatchSamus(Room.Player);
+        _stage.Step();
+    }
 
-        switch (_stage)
+    /// <summary>What it keeps of what Samus does, each update before its stage; nothing, but for the golden one.</summary>
+    /// <param name="samus">Samus.</param>
+    protected virtual void WatchSamus(Player samus)
+    {
+    }
+
+    /// <summary>Nothing: its timeline alone moves it.</summary>
+    private sealed class Idle : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
         {
-            case Stage.Idle:
-                break;
+            return torizo._stage.Current;
+        }
+    }
 
-            case Stage.Falling:
-                MaybeDrool();
-                ApplyGravity();
-                break;
+    /// <summary>It falls, or presses down where it rests.</summary>
+    private sealed class Falling : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            torizo.MaybeDrool();
+            torizo.ApplyGravity();
+            return torizo._stage.Current;
+        }
+    }
 
-            case Stage.WaitForHand:
-                if (Solid is { } solid)
-                    solid.Enabled = true;
-                if (Room.GetChildren().OfType<BombTorizoHand>().Any(hand => !Room.IsLeaving(hand)))
-                    break;
-                if (AwakeningMusic.Length > 0)
-                    Room.Session.Sounds.RequestMusic(AwakeningMusic);
-                if (Solid is { } body)
-                    body.Enabled = false;
-                Play(Values.AwakeningTimeline, restart: true);
-                break;
+    /// <summary>Bomb Torizo sits, solid, until the hand that holds its item has crumbled away.</summary>
+    private sealed class WaitForHand : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            if (torizo.Solid is { } solid)
+                solid.Enabled = true;
+            if (torizo.Room.GetChildren().OfType<BombTorizoHand>().Any(hand => !torizo.Room.IsLeaving(hand)))
+                return torizo._stage.Current;
+            if (torizo.AwakeningMusic.Length > 0)
+                torizo.Room.Sounds.RequestMusic(torizo.AwakeningMusic);
+            if (torizo.Solid is { } body)
+                body.Enabled = false;
+            torizo.Play(torizo.Values.AwakeningTimeline, restart: true);
+            return torizo._stage.Current;
+        }
+    }
 
-            case Stage.Active:
-                MaybeDrool();
-                if (_breakage == Breakage.Whole && Health.Current < Values.GutHealth)
-                {
-                    _leftOffAt = MarkTimeline();
-                    Play("bomb_torizo_gut_blowing_up", restart: true);
-                    break;
-                }
+    /// <summary>Bomb Torizo fights, losing its gut and then its face as its health runs down.</summary>
+    private sealed class Active : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            torizo.MaybeDrool();
+            if (torizo._breakage == Breakage.Whole && torizo.Health.Current < torizo.Values.GutHealth)
+            {
+                torizo._leftOffAt = torizo.MarkTimeline();
+                torizo.Play("bomb_torizo_gut_blowing_up", restart: true);
+                return torizo._stage.Current;
+            }
 
-                if (_breakage != Breakage.GutAndFaceBlownUp && Health.Current < Values.FaceHealth)
-                {
-                    Play("bomb_torizo_face_blowing_up", restart: true);
-                    break;
-                }
+            if (torizo._breakage != Breakage.GutAndFaceBlownUp && torizo.Health.Current < torizo.Values.FaceHealth)
+            {
+                torizo.Play("bomb_torizo_face_blowing_up", restart: true);
+                return torizo._stage.Current;
+            }
 
-                MoveBody();
-                break;
+            torizo.MoveBody();
+            return torizo._stage.Current;
+        }
+    }
 
-            case Stage.GoldenWait:
-                if (samus.Position.Y.Whole > WakeCorner.Y && samus.Position.X.Whole > WakeCorner.X)
-                    Play(Values.AwakeningTimeline, restart: true);
-                break;
+    /// <summary>Golden Torizo waits above for Samus to walk under it.</summary>
+    private sealed class GoldenWait : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            Player samus = torizo.Room.Player;
+            if (samus.Position.Y.Whole > torizo.WakeCorner.Y && samus.Position.X.Whole > torizo.WakeCorner.X)
+                torizo.Play(torizo.Values.AwakeningTimeline, restart: true);
+            return torizo._stage.Current;
+        }
+    }
 
-            case Stage.GoldenActive:
-                MaybeDrool();
-                MoveBody();
-                break;
-
-            default:
-                throw new InvalidOperationException($"A Torizo has no stage {_stage}.");
+    /// <summary>Golden Torizo fights.</summary>
+    private sealed class GoldenActive : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            torizo.MaybeDrool();
+            torizo.MoveBody();
+            return torizo._stage.Current;
         }
     }
 
     /// <summary>Moves its body as what it is doing says.</summary>
     protected virtual void MoveBody()
     {
-        switch (_motion)
+        _motion.Step();
+    }
+
+    /// <summary>It does not move of itself.</summary>
+    private sealed class Still : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
         {
-            case Motion.Still:
-                break;
+            return torizo._motion.Current;
+        }
+    }
 
-            case Motion.Walking:
-                if (_turnTowardSamus is { } wait)
+    /// <summary>It walks, feeling for the ground under its stride and turning about when Samus has got behind it.</summary>
+    private sealed class Walking : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            if (torizo._turnTowardSamus is { } wait)
+            {
+                wait = wait.Stepped();
+                torizo._turnTowardSamus = wait;
+                if (wait.IsOver)
                 {
-                    wait = wait.Stepped();
-                    _turnTowardSamus = wait;
-                    if (wait.IsOver)
-                    {
-                        _turnTowardSamus = null;
-                        Play(TurnAbout(), restart: true);
-                        break;
-                    }
+                    torizo._turnTowardSamus = null;
+                    torizo.Play(torizo.TurnAbout(), restart: true);
+                    return torizo._motion.Current;
                 }
+            }
 
-                // It feels for the ground under its stride; with none there it falls.
-                if (!MoveDownBy(Pixels.FromWhole(_groundReach)).Blocked)
-                {
-                    Play($"facing_{Side}_falling", restart: true);
-                    Velocity = PixelVelocity.Zero;
-                    _groundReach = 1;
-                    FallAtRest();
-                }
+            // It feels for the ground under its stride; with none there it falls.
+            if (!torizo.MoveDownBy(Pixels.FromWhole(torizo._groundReach)).Blocked)
+            {
+                torizo.Play($"facing_{torizo.Side}_falling", restart: true);
+                torizo.Velocity = PixelVelocity.Zero;
+                torizo._groundReach = 1;
+                torizo.FallAtRest();
+            }
 
-                break;
+            return torizo._motion.Current;
+        }
+    }
 
-            case Motion.Standing:
-                ApplyGravity();
-                break;
+    /// <summary>It stands, and falls where nothing holds it up.</summary>
+    private sealed class StandingStage : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Standing";
 
-            case Motion.Leaping:
-                MoveAcrossBy(Velocity.X);
-                SettleOnSlope();
-                if (MoveDownBy(Velocity.Y).Blocked)
-                {
-                    Play(_landing, restart: true);
-                    FallAtRest();
-                    Room.Shake(Values.LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
-                    break;
-                }
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            torizo.ApplyGravity();
+            return torizo._motion.Current;
+        }
+    }
 
-                SetFall(Velocity.Y + _jumpGravity);
-                break;
+    /// <summary>It leaps, forward or back, until it lands.</summary>
+    private sealed class Leaping : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            torizo.MoveAcrossBy(torizo.Velocity.X);
+            torizo.SettleOnSlope();
+            if (torizo.MoveDownBy(torizo.Velocity.Y).Blocked)
+            {
+                torizo.Play(torizo._landing, restart: true);
+                torizo.FallAtRest();
+                torizo.Room.Shake(torizo.Values.LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
+                return torizo._motion.Current;
+            }
 
-            default:
-                throw new InvalidOperationException($"A Torizo has no motion {_motion}.");
+            torizo.SetFall(torizo.Velocity.Y + torizo._jumpGravity);
+            return torizo._motion.Current;
         }
     }
 
@@ -602,34 +578,34 @@ public partial class Torizo : Boss
         switch (parts[0])
         {
             case "stage":
-                _stage = parts[1] switch
+                _stage.ChangeTo(parts[1] switch
                 {
-                    "idle" => Stage.Idle,
-                    "falling" => Stage.Falling,
-                    "wait_for_hand" => Stage.WaitForHand,
-                    "active" => Stage.Active,
-                    "golden_wait" => Stage.GoldenWait,
-                    "golden_active" => Stage.GoldenActive,
+                    "idle" => new Idle(),
+                    "falling" => new Falling(),
+                    "wait_for_hand" => new WaitForHand(),
+                    "active" => new Active(),
+                    "golden_wait" => new GoldenWait(),
+                    "golden_active" => new GoldenActive(),
                     _ => throw new InvalidOperationException($"A Torizo has no stage \"{parts[1]}\"."),
-                };
+                });
                 break;
 
             case "motion":
-                _motion = parts[1] switch
+                _motion.ChangeTo(parts[1] switch
                 {
-                    "still" => Motion.Still,
-                    "walking" => Motion.Walking,
-                    "standing" => Motion.Standing,
-                    "leaping" => Motion.Leaping,
+                    "still" => new Still(),
+                    "walking" => new Walking(),
+                    "standing" => new StandingStage(),
+                    "leaping" => new Leaping(),
                     _ => throw new InvalidOperationException($"A Torizo has no motion \"{parts[1]}\"."),
-                };
+                });
                 break;
 
             case "stepped":
                 Facing = SideNamed(parts[1]);
-                _leadingFoot = SideNamed(parts[2]);
+                LeadingFoot = SideNamed(parts[2]);
                 _turning = false;
-                _decisions++;
+                Decisions++;
                 break;
 
             case "walk":
@@ -670,13 +646,13 @@ public partial class Torizo : Boss
                 // A faceless one and a golden one each walk on their own way from a landing; the others carry on.
                 if (_breakage == Breakage.GutAndFaceBlownUp)
                     Play(parts[1], restart: true);
-                else if (Golden)
-                    Play(parts[2], restart: true);
+                else
+                    WalkOnFromLanding(parts[2]);
                 break;
 
             case "attack":
                 bool first = samus.Inventory.Amount(Amounts.Missiles) < Values.FirstAttackMissiles ||
-                    ((Room.Session.Clock.Updates + (samus.Position.X.Whole + 1) / 2) & 8) != 0;
+                    ((Room.Clock.Updates + (samus.Position.X.Whole + 1) / 2) & 8) != 0;
                 Play(first ? parts[1] : parts[2], restart: true);
                 break;
 
@@ -705,11 +681,11 @@ public partial class Torizo : Boss
                 break;
 
             case "lock":
-                _locked = true;
+                IsLocked = true;
                 break;
 
             case "unlock":
-                _locked = false;
+                IsLocked = false;
                 break;
 
             case "box":
@@ -798,8 +774,8 @@ public partial class Torizo : Boss
 
             case "start_fight":
                 // The fight lights its belly's glow, whose first step shows on the next update.
-                if (_bellyGlow == BellyGlow.Unlit)
-                    _bellyGlow = BellyGlow.Lit;
+                if (_bellyGlow.Current is Unlit)
+                    _bellyGlow.ChangeTo(new Lit());
                 if (_fightBody is { } fightBody && Body is { } body)
                     body.Rect = fightBody;
                 AskFightMusic();
@@ -841,7 +817,7 @@ public partial class Torizo : Boss
                 break;
 
             case "clear_caught":
-                _caught = false;
+                HasCaught = false;
                 break;
 
             case "eye_beam":
@@ -852,7 +828,7 @@ public partial class Torizo : Boss
                 Random.Draw();
                 Random.Draw();
                 int heading = (FacesRight ? 96 : 160) + Random.Draw().Part(1, 4) - 8;
-                var beam = (TorizoEyeBeam)Fire("eye_beam", Position + Ahead(PixelOffset.FromWhole(20, -30)), AlongHeading(Shot("eye_beam").Speed, heading));
+                var beam = (TorizoEyeBeam)Fire("eye_beam", Position + Ahead(PixelOffset.FromWhole(20, -30)), CartridgeAngles.AlongHeadingFromUp(CartridgeAngles.In256ths(Shot("eye_beam").Speed), heading));
                 beam.FiredBy(this);
                 break;
 
@@ -861,7 +837,7 @@ public partial class Torizo : Boss
                 break;
 
             case "unstun":
-                _stunned = false;
+                IsStunned = false;
                 break;
 
             default:
@@ -875,61 +851,44 @@ public partial class Torizo : Boss
     protected virtual void Branch(string which, Player samus)
     {
         int distance = Math.Abs(samus.Position.X.Whole - Position.X.Whole);
-        string foot = _leadingFoot.Word();
+        string foot = LeadingFoot.Word();
         switch (which)
         {
-            case "jump_back" when !Golden:
-                if (distance >= Values.CloseInFront || !FacesSamus())
-                    return;
-                break;
-
             case "jump_back":
-                if (_decisions < Values.RepeatedJumpSteps && (distance >= Values.CloseInFront || !FacesSamus()))
+                if (!JumpsBack(distance))
                     return;
-                _decisions = 0;
                 break;
-
-            case "sit":
-                // It sits on a Samus rolled up on the ground close behind it.
-                bool rolledOnGround = samus.State is CrawlingState && samus.IsOnGround;
-                if (FacesSamus() || distance < 4 || distance >= 40 || !rolledOnGround)
-                    return;
-                _decisions = 0;
-                Play($"golden_facing_{Side}_sitting_down_attack", restart: true);
-                return;
-
-            case "leap":
-                if (distance < 112 || !FacesSamus())
-                    return;
-                // It leaps at a Samus who has been space jumping a long while; otherwise only, as often as not, at one
-                // who is steering.
-                if (_spaceJumping <= Values.SpaceJumpUpdates)
-                {
-                    if (!samus.Input.IsHeld(GameAction.Left) && !samus.Input.IsHeld(GameAction.Right))
-                        return;
-                    RandomDraw chance = Random.Draw();
-                    if (chance.Part(0, 1) == 0 && chance.Part(8, 1) == 0)
-                        return;
-                }
-
-                _decisions = 0;
-                Velocity = new PixelVelocity(Facing.Toward(Pixels.FromWhole(2)), Velocity.Y);
-                _groundReach = FarthestGroundReach;
-                SetFall(Pixels.FromNumber(-5.75));
-                _jumpGravity = LeapGravity;
-                Play($"facing_{Side}_jumping_forward", restart: true);
-                return;
 
             default:
                 throw new InvalidOperationException($"A Torizo has no way out of its walk called \"{which}\".");
         }
 
         // It jumps back, to land on the foot it leads with.
-        Velocity = new PixelVelocity(Facing.Opposite().Toward(Pixels.FromWhole(3)), Velocity.Y);
+        Leap(Facing.Opposite().Toward(Pixels.FromWhole(3)), Pixels.FromNumber(-4.5), $"facing_{Side}_jumping_backward_to_{foot}_foot");
+    }
+
+    /// <summary>Whether it jumps back now, Samus being <paramref name="distance"/> from it across.</summary>
+    /// <param name="distance">How far across she is from it, in pixels.</param>
+    /// <returns>True where it does.</returns>
+    protected abstract bool JumpsBack(int distance);
+
+    /// <summary>Has it leave the ground, feeling as far for the ground as it ever does until its next step.</summary>
+    /// <param name="across">Its speed across.</param>
+    /// <param name="down">Its speed down as it leaves; up, being less than nothing.</param>
+    /// <param name="timeline">The timeline it leaps by.</param>
+    protected virtual void Leap(Pixels across, Pixels down, string timeline)
+    {
+        Velocity = new PixelVelocity(across, Velocity.Y);
         _groundReach = FarthestGroundReach;
-        SetFall(Pixels.FromNumber(-4.5));
+        SetFall(down);
         _jumpGravity = LeapGravity;
-        Play($"facing_{Side}_jumping_backward_to_{foot}_foot", restart: true);
+        Play(timeline, restart: true);
+    }
+
+    /// <summary>Walks on from a landing its own way, whole; nothing, but for the golden one.</summary>
+    /// <param name="golden">The timeline a golden one walks on by.</param>
+    protected virtual void WalkOnFromLanding(string golden)
+    {
     }
 
     /// <summary>
@@ -946,7 +905,7 @@ public partial class Torizo : Boss
                 return distance < Values.CloseBehind && !FacesAwayFromSamus();
 
             case "stagger":
-                return Health.Current > Values.StaggerHealth && _stunned;
+                return Health.Current > Values.StaggerHealth && IsStunned;
 
             case "eye_beam":
                 if (!FacesSamus() || distance < 32 || distance >= 96)
@@ -960,7 +919,7 @@ public partial class Torizo : Boss
                 RandomDraw luck = Random.Draw();
                 if (luck.Part(1, 1) != 0 || luck.Part(8, 1) != 0)
                     return false;
-                _decisions = 0;
+                Decisions = 0;
                 return true;
 
             default:
@@ -976,7 +935,7 @@ public partial class Torizo : Boss
     /// <param name="sitting">Whether the pose is one of its sitting or standing-up ones.</param>
     protected virtual void SetBox(PixelRect? box, bool sitting)
     {
-        _sitting = sitting;
+        IsSitting = sitting;
         foreach (Collider part in EntityNode.CollidersOf(this).Where(collider => collider.Role is ColliderRole.Hitbox or ColliderRole.Hurtbox))
         {
             part.Enabled = box is not null;
@@ -991,7 +950,7 @@ public partial class Torizo : Boss
         if (_dying)
             return;
         _dying = true;
-        _stage = Stage.Idle;
+        _stage.ChangeTo(new Idle());
         _breakage = Breakage.GutAndFaceBlownUp;
         Play("dying", restart: true);
     }
@@ -1014,7 +973,7 @@ public partial class Torizo : Boss
     {
         StepBellyGlow();
         MaybeDrool();
-        ShowColouring(HurtFlashLeft % 2 == 1 ? Colouring(WhiteColouring) : Golden ? HealthColouring() : Colouring(NormalColouring));
+        ShowColouring(HurtFlashLeft % 2 == 1 ? Colouring(WhiteColouring) : ColouringBetweenFlashes());
     }
 
     /// <summary>
@@ -1053,7 +1012,7 @@ public partial class Torizo : Boss
     /// </summary>
     protected virtual void StepFade()
     {
-        if (Room.Session.Service<SharedFadeCount>().TakeStep(SharedFadeLastStep))
+        if (_fadeCount.TakeStep(SharedFadeLastStep))
         {
             if (_fadeMoved is not null)
                 _settled = Colouring(_fadeGoal);
@@ -1064,7 +1023,7 @@ public partial class Torizo : Boss
         {
             int movedBefore = _fadeMoved ?? 0;
             _fadeMoved = _fadeMoved is { } moved ? Math.Min(moved + 1, SharedFadeLastStep) : 0;
-            if (_bellyGlow is BellyGlow.Glowing or BellyGlow.Out)
+            if (_bellyGlow.Current is Glowing or Out)
                 _glowFadeFrom ??= movedBefore;
         }
 
@@ -1079,29 +1038,58 @@ public partial class Torizo : Boss
     /// </summary>
     protected virtual void StepBellyGlow()
     {
-        switch (_bellyGlow)
-        {
-            case BellyGlow.Lit:
-                _bellyGlow = BellyGlow.Glowing;
-                ShowGlowStep(0);
-                break;
+        _bellyGlow.Step();
+    }
 
+    /// <summary>Its fight has not lit it.</summary>
+    private sealed class Unlit : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            return torizo._bellyGlow.Current;
+        }
+    }
+
+    /// <summary>Its fight lit it this update: its first step shows from the next.</summary>
+    private sealed class Lit : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            torizo._bellyGlow.ChangeTo(new Glowing());
+            torizo.ShowGlowStep(0);
+            return torizo._bellyGlow.Current;
+        }
+    }
+
+    /// <summary>It steps on, round and round.</summary>
+    private sealed class Glowing : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
             // Its health as the update began is gone when it has none and no hit of this turn hurt it: its death is
             // its last hurt, and nothing hits it after.
-            case BellyGlow.Glowing when Health.Current == 0 && !WasJustHurt:
-                _bellyGlow = BellyGlow.Out;
-                break;
+            if (torizo.Health.Current == 0 && !torizo.WasJustHurt)
+            {
+                torizo._bellyGlow.ChangeTo(new Out());
+                return torizo._bellyGlow.Current;
+            }
 
-            case BellyGlow.Glowing:
-                if (--_glowStepLeft == 0)
-                    ShowGlowStep(_glowStep + 1 < _bellyGlowSteps.Count ? _glowStep + 1 : _bellyGlowLoopsTo);
-                break;
+            if (--torizo._glowStepLeft == 0)
+                torizo.ShowGlowStep(torizo._glowStep + 1 < torizo._bellyGlowSteps.Count ? torizo._glowStep + 1 : torizo._bellyGlowLoopsTo);
+            return torizo._bellyGlow.Current;
+        }
+    }
 
-            case BellyGlow.Unlit or BellyGlow.Out:
-                break;
-
-            default:
-                throw new InvalidOperationException($"A Torizo's belly glow has no stage {_bellyGlow}.");
+    /// <summary>It ended as the Torizo's health ran out: the step it was on stays shown.</summary>
+    private sealed class Out : State<Torizo>
+    {
+        /// <inheritdoc/>
+        public override State<Torizo> Step(Torizo torizo)
+        {
+            return torizo._bellyGlow.Current;
         }
     }
 
@@ -1139,7 +1127,7 @@ public partial class Torizo : Boss
         IReadOnlyList<ColourSwap> shown = goal is null
             ? _settled.On(visual)
             : CartridgeColours.PartWay(_settled.On(visual), goal.On(visual), _fadeMoved!.Value, SharedFadeLastStep);
-        if (_bellyGlow is not (BellyGlow.Glowing or BellyGlow.Out) || ReferenceEquals(_settled, Colouring(WhiteColouring)))
+        if (_bellyGlow.Current is not (Glowing or Out) || ReferenceEquals(_settled, Colouring(WhiteColouring)))
             return shown;
         IReadOnlyList<ColourSwap> glowing = CartridgeColours.LaidOver(shown, _bellyGlowSteps[_glowStep].Colours.On(visual));
         if (goal is null)
@@ -1153,18 +1141,9 @@ public partial class Torizo : Boss
         return CartridgeColours.PartWay(glowing, CartridgeColours.LaidOver(shown, glowingGoal.On(visual)), moved, parts);
     }
 
-    /// <summary>The colouring of the golden one's health: the first, highest first, whose least health it has.</summary>
+    /// <summary>The colouring it shows between the white of its hurt flash.</summary>
     /// <returns>The change of colours.</returns>
-    protected virtual ColourChange HealthColouring()
-    {
-        foreach ((int health, ColourChange colours) in _healthColourings)
-        {
-            if (Health.Current >= health)
-                return colours;
-        }
-
-        throw new InvalidOperationException($"The Torizo \"{Name}\" has no colouring for its health of {Health.Current}.");
-    }
+    protected abstract ColourChange ColouringBetweenFlashes();
 
     /// <summary>Now and then, when its health is low, a drop falls from it.</summary>
     protected virtual void MaybeDrool()
@@ -1198,22 +1177,7 @@ public partial class Torizo : Boss
         int form = Random.Draw().Part(2, 3) % 3;
         RandomDraw draw = Random.Draw();
         int heading = _turning ? draw.Part(1, 8) : (FacesRight ? 32 : 224) + draw.Part(0, 4) - 8;
-        Fire($"drool_{form}", Position + Ahead(PixelOffset.FromWhole(8, -5)), AlongHeading(Pixels.FromWhole(1), heading));
-    }
-
-    /// <summary>
-    /// A speed split along a heading that points up at nothing and turns clockwise, as the cartridge splits it: each way
-    /// is the speed in 256ths of a pixel times the coarse sine, cut off toward nothing.
-    /// </summary>
-    /// <param name="speed">The speed, what is finer than a 256th of a pixel dropped.</param>
-    /// <param name="heading">The heading, in 256ths of a turn.</param>
-    /// <returns>The speed across and down.</returns>
-    protected virtual PixelVelocity AlongHeading(Pixels speed, int heading)
-    {
-        int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
-        return new PixelVelocity(
-            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading)),
-            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading - Turns.PerTurn / 4)));
+        Fire($"drool_{form}", Position + Ahead(PixelOffset.FromWhole(8, -5)), CartridgeAngles.AlongHeadingFromUp(256, heading));
     }
 
     /// <summary>
@@ -1251,9 +1215,12 @@ public partial class Torizo : Boss
     /// <returns>The timeline's name.</returns>
     protected virtual string TurnAbout()
     {
-        string kind = _breakage == Breakage.GutAndFaceBlownUp ? "faceless_" : Golden ? "golden_" : "";
+        string kind = _breakage == Breakage.GutAndFaceBlownUp ? "faceless_" : TurningKind;
         return $"{kind}turning_{(FacesRight ? "left" : "right")}";
     }
+
+    /// <summary>What begins the names of the timelines a whole one of its kind turns about by.</summary>
+    protected virtual string TurningKind => "";
 
     /// <summary>The way it faces, as its timelines name it.</summary>
     protected virtual string Side => FacesRight ? "right" : "left";
@@ -1274,32 +1241,4 @@ public partial class Torizo : Boss
     protected virtual ColourChange Colouring(string name) => _colourings.TryGetValue(name, out ColourChange? colouring)
         ? colouring
         : throw new InvalidOperationException($"The Torizo \"{Name}\" has no colouring named \"{name}\".");
-
-    /// <summary>
-    /// The golden one's code held as its room begins (<see cref="Commands.GoldenTorizoCode"/>), jump, run, fire and item cancel and nothing else, fills Samus's energy and
-    /// ammunition to set amounts and gives her most of her equipment, as the cartridge does.
-    /// </summary>
-    protected virtual void GrantSecretCode()
-    {
-        Player samus = Room.Player;
-        if (!samus.Input.IsHeld(Commands.GoldenTorizoCode))
-            return;
-        Inventory inventory = samus.Inventory;
-        foreach ((string amount, int quantity) in new[] { (Amounts.Energy, 700), (Amounts.ReserveEnergy, 300), (Amounts.Missiles, 100), (Amounts.SuperMissiles, 20), (Amounts.PowerBombs, 20) })
-        {
-            inventory.SetCapacity(amount, quantity);
-            inventory.Fill(amount);
-        }
-
-        foreach (string equipment in new[]
-                 {
-                     Equipment.VariaSuit, Equipment.SpringBall, Equipment.MorphBall, Equipment.GravitySuit, Equipment.HiJumpBoots, Equipment.SpaceJump,
-                     Equipment.Bombs, Equipment.SpeedBooster, Equipment.GrappleBeam, Equipment.XrayScope, Equipment.WaveBeam, Equipment.IceBeam,
-                     Equipment.Spazer, Equipment.PlasmaBeam, Equipment.ChargeBeam,
-                 })
-        {
-            inventory.Grant(equipment);
-            inventory.Switch(equipment, true);
-        }
-    }
 }

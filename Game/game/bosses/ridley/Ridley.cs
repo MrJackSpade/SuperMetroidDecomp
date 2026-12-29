@@ -42,24 +42,13 @@ namespace Game.Enemies;
 /// greatest places its middle may be ("left", "top", "right", "bottom"), in the room's pixels.</para>
 /// </remarks>
 [ModOverridable]
-public partial class Ridley : Boss
+public abstract partial class Ridley : Boss
 {
     /// <inheritdoc/>
     public override RidleyValues Values => (RidleyValues)base.Values;
 
     /// <inheritdoc/>
     protected override RidleyValues NewValues() => new();
-
-    /// <summary>
-    /// A plasma beam stops on it in Norfair, as the cartridge's does there: it is one of the few a beam does not pass
-    /// through. Aboard Ceres the cartridge's own answer to its shots lets a plasma beam fly on.
-    /// </summary>
-    /// <param name="hit">The shot's hit, whose kinds tell a beam.</param>
-    /// <param name="part">The part of it the shot met, which makes no difference.</param>
-    public override bool Stops(Hit hit, Collider part) => !OnCeres && hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
-
-    /// <summary>Whether this is its fight aboard Ceres station, not the one in Norfair: his definition there gives him colours of his own.</summary>
-    public virtual bool OnCeres => Values.Colours.Own is not null;
 
     /// <summary>The least and greatest places its middle may be, in the room's pixels.</summary>
     protected virtual Rect2I FlightBounds { get; set; }
@@ -186,8 +175,8 @@ public partial class Ridley : Boss
     /// <summary>Whether its body and tail pass through Samus and her shots.</summary>
     protected virtual bool IsIntangible { get; set; } = true;
 
-    /// <summary>Whether it carries Samus in its claws.</summary>
-    protected virtual bool CarriesSamus => !OnCeres && _hold.Holds;
+    /// <summary>Whether it carries Samus in its claws. It does only in the fight that has it catch her.</summary>
+    protected virtual bool CarriesSamus => false;
 
     /// <summary>The way it faces, as its timelines name it.</summary>
     protected virtual string Side => Facing.Word();
@@ -223,19 +212,17 @@ public partial class Ridley : Boss
         if (_eyeColours.Count != Values.FadeSteps || _bodyColours.Count != Values.FadeSteps - 1)
             throw new InvalidDataException("Ridley must be given his eyes' colours for each step of their showing, and his body's for each step of its showing but the last.");
         ReadDeathValues();
-        if (colours.Own is { } own)
-        {
-            _ownColours = ColourChange.From(own);
-            ReadCeresBands();
-        }
-        else
-        {
-            ReadNorfairValues();
-        }
+        ReadFightValues();
     }
 
+    /// <summary>Reads what its data gives the fight it is in alone, once what both fights share is read.</summary>
+    protected abstract void ReadFightValues();
+
     /// <summary>The colours it is in.</summary>
-    protected virtual ColourChange Colours => _fadeColours ?? (OnCeres ? _ceresBandColours ?? _ownColours : _band.Colours);
+    protected virtual ColourChange Colours => _fadeColours ?? FightColours;
+
+    /// <summary>The colours its fight has it in, once it has shown itself: those of the look of its health.</summary>
+    protected abstract ColourChange FightColours { get; }
 
     /// <summary>
     /// Shows the colours it is in on each of its visuals, at once. A change is worked out for a visual by the pictures it
@@ -294,39 +281,6 @@ public partial class Ridley : Boss
         }
     }
 
-    /// <summary>
-    /// The armour of his tail and the rest of him answer her shots at different moments of his turn: the rest before
-    /// he acts, as any enemy does, and the armour once his tail has moved (<see cref="MeetShotsWithTailArmour"/>),
-    /// where it stops one shot a turn.
-    /// </summary>
-    /// <param name="hit">What struck him: its kinds and its damage.</param>
-    /// <param name="part">The part of him it met, which says at which of the two moments it is answered.</param>
-    public override HitResult TakeHit(Hit hit, Collider part)
-    {
-        if (OnCeres)
-            return CeresTakeHit(hit, part);
-        if (IsTailArmour(part) != _armourMeetsShots || _armourStopped)
-            return HitResult.Ignored;
-        HitResult result = base.TakeHit(hit, part);
-        _armourStopped = _armourMeetsShots && result != HitResult.Ignored;
-        return result;
-    }
-
-    /// <summary>Whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.</summary>
-    private bool _armourMeetsShots, _armourStopped;
-
-    /// <summary>
-    /// Tries her shots against the armour of his tail where the tail now lies, as the cartridge does once his tail has
-    /// moved, late in his own turn: the tip and the joint behind it stop the first shot that reaches them, unless he
-    /// passes through her shots altogether just then.
-    /// </summary>
-    protected virtual void MeetShotsWithTailArmour()
-    {
-        (_armourMeetsShots, _armourStopped) = (true, false);
-        TryPlayerShotsNow();
-        (_armourMeetsShots, _armourStopped) = (false, false);
-    }
-
     /// <inheritdoc/>
     public override bool IsHitBy(HitSide side) => !IsIntangible && base.IsHitBy(side);
 
@@ -362,10 +316,7 @@ public partial class Ridley : Boss
         Revealing = Reveal.Delay;
         _wait = Values.RevealDelay;
         Play($"standing_{Side}", restart: true);
-        if (OnCeres)
-            EnterCeres();
-        else
-            EnterNorfair();
+        EnterFight();
 
         // It arrives unseen: every colour of it shown wholly see-through, and nothing of it catches the light until it shows
         // itself, aboard Ceres (#5335) and in Norfair (#5379), the owner's, 2026-12-20; its outline caught the light
@@ -373,6 +324,9 @@ public partial class Ridley : Boss
         _fadeColours = _hiddenColours;
         ShowColours();
     }
+
+    /// <summary>Sets it up for the fight it is in, as it comes into its room, before it is hidden in the dark.</summary>
+    protected abstract void EnterFight();
 
     /// <summary>It glows faintly only once it has come out of the dark: unseen, or its eyes alone seen, it gives off none (#4527).</summary>
     protected override bool GlowsFaintly => false;
@@ -390,38 +344,27 @@ public partial class Ridley : Boss
     /// <param name="hurt">Whether it is in its hurt, which tells in Norfair alone.</param>
     protected virtual void BehaveAs(bool hurt)
     {
-        if (OnCeres)
-            BehaveOnCeres();
-        else
-            BehaveInNorfair(hurt);
+        BehaveFight(hurt);
         ShowColours();
     }
 
+    /// <summary>One update of the fight it is in.</summary>
+    /// <param name="hurt">Whether it is in its hurt.</param>
+    protected abstract void BehaveFight(bool hurt);
+
     /// <summary>Called as its roar begins, before it takes off.</summary>
-    protected virtual void OnOpeningRoar()
-    {
-        if (OnCeres)
-            _roarHold = Values.RoarHoldUpdates;
-        else
-            _revealLeft = Values.ArenaRevealUpdates;
-    }
+    protected abstract void OnOpeningRoar();
 
     /// <summary>Whether it may take off yet, asked each update once its roar has begun.</summary>
     /// <returns>True once it may.</returns>
-    protected virtual bool MayTakeOff() => OnCeres ? --_roarHold <= 0 : NorfairMayTakeOff();
+    protected abstract bool MayTakeOff();
 
     /// <summary>Called as it leaves the ground.</summary>
-    protected virtual void OnLiftOff()
-    {
-        if (OnCeres)
-            _ceresPhase = CeresPhase.LiftoffAccelerating;
-        else
-            _phase = Phase.EnterArena;
-    }
+    protected abstract void OnLiftOff();
 
     /// <summary>Asked at the points where its fireballing may be cut short: the timeline to play instead, or none.</summary>
     /// <returns>The timeline's name; none to go on breathing fire.</returns>
-    protected virtual string? CutFireballingShort() => OnCeres ? CeresCutFireballingShort() : null;
+    protected virtual string? CutFireballingShort() => null;
 
     /// <summary>Its showing itself, one update of it. Its fight calls this until it has lifted off.</summary>
     protected virtual void StepReveal()
@@ -431,7 +374,7 @@ public partial class Ridley : Boss
             case Reveal.Delay:
                 // Its wait begins once Samus has come through the door: while the room still fades in round her its
                 // behaviour runs, as every enemy's does, and it holds.
-                if (Room.Session.Mode is DoorTransitionMode)
+                if (Room.Mode is DoorTransitionMode)
                     break;
                 if (--_wait <= 0)
                     (Revealing, _fade) = (Reveal.FadeInEyes, 0);
@@ -449,7 +392,7 @@ public partial class Ridley : Boss
 
             case Reveal.FadeInBody:
                 // The rest of it fades in a step at a time; its last step is its own colours. Each step, the first
-                // too, shows on the last of its updates, as the old game's fade starts a step's length late.
+                // too, shows on the last of its updates, as the cartridge's fade starts a step's length late.
                 if (++_fade % Values.BodyFadeStepUpdates != 0)
                     break;
                 int bodyStep = _fade / Values.BodyFadeStepUpdates - 1;
@@ -481,7 +424,7 @@ public partial class Ridley : Boss
                 Play($"transition_to_flying_{Side}", restart: true);
                 _wingCount = 8;
                 Tail.ActivateAll();
-                Tail.Action = RidleyTail.Doing.Neutral;
+                Tail.Do(RidleyTail.Doing.Neutral);
                 Revealing = Reveal.TakingOff;
                 break;
 
@@ -542,7 +485,7 @@ public partial class Ridley : Boss
 
             case "fireball":
                 var fireball = (RidleyFireball)Fire("fireball", Muzzle, _fireballSpeed);
-                fireball.Afterburns = parts[1] == "afterburn" ? 3 : 0;
+                fireball.LeaveAfterburns(parts[1] == "afterburn" ? 3 : 0);
                 break;
 
             case "cut_short":
@@ -583,24 +526,8 @@ public partial class Ridley : Boss
             angle = angle is < 64 or >= 235 ? 235 : Math.Max(angle, 176);
         else
             angle = angle is < 21 or >= 192 ? 21 : Math.Min(angle, 80);
-        _fireballSpeed = AlongHeading(In256ths(Shot("fireball").Speed), angle);
+        _fireballSpeed = CartridgeAngles.AlongHeadingFromDown(CartridgeAngles.In256ths(Shot("fireball").Speed), angle);
     }
-
-    /// <summary>
-    /// A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits
-    /// it: across by the heading's sine, down by the sine a quarter turn on.
-    /// </summary>
-    /// <param name="speedIn256ths">The speed, in 256ths of a pixel an update.</param>
-    /// <param name="heading">The heading, in 256ths of a turn.</param>
-    /// <returns>The speed across and down.</returns>
-    protected virtual PixelVelocity AlongHeading(int speedIn256ths, int heading) => new(
-        CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading)),
-        CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading + Turns.PerTurn / 4)));
-
-    /// <summary>A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.</summary>
-    /// <param name="distance">The distance, or a speed an update.</param>
-    /// <returns>The distance in whole 256ths of a pixel.</returns>
-    protected virtual int In256ths(Pixels distance) => distance.Whole * 256 + distance.Fraction / 256;
 
     /// <summary>Starts it on a timeline that has one for each way it faces.</summary>
     /// <param name="timeline">The timeline's name without its "_left" or "_right".</param>
@@ -741,7 +668,7 @@ public partial class Ridley : Boss
         if (clockwise ? difference < 0 : difference >= 0)
             heading = target;
         SwoopHeading = heading;
-        Velocity = AlongHeading(In256ths(_swoopSpeed), Turns.Wrap(heading >> 8));
+        Velocity = CartridgeAngles.AlongHeadingFromDown(CartridgeAngles.In256ths(_swoopSpeed), Turns.Wrap(heading >> 8));
     }
 
     /// <summary>The heading of its swoop.</summary>
@@ -790,16 +717,18 @@ public partial class Ridley : Boss
         Position = new PixelPosition(x, y);
         BeatWings();
         StepTail();
-        if (!OnCeres)
-            MeetShotsWithTailArmour();
+        AfterTailMoved();
+    }
+
+    /// <summary>Called once its tail has moved, late in its turn.</summary>
+    protected virtual void AfterTailMoved()
+    {
     }
 
     /// <summary>Called as it is about to move to a place, before the edges of where it may fly have stopped it.</summary>
     /// <param name="proposed">Where its speed would take it, were nothing to stop it.</param>
     protected virtual void OnMoving(PixelPosition proposed)
     {
-        if (OnCeres)
-            ShakeOnHittingWall(proposed);
     }
 
     /// <summary>Its wings beat by a count that runs down faster the faster it flies, and faster still when it climbs.</summary>
@@ -827,14 +756,8 @@ public partial class Ridley : Boss
         }
     }
 
-    /// <summary>Steers the tail by what it is doing: as it sways and lashes, or through its part in the pogo.</summary>
-    protected virtual void SteerTail()
-    {
-        if (OnCeres || Tail.Action is RidleyTail.Doing.None or RidleyTail.Doing.Neutral)
-            SteerTailPlainly();
-        else
-            StepPogoTail();
-    }
+    /// <summary>Steers the tail by what it is doing: as it sways and lashes, unless its fight has it do more.</summary>
+    protected virtual void SteerTail() => SteerTailPlainly();
 
     /// <summary>Steers the tail as it sways and lashes.</summary>
     protected virtual void SteerTailPlainly()
@@ -847,7 +770,7 @@ public partial class Ridley : Boss
         {
             bool idle = Tail.LeftwardTarget is null && Tail.RightwardTarget is null;
             bool ordered = Tail.WhipOrdered;
-            Tail.WhipOrdered = false;
+            Tail.CancelWhip();
             if (ordered && idle)
             {
                 AimTailWhip(0);
@@ -873,7 +796,7 @@ public partial class Ridley : Boss
     }
 
     /// <summary>Whether it is fighting, so that its tail may lash out.</summary>
-    protected virtual bool TailMayWhip => OnCeres ? _fighting : _mode != Mode.NotFighting;
+    protected abstract bool TailMayWhip { get; }
 
     /// <summary>Aims a lash of its tail at Samus, or at a missile of hers that is close to its tip.</summary>
     /// <param name="turnsBeyond">How many whole turns the lash goes round beyond the way straight to its aim: none, or -1 for one less.</param>

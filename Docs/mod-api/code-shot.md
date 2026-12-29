@@ -43,6 +43,12 @@ Shows or hides it, as one that flickers is. Only what is seen changes.
 | --- | --- | --- |
 | `shown` | boolean | True to show it, false to hide it. |
 
+#### `self:lit()`
+
+The pixels the light it carries reaches, about its place; null for one that carries none.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
+
 #### `self:code_file()`
 
 The file of a mod's code whose functions take the place of its own, which its kind of shot names; empty for none.
@@ -178,6 +184,15 @@ Sets it: its speed.
 | --- | --- | --- |
 | `x` | number | Its speed. Across. |
 | `y` | number | Its speed. Down. |
+
+#### `self:be_sent_at(speed_x, speed_y)`
+
+Sends the projectile on at a speed, as what launched it does once it is in the room.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `speed_x` | number | The speed it goes on at. Across. |
+| `speed_y` | number | The speed it goes on at. Down. |
 
 #### `self:hit()`
 
@@ -403,6 +418,14 @@ Hides what it shows as soon as any of its picture is past an edge of the room it
 
 Plays the update itself: its timeline's step, its move and what it meets.
 
+#### `self:play_on(room)`
+
+Plays the update of one still in play: it ages, leaves its trail, moves and plays its timeline's step.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `room` | room | The room it is in. |
+
 #### `self:step_timeline(room)`
 
 Plays one update of its timeline: the step's cues, and the step's picture. A cue that turns it to another timeline leaves the rest of its step's cues behind, and the first update of the timeline it turns to is this one: it goes on from where it was sent at once. Returns false when a cue ended it.
@@ -495,6 +518,18 @@ Whether hits of a side can land on it now, as one that can be shot down is hit b
 
 **Gives** boolean: true where one can.
 
+#### `self:is_shot_down()`
+
+Whether it was shot down and is playing its end out where it is, or waits to go on its next update.
+
+**Gives** boolean.
+
+#### `self:is_spent()`
+
+Whether an enemy's answer, or a shot of theirs, has spent it, so that it goes on its next update.
+
+**Gives** boolean.
+
 #### `self:ended_on_enemy()`
 
 Whether an enemy's answer ended it. What it leaves then is not its own to be counted with it: whoever counts a projectile as out until what it left is gone too (left on ending) counts this one as gone at once.
@@ -554,7 +589,7 @@ Spends the shot, unless something has spent it already.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `how` | one of "no", "ends", "leaving_nothing" | How it is to go on its next update. |
+| `how` | one of "ends", "leaving_nothing" | How it is to go on its next update. |
 
 #### `self:delivers_hit_now()`
 
@@ -731,6 +766,12 @@ Moves the projectile by `distance`, across or down, and tries the side it then l
 | `across` | boolean | Whether it moves across; otherwise down. |
 
 **Gives** boolean: true while it carries on.
+
+#### `self:body_to_move()`
+
+What of the projectile the room's mover moves: a body shaped as its area is now (area), which nothing else meets.
+
+**Gives** text, the name of the part: the body, where the projectile stands.
 
 #### `self:meet_terrain_at_launch(room)`
 
@@ -910,7 +951,7 @@ Tries an enemy's shot against what it harms, where it stands. The room does this
 
 #### `self:meet_targets(room, area_left, area_top, area_width, area_height, lands_on?, spends?)`
 
-Delivers the projectile's hit to what lies in `area`, of the targets `lands_on` lets it be tried against, and does what each answer calls for. Returns whether it carries on travelling this update. Where `spends` is asked, as it is of the player's shot tried against one enemy in that enemy's turn, an answer that would end it only spends it ( spent).
+Delivers the projectile's hit to what lies in `area`, of the targets `lands_on` lets it be tried against, and does what each answer calls for. Returns whether it carries on travelling this update. Where `spends` is asked, as it is of the player's shot tried against one enemy in that enemy's turn, an answer that would end it only spends it (is spent).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -981,15 +1022,15 @@ Whether a solid that stands as part of the room, as a door's cap does, lies in `
 
 **Gives** boolean: true where there is one.
 
-#### `self:move_meeting_terrain(room, offset_x, offset_y)`
+#### `self:move_short_of_terrain(room, distance, across)`
 
 Moves the projectile along one axis until terrain is in the way, a solid that stands as part of the room (standing solid in), or what is open to the player alone (open to player alone over): a way out of the room, or the block an item holds. A doorway is a wall to every shot, so a shot that meets the room this way stops at a doorway as at the wall about it, whether its door is shut or open.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `room` | room | The room it moves in. |
-| `offset_x` | number | The move, along one axis only: the other part is nothing. Across. |
-| `offset_y` | number | The move, along one axis only: the other part is nothing. Down. |
+| `distance` | number | How far; less than nothing for left or up. |
+| `across` | boolean | Whether it moves across; otherwise down. |
 
 **Gives** boolean: whether something stopped it short.
 
@@ -1203,6 +1244,34 @@ Sets it: what the other side's shots meet of it; null for one they pass by.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `hurtbox` | text, the name of the part; may be left out | What the other side's shots meet of it; null for one they pass by. |
+
+#### `self:body()`
+
+What of it the room's mover moves, shaped as its area is; null until it is first moved so.
+
+**Gives** text, the name of the part or nil.
+
+#### `self:set_body(body?)`
+
+Sets it: what of it the room's mover moves, shaped as its area is; null until it is first moved so.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `body` | text, the name of the part; may be left out | What of it the room's mover moves, shaped as its area is; null until it is first moved so. |
+
+#### `self:short_of_terrain()`
+
+How it moves when it stops short of terrain, passing what stands of its launcher's; null until it first moves so.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_short_of_terrain(short_of_terrain?)`
+
+Sets it: how it moves when it stops short of terrain, passing what stands of its launcher's; null until it first moves so.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `short_of_terrain` | something of the game's own, to keep and to give back; may be left out | How it moves when it stops short of terrain, passing what stands of its launcher's; null until it first moves so. |
 
 #### `self:visual()`
 
@@ -1480,19 +1549,11 @@ Sets it: the size a step of its timeline gave it on this update, which it has ye
 | `width` | whole number; may be left out | The size a step of its timeline gave it on this update, which it has yet to take: the update's move is made, and the terrain met, by the size it had as the update began. |
 | `height` | whole number; may be left out | The size a step of its timeline gave it on this update, which it has yet to take: the update's move is made, and the terrain met, by the size it had as the update began. |
 
-#### `self:spent()`
+#### `self:fate()`
 
-Whether an enemy's answer has spent it, and how it then goes. A shot of the player's is tried against each enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still delivering its hit to the enemies whose turns come after and tried against their shots (but for a class that says otherwise, meets shots when spent), until its own next update takes it away. So one shot harms every enemy it lies on in one pass. The enemy it was spent on meets it again when a part of it meets shots later in its turn (try player shots now): that later test does not ask whether the shot is spent, and the enemy's own answer says which parts answer at which moment.
+What has become of it: on its way, shot down, or spent; none until it is first asked, while it is on its way.
 
-**Gives** one of "no", "ends", "leaving_nothing".
-
-#### `self:set_spent(spent)`
-
-Sets it: whether an enemy's answer has spent it, and how it then goes. A shot of the player's is tried against each enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still delivering its hit to the enemies whose turns come after and tried against their shots (but for a class that says otherwise, meets shots when spent), until its own next update takes it away. So one shot harms every enemy it lies on in one pass. The enemy it was spent on meets it again when a part of it meets shots later in its turn (try player shots now): that later test does not ask whether the shot is spent, and the enemy's own answer says which parts answer at which moment.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `spent` | one of "no", "ends", "leaving_nothing" | Whether an enemy's answer has spent it, and how it then goes. A shot of the player's is tried against each enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still delivering its hit to the enemies whose turns come after and tried against their shots (but for a class that says otherwise, meets shots when spent), until its own next update takes it away. So one shot harms every enemy it lies on in one pass. The enemy it was spent on meets it again when a part of it meets shots later in its turn (try player shots now): that later test does not ask whether the shot is spent, and the enemy's own answer says which parts answer at which moment. |
+**Gives** the name of the state it is in or nil.
 
 #### `self:meets_launcher_from()`
 
@@ -1508,20 +1569,6 @@ Sets it: the update from which it meets the player who launched it; none while i
 | --- | --- | --- |
 | `meets_launcher_from` | whole number; may be left out | The update from which it meets the player who launched it; none while it never does, as a player's shot does not until something turns it on them. |
 
-#### `self:shot_down()`
-
-Whether it was shot down and is playing its end out where it is, or waits to go on its next update.
-
-**Gives** boolean.
-
-#### `self:set_shot_down(shot_down)`
-
-Sets it: whether it was shot down and is playing its end out where it is, or waits to go on its next update.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot_down` | boolean | Whether it was shot down and is playing its end out where it is, or waits to go on its next update. |
-
 #### `self:meeting_shots()`
 
 Whether it is in its turn of the room's pass of the player's shots against the enemies', having stopped shots as its turn began: shot down by one of them, it is met by the rest of them all the same.
@@ -1535,20 +1582,6 @@ Sets it: whether it is in its turn of the room's pass of the player's shots agai
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `meeting_shots` | boolean | Whether it is in its turn of the room's pass of the player's shots against the enemies', having stopped shots as its turn began: shot down by one of them, it is met by the rest of them all the same. |
-
-#### `self:spent_on_their_shots()`
-
-Whether what spent it was one of the enemies' shots, met in the room's pass of the player's shots against them.
-
-**Gives** boolean.
-
-#### `self:set_spent_on_their_shots(spent_on_their_shots)`
-
-Sets it: whether what spent it was one of the enemies' shots, met in the room's pass of the player's shots against them.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `spent_on_their_shots` | boolean | Whether what spent it was one of the enemies' shots, met in the room's pass of the player's shots against them. |
 
 ### shot: what your code may give
 
@@ -1583,6 +1616,12 @@ Shows or hides it, as one that flickers is. Only what is seen changes.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `shown` | boolean | True to show it, false to hide it. |
+
+#### `lit(self)`
+
+The pixels the light it carries reaches, about its place; null for one that carries none.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
 
 #### `code_file(self)`
 
@@ -1686,6 +1725,15 @@ Where it is, exactly.
 Its speed.
 
 **Gives** x: number, y: number.
+
+#### `be_sent_at(self, speed_x, speed_y)`
+
+Sends the projectile on at a speed, as what launched it does once it is in the room.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `speed_x` | number | The speed it goes on at. Across. |
+| `speed_y` | number | The speed it goes on at. Down. |
 
 #### `settings(self)`
 
@@ -1881,6 +1929,14 @@ Hides what it shows as soon as any of its picture is past an edge of the room it
 
 Plays the update itself: its timeline's step, its move and what it meets.
 
+#### `play_on(self, room)`
+
+Plays the update of one still in play: it ages, leaves its trail, moves and plays its timeline's step.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `room` | room | The room it is in. |
+
 #### `step_timeline(self, room)`
 
 Plays one update of its timeline: the step's cues, and the step's picture. A cue that turns it to another timeline leaves the rest of its step's cues behind, and the first update of the timeline it turns to is this one: it goes on from where it was sent at once. Returns false when a cue ended it.
@@ -1973,6 +2029,18 @@ Whether hits of a side can land on it now, as one that can be shot down is hit b
 
 **Gives** boolean: true where one can.
 
+#### `is_shot_down(self)`
+
+Whether it was shot down and is playing its end out where it is, or waits to go on its next update.
+
+**Gives** boolean.
+
+#### `is_spent(self)`
+
+Whether an enemy's answer, or a shot of theirs, has spent it, so that it goes on its next update.
+
+**Gives** boolean.
+
 #### `ended_on_enemy(self)`
 
 Whether an enemy's answer ended it. What it leaves then is not its own to be counted with it: whoever counts a projectile as out until what it left is gone too (left on ending) counts this one as gone at once.
@@ -2024,7 +2092,7 @@ Spends the shot, unless something has spent it already.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `how` | one of "no", "ends", "leaving_nothing" | How it is to go on its next update. |
+| `how` | one of "ends", "leaving_nothing" | How it is to go on its next update. |
 
 #### `delivers_hit_now(self)`
 
@@ -2208,6 +2276,12 @@ Moves the projectile by `distance`, across or down, and tries the side it then l
 
 **Gives** boolean: true while it carries on.
 
+#### `body_to_move(self)`
+
+What of the projectile the room's mover moves: a body shaped as its area is now (area), which nothing else meets.
+
+**Gives** text, the name of the part: the body, where the projectile stands.
+
 #### `meet_terrain_at_launch(self, room)`
 
 Tries a projectile that leads with its edge against the terrain where it was launched, before it has moved: across first, if it is launched across, then up or down if that did not stop it, each the way it will go. Where the game's rules say so (shot at launch tried going right and down), not yet moving it is tried as one going right and down is, whichever way it will go, but for one launched straight left, which is tried going left. Returns whether the terrain stopped it.
@@ -2386,7 +2460,7 @@ Tries an enemy's shot against what it harms, where it stands. The room does this
 
 #### `meet_targets(self, room, area_left, area_top, area_width, area_height, lands_on?, spends)`
 
-Delivers the projectile's hit to what lies in `area`, of the targets `lands_on` lets it be tried against, and does what each answer calls for. Returns whether it carries on travelling this update. Where `spends` is asked, as it is of the player's shot tried against one enemy in that enemy's turn, an answer that would end it only spends it ( spent).
+Delivers the projectile's hit to what lies in `area`, of the targets `lands_on` lets it be tried against, and does what each answer calls for. Returns whether it carries on travelling this update. Where `spends` is asked, as it is of the player's shot tried against one enemy in that enemy's turn, an answer that would end it only spends it (is spent).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -2457,15 +2531,15 @@ Whether a solid that stands as part of the room, as a door's cap does, lies in `
 
 **Gives** boolean: true where there is one.
 
-#### `move_meeting_terrain(self, room, offset_x, offset_y)`
+#### `move_short_of_terrain(self, room, distance, across)`
 
 Moves the projectile along one axis until terrain is in the way, a solid that stands as part of the room (standing solid in), or what is open to the player alone (open to player alone over): a way out of the room, or the block an item holds. A doorway is a wall to every shot, so a shot that meets the room this way stops at a doorway as at the wall about it, whether its door is shut or open.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `room` | room | The room it moves in. |
-| `offset_x` | number | The move, along one axis only: the other part is nothing. Across. |
-| `offset_y` | number | The move, along one axis only: the other part is nothing. Down. |
+| `distance` | number | How far; less than nothing for left or up. |
+| `across` | boolean | Whether it moves across; otherwise down. |
 
 **Gives** boolean: whether something stopped it short.
 

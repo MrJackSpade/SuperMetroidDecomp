@@ -81,6 +81,12 @@ The speed curve, once the Puyo is in its room.
 
 **Gives** something of the game's own, to keep and to give back.
 
+#### `self:doing()`
+
+What it is doing, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
 #### `self:hops()`
 
 The hops its data gives it, each by its name.
@@ -100,20 +106,6 @@ Sets it: the curve its hops rise and fall by, read as it enters its room; null u
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `curve_field` | something of the game's own, to keep and to give back; may be left out | The curve its hops rise and fall by, read as it enters its room; null until then. |
-
-#### `self:doing()`
-
-What it is doing.
-
-**Gives** one of "grounded", "rising", "falling".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "grounded", "rising", "falling" | What it is doing. |
 
 #### `self:rest()`
 

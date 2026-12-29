@@ -183,17 +183,9 @@ Sets it: what has been done to it.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "still", "hiding", "crawling", "airborne".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "still", "hiding", "crawling", "airborne" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:speed()`
 

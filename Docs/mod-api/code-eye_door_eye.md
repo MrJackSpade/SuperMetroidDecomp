@@ -61,15 +61,6 @@ Decides what it does next, each time what it was doing has played out.
 
 It watches Samus, unless she is right in front of it, when it keeps its lid down.
 
-#### `self:begin(doing, timeline)`
-
-Starts it on something, with the timeline of that from its start even where that is the one playing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "closed", "opening", "watching", "blinking", "flinching", "destroyed" | What it does from now on. |
-| `timeline` | text | The timeline that plays it, whose cue "done" ends it. |
-
 #### `self:leave_smoke()`
 
 Leaves a puff of smoke somewhere about it: where the number last drawn puts it. Another number is then drawn, if the smoke was made.
@@ -107,17 +98,9 @@ The growth around its door pulses while Samus is anywhere near, a beat at a time
 
 #### `self:doing()`
 
-What it is doing, whose timeline is the one playing.
+What it is doing, each stage of it a state of its own that plays its timeline as it is entered and decides what comes next each time that has played out; null until it is in its room.
 
-**Gives** one of "closed", "opening", "watching", "blinking", "flinching", "destroyed".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing, whose timeline is the one playing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "closed", "opening", "watching", "blinking", "flinching", "destroyed" | What it is doing, whose timeline is the one playing. |
+**Gives** the name of the state it is in or nil.
 
 #### `self:strike()`
 
@@ -365,15 +348,6 @@ Decides what it does next, each time what it was doing has played out.
 #### `watch(self)`
 
 It watches Samus, unless she is right in front of it, when it keeps its lid down.
-
-#### `begin(self, doing, timeline)`
-
-Starts it on something, with the timeline of that from its start even where that is the one playing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "closed", "opening", "watching", "blinking", "flinching", "destroyed" | What it does from now on. |
-| `timeline` | text | The timeline that plays it, whose cue "done" ends it. |
 
 #### `leave_smoke(self)`
 

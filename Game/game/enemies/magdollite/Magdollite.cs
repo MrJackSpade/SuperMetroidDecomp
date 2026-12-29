@@ -73,77 +73,22 @@ public partial class Magdollite : Enemy
     [Export]
     public virtual NodePath ListedSecondAfter { get; set; } = new();
 
-    /// <summary>What its head is doing.</summary>
-    protected internal enum HeadDoing
+    /// <summary>What its head is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Magdollite> _head;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Magdollite()
     {
-        /// <summary>It watches from the surface, and looks now and then whether Samus is within range.</summary>
-        Waiting,
-
-        /// <summary>It sinks, until its timeline's cue "submerged".</summary>
-        Submerging,
-
-        /// <summary>It has sunk, and lets the pillar go on its next turn.</summary>
-        Submerged,
-
-        /// <summary>It stays under until the pillar has come back down.</summary>
-        WaitingForArm,
-
-        /// <summary>The pillar is back down, and it starts to come up on its next turn.</summary>
-        ArmLanded,
-
-        /// <summary>It comes up, until its timeline's cue "surfaced".</summary>
-        Emerging,
-
-        /// <summary>It is up, and watches again from its next turn.</summary>
-        Surfaced,
+        _hand = new StateMachine<Magdollite>(this, new WaitingForAttack());
+        _pillar = new StateMachine<Magdollite>(this, new Dormant());
+        _head = new StateMachine<Magdollite>(this, new Waiting());
     }
 
-    /// <summary>What its pillar is doing.</summary>
-    protected internal enum PillarDoing
-    {
-        /// <summary>It is down, and waits for the head to let it go.</summary>
-        Dormant,
+    /// <summary>What its pillar is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Magdollite> _pillar;
 
-        /// <summary>The head has let it go, and it is put at its start, one length long.</summary>
-        Released,
-
-        /// <summary>It rises, growing as it goes.</summary>
-        Rising,
-
-        /// <summary>It stands as high as Samus, or as it can, while the hand throws.</summary>
-        AtApex,
-
-        /// <summary>It sinks back, shrinking.</summary>
-        Falling,
-    }
-
-    /// <summary>What the hand on top of its pillar is doing.</summary>
-    protected internal enum HandDoing
-    {
-        /// <summary>It waits for the head to sink.</summary>
-        WaitingForAttack,
-
-        /// <summary>It flings its lava, until its timeline's cue "thrown".</summary>
-        Throwing,
-
-        /// <summary>It has thrown, and sends the pillar down on its next turn.</summary>
-        Thrown,
-
-        /// <summary>It rides the pillar up, until the pillar stops.</summary>
-        RisingWithPillar,
-
-        /// <summary>It rides the pillar down, until the head watches again.</summary>
-        FallingWithPillar,
-    }
-
-    /// <summary>What its head is doing.</summary>
-    private HeadDoing _head;
-
-    /// <summary>What its pillar is doing.</summary>
-    private PillarDoing _pillar;
-
-    /// <summary>What its hand is doing.</summary>
-    private HandDoing _hand;
+    /// <summary>What its hand is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Magdollite> _hand;
 
     /// <summary>The height in the room it was placed at, in pixels, which its head and its pillar are put back by.</summary>
     private int _originY;
@@ -322,7 +267,7 @@ public partial class Magdollite : Enemy
                 _partsShown = true;
                 break;
             case "submerged":
-                _head = HeadDoing.Submerged;
+                _head.ChangeTo(new Submerged());
                 break;
             case "restore":
                 SetHeadAndPillar(_originY);
@@ -332,7 +277,7 @@ public partial class Magdollite : Enemy
                 _partsShown = false;
                 break;
             case "surfaced":
-                _head = HeadDoing.Surfaced;
+                _head.ChangeTo(new Surfaced());
                 break;
             default:
                 base.OnCue(cue);
@@ -343,37 +288,99 @@ public partial class Magdollite : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        string side = TowardPlayer.Word();
-        switch (_head)
-        {
-            case HeadDoing.Waiting:
-                Play($"idle_{side}");
-                if (_cooldown.IsRunning)
-                    break;
-                _cooldown = Countdown.Of(Values.AttackPollUpdates);
-                if (!PlayerWithinAcross(Range))
-                    break;
-                Play($"submerge_{side}", restart: true);
-                _head = HeadDoing.Submerging;
-                break;
-            case HeadDoing.Submerged:
-                _pillar = PillarDoing.Released;
-                _head = HeadDoing.WaitingForArm;
-                break;
-            case HeadDoing.ArmLanded:
-                Play($"emerge_{side}", restart: true);
-                _head = HeadDoing.Emerging;
-                break;
-            case HeadDoing.Surfaced:
-                Play($"idle_{side}");
-                _head = HeadDoing.Waiting;
-                break;
-        }
+        _head.Step();
 
         StepPillar();
         StepHand();
         ShowPillarParts();
         StepGlow();
+    }
+
+    /// <summary>It watches from the surface, and looks now and then whether Samus is within range.</summary>
+    private sealed class Waiting : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            string side = magdollite.TowardPlayer.Word();
+            magdollite.Play($"idle_{side}");
+            if (magdollite._cooldown.IsRunning)
+                return magdollite._head.Current;
+            magdollite._cooldown = Countdown.Of(magdollite.Values.AttackPollUpdates);
+            if (!magdollite.PlayerWithinAcross(magdollite.Range))
+                return magdollite._head.Current;
+            magdollite.Play($"submerge_{side}", restart: true);
+            magdollite._head.ChangeTo(new Submerging());
+            return magdollite._head.Current;
+        }
+    }
+
+    /// <summary>It sinks, until its timeline's cue "submerged".</summary>
+    private sealed class Submerging : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            return this;
+        }
+    }
+
+    /// <summary>It has sunk, and lets the pillar go on its next turn.</summary>
+    private sealed class Submerged : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            magdollite._pillar.ChangeTo(new Released());
+            magdollite._head.ChangeTo(new WaitingForArm());
+            return magdollite._head.Current;
+        }
+    }
+
+    /// <summary>It stays under until the pillar has come back down.</summary>
+    private sealed class WaitingForArm : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            return this;
+        }
+    }
+
+    /// <summary>The pillar is back down, and it starts to come up on its next turn.</summary>
+    private sealed class ArmLanded : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            string side = magdollite.TowardPlayer.Word();
+            magdollite.Play($"emerge_{side}", restart: true);
+            magdollite._head.ChangeTo(new Emerging());
+            return magdollite._head.Current;
+        }
+    }
+
+    /// <summary>It comes up, until its timeline's cue "surfaced".</summary>
+    private sealed class Emerging : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            return this;
+        }
+    }
+
+    /// <summary>It is up, and watches again from its next turn.</summary>
+    private sealed class Surfaced : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            string side = magdollite.TowardPlayer.Word();
+            magdollite.Play($"idle_{side}");
+            magdollite._head.ChangeTo(new Waiting());
+            return magdollite._head.Current;
+        }
     }
 
     /// <summary>While a hurt holds its behaviour off, its glow still goes round.</summary>
@@ -401,48 +408,89 @@ public partial class Magdollite : Enemy
     /// <summary>Moves the pillar on by one update: it rises to Samus's height, growing as it goes, and falls back shrinking.</summary>
     protected virtual void StepPillar()
     {
-        Pixels speed = Pixels.FromNumber(Speed);
-        switch (_pillar)
+        _pillar.Step();
+    }
+
+    /// <summary>It is down, and waits for the head to let it go.</summary>
+    private sealed class Dormant : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
         {
-            case PillarDoing.Released:
-                _pillar = PillarDoing.Rising;
-                _risen = 0;
-                _lengths = 1;
-                _pillarY = _pillarY.WithWhole(_originY);
-                break;
+            return this;
+        }
+    }
 
-            case PillarDoing.Rising:
-                int before = _pillarY.Whole;
-                _pillarY -= speed;
-                _risen += before - _pillarY.Whole;
-                bool atMost = _risen >= Values.MaximumRise;
-                bool pastSamus = _pillarY.Whole - HandAbove(_lengths) < Target.Y.Whole;
-                // At its full height the original asks something else: an answer that goes by where the pillar is listed.
-                bool grows = _lengths < Values.MostLengths && (atMost ? _growsAtFullHeight : _risen >= _lengths * Values.PillarLength * 2);
-                if (atMost || pastSamus)
-                    _pillar = PillarDoing.AtApex;
-                if (!grows)
-                    break;
-                _lengths++;
-                _pillarY += Pixels.FromWhole(Values.PillarLength);
-                break;
+    /// <summary>The head has let it go, and it is put at its start, one length long.</summary>
+    private sealed class Released : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            magdollite._pillar.ChangeTo(new Rising());
+            magdollite._risen = 0;
+            magdollite._lengths = 1;
+            magdollite._pillarY = magdollite._pillarY.WithWhole(magdollite._originY);
+            return magdollite._pillar.Current;
+        }
+    }
 
-            case PillarDoing.Falling:
-                int from = _pillarY.Whole;
-                _pillarY += speed;
-                _risen -= _pillarY.Whole - from;
-                if (_risen <= 0)
-                {
-                    _pillar = PillarDoing.Dormant;
-                    _head = HeadDoing.ArmLanded;
-                    break;
-                }
+    /// <summary>It rises, growing as it goes.</summary>
+    private sealed class Rising : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            Pixels speed = Pixels.FromNumber(magdollite.Speed);
+            int before = magdollite._pillarY.Whole;
+            magdollite._pillarY -= speed;
+            magdollite._risen += before - magdollite._pillarY.Whole;
+            bool atMost = magdollite._risen >= magdollite.Values.MaximumRise;
+            bool pastSamus = magdollite._pillarY.Whole - magdollite.HandAbove(magdollite._lengths) < magdollite.Target.Y.Whole;
+            // At its full height the original asks something else: an answer that goes by where the pillar is listed.
+            bool grows = magdollite._lengths < magdollite.Values.MostLengths && (atMost ? magdollite._growsAtFullHeight : magdollite._risen >= magdollite._lengths * magdollite.Values.PillarLength * 2);
+            if (atMost || pastSamus)
+                magdollite._pillar.ChangeTo(new AtApex());
+            if (!grows)
+                return magdollite._pillar.Current;
+            magdollite._lengths++;
+            magdollite._pillarY += Pixels.FromWhole(magdollite.Values.PillarLength);
+            return magdollite._pillar.Current;
+        }
+    }
 
-                if (_lengths <= 1 || _risen >= (_lengths - 1) * Values.PillarLength * 2)
-                    break;
-                _lengths--;
-                _pillarY -= Pixels.FromWhole(Values.PillarLength);
-                break;
+    /// <summary>It stands as high as Samus, or as it can, while the hand throws.</summary>
+    private sealed class AtApex : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            return this;
+        }
+    }
+
+    /// <summary>It sinks back, shrinking.</summary>
+    private sealed class Falling : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            Pixels speed = Pixels.FromNumber(magdollite.Speed);
+            int from = magdollite._pillarY.Whole;
+            magdollite._pillarY += speed;
+            magdollite._risen -= magdollite._pillarY.Whole - from;
+            if (magdollite._risen <= 0)
+            {
+                magdollite._pillar.ChangeTo(new Dormant());
+                magdollite._head.ChangeTo(new ArmLanded());
+                return magdollite._pillar.Current;
+            }
+
+            if (magdollite._lengths <= 1 || magdollite._risen >= (magdollite._lengths - 1) * magdollite.Values.PillarLength * 2)
+                return magdollite._pillar.Current;
+            magdollite._lengths--;
+            magdollite._pillarY -= Pixels.FromWhole(magdollite.Values.PillarLength);
+            return magdollite._pillar.Current;
         }
     }
 
@@ -450,41 +498,78 @@ public partial class Magdollite : Enemy
     protected virtual void StepHand()
     {
         _cooldown = _cooldown.Stepped();
-        switch (_hand)
+        _hand.Step();
+    }
+
+    /// <summary>It waits for the head to sink.</summary>
+    private sealed class WaitingForAttack : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
         {
-            case HandDoing.WaitingForAttack:
-                if (_head is HeadDoing.Submerging or HeadDoing.Submerged)
-                    _hand = HandDoing.RisingWithPillar;
-                return;
+            if (magdollite._head.Current is Submerging or Submerged)
+                magdollite._hand.ChangeTo(new RisingWithPillar());
+            return magdollite._hand.Current;
+        }
+    }
 
-            case HandDoing.RisingWithPillar:
-                if (_pillar == PillarDoing.AtApex)
-                {
-                    _throws = TowardPlayer;
-                    _handPlayer = new TimelinePlayer(Timelines.Get(_throws == Facing.Right ? "throw_right" : "throw_left"));
-                    _hand = HandDoing.Throwing;
-                    _throwFrom = _handAt;
-                }
-                else
-                {
-                    _handAt = (_handAt.X, _pillarY.Whole - HandAbove(_lengths));
-                }
+    /// <summary>It flings its lava, until its timeline's cue "thrown".</summary>
+    private sealed class Throwing : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            return this;
+        }
+    }
 
-                return;
+    /// <summary>It has thrown, and sends the pillar down on its next turn.</summary>
+    private sealed class Thrown : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            magdollite._handPlayer = new TimelinePlayer(magdollite.Timelines.Get("cap"));
+            magdollite._pillar.ChangeTo(new Falling());
+            magdollite._hand.ChangeTo(new FallingWithPillar());
+            magdollite._handAt = magdollite._throwFrom;
+            return magdollite._hand.Current;
+        }
+    }
 
-            case HandDoing.Thrown:
-                _handPlayer = new TimelinePlayer(Timelines.Get("cap"));
-                _pillar = PillarDoing.Falling;
-                _hand = HandDoing.FallingWithPillar;
-                _handAt = _throwFrom;
-                return;
+    /// <summary>It rides the pillar up, until the pillar stops.</summary>
+    private sealed class RisingWithPillar : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            if (magdollite._pillar.Current is AtApex)
+            {
+                magdollite._throws = magdollite.TowardPlayer;
+                magdollite._handPlayer = new TimelinePlayer(magdollite.Timelines.Get(magdollite._throws == Facing.Right ? "throw_right" : "throw_left"));
+                magdollite._hand.ChangeTo(new Throwing());
+                magdollite._throwFrom = magdollite._handAt;
+            }
+            else
+            {
+                magdollite._handAt = (magdollite._handAt.X, magdollite._pillarY.Whole - magdollite.HandAbove(magdollite._lengths));
+            }
 
-            case HandDoing.FallingWithPillar:
-                if (_head == HeadDoing.Waiting)
-                    _hand = HandDoing.WaitingForAttack;
-                else
-                    _handAt = (_handAt.X, _pillarY.Whole - HandAbove(_lengths));
-                return;
+            return magdollite._hand.Current;
+        }
+    }
+
+    /// <summary>It rides the pillar down, until the head watches again.</summary>
+    private sealed class FallingWithPillar : State<Magdollite>
+    {
+        /// <inheritdoc/>
+        public override State<Magdollite> Step(Magdollite magdollite)
+        {
+            if (magdollite._head.Current is Waiting)
+                magdollite._hand.ChangeTo(new WaitingForAttack());
+            else
+                magdollite._handAt = (magdollite._handAt.X, magdollite._pillarY.Whole - magdollite.HandAbove(magdollite._lengths));
+            return magdollite._hand.Current;
         }
     }
 
@@ -516,7 +601,7 @@ public partial class Magdollite : Enemy
                 _lava.Add(lava);
                 break;
             case "thrown":
-                _hand = HandDoing.Thrown;
+                _hand.ChangeTo(new Thrown());
                 break;
             default:
                 throw Cue.Unknown(cue, $"The Magdollite \"{Name}\"'s hand");

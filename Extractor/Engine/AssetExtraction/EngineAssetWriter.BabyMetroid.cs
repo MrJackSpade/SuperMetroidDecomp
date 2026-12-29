@@ -11,13 +11,16 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// <summary>The giant Metroid of Tourian: its pulses, its cries, its membrane's colours and the walls of its arena.</summary>
 public sealed partial class EngineAssetWriter
 {
+    /// <summary>The terrain patch that walls the giant Metroid's arena in, and the one that opens it again, by name.</summary>
+    internal const string BabyMetroidWallsUp = "walls_up", BabyMetroidWallsDown = "walls_down";
+
     /// <summary>Writes the giant Metroid of Tourian and the patches that wall its arena in and open it again.</summary>
     private void WriteBabyMetroid()
     {
         var baby = Enemy<BabyMetroidValues>("enemies/baby_metroid.json", EnemyDefinitionId.BabyMetroid);
 
         // Its walls: two columns of blocks that become solid, and air again, and look as they did throughout.
-        const string wallsUp = "walls_up", wallsDown = "walls_down";
+        const string wallsUp = BabyMetroidWallsUp, wallsDown = BabyMetroidWallsDown;
         var origin = new Position16<RoomBlocks>(0, 0);
         foreach ((RoomDefinition room, RoomStateSettings state) in StatesHolding(EnemyDefinitionId.BabyMetroid))
         {
@@ -52,8 +55,6 @@ public sealed partial class EngineAssetWriter
             baby.ShadedSet(MembraneSet(pulse), $"{TourianCorpseShades.BabyMetroidTargets.Key}+{BabyMetroidShades.Membrane(pulse).Key}");
 
         baby.BodyColliders("Body", "Hurtbox")
-            .With(v => v.WallsUpPatch = wallsUp)
-            .With(v => v.WallsDownPatch = wallsDown)
             .With(v => v.CrySound = EngineNames.Sound(BabyMetroidSoundDefinitions.DrainCry))
             .With(v => v.FeedingCrySound = EngineNames.Sound(BabyMetroidSoundDefinitions.QuickDrainCry))
             .With(v => v.FlyAwayCrySound = EngineNames.Sound(BabyMetroidSoundDefinitions.FlyAwayCry))

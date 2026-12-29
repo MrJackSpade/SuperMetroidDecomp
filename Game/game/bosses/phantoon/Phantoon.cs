@@ -168,109 +168,6 @@ public partial class Phantoon : Boss
         (-32, -8, true, 8), (0, 0, false, 8), (32, -8, true, 8), (0, 0, false, 8), (0, 24, false, 8), (0, 48, true, 8), (-24, 24, false, 8), (24, 24, false, 8),
     ];
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Phase
-    {
-        /// <summary>It waits for its eye's timeline, whose cue says what comes next.</summary>
-        WaitingOnEye,
-
-        /// <summary>Out of sight, it lights the eight flames of its opening ring one after another.</summary>
-        SpawnStartingFlames,
-
-        /// <summary>The ring is lit, and hangs for a while.</summary>
-        WaitBeforeStartingFlames,
-
-        /// <summary>The ring turns and closes in.</summary>
-        StartingFlamesOrbit,
-
-        /// <summary>It fades into sight for the first time, wavering, as the fight's music begins.</summary>
-        FadeInAtStart,
-
-        /// <summary>It stands a moment, and then chance picks which way round its figure of eight goes.</summary>
-        PickFirstPattern,
-
-        /// <summary>It drifts in its figure of eight with its eye shut, dropping flames.</summary>
-        FigureEight,
-
-        /// <summary>Its eye is open and follows Samus, and can be hurt.</summary>
-        EyeTracks,
-
-        /// <summary>It turns solid to swoop at Samus.</summary>
-        BecomeSolidAndSwoop,
-
-        /// <summary>It swoops, solid, its eye open to harm.</summary>
-        Swooping,
-
-        /// <summary>It fades from sight, its swoop carrying it on, its eye shut.</summary>
-        FadeOutWhileSwooping,
-
-        /// <summary>It is out of sight for a while.</summary>
-        HiddenWait,
-
-        /// <summary>Chance picks where it next comes into sight.</summary>
-        PickNextAppearance,
-
-        /// <summary>It fades into sight there, to drift again.</summary>
-        FadeInBeforeFigureEight,
-
-        /// <summary>A rain of flames hangs over the room, and its eye opens for harm.</summary>
-        BecomeSolidAfterRain,
-
-        /// <summary>It comes into sight beneath the rain, all but at once.</summary>
-        FadeInDuringRain,
-
-        /// <summary>It hangs still in sight beneath the rain, its eye open to harm.</summary>
-        TrackDuringRain,
-
-        /// <summary>It was not hurt, and fades from sight for another rain.</summary>
-        FadeOutDuringRain,
-
-        /// <summary>It is out of sight, and then hangs a rain of flames where chance has it.</summary>
-        SpawnRain,
-
-        /// <summary>It fades from sight as it drifts on, until its first rain hangs.</summary>
-        FadeOutBeforeFirstRain,
-
-        /// <summary>A Super Missile has enraged it, and it fades from sight.</summary>
-        FadeOutBeforeRage,
-
-        /// <summary>It is out of sight before its rage.</summary>
-        HiddenBeforeRage,
-
-        /// <summary>It fades into sight at the top of the room.</summary>
-        FadeInForRage,
-
-        /// <summary>It throws eight waves of flame from there.</summary>
-        Enraged,
-
-        /// <summary>Its rage is over, and it fades from sight.</summary>
-        FadeOutAfterRage,
-
-        /// <summary>Killed in a swoop, it swoops on until it is near the middle of the room.</summary>
-        FatalSwoop,
-
-        /// <summary>Dying, it fades from sight and back five times.</summary>
-        DyingFades,
-
-        /// <summary>It bursts, one explosion after another.</summary>
-        DyingExplosions,
-
-        /// <summary>Its eye goes, it cries out, and it begins to break up.</summary>
-        BeginDissolve,
-
-        /// <summary>It breaks up into larger and larger blocks, wavering.</summary>
-        Dissolving,
-
-        /// <summary>What is left of it fades away.</summary>
-        DyingFadeOut,
-
-        /// <summary>What is left of it is put out of the way.</summary>
-        AlmostDead,
-
-        /// <summary>The ship's power comes back, after which it scatters its drops and is gone.</summary>
-        Dead,
-    }
-
     /// <summary>The steps of its figure of eight, a pixel or none each way, taken round and round.</summary>
     private readonly List<(int X, int Y)> _path = [];
 
@@ -290,8 +187,14 @@ public partial class Phantoon : Boss
     /// <summary>How many times it has been heard coming into sight.</summary>
     private int _appearances;
 
-    /// <summary>What it is doing.</summary>
-    private Phase _phase = Phase.SpawnStartingFlames;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Phantoon> _phase;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Phantoon()
+    {
+        _phase = new StateMachine<Phantoon>(this, new SpawnStartingFlames());
+    }
 
     /// <summary>How many more updates it goes on with that, where it has a length.</summary>
     private int _wait;
@@ -381,7 +284,7 @@ public partial class Phantoon : Boss
     private Vector2I _clearedPlace;
 
     /// <summary>Whether its opening ring of flames has been told to close in on it.</summary>
-    public virtual bool StartingFlamesClose => _phase == Phase.StartingFlamesOrbit;
+    public virtual bool StartingFlamesClose => _phase.Current is StartingFlamesOrbit;
 
     /// <summary>The middle of the circles its flames turn in.</summary>
     public virtual PixelPosition FlameCentre => PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole + 16);
@@ -393,7 +296,7 @@ public partial class Phantoon : Boss
     /// </summary>
     /// <param name="side">The side the hit comes from.</param>
     public override bool IsHitBy(HitSide side) =>
-        _phase is (Phase.EyeTracks or Phase.BecomeSolidAndSwoop or Phase.Swooping or Phase.TrackDuringRain) && base.IsHitBy(side);
+        _phase.Current is (EyeTracks or BecomeSolidAndSwoop or Swooping or TrackDuringRain) && base.IsHitBy(side);
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -502,7 +405,7 @@ public partial class Phantoon : Boss
     protected virtual void ShowWhole()
     {
         Whole.ShowInOneColour(base.ShowsHurtFlash ? Colors.White : null);
-        Whole.ShowAdded(_phase is not (Phase.Swooping or Phase.FadeInDuringRain or Phase.TrackDuringRain));
+        Whole.ShowAdded(_phase.Current is not (Swooping or FadeInDuringRain or TrackDuringRain));
         ShowParts();
     }
 
@@ -527,13 +430,14 @@ public partial class Phantoon : Boss
     protected virtual void AnswerShot(Hit hit, int damage)
     {
         Sound(Values.ShotCry);
-        bool window = _phase is Phase.EyeTracks or Phase.TrackDuringRain;
-        bool swooping = _phase == Phase.Swooping;
+        bool window = _phase.Current is EyeTracks or TrackDuringRain;
+        bool swooping = _phase.Current is Swooping;
         if (!window && !swooping)
             return;
         if (damage >= Values.RoundDamage && hit.Carries(new HitKind(HitKinds.SuperMissile)))
         {
-            CloseAfterDamage(Phase.FadeOutBeforeRage);
+            CloseAfterDamage();
+            _phase.ChangeTo(new FadeOutBeforeRage());
             return;
         }
 
@@ -543,7 +447,11 @@ public partial class Phantoon : Boss
             if (swooping)
                 _wait = 1;
             else
-                CloseAfterDamage(Phase.FadeOutWhileSwooping);
+            {
+                CloseAfterDamage();
+                _phase.ChangeTo(new FadeOutWhileSwooping());
+            }
+
             return;
         }
 
@@ -562,7 +470,7 @@ public partial class Phantoon : Boss
     {
         Sound(Values.ShotCry);
         _dying = true;
-        _phase = _phase is Phase.Swooping or Phase.FadeOutWhileSwooping ? Phase.FatalSwoop : Phase.DyingFades;
+        _phase.ChangeTo(_phase.Current is Swooping or FadeOutWhileSwooping ? new FatalSwoop() : new DyingFades());
         _pathBackward = false;
         ResumeFade();
         SetHurtAreas(eye: false, body: false, touch: false);
@@ -572,7 +480,6 @@ public partial class Phantoon : Boss
     /// <inheritdoc/>
     protected override void Behave()
     {
-        long clock = Room.Session.Clock.Updates;
         StepWave();
         ShowWhole();
         if (_turningSolid)
@@ -582,410 +489,753 @@ public partial class Phantoon : Boss
             SetHurtAreas(eye: true, body: false, touch: true);
         }
 
-        switch (_phase)
+        _phase.Step();
+    }
+
+    /// <summary>It waits for its eye's timeline, whose cue says what comes next.</summary>
+    private sealed class WaitingOnEye : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
         {
-            case Phase.SpawnStartingFlames:
-                if (!Ends())
-                    break;
-                // Eight flames, one every half second, an eighth of a turn apart.
-                var first = (PhantoonFlame)Fire("starting_flame", FlameCentre, PixelVelocity.Zero);
-                first.OrbitAtStart(this, _startingFlame * (Turns.PerTurn / 8));
-                Sound(Values.FlameSound);
-                _wait = 30;
-                if (++_startingFlame < 8)
-                    break;
-                _roundDamage = 0;
-                _phase = Phase.WaitBeforeStartingFlames;
-                SetFightDoor(true);
-                break;
-
-            case Phase.WaitBeforeStartingFlames:
-                if (Ends())
-                {
-                    _wait = 240;
-                    _phase = Phase.StartingFlamesOrbit;
-                }
-
-                break;
-
-            case Phase.StartingFlamesOrbit:
-                if (!Ends())
-                    break;
-                _phase = Phase.FadeInAtStart;
-                _wait = WaverUpdates + WaverSettlingUpdates;
-
-                // Its body wavers as it comes: a wave at its widest from the first, set up on the next update.
-                (_waveQuarters, _waveAsked) = (AppearingWaveQuarters, AppearingWaveLines);
-                ResumeFade();
-                AskFightMusic();
-                break;
-
-            case Phase.FadeInAtStart:
-                FadeIn(clock, Values.FadeSteps);
-
-                // The wave keeps its width while it wavers, and then loses a quarter of a pixel an update: the update
-                // that ends the wavering leaves it whole, and the last but one of the settling leaves none.
-                _waveQuarters = Math.Clamp(_wait - 2, 0, AppearingWaveQuarters);
-                if (Ends())
-                {
-                    _phase = Phase.PickFirstPattern;
-                    _wait = 30;
-                }
-
-                break;
-
-            case Phase.PickFirstPattern:
-                if (!Ends())
-                    break;
-                _eyeClosedWait = EyeClosedWaits[(int)(clock / 2 % 4)];
-                _phase = Phase.FigureEight;
-                _pathStage = 0;
-                if (Random.Draw().Part(0, 1) == 1)
-                {
-                    _pathSpeed = Pixels.Zero;
-                    _pathBackward = true;
-                    _pathPlace = _path.Count - 1;
-                }
-                else
-                {
-                    _pathSpeed = Pixels.FromWhole(1);
-                    _pathBackward = false;
-                    _pathPlace = 0;
-                }
-
-                break;
-
-            case Phase.FigureEight:
-                StepFigureEight();
-                StepFlameBursts();
-                if (--_eyeClosedWait > 0)
-                    break;
-                _phase = Phase.WaitingOnEye;
-                PlayPart("Eye", "eye_open");
-                _nextIsRain = false;
-                for (int flame = 0; flame < 8; flame++)
-                    ((PhantoonFlame)Fire("flame", FlameCentre, PixelVelocity.Zero)).Spiral(this, 224 - flame * (Turns.PerTurn / 8));
-                Sound(Values.SpiralSound);
-                break;
-
-            case Phase.EyeTracks:
-                if (Ends())
-                {
-                    _roundDamage = 0;
-                    if (!_swoopAfterWindow)
-                    {
-                        _phase = Phase.WaitingOnEye;
-                        SetHurtAreas(eye: false, body: false, touch: false);
-                        PlayPart("Eye", "eye_close_and_pick");
-                        _nextIsRain = true;
-                        break;
-                    }
-
-                    _swoopAfterWindow = false;
-                    _wait = 60;
-                    _phase = Phase.BecomeSolidAndSwoop;
-                }
-
-                LookAtSamus();
-                break;
-
-            case Phase.BecomeSolidAndSwoop:
-                LookAtSamus();
-                BeginSwoop();
-                ShowWhole(1);
-                SetHurtAreas(eye: true, body: true, touch: true);
-                break;
-
-            case Phase.Swooping:
-                LookAtSamus();
-                Swoop(Target.Y.Whole - 48);
-                if (!Ends())
-                    break;
-                _phase = Phase.FadeOutWhileSwooping;
-                SetHurtAreas(eye: false, body: false, touch: false);
-                PlayPart("Eye", "eye_close");
-                ResumeFade();
-                _roundDamage = 0;
-                break;
-
-            case Phase.FadeOutWhileSwooping:
-                Swoop(Target.Y.Whole - 48);
-                if (FadeOut(clock))
-                {
-                    _phase = Phase.HiddenWait;
-                    _wait = 120;
-                }
-
-                break;
-
-            case Phase.HiddenWait:
-                if (Ends())
-                    _phase = Phase.PickNextAppearance;
-                break;
-
-            case Phase.PickNextAppearance:
-                bool right = Random.Draw().Part(0, 1) == 1;
-                _pathPlace = right ? 136 : 399;
-                // Only his whole pixels are set: the part of a pixel he had each way stays his.
-                Position = new PixelPosition(Position.X.WithWhole(right ? 208 : 48), Position.Y.WithWhole(96));
-                _pathBackward = false;
-                _pathSpeed = Pixels.FromWhole(1);
-                _nextIsRain = false;
-                SecondRoundSettings(clock);
-                _phase = Phase.FadeInBeforeFigureEight;
-                ResumeFade();
-                break;
-
-            case Phase.FadeInBeforeFigureEight:
-                if (FadeIn(clock, Values.FadeSteps))
-                    _phase = Phase.FigureEight;
-                break;
-
-            case Phase.BecomeSolidAfterRain:
-                ResumeFade();
-                SetHurtAreas(eye: true, body: true, touch: false);
-                PlayPart("Eye", "eyeball_centred");
-                _phase = Phase.FadeInDuringRain;
-                break;
-
-            case Phase.FadeInDuringRain:
-                if (!FadeIn(clock, RainFadeSteps))
-                    break;
-                SetHurtAreas(eye: true, body: true, touch: true);
-                _phase = Phase.TrackDuringRain;
-                _wait = 90;
-                break;
-
-            case Phase.TrackDuringRain:
-                if (!Ends())
-                    break;
-                _roundDamage = 0;
-                if (_swoopAfterWindow)
-                {
-                    _swoopAfterWindow = false;
-                    _nextIsRain = true;
-                    BeginSwoop();
-                    break;
-                }
-
-                _phase = Phase.FadeOutDuringRain;
-                ResumeFade();
-                SetHurtAreas(eye: false, body: false, touch: false);
-                PlayPart("Eye", "eye_close");
-                break;
-
-            case Phase.FadeOutDuringRain:
-                if (FadeOut(clock))
-                {
-                    _phase = Phase.SpawnRain;
-                    _wait = RainHidingWaits[Random.Draw().Part(0, 3)];
-                }
-
-                break;
-
-            case Phase.SpawnRain:
-                if (!Ends())
-                    break;
-                (int place, int x, int y) = _rainPatterns[Random.Draw().Part(0, 3)];
-                _pathPlace = place;
-                // Only his whole pixels are set, as where he next appears is: the part of a pixel he had stays his.
-                Position = new PixelPosition(Position.X.WithWhole(x), Position.Y.WithWhole(y));
-                _pathBackward = false;
-                _phase = Phase.BecomeSolidAfterRain;
-                Rain(x);
-                break;
-
-            case Phase.FadeOutBeforeFirstRain:
-                FadeOut(clock);
-                StepFigureEight();
-                StepFlameBursts();
-                if (--_eyeClosedWait > 0)
-                    break;
-                _swoopAfterWindow = false;
-                _phase = Phase.BecomeSolidAfterRain;
-                // The first rain hangs as if it were in the middle when it is in the left half of the room, and as if at
-                // the right otherwise; it stays where its drifting has brought it.
-                (_, int rainX, _) = _rainPatterns[Position.X.Whole < Screen / 2 ? 0 : 2];
-                Rain(rainX);
-                break;
-
-            case Phase.FadeOutBeforeRage:
-                if (FadeOut(clock))
-                {
-                    _phase = Phase.HiddenBeforeRage;
-                    _wait = 120;
-                }
-
-                break;
-
-            case Phase.HiddenBeforeRage:
-                if (!Ends())
-                    break;
-                _phase = Phase.FadeInForRage;
-                // Only his whole pixels are set: the part of a pixel he had stays his.
-                Position = new PixelPosition(Position.X.WithWhole(Screen / 2), Position.Y.WithWhole(32));
-                ResumeFade();
-                break;
-
-            case Phase.FadeInForRage:
-                if (FadeIn(clock, Values.FadeSteps))
-                {
-                    _phase = Phase.Enraged;
-                    _wait = 4;
-                    ResumeFade();
-                }
-
-                break;
-
-            case Phase.Enraged:
-                if (!Ends())
-                    break;
-                // Waves of flame fan out from it, turning one way and then the other.
-                bool odd = _rageWaves % 2 == 1;
-                for (int flame = 0; flame < (odd ? 8 : 7); flame++)
-                {
-                    int angle = odd ? Turns.PerTurn / 2 + flame * 16 : 112 - flame * 16;
-                    ((PhantoonFlame)Fire("flame", PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole + 32), PixelVelocity.Zero)).Rage(this, angle, odd ? -2 : 2);
-                }
-
-                Sound(Values.RageSound);
-                if (++_rageWaves < 8)
-                {
-                    _wait = 128;
-                    break;
-                }
-
-                PlayPart("Eye", "eye_close");
-                _rageWaves = 0;
-                _phase = Phase.FadeOutAfterRage;
-                break;
-
-            case Phase.FadeOutAfterRage:
-                if (FadeOut(clock))
-                {
-                    _phase = Phase.HiddenWait;
-                    _wait = 120;
-                }
-
-                break;
-
-            case Phase.FatalSwoop:
-                LookAtSamus();
-                Swoop(112);
-                if (Position.X.Whole is >= 96 and < 160)
-                    _phase = Phase.DyingFades;
-                break;
-
-            case Phase.DyingFades:
-                bool done = _fadeCycles % 2 == 1 ? FadeIn(clock, Values.FadeSteps) : FadeOut(clock);
-                if (!done)
-                    break;
-                ResumeFade();
-                if (++_fadeCycles < 10)
-                    break;
-                ShowWhole(1);
-                _phase = Phase.DyingExplosions;
-                _wait = 15;
-                break;
-
-            case Phase.DyingExplosions:
-                if (!Ends())
-                    break;
-                (int offsetX, int offsetY, bool big, int next) = DeathExplosions[_explosion];
-                _wait = next;
-                // Each explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while
-                // it plays, and is not made with none free.
-                string effect = big ? Values.BigExplosionEffect : Values.SmallExplosionEffect;
-                if (effect.Length > 0)
-                    Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), PixelPosition.FromWhole(Position.X.Whole + offsetX, Position.Y.Whole + offsetY), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-                Sound(big ? Values.BigExplosionSound : Values.SmallExplosionSound);
-                if (++_explosion < DeathExplosions.Length)
-                    break;
-                _explosion = 5;
-                if (++_explosionPasses < 3)
-                    break;
-                _phase = Phase.BeginDissolve;
-                break;
-
-            case Phase.BeginDissolve:
-                // An update of its own, as on the cartridge: its parts go, it cries out, and its body begins to break up.
-                _dissolve = 1;
-                _phase = Phase.Dissolving;
-
-                // Its body wavers as it goes: a longer wave that starts flat and grows a pixel an update.
-                (_waveQuarters, _waveAsked) = (0, DyingWaveLines);
-                Whole.ShowInBlocks(_dissolve);
-
-                // His eye goes; his mouth and tentacles stay, and are drawn out with his body until he is gone, as
-                // the cartridge's body layer shows the whole of him.
-                PartVisual("Eye")?.SetShown(false);
-                Sound(Values.DyingCry);
-                break;
-
-            case Phase.Dissolving:
-                _waveQuarters = Math.Min(_waveQuarters + DyingWaveGrowth, DyingWaveQuarters);
-
-                // The blocks grow a size on each update the clock gives them, and on the one that finds them at their
-                // largest its body begins to fade.
-                if (clock % DissolveEvery != 0)
-                    break;
-                if (_dissolve < DissolveSizes)
-                {
-                    // Its body is shown in blocks of the size it has reached.
-                    _dissolve++;
-                    Whole.ShowInBlocks(_dissolve);
-                    break;
-                }
-
-                _phase = Phase.DyingFadeOut;
-                ResumeFade();
-                break;
-
-            case Phase.DyingFadeOut:
-                _waveQuarters = Math.Min(_waveQuarters + DyingWaveGrowth, DyingWaveQuarters);
-                if (FadeOut(clock))
-                    _phase = Phase.AlmostDead;
-                break;
-
-            case Phase.AlmostDead:
-                // An update of its own, on which what is left of it is cleared away and the wait for the power begins.
-                // His body is put out of the way as the cartridge puts it, its parts of a pixel kept.
-                Position = new PixelPosition(Position.X.WithWhole(_clearedPlace.X), Position.Y.WithWhole(_clearedPlace.Y));
-                (_waving, _waveAsked) = (false, null);
-                Whole.ShiftRows(null);
-                Whole.ShowInBlocks(1);
-                _phase = Phase.Dead;
-                _wait = PowerWaitUpdates;
-                _powerStep = 0;
-                break;
-
-            case Phase.Dead:
-                // The wait runs out on its last update, which is the first the power may take a step on. The power
-                // comes back over the room a step on each update the clock gives it: the first moves nothing, each
-                // of the next an equal part of the way, the last is shown once more, and on the step after that the
-                // room keeps its powered colours and everything else of its going is done.
-                if (_wait > 0 && --_wait > 0)
-                    break;
-                if (clock % PowerStepEvery != 0)
-                    break;
-                if (_powerStep <= _powerOn.Count + 1)
-                {
-                    int part = Math.Min(_powerStep, _powerOn.Count);
-                    if (part > 0)
-                        Room.Recolour(PowerSource, _powerOn[part - 1]);
-                    _powerStep++;
-                    break;
-                }
-
-                DropScattered(_scatteredDrops, Values.DeathDrops, _dropScatter, PixelPosition.Origin);
-
-                AskVictoryMusic();
-                SetFightDoor(false);
-                Die();
-                return;
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
         }
+    }
 
-        StepOwnParts();
+    /// <summary>Out of sight, it lights the eight flames of its opening ring one after another.</summary>
+    private sealed class SpawnStartingFlames : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            if (!phantoon.Ends())
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            // Eight flames, one every half second, an eighth of a turn apart.
+            var first = (PhantoonFlame)phantoon.Fire("starting_flame", phantoon.FlameCentre, PixelVelocity.Zero);
+            first.OrbitAtStart(phantoon, phantoon._startingFlame * (Turns.PerTurn / 8));
+            phantoon.Sound(phantoon.Values.FlameSound);
+            phantoon._wait = 30;
+            if (++phantoon._startingFlame < 8)
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon._roundDamage = 0;
+            phantoon._phase.ChangeTo(new WaitBeforeStartingFlames());
+            phantoon.SetFightDoor(true);
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>The ring is lit, and hangs for a while.</summary>
+    private sealed class WaitBeforeStartingFlames : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            if (phantoon.Ends())
+            {
+                phantoon._wait = 240;
+                phantoon._phase.ChangeTo(new StartingFlamesOrbit());
+            }
+
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>The ring turns and closes in.</summary>
+    private sealed class StartingFlamesOrbit : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            if (!phantoon.Ends())
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon._phase.ChangeTo(new FadeInAtStart());
+            phantoon._wait = WaverUpdates + WaverSettlingUpdates;
+
+            // Its body wavers as it comes: a wave at its widest from the first, set up on the next update.
+            (phantoon._waveQuarters, phantoon._waveAsked) = (AppearingWaveQuarters, AppearingWaveLines);
+            phantoon.ResumeFade();
+            phantoon.AskFightMusic();
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It fades into sight for the first time, wavering, as the fight's music begins.</summary>
+    private sealed class FadeInAtStart : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            phantoon.FadeIn(clock, phantoon.Values.FadeSteps);
+
+            // The wave keeps its width while it wavers, and then loses a quarter of a pixel an update: the update
+            // that ends the wavering leaves it whole, and the last but one of the settling leaves none.
+            phantoon._waveQuarters = Math.Clamp(phantoon._wait - 2, 0, AppearingWaveQuarters);
+            if (phantoon.Ends())
+            {
+                phantoon._phase.ChangeTo(new PickFirstPattern());
+                phantoon._wait = 30;
+            }
+
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It stands a moment, and then chance picks which way round its figure of eight goes.</summary>
+    private sealed class PickFirstPattern : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            if (!phantoon.Ends())
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon._eyeClosedWait = EyeClosedWaits[(int)(clock / 2 % 4)];
+            phantoon._phase.ChangeTo(new FigureEight());
+            phantoon._pathStage = 0;
+            if (phantoon.Random.Draw().Part(0, 1) == 1)
+            {
+                phantoon._pathSpeed = Pixels.Zero;
+                phantoon._pathBackward = true;
+                phantoon._pathPlace = phantoon._path.Count - 1;
+            }
+            else
+            {
+                phantoon._pathSpeed = Pixels.FromWhole(1);
+                phantoon._pathBackward = false;
+                phantoon._pathPlace = 0;
+            }
+
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It drifts in its figure of eight with its eye shut, dropping flames.</summary>
+    private sealed class FigureEight : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            phantoon.StepFigureEight();
+            phantoon.StepFlameBursts();
+            if (--phantoon._eyeClosedWait > 0)
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon._phase.ChangeTo(new WaitingOnEye());
+            phantoon.PlayPart("Eye", "eye_open");
+            phantoon._nextIsRain = false;
+            for (int flame = 0; flame < 8; flame++)
+                ((PhantoonFlame)phantoon.Fire("flame", phantoon.FlameCentre, PixelVelocity.Zero)).Spiral(phantoon, 224 - flame * (Turns.PerTurn / 8));
+            phantoon.Sound(phantoon.Values.SpiralSound);
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>Its eye is open and follows Samus, and can be hurt.</summary>
+    private sealed class EyeTracks : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            if (phantoon.Ends())
+            {
+                phantoon._roundDamage = 0;
+                if (!phantoon._swoopAfterWindow)
+                {
+                    phantoon._phase.ChangeTo(new WaitingOnEye());
+                    phantoon.SetHurtAreas(eye: false, body: false, touch: false);
+                    phantoon.PlayPart("Eye", "eye_close_and_pick");
+                    phantoon._nextIsRain = true;
+                    phantoon.StepOwnParts();
+                    return phantoon._phase.Current;
+                }
+
+                phantoon._swoopAfterWindow = false;
+                phantoon._wait = 60;
+                phantoon._phase.ChangeTo(new BecomeSolidAndSwoop());
+            }
+
+            phantoon.LookAtSamus();
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It turns solid to swoop at Samus.</summary>
+    private sealed class BecomeSolidAndSwoop : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            phantoon.LookAtSamus();
+            phantoon.BeginSwoop();
+            phantoon.ShowWhole(1);
+            phantoon.SetHurtAreas(eye: true, body: true, touch: true);
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It swoops, solid, its eye open to harm.</summary>
+    private sealed class Swooping : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            phantoon.LookAtSamus();
+            phantoon.Swoop(phantoon.Target.Y.Whole - 48);
+            if (!phantoon.Ends())
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon._phase.ChangeTo(new FadeOutWhileSwooping());
+            phantoon.SetHurtAreas(eye: false, body: false, touch: false);
+            phantoon.PlayPart("Eye", "eye_close");
+            phantoon.ResumeFade();
+            phantoon._roundDamage = 0;
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It fades from sight, its swoop carrying it on, its eye shut.</summary>
+    private sealed class FadeOutWhileSwooping : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            phantoon.Swoop(phantoon.Target.Y.Whole - 48);
+            if (phantoon.FadeOut(clock))
+            {
+                phantoon._phase.ChangeTo(new HiddenWait());
+                phantoon._wait = 120;
+            }
+
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It is out of sight for a while.</summary>
+    private sealed class HiddenWait : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            if (phantoon.Ends())
+                phantoon._phase.ChangeTo(new PickNextAppearance());
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>Chance picks where it next comes into sight.</summary>
+    private sealed class PickNextAppearance : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            bool right = phantoon.Random.Draw().Part(0, 1) == 1;
+            phantoon._pathPlace = right ? 136 : 399;
+            // Only his whole pixels are set: the part of a pixel he had each way stays his.
+            phantoon.Position = new PixelPosition(phantoon.Position.X.WithWhole(right ? 208 : 48), phantoon.Position.Y.WithWhole(96));
+            phantoon._pathBackward = false;
+            phantoon._pathSpeed = Pixels.FromWhole(1);
+            phantoon._nextIsRain = false;
+            phantoon.SecondRoundSettings(clock);
+            phantoon._phase.ChangeTo(new FadeInBeforeFigureEight());
+            phantoon.ResumeFade();
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It fades into sight there, to drift again.</summary>
+    private sealed class FadeInBeforeFigureEight : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            if (phantoon.FadeIn(clock, phantoon.Values.FadeSteps))
+                phantoon._phase.ChangeTo(new FigureEight());
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>A rain of flames hangs over the room, and its eye opens for harm.</summary>
+    private sealed class BecomeSolidAfterRain : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            phantoon.ResumeFade();
+            phantoon.SetHurtAreas(eye: true, body: true, touch: false);
+            phantoon.PlayPart("Eye", "eyeball_centred");
+            phantoon._phase.ChangeTo(new FadeInDuringRain());
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It comes into sight beneath the rain, all but at once.</summary>
+    private sealed class FadeInDuringRain : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            if (!phantoon.FadeIn(clock, RainFadeSteps))
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon.SetHurtAreas(eye: true, body: true, touch: true);
+            phantoon._phase.ChangeTo(new TrackDuringRain());
+            phantoon._wait = 90;
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It hangs still in sight beneath the rain, its eye open to harm.</summary>
+    private sealed class TrackDuringRain : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            if (!phantoon.Ends())
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon._roundDamage = 0;
+            if (phantoon._swoopAfterWindow)
+            {
+                phantoon._swoopAfterWindow = false;
+                phantoon._nextIsRain = true;
+                phantoon.BeginSwoop();
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+
+            phantoon._phase.ChangeTo(new FadeOutDuringRain());
+            phantoon.ResumeFade();
+            phantoon.SetHurtAreas(eye: false, body: false, touch: false);
+            phantoon.PlayPart("Eye", "eye_close");
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It was not hurt, and fades from sight for another rain.</summary>
+    private sealed class FadeOutDuringRain : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            if (phantoon.FadeOut(clock))
+            {
+                phantoon._phase.ChangeTo(new SpawnRain());
+                phantoon._wait = RainHidingWaits[phantoon.Random.Draw().Part(0, 3)];
+            }
+
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It is out of sight, and then hangs a rain of flames where chance has it.</summary>
+    private sealed class SpawnRain : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            if (!phantoon.Ends())
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            (int place, int x, int y) = phantoon._rainPatterns[phantoon.Random.Draw().Part(0, 3)];
+            phantoon._pathPlace = place;
+            // Only his whole pixels are set, as where he next appears is: the part of a pixel he had stays his.
+            phantoon.Position = new PixelPosition(phantoon.Position.X.WithWhole(x), phantoon.Position.Y.WithWhole(y));
+            phantoon._pathBackward = false;
+            phantoon._phase.ChangeTo(new BecomeSolidAfterRain());
+            phantoon.Rain(x);
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It fades from sight as it drifts on, until its first rain hangs.</summary>
+    private sealed class FadeOutBeforeFirstRain : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            phantoon.FadeOut(clock);
+            phantoon.StepFigureEight();
+            phantoon.StepFlameBursts();
+            if (--phantoon._eyeClosedWait > 0)
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon._swoopAfterWindow = false;
+            phantoon._phase.ChangeTo(new BecomeSolidAfterRain());
+            // The first rain hangs as if it were in the middle when it is in the left half of the room, and as if at
+            // the right otherwise; it stays where its drifting has brought it.
+            (_, int rainX, _) = phantoon._rainPatterns[phantoon.Position.X.Whole < Screen / 2 ? 0 : 2];
+            phantoon.Rain(rainX);
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>A Super Missile has enraged it, and it fades from sight.</summary>
+    private sealed class FadeOutBeforeRage : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            if (phantoon.FadeOut(clock))
+            {
+                phantoon._phase.ChangeTo(new HiddenBeforeRage());
+                phantoon._wait = 120;
+            }
+
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It is out of sight before its rage.</summary>
+    private sealed class HiddenBeforeRage : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            if (!phantoon.Ends())
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon._phase.ChangeTo(new FadeInForRage());
+            // Only his whole pixels are set: the part of a pixel he had stays his.
+            phantoon.Position = new PixelPosition(phantoon.Position.X.WithWhole(Screen / 2), phantoon.Position.Y.WithWhole(32));
+            phantoon.ResumeFade();
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It fades into sight at the top of the room.</summary>
+    private sealed class FadeInForRage : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            if (phantoon.FadeIn(clock, phantoon.Values.FadeSteps))
+            {
+                phantoon._phase.ChangeTo(new Enraged());
+                phantoon._wait = 4;
+                phantoon.ResumeFade();
+            }
+
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It throws eight waves of flame from there.</summary>
+    private sealed class Enraged : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            if (!phantoon.Ends())
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            // Waves of flame fan out from it, turning one way and then the other.
+            bool odd = phantoon._rageWaves % 2 == 1;
+            for (int flame = 0; flame < (odd ? 8 : 7); flame++)
+            {
+                int angle = odd ? Turns.PerTurn / 2 + flame * 16 : 112 - flame * 16;
+                ((PhantoonFlame)phantoon.Fire("flame", PixelPosition.FromWhole(phantoon.Position.X.Whole, phantoon.Position.Y.Whole + 32), PixelVelocity.Zero)).Rage(phantoon, angle, odd ? -2 : 2);
+            }
+
+            phantoon.Sound(phantoon.Values.RageSound);
+            if (++phantoon._rageWaves < 8)
+            {
+                phantoon._wait = 128;
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+
+            phantoon.PlayPart("Eye", "eye_close");
+            phantoon._rageWaves = 0;
+            phantoon._phase.ChangeTo(new FadeOutAfterRage());
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>Its rage is over, and it fades from sight.</summary>
+    private sealed class FadeOutAfterRage : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            if (phantoon.FadeOut(clock))
+            {
+                phantoon._phase.ChangeTo(new HiddenWait());
+                phantoon._wait = 120;
+            }
+
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>Killed in a swoop, it swoops on until it is near the middle of the room.</summary>
+    private sealed class FatalSwoop : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            phantoon.LookAtSamus();
+            phantoon.Swoop(112);
+            if (phantoon.Position.X.Whole is >= 96 and < 160)
+                phantoon._phase.ChangeTo(new DyingFades());
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>Dying, it fades from sight and back five times.</summary>
+    private sealed class DyingFades : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            bool done = phantoon._fadeCycles % 2 == 1 ? phantoon.FadeIn(clock, phantoon.Values.FadeSteps) : phantoon.FadeOut(clock);
+            if (!done)
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon.ResumeFade();
+            if (++phantoon._fadeCycles < 10)
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon.ShowWhole(1);
+            phantoon._phase.ChangeTo(new DyingExplosions());
+            phantoon._wait = 15;
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It bursts, one explosion after another.</summary>
+    private sealed class DyingExplosions : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            if (!phantoon.Ends())
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            (int offsetX, int offsetY, bool big, int next) = DeathExplosions[phantoon._explosion];
+            phantoon._wait = next;
+            // Each explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while
+            // it plays, and is not made with none free.
+            string effect = big ? phantoon.Values.BigExplosionEffect : phantoon.Values.SmallExplosionEffect;
+            if (effect.Length > 0)
+                Compatibility.EnemyEffects.Leave(phantoon.Room, effect, PixelPosition.FromWhole(phantoon.Position.X.Whole + offsetX, phantoon.Position.Y.Whole + offsetY));
+            phantoon.Sound(big ? phantoon.Values.BigExplosionSound : phantoon.Values.SmallExplosionSound);
+            if (++phantoon._explosion < DeathExplosions.Length)
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon._explosion = 5;
+            if (++phantoon._explosionPasses < 3)
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            phantoon._phase.ChangeTo(new BeginDissolve());
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>Its eye goes, it cries out, and it begins to break up.</summary>
+    private sealed class BeginDissolve : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            // An update of its own, as on the cartridge: its parts go, it cries out, and its body begins to break up.
+            phantoon._dissolve = 1;
+            phantoon._phase.ChangeTo(new Dissolving());
+
+            // Its body wavers as it goes: a longer wave that starts flat and grows a pixel an update.
+            (phantoon._waveQuarters, phantoon._waveAsked) = (0, DyingWaveLines);
+            phantoon.Whole.ShowInBlocks(phantoon._dissolve);
+
+            // His eye goes; his mouth and tentacles stay, and are drawn out with his body until he is gone, as
+            // the cartridge's body layer shows the whole of him.
+            phantoon.PartVisual("Eye")?.SetShown(false);
+            phantoon.Sound(phantoon.Values.DyingCry);
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>It breaks up into larger and larger blocks, wavering.</summary>
+    private sealed class Dissolving : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            phantoon._waveQuarters = Math.Min(phantoon._waveQuarters + DyingWaveGrowth, DyingWaveQuarters);
+
+            // The blocks grow a size on each update the clock gives them, and on the one that finds them at their
+            // largest its body begins to fade.
+            if (clock % DissolveEvery != 0)
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            if (phantoon._dissolve < DissolveSizes)
+            {
+                // Its body is shown in blocks of the size it has reached.
+                phantoon._dissolve++;
+                phantoon.Whole.ShowInBlocks(phantoon._dissolve);
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+
+            phantoon._phase.ChangeTo(new DyingFadeOut());
+            phantoon.ResumeFade();
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>What is left of it fades away.</summary>
+    private sealed class DyingFadeOut : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            phantoon._waveQuarters = Math.Min(phantoon._waveQuarters + DyingWaveGrowth, DyingWaveQuarters);
+            if (phantoon.FadeOut(clock))
+                phantoon._phase.ChangeTo(new AlmostDead());
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>What is left of it is put out of the way.</summary>
+    private sealed class AlmostDead : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            // An update of its own, on which what is left of it is cleared away and the wait for the power begins.
+            // His body is put out of the way as the cartridge puts it, its parts of a pixel kept.
+            phantoon.Position = new PixelPosition(phantoon.Position.X.WithWhole(phantoon._clearedPlace.X), phantoon.Position.Y.WithWhole(phantoon._clearedPlace.Y));
+            (phantoon._waving, phantoon._waveAsked) = (false, null);
+            phantoon.Whole.ShiftRows(null);
+            phantoon.Whole.ShowInBlocks(1);
+            phantoon._phase.ChangeTo(new Dead());
+            phantoon._wait = PowerWaitUpdates;
+            phantoon._powerStep = 0;
+            phantoon.StepOwnParts();
+            return phantoon._phase.Current;
+        }
+    }
+
+    /// <summary>The ship's power comes back, after which it scatters its drops and is gone.</summary>
+    private sealed class Dead : State<Phantoon>
+    {
+        /// <inheritdoc/>
+        public override State<Phantoon> Step(Phantoon phantoon)
+        {
+            long clock = phantoon.Room.Clock.Updates;
+            // The wait runs out on its last update, which is the first the power may take a step on. The power
+            // comes back over the room a step on each update the clock gives it: the first moves nothing, each
+            // of the next an equal part of the way, the last is shown once more, and on the step after that the
+            // room keeps its powered colours and everything else of its going is done.
+            if (phantoon._wait > 0 && --phantoon._wait > 0)
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            if (clock % PowerStepEvery != 0)
+            {
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+            if (phantoon._powerStep <= phantoon._powerOn.Count + 1)
+            {
+                int part = Math.Min(phantoon._powerStep, phantoon._powerOn.Count);
+                if (part > 0)
+                    phantoon.Room.Recolour(PowerSource, phantoon._powerOn[part - 1]);
+                phantoon._powerStep++;
+                phantoon.StepOwnParts();
+                return phantoon._phase.Current;
+            }
+
+            phantoon.DropScattered(phantoon._scatteredDrops, phantoon.Values.DeathDrops, phantoon._dropScatter, PixelPosition.Origin);
+
+            phantoon.AskVictoryMusic();
+            phantoon.SetFightDoor(false);
+            phantoon.Die();
+            return phantoon._phase.Current;
+        }
     }
 
     /// <summary>Counts its wait down by one update, and returns whether that ended it.</summary>
@@ -1024,11 +1274,9 @@ public partial class Phantoon : Boss
         }
     }
 
-    /// <summary>Shuts its eye after it has taken enough, and sends it off by the given way out.</summary>
-    /// <param name="wayOut">The fading from sight that follows: before its rage, or the swoop's.</param>
-    protected virtual void CloseAfterDamage(Phase wayOut)
+    /// <summary>Shuts its eye after it has taken enough; whoever asked sends it off by its way out.</summary>
+    protected virtual void CloseAfterDamage()
     {
-        _phase = wayOut;
         _swoopAfterWindow = false;
         _roundDamage = 0;
         SetHurtAreas(eye: false, body: false, touch: false);
@@ -1045,7 +1293,7 @@ public partial class Phantoon : Boss
         _swoopAfterWindow = false;
         (Centre.Enabled, _turningSolid) = (true, true);
         _wait = VulnerableWindows[Random.Draw().Part(0, 3)];
-        _phase = Phase.EyeTracks;
+        _phase.ChangeTo(new EyeTracks());
         PlayPart("Eye", "eyeball_centred");
     }
 
@@ -1162,7 +1410,7 @@ public partial class Phantoon : Boss
         Velocity = new PixelVelocity(Pixels.FromWhole(4), Pixels.FromWhole(4));
         _swoopTargetX = 0;
         _swoopTargetReturning = false;
-        _phase = Phase.Swooping;
+        _phase.ChangeTo(new Swooping());
         _wait = 360;
     }
 
@@ -1335,8 +1583,8 @@ public partial class Phantoon : Boss
                 BeginTracking();
                 break;
             case "pick_pattern":
-                SecondRoundSettings(Room.Session.Clock.Updates);
-                _phase = _nextIsRain ? Phase.FadeOutBeforeFirstRain : Phase.FigureEight;
+                SecondRoundSettings(Room.Clock.Updates);
+                _phase.ChangeTo(_nextIsRain ? new FadeOutBeforeFirstRain() : new FigureEight());
                 if (_nextIsRain)
                     ResumeFade();
                 break;

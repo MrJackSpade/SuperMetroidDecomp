@@ -5,7 +5,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 ## steam_vent
 
-A steam vent: a hazard whose timeline puffs a jet of steam one way and rests. It is the one owner of whether it jets now and which way (jetting, way), which its steam in depth draws by (steam jet) and a look that draws in its place is handed (seen steam vent, #5311). Whether it jets is read from the name of the picture its timeline shows now, here alone: a picture whose name says "jet" (bursting, lengthening, full) is its jet. The way it points is its scene's to say (points), one for each way.
+A steam vent: a hazard whose timeline puffs a jet of steam one way and rests. It is the one owner of whether it jets now and which way (jetting, way), which its steam in depth draws by (steam jet) and a look that draws in its place is handed (seen steam vent, #5311). Whether it jets is its timeline's to say: a step that is its jet (bursting, lengthening, full) has the cue "jet" after the cue of what it covers. The way it points is its scene's to say (points), one for each way.
 
 It has all a [hazard](code-hazard.md) has.
 
@@ -59,6 +59,20 @@ Sets it: what a look sees of it, once asked.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `seen_vent` | seen_steam_vent; may be left out | What a look sees of it, once asked. |
+
+#### `self:on_jet()`
+
+Whether the step its timeline has come to is its jet, as the step's cues said.
+
+**Gives** boolean.
+
+#### `self:set_on_jet(on_jet)`
+
+Sets it: whether the step its timeline has come to is its jet, as the step's cues said.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `on_jet` | boolean | Whether the step its timeline has come to is its jet, as the step's cues said. |
 
 ### steam_vent: what your code may give
 

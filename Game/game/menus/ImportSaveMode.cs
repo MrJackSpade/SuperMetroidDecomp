@@ -38,10 +38,10 @@ public partial class ImportSaveMode : GameMode, Settings.IShownUnfiltered
     }
 
     /// <summary>
-    /// A file read as a cartridge's kept memory: its name, the saved games it holds by its slot from nought, why it is
-    /// refused, if it is; or, where the file chooser could not be shown, what is said instead.
+    /// A file read as a cartridge's kept memory: its name, the saved games it holds by its slot from nought, and why it
+    /// is refused, if it is.
     /// </summary>
-    public sealed record Reading(string File, SortedDictionary<int, CartridgeSave> Offered, Refusal Refused, string? Said = null);
+    public sealed record Reading(string File, SortedDictionary<int, CartridgeSave> Offered, Refusal Refused);
 
     /// <summary>What the page shows.</summary>
     private enum Page
@@ -216,11 +216,7 @@ public partial class ImportSaveMode : GameMode, Settings.IShownUnfiltered
         var layer = new ScreenLayer { Name = "Screen" };
         AddChild(layer);
         layer.AddChild(new ScreenCover { Name = "Backdrop", Color = new Color(data.Backdrop) });
-        layer.AddChild(new WidePicture
-        {
-            Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(data.Background),
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = data.BackgroundStarsWidth,
-        });
+        layer.AddChild(StarsBackdrop.Of(Session.Content, data.Background, data.BackgroundStarsWidth));
         _fields = new Node2D { Name = "Fields" };
         layer.AddChild(_fields);
         for (int helmet = 0; helmet < CartridgeSlots; helmet++)
@@ -280,7 +276,7 @@ public partial class ImportSaveMode : GameMode, Settings.IShownUnfiltered
             },
             _ => new ModernSheet(Session.Text.Get(Chosen.Refused == Refusal.Empty ? "menus_import_nothing" : "menus_import_refused"), [new ModernRow(Session.Text.Get("menus_import_another")), new ModernRow(ModernWords.Cased(Session.Text.Get("menu_back")))], _yes ? 0 : 1)
             {
-                Asks = true, Seen = ModernScene.Asking, Notice = Chosen.Said ?? ModernWords.Cased(RefusedWords()),
+                Asks = true, Seen = ModernScene.Asking, Notice = ModernWords.Cased(RefusedWords()),
             },
         });
     }
@@ -440,7 +436,7 @@ public partial class ImportSaveMode : GameMode, Settings.IShownUnfiltered
     {
         _read = reading;
         _yes = false;
-        if (reading.Refused != Refusal.None || reading.Said is not null || reading.Offered.Count == 0)
+        if (reading.Refused != Refusal.None || reading.Offered.Count == 0)
         {
             // The modern look stands on its first answer: another file.
             _yes = _modern is not null;
@@ -517,7 +513,7 @@ public partial class ImportSaveMode : GameMode, Settings.IShownUnfiltered
     private void ShowRefused(Node2D fields)
     {
         OptionsPieces pieces = Rows().Pieces;
-        string words = Chosen.Said ?? RefusedWords();
+        string words = RefusedWords();
         IReadOnlyList<string> lines = OptionsPieces.Wrapped(pieces.Rows, words, OptionsMenuLook.ScreenWidth - 2 * RefusedMargin);
         int y = (RefusedTop + RefusedFoot) / 2 - lines.Count * LineStep / 2;
         for (int at = 0; at < lines.Count; at++)

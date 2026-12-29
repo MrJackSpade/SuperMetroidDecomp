@@ -110,6 +110,33 @@ public static class CartridgeAngles
         return unchecked((short)(SignedSine(angle) * taken / 256));
     }
 
+    /// <summary>A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.</summary>
+    /// <param name="distance">The distance, or a speed an update.</param>
+    /// <returns>The distance in whole 256ths of a pixel.</returns>
+    public static int In256ths(Pixels distance) => distance.Whole * 256 + distance.Fraction / 256;
+
+    /// <summary>
+    /// A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits
+    /// it: across by the heading's sine, down by the sine a quarter turn on.
+    /// </summary>
+    /// <param name="speedIn256ths">The speed, in 256ths of a pixel an update.</param>
+    /// <param name="heading">The heading, in 256ths of a turn.</param>
+    /// <returns>The speed across and down.</returns>
+    public static PixelVelocity AlongHeadingFromDown(int speedIn256ths, int heading) => new(
+        From256ths(SpeedAlong(speedIn256ths, heading)),
+        From256ths(SpeedAlong(speedIn256ths, heading + QuarterTurn)));
+
+    /// <summary>
+    /// A speed in 256ths of a pixel split along a heading that points up at nothing and turns clockwise, as the
+    /// cartridge splits it: across by the heading's sine, down by the sine a quarter turn behind.
+    /// </summary>
+    /// <param name="speedIn256ths">The speed, in 256ths of a pixel an update.</param>
+    /// <param name="heading">The heading, in 256ths of a turn.</param>
+    /// <returns>The speed across and down.</returns>
+    public static PixelVelocity AlongHeadingFromUp(int speedIn256ths, int heading) => new(
+        From256ths(SpeedAlong(speedIn256ths, heading)),
+        From256ths(SpeedAlong(speedIn256ths, heading - QuarterTurn)));
+
     /// <summary>
     /// The speed along one axis of a whole number of pixels an update heading along an angle: the unsigned half wave's
     /// share of the speed, what is finer than a 65536th dropped, and then its direction, so it rounds toward nothing.

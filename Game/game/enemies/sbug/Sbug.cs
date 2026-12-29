@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -58,24 +59,11 @@ public partial class Sbug : Enemy
     private static readonly string[] Facings =
         ["facing_up", "facing_up_left", "facing_left", "facing_down_left", "facing_down", "facing_down_right", "facing_right", "facing_up_right"];
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It sits still until Samus is near.</summary>
-        Waiting,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Sbug> _doing;
 
-        /// <summary>It sets off, and runs from its next turn.</summary>
-        SetOff,
-
-        /// <summary>It runs; one that dashes, only until its dash is over.</summary>
-        Running,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
-
-    /// <summary>For one that dashes: the updates left of its dash.</summary>
-    private Countdown _dash;
+    /// <summary>An Sbug, sitting still.</summary>
+    public Sbug() => _doing = new StateMachine<Sbug>(this, new Waiting());
 
     /// <summary>No shot meets it.</summary>
     /// <param name="side">Whose shot it is, which makes no difference.</param>
@@ -94,54 +82,60 @@ public partial class Sbug : Enemy
     protected override void OnEnterRoom() => Play(FacingOf(Heading));
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It sits still until Samus is near.</summary>
+    private sealed class Waiting : State<Sbug>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<Sbug> Step(Sbug sbug) =>
+            sbug.PlayerWithin(sbug.ActivationDistance, sbug.ActivationDistance) ? new SetOff() : this;
+    }
+
+    /// <summary>It sets off, and runs from its next turn.</summary>
+    private sealed class SetOff : State<Sbug>
+    {
+        /// <inheritdoc/>
+        public override State<Sbug> Step(Sbug sbug) => new Running(Countdown.Of(sbug.Values.DashUpdates));
+    }
+
+    /// <summary>It runs; one that dashes, only until its dash is over.</summary>
+    /// <param name="dash">For one that dashes: the updates left of its dash.</param>
+    private sealed class Running(Countdown dash) : State<Sbug>
+    {
+        /// <summary>For one that dashes: the updates left of its dash.</summary>
+        private Countdown _dash = dash;
+
+        /// <inheritdoc/>
+        public override State<Sbug> Step(Sbug sbug)
         {
-            case Doing.Waiting:
-                if (PlayerWithin(ActivationDistance, ActivationDistance))
-                    _doing = Doing.SetOff;
-                return;
+            int heading = sbug.Heading;
+            if (sbug.Runs == Run.ZigZag)
+            {
+                heading += (sbug.Updates / sbug.Values.ZigZagLegUpdates) % 2 == 1 ? Turns.PerTurn / 8 : -Turns.PerTurn / 8;
+                sbug.Play(sbug.FacingOf(heading));
+            }
+            else if (sbug.Runs == Run.Dash)
+            {
+                _dash = _dash.Stepped();
+                if (_dash.IsOver)
+                    return new Waiting();
+            }
 
-            case Doing.SetOff:
-                _dash = Countdown.Of(Values.DashUpdates);
-                _doing = Doing.Running;
-                return;
+            // Its heading turns upward as it grows, so down is the sine a half turn on. As on the cartridge, a
+            // zigzag leg moves by the short product and a straight run by the fine share of its speed.
+            if (sbug.Runs == Run.ZigZag)
+            {
+                sbug.Position += new PixelOffset(
+                    CartridgeAngles.CircleSine(heading + Turns.PerTurn / 4, sbug.Speed),
+                    CartridgeAngles.CircleSine(heading + Turns.PerTurn / 2, sbug.Speed));
+            }
+            else
+            {
+                sbug.Position += CartridgeAngles.VelocityAlong(heading, sbug.Speed).OverOneUpdate;
+            }
 
-            case Doing.Running:
-                int heading = Heading;
-                if (Runs == Run.ZigZag)
-                {
-                    heading += (Updates / Values.ZigZagLegUpdates) % 2 == 1 ? Turns.PerTurn / 8 : -Turns.PerTurn / 8;
-                    Play(FacingOf(heading));
-                }
-                else if (Runs == Run.Dash)
-                {
-                    _dash = _dash.Stepped();
-                    if (_dash.IsOver)
-                    {
-                        _doing = Doing.Waiting;
-                        return;
-                    }
-                }
-
-                // Its heading turns upward as it grows, so down is the sine a half turn on. As on the cartridge, a
-                // zigzag leg moves by the short product and a straight run by the fine share of its speed.
-                if (Runs == Run.ZigZag)
-                {
-                    Position += new PixelOffset(
-                        CartridgeAngles.CircleSine(heading + Turns.PerTurn / 4, Speed),
-                        CartridgeAngles.CircleSine(heading + Turns.PerTurn / 2, Speed));
-                }
-                else
-                {
-                    Position += CartridgeAngles.VelocityAlong(heading, Speed).OverOneUpdate;
-                }
-
-                return;
-
-            default:
-                throw new InvalidOperationException($"Undefined Sbug stage {_doing}.");
+            return this;
         }
     }
 

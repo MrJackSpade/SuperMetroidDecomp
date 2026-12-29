@@ -335,10 +335,12 @@ public sealed partial class EngineAssetWriter
                 type.DamageHundredths = Hundredths(SamusLiquidDamageDefinitions.Lava);
                 type.DamageCancelledBy = ["lava_protection"];
                 type.Splash = SamusParticleFile(SamusParticleKind.LavaSpray);
+                type.Boils = global::Engine.Shared.Boiling.Thick;
                 break;
             case RoomFxType.Acid:
                 type.DamageHundredths = Hundredths(SamusLiquidDamageDefinitions.Acid);
                 type.Splash = SamusParticleFile(SamusParticleKind.LavaSpray);
+                type.Boils = global::Engine.Shared.Boiling.Thin;
                 break;
             default:
                 type.Splash = SamusParticleFile(SamusParticleKind.DivingSplash);

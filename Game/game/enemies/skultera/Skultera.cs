@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Mods;
 using Engine.Shared;
@@ -37,8 +38,14 @@ public partial class Skultera : Enemy
     /// <summary>How far below its line the wave put it on its last update of swimming, in pixels, which the next move down is measured from.</summary>
     private int _lastBob;
 
-    /// <summary>Whether it is turning round, and does not swim.</summary>
-    private bool _turning;
+    /// <summary>What it is doing: swimming, or turning round, each a state of its own.</summary>
+    private readonly StateMachine<Skultera> _doing;
+
+    /// <summary>Makes it, swimming.</summary>
+    public Skultera()
+    {
+        _doing = new StateMachine<Skultera>(this, new Swimming());
+    }
 
     /// <summary>Whether its turning timeline has given the cue "turned" since the turn began.</summary>
     private bool _turned;
@@ -64,30 +71,43 @@ public partial class Skultera : Enemy
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It swims the way it faces, bobbing, and turns from what stops it.</summary>
+    private sealed class Swimming : State<Skultera>
     {
-        if (_turning)
+        /// <inheritdoc/>
+        public override State<Skultera> Step(Skultera skultera)
         {
-            if (!_turned)
-                return;
-            _turning = false;
-            Swim();
-            return;
-        }
+            if (skultera.GoAcross(skultera.Facing.Toward(Pixels.FromNumber(skultera.Speed))))
+            {
+                skultera.BeginTurn();
+                return skultera._doing.Current;
+            }
 
-        if (GoAcross(Facing.Toward(Pixels.FromNumber(Speed))))
+            int bob = skultera.Bob();
+            if (skultera.GoDown(Pixels.FromWhole(bob - skultera._lastBob)))
+                skultera.BeginTurn();
+            else
+                // Its wave steps on while it swims the way it set off, and back while it swims the other way.
+                skultera._angle = Turns.Wrap(skultera._angle + (skultera.Facing == skultera._startFacing ? skultera.AngleStep : -skultera.AngleStep));
+            skultera._lastBob = bob;
+            return skultera._doing.Current;
+        }
+    }
+
+    /// <summary>It turns round, and does not swim until its turning timeline says it has turned.</summary>
+    private sealed class Turning : State<Skultera>
+    {
+        /// <inheritdoc/>
+        public override State<Skultera> Step(Skultera skultera)
         {
-            BeginTurn();
-            return;
+            if (!skultera._turned)
+                return this;
+            skultera._doing.ChangeTo(new Swimming());
+            skultera.Swim();
+            return skultera._doing.Current;
         }
-
-        int bob = Bob();
-        if (GoDown(Pixels.FromWhole(bob - _lastBob)))
-            BeginTurn();
-        else
-            // Its wave steps on while it swims the way it set off, and back while it swims the other way.
-            _angle = Turns.Wrap(_angle + (Facing == _startFacing ? AngleStep : -AngleStep));
-        _lastBob = bob;
     }
 
     /// <summary>How far below its line the wave puts it now, in whole pixels: the cartridge's short product a half turn on.</summary>
@@ -108,7 +128,7 @@ public partial class Skultera : Enemy
     /// <summary>Starts it turning to swim the other way.</summary>
     protected virtual void BeginTurn()
     {
-        _turning = true;
+        _doing.ChangeTo(new Turning());
         _turned = false;
         Facing = Facing.Opposite();
         Play(Facing == Facing.Left ? "turning_left" : "turning_right", restart: true);

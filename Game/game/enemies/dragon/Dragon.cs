@@ -26,33 +26,11 @@ public partial class Dragon : Enemy
     /// <inheritdoc/>
     protected override DragonValues NewValues() => new();
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It waits below the surface.</summary>
-        WaitingToRise,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Dragon> _doing;
 
-        /// <summary>It rises, facing Samus.</summary>
-        Rising,
-
-        /// <summary>It rears to spit, until its timeline lets the fireball go.</summary>
-        Attacking,
-
-        /// <summary>The fireball leaves it.</summary>
-        Spat,
-
-        /// <summary>It begins to rear again for its next fireball.</summary>
-        Reattacking,
-
-        /// <summary>It has spat its last, and waits above the surface.</summary>
-        WaitingToSink,
-
-        /// <summary>It sinks again.</summary>
-        Sinking,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>A Dragon, waiting below the surface.</summary>
+    public Dragon() => _doing = new StateMachine<Dragon>(this, new WaitingToRise());
 
     /// <summary>The updates it goes on waiting, rising or sinking.</summary>
     private Countdown _wait;
@@ -151,89 +129,134 @@ public partial class Dragon : Enemy
             return;
         }
 
-        if (_doing != Doing.Attacking)
+        if (_doing.Current is not Attacking)
             throw new InvalidOperationException($"The Dragon \"{Name}\" finished spitting while it was {_doing}.");
-        _doing = Doing.Spat;
+        _doing.ChangeTo(new Spat());
     }
 
     /// <inheritdoc/>
     protected override void Behave()
     {
-        switch (_doing)
-        {
-            case Doing.WaitingToRise:
-                _wait = _wait.Stepped();
-                if (_wait.IsRunning)
-                    break;
-                _wait = Countdown.Of(Values.RiseUpdates);
-                _doing = Doing.Rising;
-                Facing = TowardPlayer;
-                Play(Named("idle"));
-                FrameTimeline wings = Timelines.Get(Named("wings"));
-                if (_wings is null || _wings.Timeline != wings)
-                    _wings = new TimelinePlayer(wings);
-                break;
-
-            case Doing.Rising:
-                _wait = _wait.Stepped();
-                if (_wait.IsOver)
-                {
-                    _shotsLeft = Values.ShotsPerAttack;
-                    _doing = Doing.Attacking;
-                }
-
-                Position -= PixelOffset.FromWhole(0, 1);
-                break;
-
-            case Doing.Attacking:
-                Play(Named("attack"));
-                break;
-
-            case Doing.Spat:
-                PixelPosition muzzle = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole)
-                    + PixelOffset.FromWhole(Facing == Facing.Left ? -Values.MuzzleAcross : Values.MuzzleAcross, -Values.MuzzleUp);
-                Fire("fireball", muzzle, new PixelVelocity(Facing.Toward(Shot("fireball").Speed), -Pixels.FromNumber(Values.FireballRise)));
-                Sound(Values.SpitSound);
-                if (--_shotsLeft != 0)
-                {
-                    _doing = Doing.Reattacking;
-                    break;
-                }
-
-                _wait = Countdown.Of(Values.WaitBeforeSinking);
-                _doing = Doing.WaitingToSink;
-                break;
-
-            case Doing.Reattacking:
-                Play(Named("attack"), restart: true);
-                _doing = Doing.Attacking;
-                break;
-
-            case Doing.WaitingToSink:
-                _wait = _wait.Stepped();
-                if (_wait.IsRunning)
-                    break;
-                _wait = Countdown.Of(Values.RiseUpdates);
-                _doing = Doing.Sinking;
-                Play(Named("idle"));
-                break;
-
-            case Doing.Sinking:
-                _wait = _wait.Stepped();
-                if (_wait.IsOver)
-                {
-                    _wait = Countdown.Of(Values.WaitBeforeRising);
-                    _doing = Doing.WaitingToRise;
-                }
-
-                Position += PixelOffset.FromWhole(0, 1);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Undefined Dragon stage {_doing}.");
-        }
-
+        _doing.Step();
         ShowWings();
+    }
+
+    /// <summary>Turns to face Samus, its wings with it, as it does on the update it begins to rise.</summary>
+    protected virtual void TurnToSamus()
+    {
+        Facing = TowardPlayer;
+        Play(Named("idle"));
+        FrameTimeline wings = Timelines.Get(Named("wings"));
+        if (_wings is null || _wings.Timeline != wings)
+            _wings = new TimelinePlayer(wings);
+    }
+
+    /// <summary>Has it sink from its next turn on, a pixel an update.</summary>
+    /// <param name="updates">How many updates it sinks for.</param>
+    protected virtual void Sink(int updates)
+    {
+        _wait = Countdown.Of(updates);
+        _doing.ChangeTo(new Sinking());
+    }
+
+    /// <summary>It waits below the surface.</summary>
+    private sealed class WaitingToRise : State<Dragon>
+    {
+        /// <inheritdoc/>
+        public override State<Dragon> Step(Dragon dragon)
+        {
+            dragon._wait = dragon._wait.Stepped();
+            if (dragon._wait.IsRunning)
+                return this;
+            dragon._wait = Countdown.Of(dragon.Values.RiseUpdates);
+            dragon.TurnToSamus();
+            return new Rising();
+        }
+    }
+
+    /// <summary>It rises, facing Samus.</summary>
+    private sealed class Rising : State<Dragon>
+    {
+        /// <inheritdoc/>
+        public override State<Dragon> Step(Dragon dragon)
+        {
+            dragon._wait = dragon._wait.Stepped();
+            bool risen = dragon._wait.IsOver;
+            if (risen)
+                dragon._shotsLeft = dragon.Values.ShotsPerAttack;
+            dragon.Position -= PixelOffset.FromWhole(0, 1);
+            return risen ? new Attacking() : this;
+        }
+    }
+
+    /// <summary>It rears to spit, until its timeline lets the fireball go.</summary>
+    private sealed class Attacking : State<Dragon>
+    {
+        /// <inheritdoc/>
+        public override State<Dragon> Step(Dragon dragon)
+        {
+            dragon.Play(dragon.Named("attack"));
+            return dragon._doing.Current;
+        }
+    }
+
+    /// <summary>The fireball leaves it.</summary>
+    private sealed class Spat : State<Dragon>
+    {
+        /// <inheritdoc/>
+        public override State<Dragon> Step(Dragon dragon)
+        {
+            DragonValues values = dragon.Values;
+            PixelPosition muzzle = PixelPosition.FromWhole(dragon.Position.X.Whole, dragon.Position.Y.Whole)
+                + PixelOffset.FromWhole(dragon.Facing == Facing.Left ? -values.MuzzleAcross : values.MuzzleAcross, -values.MuzzleUp);
+            dragon.Fire("fireball", muzzle, new PixelVelocity(dragon.Facing.Toward(dragon.Shot("fireball").Speed), -Pixels.FromNumber(values.FireballRise)));
+            dragon.Sound(values.SpitSound);
+            if (--dragon._shotsLeft != 0)
+                return new Reattacking();
+            dragon._wait = Countdown.Of(values.WaitBeforeSinking);
+            return new WaitingToSink();
+        }
+    }
+
+    /// <summary>It begins to rear again for its next fireball.</summary>
+    private sealed class Reattacking : State<Dragon>
+    {
+        /// <inheritdoc/>
+        public override State<Dragon> Step(Dragon dragon)
+        {
+            dragon.Play(dragon.Named("attack"), restart: true);
+            return dragon._doing.Current is Reattacking ? new Attacking() : dragon._doing.Current;
+        }
+    }
+
+    /// <summary>It has spat its last, and waits above the surface.</summary>
+    private sealed class WaitingToSink : State<Dragon>
+    {
+        /// <inheritdoc/>
+        public override State<Dragon> Step(Dragon dragon)
+        {
+            dragon._wait = dragon._wait.Stepped();
+            if (dragon._wait.IsRunning)
+                return this;
+            dragon.Sink(dragon.Values.RiseUpdates);
+            dragon.Play(dragon.Named("idle"));
+            return dragon._doing.Current;
+        }
+    }
+
+    /// <summary>It sinks again.</summary>
+    private sealed class Sinking : State<Dragon>
+    {
+        /// <inheritdoc/>
+        public override State<Dragon> Step(Dragon dragon)
+        {
+            dragon._wait = dragon._wait.Stepped();
+            bool sunk = dragon._wait.IsOver;
+            if (sunk)
+                dragon._wait = Countdown.Of(dragon.Values.WaitBeforeRising);
+            dragon.Position += PixelOffset.FromWhole(0, 1);
+            return sunk ? new WaitingToRise() : this;
+        }
     }
 
     /// <inheritdoc/>

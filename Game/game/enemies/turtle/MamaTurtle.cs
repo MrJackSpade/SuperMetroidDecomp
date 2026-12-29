@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -28,45 +29,11 @@ public partial class MamaTurtle : Enemy
     /// <inheritdoc/>
     protected override MamaTurtleValues NewValues() => new();
 
-    /// <summary>What she is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>She has just been placed, and is asleep from her next turn.</summary>
-        Placed,
+    /// <summary>What she is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MamaTurtle> _doing;
 
-        /// <summary>A baby was bothered before her first turn, and she is woken from her next.</summary>
-        PlacedAndWoken,
-
-        /// <summary>She stands while a timeline plays, out of her shell or back into it, whose cue says what comes next.</summary>
-        Posed,
-
-        /// <summary>She sleeps in her shell, which Samus can walk over.</summary>
-        Asleep,
-
-        /// <summary>A baby has been bothered, and she starts to come out on her next turn.</summary>
-        Woken,
-
-        /// <summary>She shudders up out of the ground.</summary>
-        LeavingShell,
-
-        /// <summary>She turns to Samus and goes back into her shell.</summary>
-        EnteringShell,
-
-        /// <summary>She spins, and lifts off the ground to where she hovers.</summary>
-        RisingToHover,
-
-        /// <summary>She spins about the room, from wall to wall.</summary>
-        Hovering,
-
-        /// <summary>Samus rides her, and she climbs high into the room.</summary>
-        RisingToPeak,
-
-        /// <summary>She hangs at the top of that climb a while.</summary>
-        HoveringAtPeak,
-
-        /// <summary>She falls until she lands.</summary>
-        Falling,
-    }
+    /// <summary>A Mama Turtle, just placed.</summary>
+    public MamaTurtle() => _doing = new StateMachine<MamaTurtle>(this, new Placed());
 
     /// <summary>
     /// How her moves up and down are tried, as the cartridge moves an enemy: only where each would end, and sloped
@@ -88,9 +55,6 @@ public partial class MamaTurtle : Enemy
     /// <summary>How high her shell stands at each pixel to the right of her middle, the first of them first, in pixels and negative.</summary>
     private readonly List<int> _shellRight = [];
 
-    /// <summary>What she is doing.</summary>
-    private Doing _doing;
-
     /// <summary>The updates left of her rise to where she hovers, or of her pause at the top of her climb.</summary>
     private Countdown _wait;
 
@@ -101,15 +65,15 @@ public partial class MamaTurtle : Enemy
     private Collider? _hurts;
 
     /// <summary>Whether she lies in her shell, asleep or only just woken, so that her babies walk over it.</summary>
-    public virtual bool LiesInShell => _doing is Doing.Asleep or Doing.Woken;
+    public virtual bool LiesInShell => _doing.Current is Asleep or Woken;
 
     /// <summary>Wakes her, if she is asleep.</summary>
     public virtual void Rouse()
     {
-        if (_doing == Doing.Placed)
-            _doing = Doing.PlacedAndWoken;
-        else if (_doing == Doing.Asleep)
-            _doing = Doing.Woken;
+        if (_doing.Current is Placed)
+            _doing.ChangeTo(new PlacedAndWoken());
+        else if (_doing.Current is Asleep)
+            _doing.ChangeTo(new Woken());
     }
 
     /// <summary>
@@ -155,11 +119,11 @@ public partial class MamaTurtle : Enemy
     {
         if (cue == "enter_shell")
         {
-            _doing = Doing.EnteringShell;
+            _doing.ChangeTo(new EnteringShell());
         }
         else if (cue is "rise:left" or "rise:right")
         {
-            _doing = Doing.RisingToHover;
+            _doing.ChangeTo(new RisingToHover());
             Velocity = Velocity.WithX(Velocity.X.WithWhole(cue == "rise:left" ? -1 : 1));
             _wait = Countdown.Of(Values.RiseUpdates);
             Play("spinning", restart: true);
@@ -173,167 +137,236 @@ public partial class MamaTurtle : Enemy
     {
         // Asleep she hurts nobody; awake, only her hitbox does, and only while she leaves her shell or is out of it
         // and moving: not while she poses or turns to go back in.
-        bool hurts = _doing is Doing.LeavingShell or Doing.RisingToHover or Doing.Hovering or Doing.RisingToPeak
-            or Doing.HoveringAtPeak or Doing.Falling;
+        bool hurts = _doing.Current is LeavingShell or RisingToHover or Hovering or RisingToPeak or HoveringAtPeak or Falling;
         if (hurts && _hurts is { Enabled: true } && !Room.Player.IsInvincible)
             base.Touch(part);
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>She has just been placed, and is asleep from her next turn.</summary>
+    private sealed class Placed : State<MamaTurtle>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
         {
-            case Doing.Placed:
-                _doing = Doing.Asleep;
-                return;
+            return new Asleep();
+        }
+    }
 
-            case Doing.PlacedAndWoken:
-                _doing = Doing.Woken;
-                return;
+    /// <summary>A baby was bothered before her first turn, and she is woken from her next.</summary>
+    private sealed class PlacedAndWoken : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            return new Woken();
+        }
+    }
 
-            case Doing.Posed:
-                return;
+    /// <summary>She stands while a timeline plays, out of her shell or back into it, whose cue says what comes next.</summary>
+    private sealed class Posed : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            return this;
+        }
+    }
 
-            case Doing.Asleep:
-                // Her shell is as tall as it stands under Samus, so that she walks over its curve.
-                int? surface = ShellSurface(Target.X.Whole - Position.X.Whole);
-                SetShellHeight(surface is { } height ? -height : 0);
-                if (surface is null || Solid is not { Enabled: true } shell)
-                    return;
-                PixelRect rider = Room.Player.BodyRect;
-                int sunk = rider.Bottom - shell.RoomRect.Top;
-                if (sunk > 0 && Room.Player.Position.Y.Whole < Position.Y.Whole)
-                    ShiftPlayer(PixelOffset.FromWhole(0, -sunk));
-                return;
+    /// <summary>She sleeps in her shell, which Samus can walk over.</summary>
+    private sealed class Asleep : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            // Her shell is as tall as it stands under Samus, so that she walks over its curve.
+            int? surface = mama.ShellSurface(mama.Target.X.Whole - mama.Position.X.Whole);
+            mama.SetShellHeight(surface is { } height ? -height : 0);
+            if (surface is null || mama.Solid is not { Enabled: true } shell)
+                return this;
+            PixelRect rider = mama.Room.Player.BodyRect;
+            int sunk = rider.Bottom - shell.RoomRect.Top;
+            if (sunk > 0 && mama.Room.Player.Position.Y.Whole < mama.Position.Y.Whole)
+                mama.ShiftPlayer(PixelOffset.FromWhole(0, -sunk));
+            return this;
+        }
+    }
 
-            case Doing.Woken:
-                _doing = Doing.LeavingShell;
-                if (_hurts is not null)
-                    _hurts.Enabled = true;
-                return;
+    /// <summary>A baby has been bothered, and she starts to come out on her next turn.</summary>
+    private sealed class Woken : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            if (mama._hurts is not null)
+                mama._hurts.Enabled = true;
+            return new LeavingShell();
+        }
+    }
 
-            case Doing.LeavingShell:
-                // Every other update of the short count, which a door's scroll starts over.
-                if (Room.Session.Clock.ShortUpdates % 2 != 0)
-                    return;
-                // She shudders up out of the ground a pixel at a time, taking no rider with her: the cartridge moves one
-                // standing on her only a pixel to the left, and leaves them a pixel inside her shell, which their own
-                // moves then pass through.
-                bool ridden = IsRiddenByPlayer(Riding.FeetAbove);
-                int shudder = Position.Y.Whole % 2 == 0 ? -1 : 1;
-                Position += PixelOffset.FromWhole(shudder, -1);
-                if (ridden)
-                    ShiftPlayer(PixelOffset.FromWhole(-1, 0));
-                SetShellHeight(Values.AwakeHalfHeight);
-                if (Room.Mover.MoveAcross(Shell(), Pixels.FromWhole(1), ShellMovesAcross).Blocked)
-                    return;
-                Play("leave_shell_left", restart: true);
-                _doing = Doing.Posed;
-                return;
+    /// <summary>She shudders up out of the ground.</summary>
+    private sealed class LeavingShell : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            // Every other update of the short count, which a door's scroll starts over.
+            if (mama.Room.Clock.ShortUpdates % 2 != 0)
+                return this;
 
-            case Doing.EnteringShell:
-                // Her left with Samus in her own pixel, as the cartridge's.
-                Play(Position.X.Whole >= Target.X.Whole ? "enter_shell_left" : "enter_shell_right", restart: true);
-                _doing = Doing.Posed;
-                return;
+            // She shudders up out of the ground a pixel at a time, taking no rider with her: the cartridge moves one
+            // standing on her only a pixel to the left, and leaves them a pixel inside her shell, which their own
+            // moves then pass through.
+            bool ridden = mama.IsRiddenByPlayer(Riding.FeetAbove);
+            int shudder = mama.Position.Y.Whole % 2 == 0 ? -1 : 1;
+            mama.Position += PixelOffset.FromWhole(shudder, -1);
+            if (ridden)
+                mama.ShiftPlayer(PixelOffset.FromWhole(-1, 0));
+            mama.SetShellHeight(mama.Values.AwakeHalfHeight);
+            if (mama.Room.Mover.MoveAcross(mama.Shell(), Pixels.FromWhole(1), ShellMovesAcross).Blocked)
+                return this;
+            mama.Play("leave_shell_left", restart: true);
+            mama._doing.ChangeTo(new Posed());
+            return mama._doing.Current;
+        }
+    }
 
-            case Doing.RisingToHover:
-                // She rises alone, as the cartridge moves her past whoever is there, and Samus on her is given the rise
-                // to move by; stopped, she is put against what stopped her, and Samus is given nothing.
-                bool risen = !Room.Mover.TryDown(Shell(), Pixels.FromWhole(-1), MovesDown, out PixelPosition rise).Blocked;
-                Position = rise;
-                if (!risen)
-                    return;
-                if (IsRiddenByPlayer(Riding.FeetAbove))
-                    ShiftPlayer(PixelOffset.FromWhole(0, -1));
-                if (_wait.IsOver)
-                    return;
-                _wait = _wait.Stepped();
-                if (_wait.IsRunning)
-                    return;
-                // Leftward with Samus in her own pixel, as the cartridge's.
-                _quickening = Position.X.Whole < Target.X.Whole ?Pixels.FromNumber(Values.HoverQuickening) : -Pixels.FromNumber(Values.HoverQuickening);
-                Velocity = Velocity.WithX(Pixels.Zero);
-                _doing = Doing.Hovering;
-                return;
+    /// <summary>She turns to Samus and goes back into her shell.</summary>
+    private sealed class EnteringShell : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            // Her left with Samus in her own pixel, as the cartridge's.
+            mama.Play(mama.Position.X.Whole >= mama.Target.X.Whole ? "enter_shell_left" : "enter_shell_right", restart: true);
+            mama._doing.ChangeTo(new Posed());
+            return mama._doing.Current;
+        }
+    }
 
-            case Doing.Hovering:
-                // Her drift moves her alone, whether a wall stops it or not: it takes no rider with it, and pushes
-                // nobody it meets, as the cartridge moves her through whoever stands there.
-                bool walled = Room.Mover.TryAcross(Shell(), Velocity.X, ShellMovesAcross, out PixelPosition drift).Blocked;
-                Position = drift;
-                if (walled)
-                {
-                    // Off a wall she comes back the other way, by the cartridge's own lopsided arithmetic.
-                    Pixels before = Velocity.X;
-                    Velocity = Velocity.WithX(Reversed(before));
-                    _quickening = Reversed(_quickening);
-                    if (before.Whole == -1)
-                        _quickening -= Pixels.FromWhole(1);
-                    Room.Shake(Values.WallShakeStrength, Values.WallShakeUpdates, ShakeWay.Across, ShakeReach.Tiles);
-                    Sound(Values.WallSound);
-                    return;
-                }
+    /// <summary>She spins, and lifts off the ground to where she hovers.</summary>
+    private sealed class RisingToHover : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            // She rises alone, as the cartridge moves her past whoever is there, and Samus on her is given the rise
+            // to move by; stopped, she is put against what stopped her, and Samus is given nothing.
+            bool risen = !mama.Room.Mover.TryDown(mama.Shell(), Pixels.FromWhole(-1), MovesDown, out PixelPosition rise).Blocked;
+            mama.Position = rise;
+            if (!risen)
+                return this;
+            if (mama.IsRiddenByPlayer(Riding.FeetAbove))
+                mama.ShiftPlayer(PixelOffset.FromWhole(0, -1));
+            if (mama._wait.IsOver)
+                return this;
+            mama._wait = mama._wait.Stepped();
+            if (mama._wait.IsRunning)
+                return this;
 
-                // Samus landed on her is moved back by the speed she drifted at, as the cartridge moves her, and then
-                // rides her up.
-                if (IsRiddenByPlayer(Riding.FeetAbove))
-                {
-                    _doing = Doing.RisingToPeak;
-                    ShiftPlayer(new PixelOffset(-Velocity.X, Pixels.Zero));
-                }
-                Pixels faster = Velocity.X + _quickening;
-                if (faster.Whole >= Values.FastestHover || faster.Whole <= -Values.FastestHover)
-                    faster = faster.WithWhole(Velocity.X.IsNegative ? -Values.FastestHover : Values.FastestHover);
-                Velocity = Velocity.WithX(faster);
-                return;
+            // Leftward with Samus in her own pixel, as the cartridge's.
+            Pixels quickening = Pixels.FromNumber(mama.Values.HoverQuickening);
+            mama._quickening = mama.Position.X.Whole < mama.Target.X.Whole ? quickening : -quickening;
+            mama.Velocity = mama.Velocity.WithX(Pixels.Zero);
+            return new Hovering();
+        }
+    }
 
-            case Doing.RisingToPeak:
-                if (Position.Y.Whole < Values.RiddenPeak)
-                {
-                    _wait = Countdown.Of(Values.PeakPause);
-                    _doing = Doing.HoveringAtPeak;
-                    Velocity = Velocity.WithY(Pixels.Zero);
-                }
-                else if (IsRiddenByPlayer(Riding.FeetAbove))
-                {
-                    // She climbs through everything and alone, and Samus on her is given the climb to move by.
-                    Position += PixelOffset.FromWhole(0, -Values.RiddenClimbSpeed);
-                    ShiftPlayer(PixelOffset.FromWhole(0, -Values.RiddenClimbSpeed));
-                }
-                else
-                {
-                    _doing = Doing.Falling;
-                    Velocity = Velocity.WithY(Pixels.Zero);
-                }
+    /// <summary>She spins about the room, from wall to wall.</summary>
+    private sealed class Hovering : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            // Her drift moves her alone, whether a wall stops it or not: it takes no rider with it, and pushes
+            // nobody it meets, as the cartridge moves her through whoever stands there.
+            bool walled = mama.Room.Mover.TryAcross(mama.Shell(), mama.Velocity.X, ShellMovesAcross, out PixelPosition drift).Blocked;
+            mama.Position = drift;
+            if (walled)
+            {
+                // Off a wall she comes back the other way, by the cartridge's own lopsided arithmetic.
+                Pixels before = mama.Velocity.X;
+                mama.Velocity = mama.Velocity.WithX(mama.Reversed(before));
+                mama._quickening = mama.Reversed(mama._quickening);
+                if (before.Whole == -1)
+                    mama._quickening -= Pixels.FromWhole(1);
+                mama.Room.Shake(mama.Values.WallShakeStrength, mama.Values.WallShakeUpdates, ShakeWay.Across, ShakeReach.Tiles);
+                mama.Sound(mama.Values.WallSound);
+                return this;
+            }
 
-                return;
+            // Samus landed on her is moved back by the speed she drifted at, as the cartridge moves her, and then
+            // rides her up.
+            bool ridden = mama.IsRiddenByPlayer(Riding.FeetAbove);
+            if (ridden)
+                mama.ShiftPlayer(new PixelOffset(-mama.Velocity.X, Pixels.Zero));
+            Pixels faster = mama.Velocity.X + mama._quickening;
+            if (faster.Whole >= mama.Values.FastestHover || faster.Whole <= -mama.Values.FastestHover)
+                faster = faster.WithWhole(mama.Velocity.X.IsNegative ? -mama.Values.FastestHover : mama.Values.FastestHover);
+            mama.Velocity = mama.Velocity.WithX(faster);
+            return ridden ? new RisingToPeak() : this;
+        }
+    }
 
-            case Doing.HoveringAtPeak:
-                if (_wait.IsOver)
-                    return;
-                _wait = _wait.Stepped();
-                if (_wait.IsOver)
-                    _doing = Doing.Falling;
-                return;
+    /// <summary>Samus rides her, and she climbs high into the room.</summary>
+    private sealed class RisingToPeak : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            if (mama.Position.Y.Whole < mama.Values.RiddenPeak)
+            {
+                mama._wait = Countdown.Of(mama.Values.PeakPause);
+                mama.Velocity = mama.Velocity.WithY(Pixels.Zero);
+                return new HoveringAtPeak();
+            }
 
-            case Doing.Falling:
-                if (Velocity.Y < Pixels.FromWhole(Values.FastestFall))
-                    Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(Values.FallQuickening));
-                // She falls by the whole pixels of her speed alone, and moves nobody with her: one standing on her is
-                // left to fall by their own weight, and one she falls onto is not pushed.
-                bool landed = Room.Mover.TryDown(Shell(), Pixels.FromWhole(Velocity.Y.Whole), MovesDown, out PixelPosition fall).Blocked;
-                Position = fall;
-                if (!landed)
-                    return;
+            if (mama.IsRiddenByPlayer(Riding.FeetAbove))
+            {
+                // She climbs through everything and alone, and Samus on her is given the climb to move by.
+                mama.Position += PixelOffset.FromWhole(0, -mama.Values.RiddenClimbSpeed);
+                mama.ShiftPlayer(PixelOffset.FromWhole(0, -mama.Values.RiddenClimbSpeed));
+                return this;
+            }
 
-                Play(Velocity.X.IsNegative ? "leave_shell_left" : "leave_shell_right", restart: true);
-                _doing = Doing.Posed;
-                return;
+            mama.Velocity = mama.Velocity.WithY(Pixels.Zero);
+            return new Falling();
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Undefined Mama Turtle stage {_doing}.");
+    /// <summary>She hangs at the top of that climb a while.</summary>
+    private sealed class HoveringAtPeak : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            if (mama._wait.IsOver)
+                return this;
+            mama._wait = mama._wait.Stepped();
+            return mama._wait.IsOver ? new Falling() : this;
+        }
+    }
+
+    /// <summary>She falls until she lands.</summary>
+    private sealed class Falling : State<MamaTurtle>
+    {
+        /// <inheritdoc/>
+        public override State<MamaTurtle> Step(MamaTurtle mama)
+        {
+            if (mama.Velocity.Y < Pixels.FromWhole(mama.Values.FastestFall))
+                mama.Velocity = mama.Velocity.WithY(mama.Velocity.Y + Pixels.FromNumber(mama.Values.FallQuickening));
+
+            // She falls by the whole pixels of her speed alone, and moves nobody with her: one standing on her is
+            // left to fall by their own weight, and one she falls onto is not pushed.
+            bool landed = mama.Room.Mover.TryDown(mama.Shell(), Pixels.FromWhole(mama.Velocity.Y.Whole), MovesDown, out PixelPosition fall).Blocked;
+            mama.Position = fall;
+            if (!landed)
+                return this;
+            mama.Play(mama.Velocity.X.IsNegative ? "leave_shell_left" : "leave_shell_right", restart: true);
+            mama._doing.ChangeTo(new Posed());
+            return mama._doing.Current;
         }
     }
 

@@ -7,7 +7,7 @@ local SHOT_NEAR, BURROWS = 56, 1.5
 
 function Owtch.maybe_sink(self)
 	if self:player_shot_within(SHOT_NEAR) then
-		self:set_doing("sinking")
+		self:begin_sinking()
 		self:set_burrow(16)
 	end
 end
@@ -21,7 +21,7 @@ function Owtch.behave(self)
 	end
 	self:base_behave()
 	if before == "rising" and self:doing() ~= "rising" then
-		self:set_doing(if self:toward_player() == "left" then "moving_left" else "moving_right")
+		self:walk_off(self:toward_player())
 	end
 end
 

@@ -460,6 +460,17 @@ Whether the terrain leaves a clear line between its place and the player's: no p
 
 **Gives** boolean: true while nothing solid of the room lies between them.
 
+#### `self:sees_player(across, down)`
+
+Whether it sees the player: they are within a box about it, the terrain leaves a clear line between them, and the player's place is lit (is lit) or it sees in the dark (sees in dark). In a room that is not dark every place is lit.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `across` | whole number | How near across, in pixels. |
+| `down` | whole number | How near up or down, in pixels. |
+
+**Gives** boolean: true while the player is that near, in a clear line, and where it can see them.
+
 #### `self:data_file()`
 
 The data file its values are read from (values).
@@ -646,13 +657,11 @@ The status it is in, by name; empty for none.
 
 **Gives** text.
 
-#### `self:set_status(status)`
+#### `self:status_left()`
 
-Sets it: the status it is in, by name; empty for none.
+The updates left of the status it is in; over when it is in none.
 
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `status` | text | The status it is in, by name; empty for none. |
+**Gives** whole number of updates left.
 
 #### `self:is_frozen()`
 
@@ -1486,9 +1495,19 @@ Keeps `hold` as a hold of this enemy's on the player: it is let go, if it holds,
 
 **Gives** something of the game's own, to keep and to give back: the same hold, kept.
 
+#### `self:new_tether(tether)`
+
+Keeps `tether` as a tether of this enemy's on the player: it is ended, if it ties, as the enemy dies, is frozen or leaves its room, and by a hit that lands on the enemy of a kind the tether says severs it. Returns the tether.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tether` | something of the game's own, to keep and to give back | The tether, which ties no one yet. |
+
+**Gives** something of the game's own, to keep and to give back: the same tether, kept.
+
 #### `self:let_go_of_all()`
 
-Lets go of every hold it has on the player.
+Lets go of every hold it has on the player, and ends every tether.
 
 #### `self:player_is_safe_from_being_taken()`
 
@@ -1768,7 +1787,7 @@ Ends the enemy's status.
 
 #### `self:touch_player()`
 
-Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy that shows a picture takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet. A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
+Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
 
 #### `self:own_size()`
 
@@ -1952,20 +1971,6 @@ Sets it: the updates left for which no hit can land on it, set by the last hit's
 | --- | --- | --- |
 | `unhittable` | whole number of updates left | The updates left for which no hit can land on it, set by the last hit's reaction or by itself. |
 
-#### `self:status_left()`
-
-The updates left of the status it is in; it may be over while the status still waits for its next turn to end.
-
-**Gives** whole number of updates left.
-
-#### `self:set_status_left(status_left)`
-
-Sets it: the updates left of the status it is in; it may be over while the status still waits for its next turn to end.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `status_left` | whole number of updates left | The updates left of the status it is in; it may be over while the status still waits for its next turn to end. |
-
 #### `self:flash()`
 
 The updates left of its hurt flash.
@@ -2124,6 +2129,12 @@ Sets it: the sound of its death, by name; empty for none.
 | --- | --- | --- |
 | `death_sound` | text | The sound of its death, by name; empty for none. |
 
+#### `self:condition()`
+
+Whether it is in a status, and which: none until it is first put in one.
+
+**Gives** the name of the state it is in or nil.
+
 #### `self:frozen_solid()`
 
 The solid the engine gives an enemy that has no solid of its own, for the one state in which every enemy is solid: frozen, it blocks and carries by the shape its own size then has (own size). It is made as the enemy freezes and taken away as it thaws, so that it is among the enemy's colliders only while the enemy does nothing: a class that goes through all its colliders never meets it. It is not the enemy's solid.
@@ -2239,6 +2250,12 @@ Sets it: the playing of the timeline it broke off for, which gives way when it h
 #### `self:holds_on_player()`
 
 The holds it has on the player, each let go as it dies, is frozen or leaves its room.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:tethers_on_player()`
+
+The tethers it has on the player, each ended as it dies, is frozen or leaves its room.
 
 **Gives** table, a list of something of the game's own, to keep and to give back.
 
@@ -2845,6 +2862,17 @@ Whether the terrain leaves a clear line between its place and the player's: no p
 
 **Gives** boolean: true while nothing solid of the room lies between them.
 
+#### `sees_player(self, across, down)`
+
+Whether it sees the player: they are within a box about it, the terrain leaves a clear line between them, and the player's place is lit (is lit) or it sees in the dark (sees in dark). In a room that is not dark every place is lit.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `across` | whole number | How near across, in pixels. |
+| `down` | whole number | How near up or down, in pixels. |
+
+**Gives** boolean: true while the player is that near, in a clear line, and where it can see them.
+
 #### `data_file(self)`
 
 The data file its values are read from (values).
@@ -2940,6 +2968,12 @@ Its health.
 The status it is in, by name; empty for none.
 
 **Gives** text.
+
+#### `status_left(self)`
+
+The updates left of the status it is in; over when it is in none.
+
+**Gives** whole number of updates left.
 
 #### `is_frozen(self)`
 
@@ -3771,9 +3805,19 @@ Keeps `hold` as a hold of this enemy's on the player: it is let go, if it holds,
 
 **Gives** something of the game's own, to keep and to give back: the same hold, kept.
 
+#### `new_tether(self, tether)`
+
+Keeps `tether` as a tether of this enemy's on the player: it is ended, if it ties, as the enemy dies, is frozen or leaves its room, and by a hit that lands on the enemy of a kind the tether says severs it. Returns the tether.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tether` | something of the game's own, to keep and to give back | The tether, which ties no one yet. |
+
+**Gives** something of the game's own, to keep and to give back: the same tether, kept.
+
 #### `let_go_of_all(self)`
 
-Lets go of every hold it has on the player.
+Lets go of every hold it has on the player, and ends every tether.
 
 #### `player_is_safe_from_being_taken(self)`
 
@@ -4053,7 +4097,7 @@ Ends the enemy's status.
 
 #### `touch_player(self)`
 
-Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy that shows a picture takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet. A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
+Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
 
 #### `own_size(self)`
 

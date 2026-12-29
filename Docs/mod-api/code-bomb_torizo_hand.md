@@ -57,17 +57,9 @@ The pieces that break off it, by name.
 
 #### `self:stage()`
 
-How far it has come toward crumbling away.
+How far it has come toward crumbling away, each stage of it a state of its own.
 
-**Gives** one of "starting", "arming", "resting", "crumbling".
-
-#### `self:set_stage(stage)`
-
-Sets it: how far it has come toward crumbling away.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stage` | one of "starting", "arming", "resting", "crumbling" | How far it has come toward crumbling away. |
+**Gives** the name of the state it is in.
 
 #### `self:step()`
 

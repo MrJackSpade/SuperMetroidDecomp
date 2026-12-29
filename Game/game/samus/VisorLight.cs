@@ -70,7 +70,7 @@ public partial class VisorLight : Node2D
     private const int UsualStrength = 70;
 
     /// <summary>What her visor's settings are read from: the configuration of the game she is in.</summary>
-    private IConfiguration Configuration => (Of ?? throw new InvalidOperationException("The visor's light is no Samus's yet.")).Room.Session.Configuration;
+    private IConfiguration Configuration => (Of ?? throw new InvalidOperationException("The visor's light is no Samus's yet.")).Room.Configuration;
 
     /// <summary>
     /// VISOR LIGHT: how strongly her visor's cone shows in the room's air, from none up. What her beam lights is not changed
@@ -167,9 +167,9 @@ public partial class VisorLight : Node2D
 
         // Curled into the ball she has no visor to see out of; through a crystal flash her body is the light (the owner's,
         // 2026-11-30).
-        Visible = samus.Visible && samus.Form != Player.Crawling && samus.State is not CrystalFlashState && room.Session.Light.Shows(Look.Lighting)
+        Visible = samus.Visible && samus.Form != Player.Crawling && samus.State is not CrystalFlashState && room.Light.Shows(Look.Lighting)
             // A lit room needs no light of hers (#4329).
-            && !room.Session.Light.RoomLit
+            && !room.Light.RoomLit
             // Aboard her gunship, and through the Toilet's tube, it showed through what holds her (#4381, #4417).
             && !Aboard(room) && room.SceneFilePath != DarkTube;
         int facing = samus.ViewFacing == Facing.Left ? -1 : 1;
@@ -181,7 +181,7 @@ public partial class VisorLight : Node2D
         GlobalPosition = VisorOf(samus, room, facing);
         // Each light at the share every light is given (#4673), which the air takes for itself; the cone in the air as
         // the player's VISOR LIGHT has it, which the options menu's preview shows as its slider moves.
-        float given = room.Session.Light.Given;
+        float given = room.Light.Given;
         _point.Energy = GlintStrength * given;
         // Facing the screen, she throws her light out toward whoever looks on, not across the room: a soft glow about the glass
         // instead. Part of the way round, she throws as much of it across as she looks across, and the rest out.

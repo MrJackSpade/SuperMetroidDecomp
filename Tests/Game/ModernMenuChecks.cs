@@ -324,7 +324,7 @@ public sealed class ModernMenuChecks
         var wrong = new List<string>();
         foreach (OptionsRow row in BookOf(play).Pages.Take(tabs - 1).SelectMany(static page => page.Rows).Where(static row => row.Differs is not null))
         {
-            if (ModernHelp.For(play.Session, row.Name) is not { } help)
+            if (ModernHelp.For(play.Session, play.Session.Service<Game.Settings.HudStyles>(), row.Name) is not { } help)
                 wrong.Add($"{row.Name} is not explained");
             else if (row.Level is null && help.Choices.Length > 0 && !help.Choices.Any(choice => choice.Choice.Equals(row.Shows(), StringComparison.OrdinalIgnoreCase)))
                 wrong.Add($"{row.Name} is {row.Shows()}, not one of {string.Join(", ", help.Choices.Select(static choice => choice.Choice))}");
@@ -778,7 +778,7 @@ public sealed class ModernMenuChecks
         OptionsRow[] rows = [.. pages[0].Rows.Where(row => row.Group == hud)];
         Expect.Equal(4, rows.Length);
         foreach (OptionsRow row in rows)
-            Expect.True(ModernHelp.For(play.Session, row.Name) is { Choices.Length: > 0 }, $"{row.Name} is explained");
+            Expect.True(ModernHelp.For(play.Session, play.Session.Service<Game.Settings.HudStyles>(), row.Name) is { Choices.Length: > 0 }, $"{row.Name} is explained");
     }
 
     /// <summary>With REDUCED MOTION on, the room of the lights' settings is shown standing still, lit as they are set, and no other setting's is shown.</summary>

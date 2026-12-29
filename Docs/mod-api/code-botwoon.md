@@ -298,31 +298,15 @@ Sets it: the timeline whose step every segment of its body shows, so that they r
 
 #### `self:phase()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "initial_delay", "choosing", "on_path", "spitting", "death_delay", "head_falling", "waiting_for_body", "wall_falling".
-
-#### `self:set_phase(phase)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `phase` | one of "initial_delay", "choosing", "on_path", "spitting", "death_delay", "head_falling", "waiting_for_body", "wall_falling" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:head()`
 
-What its head is doing.
+What its head is doing, each stage of it a state of its own.
 
-**Gives** one of "following_movement", "aiming", "waiting_for_spit_frame", "spit_aimed", "cooldown".
-
-#### `self:set_head(head)`
-
-Sets it: what its head is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `head` | one of "following_movement", "aiming", "waiting_for_spit_frame", "spit_aimed", "cooldown" | What its head is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:death()`
 

@@ -67,6 +67,12 @@ The error for using the Choot before it is in a room.
 
 **Gives** something of the game's own, to keep and to give back: the error, to be thrown.
 
+#### `self:doing()`
+
+What it is doing, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
 #### `self:paths()`
 
 The ways of floating down its data lists, by name.
@@ -86,20 +92,6 @@ Sets it: the speed curve its spring follows; null until it is in a room.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `curve` | something of the game's own, to keep and to give back; may be left out | The speed curve its spring follows; null until it is in a room. |
-
-#### `self:doing()`
-
-What it is doing.
-
-**Gives** one of "resting", "poised", "springing", "floating".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "resting", "poised", "springing", "floating" | What it is doing. |
 
 #### `self:wait()`
 
@@ -158,62 +150,6 @@ Sets it: where on the speed curve its spring starts, in the curve's parts of a m
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `launch_place` | whole number | Where on the speed curve its spring starts, in the curve's parts of a mark. |
-
-#### `self:place()`
-
-Where on the speed curve its spring is.
-
-**Gives** whole number.
-
-#### `self:set_place(place)`
-
-Sets it: where on the speed curve its spring is.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `place` | whole number | Where on the speed curve its spring is. |
-
-#### `self:sample()`
-
-The number of the swing's place it is at; past the last once the swing is done.
-
-**Gives** whole number.
-
-#### `self:set_sample(sample)`
-
-Sets it: the number of the swing's place it is at; past the last once the swing is done.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `sample` | whole number | The number of the swing's place it is at; past the last once the swing is done. |
-
-#### `self:held_for()`
-
-How many updates it has been held there.
-
-**Gives** whole number.
-
-#### `self:set_held_for(held_for)`
-
-Sets it: how many updates it has been held there.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `held_for` | whole number | How many updates it has been held there. |
-
-#### `self:swings_left()`
-
-How many swings it has still to finish, the one it is in among them.
-
-**Gives** whole number.
-
-#### `self:set_swings_left(swings_left)`
-
-Sets it: how many swings it has still to finish, the one it is in among them.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `swings_left` | whole number | How many swings it has still to finish, the one it is in among them. |
 
 ### choot: what your code may give
 

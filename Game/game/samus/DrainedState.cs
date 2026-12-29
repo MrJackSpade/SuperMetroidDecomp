@@ -92,13 +92,23 @@ public partial class DrainedState : PlayerState, IPlayerLook
     public virtual Pose Posed { get; private set; }
 
     /// <summary>Whether she has the strength to get up when Up is pressed.</summary>
-    public virtual bool CanStand { get; set; }
+    public virtual bool CanStand { get; private set; }
 
     /// <summary>Whether she glows with every colour in turn.</summary>
-    public virtual bool Glows { get; set; }
+    public virtual bool Glows { get; private set; }
 
     /// <summary>How many updates each colour of her glow is held.</summary>
-    public virtual int GlowHold { get; set; } = 1;
+    public virtual int GlowHold { get; private set; } = 1;
+
+    /// <summary>Has her glow, each colour held for an update.</summary>
+    public virtual void BeginGlow() => (Glows, GlowHold) = (true, 1);
+
+    /// <summary>Has each colour of her glow held an update longer, up to a most.</summary>
+    /// <param name="most">The most updates a colour is held.</param>
+    public virtual void SlowGlow(int most) => GlowHold = Math.Min(GlowHold + 1, most);
+
+    /// <summary>Ends her glow.</summary>
+    public virtual void EndGlow() => Glows = false;
 
     /// <summary>Which colour of her glow shows.</summary>
     public virtual int GlowStep { get; private set; }

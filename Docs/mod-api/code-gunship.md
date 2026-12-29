@@ -224,6 +224,34 @@ Starts a timeline of its hatch, shown from its next update.
 | --- | --- | --- |
 | `timeline` | text | Where it lies in the assets tree; empty to leave the hatch as it is. |
 
+#### `self:escape()`
+
+The session's escape's countdown, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_escape(escape)`
+
+Sets it: the session's escape's countdown, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `escape` | something of the game's own, to keep and to give back | The session's escape's countdown, handed as this is made. |
+
+#### `self:journey()`
+
+The session's elevator's journey, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_journey(journey)`
+
+Sets it: the session's elevator's journey, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `journey` | something of the game's own, to keep and to give back | The session's elevator's journey, handed as this is made. |
+
 #### `self:band_light()`
 
 The band's light, made once.
@@ -232,17 +260,9 @@ The band's light, made once.
 
 #### `self:phase()`
 
-What it is doing now.
+What it is doing now, each stage of it a state of its own.
 
-**Gives** one of "descend_to_land", "landing_brakes", "wait_for_landing_hatch", "raise_arrival", "finish_landing", "idle", "wait_for_hatch_to_open", "lower_samus", "wait_for_hatch_to_close", "refill_or_leave", "ask_to_save", "saving", "wait_for_exit_hatch", "raise_samus", "finish_exit", "wait_for_engines", "fire_up_engines", "steady_liftoff", "accelerating_liftoff", "away".
-
-#### `self:set_phase(phase)`
-
-Sets it: what it is doing now.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `phase` | one of "descend_to_land", "landing_brakes", "wait_for_landing_hatch", "raise_arrival", "finish_landing", "idle", "wait_for_hatch_to_open", "lower_samus", "wait_for_hatch_to_close", "refill_or_leave", "ask_to_save", "saving", "wait_for_exit_hatch", "raise_samus", "finish_exit", "wait_for_engines", "fire_up_engines", "steady_liftoff", "accelerating_liftoff", "away" | What it is doing now. |
+**Gives** the name of the state it is in.
 
 #### `self:timer()`
 

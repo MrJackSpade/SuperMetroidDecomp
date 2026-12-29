@@ -128,19 +128,11 @@ Sets it: the name of the ride it shares with the carrier in the room its way out
 | --- | --- | --- |
 | `ride` | text | The name of the ride it shares with the carrier in the room its way out leads to; empty for one that begins and ends no ride. |
 
-#### `self:does()`
+#### `self:is_carrying()`
 
-What it is doing.
+Whether it is carrying the player along its line, and not waiting at an end of it.
 
-**Gives** one of "waiting", "carrying".
-
-#### `self:set_does(does)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `does` | one of "waiting", "carrying" | What it is doing. |
+**Gives** boolean.
 
 #### `self:is_at_far_end()`
 
@@ -170,41 +162,32 @@ Where its line's far end is.
 
 #### `self:take(player)`
 
-Takes hold of the player and sets off for the other end of its line.
+Takes hold of the player, who is held until it is at the other end of its line.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `player` | player | The player, who is held until it is there. |
+| `player` | player | The player. |
+
+#### `self:stage()`
+
+What it is doing: waiting or carrying; none before it is in a room.
+
+**Gives** the name of the state it is in or nil.
 
 #### `self:home()`
 
-The end of its line it began at, and the end it is on its way to.
+The end of its line it began at.
 
 **Gives** x: number, y: number.
 
 #### `self:set_home(x, y)`
 
-Sets it: the end of its line it began at, and the end it is on its way to.
+Sets it: the end of its line it began at.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `x` | number | The end of its line it began at, and the end it is on its way to. Across. |
-| `y` | number | The end of its line it began at, and the end it is on its way to. Down. |
-
-#### `self:goal()`
-
-The end of its line it began at, and the end it is on its way to.
-
-**Gives** x: number, y: number.
-
-#### `self:set_goal(x, y)`
-
-Sets it: the end of its line it began at, and the end it is on its way to.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `x` | number | The end of its line it began at, and the end it is on its way to. Across. |
-| `y` | number | The end of its line it began at, and the end it is on its way to. Down. |
+| `x` | number | The end of its line it began at. Across. |
+| `y` | number | The end of its line it began at. Down. |
 
 ### carrier: what your code may give
 
@@ -256,11 +239,11 @@ The name of the ride it shares with the carrier in the room its way out leads to
 
 **Gives** text.
 
-#### `does(self)`
+#### `is_carrying(self)`
 
-What it is doing.
+Whether it is carrying the player along its line, and not waiting at an end of it.
 
-**Gives** one of "waiting", "carrying".
+**Gives** boolean.
 
 #### `is_at_far_end(self)`
 
@@ -282,8 +265,8 @@ Where its line's far end is.
 
 #### `take(self, player)`
 
-Takes hold of the player and sets off for the other end of its line.
+Takes hold of the player, who is held until it is at the other end of its line.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `player` | player | The player, who is held until it is there. |
+| `player` | player | The player. |

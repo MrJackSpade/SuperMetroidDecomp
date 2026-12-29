@@ -212,17 +212,9 @@ The pictures of it looking to its left, clockwise from straight down to straight
 
 #### `self:doing()`
 
-What the eye is doing now.
+What the eye is doing now, each stage of it a state of its own.
 
-**Gives** one of "waiting_for_samus", "opening", "open", "closing".
-
-#### `self:set_doing(doing)`
-
-Sets it: what the eye is doing now.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting_for_samus", "opening", "open", "closing" | What the eye is doing now. |
+**Gives** the name of the state it is in.
 
 #### `self:timer()`
 
@@ -254,17 +246,9 @@ Sets it: the way it looks and its light points, in 256ths of a turn clockwise fr
 
 #### `self:beam()`
 
-What its light is doing now.
+What its light is doing now, each stage of it a state of its own.
 
-**Gives** one of "off", "widening", "full", "fading".
-
-#### `self:set_beam(beam)`
-
-Sets it: what its light is doing now.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `beam` | one of "off", "widening", "full", "fading" | What its light is doing now. |
+**Gives** the name of the state it is in.
 
 #### `self:half_width()`
 

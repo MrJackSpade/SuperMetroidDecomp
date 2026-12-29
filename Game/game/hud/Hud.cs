@@ -45,8 +45,26 @@ namespace Game;
 /// Its controls, which the pointer presses (#4627), are its parts: her energy's part of the strip pauses on the equipment
 /// page, the map's part pauses as the pause button does, and each of her items' icons chooses that item.
 /// </remarks>
-public partial class Hud : GameHud
+public partial class Hud : GameHud, Engine.Core.ITakes<HudStyles>, Engine.Core.ITakes<Escape>, Engine.Core.ITakes<Schemes.SamusSchemes>, Engine.Core.ITakes<Assists.TesterAssists>
 {
+    /// <summary>The session's escape's countdown, handed as this is made.</summary>
+    private Escape _escape = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Escape>.Take(Escape service) => _escape = service;
+
+    /// <summary>The session's control schemes, handed as this is made.</summary>
+    private Schemes.SamusSchemes _schemes = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Schemes.SamusSchemes>.Take(Schemes.SamusSchemes service) => _schemes = service;
+
+    /// <summary>The session's tester's assists, handed as this is made.</summary>
+    private Assists.TesterAssists _assists = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Assists.TesterAssists>.Take(Assists.TesterAssists service) => _assists = service;
+
     /// <summary>What its data file gave it, read as it is presented; null until then.</summary>
     private HudValues? _values;
 
@@ -177,7 +195,10 @@ public partial class Hud : GameHud
     private HudStylesData? _styles;
 
     /// <summary>The session's HUD styles, which say which of them is shown; null until it is first shown.</summary>
-    private HudStyles? _hudStyles;
+    private HudStyles _hudStyles = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<HudStyles>.Take(HudStyles service) => _hudStyles = service;
 
     /// <summary>What the readouts are drawn with, read when <see cref="_styles"/> is; null until then.</summary>
     private ReadoutLook? _look;
@@ -357,7 +378,7 @@ public partial class Hud : GameHud
         Player samus = room.Player;
         Inventory inventory = samus.Inventory;
         var shown = new PlayerSettings(session.Configuration);
-        (string style, LookHudData? ofMod) = (_hudStyles ??= HudStyles.Of(session)).ShownBy(session, shown.HudStyle);
+        (string style, LookHudData? ofMod) = _hudStyles.ShownBy(session, shown.HudStyle);
         ReadoutSize weapon = shown.WeaponReadout;
         bool classic = style == HudStyles.Classic, readout = !classic && shown.ShowsReadout;
         HudStylesData styles = _styles ??= StylesOf(content);
@@ -381,9 +402,9 @@ public partial class Hud : GameHud
         ShowStyle(session, room, style, ofMod is not null);
         // While a pause is over play, or a countdown has the top, a name neither moves on nor shows; with WEAPON SELECT CLASSIC
         // the countdown stands under the map, and the names go on.
-        Escape escape = session.Service<Escape>();
+        Escape escape = _escape;
         bool mayName = PauseSeen(session) is null && !(readout && escape.IsShown);
-        _answers?.Step(session, room, mayName);
+        _answers?.Step(session, room, escape, mayName);
         // Where the HUD draws itself, in FLOATING, its parts keep to their places; the look of a mod's style is told how far each has
         // moved with her, for it to draw. Her energy rolls in both.
         HudAnswers? drawnBy = ofMod is null ? _answers : null;
@@ -406,7 +427,7 @@ public partial class Hud : GameHud
         // Her selectable things: each she has shows, and the one selected shows lit. In the other styles than CLASSIC
         // the weapon readout at the bottom right shows them instead, unless WEAPON is OFF, and her energy is drawn in its
         // figures.
-        Schemes.Armament armed = session.Service<Schemes.SamusSchemes>().Armed(session);
+        Schemes.Armament armed = _schemes.Armed(session);
         string selected = armed.Shown;
         SoundArmed(session, room, armed);
         foreach (Icon icon in _icons)
@@ -715,8 +736,8 @@ public partial class Hud : GameHud
         return new HudFacts(
             new LookRect(-display.Margin.X, 0, display.Size.X, display.Size.Y), [Part(0), Part(1), Part(2)], top, countdown, marked, Carried: [],
             [.. room.Objects.OfType<Engine.World.Objects.IShowsWork>().Where(thing => thing.WorkDone is not null)
-                .Select(thing => new HudWork(thing.DoneMessage, thing.WorkDone!.Value, Menus.StationMessages.HudTells(session, thing.DoneMessage)))],
-            room.Player is Samus she && she.Inventory.Amount(Inventory.Energy) <= she.Values.LowEnergy, session.Clock.Updates, room.Player.HurtAt, session.PauseIsAsked, Death: null, Pause: null, Stations: [], Raining: false, EnergySeen, Map: null, MovedSeen, named);
+                .Select(thing => new HudWork(thing.DoneMessage, thing.WorkDone!.Value, Menus.StationMessages.HudTells(session, _hudStyles, thing.DoneMessage)))],
+            room.Player.IsLowOnEnergy, session.Clock.Updates, room.Player.HurtAt, session.PauseIsAsked, Death: null, Pause: null, Stations: [], Raining: false, EnergySeen, Map: null, MovedSeen, named);
     }
 
     /// <summary>
@@ -1055,7 +1076,7 @@ public partial class Hud : GameHud
         {
             _session = session;
             _stage = new HudStage(this, room, style);
-            _countdown = new Countdown(this, session.Service<Escape>());
+            _countdown = new Countdown(this, _escape);
             _stageAt = session.Content.Layings;
             AddChild(_stage);
             _stage.ShowUnder(Visible);
@@ -1227,7 +1248,7 @@ public partial class Hud : GameHud
         minimap.Visible = room.MapShown && place.Area.Length > 0;
         if (!minimap.Visible)
             return;
-        minimap.Reveals = session.Service<Assists.TesterAssists>().Now(session).MapReveal;
+        minimap.Reveals = _assists.Now(session).MapReveal;
         // The map shown is the whole world's where it lies on one map (#4928), Samus's cell where her area lies on it.
         Area area = AreaMaps.Shown(session, Values.AreaFolder, place.Area);
         Player samus = room.Player;
@@ -1248,16 +1269,3 @@ public partial class Hud : GameHud
         ContentLibrary.Made(DataFile, ReadValues);
     }
 }
-
-/// <summary>
-/// What the HUD's map is drawn of, off the strip: its cells, of which the HUD shows <paramref name="Size"/> pixels, what lies under each of them, and the border about them, on black
-/// of the border's size with an edge a pixel wide of <paramref name="Edge"/>, which lies at <paramref name="Border"/> from the
-/// cells' corner.
-/// </summary>
-/// <param name="Cells">The map's cells, in no tree yet, hers in their middle.</param>
-/// <param name="Size">How much of them the HUD shows, in pixels.</param>
-/// <param name="Backing">What lies under each cell.</param>
-/// <param name="BorderPicture">The edges of the map, its top and its right.</param>
-/// <param name="Border">Where that picture lies, from the corner of the cells the HUD shows.</param>
-/// <param name="Edge">The colour of the dark edge about it all.</param>
-public sealed record HudMapPictures(MapView Cells, Vector2I Size, Texture2D Backing, Texture2D BorderPicture, Rect2I Border, Color Edge);

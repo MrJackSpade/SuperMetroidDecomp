@@ -67,17 +67,9 @@ The speed of the bounce at a step down from the top of its arc.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "finding_baseline", "resting", "rising", "falling", "landed".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "finding_baseline", "resting", "rising", "falling", "landed" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:step()`
 

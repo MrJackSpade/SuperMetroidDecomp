@@ -30,8 +30,20 @@ namespace Game.Menus;
 /// "scroll"), as the door the cartridge's demo comes in by sets them and as the demo itself does; and how long Kraid
 /// waits before rising in place of his own wait ("kraid_waits_updates").
 /// </remarks>
-public partial class AttractDemoMode : DemoMode
+public partial class AttractDemoMode : DemoMode, Engine.Core.ITakes<Schemes.SamusSchemes>, Engine.Core.ITakes<KeptExploredMaps>
 {
+    /// <summary>The session's control schemes, handed as this is made.</summary>
+    private Schemes.SamusSchemes _schemes = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Schemes.SamusSchemes>.Take(Schemes.SamusSchemes service) => _schemes = service;
+
+    /// <summary>The session's explored maps the cartridge keeps, handed as this is made.</summary>
+    private KeptExploredMaps _keptMaps = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<KeptExploredMaps>.Take(KeptExploredMaps service) => _keptMaps = service;
+
     /// <summary>The demo's data file, which what is wrong in it is reported against.</summary>
     private readonly string _file;
 
@@ -75,7 +87,7 @@ public partial class AttractDemoMode : DemoMode
 
     /// <summary>The scene of a mod that gives a control scheme holds that one's inputs, so that it shows it; any other, and every demo, holds CLASSIC's.</summary>
     /// <inheritdoc/>
-    protected override Engine.Input.ControlScheme RecordedIn => Session.Service<Schemes.SamusSchemes>() is var schemes && schemes.Shown(Session, SchemeFor.Physical) is not null
+    protected override Engine.Input.ControlScheme RecordedIn => _schemes is var schemes && schemes.Shown(Session, SchemeFor.Physical) is not null
         ? schemes.Play(Session) : base.RecordedIn;
 
     /// <summary>For a preview: ends it here, for the game's first mode to follow.</summary>
@@ -99,7 +111,7 @@ public partial class AttractDemoMode : DemoMode
         base.Enter();
 
         // A demo's load clears the Zebes areas' copies of the explored map the cartridge keeps, and leaves the live map.
-        Session.Service<KeptExploredMaps>().ClearZebesCopies();
+        _keptMaps.ClearZebesCopies();
         ShowHudUnlessBlack();
     }
 

@@ -7,7 +7,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 The husk of the Torizo that lies before Mother Brain. It is solid, and a great one: Samus brushing any part of it is pushed off and sets it crumbling, as a shot or a bomb does, and as her coming to rest against it does after a moment. As it crumbles it sinks, and a heap of sand gathers where it lay.
 
-It has all a [enemy](code-enemy.md) has.
+It has all a [husk](code-husk.md) has.
 
 A mod's code may take the place of any of what is under "what your code may give", for a thing whose data names the code. What it leaves out goes on as the game's own. The game's own of each is called by its name after `base_`, as `self:base_behave()`: given what the function takes, or, where that holds a hit, nothing, as it is given again what your function was. It is for your own thing alone.
 
@@ -28,14 +28,6 @@ Sets it: where its dust rises from, in the room's pixels; each puff a little fur
 | `x` | whole number | Where its dust rises from, in the room's pixels; each puff a little further along. Across. |
 | `y` | whole number | Where its dust rises from, in the room's pixels; each puff a little further along. Down. |
 
-#### `self:crumble()`
-
-Starts it crumbling at once.
-
-#### `self:leave_dust()`
-
-Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
-
 #### `self:brushed_by_samus()`
 
 Whether Samus is against any part of it; if she is, she is pushed off it.
@@ -51,20 +43,6 @@ Shows as much of the heap of sand as has gathered, from the bottom up, where the
 The parts of it Samus can brush, tried in this order.
 
 **Gives** table, a list of something of the game's own, to keep and to give back.
-
-#### `self:crumble_field()`
-
-How its rows come apart; null until something disturbs it.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_crumble_field(crumble_field?)`
-
-Sets it: how its rows come apart; null until something disturbs it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `crumble_field` | something of the game's own, to keep and to give back; may be left out | How its rows come apart; null until something disturbs it. |
 
 #### `self:sink()`
 
@@ -129,14 +107,6 @@ Sets it: how far down the room it lay before it sank, in pixels, by which the sa
 Where its dust rises from, in the room's pixels; each puff a little further along.
 
 **Gives** x: whole number, y: whole number.
-
-#### `crumble(self)`
-
-Starts it crumbling at once.
-
-#### `leave_dust(self)`
-
-Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
 
 #### `brushed_by_samus(self)`
 

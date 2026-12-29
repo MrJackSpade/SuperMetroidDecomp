@@ -110,6 +110,6 @@ public partial class Kago : Enemy
         // A bug sets no speed of its own as it comes out: it has the speed its place's last holder left there, in
         // this room or the one before, until its first jump gives it one. It does not move by it; it is what the
         // bug leaves in its turn if it goes before it jumps.
-        bug.Velocity = Compatibility.CartridgeEnemySlots.Of(Room).FoundBy(bug).Speed;
+        bug.BeSentAt(Compatibility.CartridgeEnemySlots.Of(Room).FoundBy(bug).Speed);
     }
 }

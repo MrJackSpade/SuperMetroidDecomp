@@ -22,9 +22,6 @@ public sealed partial class OptionsPageData
     /// <summary>How its labels look.</summary>
     public OptionsLabelsData Label { get; set; } = new();
 
-    /// <summary>The opening bracket about a field; the closing one is it, mirrored left to right.</summary>
-    public string Bracket { get; set; } = "";
-
     /// <summary>A slider's knob.</summary>
     public string Knob { get; set; } = "";
 

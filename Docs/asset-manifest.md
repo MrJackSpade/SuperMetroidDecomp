@@ -11,17 +11,17 @@ class in Engine/Shared/Core/Values reads, as its JSON reader names them.
 
 | File | Read by | Values by name |
 | --- | --- | --- |
-| `bosses/bomb_torizo.json` | `Torizo` |  |
+| `bosses/bomb_torizo.json` | `BombTorizo` |  |
 | `bosses/bomb_torizo_hand.json` | `BombTorizoHand` |  |
 | `bosses/botwoon.json` | `Botwoon` |  |
 | `bosses/botwoon_segment.json` | `BotwoonSegment` |  |
-| `bosses/ceres_ridley.json` | `Ridley` |  |
+| `bosses/ceres_ridley.json` | `CeresRidley` |  |
 | `bosses/crocomire.json` | `Crocomire` |  |
 | `bosses/draygon.json` | `Draygon` |  |
 | `bosses/draygon_cannon.json` | `DraygonCannon` |  |
 | `bosses/draygon_cannon_shot.json` | `DraygonCannonShot` |  |
 | `bosses/draygon_goop.json` | `DraygonGoop` |  |
-| `bosses/golden_torizo.json` | `Torizo` |  |
+| `bosses/golden_torizo.json` | `GoldenTorizo` |  |
 | `bosses/golden_torizo_drool.json` | `TorizoDrool` |  |
 | `bosses/golden_torizo_orb.json` | `TorizoOrb` |  |
 | `bosses/golden_torizo_sonic_boom.json` | `TorizoSonicBoom` |  |
@@ -45,10 +45,8 @@ class in Engine/Shared/Core/Values reads, as its JSON reader names them.
 | `bosses/mother_brain_turret_bullet.json` | `MotherBrainTurretBullet` |  |
 | `bosses/phantoon.json` | `Phantoon` |  |
 | `bosses/phantoon_flame.json` | `PhantoonFlame` |  |
-| `bosses/ridley.json` | `Ridley` |  |
-| `bosses/ridley_fireball.json` | `RidleyFireball` |  |
-| `bosses/ridley_flame.json` | `RidleyFireball` |  |
-| `bosses/ridley_flare.json` | `RidleyFireball` |  |
+| `bosses/ridley.json` | `CeresRidley`, `NorfairRidley` |  |
+| `bosses/ridley_fire.json` | `RidleyFireball`, `RidleyFlame`, `RidleyFlare` |  |
 | `bosses/spore_spawn.json` | `SporeSpawn` |  |
 | `bosses/spore_spawn_spore.json` | `SporeSpawnSpore` |  |
 | `bosses/torizo_drool.json` | `TorizoDrool` |  |
@@ -585,7 +583,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `rooms/norfair/wasteland_in_heated_norfair.json` |  |
 | `rooms/norfair/wave_beam_in_heated_norfair.json` |  |
 | `rooms/norfair/worst_room_in_the_game_in_heated_norfair.json` |  |
-| `rooms/tourian/big_boy_in_tourian.json` |  |
+| `rooms/tourian/big_boy_in_tourian.json` | walls_down, walls_up |
 | `rooms/tourian/blue_hopper_in_tourian.json` |  |
 | `rooms/tourian/dust_torizo_in_tourian.json` |  |
 | `rooms/tourian/metroids1_in_tourian.json` |  |
@@ -874,7 +872,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `hud/floating/max_ammo_super_missile_selected.png` | `game/world/hud/styles.json` |
 | `hud/floating/x_ray_icon_deselected.png` | `game/world/hud/styles.json` |
 | `hud/floating/x_ray_icon_selected.png` | `game/world/hud/styles.json` |
-| `hud/readout.json` | `game/data/DataForms.cs`, `game/hud/WeaponReadout.cs` |
+| `hud/readout.json` | `game/data/DataForms.cs`, `game/hud/ReadoutLook.cs` |
 | `hud/readout/auto.json` | `game/world/hud/readout.json` |
 | `hud/readout/auto_dark.json` | `game/world/hud/readout.json` |
 | `hud/readout/beam_ice.png` | `game/world/hud/readout.json` |
@@ -932,7 +930,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `menus/new_game.json` | `game/data/DataForms.cs`, `game/menus/GameLoad.cs` |
 | `menus/options.json` | `game/data/DataForms.cs`, `game/menus/OptionsMenuLook.cs`, `game/menus/OptionsMode.cs` |
 | `menus/save_map.json` | `game/data/DataForms.cs`, `game/menus/SaveMapFile.cs` |
-| `menus/title.json` | `engine/core/DemoSchedule.cs`, `game/data/DataForms.cs` |
+| `menus/title.json` | `game/data/DataForms.cs`, `game/menus/TitleMode.cs` |
 | `menus/title/copyright.json` | `game/data/DataForms.cs`, `game/menus/TitleCopyright.cs` |
 | `messages/box.json` | `game/data/DataForms.cs` |
 | `messages/conversation.json` | `game/data/DataForms.cs` |

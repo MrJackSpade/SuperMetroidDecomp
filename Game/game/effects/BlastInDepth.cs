@@ -356,8 +356,9 @@ public sealed class BlastInDepth
     public static bool IsBlast(string picture, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
-        if (!Blasts.TryGetValue(picture, out bool blast))
-            Blasts[picture] = blast = content.TwinsOf(picture).Any(IsBlastPicture);
+        Dictionary<string, bool> blasts = Blasts.For(content);
+        if (!blasts.TryGetValue(picture, out bool blast))
+            blasts[picture] = blast = content.TwinsOf(picture).Any(IsBlastPicture);
         return blast;
     }
 
@@ -365,7 +366,7 @@ public sealed class BlastInDepth
     /// Which pictures are a blast's, as each is first asked of: asked of every shot and effect shown each frame, a
     /// picture's twins were read as a new list each time, for the collector to take up (#4326).
     /// </summary>
-    private static readonly Dictionary<string, bool> Blasts = new(StringComparer.Ordinal);
+    private static readonly KeptOfLibrary<string, bool> Blasts = new();
 
     /// <summary>Whether a picture is one of a blast's own, by its name.</summary>
     /// <param name="picture">The picture's path in the assets tree.</param>

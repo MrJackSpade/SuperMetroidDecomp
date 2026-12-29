@@ -32,14 +32,20 @@ namespace Game.Menus;
 /// sound's name), "egg" and "cursor", and the "places" of the "baby" (the egg lies there too) and of the cursor
 /// beside each answer ("cursor_yes", "cursor_no").
 /// </remarks>
-public partial class GameOverMode : GameMode
+public partial class GameOverMode : GameMode, Engine.Core.ITakes<HudStyles>
 {
+    /// <summary>The session's styles of the HUD, handed as this is made.</summary>
+    private HudStyles _hudStyles = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<HudStyles>.Take(HudStyles service) => _hudStyles = service;
+
     /// <summary>
     /// The screen a game over in <paramref name="session"/> shows: the menus' own, or this one where play is held to the
     /// cartridge's, or where the look of a mod's style of the HUD draws its page.
     /// </summary>
-    public static GameOverMode Of(GameSession session) =>
-        MainMenu.Drawn(session) && !HudStyles.Of(session).Draws(session, HudPages.GameOver) ? new ModernGameOverMode() : new GameOverMode();
+    public static GameOverMode Of(GameSession session, HudStyles styles) =>
+        MainMenu.Drawn(session) && !styles.Draws(session, HudPages.GameOver) ? new ModernGameOverMode() : new GameOverMode();
 
     /// <summary>The data file of what it shows.</summary>
     [Export(PropertyHint.File)]
@@ -111,7 +117,7 @@ public partial class GameOverMode : GameMode
         var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Backdrop) };
         layer.AddChild(backdrop);
         Node shown = layer;
-        _stage = HudStyles.Of(Session).StageOf(Session, HudPages.GameOver);
+        _stage = _hudStyles.StageOf(Session, HudPages.GameOver);
         if (_stage is not null)
         {
             layer.AddChild(_stage);
@@ -181,7 +187,7 @@ public partial class GameOverMode : GameMode
             // of its first look.
             _setUp = true;
             Session.Sounds.RequestMusic("");
-            Compatibility.CartridgeSounds.Of(Session).AskMusicSet("title_sequence");
+            Compatibility.CartridgeSounds.Of(Session).AskMusicSet(Game.Data.MusicSets.TitleSequence);
             StepBaby();
             return this;
         }
@@ -243,7 +249,7 @@ public partial class GameOverMode : GameMode
         {
             if (_yes)
             {
-                _map = SaveMapMode.Of(Session);
+                _map = SaveMapMode.Of(Session, _hudStyles);
                 // The game saved on arriving at Ceres starts on this update, with no hold and no fade; the one saved as
                 // Ceres was left fades out first, as one the map shows does.
                 if (_map is null && !GameLoad.SavedLeavingCeres(Session))

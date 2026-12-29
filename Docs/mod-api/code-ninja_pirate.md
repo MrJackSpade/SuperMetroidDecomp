@@ -90,17 +90,9 @@ Sets it: the colours its dive-kick flashes it in ("gold_colours"), shown under g
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, mostly as its timelines' cues "state:" set it, each stage of it a state of its own.
 
-**Gives** one of "still", "awaiting", "active", "spin_rising", "spin_falling", "ready", "dive_jump", "dive", "walk_to_post".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "still", "awaiting", "active", "spin_rising", "spin_falling", "ready", "dive_jump", "dive", "walk_to_post" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:heading()`
 

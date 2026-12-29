@@ -29,6 +29,7 @@ What a room itself is made of, each named by `kind`. A thing of the kind `group`
 | `ceres_shaking` | [CeresShaking](#ceresshaking) | Ceres shaking itself apart: once its self-destruct has begun, the room is never still. Each time a shake dies away another starts, a light one, or now and then a short strong one, corner to corner. Each is felt in the player's hands, heavy, for as long as it lasts. |
 | `chasing_liquid` | [ChasingLiquid](#chasingliquid) | A liquid that chases the player out, leftward. Entering the room, the liquid will rise once its wait is over; once the player has come far enough left it waits no longer, and at each line they pass it is brought up to a height and made faster. When they have passed them all the liquid has been outrun, and the chase is over. |
 | `colour_effect` | [ColourEffect](#coloureffect) | A room-wide change of colours over time: rock that glows, lights that flicker, lightning. It plays the steps of its data file, each showing some colours of the pictures it is shown on as other colours for a number of updates, on the room's terrain, its backdrops and whatever placed things it names. The colours are changed by a shader where the pictures are drawn; no picture is kept twice. Like every room effect it is stepped before the player and the enemies act, shows its first step on its first update, and affects play in no way of its own. One active as the room is set up shows its first step's colours from then on, so that the room is never shown in its pictures' own colours while a door brings it in before its first update: a room's waterfalls showed green. With SOFT FLASHES on (softens flashes) each step's colours are neared a fifth of a full channel an update (steadies), so a lightning's recolouring rises and falls gently. |
+| `condition_region` | [ConditionRegion](#conditionregion) | A region of the room that keeps the player in a condition (player conditions) for as long as their body is in it, and lets it go as they leave it or the room. |
 | `crocomire_room_shaking` | [CrocomireRoomShaking](#crocomireroomshaking) | The wall of Crocomire's room rattling as his skeleton gathers itself behind it: while he rumbles there, the room's terrain is shown shifted up and down by as much as he says, and what is set in it (its doorways, its doors' caps) with it. |
 | `dachora_shaft_camera` | [DachoraShaftCamera](#dachorashaftcamera) | The view in the Dachora's room, drawn toward the shaft that drops from its top corridor: on every update the screen over the top of the shaft stands open, with the view's corner above and left of the shaft's bounds, the view is moved right a few pixels, and the player's next following starts from there. A screen open only with the view resting at its top does not move it. No screen is opened or closed by it. |
 | `door` | [Door](#door) | A door of this game: a way out of a room that knows what the cartridge's door knows of the passage through it, each fact of its own side alone. Samus is carried through by door transition mode, which reads the door she leaves by as it stands and the door she arrives at as the world's index gives it (authored door), so that a door may lead to any other the world's layout joins it to. One with no region and leading nowhere is a way in alone, as the foot of a sand fall is. |
@@ -96,6 +97,7 @@ One room of the game: a scene. It owns its terrain, everything placed in it, its
 | `versions` | an object, each name with a [RoomVersion](#roomversion) | The room's versions, in order; the first whose condition holds is used. Empty for a room with one version. |
 | `rules` | an object, each name with a [MomentRule](#momentrule) | What follows the moments of this room (moment rule), each by its name, in order; after them come the rules of every room (rules). |
 | `status_updates` | an object, each name with a whole number | How many updates a status lasts in this room, by the status's name, in place of what the hit that gave it says. A status not listed lasts as long as the hit says. |
+| `layers` | a list, each a [RoomLayer](#roomlayer) | The room's layers (room layer), each by its name: things and patches of terrain switched together during play. Empty for a room with none. |
 | `player_in_view` | `[across, down]` | Where in the view the player is kept: how many pixels from its left edge while they face right, and while they face left. The room's own until something says otherwise for a while (keep player in view at). |
 | `view_above_while_rising` | a whole number | How many pixels above the player the view's top makes for while they move up. |
 | `view_above_otherwise` | a whole number | How many pixels above the player the view's top makes for while they move any other way. |
@@ -153,7 +155,7 @@ It has all a [Enemy](#enemy) has, and:
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `victim` | the name of a thing in the room | The Sidehopper it feeds on. |
-| `told_of_room` | a list, each the name of a thing in the room | What is told "close" as its room closes and "open" as it opens again. |
+| `told_of_room` | a list, each the name of a thing in the room | What is told "close" as its room closes and "open" as it opens again, in this order: the screens shut to the view, and what walls its arena in. |
 | `attack_music` | text | The music of its attack, by name. |
 | `afterward_music` | text | The music once it has let Samus go, by name. |
 | `arena_left` | a whole number | How far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this, and puts the view's left edge there as it does. |
@@ -246,6 +248,12 @@ The look of a room's lava or acid (the experiment of #3999, in place of its tile
 | --- | --- | --- |
 | `liquid` | the name of a thing in the room | The liquid whose look it is. |
 | `present_when` | a [condition](names.md#conditions) | The condition under which the thing is present when its room is set up; null when it always is. |
+
+## BombTorizo
+
+Bomb Torizo, which sits holding the Bombs until its hand crumbles. A shot only strikes it, and a bomb is nothing to it, while it sits, flashes or is in a part of its timeline shots do not break into.
+
+It has all a [Torizo](#torizo) has.
 
 ## BombTorizoHand
 
@@ -450,6 +458,17 @@ It has all a [RoomSequence](#roomsequence) has, and:
 | `told_when_countdown_begins` | a list, each the name of a thing in the room | The things told "start" as the countdown begins: the room's shaking, say. |
 | `escape_music` | text | The music of the escape, by name. |
 
+## CeresRidley
+
+Ridley's fight aboard Ceres station, the baby Metroid's capsule in its claws. It hovers, then breathes fire, lunges at Samus or swoops across the room, and hovers again. After enough hits it makes as if to leave, drops the capsule, snatches it back up and flies off; if Samus's energy runs low it simply goes. Once it is gone the station's self-destruct begins, which is for others to run: it tells them so. Where play is not held to the cartridge's (cartridge play) hits kill it instead, more of them (hits to end fight): it blows apart, the capsule falls to the floor and stays there, and the self-destruct begins.
+
+It has all a [Ridley](#ridley) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `told_when_gone` | a list, each the name of a thing in the room | The things told once it has flown off, so that the station's last moments may begin. |
+| `gone_message` | text | What they are told. |
+
 ## CeresShaft
 
 The elevator shaft of Ceres in its last moments. Once the way to the elevator has been blown open the whole shaft tilts, one way and then the other, slowly near each end of its swing; and when Samus stands on the elevator it takes her and her departure begins (ceres departure), the shaft tilting on beneath it.
@@ -531,11 +550,23 @@ It has all a [RoomEffect](#roomeffect) has, and:
 | `ends_when` | a [condition](names.md#conditions) | When it ends by itself: asked as each of its updates begins, from the update after it shows its first step. Never, when null. |
 | `restarts_while` | a [condition](names.md#conditions) | While this holds the effect shows its first step anew on every update: asked as each of its updates begins, from the update after it shows its first step, once it is known not to have ended. Never, when null. |
 
+## ConditionRegion
+
+A region of the room that keeps the player in a condition (player conditions) for as long as their body is in it, and lets it go as they leave it or the room.
+
+It has all a [RoomObject](#roomobject) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `size` | `[across, down]` | The region's width and height, in pixels; its top-left is where this node stands. |
+| `condition` | text | The condition it keeps the player in, by its name in the player's values. |
+| `steers_to_middle` | true or false | Whether a condition that steers toward a place steers toward the region's middle (steers toward). |
+
 ## Corpse
 
 The husk of a creature the giant Metroid has drained. It is solid, and lies as it fell until something disturbs it: Samus coming to rest against it, after a moment, or at once a shot, a bomb or her touch. Then it crumbles to dust, row by row, and is gone.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Husk](#husk) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -625,7 +656,7 @@ It has all a [RoomSequence](#roomsequence) has, and:
 
 The Sidehopper the giant Metroid feeds on. It is alive when Samus arrives, hopping across the room, and goes on hopping with the Metroid on its back; then the life drains out of it, its colour going a shade at a time, and it is a husk: solid, and crumbling to dust when Samus comes to rest against it, shoots it or touches it. One placed already dead is a husk from the start.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Husk](#husk) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -640,7 +671,7 @@ It has all a [Enemy](#enemy) has, and:
 
 The husk of the Torizo that lies before Mother Brain. It is solid, and a great one: Samus brushing any part of it is pushed off and sets it crumbling, as a shot or a bomb does, and as her coming to rest against it does after a moment. As it crumbles it sinks, and a heap of sand gathers where it lay.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Husk](#husk) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -987,9 +1018,15 @@ It has all a [Enemy](#enemy) has, and:
 
 ## GlassTube
 
-The glass tube of Maridia. It shows its glass, one picture, until it bursts; what is solid of it is the room's layout's to say. The mouths of the pipe it joins, whole and then torn, are things of their own, which the room shows by the change to its layout that opens the tube. Only a power bomb harms it. Once one has gone off against it, the next thing Samus does starts it cracking: she is held where she is, the crack spreads, and the tube bursts into shards and bubbles, shaking the room. From then on it is broken for good and the water is in. The shards and bubbles are its own, and it stays until the last of them is gone: a shard flies out and then sinks, swaying along an arc; a bubble rises, and sways as it goes. Each draws a random number for where its sway starts as it begins to sway. A shard is shown on every update, and one the cartridge shows by turns at its own column and mirrored across the tube is shown at both at once: the owner's ruling, as Classic draws them after #2639. A shard is taken away once it is far enough below the view.
+The glass tube of Maridia. It shows its glass, one picture, until it bursts; what is solid of it is the room's layout's to say. The mouths of the pipe it joins, whole and then torn, are things of their own, which the room shows by the change to its layout that opens the tube. Only a power bomb harms it. Once one has gone off against it, the next thing Samus does starts it cracking: she is held where she is, the crack spreads, and the tube bursts into shards and bubbles, shaking the room. From then on it is broken for good and the water is in. The shards and bubbles are its own, and it stays until the last of them is gone: a shard flies out and then sinks, swaying along an arc; a bubble rises, and sways as it goes. Each draws a random number for where its sway starts as it begins to sway. A shard is shown on every update, and one the cartridge shows by turns at its own column and mirrored across the tube is shown at both at once. A shard is taken away once it is far enough below the view.
 
 It has all a [RoomObject](#roomobject) has.
+
+## GoldenTorizo
+
+The Golden Torizo, which drops from above when Samus walks under it. Beyond what any Torizo does, it dodges missiles, catches super missiles and throws them back, sits on her when she rolls behind it, leaps at her when she keeps jumping, and shows its health in its colours.
+
+It has all a [Torizo](#torizo) has.
 
 ## GrowingShutter
 
@@ -1090,6 +1127,12 @@ It has all a [Enemy](#enemy) has, and:
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `on_ceiling` | true or false | Whether it hangs from a ceiling and hops downward. |
+
+## Husk
+
+A husk the giant Metroid has drained: it lies until something disturbs it, Samus coming to rest against it, after a moment, or at once whatever its kind says, and then crumbles to dust, row by row, and is gone. What the husks share is here: corpse, dead sidehopper and dead torizo each say how they lie and where their dust rises.
+
+It has all a [Enemy](#enemy) has.
 
 ## IntroEgg
 
@@ -1401,6 +1444,12 @@ It has all a [SpacePirate](#spacepirate) has, and:
 | `starts_at_left_post` | true or false | Whether the post it starts at is the left one. |
 | `post_distance` | a whole number | How far apart its two posts are, in pixels. |
 
+## NorfairRidley
+
+Ridley's fight in its lair in Norfair. Once it has shown itself and the lava has risen it picks its attacks by what Samus is doing: a long swoop across the room; bouncing on its tail like a pogo stick, breathing fire every other bounce; sweeping from wall to wall when she spin jumps; or lunging to seize her, carry her up and drop her. A power bomb sends it lunging at once, or out of the blast's way. The more it is hurt the harder it flies. With its health gone it fights on until a lunge takes hold of her or ten have missed; then it roars, blows apart, and the lava drains away.
+
+It has all a [Ridley](#ridley) has.
+
 ## NuclearWaffle
 
 A Nuclear Waffle: a chain of fire that leaps out of the lava, sweeps over in a great arc and plunges back in on the far side, then waits and does it again. Nothing harms it. Shots pass its head by and stop dead on the four links that burn, which are its shots "link" (nuclear waffle link), as the cartridge's are; the links between those are only seen.
@@ -1594,14 +1643,9 @@ One thing a relay does on hearing a word: it puts a terrain patch in place, or t
 
 ## Ridley
 
-Ridley's fight aboard Ceres station, the baby Metroid's capsule in its claws. It hovers, then breathes fire, lunges at Samus or swoops across the room, and hovers again. After enough hits it makes as if to leave, drops the capsule, snatches it back up and flies off; if Samus's energy runs low it simply goes. Once it is gone the station's self-destruct begins, which is for others to run: it tells them so. Where play is not held to the cartridge's (cartridge play) hits kill it instead, more of them (hits to end fight): it blows apart, the capsule falls to the floor and stays there, and the self-destruct begins.
+Ridley. It fights twice, aboard Ceres station and in its lair in Norfair, and is one enemy set up for one or the other. Both fights share what is here: a body that flies with a weight of its own, wings that beat faster the faster it goes, a tail that sways and lashes, fireballs from its mouth, the way it first shows itself, eyes in the dark and then the rest, and the way it dies, which has a file of its own. What it does with them in each fight is told beside this, a file for each.
 
-It has all a [Boss](#boss) has, and:
-
-| Setting | Written as | What it is |
-| --- | --- | --- |
-| `told_when_gone` | a list, each the name of a thing in the room | The things told once it has flown off, so that the station's last moments may begin. |
-| `gone_message` | text | What they are told. |
+It has all a [Boss](#boss) has.
 
 ## Rinka
 
@@ -1661,7 +1705,7 @@ A door of a room as its file says it: one entry, by where it leads and the way i
 
 ## RoomEffect
 
-A room-wide condition: something true of the whole room, such as heat. It owns its look, and reports that it is active and any ongoing damage it does. It never reaches into the player or enemies; they ask the room and apply what it reports to themselves. It can be told to "start" and "stop". The room steps it as an update opens, before anyone acts, unless its kind takes its step as the update ends (steps as update ends).
+A room-wide condition: something true of the whole room, such as heat. It owns its look, and reports that it is active and any ongoing damage it does. It never reaches into the player or enemies; they ask the room and apply what it reports to themselves. It can be told to "start" and "stop". A kind with a step to take says in which part of the room's update it takes it: as the update opens, before anyone acts (i steps as update opens), or as it ends (i steps as update ends).
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -1681,6 +1725,7 @@ A way out of a room: a region at its edge. When the player enters it, the room t
 | `leads_to_room` | text | The scene of the room this exit leads to as authored; empty for a way in alone. |
 | `leads_to_exit` | text | The name of the exit in that room the player arrives at, as authored. |
 | `arrival_offset` | `[across, down]` | Where a player arriving by this exit appears, in pixels from this node. |
+| `entered_by` | text | The action whose press enters it, by name; empty for one entered by touch. One entered by a press is taken on purpose: by a player standing in it, in control and on the ground, at a new press of the action, as a door drawn behind the room is. It is no way out to what walks into it, and no wall to the room's creatures and shots. |
 
 ## RoomHeat
 
@@ -1692,6 +1737,18 @@ The heat of a hot room, all of it: what burns Samus, the pulse of the rock's col
 | `green_on_things` | a list, each text | The things placed in the room, by name, that take the colours of the green rock's pulse. |
 | `purple_on_things` | a list, each text | The things placed in the room, by name, that take the colours of the purple rock's pulse. |
 | `present_when` | a [condition](names.md#conditions) | The condition under which the thing is present when its room is set up; null when it always is. |
+
+## RoomLayer
+
+One layer of a room, by its name: things of the room, and patches of its terrain, that are there together or not at all, and are switched during play without the room being left. A room's file lists its layers, and each thing of a layer names it: `{ "layers": { "night": { "when": { "fact_recorded": "night_fell" }, "patches": ["gate shut"], "on_at": "dusk", "off_at": "dawn" } }, "things": { "Owl": { "definition": "enemies/owl.json", "at": [120, 64], "layer": "night" } } }` While a layer is off its things are not made: they take no turn, stop nothing, hit nothing and are not drawn; and its patches are not in place. Switched on, its patches are put in place and its things are made as the room's file says and join the room after everything in it; switched off, its things are taken out of the room and its patches taken back. A layer is on as the room is set up while its condition holds, and one with no condition begins off. It is switched by the room's being told one of its words (triggered) or by turn layer, and the switch is made as the update ends. A thing of a layer is something that lives in a room: an enemy, a room object, a pickup.
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `when` | a [condition](names.md#conditions) | The condition, asked as the room is set up, on which the layer begins on; null for a layer that begins off. |
+| `patches` | a list, each text | The patches of the terrain's layout in place while the layer is on, by name, in the order they are put in place. |
+| `darkens` | true or false | Whether the room is dark to play while the layer is on (is dark), whatever its version says. |
+| `on_at` | text | The word that, told to the room, switches the layer on; empty for none. |
+| `off_at` | text | The word that, told to the room, switches the layer off; empty for none. |
 
 ## RoomLiquid
 
@@ -1751,6 +1808,7 @@ One version of a room's own settings, used when its condition holds. A room that
 | `has_boss` | true or false | Whether one of the things this version of the room places is a boss, beaten or not: the room counts as a boss's for as long as the player is in it. |
 | `hides_map` | true or false | Whether this version of the room hides the map for as long as the room lasts, as a boss's room may: the map is not shown, and the cell the player is in is not marked explored. |
 | `lit` | true or false | Whether this version of the room is lit: only a slight dark lies over it, not the world's or the room's (room lit), and the player's visor gives off no light in it, as in a place whose power is back. |
+| `dark` | true or false | Whether this version of the room is dark to play (is dark): a place of it is lit only within the reach of a light something carries, and an enemy does not see a player no light reaches. How dark it is shown is not this, and is never read by play. |
 
 ## RoomWatch
 
@@ -2009,7 +2067,7 @@ It has all a [RoomObject](#roomobject) has, and:
 
 ## SteamVent
 
-A steam vent: a hazard whose timeline puffs a jet of steam one way and rests. It is the one owner of whether it jets now and which way (jetting, way), which its steam in depth draws by (steam jet) and a look that draws in its place is handed (seen steam vent, #5311). Whether it jets is read from the name of the picture its timeline shows now, here alone: a picture whose name says "jet" (bursting, lengthening, full) is its jet. The way it points is its scene's to say (points), one for each way.
+A steam vent: a hazard whose timeline puffs a jet of steam one way and rests. It is the one owner of whether it jets now and which way (jetting, way), which its steam in depth draws by (steam jet) and a look that draws in its place is handed (seen steam vent, #5311). Whether it jets is its timeline's to say: a step that is its jet (bursting, lengthening, full) has the cue "jet" after the cue of what it covers. The way it points is its scene's to say (points), one for each way.
 
 It has all a [Hazard](#hazard) has, and:
 
@@ -2087,13 +2145,12 @@ It has all a [RoomObject](#roomobject) has, and:
 
 ## Torizo
 
-A Torizo: a Chozo statue that comes to life. Bomb Torizo sits holding the Bombs until its hand crumbles; Golden Torizo drops from above when Samus walks under it. Both walk at her, turning when she gets behind them, and from their timelines spew orbs, throw sonic booms and jump back when she comes close. Bomb Torizo swipes at her when she is behind it, and loses its gut and then its face as its health runs down. Golden Torizo dodges missiles, catches super missiles and throws them back, sits on her when she rolls behind it, leaps at her when she keeps jumping, fires beams from its eyes, staggers when stunned, and near death lets eggs out of its chest.
+A Torizo: a Chozo statue that comes to life, of which there are two, each a class of its own that says what is its alone (bomb torizo, golden torizo). Bomb Torizo sits holding the Bombs until its hand crumbles; Golden Torizo drops from above when Samus walks under it. Both walk at her, turning when she gets behind them, and from their timelines spew orbs, throw sonic booms and jump back when she comes close. Bomb Torizo swipes at her when she is behind it, and loses its gut and then its face as its health runs down. Golden Torizo dodges missiles, catches super missiles and throws them back, sits on her when she rolls behind it, leaps at her when she keeps jumping, fires beams from its eyes, staggers when stunned, and near death lets eggs out of its chest.
 
 It has all a [Boss](#boss) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
-| `golden` | true or false | Whether it is the golden one. |
 | `awakening_music` | text | The music as it wakes, by name. |
 | `wake_corner` | `[across, down]` | The golden one wakes when Samus is right of here and below it, in the room's pixels. |
 | `floor_y` | a whole number | How far down the room the golden one comes to rest, in pixels. |
@@ -2128,6 +2185,7 @@ A region that tells one thing to do one thing when the player enters it, optiona
 | `acts_by_room_object` | true or false | Whether what it tells, on each update it fires, is done by a room object it raises then, which takes one of the room's object places for one turn (room object places): with none free it tells nothing on that update, and while the room's objects are held still what it tells waits until they are let go. The triggers of one region that do raise one between them on an update, which tells everything its region changes: for a game whose triggers do nothing once players have filled the places. |
 | `at_entry` | text | The entry point of the room whose use fires it, once, as the room is set up: when everything of the room is in it and before its first view is settled, so that what it tells holds from the room's first picture, as something a door does to the room it leads into does. Empty for a trigger the player walks into. |
 | `used_by` | text | The action whose press uses it, by name: it then fires on every update the player presses that action while in the region, on the ground and in control, and its condition holds, and never for their coming in. Which action that is is the game's to say: one of its own, or one of the engine's, as up. The press is the player's too, and does whatever else it does. Empty for a trigger the player walks into. |
+| `prompt` | text | The words of its prompt, by their name in the game's languages, for one used by a press: what is shown over play may show them beside it, with the button its action is on, while the player is where a press would use it (prompts). Empty for no prompt. |
 | `says` | text | The conversation it starts as it fires, by its data file in the assets tree (conversation mode); empty for none. Over a character in the room, and used by a press, it is how the player talks to them. |
 | `present_when` | a [condition](names.md#conditions) | The condition under which the thing is present when its room is set up; null when it always is. |
 

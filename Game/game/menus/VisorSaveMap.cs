@@ -22,8 +22,14 @@ namespace Game.Menus;
 /// (<see cref="GoTo"/>), and there closes onto the HUD's own map (<see cref="CloseOnto"/>) while the room comes up behind it. How
 /// it moves is <see cref="VisorSaveMapMotion"/>'s; with REDUCED MOTION on nothing of it does, and each picture of it fades.
 /// </summary>
-public partial class VisorSaveMap : ScreenLayer
+public partial class VisorSaveMap : ScreenLayer, Engine.Core.ITakes<HudStyles>
 {
+    /// <summary>The session's styles of the HUD, handed as this is made.</summary>
+    private HudStyles _hudStyles = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<HudStyles>.Take(HudStyles service) => _hudStyles = service;
+
     /// <summary>
     /// An area's map on the planet: each cell comes up as the light gets to it from the place saved at, bright at first. That
     /// of an area not saved in is its picture in the lines' colour alone, its walls bright and its rooms dark.
@@ -164,6 +170,7 @@ void fragment() {
         // Over the screen's darkness, which the room comes up from behind it.
         (Name, Layer) = ("SaveMap", ScreenDarkness.CoverLayer + 1);
         (_session, _data, _display) = (session, data, session.Shown.Size);
+        session.Hand(this);
         HudStylesData styles = Hud.StylesOf(session.Content);
         _look = styles.SaveMap;
         _letters = LetterFont.Read(session.Content, _look.Letters);
@@ -260,7 +267,7 @@ void fragment() {
             before.Free();
         }
 
-        _stage = stage ?? HudStyles.Of(_session).StageOf(_session, HudPages.SaveMap) ?? throw new InvalidOperationException("The style of the HUD draws no map of a saved game.");
+        _stage = stage ?? _hudStyles.StageOf(_session, HudPages.SaveMap) ?? throw new InvalidOperationException("The style of the HUD draws no map of a saved game.");
         AddChild(_stage);
         _stage.Drawn!.AddChild(_page);
         mode.AddChild(this);

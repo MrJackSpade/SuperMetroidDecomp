@@ -70,20 +70,20 @@ public sealed class ReduxPhysicsChecks
             IReadOnlyList<PlayerMedium> redux = play.Samus.Mediums;
             PlayerMedium air = Of(redux, PlayerMedium.Air), water = Of(redux, "water"), lava = Of(redux, "lava"), acid = Of(redux, "acid");
             Expect.Equal(4, water.PictureHold);
-            Expect.Equal(2.25, water.WallJumpSpeed);
-            Expect.Equal(2.5, water.BoostedWallJumpSpeed);
-            Expect.Equal(1.0625, water.Speeds["bomb_jump"]);
-            Expect.Equal(1.75, water.MovesFor("running").TopSpeed);
-            Expect.Equal(0x1000 / 65536.0, water.MovesFor("running").Acceleration);
-            Expect.Equal(3.75, lava.JumpSpeed);
-            Expect.Equal(4.5, acid.BoostedJumpSpeed);
-            Expect.Equal(2.0625, acid.Speeds["bomb_jump"]);
-            Expect.Equal(2.25, air.MovesFor("crawling_jumping").TopSpeed);
+            Expect.Equal(2.25, water.WallJumpSpeed.ToNumber());
+            Expect.Equal(2.5, water.BoostedWallJumpSpeed.ToNumber());
+            Expect.Equal(1.0625, water.Speeds["bomb_jump"].ToNumber());
+            Expect.Equal(1.75, water.MovesFor("running").Top.ToNumber());
+            Expect.Equal(0x1000 / 65536.0, water.MovesFor("running").Gain.ToNumber());
+            Expect.Equal(3.75, lava.JumpSpeed.ToNumber());
+            Expect.Equal(4.5, acid.BoostedJumpSpeed.ToNumber());
+            Expect.Equal(2.0625, acid.Speeds["bomb_jump"].ToNumber());
+            Expect.Equal(2.25, air.MovesFor("crawling_jumping").Top.ToNumber());
             foreach (PlayerMedium medium in redux)
             {
-                Expect.Equal(1.0, medium.Speeds["space_jump_least_fall"]);
-                Expect.Equal(8.0, medium.Speeds["space_jump_most_fall"]);
-                Expect.Equal(4.0, medium.MovesFor("bomb_jumping").TopSpeed);
+                Expect.Equal(1.0, medium.Speeds["space_jump_least_fall"].ToNumber());
+                Expect.Equal(8.0, medium.Speeds["space_jump_most_fall"].ToNumber());
+                Expect.Equal(4.0, medium.MovesFor("bomb_jumping").Top.ToNumber());
             }
 
             Expect.Equal(10, play.Samus.Values.WallJumpReach);
@@ -95,8 +95,8 @@ public sealed class ReduxPhysicsChecks
         using (var play = ReduxPlays.Play("redux_cartridge_mediums"))
         {
             Expect.Equal(3, Of(play.Samus.Mediums, "water").PictureHold);
-            Expect.Equal(2.75, Of(play.Samus.Mediums, "lava").JumpSpeed);
-            Expect.Equal(2.5, Of(play.Samus.Mediums, PlayerMedium.Air).Speeds["space_jump_least_fall"]);
+            Expect.Equal(2.75, Of(play.Samus.Mediums, "lava").JumpSpeed.ToNumber());
+            Expect.Equal(2.5, Of(play.Samus.Mediums, PlayerMedium.Air).Speeds["space_jump_least_fall"].ToNumber());
             Expect.Equal(1, play.Samus.Values.BoostStageStep);
         }
     }

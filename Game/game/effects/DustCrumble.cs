@@ -77,7 +77,7 @@ public partial class DustCrumble : Node2D, Engine.Looks.ISteppedLook, Engine.Loo
     public static void Begin(Enemy enemy)
     {
         ArgumentNullException.ThrowIfNull(enemy);
-        if (enemy.GetParent() is not Room room || !room.Session.Light.Shows(Look.InDepth))
+        if (enemy.GetParent() is not Room room || !room.Light.Shows(Look.InDepth))
             return;
         room.LoadLook(LookName, (Enemy: enemy, Room: room), static of => new Engine.Looks.SeenEnemy(of.Enemy), static of => Make(of.Enemy, of.Room));
     }
@@ -135,7 +135,7 @@ public partial class DustCrumble : Node2D, Engine.Looks.ISteppedLook, Engine.Loo
     /// <param name="room">The room it died in.</param>
     private static void Make(Enemy enemy, Room room)
     {
-        var crumble = new DustCrumble { Name = "DustCrumble", _room = room, _remains = enemy.LeftRemains, _steppedTo = room.Session.PlayedUpdates };
+        var crumble = new DustCrumble { Name = "DustCrumble", _room = room, _remains = enemy.LeftRemains, _steppedTo = room.PlayedUpdates };
         foreach (ActorVisual visual in enemy.Visuals)
         {
             if (!Crumbles(visual, out Vector2 size))
@@ -196,7 +196,7 @@ public partial class DustCrumble : Node2D, Engine.Looks.ISteppedLook, Engine.Loo
     public bool Hides(Remains remains) => ReferenceEquals(_remains, remains) && IsShowing;
 
     /// <summary>Whether it shows now: with effects in depth switched on.</summary>
-    private bool IsShowing => _room is { } room && IsInstanceValid(room) && room.Session.Light.Shows(Look.InDepth);
+    private bool IsShowing => _room is { } room && IsInstanceValid(room) && room.Light.Shows(Look.InDepth);
 
     /// <summary>It joins the looks of the room it comes into.</summary>
     public override void _EnterTree() => Room.Of(this)?.JoinLook(this);

@@ -47,33 +47,14 @@ public partial class EyeDoorEye : Enemy, Rooms.IShownAtRest
     [Export]
     public virtual string DestroyedFact { get; set; } = "";
 
-    /// <summary>What it is doing, each played as a timeline of its own whose end decides what comes next.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It is shut, and looks for Samus each time its timeline has played out.</summary>
-        Closed,
-
-        /// <summary>Samus has come near, and it opens.</summary>
-        Opening,
-
-        /// <summary>It is open and watches Samus, spitting at her.</summary>
-        Watching,
-
-        /// <summary>Its lid is down, because Samus is right in front of it.</summary>
-        Blinking,
-
-        /// <summary>A missile has hurt it without destroying it, and it smokes and sweats.</summary>
-        Flinching,
-
-        /// <summary>It has taken its last hit; its end is drawn over its door, and then it is gone.</summary>
-        Destroyed,
-    }
-
     /// <summary>Whether it has been destroyed.</summary>
-    public virtual bool IsDestroyed => IsDead || _doing == Doing.Destroyed;
+    public virtual bool IsDestroyed => IsDead || _doing?.Current is Destroyed;
 
-    /// <summary>What it is doing, whose timeline is the one playing.</summary>
-    private Doing _doing;
+    /// <summary>
+    /// What it is doing, each stage of it a state of its own that plays its timeline as it is entered and decides what
+    /// comes next each time that has played out; null until it is in its room.
+    /// </summary>
+    private StateMachine<EyeDoorEye>? _doing;
 
     /// <summary>The shot that has reached it and that it has yet to take, in its own turn; a later one takes the place of an earlier.</summary>
     private Hit? _strike;
@@ -145,7 +126,7 @@ public partial class EyeDoorEye : Enemy, Rooms.IShownAtRest
     {
         // Destroyed, it is no longer there to be shot: its door's blocks are a blue cap's from that moment, and a
         // shot goes on to the cap while its last pictures are drawn over it.
-        if (_doing == Doing.Destroyed)
+        if (_doing?.Current is Destroyed)
             return HitResult.Ignored;
 
         // With its lid down it is as solid as the wall: a shot stops on it and that is all.
@@ -179,7 +160,7 @@ public partial class EyeDoorEye : Enemy, Rooms.IShownAtRest
         _hits = super ? Values.HitsToDestroy : _hits + 1;
         if (_hits < Values.HitsToDestroy)
         {
-            Begin(Doing.Flinching, "flinching");
+            _doing!.ChangeTo(new Flinching());
             return;
         }
 
@@ -192,7 +173,7 @@ public partial class EyeDoorEye : Enemy, Rooms.IShownAtRest
         LeaveSmoke();
         // Its flashes, to the doorway cleared and to a shut blue cap, are drawn over its cap, blue from now on: a cap
         // opened meanwhile shows only once they are done, as on the cartridge.
-        Begin(Doing.Destroyed, $"destroyed_{Side}");
+        _doing!.ChangeTo(new Destroyed());
     }
 
     /// <inheritdoc/>
@@ -208,7 +189,7 @@ public partial class EyeDoorEye : Enemy, Rooms.IShownAtRest
         (_takesShots, _lidUp, _hits, _strike) = (false, false, 0, null);
         foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
             visual.Mirror(Facing == Facing.Right);
-        Begin(Doing.Closed, "closed");
+        _doing = new StateMachine<EyeDoorEye>(this, new Closed());
         // The growth looks for Samus on its first update.
         StopPart(Growth);
     }
@@ -265,64 +246,100 @@ public partial class EyeDoorEye : Enemy, Rooms.IShownAtRest
     }
 
     /// <summary>Decides what it does next, each time what it was doing has played out.</summary>
-    protected virtual void OnTimelineDone()
+    protected virtual void OnTimelineDone() => _doing!.Step();
+
+    /// <summary>It watches Samus, unless she is right in front of it, when it keeps its lid down.</summary>
+    protected virtual void Watch() => _doing!.ChangeTo(IsSamusWithin(_inFrontReach) ? new Blinking() : new Watching());
+
+    /// <summary>It is shut, and looks for Samus each time its timeline has played out.</summary>
+    private sealed class Closed : State<EyeDoorEye>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override void Enter(EyeDoorEye eye) => eye.Play("closed", restart: true);
+
+        /// <inheritdoc/>
+        public override State<EyeDoorEye> Step(EyeDoorEye eye)
         {
-            case Doing.Closed:
-                if (IsSamusWithin(_wakeReach))
-                {
-                    _takesShots = true;
-                    Begin(Doing.Opening, "opening");
-                }
-                else
-                {
-                    Begin(Doing.Closed, "closed");
-                }
-
-                break;
-
-            case Doing.Watching:
-                if (IsSamusWithin(_wakeReach))
-                    Watch();
-                else
-                    Begin(Doing.Closed, "closed");
-                break;
-
-            case Doing.Opening:
-            case Doing.Blinking:
-            case Doing.Flinching:
-                Watch();
-                break;
-
-            case Doing.Destroyed:
-                // It was part of the door, not something killed: it is simply gone, and its door is a blue cap.
-                if (DestroyedFact.Length > 0)
-                    Room.Session.Progress.Record(DestroyedFact);
-                Vanish();
-                break;
-
-            default:
-                throw new InvalidOperationException($"The eye of an eye door has no step {_doing}.");
+            if (!eye.IsSamusWithin(eye._wakeReach))
+                return new Closed();
+            eye._takesShots = true;
+            return new Opening();
         }
     }
 
-    /// <summary>It watches Samus, unless she is right in front of it, when it keeps its lid down.</summary>
-    protected virtual void Watch()
+    /// <summary>Samus has come near, and it opens.</summary>
+    private sealed class Opening : State<EyeDoorEye>
     {
-        if (IsSamusWithin(_inFrontReach))
-            Begin(Doing.Blinking, "blinking");
-        else
-            Begin(Doing.Watching, "watching");
+        /// <inheritdoc/>
+        public override void Enter(EyeDoorEye eye) => eye.Play("opening", restart: true);
+
+        /// <inheritdoc/>
+        public override State<EyeDoorEye> Step(EyeDoorEye eye)
+        {
+            eye.Watch();
+            return eye._doing!.Current;
+        }
     }
 
-    /// <summary>Starts it on something, with the timeline of that from its start even where that is the one playing.</summary>
-    /// <param name="doing">What it does from now on.</param>
-    /// <param name="timeline">The timeline that plays it, whose cue "done" ends it.</param>
-    protected virtual void Begin(Doing doing, string timeline)
+    /// <summary>It is open and watches Samus, spitting at her.</summary>
+    private sealed class Watching : State<EyeDoorEye>
     {
-        _doing = doing;
-        Play(timeline, restart: true);
+        /// <inheritdoc/>
+        public override void Enter(EyeDoorEye eye) => eye.Play("watching", restart: true);
+
+        /// <inheritdoc/>
+        public override State<EyeDoorEye> Step(EyeDoorEye eye)
+        {
+            if (!eye.IsSamusWithin(eye._wakeReach))
+                return new Closed();
+            eye.Watch();
+            return eye._doing!.Current;
+        }
+    }
+
+    /// <summary>Its lid is down, because Samus is right in front of it.</summary>
+    private sealed class Blinking : State<EyeDoorEye>
+    {
+        /// <inheritdoc/>
+        public override void Enter(EyeDoorEye eye) => eye.Play("blinking", restart: true);
+
+        /// <inheritdoc/>
+        public override State<EyeDoorEye> Step(EyeDoorEye eye)
+        {
+            eye.Watch();
+            return eye._doing!.Current;
+        }
+    }
+
+    /// <summary>A missile has hurt it without destroying it, and it smokes and sweats.</summary>
+    private sealed class Flinching : State<EyeDoorEye>
+    {
+        /// <inheritdoc/>
+        public override void Enter(EyeDoorEye eye) => eye.Play("flinching", restart: true);
+
+        /// <inheritdoc/>
+        public override State<EyeDoorEye> Step(EyeDoorEye eye)
+        {
+            eye.Watch();
+            return eye._doing!.Current;
+        }
+    }
+
+    /// <summary>It has taken its last hit; its end is drawn over its door, and then it is gone.</summary>
+    private sealed class Destroyed : State<EyeDoorEye>
+    {
+        /// <inheritdoc/>
+        public override void Enter(EyeDoorEye eye) => eye.Play($"destroyed_{eye.Side}", restart: true);
+
+        /// <inheritdoc/>
+        public override State<EyeDoorEye> Step(EyeDoorEye eye)
+        {
+            // It was part of the door, not something killed: it is simply gone, and its door is a blue cap.
+            if (eye.DestroyedFact.Length > 0)
+                eye.Room.Progress.Record(eye.DestroyedFact);
+            eye.Vanish();
+            return this;
+        }
     }
 
     /// <summary>
@@ -372,7 +389,7 @@ public partial class EyeDoorEye : Enemy, Rooms.IShownAtRest
     {
         if (PartIsOver(Growth))
             PlayPart(Growth, IsSamusWithin(_pulseReach) ? $"part_pulse_{Side}" : "part_still", restart: true);
-        GetNode<ActorVisual>(Growth).SetShown(_doing != Doing.Destroyed);
+        GetNode<ActorVisual>(Growth).SetShown(_doing?.Current is not Destroyed);
         StepPart(Growth);
     }
 }

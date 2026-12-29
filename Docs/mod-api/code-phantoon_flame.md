@@ -73,17 +73,9 @@ How far along an angle's sine its radius reaches, in whole pixels.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "nothing", "ring_waiting", "ring_closing", "falling", "landed", "bouncing", "raging", "spiralling", "hanging", "raining", "still".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "nothing", "ring_waiting", "ring_closing", "falling", "landed", "bouncing", "raging", "spiralling", "hanging", "raining", "still" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:phantoon()`
 

@@ -53,12 +53,15 @@ internal sealed record ModernHelp(string What, (string Choice, string Says)[] Ch
     }
 
     /// <summary>What <paramref name="row"/> of the settings is for; the HUD's styles with those the mods laid now give after the game's own.</summary>
-    public static ModernHelp? For(GameSession session, string row)
+    /// <param name="session">The game, whose words the help is in.</param>
+    /// <param name="styles">The styles of the HUD.</param>
+    /// <param name="row">The row's name.</param>
+    public static ModernHelp? For(GameSession session, HudStyles styles, string row)
     {
         ArgumentNullException.ThrowIfNull(session);
         if (!In(session.Text).TryGetValue(row, out ModernHelp? help) || row != session.Text.Get("menu_hud_style"))
             return help;
-        return help with { Choices = [.. help.Choices, .. HudStyles.Of(session).All(session).Skip(help.Choices.Length).Select(style => (style.Words, session.Text.Get("help_hud_style_of_mod")))] };
+        return help with { Choices = [.. help.Choices, .. styles.All(session).Skip(help.Choices.Length).Select(style => (style.Words, session.Text.Get("help_hud_style_of_mod")))] };
     }
 
     /// <summary>The help written as <paramref name="words"/>.</summary>

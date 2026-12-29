@@ -37,19 +37,6 @@ public partial class CeresElevatorDoor : RoomObject
     [Export]
     public virtual Godot.Collections.Array<string> PlatformPictures { get; set; } = [];
 
-    /// <summary>What becomes of it, in order.</summary>
-    protected internal enum Phase
-    {
-        /// <summary>It stands shut, until the station's self-destruct has begun.</summary>
-        Intact,
-
-        /// <summary>It is being blown apart, blast after blast.</summary>
-        Exploding,
-
-        /// <summary>It is gone, and only keeps the platform and the glow flickering.</summary>
-        Destroyed,
-    }
-
     /// <summary>How many updates it takes to blow apart, and how many pass between blasts.</summary>
     private const int ExplodingUpdates = 49, BlastInterval = 5;
 
@@ -68,8 +55,14 @@ public partial class CeresElevatorDoor : RoomObject
         PixelOffset.FromWhole(2, 12), PixelOffset.FromWhole(-2, 22), PixelOffset.FromWhole(0, 4), PixelOffset.FromWhole(-4, -8),
     ];
 
-    /// <summary>What has become of it so far.</summary>
-    private Phase _phase;
+    /// <summary>What has become of it so far, each stage of it a state of its own.</summary>
+    private readonly StateMachine<CeresElevatorDoor> _phase;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public CeresElevatorDoor()
+    {
+        _phase = new StateMachine<CeresElevatorDoor>(this, new Intact());
+    }
 
     /// <summary>How many updates it has played, by which the platform's picture and the glow's step are chosen.</summary>
     private int _age;
@@ -95,7 +88,8 @@ public partial class CeresElevatorDoor : RoomObject
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        (_phase, _age) = (Phase.Intact, 0);
+        _age = 0;
+        _phase.ChangeTo(new Intact());
         _round = ColourSteps.Round(_glow, GlowStepUpdates, Name);
         Show(Values.BlockedPicture);
     }
@@ -103,46 +97,66 @@ public partial class CeresElevatorDoor : RoomObject
     /// <inheritdoc/>
     protected override void OnStep()
     {
-        switch (_phase)
-        {
-            case Phase.Intact:
-                Flicker();
-                if (Room.Session.Progress.Has(StoryEvents.CeresSelfDestructStarted))
-                    (_phase, _left, _blastIn, _blast) = (Phase.Exploding, ExplodingUpdates, 1, 0);
-                break;
-
-            case Phase.Exploding:
-                if (--_left == 0)
-                {
-                    Show("");
-                    _phase = Phase.Destroyed;
-                    Room.Session.Progress.Record(StoryEvents.CeresElevatorDoorDestroyed);
-                    break;
-                }
-
-                if (--_blastIn > 0)
-                    break;
-                _blastIn = BlastInterval;
-                PixelPosition at = Position + Blasts[_blast];
-                _blast = (_blast + 1) % Blasts.Length;
-                // The blast is one of the enemies' shots on the cartridge: it holds one of the room's places while it
-                // plays, and is not made with none free, though it is heard all the same.
-                string effect = Room.Session.Random.Draw().Part(14, 2) == 0 ? Values.SmokeEffect : Values.ExplosionEffect;
-                if (effect.Length > 0)
-                    Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-                if (Values.ExplosionSound.Length > 0)
-                    Room.Session.Sounds.Request(Values.ExplosionSound, channel: "objects", from: this);
-                break;
-
-            case Phase.Destroyed:
-                Flicker();
-                break;
-
-            default:
-                throw new InvalidOperationException($"The elevator door has no phase {_phase}.");
-        }
+        _phase.Step();
 
         _age++;
+    }
+
+    /// <summary>It stands shut, until the station's self-destruct has begun.</summary>
+    private sealed class Intact : State<CeresElevatorDoor>
+    {
+        /// <inheritdoc/>
+        public override State<CeresElevatorDoor> Step(CeresElevatorDoor door)
+        {
+            door.Flicker();
+            if (door.Room.Progress.Has(StoryEvents.CeresSelfDestructStarted))
+            {
+                (door._left, door._blastIn, door._blast) = (ExplodingUpdates, 1, 0);
+                door._phase.ChangeTo(new Exploding());
+            }
+            return door._phase.Current;
+        }
+    }
+
+    /// <summary>It is being blown apart, blast after blast.</summary>
+    private sealed class Exploding : State<CeresElevatorDoor>
+    {
+        /// <inheritdoc/>
+        public override State<CeresElevatorDoor> Step(CeresElevatorDoor door)
+        {
+            if (--door._left == 0)
+            {
+                door.Show("");
+                door._phase.ChangeTo(new Destroyed());
+                door.Room.Progress.Record(StoryEvents.CeresElevatorDoorDestroyed);
+                return door._phase.Current;
+            }
+
+            if (--door._blastIn > 0)
+                return door._phase.Current;
+            door._blastIn = BlastInterval;
+            PixelPosition at = door.Position + Blasts[door._blast];
+            door._blast = (door._blast + 1) % Blasts.Length;
+            // The blast is one of the enemies' shots on the cartridge: it holds one of the room's places while it
+            // plays, and is not made with none free, though it is heard all the same.
+            string effect = door.Room.Random.Draw().Part(14, 2) == 0 ? door.Values.SmokeEffect : door.Values.ExplosionEffect;
+            if (effect.Length > 0)
+                Compatibility.EnemyEffects.Leave(door.Room, effect, at);
+            if (door.Values.ExplosionSound.Length > 0)
+                door.Room.Sounds.Request(door.Values.ExplosionSound, channel: "objects", from: door);
+            return door._phase.Current;
+        }
+    }
+
+    /// <summary>It is gone, and only keeps the platform and the glow flickering.</summary>
+    private sealed class Destroyed : State<CeresElevatorDoor>
+    {
+        /// <inheritdoc/>
+        public override State<CeresElevatorDoor> Step(CeresElevatorDoor door)
+        {
+            door.Flicker();
+            return door._phase.Current;
+        }
     }
 
     /// <summary>Shows the platform and the glow as they are this update.</summary>

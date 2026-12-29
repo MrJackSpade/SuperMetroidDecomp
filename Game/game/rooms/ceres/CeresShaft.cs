@@ -11,8 +11,20 @@ namespace Game.Rooms.Ceres;
 /// shaft tilts, one way and then the other, slowly near each end of its swing; and when Samus stands on the elevator
 /// it takes her and her departure begins (<see cref="Cinematics.CeresDeparture"/>), the shaft tilting on beneath it.
 /// </summary>
-public partial class CeresShaft : RoomSequence
+public partial class CeresShaft : RoomSequence, Engine.Core.ITakes<CeresDebrisCount>, Engine.Core.ITakes<Escape>
 {
+    /// <summary>The session's count Ceres's falling ceiling goes by, handed as this is made.</summary>
+    private CeresDebrisCount _debrisCount = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<CeresDebrisCount>.Take(CeresDebrisCount service) => _debrisCount = service;
+
+    /// <summary>The session's escape's countdown, handed as this is made.</summary>
+    private Escape _escape = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Escape>.Take(Escape service) => _escape = service;
+
     /// <summary>The picture of the shaft, which is what tilts.</summary>
     [Export]
     public NodePath Floor { get; set; } = new();
@@ -70,30 +82,30 @@ public partial class CeresShaft : RoomSequence
     /// shaft turns only once the station is coming apart, so the hall's first pieces of all count from the step left
     /// as she arrived.
     /// </summary>
-    /// <param name="session">The game, whose count the hall's pieces go by.</param>
-    internal static void LeaveLevelStep(Engine.Core.GameSession session) => session.Service<CeresDebrisCount>().LeftByShaft(FullTilt, swingingBack: false);
+    /// <param name="count">The count the hall's pieces go by.</param>
+    internal static void LeaveLevelStep(CeresDebrisCount count) => count.LeftByShaft(FullTilt, swingingBack: false);
 
     /// <inheritdoc/>
     protected override bool Play(Room room, int elapsed)
     {
         // The shaft leaves each step of its turn for the hall's falling pieces to count from: its level start as its
         // turn is set up, which is whenever its room is (LeaveLevelStep), and every step after as it is reached.
-        CeresDebrisCount count = room.Session.Service<CeresDebrisCount>();
+        CeresDebrisCount count = _debrisCount;
         if (elapsed == 0)
         {
             (_hold, _tilt, _backward, _taken) = (LevelUpdates, 0, false, false);
-            LeaveLevelStep(room.Session);
+            LeaveLevelStep(_debrisCount);
         }
 
-        if (!room.Session.Progress.Has(StoryEvents.CeresElevatorDoorDestroyed))
+        if (!room.Progress.Has(StoryEvents.CeresElevatorDoorDestroyed))
             return false;
 
         // The elevator takes her only on an update that is play's own, as the cartridge's does only while the game is
         // still in its main play: not on the update the countdown runs out, which the time up takes, nor beneath the
         // time up's white-out. Once play is its own again it takes her, the countdown at nothing or not.
         Player samus = room.Player;
-        Escape escape = room.Session.Service<Escape>();
-        bool playIsItsOwn = !escape.WantsToTakeOver && room.Session.Mode is not TimeUpMode;
+        Escape escape = _escape;
+        bool playIsItsOwn = !escape.WantsToTakeOver && room.Mode is not TimeUpMode;
         if (!_taken && playIsItsOwn && IsOnElevator(samus))
         {
             // The elevator has her: she stands still, and her departure begins after this update. The shaft goes on
@@ -122,7 +134,7 @@ public partial class CeresShaft : RoomSequence
         // Samus and the steam are shown at the floor's own turn.
         RoomObject[] steam = [.. Steam.Select(path => GetNode(path) as RoomObject
             ?? throw new InvalidOperationException($"The shaft \"{Name}\" is to tilt \"{path}\", but that is no object of the room."))];
-        room.ShownTurn = new RoomTurn(radians, PixelPosition.FromWhole(Centre.X, Centre.Y), steam);
+        room.ShowTurned(new RoomTurn(radians, PixelPosition.FromWhole(Centre.X, Centre.Y), steam));
 
         // It swings to one end, jumps to the very end, and swings back the other way.
         if (_backward)

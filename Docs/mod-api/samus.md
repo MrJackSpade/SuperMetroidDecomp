@@ -17,6 +17,45 @@ Where a weapon points, relative to the way its holder faces. Held apart from fac
 | `diagonal_down` | Ahead and downward. |
 | `down` | Straight down. |
 
+## AmountEmptyHitData
+
+The hit a player takes while an amount would drain and there is none left.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `damage` | a whole number | How much damage it does. |
+| `kinds` | a list, each text | The kinds it carries, by name. |
+| `every` | a whole number; may be left out | How many updates with none left pass from one hit to the next; none for a hit every update. |
+
+## AmountRuleData
+
+A rule by which one of the player's amounts drains and fills as play goes on, and what follows when there is none of it left to drain: air that is used up under a liquid and comes back above it, say.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `amount` | text | The amount, by its name in the inventory. |
+| `drains_when` | a [PlayerWhenData](#playerwhendata); may be left out | When it drains; none for one that this rule never drains. |
+| `drain` | a whole number; may be left out | How much is taken each time it drains; none for one. |
+| `drain_every` | a whole number; may be left out | How many updates of draining pass from one taking to the next; none for one taken every update. |
+| `fills_when` | a [PlayerWhenData](#playerwhendata); may be left out | When it fills, on an update it does not drain; none for whenever it does not drain. |
+| `fill` | a whole number; may be left out | How much is put back each time it fills; none for one that this rule never fills. |
+| `fill_every` | a whole number; may be left out | How many updates of filling pass from one putting back to the next; none for one put back every update. |
+| `with` | a list, each a [AmountRuleNumbersData](#amountrulenumbersdata); may be left out | Other numbers for the rule while the player can do something, the first whose ability they have standing: a piece of equipment that makes the amount last longer. None for a rule whose numbers nothing changes. |
+| `empty_hit` | a [AmountEmptyHitData](#amountemptyhitdata); may be left out | The hit the player takes while it would drain and there is none left; none for no hit. |
+| `empty_condition` | text; may be left out | The condition the player is kept in while it would drain and there is none left, by its name in their values; none for none. |
+
+## AmountRuleNumbersData
+
+A rule's numbers while the player can do something.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `needs` | text | What the player must be able to do for these to stand, by its name in the inventory. |
+| `drain` | a whole number; may be left out | How much is taken each time it drains; none for the rule's own. |
+| `drain_every` | a whole number; may be left out | How many updates of draining pass from one taking to the next; none for the rule's own. |
+| `fill` | a whole number; may be left out | How much is put back each time it fills; none for the rule's own. |
+| `fill_every` | a whole number; may be left out | How many updates of filling pass from one putting back to the next; none for the rule's own. |
+
 ## ArmCannonAimData
 
 How the cover of Samus's arm cannon is shown at one aim.
@@ -135,6 +174,17 @@ A step of the flash of Samus's death.
 | `shade` | a whole number | The step of her death's colours shown. |
 | `updates` | a whole number | How many updates it shows for. |
 
+## DodgeHitData
+
+The hit the player's body delivers through a dodge, to each thing it passes through once.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `damage` | a whole number | How much damage it does before its target's reaction. |
+| `kinds` | a list, each text | The kinds it carries, by name. |
+| `knockback` | a number; may be left out | How many pixels an update what it hurts is pushed back; none for no knockback. |
+| `knockback_updates` | a whole number; may be left out | How many updates what it hurts is pushed back for; none for no knockback. |
+
 ## FlarePicturesData
 
 Where the pictures of the charge flare of some beams lie.
@@ -244,6 +294,15 @@ Something the controls can be armed with: what a shot with it armed fires.
 | `fires` | text; may be left out | The weapon fired with it armed; empty for none, and the beam when not given. |
 | `fires_in_ball` | text; may be left out | The weapon laid with it armed in the morph ball; empty for none, and the bomb when not given. |
 
+## HitConditionData
+
+A condition a hit of some kind puts the player in as it hurts them.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `condition` | text | The condition, by its name in the player's values. |
+| `updates` | a whole number | How many updates it holds for. |
+
 ## MoveData
 
 How the player gains and loses speed across in one state of moving.
@@ -253,6 +312,20 @@ How the player gains and loses speed across in one state of moving.
 | `acceleration` | a number | The speed gained each update, in pixels. |
 | `top_speed` | a number | The speed gained no more than. |
 | `deceleration` | a number | The speed lost each update once nothing moves the player on. |
+| `slope_acceleration` | a number; may be left out | The speed gained each update the player travels down sloped ground, and lost each update they travel up it; none for values a slope changes nothing of. With it, a speed past the top speed is not cut to it at once: it loses the deceleration each update until it is there. |
+| `slope_top_speed` | a number; may be left out | The most speed a slope's gain takes the player to; none for the top speed. |
+
+## PlayerConditionData
+
+A condition the player may be put in, by its name in their values: what it takes from them while it holds. One that says nothing takes nothing, and is only a fact about them that what shows them, and anything else, may ask.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `takes_control` | true or false; may be left out | Whether it takes their control: what they hold and press asks nothing of them. None for one that leaves it. |
+| `swaps` | an object, each name with text; may be left out | The actions it swaps, each by name with the one it is read as: left as right and right as left reverses their steering. None for one that swaps nothing. |
+| `steers_toward` | true or false; may be left out | Whether it steers them toward the place it was given as it began: the way toward that place is held for them, whatever they hold of left and right. None for one that does not. |
+| `speed_halvings` | a whole number; may be left out | How many times it halves the distance their own movement takes them across each update; none for none. |
+| `shows` | text; may be left out | What it asks to have shown, by a name of the game's own, which only what draws reads; none for nothing. |
 
 ## PlayerMediumData
 
@@ -268,6 +341,7 @@ How the player moves in one medium: air, water, lava and the like.
 | `boosted_wall_jump_speed` | a number; may be left out | The speed up a boosted wall jump begins with; a wall jump's when not given. |
 | `knockback_up_speed` | a number; may be left out | The speed up a knockback begins with; none when not given. |
 | `moves` | an object, each name with a [MoveData](#movedata) | How the player moves across in each state of moving, by its name. |
+| `moves_with` | an object, each name with an object, each name with a [MoveData](#movedata); may be left out | Move values that stand in place of a state's own while the player can do something, by the name of what they must be able to do and then the state's name: a piece of equipment that, switched on, changes how they gain and lose speed. Of several they can do, the first written that names the state stands. None for a medium whose moves nothing changes. |
 | `speeds` | an object, each name with a number; may be left out | The other speeds of the medium, each by its name. |
 | `picture_hold` | a whole number; may be left out | How many updates each picture is held longer in the medium. |
 
@@ -288,6 +362,8 @@ What the data file of a player gives it.
 | `climb_per_pixel` | a whole number | The most pixels climbed for each pixel moved across a slope. |
 | `starting_energy` | a whole number | The energy the player starts a new game able to hold, and with. |
 | `starting_capacities` | an object, each name with a whole number; may be left out | The most of each other amount the player starts a new game able to hold, by the amount's name, holding none of it: a currency, or an item held by count. None for a player who starts able to hold energy alone. |
+| `amount_rules` | a list, each a [AmountRuleData](#amountruledata); may be left out | The rules by which the player's amounts drain and fill as play goes on, applied in the order written; none for a player whose amounts change only as they are spent and given. |
+| `light` | a [LightData](shared.md#lightdata); may be left out | The light the player carries, while they have the ability it needs; none for a player who carries none. |
 | `loadout_slots` | a whole number; may be left out | How many slots the player's loadout has; none for no loadout. |
 | `ledge_grace_updates` | a whole number; may be left out | For how many updates after walking off a floor the jump pressed still jumps as from the ground; none for no such grace. |
 | `jump_press_buffer_updates` | a whole number; may be left out | A jump pressed in the air, held on or let go, counts as pressed afresh on the update after the player lands when it was pressed no more than this many updates before that update; none for a press that is not kept. |
@@ -296,7 +372,12 @@ What the data file of a player gives it.
 | `dodge_speed` | a number; may be left out | How many pixels an update a dodge moves; none for no dodge. |
 | `dodge_updates` | a whole number; may be left out | How many updates a dodge lasts; none for no dodge. |
 | `dodge_needs` | text; may be left out | What the player must be able to do to dodge, by its name in the inventory; none for nothing. |
+| `conditions` | an object, each name with a [PlayerConditionData](#playerconditiondata); may be left out | The conditions the player may be put in, by name, each saying what it takes from them while it holds. None for a player who is put in none. |
+| `hit_conditions` | an object, each name with a [HitConditionData](#hitconditiondata); may be left out | The condition a hit puts the player in as it hurts them, by the name of a kind the hit carries; none for none. |
+| `dodge_wait_updates` | a whole number; may be left out | How many updates pass after a dodge ends before the next may begin; none for no wait. |
+| `dodge_hit` | a [DodgeHitData](#dodgehitdata); may be left out | The hit the player's body delivers through a dodge; none for a dodge that hurts nothing. |
 | `swing` | a [SwingData](#swingdata); may be left out | The player's swing; none for a player who has none. |
+| `swings` | an object, each name with a [SwingData](#swingdata); may be left out | The player's other swings, by name, asked after swing and in the order written: the first whose action is pressed as it asks (asked), where the player is as it needs them (in air), is struck. None for a player with no more than the one. |
 | `can_crouch` | true or false | Whether the player can crouch. |
 | `crouch_while_running` | true or false | Whether pressing down while running crouches; when not, the player runs on. |
 | `can_crawl` | true or false | Whether the player can take the low form. |
@@ -337,6 +418,18 @@ What the data file of a player gives it.
 | `low_energy` | a whole number | The energy at or below which the player is low on it, and is warned. |
 | `reserve_amount` | text; may be left out | The amount that is the player's reserve: with their energy gone and any of it left, it is poured into their energy and they live. None for a player with none. |
 | `ongoing_damage_cancelled_by` | an object, each name with a list, each text; may be left out | For each source of ongoing damage, the equipment any of which, switched on, cancels it. |
+
+## PlayerWhenData
+
+A question asked of the player as they are on an update: everything it gives must hold, and one that gives nothing always holds.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `submerged` | true or false; may be left out | Whether their head must be under the room's liquid, or must not be; none for either. |
+| `in_liquid` | true or false; may be left out | Whether their feet must be in the room's liquid, or must not be; none for either. |
+| `medium` | text; may be left out | The medium they must be moving in, by its name; none for any. |
+| `on_ground` | true or false; may be left out | Whether they must be on the ground, or must not be; none for either. |
+| `can` | text; may be left out | What they must be able to do, by its name in the inventory; none for nothing. |
 
 ## PowerBombValues
 
@@ -609,6 +702,16 @@ The light of Samus's suit as she takes one up.
 | `suits` | an object, each name with a [SuitLevelsData](#suitlevelsdata) | The levels of each suit's light, by the suit. |
 | `flair` | a [SuitFlairData](#suitflairdata); may be left out | The suit put on her piece by piece in place of the light's own look; none has the light show as the cartridge's does. |
 
+## SwingAsk
+
+How the press of a swing's action asks for the swing.
+
+| Word | What it is |
+| --- | --- |
+| `pressed` | At the press itself. |
+| `tapped` | As the action is let go, having been held for fewer updates than the swing says. |
+| `held` | As the action has been held for as many updates as the swing says. |
+
 ## SwingData
 
 A swing of the player's: a blow struck from where they stand, through poses, each with the box it strikes in.
@@ -617,6 +720,10 @@ A swing of the player's: a blow struck from where they stand, through poses, eac
 | --- | --- | --- |
 | `action` | text | The action whose press swings, by name. |
 | `needs` | text; may be left out | What the player must be able to do to swing, by its name in the inventory; none for nothing. |
+| `asked` | one of [SwingAsk](#swingask); may be left out | How the press of its action asks for it; none for at the press itself. |
+| `held_updates` | a whole number; may be left out | For one asked for by holding, how many updates the action is held before it is struck; for one asked for by a tap, the updates a press must be shorter than. None for a tap of any length. |
+| `in_air` | true or false; may be left out | Whether it is struck in the air and not from standing: the player goes on moving as one falling does through it, and it ends as they land. None for one struck standing. |
+| `bounce` | a number; may be left out | The speed upward, in pixels an update, the player is given as one struck in the air hurts something; none for no bounce. |
 | `damage` | a whole number | How much damage it does before its target's reaction. |
 | `kinds` | a list, each text | The kinds its hit carries, by name. |
 | `poses` | a list, each a [SwingPoseData](#swingposedata) | Its poses, in order; the swing ends with the last. |

@@ -121,19 +121,11 @@ Sets it: how far below its line the wave put it on its last update of swimming, 
 | --- | --- | --- |
 | `last_bob` | whole number | How far below its line the wave put it on its last update of swimming, in pixels, which the next move down is measured from. |
 
-#### `self:turning()`
+#### `self:doing()`
 
-Whether it is turning round, and does not swim.
+What it is doing: swimming, or turning round, each a state of its own.
 
-**Gives** boolean.
-
-#### `self:set_turning(turning)`
-
-Sets it: whether it is turning round, and does not swim.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `turning` | boolean | Whether it is turning round, and does not swim. |
+**Gives** the name of the state it is in.
 
 #### `self:turned()`
 

@@ -110,7 +110,7 @@ public partial class XrayState : PlayerState, IUntouchable, IPlayerLook
         samus.Xray?.Open(samus);
         // The X-ray's colouring of her ends a stored shine, as it ends a crystal flash's.
         samus.SpendShine();
-        owner.Room.Session.Sounds.Request(Sounds.Xray, channel: "samus");
+        owner.Room.Sounds.Request(Sounds.Xray, channel: "samus");
     }
 
     /// <inheritdoc/>

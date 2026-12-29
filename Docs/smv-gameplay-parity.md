@@ -7,7 +7,7 @@ every recording, present and future.
 ## Scope
 
 This document describes how a recorded movie becomes the trace the game is played against
-(`godot/movie.ps1`). The game is checked against it on observable results
+(`Tests/movie.ps1`). The game is checked against it on observable results
 ([the manifesto](manifesto.md), section 4): the cartridge memory a trace records is the
 oracle's side, read to know what the cartridge did.
 
@@ -141,13 +141,13 @@ instead, and a trace that needs refreshing is regenerated from its movie and the
 | Green Brinstar floor clip | `csharp/test-fixtures/replay-traces/green-brinstar-floor-clip` |
 | Ridley showcase | `csharp/test-fixtures/replay-traces/ridley` |
 
-`pwsh -File godot/movie.ps1 NAME` plays one through the game.
+`pwsh -File Tests/movie.ps1 NAME` plays one through the game.
 
-`pwsh -File godot/android-movie.ps1 NAME -Device SERIAL` plays one on an Android device, on its own GPU
+`pwsh -File Tests/android-movie.ps1 NAME -Device SERIAL` plays one on an Android device, on its own GPU
 and runtime, as the game's Android package runs (#4815).
 - **The package.** It builds the movie's own package from the `Android Movie` export preset, which is
   the `Android` preset but for its name, its package and a feature that starts it in the movie
-  (`game/tests/movies/AndroidMovie.cs`). It is built with `RebirthMovieBuild=true`, which has
+  (`Tests/Game/movies/AndroidMovie.cs`). It is built with `RebirthMovieBuild=true`, which has
   `Engine.csproj` carry the movie's code. The command refuses to build if the two presets differ in
   anything else.
 - **On the device.** The package installs beside the game, never over it. It is given the ROM, the
@@ -156,22 +156,22 @@ and runtime, as the game's Android package runs (#4815).
 - **Following it.** The command follows the device's log to the movie's end. It ends with the codes
   `movie.ps1` gives, or 2 on a crash, with the crash report's frames in the game's code named from the
   build's symbols.
-- **What it keeps.** Everything goes in `godot/.godot/android-movie`. Neither the game's package nor
+- **What it keeps.** Everything goes in `Tests/Android/.godot/android-movie`. Neither the game's package nor
   the release workflow uses any of it.
 
 Produce or refresh a trace with one command:
 
 ```text
-pwsh -File tools/regenerate-replay-trace.ps1 -Movie MOVIE -Rom ROM -Name NAME -Capture CAPTURE_EXE
+pwsh -File Tests/Tools/regenerate-replay-trace.ps1 -Movie MOVIE -Rom ROM -Name NAME -Capture CAPTURE_EXE
 ```
 
-Build the compactor first, once: `pwsh -File tools/build.ps1 tools/replay-trace-compactor/ReplayTraceCompactor.csproj`.
+Build the compactor first, once: `pwsh -File Tools/build.ps1 Tests/Tools/ReplayTraceCompactor/ReplayTraceCompactor.csproj`.
 A trace that does not begin with its movie also needs `-StartFrame`, the movie's frame it begins at (`startFrame` in its
 `updates.json`): `grapple-speed-keep` begins at 323.
 
 It runs the native capture (`CAPTURE_EXE` is the built adapter for the movie's format, see
-`tools/smv-native-capture` and `tools/lsmv-native-capture`), the converter and the trace
-compactor (`tools/replay-trace-compactor`, `ReplayTraceCompactor --compact`) in a temporary
+`Tests/Tools/SmvNativeCapture` and `Tests/Tools/LsmvNativeCapture`), the converter and the trace
+compactor (`Tests/Tools/ReplayTraceCompactor`, `ReplayTraceCompactor --compact`) in a temporary
 directory, replaces `csharp/test-fixtures/replay-traces/NAME` with the compact trace, and only
 then deletes the full capture. If a step fails it stops with that step's error and keeps the
 capture for diagnosis; it never deletes on failure and sets no time limit.
@@ -192,12 +192,12 @@ A compact trace holds:
   SHA-256 and payload size, the record count and initial record, the movie SHA-256, the
   source capture's `checkpointsSha256`, and each compact file's SHA-256.
 
-`tools/replay-trace-compactor/layouts.json` is the single source of truth for the recorded
+`Tests/Tools/ReplayTraceCompactor/layouts.json` is the single source of truth for the recorded
 ranges: the `movie-desync` layout serves the playthrough movies, the `ridley-showcase` layout
 the Ridley movie, each naming the movies it serves. `ReplayTraceCompactor --check-layouts
 csharp/test-fixtures/replay-traces` checks every committed trace's layout hash against it, and
 `Tests/Tools/MovieTrace` (trace-layouts) writes the game's copy of the layouts
-(`godot/game/tests/movies/TraceLayouts.Generated.cs`). Widening a comparison means extending
+(`Tests/Game/movies/TraceLayouts.Generated.cs`). Widening a comparison means extending
 the catalog and regenerating the trace.
 
 ## Which movies pass

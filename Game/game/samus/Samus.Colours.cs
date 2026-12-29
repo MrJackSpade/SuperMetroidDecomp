@@ -605,6 +605,6 @@ public partial class Samus
             return;
         _chargingSoundArmed = false;
         if (shotHeld)
-            Room.Session.Sounds.Request(Sounds.ChargingResumed, channel: "weapons", priority: SoundPriority.High);
+            Room.Sounds.Request(Sounds.ChargingResumed, channel: "weapons", priority: SoundPriority.High);
     }
 }

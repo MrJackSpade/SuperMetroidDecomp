@@ -27,6 +27,12 @@ Sets it: how far it flies each update, as a number of pixels.
 | --- | --- | --- |
 | `speed` | number | How far it flies each update, as a number of pixels. |
 
+#### `self:step_across()`
+
+How far it flies across in an update, the way it faces.
+
+**Gives** x: number, y: number.
+
 #### `self:flying()`
 
 The name of its flying timeline for the way it faces.
@@ -38,6 +44,12 @@ The name of its flying timeline for the way it faces.
 Puts it back in its pipe if its middle has left the enemies' view, and returns whether it did.
 
 **Gives** boolean: true where it was put back.
+
+#### `self:doing()`
+
+What it is doing, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
 
 #### `self:curve()`
 
@@ -52,20 +64,6 @@ Sets it: the curve its swoop falls and climbs by, read as it enters its room; nu
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `curve` | something of the game's own, to keep and to give back; may be left out | The curve its swoop falls and climbs by, read as it enters its room; null until then. |
-
-#### `self:doing()`
-
-What it is doing.
-
-**Gives** one of "waiting_for_samus", "about_to_fly", "flying", "flying_on", "dipping", "climbing".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting_for_samus", "about_to_fly", "flying", "flying_on", "dipping", "climbing" | What it is doing. |
 
 #### `self:pipe()`
 
@@ -82,34 +80,6 @@ Sets it: where it was placed, on whole pixels: its place in its pipe.
 | `x` | number | Where it was placed, on whole pixels: its place in its pipe. Across. |
 | `y` | number | Where it was placed, on whole pixels: its place in its pipe. Down. |
 
-#### `self:delay()`
-
-The updates left before it flies out, once it is seen.
-
-**Gives** whole number of updates left.
-
-#### `self:set_delay(delay)`
-
-Sets it: the updates left before it flies out, once it is seen.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `delay` | whole number of updates left | The updates left before it flies out, once it is seen. |
-
-#### `self:place()`
-
-Where on its curve its swoop is, in 256ths of a mark: the speed there is how far down or up it moves.
-
-**Gives** whole number.
-
-#### `self:set_place(place)`
-
-Sets it: where on its curve its swoop is, in 256ths of a mark: the speed there is how far down or up it moves.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `place` | whole number | Where on its curve its swoop is, in 256ths of a mark: the speed there is how far down or up it moves. |
-
 ### geega: what your code may give
 
 #### `speed(self)`
@@ -117,6 +87,12 @@ Sets it: where on its curve its swoop is, in 256ths of a mark: the speed there i
 How far it flies each update, as a number of pixels.
 
 **Gives** number.
+
+#### `step_across(self)`
+
+How far it flies across in an update, the way it faces.
+
+**Gives** x: number, y: number.
 
 #### `flying(self)`
 

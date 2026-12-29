@@ -30,7 +30,7 @@ public partial class ChainsawShot : WaveShot
     {
         ArgumentNullException.ThrowIfNull(room);
         base.BeforeTravel(room);
-        if (_firstPlayed && !room.Projectiles.OfType<PowerBomb>().Any(bomb => bomb.IsExploding))
+        if (_firstPlayed && !PowerBombBlasts.UnderWayIn(room))
         {
             Leave(room);
             return;

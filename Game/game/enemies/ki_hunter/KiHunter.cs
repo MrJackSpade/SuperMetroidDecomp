@@ -42,58 +42,15 @@ public partial class KiHunter : Enemy
     /// <summary>Half a turn, in 256ths of a turn.</summary>
     private const int HalfTurn = Turns.PerTurn / 2;
 
-    /// <summary>What it is doing: the first four on the wing, the rest without its wings.</summary>
-    protected internal enum Doing
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<KiHunter> _doing;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public KiHunter()
     {
-        /// <summary>It flies back and forth, bobbing, until Samus is near enough below.</summary>
-        Patrolling,
-
-        /// <summary>It is at the start of its swoop, still shown flying.</summary>
-        Swooping,
-
-        /// <summary>It is far enough into its swoop to be shown striking, and swoops on.</summary>
-        Striking,
-
-        /// <summary>Its swoop met something, and it climbs back to the height it was placed at.</summary>
-        Recovering,
-
-        /// <summary>It falls until it lands: just now wingless, or placed so.</summary>
-        Falling,
-
-        /// <summary>It turns to Samus and sets itself to hop.</summary>
-        StartHop,
-
-        /// <summary>It stands while a timeline plays, a hop's start, a landing or a spit, whose cue says what comes next.</summary>
-        Posed,
-
-        /// <summary>It is in the air of a hop.</summary>
-        Hopping,
-
-        /// <summary>It waits, and then spits if Samus is near across, or hops.</summary>
-        Thinking,
-
-        /// <summary>It turns to Samus and starts to spit.</summary>
-        ChoosingSpit,
+        _doing = new StateMachine<KiHunter>(this, new Patrolling());
+        _wings = new StateMachine<KiHunter>(this, new Attached());
     }
-
-    /// <summary>What has become of its wings.</summary>
-    protected internal enum WingState
-    {
-        /// <summary>They are on it, and beat.</summary>
-        Attached,
-
-        /// <summary>Loose, they swing along the outward arc of their flutter.</summary>
-        Circling,
-
-        /// <summary>Loose, they swing back along the other arc, on which the ground can stop them.</summary>
-        Sinking,
-
-        /// <summary>They have reached the ground, or it was placed without any.</summary>
-        Gone,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
 
     /// <summary>The way it flies, swoops or hops across, which its pictures show.</summary>
     private Facing _heading;
@@ -146,8 +103,8 @@ public partial class KiHunter : Enemy
     /// <summary>What steps its wings' timeline; null for one placed without wings.</summary>
     private TimelinePlayer? _wingsPlayer;
 
-    /// <summary>What has become of its wings.</summary>
-    private WingState _wings;
+    /// <summary>What has become of its wings, each a state of its own.</summary>
+    private readonly StateMachine<KiHunter> _wings;
 
     /// <summary>Where on their arc its loose wings are, in 256ths of a turn.</summary>
     private int _wingAngle;
@@ -177,8 +134,8 @@ public partial class KiHunter : Enemy
         _placedY = Position.Y.Whole;
         if (Wingless)
         {
-            _wings = WingState.Gone;
-            _doing = Doing.Falling;
+            _wings.ChangeTo(new Gone());
+            _doing.ChangeTo(new Falling());
             _downSpeed = Pixels.FromWhole(1);
             WingsVisual?.SetShown(false);
         }
@@ -195,14 +152,14 @@ public partial class KiHunter : Enemy
         {
             case "return_to_flying":
                 Play(_heading == Facing.Right ? "flying_right" : "flying_left", restart: true);
-                if (_wings == WingState.Attached)
+                if (_wings.Current is Attached)
                     _wingsPlayer = new TimelinePlayer(Timelines.Get(_heading == Facing.Right ? "wings_right" : "wings_left"));
                 break;
             case "hop":
-                _doing = Doing.Hopping;
+                _doing.ChangeTo(new Hopping());
                 break;
             case "think":
-                _doing = Doing.Thinking;
+                _doing.ChangeTo(new Thinking());
                 break;
             case "spit":
                 PixelPosition mouth = PixelPosition.FromWhole(Position.X.Whole + (_spits == Facing.Left ? -Values.SpitReach : Values.SpitReach), Position.Y.Whole - Values.SpitHeight);
@@ -219,94 +176,160 @@ public partial class KiHunter : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        switch (_doing)
-        {
-            case Doing.Patrolling:
-                Patrol();
-                break;
-
-            case Doing.Swooping:
-                // A sixteenth of a turn into its arc, it strikes.
-                if (_heading == Facing.Left ? _swoopAngle < Turns.PerTurn - Values.StrikeAfterSteps : _swoopAngle >= HalfTurn + Values.StrikeAfterSteps)
-                {
-                    _doing = Doing.Striking;
-                    Play(_heading == Facing.Left ? "swoop_left" : "swoop_right", restart: true);
-                }
-
-                Swoop();
-                break;
-
-            case Doing.Striking:
-                Swoop();
-                break;
-
-            case Doing.Recovering:
-                if (MoveAcrossBy(_heading.Toward(Pixels.FromWhole(_acrossSpeed))).Blocked)
-                {
-                    _doing = Doing.Patrolling;
-                    break;
-                }
-
-                Align();
-                if (MoveDownBy(_downSpeed).Blocked || Position.Y.Whole < _placedY)
-                    _doing = Doing.Patrolling;
-                break;
-
-            case Doing.Falling:
-                if (MoveDownBy(_downSpeed).Blocked)
-                    _doing = Doing.StartHop;
-                else
-                    _downSpeed += Pixels.FromNumber(Values.Gravity);
-                break;
-
-            case Doing.StartHop:
-                _doing = Doing.Posed;
-                // Leftward with Samus in its own pixel, as the cartridge's hops.
-                _heading = Position.X.Whole >= Target.X.Whole ? Facing.Left : Facing.Right;
-                _acrossSpeed = Values.HopAcrossSpeed;
-                // The number last drawn decides whether this hop starts a pixel slower.
-                _downSpeed = Pixels.FromWhole(Random.Last.Part(0, 1) - Values.HopUpSpeed);
-                Play(_heading == Facing.Left ? "jump_left" : "jump_right", restart: true);
-                break;
-
-            case Doing.Posed:
-                break;
-
-            case Doing.Hopping:
-                Hop();
-                break;
-
-            case Doing.Thinking:
-                if (_wait.IsOver)
-                    break;
-                _wait = _wait.Stepped();
-                if (_wait.IsRunning)
-                    break;
-                _doing = PlayerWithinAcross(Values.SpitRange) ? Doing.ChoosingSpit : Doing.StartHop;
-                break;
-
-            case Doing.ChoosingSpit:
-                // Leftward with Samus in its own pixel, as the cartridge's spits.
-                _spits =Position.X.Whole < Target.X.Whole ? Facing.Right : Facing.Left;
-                Play(_spits == Facing.Right ? "spit_right" : "spit_left", restart: true);
-                _doing = Doing.Posed;
-                break;
-
-            default:
-                throw new InvalidOperationException($"Undefined Ki-Hunter stage {_doing}.");
-        }
+        _doing.Step();
 
         StepWings();
+    }
+
+    /// <summary>It flies back and forth, bobbing, until Samus is near enough below.</summary>
+    private sealed class Patrolling : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter kiHunter)
+        {
+            kiHunter.Patrol();
+            return kiHunter._doing.Current;
+        }
+    }
+
+    /// <summary>It is at the start of its swoop, still shown flying.</summary>
+    private sealed class Swooping : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter kiHunter)
+        {
+            // A sixteenth of a turn into its arc, it strikes.
+            if (kiHunter._heading == Facing.Left ? kiHunter._swoopAngle < Turns.PerTurn - kiHunter.Values.StrikeAfterSteps : kiHunter._swoopAngle >= HalfTurn + kiHunter.Values.StrikeAfterSteps)
+            {
+                kiHunter._doing.ChangeTo(new Striking());
+                kiHunter.Play(kiHunter._heading == Facing.Left ? "swoop_left" : "swoop_right", restart: true);
+            }
+
+            kiHunter.Swoop();
+            return kiHunter._doing.Current;
+        }
+    }
+
+    /// <summary>It is far enough into its swoop to be shown striking, and swoops on.</summary>
+    private sealed class Striking : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter kiHunter)
+        {
+            kiHunter.Swoop();
+            return kiHunter._doing.Current;
+        }
+    }
+
+    /// <summary>Its swoop met something, and it climbs back to the height it was placed at.</summary>
+    private sealed class Recovering : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter kiHunter)
+        {
+            if (kiHunter.MoveAcrossBy(kiHunter._heading.Toward(Pixels.FromWhole(kiHunter._acrossSpeed))).Blocked)
+            {
+                kiHunter._doing.ChangeTo(new Patrolling());
+                return kiHunter._doing.Current;
+            }
+
+            kiHunter.Align();
+            if (kiHunter.MoveDownBy(kiHunter._downSpeed).Blocked || kiHunter.Position.Y.Whole < kiHunter._placedY)
+                kiHunter._doing.ChangeTo(new Patrolling());
+            return kiHunter._doing.Current;
+        }
+    }
+
+    /// <summary>It falls until it lands: just now wingless, or placed so.</summary>
+    private sealed class Falling : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter kiHunter)
+        {
+            if (kiHunter.MoveDownBy(kiHunter._downSpeed).Blocked)
+                kiHunter._doing.ChangeTo(new StartHop());
+            else
+                kiHunter._downSpeed += Pixels.FromNumber(kiHunter.Values.Gravity);
+            return kiHunter._doing.Current;
+        }
+    }
+
+    /// <summary>It turns to Samus and sets itself to hop.</summary>
+    private sealed class StartHop : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter kiHunter)
+        {
+            kiHunter._doing.ChangeTo(new Posed());
+            // Leftward with Samus in its own pixel, as the cartridge's hops.
+            kiHunter._heading = kiHunter.Position.X.Whole >= kiHunter.Target.X.Whole ? Facing.Left : Facing.Right;
+            kiHunter._acrossSpeed = kiHunter.Values.HopAcrossSpeed;
+            // The number last drawn decides whether this hop starts a pixel slower.
+            kiHunter._downSpeed = Pixels.FromWhole(kiHunter.Random.Last.Part(0, 1) - kiHunter.Values.HopUpSpeed);
+            kiHunter.Play(kiHunter._heading == Facing.Left ? "jump_left" : "jump_right", restart: true);
+            return kiHunter._doing.Current;
+        }
+    }
+
+    /// <summary>It stands while a timeline plays, a hop's start, a landing or a spit, whose cue says what comes next.</summary>
+    private sealed class Posed : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter kiHunter)
+        {
+            return kiHunter._doing.Current;
+        }
+    }
+
+    /// <summary>It is in the air of a hop.</summary>
+    private sealed class Hopping : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter kiHunter)
+        {
+            kiHunter.Hop();
+            return kiHunter._doing.Current;
+        }
+    }
+
+    /// <summary>It waits, and then spits if Samus is near across, or hops.</summary>
+    private sealed class Thinking : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter kiHunter)
+        {
+            if (kiHunter._wait.IsOver)
+                return kiHunter._doing.Current;
+            kiHunter._wait = kiHunter._wait.Stepped();
+            if (kiHunter._wait.IsRunning)
+                return kiHunter._doing.Current;
+            kiHunter._doing.ChangeTo(kiHunter.PlayerWithinAcross(kiHunter.Values.SpitRange) ? new ChoosingSpit() : new StartHop());
+            return kiHunter._doing.Current;
+        }
+    }
+
+    /// <summary>It turns to Samus and starts to spit.</summary>
+    private sealed class ChoosingSpit : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter kiHunter)
+        {
+            // Leftward with Samus in its own pixel, as the cartridge's spits.
+            kiHunter._spits =kiHunter.Position.X.Whole < kiHunter.Target.X.Whole ? Facing.Right : Facing.Left;
+            kiHunter.Play(kiHunter._spits == Facing.Right ? "spit_right" : "spit_left", restart: true);
+            kiHunter._doing.ChangeTo(new Posed());
+            return kiHunter._doing.Current;
+        }
     }
 
     /// <inheritdoc/>
     protected override void OnHurt(Hit hit, Collider part)
     {
-        if (_wings == WingState.Gone || Health.Current > WingsLostAtHealth || !Flies)
+        if (_wings.Current is Gone || Health.Current > WingsLostAtHealth || !Flies)
             return;
-        _doing = Doing.Falling;
+        _doing.ChangeTo(new Falling());
         _downSpeed = Pixels.FromWhole(1);
-        if (_wings == WingState.Attached)
+        if (_wings.Current is Attached)
             LoseWings();
     }
 
@@ -326,12 +349,12 @@ public partial class KiHunter : Enemy
     {
         // Loose wings go on through the freeze. Wings still on it stand frozen with it, and take a step on the turn
         // the freeze ends, as the thawed body's pictures move on that turn on the cartridge.
-        if (_wings is WingState.Circling or WingState.Sinking || !IsFrozen)
+        if (_wings.Current is Circling or Sinking || !IsFrozen)
             StepWings();
     }
 
     /// <summary>Whether it is doing one of the things it does on the wing.</summary>
-    protected virtual bool Flies => _doing is Doing.Patrolling or Doing.Swooping or Doing.Striking or Doing.Recovering;
+    protected virtual bool Flies => _doing.Current is Patrolling or Swooping or Striking or Recovering;
 
     /// <summary>Flies one update of its patrol, and begins a swoop when Samus is near enough below.</summary>
     protected virtual void Patrol()
@@ -361,7 +384,7 @@ public partial class KiHunter : Enemy
         _swoopDown = depth;
         _swoopTargetX = Target.X.Whole;
         _swoopOriginY = Position.Y.Whole;
-        _doing = Doing.Swooping;
+        _doing.ChangeTo(new Swooping());
         _heading = across < 0 ? Facing.Left : Facing.Right;
         _acrossSpeed = Values.PatrolSpeed;
         _swoopAngle = _heading == Facing.Left ? Turns.PerTurn - 1 : HalfTurn;
@@ -384,7 +407,7 @@ public partial class KiHunter : Enemy
         _swoopAngle = Turns.Wrap(_swoopAngle + whole);
         if (_swoopAngle < HalfTurn)
         {
-            _doing = Doing.Patrolling;
+            _doing.ChangeTo(new Patrolling());
             return;
         }
 
@@ -406,7 +429,7 @@ public partial class KiHunter : Enemy
     /// <summary>Breaks off a swoop that met something: it climbs back toward its patrol.</summary>
     protected virtual void Recover()
     {
-        _doing = Doing.Recovering;
+        _doing.ChangeTo(new Recovering());
         _downSpeed = Pixels.FromWhole(-1);
     }
 
@@ -423,7 +446,7 @@ public partial class KiHunter : Enemy
             }
 
             _downSpeed = Pixels.FromWhole(-4);
-            _doing = Doing.Posed;
+            _doing.ChangeTo(new Posed());
             _wait = Countdown.Of(Values.LandingWait);
             Play(_heading == Facing.Left ? "land_left" : "land_right", restart: true);
             return;
@@ -446,7 +469,7 @@ public partial class KiHunter : Enemy
     protected virtual void FaceAlong()
     {
         Play(_heading == Facing.Right ? "flying_right" : "flying_left", restart: true);
-        if (_wings == WingState.Attached)
+        if (_wings.Current is Attached)
             _wingsPlayer = new TimelinePlayer(Timelines.Get(_heading == Facing.Right ? "wings_right" : "wings_left"));
     }
 
@@ -461,7 +484,7 @@ public partial class KiHunter : Enemy
     /// <summary>Starts its loose wings on an arc that swings them out and down.</summary>
     protected virtual void BeginWingCircle()
     {
-        _wings = WingState.Circling;
+        _wings.ChangeTo(new Circling());
         _wingPlace = Curve.PlaceForClimb(Pixels.FromWhole(Values.WingArcClimb), Values.WingArcStep);
         _wingAngle = Turns.PerTurn - Turns.PerTurn / 8;
         _wingAngleParts = 0;
@@ -471,62 +494,106 @@ public partial class KiHunter : Enemy
     /// <summary>Moves its wings on by one update: with it while they are on, and fluttering down once they are loose.</summary>
     protected virtual void StepWings()
     {
-        if (_wings == WingState.Gone || WingsVisual is not { } visual || _wingsPlayer is null)
+        if (_wings.Current is Gone || WingsVisual is not { } visual || _wingsPlayer is null)
             return;
         _wingsPlayer.Step();
         visual.Show(_wingsPlayer.Shown);
-        if (_wings == WingState.Attached)
-        {
-            visual.Position = Vector2.Zero;
-            return;
-        }
+        _wings.Step();
+    }
 
-        // The speed along the curve is how far the arc turns, in 256ths of a step.
-        Pixels speed = Curve.SpeedAt(_wingPlace);
-        int turn = (int)((long)speed.Whole * 256 + (speed.Fraction >> 8));
-        if (_wings == WingState.Circling)
+    /// <summary>How far the loose wings' arc turns this update, in 256ths of a step: the speed along the curve at the place they are on it.</summary>
+    protected virtual int WingTurn
+    {
+        get
         {
+            Pixels speed = Curve.SpeedAt(_wingPlace);
+            return (int)((long)speed.Whole * 256 + (speed.Fraction >> 8));
+        }
+    }
+
+    /// <summary>Puts the loose wings' picture where they are.</summary>
+    protected virtual void PlaceLooseWings()
+    {
+        if (WingsVisual is { } visual)
+            visual.Position = new Vector2(_wingAt.X - Position.X.Whole, _wingAt.Y - Position.Y.Whole);
+    }
+
+    /// <summary>They are on it, and beat.</summary>
+    private sealed class Attached : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter hunter)
+        {
+            if (hunter.WingsVisual is { } visual)
+                visual.Position = Vector2.Zero;
+            return hunter._wings.Current;
+        }
+    }
+
+    /// <summary>Loose, they swing along the outward arc of their flutter.</summary>
+    private sealed class Circling : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter hunter)
+        {
+            int turn = hunter.WingTurn;
             int start = Turns.PerTurn - Turns.PerTurn / 8;
-            _wingAngleParts -= turn;
-            _wingAngle = Turns.Wrap(start + FloorSteps(_wingAngleParts));
-            _wingAt = (
-                _wingCentre.X + CircleAcross(_wingAngle, Values.WingArcRadius) - CircleAcross(start, Values.WingArcRadius),
-                _wingCentre.Y + CircleDown(_wingAngle, Values.WingArcRadius) - CircleDown(start, Values.WingArcRadius));
-            if (IsInMiddleHalfTurn(_wingAngle))
+            hunter._wingAngleParts -= turn;
+            hunter._wingAngle = Turns.Wrap(start + hunter.FloorSteps(hunter._wingAngleParts));
+            hunter._wingAt = (
+                hunter._wingCentre.X + hunter.CircleAcross(hunter._wingAngle, hunter.Values.WingArcRadius) - hunter.CircleAcross(start, hunter.Values.WingArcRadius),
+                hunter._wingCentre.Y + hunter.CircleDown(hunter._wingAngle, hunter.Values.WingArcRadius) - hunter.CircleDown(start, hunter.Values.WingArcRadius));
+            if (hunter.IsInMiddleHalfTurn(hunter._wingAngle))
             {
-                _wings = WingState.Sinking;
-                _wingPlace = Curve.PlaceForClimb(Pixels.FromWhole(Values.WingArcClimb), Values.WingArcStep);
-                _wingAngleParts = 0;
-                _wingCentre = _wingAt;
+                hunter._wings.ChangeTo(new Sinking());
+                hunter._wingPlace = hunter.Curve.PlaceForClimb(Pixels.FromWhole(hunter.Values.WingArcClimb), hunter.Values.WingArcStep);
+                hunter._wingAngleParts = 0;
+                hunter._wingCentre = hunter._wingAt;
             }
             else
             {
-                SlowWings();
+                hunter.SlowWings();
             }
+
+            hunter.PlaceLooseWings();
+            return hunter._wings.Current;
         }
-        else
+    }
+
+    /// <summary>Loose, they swing back along the other arc, on which the ground can stop them.</summary>
+    private sealed class Sinking : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter hunter)
         {
+            int turn = hunter.WingTurn;
             int start = Turns.PerTurn - 3 * Turns.PerTurn / 8;
-            _wingAngleParts += turn;
-            _wingAngle = Turns.Wrap(start + FloorSteps(_wingAngleParts));
-            int y = _wingCentre.Y + CircleDown(_wingAngle, Values.WingArcRadius) - CircleDown(start, Values.WingArcRadius);
-            var body = new PixelRect(_wingAt.X - Values.WingHalfWidth, y - Values.WingHalfHeight, Values.WingHalfWidth * 2, Values.WingHalfHeight * 2);
-            if (y > _wingAt.Y && Room.Terrain.IsSolidIn(body, SlopeTreatment.Wall))
+            hunter._wingAngleParts += turn;
+            hunter._wingAngle = Turns.Wrap(start + hunter.FloorSteps(hunter._wingAngleParts));
+            int y = hunter._wingCentre.Y + hunter.CircleDown(hunter._wingAngle, hunter.Values.WingArcRadius) - hunter.CircleDown(start, hunter.Values.WingArcRadius);
+            var body = new PixelRect(hunter._wingAt.X - hunter.Values.WingHalfWidth, y - hunter.Values.WingHalfHeight, hunter.Values.WingHalfWidth * 2, hunter.Values.WingHalfHeight * 2);
+            if (y > hunter._wingAt.Y && hunter.Room.Terrain.IsSolidIn(body, SlopeTreatment.Wall))
             {
                 // They have reached the ground, and are gone.
-                _wings = WingState.Gone;
-                visual.SetShown(false);
-                return;
+                hunter.WingsVisual?.SetShown(false);
+                return new Gone();
             }
 
-            _wingAt = (_wingCentre.X + CircleAcross(_wingAngle, Values.WingArcRadius) - CircleAcross(start, Values.WingArcRadius), y);
-            if (!IsInMiddleHalfTurn(_wingAngle))
-                BeginWingCircle();
+            hunter._wingAt = (hunter._wingCentre.X + hunter.CircleAcross(hunter._wingAngle, hunter.Values.WingArcRadius) - hunter.CircleAcross(start, hunter.Values.WingArcRadius), y);
+            if (!hunter.IsInMiddleHalfTurn(hunter._wingAngle))
+                hunter.BeginWingCircle();
             else
-                SlowWings();
+                hunter.SlowWings();
+            hunter.PlaceLooseWings();
+            return hunter._wings.Current;
         }
+    }
 
-        visual.Position = new Vector2(_wingAt.X - Position.X.Whole, _wingAt.Y - Position.Y.Whole);
+    /// <summary>They have reached the ground, or it was placed without any.</summary>
+    private sealed class Gone : State<KiHunter>
+    {
+        /// <inheritdoc/>
+        public override State<KiHunter> Step(KiHunter hunter) => this;
     }
 
     /// <summary>Slows its loose wings along the curve, never quite to a stop.</summary>

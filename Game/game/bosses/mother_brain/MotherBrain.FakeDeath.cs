@@ -22,68 +22,6 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrain
 {
-    /// <summary>The steps of her seeming death, in order, until her brain lands on the floor.</summary>
-    protected internal enum Descent
-    {
-        /// <summary>The wall behind Samus has just been shut, and the first pause is set.</summary>
-        InitialPause,
-
-        /// <summary>A pause, at the end of which Samus is held as she is and the view is shut in.</summary>
-        PauseBeforeLock,
-
-        /// <summary>A pause, at the end of which the music stops and her own is loaded.</summary>
-        PauseBeforeMusic,
-
-        /// <summary>A pause, at the end of which Samus is let go.</summary>
-        PauseBeforeUnlock,
-
-        /// <summary>A pause, at the end of which the room begins to flash and the acid to drain.</summary>
-        PauseBeforeFlash,
-
-        /// <summary>Her brain greys a step at a time as her tank's pipes begin to fall.</summary>
-        FadeToGrey,
-
-        /// <summary>Her brain is grey, and the rest of the pipes fall, the last carrying it down.</summary>
-        CollapseTubes,
-    }
-
-    /// <summary>The steps of her rising on her body, in order, until the second fight begins.</summary>
-    protected internal enum Ascent
-    {
-        /// <summary>The wall behind her shows through, a few rows an update.</summary>
-        DrawMural,
-
-        /// <summary>The colours of her second phase are shown.</summary>
-        SetUpBody,
-
-        /// <summary>Her brain is set on her neck with the health of her second phase.</summary>
-        SetUpBrain,
-
-        /// <summary>A pause in which nothing stirs.</summary>
-        PauseForSuspense,
-
-        /// <summary>A pause, at the end of which her brain shows as a whole head.</summary>
-        PrepareForRising,
-
-        /// <summary>A short pause before the long one.</summary>
-        WaitBeforePause,
-
-        /// <summary>A long pause, at the end of which her body is under the floor and can be met.</summary>
-        ContinuePausing,
-
-        /// <summary>Her body is shown crouched, the fight's music is asked for and the room begins to shake.</summary>
-        StartRising,
-
-        /// <summary>She rises two pixels every fourth update, among dust.</summary>
-        Rise,
-
-        /// <summary>She stands up from her crouch.</summary>
-        WaitUntilStanding,
-
-        /// <summary>Her colours come back out of the grey, after which the second fight begins.</summary>
-        ColoursReturn,
-    }
-
     /// <summary>
     /// What is told "close" as Samus is held still once the wall has been shut behind her and a pause has passed: the
     /// part of the room the view is then kept out of. The cartridge shuts the view in with that hold, not with the wall.
@@ -194,17 +132,32 @@ public partial class MotherBrain
     /// <summary>The terrain patch of the ceiling, laid as the room begins to flash.</summary>
     private string _ceilingPatch = "";
 
-    /// <summary>The step of her seeming death she is at.</summary>
-    private Descent _descent;
+    /// <summary>The step of her seeming death she is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _descent;
     /// <summary>The hold her tubes' falling has on Samus, who can do nothing meanwhile.</summary>
     private readonly Hold _lock;
 
     /// <summary>A Mother Brain, with the hold that stops Samus as its tank comes down.</summary>
-    public MotherBrain() => _lock = NewHold(new Hold());
+    public MotherBrain()
+    {
+        _thirdNeck = new StateMachine<MotherBrain>(this, new ThirdNeckInactive());
+        _thirdWalk = new StateMachine<MotherBrain>(this, new Inactive());
+        _descent = new StateMachine<MotherBrain>(this, new InitialPause());
+        _ascent = new StateMachine<MotherBrain>(this, new DrawMural());
+        _handBeam = new StateMachine<MotherBrain>(this, new BackUp());
+        _attack = new StateMachine<MotherBrain>(this, new Choose());
+        _fight = new StateMachine<MotherBrain>(this, new StretchingShakeHead());
+        _death = new StateMachine<MotherBrain>(this, new DeathMoveToBackOfRoom());
+        _third = new StateMachine<MotherBrain>(this, new RecoverMakeSomeDistance());
+        _revival = new StateMachine<MotherBrain>(this, new InanimateGrey());
+        _drain = new StateMachine<MotherBrain>(this, new TakenAback());
+        _finishOff = new StateMachine<MotherBrain>(this, new AttackUntilSamusIsLow());
+        _lock = NewHold(new Hold());
+    }
 
 
-    /// <summary>The step of her rising she is at.</summary>
-    private Ascent _ascent;
+    /// <summary>The step of her rising she is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _ascent;
 
     /// <summary>The number in <see cref="_tubeDrops"/> of the pipe that lets go next, or has and is yet to be cleared from the terrain.</summary>
     private int _nextTube;
@@ -308,7 +261,7 @@ public partial class MotherBrain
         foreach (string patch in _sealedWallPatches)
             Room.Play(PatchSequence.Applying(patch));
         CurrentStage = Stage.Descent;
-        _descent = Descent.InitialPause;
+        _descent.ChangeTo(new InitialPause());
     }
 
     /// <summary>Moves her seeming death on by one update; a pause that is set counts its first update at once.</summary>
@@ -319,71 +272,124 @@ public partial class MotherBrain
         if (_flashing)
             StepRoomFlash();
 
-        switch (_descent)
+        _descent.Step();
+    }
+
+    /// <summary>The wall behind Samus has just been shut, and the first pause is set.</summary>
+    private sealed class InitialPause : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            case Descent.InitialPause:
-                (_descent, PhaseTimer) = (Descent.PauseBeforeLock, 65);
-                goto case Descent.PauseBeforeLock;
+            motherBrain.PhaseTimer = 65;
+            motherBrain._descent.ChangeTo(new PauseBeforeLock());
+            return new PauseBeforeLock().Step(motherBrain);
+        }
+    }
 
-            case Descent.PauseBeforeLock:
-                if (--PhaseTimer > 0)
-                    break;
+    /// <summary>A pause, at the end of which Samus is held as she is and the view is shut in.</summary>
+    private sealed class PauseBeforeLock : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            Player samus = motherBrain.Room.Player;
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._descent.Current;
 
-                // The cartridge's lock here stops her as she is, in the air or mid-stride, and letting go has her go on.
-                _lock.TakeAsTheyAre(samus, shownStill: true);
-                // The view is shut in with the hold.
-                this.Tell(ToldWhenLocked, "close");
-                (_descent, PhaseTimer) = (Descent.PauseBeforeMusic, 33);
-                goto case Descent.PauseBeforeMusic;
+            // The cartridge's lock here stops her as she is, in the air or mid-stride, and letting go has her go on.
+            motherBrain._lock.TakeAsTheyAre(samus, shownStill: true);
+            // The view is shut in with the hold.
+            motherBrain.Tell(motherBrain.ToldWhenLocked, "close");
+            motherBrain.PhaseTimer = 33;
+            motherBrain._descent.ChangeTo(new PauseBeforeMusic());
+            return new PauseBeforeMusic().Step(motherBrain);
+        }
+    }
 
-            case Descent.PauseBeforeMusic:
-                if (--PhaseTimer > 0)
-                    break;
-                Room.Session.Sounds.RequestMusic("");
-                Compatibility.CartridgeSounds.Of(Room.Session).AskMusicSet("mother_brain");
-                (_descent, PhaseTimer) = (Descent.PauseBeforeUnlock, 13);
-                goto case Descent.PauseBeforeUnlock;
+    /// <summary>A pause, at the end of which the music stops and her own is loaded.</summary>
+    private sealed class PauseBeforeMusic : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._descent.Current;
+            motherBrain.Room.Sounds.RequestMusic("");
+            Compatibility.CartridgeSounds.Of(motherBrain.Room.Session).AskMusicSet(Game.Data.MusicSets.MotherBrain);
+            motherBrain.PhaseTimer = 13;
+            motherBrain._descent.ChangeTo(new PauseBeforeUnlock());
+            return new PauseBeforeUnlock().Step(motherBrain);
+        }
+    }
 
-            case Descent.PauseBeforeUnlock:
-                if (--PhaseTimer > 0)
-                    break;
-                _lock.LetGo();
-                (_descent, PhaseTimer) = (Descent.PauseBeforeFlash, 9);
-                goto case Descent.PauseBeforeFlash;
+    /// <summary>A pause, at the end of which Samus is let go.</summary>
+    private sealed class PauseBeforeUnlock : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._descent.Current;
+            motherBrain._lock.LetGo();
+            motherBrain.PhaseTimer = 9;
+            motherBrain._descent.ChangeTo(new PauseBeforeFlash());
+            return new PauseBeforeFlash().Step(motherBrain);
+        }
+    }
 
-            case Descent.PauseBeforeFlash:
-                if (--PhaseTimer > 0)
-                    break;
-                (_flashing, _roomFlashed) = (true, 0);
-                Room.Liquid?.HeadFor(_liquidDrain.Height, _liquidDrain.Speed, _liquidDrain.Delay);
-                (_nextTube, _tubeFallen, _tubeWait) = (0, false, 1);
-                _pipePlaces.Clear();
-                (_greyStep, _greyWait) = (0, 1);
-                Room.Play(PatchSequence.Applying(_ceilingPatch));
-                _descent = Descent.FadeToGrey;
-                break;
+    /// <summary>A pause, at the end of which the room begins to flash and the acid to drain.</summary>
+    private sealed class PauseBeforeFlash : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._descent.Current;
+            (motherBrain._flashing, motherBrain._roomFlashed) = (true, 0);
+            motherBrain.Room.Liquid?.HeadFor(motherBrain._liquidDrain.Height, motherBrain._liquidDrain.Speed, motherBrain._liquidDrain.Delay);
+            (motherBrain._nextTube, motherBrain._tubeFallen, motherBrain._tubeWait) = (0, false, 1);
+            motherBrain._pipePlaces.Clear();
+            (motherBrain._greyStep, motherBrain._greyWait) = (0, 1);
+            motherBrain.Room.Play(PatchSequence.Applying(motherBrain._ceilingPatch));
+            motherBrain._descent.ChangeTo(new DescentFadeToGrey());
+            return motherBrain._descent.Current;
+        }
+    }
 
-            case Descent.FadeToGrey:
-                // Each step of her brain's grey shows from the update it is reached on.
-                if (--_greyWait <= 0)
-                {
-                    _greyWait = Values.FakeDeathGreyStepUpdates;
-                    Colours.ShowFakeDeathGrey(_greyStep);
-                    if (++_greyStep >= Colours.FakeDeathSteps)
-                        _descent = Descent.CollapseTubes;
-                }
+    /// <summary>Her brain greys a step at a time as her tank's pipes begin to fall.</summary>
+    private sealed class DescentFadeToGrey : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override string Name => "FadeToGrey";
 
-                StepTubeCollapse();
-                StepFakeDeathExplosions();
-                break;
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            // Each step of her brain's grey shows from the update it is reached on.
+            if (--motherBrain._greyWait <= 0)
+            {
+                motherBrain._greyWait = motherBrain.Values.FakeDeathGreyStepUpdates;
+                motherBrain.Colours.ShowFakeDeathGrey(motherBrain._greyStep);
+                if (++motherBrain._greyStep >= motherBrain.Colours.FakeDeathSteps)
+                    motherBrain._descent.ChangeTo(new CollapseTubes());
+            }
 
-            case Descent.CollapseTubes:
-                StepTubeCollapse();
-                StepFakeDeathExplosions();
-                break;
+            motherBrain.StepTubeCollapse();
+            motherBrain.StepFakeDeathExplosions();
+            return motherBrain._descent.Current;
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Mother Brain's fall has no step {_descent}.");
+    /// <summary>Her brain is grey, and the rest of the pipes fall, the last carrying it down.</summary>
+    private sealed class CollapseTubes : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.StepTubeCollapse();
+            motherBrain.StepFakeDeathExplosions();
+            return motherBrain._descent.Current;
         }
     }
 
@@ -544,121 +550,199 @@ public partial class MotherBrain
         Position = PixelPosition.FromWhole(StandingPlace.X, StandingPlace.Y);
         (LowerNeck, UpperNeck, NeckTurn) = (72 * 256, 80 * 256, NeckSteady);
         CurrentStage = Stage.Ascent;
-        _ascent = Ascent.DrawMural;
+        _ascent.ChangeTo(new DrawMural());
         _nextMural = 0;
     }
 
     /// <summary>Moves her rising on by one update, at the end of which her second fight begins.</summary>
     protected virtual void StepAscent()
     {
-        switch (_ascent)
+        _ascent.Step();
+    }
+
+    /// <summary>The wall behind her shows through, a few rows an update.</summary>
+    private sealed class DrawMural : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            case Ascent.DrawMural:
-                // The wall behind her shows through, two rows an update. Each is a room object of hers on the
-                // cartridge, which changes the room once Samus has moved: here, at the terrain's own turn.
-                for (int row = 0; row < 2 && _nextMural < _muralPatches.Count; row++)
-                    Room.Play(PatchSequence.Applying(_muralPatches[_nextMural++]));
-                if (_nextMural >= _muralPatches.Count)
-                    _ascent = Ascent.SetUpBody;
-                break;
+            // The wall behind her shows through, two rows an update. Each is a room object of hers on the
+            // cartridge, which changes the room once Samus has moved: here, at the terrain's own turn.
+            for (int row = 0; row < 2 && motherBrain._nextMural < motherBrain._muralPatches.Count; row++)
+                motherBrain.Room.Play(PatchSequence.Applying(motherBrain._muralPatches[motherBrain._nextMural++]));
+            if (motherBrain._nextMural >= motherBrain._muralPatches.Count)
+                motherBrain._ascent.ChangeTo(new SetUpBody());
+            return motherBrain._ascent.Current;
+        }
+    }
 
-            case Ascent.SetUpBody:
-                // Her second phase's colours are loaded as her body is set up.
-                Colours.ShowSecondPhase();
-                _ascent = Ascent.SetUpBrain;
-                break;
+    /// <summary>The colours of her second phase are shown.</summary>
+    private sealed class SetUpBody : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            // Her second phase's colours are loaded as her body is set up.
+            motherBrain.Colours.ShowSecondPhase();
+            motherBrain._ascent.ChangeTo(new SetUpBrain());
+            return motherBrain._ascent.Current;
+        }
+    }
 
-            case Ascent.SetUpBrain:
-                BrainOnNeck = true;
-                BodyTouches = false;
-                HeadHealth = Values.SecondPhaseHealth;
-                (_ascent, PhaseTimer) = (Ascent.PauseForSuspense, 129);
-                goto case Ascent.PauseForSuspense;
+    /// <summary>Her brain is set on her neck with the health of her second phase.</summary>
+    private sealed class SetUpBrain : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.BrainOnNeck = true;
+            motherBrain.BodyTouches = false;
+            motherBrain.HeadHealth = motherBrain.Values.SecondPhaseHealth;
+            motherBrain.PhaseTimer = 129;
+            motherBrain._ascent.ChangeTo(new PauseForSuspense());
+            return new PauseForSuspense().Step(motherBrain);
+        }
+    }
 
-            case Ascent.PauseForSuspense:
-                if (--PhaseTimer > 0)
-                    break;
-                (_ascent, PhaseTimer) = (Ascent.PrepareForRising, 33);
-                goto case Ascent.PrepareForRising;
+    /// <summary>A pause in which nothing stirs.</summary>
+    private sealed class PauseForSuspense : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._ascent.Current;
+            motherBrain.PhaseTimer = 33;
+            motherBrain._ascent.ChangeTo(new PrepareForRising());
+            return new PrepareForRising().Step(motherBrain);
+        }
+    }
 
-            case Ascent.PrepareForRising:
-                if (--PhaseTimer > 0)
-                    break;
-                PlayHead("whole_head_mouth_closed");
-                (_ascent, PhaseTimer) = (Ascent.WaitBeforePause, 12);
-                goto case Ascent.WaitBeforePause;
+    /// <summary>A pause, at the end of which her brain shows as a whole head.</summary>
+    private sealed class PrepareForRising : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._ascent.Current;
+            motherBrain.PlayHead("whole_head_mouth_closed");
+            motherBrain.PhaseTimer = 12;
+            motherBrain._ascent.ChangeTo(new WaitBeforePause());
+            return new WaitBeforePause().Step(motherBrain);
+        }
+    }
 
-            case Ascent.WaitBeforePause:
-                if (--PhaseTimer > 0)
-                    break;
-                (_ascent, PhaseTimer) = (Ascent.ContinuePausing, 257);
-                goto case Ascent.ContinuePausing;
+    /// <summary>A short pause before the long one.</summary>
+    private sealed class WaitBeforePause : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._ascent.Current;
+            motherBrain.PhaseTimer = 257;
+            motherBrain._ascent.ChangeTo(new ContinuePausing());
+            return new ContinuePausing().Step(motherBrain);
+        }
+    }
 
-            case Ascent.ContinuePausing:
-                if (--PhaseTimer > 0)
-                    break;
-                Position = PixelPosition.FromWhole(StandingPlace.X, StandingPlace.Y);
-                (BodyTouches, BrainTouches, NeckTouches) = (true, true, true);
-                _ascent = Ascent.StartRising;
-                break;
+    /// <summary>A long pause, at the end of which her body is under the floor and can be met.</summary>
+    private sealed class ContinuePausing : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+                return motherBrain._ascent.Current;
+            motherBrain.Position = PixelPosition.FromWhole(motherBrain.StandingPlace.X, motherBrain.StandingPlace.Y);
+            (motherBrain.BodyTouches, motherBrain.BrainTouches, motherBrain.NeckTouches) = (true, true, true);
+            motherBrain._ascent.ChangeTo(new StartRising());
+            return motherBrain._ascent.Current;
+        }
+    }
 
-            case Ascent.StartRising:
-                Play("crouched", restart: true);
-                Visual?.SetShown(true);
-                Position = PixelPosition.FromWhole(StandingPlace.X, StandingPlace.Y);
-                AskFightMusic();
-                Room.Shake(1, 256, ShakeWay.Both, ShakeReach.Tiles);
-                (NeckTurn, NeckMoves, LowerNeckMove, UpperNeckMove) = (NeckRising, true, NeckMove.Raise, NeckMove.Lower);
-                _ascent = Ascent.Rise;
-                break;
+    /// <summary>Her body is shown crouched, the fight's music is asked for and the room begins to shake.</summary>
+    private sealed class StartRising : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.Play("crouched", restart: true);
+            motherBrain.Visual?.SetShown(true);
+            motherBrain.Position = PixelPosition.FromWhole(motherBrain.StandingPlace.X, motherBrain.StandingPlace.Y);
+            motherBrain.AskFightMusic();
+            motherBrain.Room.Shake(1, 256, ShakeWay.Both, ShakeReach.Tiles);
+            (motherBrain.NeckTurn, motherBrain.NeckMoves, motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckRising, true, NeckMove.Raise, NeckMove.Lower);
+            motherBrain._ascent.ChangeTo(new Rise());
+            return motherBrain._ascent.Current;
+        }
+    }
 
-            case Ascent.Rise:
-                if (Room.Session.Clock.Updates % 4 != 0)
-                    break;
-                if (_ascentDust.Count > 0)
-                {
-                    Leave(Random.Last.Part(8, 1) == 1 ? Values.BigDustEffect : Values.DustEffect, _ascentDust[_nextDust]);
-                    _nextDust = (_nextDust + 1) % _ascentDust.Count;
-                    Sound(Values.AscentDustSound);
-                }
+    /// <summary>She rises two pixels every fourth update, among dust.</summary>
+    private sealed class Rise : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.Room.Clock.Updates % 4 != 0)
+                return motherBrain._ascent.Current;
+            if (motherBrain._ascentDust.Count > 0)
+            {
+                motherBrain.Leave(motherBrain.Random.Last.Part(8, 1) == 1 ? motherBrain.Values.BigDustEffect : motherBrain.Values.DustEffect, motherBrain._ascentDust[motherBrain._nextDust]);
+                motherBrain._nextDust = (motherBrain._nextDust + 1) % motherBrain._ascentDust.Count;
+                motherBrain.Sound(motherBrain.Values.AscentDustSound);
+            }
 
-                Position -= PixelOffset.FromWhole(0, 2);
-                if (Position.Y.Whole > RisenY)
-                    break;
-                Position = new PixelPosition(Position.X, Pixels.FromWhole(RisenY));
-                Room.RunShake(0);
-                Play("stand_after_crouch_slow", restart: true);
-                _ascent = Ascent.WaitUntilStanding;
-                break;
+            motherBrain.Position -= PixelOffset.FromWhole(0, 2);
+            if (motherBrain.Position.Y.Whole > motherBrain.RisenY)
+                return motherBrain._ascent.Current;
+            motherBrain.Position = new PixelPosition(motherBrain.Position.X, Pixels.FromWhole(motherBrain.RisenY));
+            motherBrain.Room.RunShake(0);
+            motherBrain.Play("stand_after_crouch_slow", restart: true);
+            motherBrain._ascent.ChangeTo(new WaitUntilStanding());
+            return motherBrain._ascent.Current;
+        }
+    }
 
-            case Ascent.WaitUntilStanding:
-                if (CurrentPose != Pose.Standing)
-                    break;
-                (_greyStep, _greyWait) = (Colours.FakeDeathSteps, 1);
-                _ascent = Ascent.ColoursReturn;
-                break;
+    /// <summary>She stands up from her crouch.</summary>
+    private sealed class WaitUntilStanding : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.CurrentPose != Pose.Standing)
+                return motherBrain._ascent.Current;
+            (motherBrain._greyStep, motherBrain._greyWait) = (motherBrain.Colours.FakeDeathSteps, 1);
+            motherBrain._ascent.ChangeTo(new ColoursReturn());
+            return motherBrain._ascent.Current;
+        }
+    }
 
-            case Ascent.ColoursReturn:
-                // Each step of her colours' return shows for its updates, the last as well: the fight goes on only
-                // on the update after the last has had them.
-                if (--_greyWait > 0)
-                    break;
-                if (_greyStep > 0)
-                {
-                    _greyWait = Values.FromGreyStepUpdates;
-                    Colours.ShowFakeDeathReturn(Colours.FakeDeathSteps - _greyStep--);
-                    break;
-                }
+    /// <summary>Her colours come back out of the grey, after which the second fight begins.</summary>
+    private sealed class ColoursReturn : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            // Each step of her colours' return shows for its updates, the last as well: the fight goes on only
+            // on the update after the last has had them.
+            if (--motherBrain._greyWait > 0)
+                return motherBrain._ascent.Current;
+            if (motherBrain._greyStep > 0)
+            {
+                motherBrain._greyWait = motherBrain.Values.FromGreyStepUpdates;
+                motherBrain.Colours.ShowFakeDeathReturn(motherBrain.Colours.FakeDeathSteps - motherBrain._greyStep--);
+                return motherBrain._ascent.Current;
+            }
 
-                CurrentForm = Form.SecondPhase;
-                Drools = true;
-                (LowerNeckMove, UpperNeckMove, NeckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
-                CurrentStage = Stage.SecondPhase;
-                (_fight, PhaseTimer) = (Fight.StretchingShakeHead, 24);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Mother Brain's rising has no step {_ascent}.");
+            motherBrain.CurrentForm = Form.SecondPhase;
+            motherBrain.Drools = true;
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove, motherBrain.NeckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
+            motherBrain.CurrentStage = Stage.SecondPhase;
+            motherBrain.PhaseTimer = 24;
+            motherBrain._fight.ChangeTo(new StretchingShakeHead());
+            return motherBrain._ascent.Current;
         }
     }
 }

@@ -83,36 +83,11 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
         DropScattered(Drops, Values.ScatteredDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(-16, -16), 0, 5, 8, 5), PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole));
     }
 
-    /// <summary>What it is doing, mostly as its timelines' cues "state:" set it.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It does nothing but play its timeline.</summary>
-        Still,
+    /// <summary>What it is doing, mostly as its timelines' cues "state:" set it, each stage of it a state of its own.</summary>
+    private readonly StateMachine<NinjaPirate> _doing;
 
-        /// <summary>It waits at its post for Samus to come within reach across, flinching from shots.</summary>
-        Awaiting,
-
-        /// <summary>It fights from its post: it flinches, kicks, throws its claws, or somersaults to its other post.</summary>
-        Active,
-
-        /// <summary>It is in the first half of a somersault, climbing and gaining speed.</summary>
-        SpinRising,
-
-        /// <summary>It is in the second half, coming down and slowing, to land on its other post.</summary>
-        SpinFalling,
-
-        /// <summary>It is ready to dive: it flinches or kicks, or leaps when Samus is between its posts.</summary>
-        Ready,
-
-        /// <summary>It leaps straight up before its dive.</summary>
-        DiveJump,
-
-        /// <summary>It dives across and down, its kick out, until it lands.</summary>
-        Dive,
-
-        /// <summary>It runs on to the post it dived toward.</summary>
-        WalkToPost,
-    }
+    /// <summary>A ninja pirate, still.</summary>
+    public NinjaPirate() => _doing = new StateMachine<NinjaPirate>(this, new Still());
 
     /// <summary>
     /// How its fall through a dive is tried, as the cartridge moves an enemy down: only where it would end, and sloped
@@ -120,9 +95,6 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// </summary>
     private static readonly MoveOptions Falls =
         MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
 
     /// <summary>The way it somersaults, dives or runs, as the cue that set it off said.</summary>
     private Facing _heading;
@@ -172,18 +144,18 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
         switch (parts[0])
         {
             case "state":
-                _doing = parts[1] switch
+                _doing.ChangeTo(parts[1] switch
                 {
-                    "still" => Doing.Still,
-                    "awaiting" => Doing.Awaiting,
-                    "active" => Doing.Active,
-                    "ready" => Doing.Ready,
-                    "spin_rising" => Doing.SpinRising,
-                    "dive_jump" => Doing.DiveJump,
-                    "dive" => Doing.Dive,
-                    "walk_to_post" => Doing.WalkToPost,
+                    "still" => new Still(),
+                    "awaiting" => new Awaiting(),
+                    "active" => new Active(),
+                    "ready" => new ReadyToDive(),
+                    "spin_rising" => new SpinRising(),
+                    "dive_jump" => new DiveJump(),
+                    "dive" => new Dive(),
+                    "walk_to_post" => new WalkToPost(),
                     _ => throw new InvalidOperationException($"The ninja pirate \"{Name}\" has no state named \"{parts[1]}\"."),
-                };
+                });
                 if (parts.Length > 2)
                     _heading = parts[2] == "left" ? Facing.Left : Facing.Right;
                 break;
@@ -218,114 +190,176 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It does nothing but play its timeline.</summary>
+    private sealed class Still : State<NinjaPirate>
     {
-        Pixels spinChange = Pixels.FromNumber(Values.SpinSpeedChange), diveChange = Pixels.FromNumber(Values.DiveSpeedChange);
-        bool right = _heading == Facing.Right;
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<NinjaPirate> Step(NinjaPirate pirate)
         {
-            case Doing.Still:
-                return;
+            return this;
+        }
+    }
 
-            case Doing.Awaiting:
-                if (!PlayerWithinAcross(Values.ActivationDistance))
-                    Flinches();
-                else
-                    Play(Sided("active", FacingSamus), restart: true);
-                return;
+    /// <summary>It waits at its post for Samus to come within reach across, flinching from shots.</summary>
+    private sealed class Awaiting : State<NinjaPirate>
+    {
+        /// <inheritdoc/>
+        public override State<NinjaPirate> Step(NinjaPirate pirate)
+        {
+            if (!pirate.PlayerWithinAcross(pirate.Values.ActivationDistance))
+                pirate.Flinches();
+            else
+                pirate.Play(pirate.Sided("active", pirate.FacingSamus), restart: true);
+            return pirate._doing.Current;
+        }
+    }
 
-            case Doing.Active:
-                if (Flinches() || Kicks())
-                    return;
-                if (Math.Abs(_midpoint - Target.X.Whole) < Values.MidpointDistance)
-                {
-                    Play(Position.X.Whole == _leftPost ? "spin_jump_right" : "spin_jump_left", restart: true);
-                    return;
-                }
+    /// <summary>It fights from its post: it flinches, kicks, throws its claws, or somersaults to its other post.</summary>
+    private sealed class Active : State<NinjaPirate>
+    {
+        /// <inheritdoc/>
+        public override State<NinjaPirate> Step(NinjaPirate pirate)
+        {
+            if (pirate.Flinches() || pirate.Kicks())
+                return pirate._doing.Current;
+            int x = pirate.Position.X.Whole, samus = pirate.Target.X.Whole;
+            if (Math.Abs(pirate._midpoint - samus) < pirate.Values.MidpointDistance)
+            {
+                pirate.Play(x == pirate._leftPost ? "spin_jump_right" : "spin_jump_left", restart: true);
+                return pirate._doing.Current;
+            }
 
-                // Every so often it throws its claws, if Samus is on the side its post faces.
-                if (Updates % Values.ClawAttackEvery != 0)
-                    return;
-                if (Position.X.Whole == _leftPost)
-                {
-                    if (Position.X.Whole >= Target.X.Whole)
-                        Play("claw_attack_left", restart: true);
-                }
-                else if (Position.X.Whole < Target.X.Whole)
-                {
-                    Play("claw_attack_right", restart: true);
-                }
+            // Every so often it throws its claws, if Samus is on the side its post faces.
+            if (pirate.Updates % pirate.Values.ClawAttackEvery != 0)
+                return this;
+            if (x == pirate._leftPost)
+            {
+                if (x >= samus)
+                    pirate.Play("claw_attack_left", restart: true);
+            }
+            else if (x < samus)
+            {
+                pirate.Play("claw_attack_right", restart: true);
+            }
 
-                return;
+            return pirate._doing.Current;
+        }
+    }
 
-            case Doing.SpinRising:
-                Position += PixelOffset.FromWhole(right ? _spinSpeed.Whole : -_spinSpeed.Whole, -Values.SpinClimbStep);
-                _spinSpeed += spinChange;
-                if (right ? Position.X.Whole >= _midpoint : Position.X.Whole < _midpoint)
-                    _doing = Doing.SpinFalling;
-                return;
+    /// <summary>It is in the first half of a somersault, climbing and gaining speed.</summary>
+    private sealed class SpinRising : State<NinjaPirate>
+    {
+        /// <inheritdoc/>
+        public override State<NinjaPirate> Step(NinjaPirate pirate)
+        {
+            bool right = pirate._heading == Facing.Right;
+            pirate.Position += PixelOffset.FromWhole(right ? pirate._spinSpeed.Whole : -pirate._spinSpeed.Whole, -pirate.Values.SpinClimbStep);
+            pirate._spinSpeed += Pixels.FromNumber(pirate.Values.SpinSpeedChange);
+            return (right ? pirate.Position.X.Whole >= pirate._midpoint : pirate.Position.X.Whole < pirate._midpoint) ? new SpinFalling() : this;
+        }
+    }
 
-            case Doing.SpinFalling:
-                Position += PixelOffset.FromWhole(right ? _spinSpeed.Whole : -_spinSpeed.Whole, Values.SpinClimbStep);
-                _spinSpeed -= spinChange;
-                if (!_spinSpeed.IsZero)
-                    return;
-                _doing = Doing.Still;
-                Position = new PixelPosition(Position.X.WithWhole(right ? _rightPost : _leftPost), Position.Y);
-                Play(Sided("land", _heading), restart: true);
-                LeaveDust();
-                return;
+    /// <summary>It is in the second half, coming down and slowing, to land on its other post.</summary>
+    private sealed class SpinFalling : State<NinjaPirate>
+    {
+        /// <inheritdoc/>
+        public override State<NinjaPirate> Step(NinjaPirate pirate)
+        {
+            bool right = pirate._heading == Facing.Right;
+            pirate.Position += PixelOffset.FromWhole(right ? pirate._spinSpeed.Whole : -pirate._spinSpeed.Whole, pirate.Values.SpinClimbStep);
+            pirate._spinSpeed -= Pixels.FromNumber(pirate.Values.SpinSpeedChange);
+            if (!pirate._spinSpeed.IsZero)
+                return this;
+            pirate._doing.ChangeTo(new Still());
+            pirate.Position = new PixelPosition(pirate.Position.X.WithWhole(right ? pirate._rightPost : pirate._leftPost), pirate.Position.Y);
+            pirate.Play(pirate.Sided("land", pirate._heading), restart: true);
+            pirate.LeaveDust();
+            return pirate._doing.Current;
+        }
+    }
 
-            case Doing.Ready:
-                if (Flinches() || Kicks() || Math.Abs(_midpoint - Target.X.Whole) >= Values.MidpointDistance)
-                    return;
-                // It draws until a number lets it go: one time in four it draws again.
-                while (Random.Draw().Part(0, 2) == 0)
-                {
-                }
+    /// <summary>It is ready to dive: it flinches or kicks, or leaps when Samus is between its posts.</summary>
+    private sealed class ReadyToDive : State<NinjaPirate>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Ready";
 
-                Play(Position.X.Whole == _leftPost ? "divekick_jump_right" : "divekick_jump_left", restart: true);
-                return;
+        /// <inheritdoc/>
+        public override State<NinjaPirate> Step(NinjaPirate pirate)
+        {
+            if (pirate.Flinches() || pirate.Kicks() || Math.Abs(pirate._midpoint - pirate.Target.X.Whole) >= pirate.Values.MidpointDistance)
+                return pirate._doing.Current;
 
-            case Doing.DiveJump:
-                Position -= PixelOffset.FromWhole(0, _diveSpeed.Whole);
-                _diveSpeed -= diveChange;
-                if (!_diveSpeed.IsNegative)
-                    return;
-                _doing = Doing.Dive;
-                Play(Sided("divekick_dive", _heading), restart: true);
-                _diveSpeed = Pixels.FromWhole(Values.DiveStartSpeed);
-                return;
+            // It draws until a number lets it go: one time in four it draws again.
+            while (pirate.Random.Draw().Part(0, 2) == 0)
+            {
+            }
 
-            case Doing.Dive:
-                Position += PixelOffset.FromWhole(right ? Values.DiveStep : -Values.DiveStep, 0);
-                // The cartridge falls by the speed's whole pixels and counts its 256ths of a pixel only as 65536ths.
-                bool landed = MoveDownBy(Pixels.FromParts(_diveSpeed.Whole, _diveSpeed.Fraction / 256), Falls).Blocked;
-                if (!landed)
-                {
-                    _diveSpeed -= diveChange;
-                    landed = _diveSpeed.IsNegative || _diveSpeed.Whole == 0;
-                }
+            pirate.Play(pirate.Position.X.Whole == pirate._leftPost ? "divekick_jump_right" : "divekick_jump_left", restart: true);
+            return pirate._doing.Current;
+        }
+    }
 
-                if (!landed)
-                    return;
-                _doing = Doing.WalkToPost;
-                Play(Sided("walk_to_post", _heading), restart: true);
-                Position = new PixelPosition(Position.X, Position.Y.WithWhole(_floorY));
-                LeaveDust();
-                return;
+    /// <summary>It leaps straight up before its dive.</summary>
+    private sealed class DiveJump : State<NinjaPirate>
+    {
+        /// <inheritdoc/>
+        public override State<NinjaPirate> Step(NinjaPirate pirate)
+        {
+            pirate.Position -= PixelOffset.FromWhole(0, pirate._diveSpeed.Whole);
+            pirate._diveSpeed -= Pixels.FromNumber(pirate.Values.DiveSpeedChange);
+            if (!pirate._diveSpeed.IsNegative)
+                return this;
+            pirate._doing.ChangeTo(new Dive());
+            pirate.Play(pirate.Sided("divekick_dive", pirate._heading), restart: true);
+            pirate._diveSpeed = Pixels.FromWhole(pirate.Values.DiveStartSpeed);
+            return pirate._doing.Current;
+        }
+    }
 
-            case Doing.WalkToPost:
-                Position += PixelOffset.FromWhole(right ? Values.ReturnStep : -Values.ReturnStep, 0);
-                if (right ? Position.X.Whole < _rightPost : Position.X.Whole >= _leftPost)
-                    return;
-                Position = new PixelPosition(Position.X.WithWhole(right ? _rightPost : _leftPost), Position.Y);
-                Play(Sided("land", _heading), restart: true);
-                _doing = Doing.Still;
-                return;
+    /// <summary>It dives across and down, its kick out, until it lands.</summary>
+    private sealed class Dive : State<NinjaPirate>
+    {
+        /// <inheritdoc/>
+        public override State<NinjaPirate> Step(NinjaPirate pirate)
+        {
+            bool right = pirate._heading == Facing.Right;
+            pirate.Position += PixelOffset.FromWhole(right ? pirate.Values.DiveStep : -pirate.Values.DiveStep, 0);
 
-            default:
-                throw new InvalidOperationException($"Undefined ninja pirate stage {_doing}.");
+            // The cartridge falls by the speed's whole pixels and counts its 256ths of a pixel only as 65536ths.
+            bool landed = pirate.MoveDownBy(Pixels.FromParts(pirate._diveSpeed.Whole, pirate._diveSpeed.Fraction / 256), Falls).Blocked;
+            if (!landed)
+            {
+                pirate._diveSpeed -= Pixels.FromNumber(pirate.Values.DiveSpeedChange);
+                landed = pirate._diveSpeed.IsNegative || pirate._diveSpeed.Whole == 0;
+            }
+
+            if (!landed)
+                return this;
+            pirate._doing.ChangeTo(new WalkToPost());
+            pirate.Play(pirate.Sided("walk_to_post", pirate._heading), restart: true);
+            pirate.Position = new PixelPosition(pirate.Position.X, pirate.Position.Y.WithWhole(pirate._floorY));
+            pirate.LeaveDust();
+            return pirate._doing.Current;
+        }
+    }
+
+    /// <summary>It runs on to the post it dived toward.</summary>
+    private sealed class WalkToPost : State<NinjaPirate>
+    {
+        /// <inheritdoc/>
+        public override State<NinjaPirate> Step(NinjaPirate pirate)
+        {
+            bool right = pirate._heading == Facing.Right;
+            pirate.Position += PixelOffset.FromWhole(right ? pirate.Values.ReturnStep : -pirate.Values.ReturnStep, 0);
+            if (right ? pirate.Position.X.Whole < pirate._rightPost : pirate.Position.X.Whole >= pirate._leftPost)
+                return this;
+            pirate.Position = new PixelPosition(pirate.Position.X.WithWhole(right ? pirate._rightPost : pirate._leftPost), pirate.Position.Y);
+            pirate.Play(pirate.Sided("land", pirate._heading), restart: true);
+            pirate._doing.ChangeTo(new Still());
+            return pirate._doing.Current;
         }
     }
 

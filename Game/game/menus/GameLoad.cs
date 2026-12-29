@@ -9,14 +9,35 @@ namespace Game.Menus;
 /// the game is set up and play is made, its room with it. Play does not begin at once: what is made is laid under
 /// an <see cref="Arrival"/>, which holds the black and then brings play up.
 /// </summary>
-public partial class GameLoad : SetUpMode
+public partial class GameLoad : SetUpMode, Engine.Core.ITakes<KeptExploredMaps>, Engine.Core.ITakes<Assists.TesterAssists>, Engine.Core.ITakes<Game.Settings.HudStyles>
 {
+    /// <summary>The session's explored maps the cartridge keeps, handed as this is made.</summary>
+    private KeptExploredMaps _keptMaps = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<KeptExploredMaps>.Take(KeptExploredMaps service) => _keptMaps = service;
+
+    /// <summary>The session's tester's assists, handed as this is made.</summary>
+    private Assists.TesterAssists _assists = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Assists.TesterAssists>.Take(Assists.TesterAssists service) => _assists = service;
+
+    /// <summary>The session's styles of the HUD, handed as this is made.</summary>
+    private Game.Settings.HudStyles _hudStyles = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Game.Settings.HudStyles>.Take(Game.Settings.HudStyles service) => _hudStyles = service;
+
     /// <summary>A load that sets the game up as <paramref name="makes"/> does.</summary>
     /// <param name="makes">Called on the load's update, after its random number is drawn, with the session set up; it gives the mode that follows.</param>
-    private GameLoad(Func<GameSession, GameMode> makes)
-        : base(makes)
-    {
-    }
+    private GameLoad(Func<GameLoad, GameSession, GameMode> makes) => _makes = makes;
+
+    /// <summary>Sets the game up, given the load itself for what it was handed.</summary>
+    private readonly Func<GameLoad, GameSession, GameMode> _makes;
+
+    /// <inheritdoc/>
+    protected override GameMode SetUp(GameSession session) => _makes(this, session);
 
     /// <summary>
     /// The game in the session's save slot. <paramref name="appears"/> says Samus appears where she saved, as when
@@ -27,23 +48,24 @@ public partial class GameLoad : SetUpMode
     /// Its own layer of settings is as it was saved, the cartridge's file loaded again, as at the game over.
     /// </summary>
     /// <param name="appears">True where the save map has shown where she saved; false for a game taken up at once.</param>
-    public static GameLoad OfSlot(bool appears) => new(session => Loaded(session, appears));
+    public static GameLoad OfSlot(bool appears) => new((load, session) => Loaded(load, session, appears));
 
     /// <summary>Loads the game in the session's save slot and gives what follows it, as <see cref="OfSlot"/> says.</summary>
+    /// <param name="load">The load, for what it was handed.</param>
     /// <param name="session">The game, which is set up from the slot; with nothing in it a new game begins.</param>
     /// <param name="appears">Whether Samus appears where she saved.</param>
     /// <param name="arrives">Makes what brings the play it is given up; null for the cartridge's arrival, out of black.</param>
-    private static GameMode Loaded(GameSession session, bool appears, Func<PlayingMode, Arrival>? arrives = null)
+    private static GameMode Loaded(GameLoad load, GameSession session, bool appears, Func<PlayingMode, Arrival>? arrives = null)
     {
         if (session.LoadSlot() is not { } save)
             return session.Definition.CreateModeForNewGame(session);
         SwitchOnUnswitchable(session);
 
         // Loading the game sets the copies of the explored map the cartridge keeps from it; the live map stays.
-        session.Service<KeptExploredMaps>().LoadFile(session, save);
+        load._keptMaps.LoadFile(session, save);
 
         // The tester's assists act on the game just loaded before any room is made from it.
-        session.Service<Assists.TesterAssists>().AfterLoad(session);
+        load._assists.AfterLoad(session);
 
         // Nothing of Ceres is set up for the game saved as Ceres was left.
         if (SavedLeavingCeres(session))
@@ -67,8 +89,9 @@ public partial class GameLoad : SetUpMode
     }
 
     /// <summary>What a new game just saved where the save map marks shows before it is loaded, which each build gives.</summary>
+    /// <param name="load">The load, for what it was handed.</param>
     /// <param name="session">The game, whose save slot has just been written.</param>
-    private static partial GameMode SavedGameMap(GameSession session);
+    private static partial GameMode SavedGameMap(GameLoad load, GameSession session);
 
     /// <summary>
     /// Whether the game in <paramref name="session"/>'s save slot is the one the cartridge saved by itself as Ceres
@@ -139,21 +162,21 @@ public partial class GameLoad : SetUpMode
     {
         ArgumentNullException.ThrowIfNull(facts);
         string[] recorded = [.. facts];
-        return new(session =>
+        return new((load, session) =>
         {
             NewGameData begins = NewGame(session.Content);
-            BeginNewGame(session, recorded, session.WorldIndex.Authored);
+            BeginNewGame(load, session, recorded, session.WorldIndex.Authored);
             // After the opening the live map is as it was left, as on the cartridge; without it, it is loaded from its
             // area's, as at the landing on Zebes.
             if (!begins.Opening)
-                session.Service<KeptExploredMaps>().LoadLive(session.Layout.PlaceOf(begins.Room).Area);
+                load._keptMaps.LoadLive(session.Layout.PlaceOf(begins.Room).Area);
             if (!begins.SavedFirst)
                 return ArrivalAt(session, begins.Room, begins.EntryPoint);
             if (!SaveMapFile.Marks(session.Content, begins.EntryPoint))
                 throw new ContentException(NewGameFile, $"saves a new game first at \"{begins.EntryPoint}\", which the save map does not mark.");
             session.Progress.Record(SaveData.SavedAtFact(begins.EntryPoint));
             session.Saves.Write(session.Slot, SaveData.Capture(session, begins.Room, begins.EntryPoint));
-            return SavedGameMap(session);
+            return SavedGameMap(load, session);
         });
     }
 
@@ -173,10 +196,10 @@ public partial class GameLoad : SetUpMode
         ArgumentException.ThrowIfNullOrEmpty(entryPoint);
         ArgumentNullException.ThrowIfNull(gives);
         string[] recorded = [.. facts];
-        return new(session =>
+        return new((load, session) =>
         {
-            BeginNewGame(session, recorded, layout ?? session.WorldIndex.Authored);
-            session.Service<KeptExploredMaps>().LoadLive(session.Layout.PlaceOf(room).Area);
+            BeginNewGame(load, session, recorded, layout ?? session.WorldIndex.Authored);
+            load._keptMaps.LoadLive(session.Layout.PlaceOf(room).Area);
             gives(session.Player.Inventory);
             return ArrivalAt(session, room, entryPoint);
         });
@@ -198,16 +221,17 @@ public partial class GameLoad : SetUpMode
 
     /// <summary>Forgets whatever came before and begins a new game with <paramref name="facts"/>, its world laid out
     /// as <paramref name="layout"/> says.</summary>
+    /// <param name="load">The load, for what it was handed.</param>
     /// <param name="session">The game, set back to its beginning, then given the tester's assists.</param>
     /// <param name="facts">What is recorded as so before anything of it is played.</param>
     /// <param name="layout">Where the rooms lie and what their doors lead to.</param>
-    private static void BeginNewGame(GameSession session, IEnumerable<string> facts, Engine.World.WorldLayout layout)
+    private static void BeginNewGame(GameLoad load, GameSession session, IEnumerable<string> facts, Engine.World.WorldLayout layout)
     {
         session.BeginAgain();
         session.UseLayout(layout);
         foreach (string fact in facts)
             session.Progress.Record(fact);
-        session.Service<Assists.TesterAssists>().AfterNewGame(session);
+        load._assists.AfterNewGame(session);
     }
 
     /// <summary>
@@ -221,7 +245,7 @@ public partial class GameLoad : SetUpMode
     {
         ArgumentException.ThrowIfNullOrEmpty(room);
         ArgumentNullException.ThrowIfNull(findsPlace);
-        return new(session =>
+        return new((load, session) =>
         {
             var entry = new Engine.World.RoomEntry("", Engine.Shared.PixelVelocity.Zero, session.Player.Facing) { AtFoundBy = findsPlace };
             return new Arrival(new PlayingMode(room, entry), Arrival.OrdinaryWaits);
@@ -237,7 +261,7 @@ public partial class GameLoad : SetUpMode
     /// what she carried. Unlike a new game's arrival, this one is not saved: the file stays as it was until she
     /// saves again at a save location, so that quitting before then loses nothing of it.
     /// </summary>
-    public static GameLoad OfSpacetimeReset() => new(session =>
+    public static GameLoad OfSpacetimeReset() => new((load, session) =>
     {
         var carried = new Engine.Actors.Inventory();
         carried.TakeAllOf(session.Player.Inventory);
@@ -262,7 +286,7 @@ public partial class GameLoad : SetUpMode
     public static GameLoad OfLanding(string room, string entryPoint)
     {
         ArgumentException.ThrowIfNullOrEmpty(room);
-        return new(session =>
+        return new((load, session) =>
         {
             // She is made anew for the landing, as the cartridge's is: only what she carries comes with her, with her
             // energy full, and whatever else Ceres left her (her speeds, a charge held, the safety of a hurt, what
@@ -271,7 +295,7 @@ public partial class GameLoad : SetUpMode
             session.Player.Inventory.Fill(Engine.Actors.Inventory.Energy);
 
             // Landing moves the game to the landing's area, whose copy of the explored map the live map is loaded from.
-            session.Service<KeptExploredMaps>().LoadLive(session.Layout.PlaceOf(room).Area);
+            load._keptMaps.LoadLive(session.Layout.PlaceOf(room).Area);
             return new Arrival(new PlayingMode(room, entryPoint), Arrival.LandingWaits);
         });
     }

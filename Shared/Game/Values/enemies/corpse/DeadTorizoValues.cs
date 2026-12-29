@@ -2,23 +2,14 @@ namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a dead torizo gives it.</summary>
 [Engine.Json.JsonSerializable]
-public sealed partial class DeadTorizoValues : EnemyValues
+public sealed partial class DeadTorizoValues : HuskValues
 {
+    /// <summary>Makes them, with the rows of its own picture.</summary>
+    public DeadTorizoValues() => Rows = 96;
+
     /// <summary>The timeline it lies in.</summary>
     [Engine.Json.JsonName("look")]
     public string LiesIn { get; set; } = "corpse";
-
-    /// <summary>How many rows of it there are to crumble: the height of its picture.</summary>
-    public int Rows { get; set; } = 96;
-
-    /// <summary>How many updates after Samus comes to rest against it that it starts to crumble.</summary>
-    public int DisturbedUpdates { get; set; } = 16;
-
-    /// <summary>The effect of the dust it crumbles into, by the data file of its timeline.</summary>
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The sound of it crumbling, by name.</summary>
-    public string DustSound { get; set; } = "";
 
     /// <summary>How many rows the heap of sand has.</summary>
     public int SandRows { get; set; } = 16;

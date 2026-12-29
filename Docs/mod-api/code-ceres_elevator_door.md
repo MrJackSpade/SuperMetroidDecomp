@@ -83,17 +83,9 @@ Sets it: the glow going round its steps, by its own count of updates; none befor
 
 #### `self:phase()`
 
-What has become of it so far.
+What has become of it so far, each stage of it a state of its own.
 
-**Gives** one of "intact", "exploding", "destroyed".
-
-#### `self:set_phase(phase)`
-
-Sets it: what has become of it so far.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `phase` | one of "intact", "exploding", "destroyed" | What has become of it so far. |
+**Gives** the name of the state it is in.
 
 #### `self:age()`
 

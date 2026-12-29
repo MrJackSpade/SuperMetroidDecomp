@@ -2,26 +2,6 @@ using Engine.Configuration;
 
 namespace Game.Settings;
 
-/// <summary>How what Samus carries is shown on the HUD styles that are not the cartridge's (<see cref="PlayerSettings.WeaponSelect"/>).</summary>
-public enum WeaponSelectStyle
-{
-    /// <summary>In the weapon readout at the bottom right; the default.</summary>
-    Modern,
-
-    /// <summary>As the strip's icons and counts, in the HUD's top row.</summary>
-    Classic,
-}
-
-/// <summary>The size of the weapon readout (<see cref="PlayerSettings.WeaponReadout"/>).</summary>
-public enum ReadoutSize
-{
-    /// <summary>A screen pixel for each of its pixels.</summary>
-    Small,
-
-    /// <summary>Twice that size, for a small screen held in the hand.</summary>
-    Large,
-}
-
 /// <summary>
 /// The player's settings as <paramref name="configuration"/> has them, for what is handed a game or a configuration and has
 /// none of its own: the game's definition, and rules that are no object's. A thing with a configuration reads a setting by a

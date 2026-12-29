@@ -79,7 +79,7 @@ public partial class ModsMode
     private bool StepModern(ModernScreen modern, GameInput input)
     {
         int tab = Array.IndexOf(Tabbed, _page);
-        if (tab >= 0 && (_top ??= new MenuTop(Session, modern, MainMenuItem.Mods, () => Sound(menu => menu.MoveSound), () => Sound(menu => menu.SelectSound))).Step(input, first: _onTabs))
+        if (tab >= 0 && (_top ??= new MenuTop(Session, _release, modern, MainMenuItem.Mods, () => Sound(menu => menu.MoveSound), () => Sound(menu => menu.SelectSound))).Step(input, first: _onTabs))
         {
             if (_top.Goes is { } goes)
                 TurnTo(goes.Then, sceneToo: !goes.ToLinked, toLinked: goes.ToLinked);
@@ -206,7 +206,7 @@ public partial class ModsMode
 
         bool fresh = _drawn != (_page, _key);
         _drawn = (_page, _key);
-        modern.Page.Show(tab >= 0 ? sheet.Linked(Session, MainMenuItem.Mods) : sheet, fresh);
+        modern.Page.Show(tab >= 0 ? sheet.Linked(Session, _release, MainMenuItem.Mods) : sheet, fresh);
         if (_typing?.Entry is { } entry)
             modern.Page.Lay(entry, _row);
         if (modern.Layer.IsInsideTree())
@@ -296,14 +296,4 @@ public partial class ModsMode
         _picture.Texture = ImageTexture.CreateFromImage(image);
         (_picture.Position, _picture.Size) = (display.Position + new Vector2(14, 12), display.Size - new Vector2(28, 40));
     }
-}
-
-/// <summary>The letters of words not the game's own.</summary>
-internal static class ModWords
-{
-    /// <summary><paramref name="words"/> in capitals where <paramref name="capitals"/>, else as they are written.</summary>
-    public static string Capitals(this string words, bool capitals) => capitals ? words.ToUpperInvariant() : words;
-
-    /// <summary><paramref name="words"/> as they stand within a line.</summary>
-    public static string ToLowerFirst(this string words) => words.Length == 0 ? words : char.ToLowerInvariant(words[0]) + words[1..];
 }

@@ -16,8 +16,14 @@ namespace Game.Rooms.Ceres;
 /// cartridge's black, which covers the floor's own platform until she lands: the floor's is not shown while it plays,
 /// so neither is its light, which showed the platform's outline glowing about the black before she came down (#4548).
 /// </remarks>
-public partial class CeresArrival : RoomSequence
+public partial class CeresArrival : RoomSequence, IPlaysBeforeView, Engine.Core.ITakes<CeresDebrisCount>
 {
+    /// <summary>The session's count Ceres's falling ceiling goes by, handed as this is made.</summary>
+    private CeresDebrisCount _debrisCount = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<CeresDebrisCount>.Take(CeresDebrisCount service) => _debrisCount = service;
+
     /// <summary>The pad's look, by the data file of its timeline: it flickers.</summary>
     [Export(PropertyHint.File)]
     public string PadTimeline { get; set; } = "";
@@ -60,11 +66,9 @@ public partial class CeresArrival : RoomSequence
         room.Player.ChangeState(FacingForwardState.Of(room.Player));
 
         // The shaft is set up level as she arrives, as whenever its room is entered.
-        CeresShaft.LeaveLevelStep(room.Session);
+        CeresShaft.LeaveLevelStep(_debrisCount);
     }
 
-    /// <summary>She is lowered before the view follows her, so it follows each pixel on the update it is made.</summary>
-    public override bool PlaysBeforeView => true;
 
     /// <inheritdoc/>
     protected override bool Play(Room room, int elapsed)
@@ -97,10 +101,10 @@ public partial class CeresArrival : RoomSequence
         pad.Position = new Vector2(samus.Position.X.Whole, samus.Position.Y.Whole + PadBelow);
         if (elapsed < WaitUpdates - 1)
             return false;
-        samus.Position = new PixelPosition(samus.Position.X, samus.Position.Y + Pixels.FromWhole(1));
+        samus.BeMovedBy(PixelOffset.FromWhole(0, 1));
         if (samus.Position.Y.Whole <= LandingY)
             return false;
-        samus.Position = new PixelPosition(samus.Position.X, Pixels.FromWhole(LandingY));
+        samus.BeMovedTo(new PixelPosition(samus.Position.X, Pixels.FromWhole(LandingY)));
         pad.SetShown(false);
         platform.SetShown(false);
         covered.SetShown(true);

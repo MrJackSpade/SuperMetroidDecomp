@@ -390,18 +390,15 @@ public sealed partial class EngineAssetWriter
         string flareAcross = Shot("flare_across", RoomEnemyProjectileKind.RidleyAfterburnCenter, RidleyFireScene("flare"), Timeline("flare_across", RidleyFireballSegment.HorizontalCenter));
         string flareDown = Shot("flare_down", RoomEnemyProjectileKind.RidleyAfterburnCenter, RidleyFireScene("flare"), Timeline("flare_down", RidleyFireballSegment.VerticalCenter));
         string final = Timeline("flame_final", RidleyFireballSegment.AfterburnFinal);
-        foreach (string what in new[] { "fireball", "flare", "flame" })
-        {
-            ridley.ProjectileData($"bosses/ridley_{what}.json", new RidleyFireballValues
-                {
-                    Is = what,
-                    FlareAcross = flareAcross,
-                    FlareDown = flareDown,
-                    Flame = flame,
-                    FinalTimeline = final,
-                    FlameSpeed = (int)right.X.Pixels,
-                }.Serialize());
-        }
+        // The fireball, the flare and the flame, each a scene and a class of its own, read the one file.
+        ridley.ProjectileData("bosses/ridley_fire.json", new RidleyFireballValues
+            {
+                FlareAcross = flareAcross,
+                FlareDown = flareDown,
+                Flame = flame,
+                FinalTimeline = final,
+                FlameSpeed = (int)right.X.Pixels,
+            }.Serialize());
 
         return Timeline("fireball", RidleyFireballSegment.Fireball);
     }

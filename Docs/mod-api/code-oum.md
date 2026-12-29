@@ -65,6 +65,12 @@ Moves it down, or up, as far as terrain lets it, takes whoever stands on it alon
 
 **Gives** boolean: true where something stopped it.
 
+#### `self:doing()`
+
+What it is doing, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
 #### `self:curve()`
 
 The curve its bounces fall and rise by, read as it enters its room; null until then.
@@ -79,19 +85,47 @@ Sets it: the curve its bounces fall and rise by, read as it enters its room; nul
 | --- | --- | --- |
 | `curve` | something of the game's own, to keep and to give back; may be left out | The curve its bounces fall and rise by, read as it enters its room; null until then. |
 
-#### `self:doing()`
+#### `self:samus_side()`
 
-What it is doing.
+The side Samus is on as its turn begins.
 
-**Gives** one of "idle", "rolling", "attacking", "attack_done".
+**Gives** one of "left", "right".
 
-#### `self:set_doing(doing)`
+#### `self:set_samus_side(samus_side)`
 
-Sets it: what it is doing.
+Sets it: the side Samus is on as its turn begins.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `doing` | one of "idle", "rolling", "attacking", "attack_done" | What it is doing. |
+| `samus_side` | one of "left", "right" | The side Samus is on as its turn begins. |
+
+#### `self:samus_near()`
+
+Whether Samus is near enough to be pushed as its turn begins.
+
+**Gives** boolean.
+
+#### `self:set_samus_near(samus_near)`
+
+Sets it: whether Samus is near enough to be pushed as its turn begins.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus_near` | boolean | Whether Samus is near enough to be pushed as its turn begins. |
+
+#### `self:was_stopped()`
+
+Whether she stopped it on its last turn.
+
+**Gives** boolean.
+
+#### `self:set_was_stopped(was_stopped)`
+
+Sets it: whether she stopped it on its last turn.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `was_stopped` | boolean | Whether she stopped it on its last turn. |
 
 #### `self:heading()`
 

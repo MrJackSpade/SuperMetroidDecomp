@@ -234,7 +234,7 @@ public partial class Intro
             samus.Inventory.Restore(amount, quantity);
         }
 
-        Session.Service<Schemes.SamusSchemes>().Armed(Session).Select(data.Selected ?? "");
+        _schemes.Armed(Session).Select(data.Selected ?? "");
 
         // A flashback is seen through the opening's own colours, all of it alike: the room, Samus, her shots and
         // what she meets there are each shown as they are anywhere, and the scene's view is graded as one.

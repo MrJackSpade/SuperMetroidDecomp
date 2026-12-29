@@ -209,17 +209,9 @@ Whether Samus is to its left; one straight above or below it counts as to its ri
 
 #### `self:doing()`
 
-What it is doing now.
+What it is doing now, each stage of it a state of its own.
 
-**Gives** one of "dormant", "flexing", "pre_jump_countdown", "initial_jump", "face_samus_pause", "run_left_to_wall", "run_right_to_wall", "airborne", "wall_pause", "route_after_landing", "move_left_to_teaching_start", "move_right_to_teaching_start", "run_right_to_long_jump", "long_jump", "run_right_after_long_jump", "long_jump_landing", "teaching_jump", "idle_between_teaching_jumps", "wait_for_samus_before_long_run", "run_right_to_return_jump", "return_jump".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing now.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "dormant", "flexing", "pre_jump_countdown", "initial_jump", "face_samus_pause", "run_left_to_wall", "run_right_to_wall", "airborne", "wall_pause", "route_after_landing", "move_left_to_teaching_start", "move_right_to_teaching_start", "run_right_to_long_jump", "long_jump", "run_right_after_long_jump", "long_jump_landing", "teaching_jump", "idle_between_teaching_jumps", "wait_for_samus_before_long_run", "run_right_to_return_jump", "return_jump" | What it is doing now. |
+**Gives** the name of the state it is in.
 
 #### `self:timer()`
 

@@ -25,14 +25,6 @@ public sealed class HudStyles : ISessionService
     /// <summary>The count of the assets' layings when the mods' styles were last read; null before they first are.</summary>
     private int? _readAt;
 
-    /// <summary>The service of <paramref name="session"/>.</summary>
-    /// <param name="session">The game being played, which has one of its own.</param>
-    public static HudStyles Of(GameSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        return session.Service<HudStyles>();
-    }
-
     /// <summary><paramref name="written"/> as a style is kept: one of the game's own by its name, however its letters were written, and any other as it is.</summary>
     /// <param name="written">The style as the player's settings file has it.</param>
     internal static string Kept(string written) => string.Equals(written, Classic, StringComparison.OrdinalIgnoreCase) ? Classic

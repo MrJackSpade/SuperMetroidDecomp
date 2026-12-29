@@ -29,27 +29,11 @@ public partial class Covern : Enemy
     /// <inheritdoc/>
     protected override CovernValues NewValues() => new();
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It is gone for a while.</summary>
-        Away,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Covern> _doing;
 
-        /// <summary>Unseen, it watches how Samus moves.</summary>
-        Watching,
-
-        /// <summary>It flickers in, brightening to white where it is still dark.</summary>
-        Brightening,
-
-        /// <summary>It goes from white into its own colours, and its flicker plays out.</summary>
-        Materialising,
-
-        /// <summary>It bobs where it appeared, able to hurt and be hurt.</summary>
-        Bobbing,
-
-        /// <summary>It fades to white, and is then gone.</summary>
-        Vanishing,
-    }
+    /// <summary>A Covern, away.</summary>
+    public Covern() => _doing = new StateMachine<Covern>(this, new Away(Countdown.Over));
 
     /// <summary>The name its colours are shown under.</summary>
     private const string FadeColours = "CovernFade";
@@ -69,12 +53,6 @@ public partial class Covern : Enemy
     /// <summary>The steps of its colours from its own to white.</summary>
     private ColourChange[] _vanishing = [];
 
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
-
-    /// <summary>The updates it stays away for, or bobs for.</summary>
-    private Countdown _wait;
-
     /// <summary>The updates Samus must still stand still for before it appears.</summary>
     private Countdown _still;
 
@@ -86,9 +64,6 @@ public partial class Covern : Enemy
 
     /// <summary>The number of the next of those steps; past the last once all have shown.</summary>
     private int _fadeStep;
-
-    /// <summary>How far down the room it appeared, in pixels, which it bobs about.</summary>
-    private int _appearedAtY;
 
     /// <summary>Where Samus was when it last watched her, or as it finished appearing, in pixels.</summary>
     private (int X, int Y) _lastSamus;
@@ -103,7 +78,7 @@ public partial class Covern : Enemy
     private bool _hasStillBox;
 
     /// <inheritdoc/>
-    public override bool IsHitBy(HitSide side) => _doing == Doing.Bobbing && base.IsHitBy(side);
+    public override bool IsHitBy(HitSide side) => _doing.Current is Bobbing && base.IsHitBy(side);
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -121,7 +96,7 @@ public partial class Covern : Enemy
     {
         Play("floating");
         Visual?.SetShown(false);
-        _wait = Countdown.Of(Values.ReappearanceDelay + Values.FirstExtraDelay);
+        _doing.ChangeTo(new Away(Countdown.Of(Values.ReappearanceDelay + Values.FirstExtraDelay)));
         // It starts dark, and its first appearance brightens it from there.
         BeginFade(_brightening);
         if (Visual is { } visual)
@@ -131,69 +106,101 @@ public partial class Covern : Enemy
     /// <inheritdoc/>
     protected override void Touch(Collider part)
     {
-        if (_doing == Doing.Bobbing)
+        if (_doing.Current is Bobbing)
             base.Touch(part);
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It is gone for a while.</summary>
+    /// <param name="wait">The updates it stays away for.</param>
+    private sealed class Away(Countdown wait) : State<Covern>
     {
-        switch (_doing)
+        /// <summary>The updates it stays away for.</summary>
+        private Countdown _wait = wait;
+
+        /// <inheritdoc/>
+        public override State<Covern> Step(Covern covern) => Countdown.EndsOnStep(ref _wait) ? new Watching() : this;
+    }
+
+    /// <summary>Unseen, it watches how Samus moves.</summary>
+    private sealed class Watching : State<Covern>
+    {
+        /// <inheritdoc/>
+        public override State<Covern> Step(Covern covern)
         {
-            case Doing.Away:
-                if (Countdown.EndsOnStep(ref _wait))
-                    _doing = Doing.Watching;
-                return;
+            covern.Watch();
+            return covern._doing.Current;
+        }
+    }
 
-            case Doing.Watching:
-                Watch();
-                return;
+    /// <summary>It flickers in, brightening to white where it is still dark.</summary>
+    private sealed class Brightening : State<Covern>
+    {
+        /// <inheritdoc/>
+        public override State<Covern> Step(Covern covern)
+        {
+            // It brightens from the dark to white once; already white, as it is after vanishing, it goes
+            // straight on to its own colours.
+            covern.StepFlicker();
+            if (covern.StepFade(covern._brightening))
+                return this;
+            covern.BeginFade(covern._materialising);
+            return new Materialising();
+        }
+    }
 
-            case Doing.Brightening:
-                // It brightens from the dark to white once; already white, as it is after vanishing, it goes
-                // straight on to its own colours.
-                StepFlicker();
-                if (StepFade(_brightening))
-                    return;
-                _doing = Doing.Materialising;
-                BeginFade(_materialising);
-                return;
+    /// <summary>It goes from white into its own colours, and its flicker plays out.</summary>
+    private sealed class Materialising : State<Covern>
+    {
+        /// <inheritdoc/>
+        public override State<Covern> Step(Covern covern)
+        {
+            bool settling = covern.StepFade(covern._materialising);
+            covern.StepFlicker();
+            if (covern._flicker.IsRunning || settling)
+                return this;
+            covern.Visual?.SetShown(true);
+            covern.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromNumber(covern.Values.BobStartSpeed));
+            covern._course = (0, 0);
+            covern._lastSamus = (covern.Target.X.Whole, covern.Target.Y.Whole);
+            covern._hasStillBox = false;
+            return new Bobbing(Countdown.Of(covern.Values.VisibleUpdates), covern.Position.Y.Whole);
+        }
+    }
 
-            case Doing.Materialising:
-                bool settling = StepFade(_materialising);
-                StepFlicker();
-                if (_flicker.IsRunning || settling)
-                    return;
-                Visual?.SetShown(true);
-                _doing = Doing.Bobbing;
-                _appearedAtY = Position.Y.Whole;
-                _wait = Countdown.Of(Values.VisibleUpdates);
-                Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromNumber(Values.BobStartSpeed));
-                _course = (0, 0);
-                _lastSamus = (Target.X.Whole, Target.Y.Whole);
-                _hasStillBox = false;
-                return;
+    /// <summary>It bobs where it appeared, able to hurt and be hurt.</summary>
+    /// <param name="wait">The updates it bobs for.</param>
+    /// <param name="appearedAtY">How far down the room it appeared, in pixels, which it bobs about.</param>
+    private sealed class Bobbing(Countdown wait, int appearedAtY) : State<Covern>
+    {
+        /// <summary>The updates it bobs for.</summary>
+        private Countdown _wait = wait;
 
-            case Doing.Bobbing:
-                Position += new PixelOffset(Pixels.Zero, Velocity.Y);
-                Pixels pull = Pixels.FromNumber(Values.BobQuickening);
-                Velocity = Velocity.WithY(Velocity.Y + (Position.Y.Whole < _appearedAtY ? pull : -pull));
-                if (!Countdown.EndsOnStep(ref _wait))
-                    return;
-                _doing = Doing.Vanishing;
-                BeginFade(_vanishing);
-                return;
+        /// <inheritdoc/>
+        public override State<Covern> Step(Covern covern)
+        {
+            covern.Position += new PixelOffset(Pixels.Zero, covern.Velocity.Y);
+            Pixels pull = Pixels.FromNumber(covern.Values.BobQuickening);
+            covern.Velocity = covern.Velocity.WithY(covern.Velocity.Y + (covern.Position.Y.Whole < appearedAtY ? pull : -pull));
+            if (!Countdown.EndsOnStep(ref _wait))
+                return this;
+            covern.BeginFade(covern._vanishing);
+            return new Vanishing();
+        }
+    }
 
-            case Doing.Vanishing:
-                if (StepFade(_vanishing))
-                    return;
-                _doing = Doing.Away;
-                Visual?.SetShown(false);
-                _wait = Countdown.Of(Values.ReappearanceDelay);
-                return;
-
-            default:
-                throw new InvalidOperationException($"Undefined Covern stage {_doing}.");
+    /// <summary>It fades to white, and is then gone.</summary>
+    private sealed class Vanishing : State<Covern>
+    {
+        /// <inheritdoc/>
+        public override State<Covern> Step(Covern covern)
+        {
+            if (covern.StepFade(covern._vanishing))
+                return this;
+            covern.Visual?.SetShown(false);
+            return new Away(Countdown.Of(covern.Values.ReappearanceDelay));
         }
     }
 
@@ -266,7 +273,7 @@ public partial class Covern : Enemy
         int down = _course is (1, -1) ? 0 : _course.Y;
         Position = new PixelPosition(
             Position.X.WithWhole(samus.X + _course.X * Values.LeadDistance), Position.Y.WithWhole(samus.Y + down * Values.LeadDistance));
-        _doing = Doing.Brightening;
+        _doing.ChangeTo(new Brightening());
         _flicker.Begin();
         _still = Countdown.Of(Values.StillUpdates);
         _steady = Countdown.Of(Values.SteadyCourseUpdates);

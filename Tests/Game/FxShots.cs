@@ -379,7 +379,7 @@ public partial class SaveMapThen : GameMode
     /// <summary>Makes the saved game's map, which throws where the slot holds none the map marks.</summary>
     /// <param name="input">Not looked at.</param>
     public override GameMode Step(GameInput input) =>
-        Game.Menus.SaveMapMode.Of(Session) ?? throw new InvalidOperationException("The first slot holds no game the map marks.");
+        Game.Menus.SaveMapMode.Of(Session, Session.Service<Game.Settings.HudStyles>()) ?? throw new InvalidOperationException("The first slot holds no game the map marks.");
 }
 
 /// <summary>For a capture: gives Samus all the equipment the tester's assists do, then hands over to the mode it is given.</summary>
@@ -750,7 +750,7 @@ public partial class FxShots : Node
                 if (room.Name.StartsWith("options", StringComparison.Ordinal))
                     return new Game.Menus.OptionsMode();
                 if (room.Name.StartsWith("gameover", StringComparison.Ordinal))
-                    return new Game.Tests.ModeChosen(Game.Menus.GameOverMode.Of);
+                    return new Game.Tests.ModeChosen(static session => Game.Menus.GameOverMode.Of(session, session.Service<Game.Settings.HudStyles>()));
                 // A row "modfailure" opens the screen play stops on at a failure of a mod.
                 if (room.Name.StartsWith("modfailure", StringComparison.Ordinal))
                     return new Game.Menus.ModFailureMode(new Engine.Content.ModFailure("weather", "Weather", "Release/looks/weather.luau", 42, "attempt to index nil with 'position'"));
@@ -1734,8 +1734,8 @@ public partial class FxShots : Node
                 typeof(Engine.Actors.Enemy).GetMethod("Fire", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(Everything(_loop).OfType<Game.Enemies.Ridley>().First(),
                     ["fireball", Engine.Shared.PixelPosition.FromWhole(60, 120), new Engine.Shared.PixelVelocity(Pixels.FromWhole(-4), Pixels.FromWhole(0)), false]);
 
-            if (name.Contains("_fireballlog", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.RidleyFireball>().Any())
-                GD.Print($"[fireball] f{_frames} " + string.Join(" | ", Everything(_loop).OfType<Game.Enemies.RidleyFireball>().Select(f => $"{f.Position} ended {f.HasEnded}")));
+            if (name.Contains("_fireballlog", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.RidleyFire>().Any())
+                GD.Print($"[fireball] f{_frames} " + string.Join(" | ", Everything(_loop).OfType<Game.Enemies.RidleyFire>().Select(f => $"{f.Position} ended {f.HasEnded}")));
 
             if (name.Contains("_cannonlog", StringComparison.Ordinal))
                 GD.Print($"[cannon] f{_frames} samus {Everything(_loop).OfType<Game.Samus>().First().Position} " + string.Join(" | ", Everything(_loop).OfType<Game.Enemies.DraygonCannon>().Select(c => $"{c.Name} hp {c.Health.Current} {c.Playing} broken {c.IsBroken}"))
@@ -1880,14 +1880,14 @@ public partial class FxShots : Node
                 var bomb = (Game.Enemies.MotherBrainBomb)bombType.Launch(Engine.Shared.PixelPosition.FromWhole(72, 120), new Engine.Shared.PixelVelocity(Pixels.FromNumber(0.875), Pixels.FromWhole(1)), Engine.Shared.HitSide.Enemies, Everything(_loop).OfType<Game.Enemies.MotherBrain>().First(), null);
                 if (!bombRoom.Spawn(bomb))
                     throw new InvalidOperationException("The room had no place free for the bomb.");
-                bomb.Flames = 7;
+                bomb.BurstInto(7);
             }
 
             // A row "_mbbomb" saves a shot on each of the six updates after her bomb's fire first shows, as the burst
             // comes at no set update.
             if (name.Contains("_mbbomb", StringComparison.Ordinal))
             {
-                if (_burstAt < 0 && Everything(_loop).OfType<Game.Enemies.RidleyFireball>().Any())
+                if (_burstAt < 0 && Everything(_loop).OfType<Game.Enemies.RidleyFire>().Any())
                     _burstAt = _frames;
                 if (_burstAt >= 0 && _frames - _burstAt is >= 1 and <= 6)
                     SaveShot($"{name}_burst{_frames - _burstAt}");

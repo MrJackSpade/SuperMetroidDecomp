@@ -146,17 +146,9 @@ The steps of its wobble, each how far across from where it rests, in pixels; gon
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "resting", "inflating", "rising", "finishing_wiggle", "held_rising", "held_finishing_wiggle", "held_resting", "deflating", "sinking", "fatally_hit", "dying".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "resting", "inflating", "rising", "finishing_wiggle", "held_rising", "held_finishing_wiggle", "held_resting", "deflating", "sinking", "fatally_hit", "dying" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:wait()`
 

@@ -100,7 +100,6 @@ public sealed partial class EngineAssetWriter
                 Lit = new OptionsLabelData { Bullet = litBullet, Letters = Hex(litLetters), Field = Hex(litField) },
                 Dim = new OptionsLabelData { Bullet = dimBullet, Letters = Hex(dimLetters), Field = Hex(dimField) },
             },
-            Bracket = Bracket(open, close, $"{folder}/options_bracket.png"),
             Knob = WriteCut(knob, $"{folder}/options_knob.png"),
             Selector = WriteCut(Outline(CutPicture.Read(_tree, selector), selector), $"{folder}/options_selector.png"),
         };
@@ -166,20 +165,6 @@ public sealed partial class EngineAssetWriter
         if (runs.Count != 2)
             throw new InvalidDataException($"The reserves' mode line {file} has {runs.Count} runs of bracket columns, where two were looked for.");
         return (line.Cut(runs[0].Start, 0, runs[0].Width, line.Height), line.Cut(runs[1].Start, 0, runs[1].Width, line.Height), letters);
-    }
-
-    /// <summary>Writes the opening bracket at <paramref name="path"/>, which the closing one is, mirrored (#5558), and gives its path back.</summary>
-    /// <param name="open">The opening bracket as cut.</param>
-    /// <param name="close">The closing one, which is held to it.</param>
-    /// <param name="path">Where in the tree it goes.</param>
-    /// <exception cref="InvalidDataException">The closing bracket is not the opening one mirrored.</exception>
-    private string Bracket(CutPicture open, CutPicture close, string path)
-    {
-        PictureSource source = PictureSource.Made("the bracket about a setting, cut from the pause screen's line of how the reserves refill");
-        SharedPicture(path, open.Pixels, open.Width, open.Height, source);
-        var mirrored = new RgbaPixel[close.Pixels.Length];
-        (int width, int height) = PictureTurns.Turn<RgbaPixel>(close.Pixels, close.Width, close.Height, PictureTurn.FlipX, mirrored);
-        return SharedPicture(path, mirrored, width, height, source);
     }
 
     /// <summary>Writes a part cut for the options page, and gives its path back for the page's data to name.</summary>

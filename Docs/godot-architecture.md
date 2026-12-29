@@ -4,7 +4,7 @@ This is the design guide for the game. [The manifesto](manifesto.md) says what t
 its design; this document says how it is built. Where they disagree, the manifesto wins.
 
 The game is written new in Godot. The old C# code is reference material for what the game does: what the asset
-extractor reads of it is in `extractor/`, and the rest, deleted with the Classic game, is in the repository's
+extractor reads of it is in `Extractor/`, and the rest, deleted with the Classic game, is in the repository's
 history. Nothing in its structure is a constraint unless the player could see the difference.
 
 This guide is not complete and is not meant to be. Each section ends with a note, **Why, and extending it**, that
@@ -55,18 +55,22 @@ a person describing the game to someone would never mention it. Add it here when
 
 ## Project layout
 
-- The project is `godot/`. It has no references to the old code.
+- The game is the Godot project in `Game/`. It has no references to the old code. Its checks are a project of their own
+  (`Tests/Windows`, and `Tests/Android` for a device), as the map editor (`MapEditor/`) and the diagnostics
+  (`Diagnostic/`) are.
 - The engine is in a repository of its own, which this one mounts as a Git submodule in `Engine`: the engine's code
   (`Engine/Godot`, every project's `res://engine`), what it shares with programs that are not Godot projects
   (`Engine/Shared`), its checks (`Engine/Tests`), the scripts that build, import and check a project, and the packages
   of our build of Godot (`Engine/packages`). A clone takes it with `git submodule update --init`.
   [The releases document](releases.md) tells how the private and the public repository each name it.
-- What the game shares with the asset extractor and the map maker, and needs no Godot, is beside it in `core/`: exact
-  numbers, the classes of the data files and how they are read (`Engine.Core`). The game links them in. The randomizer is
+- What the game shares with the asset extractor and the map maker, and needs no Godot, is in `Engine/Shared`: exact
+  numbers, the classes of the engine's data files and how they are read (`Engine.Core`); the classes of this game's own
+  data files are in `Shared/Game/Values`. The game links them in. The randomizer is
   no part of it: it is the project's Randomizer mod, written in Luau, which lays a new file's world out (`WorldLayout`).
-- It has three layers: `engine/` (a game engine with nothing of Super Metroid in it), `game/` (Super Metroid in
-  code, built on the engine, including its compatibility layer) and `assets/` (Super Metroid's art, audio and room
-  layouts as plain, neutral, editable files). `engine/` never references `game/`. What is the project's own and yet data,
+- It has three layers, named throughout by their folders in the project (`res://`): `engine/` (`Engine/Godot`: a game
+  engine with nothing of Super Metroid in it), `game/` (`Game/game`: Super Metroid in code, built on the engine,
+  including its compatibility layer) and `assets/` (Super Metroid's art, audio and room layouts as plain, neutral,
+  editable files). `engine/` never references `game/`. What is the project's own and yet data,
   what the definitions and equipment say, is in `game/world/`, laid out as the assets are, beneath them (`OwnFiles`). The
   rooms are the cartridge's, and assets: the extractor writes them (#5821). The project's own pictures and sounds, those that are no part of the cartridge's, are kept with the asset
   extractor (`Own/`, and `Shapes/` for the shapes it draws symbols and its own letters and figures from), which writes them into the assets with the rest.
@@ -165,10 +169,9 @@ flowchart TD
   skips a phase. When the host falls behind it runs whole updates to catch up, up to a cap.
 - Do not replace Godot's `MainLoop`, and do not move gameplay to a worker thread, unless a specific need is shown.
 
-Order matters only where it changes a result. Two places the old code's order is known to matter, to be confirmed
-when they are built and kept only if the player could tell: each enemy finishes being hit before it acts, enemy by
-enemy, and part of the player's update runs before the enemies and part after. Find the rest per slice; where order
-changes nothing, it is free.
+Order matters only where it changes a result: each enemy finishes being hit before it acts, enemy by enemy, and part
+of the player's update runs before the enemies and part after ([the type system](godot-types.md), section 5, gives
+the whole order). Where order changes nothing, it is free.
 
 ### Pausing and waiting
 
@@ -228,9 +231,8 @@ the same every time. Godot will happily run every node's own callback in tree or
 that, the order is hidden in the scene tree and changes when someone rearranges a scene. So the rule for anything
 new: if it changes gameplay state, it is called by the loop at a named point, and if two things' order could matter,
 their order is stated. Start a new phase or entry point only when something really must happen between two existing
-ones; otherwise it joins the phase it belongs to. Do not copy the old code's phases: begin from the simplest order
-(player, then enemies, then projectiles, then the room) and split only where a result the player can observe
-requires it.
+ones; otherwise it joins the phase it belongs to. The old code's phases are no reason for one: a phase is split only
+where a result the player can observe requires it.
 
 ## Shared state and services
 
@@ -251,6 +253,12 @@ requires it.
   renderer the game started with and the controller pressed last are statics.
 - Dependencies are handed over when an object is built. No service locator, and no "world" object that exposes
   everything.
+  - A session-long service is handed to whatever says it takes it (`ITakes<T>`), and nothing asks for one by its type:
+    the session hands a mode as it takes control and the player as they are made, a room hands each thing that joins it,
+    and what is made with a session is handed by it as it is made (`GameSession.Hand`). Only the game's definition, which
+    adds the services and is made for no one session, finds one of its own among a session's.
+  - What is in a room works with the room's own members (`Room.Sounds`, `Room.Light`, `Room.Camera`, `Room.Progress`,
+    `Room.Random` and the rest), each a part the session handed the room, and does not walk through the session to them.
 - **Configuration.** All configuration is accessed from an instance of `IConfiguration` handed over by dependency
   injection. Nothing reads configuration any other way. A setting is a partial property of the class that goes by it,
   marked `[Configuration("Page:Setting")]`, and nothing else declares it: the engine's generator (`Shared/Generators/Configuration`)
@@ -384,12 +392,15 @@ switching on what another thing is, an interface is missing.
   them, in engine code. A room, enemy or item someone adds or changes works without touching the engine.
 - A room that differs by what has happened is still one room: placed things have a "present when" condition and
   the room's settings have versions (type system, section 5).
+- A room that changes while it is played switches a layer: the things and the patches of terrain that change together
+  (type system, "Layers of a room").
 - How the rooms join, what lies where and where each room lies on the maps is the game's `WorldLayout`, of which the
   rooms are the template (type system, "The world's layout"). Play asks the layout where an exit leads, what an item
   is and which map a room is drawn on, never the room's file, so
   that one game's world can be put together otherwise than another's while every room stays one file. Whatever a
   passage needs of the exit it arrives at before that room is made is the exit's own, read from the world's index;
-  an exit says nothing of the room on its far side.
+  an exit says nothing of the room on its far side. A game may have the exits made from where its rooms lie instead of
+  placed in their files (type system, "The world's layout").
 
 **Why, and extending it.** A room in the editor is where people will spend their time, so
 it should read as the room: open it and see what is there. Hence one file per room, real nodes for placed things as it is
@@ -571,7 +582,7 @@ How what the player does becomes what Samus and the menus are told to do, by the
   were (`ContentLibrary.Shown`, for a `SeenPicture`). Nothing is read back from the graphics card.
 - **One look system, two kinds of look.** The host drives a look only through its contract (`ILook`, and what else it takes part
   in: `ISteppedLook`, `IDrawnLook`, `IToldLook`), so a look whose behaviour is a mod's Luau (`LiveLook`) and one of the game's own,
-  written in C# (`RealWater`), are one to it.
+  written in C# (the engine's `RealWater`), are one to it.
   - The game's own looks stay native for speed: their drawing, shaders and simulations are their own. Joining the system gives
     them who drives them (the host, on the look clock and once a frame shown), what switches them (the display's conditions,
     `IsShown`) and how they are taken over.
@@ -778,9 +789,9 @@ How what the player does becomes what Samus and the menus are told to do, by the
   that object: a shader made again from the same text is compiled again. So every shader of the game's is asked of
   `KeptShaders` by its text, which makes one object of each and keeps it while the program runs, and `ShaderSetup` draws
   those same objects, in scenes smoothed as the game's are. Godot's own materials have one shader for all of a kind, kept
-  only while there is one of it, so `ShaderSetup` keeps one of each kind (`KeepMaterials`). Before this, under Vulkan, every
-  room compiled shaders as it was entered, again on each visit, whatever was drawn before play, and a driver whose
-  compiler cannot be called on several threads at once crashed there (#4898). Extending it: no class makes a `Shader` of
+  only while there is one of it, so `ShaderSetup` keeps one of each kind (`KeepMaterials`). A shader made anew for each
+  room is compiled as the room is entered, on each visit, whatever was drawn before play, and a driver whose
+  compiler cannot be called on several threads at once crashes there (#4898). Extending it: no class makes a `Shader` of
   its own; a filter's, read from a player's file, is the one exception, and goes with its filter.
 - **One graphics card's fault.** A driver can fail at a shader that breaks no rule and draws everywhere else, and no one
   shader suits every driver there is. So a known fault is one card's, not everyone's: `CardFault` names what fails and the
@@ -903,7 +914,7 @@ placed from the `ShownView` and fills the display, not the standard screen.
   flip and rotation of it, in a file named by an id of what it shows, whatever names show it; the names, each with its
   file's id and the turn that makes what it shows from the file, are one file at the root (`pictures.json`), which the
   game reads whole as its first library is made and asks every picture through, reading the file turned as the name
-  shows it (`Engine.Content.PictureNames`, `Engine.Content.PictureTurn`, #4749). Where the extractor is worked on (`godot/assets.ps1`), a picture drawn again
+  shows it (`Engine.Content.PictureNames`, `Engine.Content.PictureTurn`, #4749). Where the extractor is worked on (`Game/assets.ps1`), a picture drawn again
   by a name already drawn fails the making with an error naming every one (#1635, #4749): whatever shows a picture
   again names it; the games make theirs without that check, which is spared them for speed. What both ways of making them
   share, the file kept to make them from, the version made and the making, is `Game.InstalledAssets`. A game
@@ -1022,7 +1033,7 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 - Godot's physics rate is sixty per second; that tick is the game's update.
 - Godot's generated `.godot/` and `android/` folders, the engine fetched for exports (`.export-engine/`), `assets/`, and
   what the game writes beside itself when run (saves, mods, options, diagnostics) are git-ignored. Everything else in
-  `godot/` is committed.
+  a project's folder is committed.
 - The project was created on Godot 4.7.2 (.NET build) and targets .NET 10, the newest of each when it was made. It
   uses Godot's Compatibility renderer, which is all a pixel game of flat images needs. The game may be
   drawn with another (`Engine.Core.Renderer`): the player's RENDERER chooses OpenGL, Direct3D 11 through ANGLE, Vulkan
@@ -1051,7 +1062,7 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   they were when the last build began: a check or a movie on unchanged code starts at once.
 - Each project holds the folders it shares with the others at the top of its `res://`, by its setting
   `filesystem/resource_folders` (`"engine": "../Engine"`), which our build of Godot's editor reads (Docs/releases.md).
-- The build also fails on what compiles and still cannot load in the editor (`Tests/check-editor-types.ps1`, run by
+- The build also fails on what compiles and still cannot load in the editor (`Engine/Tools/check-editor-types.ps1`, run by
   `build-godot.ps1`): a class made in the editor (`[Tool]`) whose exported property is of a script type that is not made
   there. The editor hands such a property a placeholder it cannot take and reports an invalid cast. Such errors are for the
   build to catch, never the editor.
@@ -1077,13 +1088,13 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 - Engine checks use only the engine's own stand-in content, so they pass with `game/` and `assets/` deleted:
   `Tests/check.ps1 --engine-only` runs them in `Engine/Tests/EngineOnly`, a project that compiles the engine and its checks alone
   and references none of the game's code or value classes, so engine code that names anything of the game does not build.
-  The stand-ins are in `engine/tests/`: `StandInRoom` (terrain, collision and a mover), `StandInWorld` (a session,
+  The stand-ins are with the engine's checks (`Engine/Tests/Engine/`): `StandInRoom` (terrain, collision and a mover), `StandInWorld` (a session,
   a player and one room, stepped directly), `StandInGame` (two rooms played through the loop and the engine's
   modes), and `TempAssets` (a throwaway assets folder the check writes its own files into).
 - The checks' objects are not in the scene tree. The few things that work only inside it, such as playing sound,
   are put under `TestRunner.Stage` for the length of the check.
 - What needs a window is not checked this way: drawing, the device input source, and the editor opening the project. How
-  something is drawn is looked at in pictures the capture scene takes of the game (`game/tests/fx_shots.tscn`).
+  something is drawn is looked at in pictures the capture scene takes of the game (`Tests/Game/fx_shots.tscn`).
 - A check builds the smallest scene that shows the behaviour and asserts what the player would observe. It does not
   assert internal fields, and nothing is made public for it.
 - A failure anywhere prints the full error and ends the process with a failing exit code. No dialogs, in the game
@@ -1095,12 +1106,9 @@ internal shape. A new check asks one question about observable behaviour with th
 An engine check that needs something from `game/` to pass means either the check or the engine has a piece of
 Super Metroid in it.
 
-## Build order
+## Engine first
 
-The risky ideas are proved first, then each engine system is built before the things of the game that use it, working
-outward from the player: the player, rooms, room objects, enemies, bosses, screens, cinematics.
-
-The engine part is built first, checked with stand-in content, and only then used by the game part.
+An engine part is built first, checked with stand-in content, and only then used by the game part.
 If building a thing of this game shows the engine is missing something any game would want, the engine gets it
 first.
 
@@ -1109,15 +1117,14 @@ asset extractor is changed to write it in the same change. That is the one place
 code: the extractor's output, and whatever small change lets the extractor read a value it needs.
 The extractor reads the old code's definitions, and of the old code only what it reaches is kept; the rest is in
 the repository's history. A value typed where it could have been read from the old code is
-not a defect, so long as it is right. The rooms were written once from the old room definitions, and their files are the
-source since (#4976); what the movie checks and the map maker still need of those definitions is kept in
-`tools/movie-trace/legacy-definitions.json`, as `cartridge-tables.json` beside it keeps the cartridge's tables. Of the old
-code, the text checks in `tools/godot-rooms` read the names of its sounds, music and messages, and its constants
+not a defect, so long as it is right. The rooms are the cartridge's, written by the extractor (#5821); what the movie
+checks and the map maker need of the old room definitions is kept in
+`Tests/Tools/MovieTrace/legacy-definitions.json`, as `cartridge-tables.json` beside it keeps the cartridge's tables. Of the old
+code, the text checks in `Tests/Tools/GodotRooms` read the names of its sounds, music and messages, and its constants
 (`check-value-kinds`).
 
-**Why, and extending it.** The order is: prove the risky ideas, then build each engine system before the game
-things that use it, working outward from the player. That way every piece of Super Metroid lands on an engine part
-that already works with stand-in content, and the engine never gets shaped around one enemy's needs. Order
+**Why, and extending it.** Every piece of Super Metroid lands on an engine part that already works with stand-in
+content, so the engine never gets shaped around one enemy's needs. Order
 work by dependency, and do the general thing before the particular. If something new shows an engine part was wrong, fix
 the engine part; do not work around it in the game.
 
@@ -1136,7 +1143,7 @@ the engine part; do not work around it in the game.
 
 ## Checking parity
 
-The recorded movies are played through the game from their inputs (`godot/movie.ps1`) and compared with the cartridge on
+The recorded movies are played through the game from their inputs (`Tests/movie.ps1`) and compared with the cartridge on
 observable results, update by update ([SMV gameplay parity](smv-gameplay-parity.md)). What plays or renders one begins the
 game as a movie (`SuperMetroid.PlaysMovie`), held to the cartridge's play by that and not by the player's TAS SYNC. Each must agree
 to its end: they are what parity is judged by. A mismatch is investigated from the observable that differs; the fix is

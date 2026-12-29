@@ -35,27 +35,17 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
     /// <summary>The moves it makes as a bomb shakes it loose, one an update, in pixels: a small square back to where it was.</summary>
     private static readonly (int X, int Y)[] EscapeMoves = [(2, 0), (0, 2), (-2, 0), (0, -2)];
 
-    /// <summary>How it is moving.</summary>
-    protected internal enum Moving
-    {
-        /// <summary>It is pulled toward Samus, gathering speed.</summary>
-        Homing,
-
-        /// <summary>It touches her, and closes on her head.</summary>
-        Closing,
-
-        /// <summary>It is fastened on her head and goes where she goes.</summary>
-        Attached,
-
-        /// <summary>A bomb has shaken it loose, and it makes its few moves away.</summary>
-        Escaping,
-    }
-
     /// <summary>The sounds of its eight cries, by name, of which its cue "cry" sounds one at random.</summary>
     private readonly List<string> _cries = [];
 
-    /// <summary>How it is moving.</summary>
-    private Moving _moving;
+    /// <summary>How it is moving, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Metroid> _moving;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Metroid()
+    {
+        _moving = new StateMachine<Metroid>(this, new Homing());
+    }
 
     /// <summary>How many of <see cref="EscapeMoves"/> it has yet to make; they count down while it is frozen too.</summary>
     private int _escapeMovesLeft;
@@ -149,14 +139,14 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
     {
         if (IsFrozen)
             return;
-        if (_moving == Moving.Attached)
+        if (_moving.Current is Attached)
         {
             // Only a bomb's burst shakes it loose, as the cartridge's shot reaction lets go for a bomb alone: a power
             // bomb's blast reaches it by the common reaction, which only harms it.
             if (!hit.Carries(new HitKind(HitKinds.Bomb)))
                 return;
             _escapeMovesLeft = EscapeMoves.Length;
-            _moving = Moving.Escaping;
+            _moving.ChangeTo(new Escaping());
             ((IDrained)Room.Player).SetDrainFlash(false);
             Play("chasing", restart: true);
             return;
@@ -173,7 +163,7 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
         Velocity = new PixelVelocity(
             Pixels.FromWhole(Position.X.Whole - from.X.Whole).Share(1, 8),
             Pixels.FromWhole(Position.Y.Whole - from.Y.Whole).Share(1, 8));
-        _moving = Moving.Homing;
+        _moving.ChangeTo(new Homing());
         Play("chasing", restart: true);
         if (hit.Carries(new HitKind(HitKinds.Ice)))
         {
@@ -206,7 +196,7 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
     {
         int taken = _drained.Take(Values.DrainHundredths, ((IDrained)samus).SuitDivisor, samus.Inventory.Amount(Inventory.Energy));
         if (taken > 0)
-            samus.Inventory.Lose(Inventory.Energy, taken);
+            samus.Drain(taken);
     }
 
     /// <inheritdoc/>
@@ -217,29 +207,29 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
         if (samus.BodyPowers.Any(power => power.IsActive))
         {
             // Samus's body, when it is a weapon, throws it off rather than hurting it.
-            if (_moving == Moving.Attached)
+            if (_moving.Current is Attached)
                 return;
             Velocity = new PixelVelocity(
                 Pixels.FromWhole(Position.X.Whole - samus.Position.X.Whole).Share(1, 4),
                 Pixels.FromWhole(Position.Y.Whole - aimY).Share(1, 4));
-            _moving = Moving.Homing;
+            _moving.ChangeTo(new Homing());
             Play("chasing", restart: true);
             return;
         }
 
-        if (_moving != Moving.Escaping)
+        if (_moving.Current is not Escaping)
         {
             if (Feeding.SoundIsDue(Room, Values.FeedingSoundEvery, Values.FeedingSoundLeastEnergy))
                 Sound(Values.FeedingSound);
             Drain(samus);
         }
 
-        if (_moving is Moving.Attached or Moving.Escaping)
+        if (_moving.Current is Attached or Escaping)
             return;
-        _moving = Moving.Closing;
+        _moving.ChangeTo(new ClosingStage());
         if (Math.Abs(Position.X.Whole - samus.Position.X.Whole) >= Values.LatchDistance || Math.Abs(Position.Y.Whole - aimY) >= Values.LatchDistance)
             return;
-        _moving = Moving.Attached;
+        _moving.ChangeTo(new Attached());
 
         // Fastened on, it has her flash for as long as it holds her.
         ((IDrained)Room.Player).SetDrainFlash(true);
@@ -249,45 +239,74 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
     /// <inheritdoc/>
     protected override void Behave()
     {
-        int aimX = Target.X.Whole, aimY = Target.Y.Whole - Values.AimAbove;
-        Pixels fastest = Pixels.FromWhole(Values.FastestChase);
-        switch (_moving)
-        {
-            case Moving.Homing:
-                // It is pulled toward its aim, harder the further off it is.
-                Fly(
-                    Limited(Velocity.X - Pull(Position.X.Whole - aimX), fastest),
-                    Limited(Velocity.Y - Pull(Position.Y.Whole - aimY), fastest));
-                break;
-
-            case Moving.Closing:
-                Fly(Pixels.FromWhole(Closing(aimX, Position.X.Whole)), Pixels.FromWhole(Closing(aimY, Position.Y.Whole)));
-                break;
-
-            case Moving.Attached:
-                // Its whole pixels are held on her; the part of a pixel it had stays.
-                Position = new PixelPosition(Position.X.WithWhole(aimX), Position.Y.WithWhole(aimY));
-                Velocity = PixelVelocity.Zero;
-                break;
-
-            case Moving.Escaping:
-                (int x, int y) = EscapeMoves[^_escapeMovesLeft];
-                Position += PixelOffset.FromWhole(x, y);
-                Velocity = PixelVelocity.Zero;
-                if (--_escapeMovesLeft == 0)
-                {
-                    _moving = Moving.Homing;
-                    Play("chasing", restart: true);
-                }
-
-                break;
-
-            default:
-                throw new InvalidOperationException($"Undefined Metroid movement {_moving}.");
-        }
+        _moving.Step();
 
         Step(_electricity, "Electricity");
         StepShell();
+    }
+
+    /// <summary>It is pulled toward Samus, gathering speed.</summary>
+    private sealed class Homing : State<Metroid>
+    {
+        /// <inheritdoc/>
+        public override State<Metroid> Step(Metroid metroid)
+        {
+            int aimX = metroid.Target.X.Whole, aimY = metroid.Target.Y.Whole - metroid.Values.AimAbove;
+            Pixels fastest = Pixels.FromWhole(metroid.Values.FastestChase);
+            // It is pulled toward its aim, harder the further off it is.
+            metroid.Fly(
+                metroid.Limited(metroid.Velocity.X - metroid.Pull(metroid.Position.X.Whole - aimX), fastest),
+                metroid.Limited(metroid.Velocity.Y - metroid.Pull(metroid.Position.Y.Whole - aimY), fastest));
+            return metroid._moving.Current;
+        }
+    }
+
+    /// <summary>It touches her, and closes on her head.</summary>
+    private sealed class ClosingStage : State<Metroid>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Closing";
+
+        /// <inheritdoc/>
+        public override State<Metroid> Step(Metroid metroid)
+        {
+            int aimX = metroid.Target.X.Whole, aimY = metroid.Target.Y.Whole - metroid.Values.AimAbove;
+            metroid.Fly(Pixels.FromWhole(metroid.Closing(aimX, metroid.Position.X.Whole)), Pixels.FromWhole(metroid.Closing(aimY, metroid.Position.Y.Whole)));
+            return metroid._moving.Current;
+        }
+    }
+
+    /// <summary>It is fastened on her head and goes where she goes.</summary>
+    private sealed class Attached : State<Metroid>
+    {
+        /// <inheritdoc/>
+        public override State<Metroid> Step(Metroid metroid)
+        {
+            int aimX = metroid.Target.X.Whole, aimY = metroid.Target.Y.Whole - metroid.Values.AimAbove;
+            // Its whole pixels are held on her; the part of a pixel it had stays.
+            metroid.Position = new PixelPosition(metroid.Position.X.WithWhole(aimX), metroid.Position.Y.WithWhole(aimY));
+            metroid.Velocity = PixelVelocity.Zero;
+            return metroid._moving.Current;
+        }
+    }
+
+    /// <summary>A bomb has shaken it loose, and it makes its few moves away.</summary>
+    private sealed class Escaping : State<Metroid>
+    {
+        /// <inheritdoc/>
+        public override State<Metroid> Step(Metroid metroid)
+        {
+            (int x, int y) = EscapeMoves[^metroid._escapeMovesLeft];
+            metroid.Position += PixelOffset.FromWhole(x, y);
+            metroid.Velocity = PixelVelocity.Zero;
+            if (--metroid._escapeMovesLeft == 0)
+            {
+                metroid._moving.ChangeTo(new Homing());
+                metroid.Play("chasing", restart: true);
+            }
+
+            return metroid._moving.Current;
+        }
     }
 
     /// <inheritdoc/>

@@ -1,3 +1,4 @@
+using Engine.Actors.Components;
 using Engine.Configuration;
 using Engine.Content;
 using Engine.Looks;
@@ -22,8 +23,26 @@ namespace Game.Rooms.Ceres;
 /// The floor it turns is hidden until the getaway and after it; its parts "Capsule" and "Wings" are the visuals that
 /// change as he flies.
 /// </remarks>
-public partial class CeresGetaway : RoomSequence, IOpeningStep
+public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITakes<Escape>, Engine.Core.ITakes<Compatibility.LeftoverStridePace>, Engine.Core.ITakes<HudStyles>
 {
+    /// <summary>The session's styles of the HUD, handed as this is made.</summary>
+    private HudStyles _hudStyles = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<HudStyles>.Take(HudStyles service) => _hudStyles = service;
+
+    /// <summary>The session's escape's countdown, handed as this is made.</summary>
+    private Escape _escape = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Escape>.Take(Escape service) => _escape = service;
+
+    /// <summary>The session's pace of a stride the cartridge left over, handed as this is made.</summary>
+    private Compatibility.LeftoverStridePace _stridePace = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Compatibility.LeftoverStridePace>.Take(Compatibility.LeftoverStridePace service) => _stridePace = service;
+
     /// <summary>The floor he flies off over.</summary>
     [Export]
     public NodePath Floor { get; set; } = new();
@@ -114,33 +133,23 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         (20, 48, 1), (32, 128, 1), (32, 256, 3),
     ];
 
-    /// <summary>How far the getaway and the self-destruct after it have got.</summary>
-    private enum Stage
+    /// <summary>How far it has got, each stage of it a state of its own.</summary>
+    private readonly StateMachine<CeresGetaway> _stage;
+
+    /// <summary>The room, as the step of its stage is given it this update.</summary>
+    private Room _station = null!;
+
+    /// <summary>How many updates it has played, as the step of its stage is given it this update.</summary>
+    private int _elapsed;
+
+    /// <summary>Whether the step of its stage said the getaway is over.</summary>
+    private bool _over;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public CeresGetaway()
     {
-        /// <summary>He flies off over the turning floor.</summary>
-        Flying,
-
-        /// <summary>He is gone, and the warning's layer has not come up yet.</summary>
-        BeforeWarning,
-
-        /// <summary>The warning's layer is up, with nothing written on it yet.</summary>
-        BeforeHeading,
-
-        /// <summary>The heading shows, flashing, and the escape's music plays.</summary>
-        HoldingHeading,
-
-        /// <summary>The warning's words are being typed out beneath it.</summary>
-        Typing,
-
-        /// <summary>They are all there: the countdown begins as the next update opens.</summary>
-        Finishing,
-
-        /// <summary>The countdown runs, and the warning goes on flashing for as long as the room is there.</summary>
-        Alarm,
+        _stage = new StateMachine<CeresGetaway>(this, new Flying());
     }
-
-    /// <summary>How far it has got.</summary>
-    private Stage _stage;
 
     /// <summary>How many more updates the stage it is at waits, where that stage waits a set while.</summary>
     private int _wait;
@@ -195,65 +204,146 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     /// <inheritdoc/>
     protected override bool Play(Room room, int elapsed)
     {
+        _station = room;
+        _elapsed = elapsed;
         if (elapsed == 0)
             Begin(room);
-        switch (_stage)
+        _stage.Step();
+        return _over;
+    }
+
+    /// <summary>He flies off over the turning floor.</summary>
+    private sealed class Flying : State<CeresGetaway>
+    {
+        /// <inheritdoc/>
+        public override State<CeresGetaway> Step(CeresGetaway getaway)
         {
-            case Stage.Flying:
-                Fly(room);
-                break;
-
-            case Stage.BeforeWarning:
-                if (--_wait > 0)
-                    break;
-                // The warning's layer comes up, with nothing on it yet.
-                _warning = new ScreenLayer { Name = "Warning", Layer = 5 };
-                AddChild(_warning);
-                _style = HudStyles.Of(room.Session).Chosen(room.Session);
-                if ((_stageOfPage = HudStyles.Of(room.Session).StageOf(room.Session, HudPages.EscapeWarning)) is not null)
-                    _warning.AddChild(_stageOfPage);
-                (_stage, _wait) = (Stage.BeforeHeading, 8);
-                goto case Stage.BeforeHeading;
-
-            case Stage.BeforeHeading:
-                if (--_wait > 0)
-                    break;
-                ShowHeading(room);
-                _shownFor = 0;
-                room.Session.Sounds.RequestMusic(EscapeMusic);
-                (_stage, _wait) = (Stage.HoldingHeading, HeadingHeld);
-                break;
-
-            case Stage.HoldingHeading:
-                StepAlarm(elapsed);
-                if (--_wait > 0)
-                    break;
-                BeginTyping(room);
-                _stage = Stage.Typing;
-                break;
-
-            case Stage.Typing:
-                StepAlarm(elapsed);
-                TypedText words = _words ?? throw new InvalidOperationException("The warning is not being typed.");
-                if (_subtitle is not null && ++_typedFor == 32)
-                    _subtitle.Visible = true;
-                // It is done on the update that would have typed another letter, had there been one.
-                if (!words.IsOver)
-                    words.Step(room.Session.Sounds);
-                else
-                    _stage = Stage.Finishing;
-                break;
-
-            case Stage.Alarm:
-                StepAlarm(elapsed);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Ridley's getaway has no stage {_stage}.");
+            Room room = getaway._station;
+            getaway.Fly(room);
+            getaway.ShowPage();
+            getaway._over = false;
+            return getaway._stage.Current;
         }
+    }
 
-        ShowPage();
-        return false;
+    /// <summary>He is gone, and the warning's layer has not come up yet.</summary>
+    private sealed class BeforeWarning : State<CeresGetaway>
+    {
+        /// <inheritdoc/>
+        public override State<CeresGetaway> Step(CeresGetaway getaway)
+        {
+            Room room = getaway._station;
+            if (--getaway._wait > 0)
+            {
+                getaway.ShowPage();
+                getaway._over = false;
+                return getaway._stage.Current;
+            }
+            // The warning's layer comes up, with nothing on it yet.
+            getaway._warning = new ScreenLayer { Name = "Warning", Layer = 5 };
+            getaway.AddChild(getaway._warning);
+            getaway._style = getaway._hudStyles.Chosen(room.Session);
+            if ((getaway._stageOfPage = getaway._hudStyles.StageOf(room.Session, HudPages.EscapeWarning)) is not null)
+                getaway._warning.AddChild(getaway._stageOfPage);
+            getaway._wait = 8;
+            getaway._stage.ChangeTo(new BeforeHeading());
+            return new BeforeHeading().Step(getaway);
+        }
+    }
+
+    /// <summary>The warning's layer is up, with nothing written on it yet.</summary>
+    private sealed class BeforeHeading : State<CeresGetaway>
+    {
+        /// <inheritdoc/>
+        public override State<CeresGetaway> Step(CeresGetaway getaway)
+        {
+            Room room = getaway._station;
+            if (--getaway._wait > 0)
+            {
+                getaway.ShowPage();
+                getaway._over = false;
+                return getaway._stage.Current;
+            }
+            getaway.ShowHeading(room);
+            getaway._shownFor = 0;
+            room.Sounds.RequestMusic(getaway.EscapeMusic);
+            getaway._wait = HeadingHeld;
+            getaway._stage.ChangeTo(new HoldingHeading());
+            getaway.ShowPage();
+            getaway._over = false;
+            return getaway._stage.Current;
+        }
+    }
+
+    /// <summary>The heading shows, flashing, and the escape's music plays.</summary>
+    private sealed class HoldingHeading : State<CeresGetaway>
+    {
+        /// <inheritdoc/>
+        public override State<CeresGetaway> Step(CeresGetaway getaway)
+        {
+            Room room = getaway._station;
+            int elapsed = getaway._elapsed;
+            getaway.StepAlarm(elapsed);
+            if (--getaway._wait > 0)
+            {
+                getaway.ShowPage();
+                getaway._over = false;
+                return getaway._stage.Current;
+            }
+            getaway.BeginTyping(room);
+            getaway._stage.ChangeTo(new Typing());
+            getaway.ShowPage();
+            getaway._over = false;
+            return getaway._stage.Current;
+        }
+    }
+
+    /// <summary>The warning's words are being typed out beneath it.</summary>
+    private sealed class Typing : State<CeresGetaway>
+    {
+        /// <inheritdoc/>
+        public override State<CeresGetaway> Step(CeresGetaway getaway)
+        {
+            Room room = getaway._station;
+            int elapsed = getaway._elapsed;
+            getaway.StepAlarm(elapsed);
+            TypedText words = getaway._words ?? throw new InvalidOperationException("The warning is not being typed.");
+            if (getaway._subtitle is not null && ++getaway._typedFor == 32)
+                getaway._subtitle.Visible = true;
+            // It is done on the update that would have typed another letter, had there been one.
+            if (!words.IsOver)
+                words.Step(room.Sounds);
+            else
+                getaway._stage.ChangeTo(new Finishing());
+            getaway.ShowPage();
+            getaway._over = false;
+            return getaway._stage.Current;
+        }
+    }
+
+    /// <summary>They are all there: the countdown begins as the next update opens.</summary>
+    private sealed class Finishing : State<CeresGetaway>
+    {
+        /// <inheritdoc/>
+        public override State<CeresGetaway> Step(CeresGetaway getaway)
+        {
+            // The countdown's beginning takes it on from here before it is played again.
+            throw new InvalidOperationException("Ridley's getaway has no stage Finishing.");
+        }
+    }
+
+    /// <summary>The countdown runs, and the warning goes on flashing for as long as the room is there.</summary>
+    private sealed class Alarm : State<CeresGetaway>
+    {
+        /// <inheritdoc/>
+        public override State<CeresGetaway> Step(CeresGetaway getaway)
+        {
+            int elapsed = getaway._elapsed;
+            getaway.StepAlarm(elapsed);
+            getaway.ShowPage();
+            getaway._over = false;
+            return getaway._stage.Current;
+        }
     }
 
     /// <summary>
@@ -264,14 +354,14 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     /// <param name="room">The room, whose game's progress records it and whose escape begins its countdown.</param>
     public void StepOpening(Room room)
     {
-        if (_stage != Stage.Finishing)
+        if (_stage.Current is not Finishing)
             return;
-        room.Session.Progress.Record(StoryEvents.CeresSelfDestructStarted);
-        room.Session.Progress.Record(Bosses.Defeated(Bosses.CeresRidley));
-        room.Session.Service<Escape>().Begin(Escape.CeresTime);
+        room.Progress.Record(StoryEvents.CeresSelfDestructStarted);
+        room.Progress.Record(Bosses.Defeated(Bosses.CeresRidley));
+        _escape.Begin(Escape.CeresTime);
         this.Tell(ToldWhenCountdownBegins, "start");
 
-        _stage = Stage.Alarm;
+        _stage.ChangeTo(new Alarm());
     }
 
     /// <summary>
@@ -281,11 +371,12 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     /// <param name="room">The room he leaves, whose content holds the file of what his wings leave behind.</param>
     private void Begin(Room room)
     {
-        room.Session.Progress.Record(StoryEvents.CeresRidleyEscaped);
-        (_stage, _flown, _angle, _scroll) = (Stage.Flying, 0, 1, new Vector2I(-128, 32));
+        room.Progress.Record(StoryEvents.CeresRidleyEscaped);
+        (_flown, _angle, _scroll) = (0, 1, new Vector2I(-128, 32));
+        _stage.ChangeTo(new Flying());
         (_capsule, _wings, _alarm, _typedFor) = (0, 0, -1, 0);
         (_stageOfPage, _shownFor) = (null, 0);
-        if (room.Session.Progress.Has(StoryEvents.CeresRidleyKilled))
+        if (room.Progress.Has(StoryEvents.CeresRidleyKilled))
         {
             BeginLastMoments();
             return;
@@ -311,7 +402,11 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     }
 
     /// <summary>He is gone: the station's last moments begin, the warning a little after.</summary>
-    private void BeginLastMoments() => (_stage, _wait) = (Stage.BeforeWarning, 7);
+    private void BeginLastMoments()
+    {
+        _wait = 7;
+        _stage.ChangeTo(new BeforeWarning());
+    }
 
     /// <summary>Plays one update of the flight, or ends it.</summary>
     /// <param name="room">The room, for its player, whom he throws aside, its sounds and its clock, which times his pictures.</param>
@@ -327,7 +422,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         }
 
         if (_flown == 0 && GetawaySound.Length > 0)
-            room.Session.Sounds.Request(GetawaySound, channel: "room");
+            room.Sounds.Request(GetawaySound, channel: "room");
         if (_flown == ShoveUpdate && !room.Player.Decides(Decisions.RidleyGetawayLeavesSamusBe))
             room.Player.ChangeState(ShovedState.Of(room.Player));
         (int size, Vector2I drift) = FlightStep(_flown);
@@ -336,7 +431,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         _angle += TurnPerUpdate;
         ShowFloor(floor, size);
 
-        long updates = room.Session.Clock.Updates;
+        long updates = room.Clock.Updates;
         if (updates % 4 == 0 && CapsulePictures.Count > 0)
         {
             _capsule = (_capsule + 1) % CapsulePictures.Count;
@@ -350,7 +445,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
 
             // The cartridge lays the wings' picture out where Samus's stride reads its unwritten pace.
             if (_wingStrideUpdates.Count != 0)
-                room.Session.Service<Compatibility.LeftoverStridePace>().TakeLeftByWings(_wingStrideUpdates[_wings]);
+                _stridePace.TakeLeftByWings(_wingStrideUpdates[_wings]);
         }
     }
 
@@ -400,7 +495,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         if (HeadingWords.Length == 0)
             return;
         PlacedWordsData words = room.Content.Data<PlacedWordsData>(HeadingWords);
-        PixelText heading = PlacedWords.Of(words, Vector2.Zero, room.Content, room.Session.Text);
+        PixelText heading = PlacedWords.Of(words, Vector2.Zero, room.Content, room.Text);
         heading.Name = "Heading";
         Written().AddChild(heading);
     }
@@ -421,15 +516,15 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     private void BeginTyping(Room room)
     {
         string layoutFile = $"{LayoutFolder}/{Message}.json";
-        TypedWarningData layout = room.Session.Content.Data<TypedWarningData>(layoutFile);
+        TypedWarningData layout = room.PlainContent.Data<TypedWarningData>(layoutFile);
         _words = new TypedText
         {
-            Name = "Words", Font = LetterFont.Read(room.Session.Content, layout.Font), UpdatesPerCharacter = layout.UpdatesPerLetter,
+            Name = "Words", Font = LetterFont.Read(room.PlainContent, layout.Font), UpdatesPerCharacter = layout.UpdatesPerLetter,
             UndelayedCharacters = layout.UndelayedLetters, Sound = layout.LetterSound, LettersPerSound = layout.LettersPerSound,
             Position = new Vector2(layout.X, layout.Y),
         };
         Written().AddChild(_words);
-        _words.Type(room.Session.Text.Get(Message));
+        _words.Type(room.Text.Get(Message));
         _typedFor = 0;
         if (Subtitle.Length == 0)
             return;
@@ -440,7 +535,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         if (!second.Languages.Contains(Game.Settings.CartridgeLanguage.Of(room.Session)))
             return;
         _subtitle = new Node2D { Name = "Subtitle", Visible = false };
-        PlacedWords.Lay(_subtitle, second.Words, room.Content, room.Session.Text);
+        PlacedWords.Lay(_subtitle, second.Words, room.Content, room.Text);
         Written().AddChild(_subtitle);
     }
 
@@ -485,7 +580,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     /// <summary>Has the warning's words drawn as the HUD's style is now, as the player changes it while they show (#5127).</summary>
     private void FollowStyle()
     {
-        string style = HudStyles.Of(Room.Session).Chosen(Room.Session);
+        string style = _hudStyles.Chosen(Room.Session);
         if (_warning is null || style == _style)
             return;
         _style = style;
@@ -493,7 +588,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         HudStage? gone = _stageOfPage;
         // Every line of it moves, the second line too, which is laid as a group of its own (#5161).
         Node[] words = [.. from.GetChildren().OfType<CanvasItem>().Where(child => child != gone)];
-        _stageOfPage = HudStyles.Of(Room.Session).StageOf(Room.Session, HudPages.EscapeWarning);
+        _stageOfPage = _hudStyles.StageOf(Room.Session, HudPages.EscapeWarning);
         if (_stageOfPage is not null)
             _warning.AddChild(_stageOfPage);
         if (Written() != from)

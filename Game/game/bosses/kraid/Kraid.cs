@@ -55,8 +55,14 @@ namespace Game.Enemies;
 /// "rising_rock", "rising_rock_small" and "ceiling_rock". All its places are in the room's own pixels.</para>
 /// </remarks>
 [ModOverridable]
-public partial class Kraid : Boss
+public partial class Kraid : Boss, Engine.Core.ITakes<Compatibility.SharedFadeCount>
 {
+    /// <summary>The session's count of steps the gradual fades share, handed as this is made.</summary>
+    private Compatibility.SharedFadeCount _fadeCount = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Compatibility.SharedFadeCount>.Take(Compatibility.SharedFadeCount service) => _fadeCount = service;
+
     /// <inheritdoc/>
     public override KraidValues Values => (KraidValues)base.Values;
 
@@ -103,172 +109,6 @@ public partial class Kraid : Boss
     /// <summary>How far across the room it starts its second walk from.</summary>
     [Export]
     public virtual int SecondPhaseStartX { get; set; } = 288;
-
-    /// <summary>The parts of its fight, from the floor and back into it.</summary>
-    protected internal enum Stage
-    {
-        /// <summary>It rises out of the floor to show its upper half (<see cref="Rise"/>).</summary>
-        Rising,
-
-        /// <summary>It fights, at half its height or, once <see cref="HasGrown"/>, at the whole of it (<see cref="Fight"/>).</summary>
-        Fighting,
-
-        /// <summary>It rises to its full height through the ceiling (<see cref="Growth"/>).</summary>
-        Growing,
-
-        /// <summary>It dies and sinks (<see cref="Death"/>).</summary>
-        Dying,
-
-        /// <summary>It has sunk, and the room comes back out of the dark (<see cref="Sinking"/>).</summary>
-        Sunk,
-    }
-
-    /// <summary>The steps of its rising out of the floor, in order.</summary>
-    protected internal enum Rise
-    {
-        /// <summary>It waits under the floor, not shown.</summary>
-        Wait,
-
-        /// <summary>Its body and head are shown, still under the floor.</summary>
-        ShowBody,
-
-        /// <summary>The room begins to shake and the fight's music is asked for.</summary>
-        StartQuake,
-
-        /// <summary>A rock flies up every sixteenth update.</summary>
-        SlowRocks,
-
-        /// <summary>A rock flies up every eighth update.</summary>
-        FastRocks,
-
-        /// <summary>It comes up, rocking from side to side, among more rocks.</summary>
-        RaiseBody,
-    }
-
-    /// <summary>What its head is doing in the fight.</summary>
-    protected internal enum Fight
-    {
-        /// <summary>It thinks before its mouth opens to spit; a shot at its body meanwhile sets its eye glowing instead.</summary>
-        FirstThinking,
-
-        /// <summary>It thinks for the first time at its full height, after which it roars without spitting.</summary>
-        SecondThinking,
-
-        /// <summary>It roars of itself, and spits rocks while its mouth is wide open.</summary>
-        MouthOpenAttack,
-
-        /// <summary>It roars after its eye has glowed, and spits nothing.</summary>
-        MouthOpenReaction,
-
-        /// <summary>It was hit in the mouth with openings yet to come, and waits before its eye glows for the next.</summary>
-        WaitBeforeEyeGlow,
-
-        /// <summary>Its eye begins to glow.</summary>
-        BeginEyeGlow,
-
-        /// <summary>Its eye brightens until it is at its brightest.</summary>
-        GlowEye,
-
-        /// <summary>Its eye dims back to its own colours, and its mouth opens once it has.</summary>
-        UnglowEye,
-
-        /// <summary>It is about to grow, and its head plays on for the while before.</summary>
-        HeadBeforeGrowth,
-    }
-
-    /// <summary>The steps of its rising to its full height, in order.</summary>
-    protected internal enum Growth
-    {
-        /// <summary>What is told of its growing is told, so that the view may follow it up.</summary>
-        ReleaseCamera,
-
-        /// <summary>It rises, rocks falling from the ceiling as it breaks through.</summary>
-        BreakCeiling,
-
-        /// <summary>Its body is drawn in front of Samus, and its arm is met again.</summary>
-        BringInFront,
-
-        /// <summary>Its feet come to stand as they do between walks.</summary>
-        SettleParts,
-
-        /// <summary>The fade of its room's backdrop is made ready.</summary>
-        ShowBackdrop,
-
-        /// <summary>Its room's backdrop fades into its colours, after which it fights on.</summary>
-        FadeBackdrop,
-    }
-
-    /// <summary>The steps of its death, in order, until it has sunk.</summary>
-    protected internal enum Death
-    {
-        /// <summary>It cries out as its room fades to black.</summary>
-        FadeOut,
-
-        /// <summary>Its body is behind the room's tiles again, for one update.</summary>
-        ShowBody,
-
-        /// <summary>The room begins to shake and its parts take the poses it sinks in.</summary>
-        StartSinking,
-
-        /// <summary>It sinks a pixel an update, the platforms crumbling after it.</summary>
-        Sink,
-    }
-
-    /// <summary>The steps of what follows once it has sunk, in order.</summary>
-    protected internal enum Sinking
-    {
-        /// <summary>Its body is no longer shown.</summary>
-        HideBody,
-
-        /// <summary>A few updates pass in the dark.</summary>
-        Wait,
-
-        /// <summary>The room comes back out of the dark, and its victory's music is asked for.</summary>
-        FadeIn,
-
-        /// <summary>All of it is over.</summary>
-        Finished,
-    }
-
-    /// <summary>What its legs are doing.</summary>
-    protected internal enum FootDoing
-    {
-        /// <summary>Nothing: it rises, grows or sinks.</summary>
-        Resting,
-
-        /// <summary>At half its height, it stands until it is time to lunge.</summary>
-        FirstThinking,
-
-        /// <summary>It is about to lunge, once the swing of its arm is past its pause.</summary>
-        PrepareLunge,
-
-        /// <summary>It lunges to the left, a stride at a time.</summary>
-        Lunge,
-
-        /// <summary>It has reached as far as it lunges, and stands for an update.</summary>
-        WaitBeforeRetreat,
-
-        /// <summary>It backs off to where it rose.</summary>
-        Retreat,
-
-        /// <summary>Grown, it backs to where its walks begin.</summary>
-        WalkToStart,
-
-        /// <summary>It stands there before its first walk.</summary>
-        WaitBeforeSecond,
-
-        /// <summary>It sets off on the first walk, which is always the same.</summary>
-        SecondBegin,
-
-        /// <summary>It stands where a walk has taken it, and then picks the next by chance.</summary>
-        SecondThinking,
-
-        /// <summary>It walks to the right, backward.</summary>
-        WalkingRight,
-
-        /// <summary>It walks to the left, forward.</summary>
-        WalkingLeft,
-    }
 
     /// <summary>How the swing of its arm stands: not a plain swing, a plain swing not yet at its pause, or one past it.</summary>
     protected internal enum Swing
@@ -401,26 +241,38 @@ public partial class Kraid : Boss
     /// <summary>The walks it may take next from each place it may stand, by how far across the room that is, in pixels.</summary>
     private readonly Dictionary<int, List<Walk>> _walks = [];
 
-    /// <summary>The part of its fight it is in.</summary>
-    private Stage _stage;
+    /// <summary>The part of its fight it is in, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Kraid> _stage;
 
-    /// <summary>The step of its rise it is at.</summary>
-    private Rise _rise;
+    /// <summary>The step of its rise it is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Kraid> _rise;
 
-    /// <summary>What its head is doing in the fight.</summary>
-    private Fight _fight;
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Kraid()
+    {
+        _stage = new StateMachine<Kraid>(this, new Rising());
+        _foot = new StateMachine<Kraid>(this, new Resting());
+        _sinking = new StateMachine<Kraid>(this, new HideBody());
+        _death = new StateMachine<Kraid>(this, new FadeOut());
+        _growth = new StateMachine<Kraid>(this, new ReleaseCamera());
+        _fight = new StateMachine<Kraid>(this, new FirstThinking());
+        _rise = new StateMachine<Kraid>(this, new Wait());
+    }
 
-    /// <summary>The step of its growth it is at.</summary>
-    private Growth _growth;
+    /// <summary>What its head is doing in the fight, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Kraid> _fight;
 
-    /// <summary>The step of its death it is at.</summary>
-    private Death _death;
+    /// <summary>The step of its growth it is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Kraid> _growth;
 
-    /// <summary>The step it is at once sunk.</summary>
-    private Sinking _sinking;
+    /// <summary>The step of its death it is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Kraid> _death;
 
-    /// <summary>What its legs are doing.</summary>
-    private FootDoing _foot;
+    /// <summary>The step it is at once sunk, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Kraid> _sinking;
+
+    /// <summary>What its legs are doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Kraid> _foot;
 
     /// <summary>How the swing of its arm stands.</summary>
     private Swing _swing;
@@ -447,7 +299,7 @@ public partial class Kraid : Boss
     private int _openLeft;
 
     /// <summary>The count every gradual fade shares, by which his backdrop's fades are over.</summary>
-    protected virtual Compatibility.SharedFadeCount FadeCount => Room.Session.Service<Compatibility.SharedFadeCount>();
+    protected virtual Compatibility.SharedFadeCount FadeCount => _fadeCount;
 
     /// <summary>The number in <see cref="_ceilingRocks"/> of the piece of ceiling that breaks next.</summary>
     private int _nextCeilingRock;
@@ -486,7 +338,7 @@ public partial class Kraid : Boss
     public virtual bool HasGrown { get; private set; }
 
     /// <summary>Whether it is dying or gone: its spikes and nails go with it.</summary>
-    public virtual bool IsFinished => _stage is Stage.Dying or Stage.Sunk;
+    public virtual bool IsFinished => _stage.Current is Dying or SunkStage;
 
     /// <summary>How high Samus can be pushed up out of its body: no higher than this, in the room's pixels.</summary>
     public virtual int EjectionLimitY { get; private set; } = 324;
@@ -514,9 +366,6 @@ public partial class Kraid : Boss
 
     /// <summary>Where its arm is.</summary>
     public virtual PixelPosition ArmPosition => Position + PixelOffset.FromWhole(0, -44);
-
-    /// <summary>Has the lowest of its spikes fire at once, as a touch of its arm does.</summary>
-    public event Action? ArmTouched;
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -585,7 +434,7 @@ public partial class Kraid : Boss
     /// <inheritdoc/>
     /// <remarks>Its body is out of reach of shots while it rises and once it sinks; its arm while it is harmless or finished.</remarks>
     public override bool IsHitBy(HitSide side) =>
-        _stage != Stage.Sunk && !(_stage == Stage.Dying && _death == Death.Sink) && base.IsHitBy(side);
+        _stage.Current is not SunkStage && !(_stage.Current is Dying && _death.Current is Sink) && base.IsHitBy(side);
 
     /// <summary>Whether the pieces of its arm stop shots at the moment.</summary>
     protected virtual bool ArmTakesShots => !IsFinished && !_armHarmless;
@@ -678,11 +527,11 @@ public partial class Kraid : Boss
         // and is not made with none free.
         string dud = hit.CarriesAny([new HitKind(HitKinds.SuperMissile), new HitKind(HitKinds.PowerBomb)]) ? Values.BigDudEffect : Values.DudEffect;
         if (dud.Length > 0 && hit.At is { } shotAt)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, dud), shotAt, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Compatibility.EnemyEffects.Leave(Room, dud, shotAt);
         Sound(Values.DudSound);
-        if (IsArmShield(part) || _stage != Stage.Fighting || _fight != Fight.FirstThinking)
+        if (IsArmShield(part) || _stage.Current is not Fighting || _fight.Current is not FirstThinking)
             return;
-        _fight = Fight.BeginEyeGlow;
+        _fight.ChangeTo(new BeginEyeGlow());
         if (hit.Carries(new HitKind(HitKinds.Charged)))
             _mouthReopens = 3;
     }
@@ -690,13 +539,13 @@ public partial class Kraid : Boss
     /// <inheritdoc/>
     protected override bool DiesAtOnce(Hit hit)
     {
-        if (_stage is Stage.Fighting or Stage.Growing)
+        if (_stage.Current is Fighting or Growing)
         {
             // Its death is set going by the killing shot itself, on this very update: its arm and head take up
             // their dying, and the spikes of the floor start to crumble. Its hurt then holds it still like any other,
             // and the room starts to fade once that is over.
-            _stage = Stage.Dying;
-            _death = Death.FadeOut;
+            _stage.ChangeTo(new Dying());
+            _death.ChangeTo(new FadeOut());
             (_mouthReopens, _mouthReopenMarked) = (0, false);
             ShowShields();
             PlayPart("Arm", "arm_dying_or_preparing_to_lunge", restart: true);
@@ -721,7 +570,8 @@ public partial class Kraid : Boss
 
         // Its arm knocks Samus back, and sets off the lowest spike.
         ShiftPlayer(PixelOffset.FromWhole(4, -8));
-        ArmTouched?.Invoke();
+        foreach (IKraidPart ofHis in GroupMembers.OfType<IKraidPart>().ToList())
+            ofHis.ArmTouched();
         base.Touch(part);
     }
 
@@ -733,7 +583,7 @@ public partial class Kraid : Boss
     /// <exception cref="InvalidOperationException">It is no longer waiting to rise.</exception>
     public virtual void WaitBeforeRising(int updates)
     {
-        if (_stage != Stage.Rising || _rise != Rise.Wait)
+        if (_stage.Current is not Rising || _rise.Current is not Wait)
             throw new InvalidOperationException("Kraid can be told how long to wait before rising only while it waits to rise.");
         _wait = updates;
     }
@@ -749,8 +599,8 @@ public partial class Kraid : Boss
             _armPoses?.TakeNone();
             _footPoses?.TakeNone();
             _headPoses?.TakeNone();
-            _stage = Stage.Sunk;
-            _sinking = Sinking.HideBody;
+            _stage.ChangeTo(new SunkStage());
+            _sinking.ChangeTo(new HideBody());
             return;
         }
 
@@ -758,8 +608,8 @@ public partial class Kraid : Boss
         Room.KeepPlayerInViewAt(Values.SamusInViewFacingRight, Values.SamusInViewFacingLeft);
         _initialHealth = Health.Current;
         Position = PixelPosition.FromWhole(RiseStart.X, RiseStart.Y);
-        _stage = Stage.Rising;
-        _rise = Rise.Wait;
+        _stage.ChangeTo(new Rising());
+        _rise.ChangeTo(new Wait());
         _wait = Values.RiseWaitUpdates;
 
         // Its setup only gives the room the look of its rise's shake; the rise runs it later, with whatever look the
@@ -776,7 +626,7 @@ public partial class Kraid : Boss
         PlayPart("Foot", "foot_initial");
         PlayPart("Head", "head_roar");
         _headOver = true;
-        _foot = FootDoing.Resting;
+        _foot.ChangeTo(new Resting());
         _armPoses?.TakeNone();
         _footPoses?.TakeNone();
         ShowMouth("closed", 0);
@@ -798,30 +648,78 @@ public partial class Kraid : Boss
     {
         Player samus = Room.Player;
         StepColours();
-        if (_stage is Stage.Fighting or Stage.Growing)
+        if (_stage.Current is Fighting or Growing)
             PushSamusOut(samus);
 
-        switch (_stage)
-        {
-            case Stage.Rising:
-                StepRise(samus);
-                break;
-            case Stage.Fighting:
-                StepFight();
-                break;
-            case Stage.Growing:
-                StepGrowth();
-                break;
-            case Stage.Dying:
-                StepDeath();
-                break;
-            case Stage.Sunk:
-                StepSunk();
-                return;
-            default:
-                throw new InvalidOperationException($"Kraid has no stage {_stage}.");
-        }
+        _stage.Step();
+    }
 
+    /// <summary>It rises out of the floor to show its upper half (<see cref="Rise"/>).</summary>
+    private sealed class Rising : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            Player samus = kraid.Room.Player;
+            kraid.StepRise(samus);
+            kraid.StepLimbs();
+            return kraid._stage.Current;
+        }
+    }
+
+    /// <summary>It fights, at half its height or, once <see cref="HasGrown"/>, at the whole of it (<see cref="Fight"/>).</summary>
+    private sealed class Fighting : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.StepFight();
+            kraid.StepLimbs();
+            return kraid._stage.Current;
+        }
+    }
+
+    /// <summary>It rises to its full height through the ceiling (<see cref="Growth"/>).</summary>
+    private sealed class Growing : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.StepGrowth();
+            kraid.StepLimbs();
+            return kraid._stage.Current;
+        }
+    }
+
+    /// <summary>It dies and sinks (<see cref="Death"/>).</summary>
+    private sealed class Dying : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.StepDeath();
+            kraid.StepLimbs();
+            return kraid._stage.Current;
+        }
+    }
+
+    /// <summary>It has sunk, and the room comes back out of the dark (<see cref="Sinking"/>).</summary>
+    private sealed class SunkStage : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Sunk";
+
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.StepSunk();
+            return kraid._stage.Current;
+        }
+    }
+
+    /// <summary>Its foot and its arm, after the step of every stage but its last.</summary>
+    protected virtual void StepLimbs()
+    {
         if (IsDead)
             return;
         StepFoot();
@@ -838,333 +736,528 @@ public partial class Kraid : Boss
     /// <param name="samus">The player, kept to the first screen.</param>
     protected virtual void StepRise(Player samus)
     {
-        if (samus.Position.X.Whole >= 256 && !Room.Session.Progress.Has(StoryEvents.AllItemsSpawn))
+        if (samus.Position.X.Whole >= 256 && !Room.Progress.Has(StoryEvents.AllItemsSpawn))
         {
             // Only her whole pixels across are set, and the view takes her to have stood there, so that her next move
             // away from the screen's edge is followed as her own.
-            samus.Position = new PixelPosition(samus.Position.X.WithWhole(256), samus.Position.Y);
-            Room.Session.Camera.TakePlayerToHaveStoodAtX(256);
+            samus.BeMovedAcrossUnfollowed(new PixelPosition(samus.Position.X.WithWhole(256), samus.Position.Y));
         }
-        switch (_rise)
+        _rise.Step();
+    }
+
+    /// <summary>It waits under the floor, not shown.</summary>
+    private sealed class Wait : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
         {
-            case Rise.Wait:
-                if (--_wait <= 0)
-                    _rise = Rise.ShowBody;
-                break;
+            if (--kraid._wait <= 0)
+                kraid._rise.ChangeTo(new ShowBody());
+            return kraid._rise.Current;
+        }
+    }
 
-            case Rise.ShowBody:
-                Visual?.SetShown(true);
-                GetNodeOrNull<ActorVisual>("Head")?.SetShown(true);
-                _rise = Rise.StartQuake;
-                break;
+    /// <summary>Its body and head are shown, still under the floor.</summary>
+    private sealed class ShowBody : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.Visual?.SetShown(true);
+            kraid.GetNodeOrNull<ActorVisual>("Head")?.SetShown(true);
+            kraid._rise.ChangeTo(new StartQuake());
+            return kraid._rise.Current;
+        }
+    }
 
-            case Rise.StartQuake:
-                _rise = Rise.SlowRocks;
-                _rocksWait = 120;
-                _wait = 496;
-                Room.RunShake(496);
-                AskFightMusic();
-                break;
+    /// <summary>The room begins to shake and the fight's music is asked for.</summary>
+    private sealed class StartQuake : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid._rise.ChangeTo(new SlowRocks());
+            kraid._rocksWait = 120;
+            kraid._wait = 496;
+            kraid.Room.RunShake(496);
+            kraid.AskFightMusic();
+            return kraid._rise.Current;
+        }
+    }
 
-            case Rise.SlowRocks:
-                _wait--;
-                if (--_rocksWait <= 0)
-                    (_rise, _rocksWait) = (Rise.FastRocks, 96);
-                else if (_rocksWait % 16 == 0)
-                    ThrowRisingRock();
-                break;
+    /// <summary>A rock flies up every sixteenth update.</summary>
+    private sealed class SlowRocks : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid._wait--;
+            if (--kraid._rocksWait <= 0)
+            {
+                kraid._rocksWait = 96;
+                kraid._rise.ChangeTo(new FastRocks());
+            }
+            else if (kraid._rocksWait % 16 == 0)
+                kraid.ThrowRisingRock();
+            return kraid._rise.Current;
+        }
+    }
 
-            case Rise.FastRocks:
-                _wait--;
-                if (--_rocksWait <= 0)
-                    _rise = Rise.RaiseBody;
-                else if (_rocksWait % 8 == 0)
-                    ThrowRisingRock();
-                break;
+    /// <summary>A rock flies up every eighth update.</summary>
+    private sealed class FastRocks : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid._wait--;
+            if (--kraid._rocksWait <= 0)
+                kraid._rise.ChangeTo(new RaiseBody());
+            else if (kraid._rocksWait % 8 == 0)
+                kraid.ThrowRisingRock();
+            return kraid._rise.Current;
+        }
+    }
 
-            case Rise.RaiseBody:
-                // Two rocks fly in every eight updates of the shaking that is left.
-                _wait = Math.Max(0, _wait - 1);
-                if (_wait % 8 is 0 or 2)
-                    ThrowRisingRock();
-                Position = new PixelPosition(Position.X + Pixels.FromWhole(Position.Y.Whole % 4 >= 2 ? 1 : -1), Position.Y - Pixels.FromNumber(0.5));
-                if (Position.Y.Whole >= RisenY)
-                    break;
-                Position = new PixelPosition(Pixels.FromWhole(RiseStart.X), Position.Y);
-                _stage = Stage.Fighting;
-                ShowMouth(_mouth, _openLeft);
-                BeginFirstThinking();
-                _foot = FootDoing.FirstThinking;
-                _footWait = Values.LungeDelayUpdates;
-                PlayPart("Arm", "arm_normal");
-                break;
-
-            default:
-                throw new InvalidOperationException($"Kraid's rise has no step {_rise}.");
+    /// <summary>It comes up, rocking from side to side, among more rocks.</summary>
+    private sealed class RaiseBody : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            // Two rocks fly in every eight updates of the shaking that is left.
+            kraid._wait = Math.Max(0, kraid._wait - 1);
+            if (kraid._wait % 8 is 0 or 2)
+                kraid.ThrowRisingRock();
+            kraid.Position = new PixelPosition(kraid.Position.X + Pixels.FromWhole(kraid.Position.Y.Whole % 4 >= 2 ? 1 : -1), kraid.Position.Y - Pixels.FromNumber(0.5));
+            if (kraid.Position.Y.Whole >= kraid.RisenY)
+                return kraid._rise.Current;
+            kraid.Position = new PixelPosition(Pixels.FromWhole(kraid.RiseStart.X), kraid.Position.Y);
+            kraid._stage.ChangeTo(new Fighting());
+            kraid.ShowMouth(kraid._mouth, kraid._openLeft);
+            kraid.BeginFirstThinking();
+            kraid._foot.ChangeTo(new FootDoingFirstThinking());
+            kraid._footWait = kraid.Values.LungeDelayUpdates;
+            kraid.PlayPart("Arm", "arm_normal");
+            return kraid._rise.Current;
         }
     }
 
     /// <summary>Its fight: thinking, then its mouth opening, by itself to spit rocks or after its eye has glowed.</summary>
     protected virtual void StepFight()
     {
-        switch (_fight)
+        _fight.Step();
+    }
+
+    /// <summary>It thinks before its mouth opens to spit; a shot at its body meanwhile sets its eye glowing instead.</summary>
+    private sealed class FirstThinking : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
         {
-            case Fight.FirstThinking:
-                if (_thinking > 0)
-                    _thinking--;
-                if (_thinking == 0)
-                {
-                    _fight = Fight.MouthOpenAttack;
-                    PlayPart("Head", "head_roar", restart: true);
-                }
+            if (kraid._thinking > 0)
+                kraid._thinking--;
+            if (kraid._thinking == 0)
+            {
+                kraid._fight.ChangeTo(new MouthOpenAttack());
+                kraid.PlayPart("Head", "head_roar", restart: true);
+            }
 
-                break;
+            return kraid._fight.Current;
+        }
+    }
 
-            case Fight.SecondThinking:
-                if (_thinking > 0)
-                    _thinking--;
-                if (_thinking == 0)
-                {
-                    _fight = Fight.MouthOpenReaction;
-                    PlayPart("Head", "head_roar", restart: true);
-                }
+    /// <summary>It thinks for the first time at its full height, after which it roars without spitting.</summary>
+    private sealed class SecondThinking : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            if (kraid._thinking > 0)
+                kraid._thinking--;
+            if (kraid._thinking == 0)
+            {
+                kraid._fight.ChangeTo(new MouthOpenReaction());
+                kraid.PlayPart("Head", "head_roar", restart: true);
+            }
 
-                break;
+            return kraid._fight.Current;
+        }
+    }
 
-            case Fight.MouthOpenAttack:
-                StepHead();
-                if (_headOver)
-                {
-                    BeginFirstThinking();
-                    CloseMouth();
-                    break;
-                }
+    /// <summary>It roars of itself, and spits rocks while its mouth is wide open.</summary>
+    private sealed class MouthOpenAttack : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.StepHead();
+            if (kraid._headOver)
+            {
+                kraid.BeginFirstThinking();
+                kraid.CloseMouth();
+                return kraid._fight.Current;
+            }
 
-                // While its mouth is wide open a rock comes out every so many updates, from the update it opens. How
-                // fast it flies across is read from the second through fourth digits of the number last drawn. It is heard
-                // even when no place is free in the room for the rock, as the cartridge's is.
-                if (_mouth == "open" && _openLeft > 0 && _openLeft-- % Values.SpitCadenceUpdates == 0)
-                {
-                    Fire("spit_rock", Position + _spitFrom, new PixelVelocity(_spitSpeeds[Random.Last.Part(1, 3)], _spitRise));
-                    Sound(Values.RockSound);
-                }
+            // While its mouth is wide open a rock comes out every so many updates, from the update it opens. How
+            // fast it flies across is read from the second through fourth digits of the number last drawn. It is heard
+            // even when no place is free in the room for the rock, as the cartridge's is.
+            if (kraid._mouth == "open" && kraid._openLeft > 0 && kraid._openLeft-- % kraid.Values.SpitCadenceUpdates == 0)
+            {
+                kraid.Fire("spit_rock", kraid.Position + kraid._spitFrom, new PixelVelocity(kraid._spitSpeeds[kraid.Random.Last.Part(1, 3)], kraid._spitRise));
+                kraid.Sound(kraid.Values.RockSound);
+            }
 
-                break;
+            return kraid._fight.Current;
+        }
+    }
 
-            case Fight.MouthOpenReaction:
-                StepHead();
-                if (!_headOver)
-                    break;
-                _fight = Fight.FirstThinking;
-                CloseMouth();
-                break;
+    /// <summary>It roars after its eye has glowed, and spits nothing.</summary>
+    private sealed class MouthOpenReaction : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.StepHead();
+            if (!kraid._headOver)
+                return kraid._fight.Current;
+            kraid._fight.ChangeTo(new FirstThinking());
+            kraid.CloseMouth();
+            return kraid._fight.Current;
+        }
+    }
 
-            case Fight.WaitBeforeEyeGlow:
-                if (--_wait <= 0)
-                    _fight = Fight.BeginEyeGlow;
-                break;
+    /// <summary>It was hit in the mouth with openings yet to come, and waits before its eye glows for the next.</summary>
+    private sealed class WaitBeforeEyeGlow : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            if (--kraid._wait <= 0)
+                kraid._fight.ChangeTo(new BeginEyeGlow());
+            return kraid._fight.Current;
+        }
+    }
 
-            case Fight.BeginEyeGlow:
-                _fight = Fight.GlowEye;
-                PlayPart("Head", "head_eye_glow", restart: true);
-                GlowEyes();
-                break;
+    /// <summary>Its eye begins to glow.</summary>
+    private sealed class BeginEyeGlow : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid._fight.ChangeTo(new GlowEye());
+            kraid.PlayPart("Head", "head_eye_glow", restart: true);
+            kraid.GlowEyes();
+            return kraid._fight.Current;
+        }
+    }
 
-            case Fight.GlowEye:
-                GlowEyes();
-                break;
+    /// <summary>Its eye brightens until it is at its brightest.</summary>
+    private sealed class GlowEye : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.GlowEyes();
+            return kraid._fight.Current;
+        }
+    }
 
-            case Fight.UnglowEye:
-                // Its eyes dim a step an update toward its band's colours, and it roars on the update it finds them there.
-                bool dimmed = DimEyes(BandShade().Eyes);
-                ShowColours();
-                if (!dimmed)
-                    break;
-                _fight = Fight.MouthOpenReaction;
-                PlayPart("Head", "head_roar", restart: true);
-                break;
+    /// <summary>Its eye dims back to its own colours, and its mouth opens once it has.</summary>
+    private sealed class UnglowEye : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            // Its eyes dim a step an update toward its band's colours, and it roars on the update it finds them there.
+            bool dimmed = kraid.DimEyes(kraid.BandShade().Eyes);
+            kraid.ShowColours();
+            if (!dimmed)
+                return kraid._fight.Current;
+            kraid._fight.ChangeTo(new MouthOpenReaction());
+            kraid.PlayPart("Head", "head_roar", restart: true);
+            return kraid._fight.Current;
+        }
+    }
 
-            case Fight.HeadBeforeGrowth:
-                StepHead();
-                if (--_wait <= 0)
-                    (_stage, _growth) = (Stage.Growing, Growth.ReleaseCamera);
-                break;
+    /// <summary>It is about to grow, and its head plays on for the while before.</summary>
+    private sealed class HeadBeforeGrowth : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.StepHead();
+            if (--kraid._wait <= 0)
+            {
+                kraid._stage.ChangeTo(new Growing());
+                kraid._growth.ChangeTo(new ReleaseCamera());
+            }
 
-            default:
-                throw new InvalidOperationException($"Kraid's fight has no step {_fight}.");
+            return kraid._fight.Current;
         }
     }
 
     /// <summary>Its rising to its full height through the ceiling.</summary>
     protected virtual void StepGrowth()
     {
-        switch (_growth)
+        _growth.Step();
+    }
+
+    /// <summary>What is told of its growing is told, so that the view may follow it up.</summary>
+    private sealed class ReleaseCamera : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
         {
-            case Growth.ReleaseCamera:
-                this.Tell(ToldWhenGrown, GrownMessage);
-                EjectionLimitY = 164;
-                _growth = Growth.BreakCeiling;
-                break;
+            kraid.Tell(kraid.ToldWhenGrown, kraid.GrownMessage);
+            kraid.EjectionLimitY = 164;
+            kraid._growth.ChangeTo(new BreakCeiling());
+            return kraid._growth.Current;
+        }
+    }
 
-            case Growth.BreakCeiling:
-                if (Updates % 8 == 0)
-                    ThrowRisingRock();
-                Position = PixelPosition.FromWhole(Position.X.Whole + (Position.Y.Whole % 4 >= 2 ? -1 : 1), Position.Y.Whole - 1);
-                if (Position.Y.Whole % 4 == 0 && _nextCeilingRock < _ceilingRocks.Count)
-                {
-                    Crumble rock = _ceilingRocks[_nextCeilingRock++];
-                    DropCeilingRock(rock.RockX);
-                    Room.Play(rock.Change.FromStart());
-                    foreach (PatchSequence also in rock.Also)
-                        Room.Play(also.FromStart());
-                }
+    /// <summary>It rises, rocks falling from the ceiling as it breaks through.</summary>
+    private sealed class BreakCeiling : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            if (kraid.Updates % 8 == 0)
+                kraid.ThrowRisingRock();
+            kraid.Position = PixelPosition.FromWhole(kraid.Position.X.Whole + (kraid.Position.Y.Whole % 4 >= 2 ? -1 : 1), kraid.Position.Y.Whole - 1);
+            if (kraid.Position.Y.Whole % 4 == 0 && kraid._nextCeilingRock < kraid._ceilingRocks.Count)
+            {
+                Crumble rock = kraid._ceilingRocks[kraid._nextCeilingRock++];
+                kraid.DropCeilingRock(rock.RockX);
+                kraid.Room.Play(rock.Change.FromStart());
+                foreach (PatchSequence also in rock.Also)
+                    kraid.Room.Play(also.FromStart());
+            }
 
-                if (Position.Y.Whole < GrownY)
-                    _growth = Growth.BringInFront;
-                break;
+            if (kraid.Position.Y.Whole < kraid.GrownY)
+                kraid._growth.ChangeTo(new BringInFront());
+            return kraid._growth.Current;
+        }
+    }
 
-            case Growth.BringInFront:
-                // Its grown body comes in front of Samus and of what is launched, still behind the room's front tiles.
-                SetPartDepth("Visual", RoomDepth.OverLaunched);
-                _armHarmless = false;
-                // Its arm meets shots again where its pose has it.
-                if (ArmPoses.Current.Length > 0)
-                    ArmPoses.Take(ArmPoses.Current);
-                _growth = Growth.SettleParts;
-                break;
+    /// <summary>Its body is drawn in front of Samus, and its arm is met again.</summary>
+    private sealed class BringInFront : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            // Its grown body comes in front of Samus and of what is launched, still behind the room's front tiles.
+            kraid.SetPartDepth("Visual", RoomDepth.OverLaunched);
+            kraid._armHarmless = false;
+            // Its arm meets shots again where its pose has it.
+            if (kraid.ArmPoses.Current.Length > 0)
+                kraid.ArmPoses.Take(kraid.ArmPoses.Current);
+            kraid._growth.ChangeTo(new SettleParts());
+            return kraid._growth.Current;
+        }
+    }
 
-            case Growth.SettleParts:
-                PlayPart("Foot", "foot_neutral");
-                _growth = Growth.ShowBackdrop;
-                break;
+    /// <summary>Its feet come to stand as they do between walks.</summary>
+    private sealed class SettleParts : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.PlayPart("Foot", "foot_neutral");
+            kraid._growth.ChangeTo(new ShowBackdrop());
+            return kraid._growth.Current;
+        }
+    }
 
-            case Growth.ShowBackdrop:
-                // His room is drawn anew before its backdrop fades, which starts the fades' shared count over.
-                FadeCount.Restart();
-                _backdropStep = 0;
-                _growth = Growth.FadeBackdrop;
-                break;
+    /// <summary>The fade of its room's backdrop is made ready.</summary>
+    private sealed class ShowBackdrop : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            // His room is drawn anew before its backdrop fades, which starts the fades' shared count over.
+            kraid.FadeCount.Restart();
+            kraid._backdropStep = 0;
+            kraid._growth.ChangeTo(new FadeBackdrop());
+            return kraid._growth.Current;
+        }
+    }
 
-            case Growth.FadeBackdrop:
-                if (!StepBackdropFade(_growingBackdrop))
-                    break;
-                _stage = Stage.Fighting;
-                _fight = Fight.SecondThinking;
-                HasGrown = true;
-                LintsPlaced++;
-                _thinking = ThinkingUpdates();
-                PlayPart("Head", "head_roar", restart: true);
-                _headOver = true;
-                _walkTarget = SecondPhaseStartX;
-                _foot = FootDoing.WalkToStart;
-                PlayPart("Foot", "foot_walking_backward", restart: true);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Kraid's growth has no step {_growth}.");
+    /// <summary>Its room's backdrop fades into its colours, after which it fights on.</summary>
+    private sealed class FadeBackdrop : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            if (!kraid.StepBackdropFade(kraid._growingBackdrop))
+                return kraid._growth.Current;
+            kraid._stage.ChangeTo(new Fighting());
+            kraid._fight.ChangeTo(new SecondThinking());
+            kraid.HasGrown = true;
+            kraid.LintsPlaced++;
+            kraid._thinking = kraid.ThinkingUpdates();
+            kraid.PlayPart("Head", "head_roar", restart: true);
+            kraid._headOver = true;
+            kraid._walkTarget = kraid.SecondPhaseStartX;
+            kraid._foot.ChangeTo(new WalkToStart());
+            kraid.PlayPart("Foot", "foot_walking_backward", restart: true);
+            return kraid._growth.Current;
         }
     }
 
     /// <summary>Its death: a last cry in the dark, and then it sinks, the platforms crumbling after it.</summary>
     protected virtual void StepDeath()
     {
-        switch (_death)
+        _death.Step();
+    }
+
+    /// <summary>It cries out as its room fades to black.</summary>
+    private sealed class FadeOut : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
         {
-            case Death.FadeOut:
-                StepHead();
-                // The room fades from what it shows: its colours once its growth's fade is done, its own before.
-                if (!StepBackdropFade(HasGrown ? _dyingBackdrop : _dyingUngrownBackdrop))
-                    break;
-                // With the room dark its body is drawn behind the room's tiles again, grown or not.
-                _death = Death.ShowBody;
-                SetPartDepth("Visual", RoomDepth.BehindRoom);
-                break;
+            kraid.StepHead();
+            // The room fades from what it shows: its colours once its growth's fade is done, its own before.
+            if (!kraid.StepBackdropFade(kraid.HasGrown ? kraid._dyingBackdrop : kraid._dyingUngrownBackdrop))
+                return kraid._death.Current;
+            // With the room dark its body is drawn behind the room's tiles again, grown or not.
+            kraid._death.ChangeTo(new DeathShowBody());
+            kraid.SetPartDepth("Visual", RoomDepth.BehindRoom);
+            return kraid._death.Current;
+        }
+    }
 
-            case Death.ShowBody:
-                StepHead();
-                _death = Death.StartSinking;
-                break;
+    /// <summary>Its body is behind the room's tiles again, for one update.</summary>
+    private sealed class DeathShowBody : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override string Name => "ShowBody";
 
-            case Death.StartSinking:
-                StepHead();
-                _death = Death.Sink;
-                _sinkSound = 43;
-                Room.Shake(1, 256, ShakeWay.Down, ShakeReach.Tiles);
-                PlayPart("Arm", "arm_rising_or_sinking", restart: true);
-                PlayPart("Foot", "foot_initial", restart: true);
-                _foot = FootDoing.Resting;
-                break;
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.StepHead();
+            kraid._death.ChangeTo(new StartSinking());
+            return kraid._death.Current;
+        }
+    }
 
-            case Death.Sink:
-                StepHead();
-                if (--_sinkSound <= 0)
-                {
-                    Sound(Values.RockSound);
-                    _sinkSound = 30;
-                }
+    /// <summary>The room begins to shake and its parts take the poses it sinks in.</summary>
+    private sealed class StartSinking : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.StepHead();
+            kraid._death.ChangeTo(new Sink());
+            kraid._sinkSound = 43;
+            kraid.Room.Shake(1, 256, ShakeWay.Down, ShakeReach.Tiles);
+            kraid.PlayPart("Arm", "arm_rising_or_sinking", restart: true);
+            kraid.PlayPart("Foot", "foot_initial", restart: true);
+            kraid._foot.ChangeTo(new Resting());
+            return kraid._death.Current;
+        }
+    }
 
-                if (_sinkCrumbles.FirstOrDefault(step => step.At == Position.Y.Whole) is { } crumble)
-                {
-                    DropCeilingRock(crumble.RockX);
-                    Room.Play(crumble.Change.FromStart());
-                }
+    /// <summary>It sinks a pixel an update, the platforms crumbling after it.</summary>
+    private sealed class Sink : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            kraid.StepHead();
+            if (--kraid._sinkSound <= 0)
+            {
+                kraid.Sound(kraid.Values.RockSound);
+                kraid._sinkSound = 30;
+            }
 
-                Position += PixelOffset.FromWhole(0, 1);
-                if (Position.Y.Whole < SunkY)
-                    break;
-                // Sunk, it gives the room back its own place for Samus in the view, before its drops.
-                Room.KeepPlayerInViewAt(Room.PlayerInView.X, Room.PlayerInView.Y);
-                DropScattered(_scatteredDrops, Values.DeathDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(128, 352), 0, 8, 8, 6), PixelPosition.Origin);
+            if (kraid._sinkCrumbles.FirstOrDefault(step => step.At == kraid.Position.Y.Whole) is { } crumble)
+            {
+                kraid.DropCeilingRock(crumble.RockX);
+                kraid.Room.Play(crumble.Change.FromStart());
+            }
 
-                foreach (string part in new[] { "Arm", "Foot", "Head" })
-                    GetNodeOrNull<ActorVisual>(part)?.SetShown(false);
+            kraid.Position += PixelOffset.FromWhole(0, 1);
+            if (kraid.Position.Y.Whole < kraid.SunkY)
+                return kraid._death.Current;
+            // Sunk, it gives the room back its own place for Samus in the view, before its drops.
+            kraid.Room.KeepPlayerInViewAt(kraid.Room.PlayerInView.X, kraid.Room.PlayerInView.Y);
+            kraid.DropScattered(kraid._scatteredDrops, kraid.Values.DeathDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(128, 352), 0, 8, 8, 6), PixelPosition.Origin);
 
-                // Its room is drawn anew before its last fade too, and the shared count starts over.
-                FadeCount.Restart();
-                _backdropStep = 0;
-                _stage = Stage.Sunk;
-                _sinking = Sinking.HideBody;
-                break;
+            foreach (string part in new[] { "Arm", "Foot", "Head" })
+                kraid.GetNodeOrNull<ActorVisual>(part)?.SetShown(false);
 
-            default:
-                throw new InvalidOperationException($"Kraid's death has no step {_death}.");
+            // Its room is drawn anew before its last fade too, and the shared count starts over.
+            kraid.FadeCount.Restart();
+            kraid._backdropStep = 0;
+            kraid._stage.ChangeTo(new SunkStage());
+            kraid._sinking.ChangeTo(new HideBody());
+            return kraid._death.Current;
         }
     }
 
     /// <summary>Once it has sunk the room comes back out of the dark, and it is gone.</summary>
     protected virtual void StepSunk()
     {
-        switch (_sinking)
+        _sinking.Step();
+    }
+
+    /// <summary>Its body is no longer shown.</summary>
+    private sealed class HideBody : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
         {
-            case Sinking.HideBody:
-                Visual?.SetShown(false);
-                _wait = 5;
-                _sinking = Sinking.Wait;
-                break;
+            kraid.Visual?.SetShown(false);
+            kraid._wait = 5;
+            kraid._sinking.ChangeTo(new SinkingWait());
+            return kraid._sinking.Current;
+        }
+    }
 
-            case Sinking.Wait:
-                if (--_wait <= 0)
-                    _sinking = Sinking.FadeIn;
-                break;
+    /// <summary>A few updates pass in the dark.</summary>
+    private sealed class SinkingWait : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Wait";
 
-            case Sinking.FadeIn:
-                // What is left of it in a room it was beaten in takes the count's steps alone: the room has the
-                // fade's last colours already.
-                if (!(Sunk ? FadeCount.TakeStep(Values.BackdropFadeSteps - 1) : StepBackdropFade(_sunkBackdrop)))
-                    break;
-                AskVictoryMusic();
-                _sinking = Sinking.Finished;
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            if (--kraid._wait <= 0)
+                kraid._sinking.ChangeTo(new FadeIn());
+            return kraid._sinking.Current;
+        }
+    }
 
-                // Beaten here and now, it is gone. What was left of it stays as it is, and does nothing more.
-                if (!Sunk)
-                    Die();
-                break;
+    /// <summary>The room comes back out of the dark, and its victory's music is asked for.</summary>
+    private sealed class FadeIn : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            // What is left of it in a room it was beaten in takes the count's steps alone: the room has the
+            // fade's last colours already.
+            if (!(kraid.Sunk ? kraid.FadeCount.TakeStep(kraid.Values.BackdropFadeSteps - 1) : kraid.StepBackdropFade(kraid._sunkBackdrop)))
+                return kraid._sinking.Current;
+            kraid.AskVictoryMusic();
+            kraid._sinking.ChangeTo(new Finished());
 
-            case Sinking.Finished:
-                break;
+            // Beaten here and now, it is gone. What was left of it stays as it is, and does nothing more.
+            if (!kraid.Sunk)
+                kraid.Die();
+            return kraid._sinking.Current;
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Kraid's sinking has no step {_sinking}.");
+    /// <summary>All of it is over.</summary>
+    private sealed class Finished : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            return kraid._sinking.Current;
         }
     }
 
@@ -1193,137 +1286,232 @@ public partial class Kraid : Boss
     /// <summary>What its legs are doing: lunging and backing off at first, and walking to and fro once it has grown.</summary>
     protected virtual void StepFoot()
     {
-        int x = Position.X.Whole;
-        switch (_foot)
+        _foot.Step();
+    }
+
+    /// <summary>Nothing: it rises, grows or sinks.</summary>
+    private sealed class Resting : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
         {
-            case FootDoing.Resting:
-                break;
+            return kraid._foot.Current;
+        }
+    }
 
-            case FootDoing.FirstThinking:
-                if (!TryBeginGrowth() && --_footWait <= 0)
-                    _foot = FootDoing.PrepareLunge;
-                break;
+    /// <summary>At half its height, it stands until it is time to lunge.</summary>
+    private sealed class FootDoingFirstThinking : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override string Name => "FirstThinking";
 
-            case FootDoing.PrepareLunge:
-                // It lunges only once the swing of its arm has reached its pause.
-                if (TryBeginGrowth() || _swing == Swing.BeforePause)
-                    break;
-                PlayPart("Arm", "arm_dying_or_preparing_to_lunge", restart: true);
-                PlayPart("Foot", "foot_lunge_forward", restart: true);
-                _foot = FootDoing.Lunge;
-                break;
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            if (!kraid.TryBeginGrowth() && --kraid._footWait <= 0)
+                kraid._foot.ChangeTo(new PrepareLunge());
+            return kraid._foot.Current;
+        }
+    }
 
-            case FootDoing.Lunge:
-                if (TryBeginGrowth())
-                    break;
-                if (x < LungeReachX)
-                    SetX(x = LungeReachX);
-                if (!_walkEnd)
-                    break;
-                if (x == LungeReachX)
-                {
-                    (_foot, _footWait) = (FootDoing.WaitBeforeRetreat, 1);
-                    PlayPart("Foot", "foot_neutral", restart: true);
-                }
-                else
-                {
-                    PlayPart("Foot", "foot_lunge_forward", restart: true);
-                }
+    /// <summary>It is about to lunge, once the swing of its arm is past its pause.</summary>
+    private sealed class PrepareLunge : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            // It lunges only once the swing of its arm has reached its pause.
+            if (kraid.TryBeginGrowth() || kraid._swing == Swing.BeforePause)
+                return kraid._foot.Current;
+            kraid.PlayPart("Arm", "arm_dying_or_preparing_to_lunge", restart: true);
+            kraid.PlayPart("Foot", "foot_lunge_forward", restart: true);
+            kraid._foot.ChangeTo(new Lunge());
+            return kraid._foot.Current;
+        }
+    }
 
-                break;
+    /// <summary>It lunges to the left, a stride at a time.</summary>
+    private sealed class Lunge : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            int x = kraid.Position.X.Whole;
+            if (kraid.TryBeginGrowth())
+                return kraid._foot.Current;
+            if (x < kraid.LungeReachX)
+                kraid.SetX(x = kraid.LungeReachX);
+            if (!kraid._walkEnd)
+                return kraid._foot.Current;
+            if (x == kraid.LungeReachX)
+            {
+                kraid._footWait = 1;
+                kraid._foot.ChangeTo(new WaitBeforeRetreat());
+                kraid.PlayPart("Foot", "foot_neutral", restart: true);
+            }
+            else
+            {
+                kraid.PlayPart("Foot", "foot_lunge_forward", restart: true);
+            }
 
-            case FootDoing.WaitBeforeRetreat:
-                if (--_footWait > 0)
-                    break;
-                _foot = FootDoing.Retreat;
-                PlayPart("Foot", "foot_walking_backward", restart: true);
-                break;
+            return kraid._foot.Current;
+        }
+    }
 
-            case FootDoing.Retreat:
-                if (TryBeginGrowth())
-                    break;
-                if (x >= RiseStart.X)
-                    SetX(x = RiseStart.X);
-                if (!_walkEnd)
-                    break;
-                if (x == RiseStart.X)
-                {
-                    PlayPart("Arm", "arm_normal", restart: true);
-                    PlayPart("Foot", "foot_neutral", restart: true);
-                    (_foot, _footWait) = (FootDoing.FirstThinking, Values.LungeDelayUpdates);
-                }
-                else
-                {
-                    PlayPart("Foot", "foot_walking_backward", restart: true);
-                }
+    /// <summary>It has reached as far as it lunges, and stands for an update.</summary>
+    private sealed class WaitBeforeRetreat : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            if (--kraid._footWait > 0)
+                return kraid._foot.Current;
+            kraid._foot.ChangeTo(new Retreat());
+            kraid.PlayPart("Foot", "foot_walking_backward", restart: true);
+            return kraid._foot.Current;
+        }
+    }
 
-                break;
+    /// <summary>It backs off to where it rose.</summary>
+    private sealed class Retreat : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            int x = kraid.Position.X.Whole;
+            if (kraid.TryBeginGrowth())
+                return kraid._foot.Current;
+            if (x >= kraid.RiseStart.X)
+                kraid.SetX(x = kraid.RiseStart.X);
+            if (!kraid._walkEnd)
+                return kraid._foot.Current;
+            if (x == kraid.RiseStart.X)
+            {
+                kraid.PlayPart("Arm", "arm_normal", restart: true);
+                kraid.PlayPart("Foot", "foot_neutral", restart: true);
+                kraid._footWait = kraid.Values.LungeDelayUpdates;
+                kraid._foot.ChangeTo(new FootDoingFirstThinking());
+            }
+            else
+            {
+                kraid.PlayPart("Foot", "foot_walking_backward", restart: true);
+            }
 
-            case FootDoing.WalkToStart:
-                if (_walkTarget != x)
-                {
-                    if (_walkTarget >= x)
-                        break;
-                    SetX(_walkTarget);
-                }
+            return kraid._foot.Current;
+        }
+    }
 
-                if (!_walkEnd)
-                    break;
-                (_foot, _footWait) = (FootDoing.WaitBeforeSecond, 180);
-                PlayPart("Foot", "foot_neutral", restart: true);
-                break;
+    /// <summary>Grown, it backs to where its walks begin.</summary>
+    private sealed class WalkToStart : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            int x = kraid.Position.X.Whole;
+            if (kraid._walkTarget != x)
+            {
+                if (kraid._walkTarget >= x)
+                    return kraid._foot.Current;
+                kraid.SetX(kraid._walkTarget);
+            }
 
-            case FootDoing.WaitBeforeSecond:
-                if (--_footWait <= 0)
-                    _foot = FootDoing.SecondBegin;
-                break;
+            if (!kraid._walkEnd)
+                return kraid._foot.Current;
+            kraid._footWait = 180;
+            kraid._foot.ChangeTo(new WaitBeforeSecond());
+            kraid.PlayPart("Foot", "foot_neutral", restart: true);
+            return kraid._foot.Current;
+        }
+    }
 
-            case FootDoing.SecondBegin:
-                WalkTo(352, 180, x);
-                break;
+    /// <summary>It stands there before its first walk.</summary>
+    private sealed class WaitBeforeSecond : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            if (--kraid._footWait <= 0)
+                kraid._foot.ChangeTo(new SecondBegin());
+            return kraid._foot.Current;
+        }
+    }
 
-            case FootDoing.SecondThinking:
-                if (_footThink > 0 && --_footThink > 0)
-                    break;
-                Walk choice = ChooseWalk(x);
-                WalkTo(choice.To, choice.Updates, x);
-                break;
+    /// <summary>It sets off on the first walk, which is always the same.</summary>
+    private sealed class SecondBegin : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            int x = kraid.Position.X.Whole;
+            kraid.WalkTo(352, 180, x);
+            return kraid._foot.Current;
+        }
+    }
 
-            case FootDoing.WalkingRight:
-                if (_walkTarget != x)
-                {
-                    if (_walkTarget >= x)
-                        break;
-                    SetX(_walkTarget);
-                }
+    /// <summary>It stands where a walk has taken it, and then picks the next by chance.</summary>
+    private sealed class FootDoingSecondThinking : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override string Name => "SecondThinking";
 
-                if (_walkEnd)
-                {
-                    _foot = FootDoing.SecondThinking;
-                    PlayPart("Foot", "foot_neutral", restart: true);
-                }
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            int x = kraid.Position.X.Whole;
+            if (kraid._footThink > 0 && --kraid._footThink > 0)
+                return kraid._foot.Current;
+            Walk choice = kraid.ChooseWalk(x);
+            kraid.WalkTo(choice.To, choice.Updates, x);
+            return kraid._foot.Current;
+        }
+    }
 
-                break;
+    /// <summary>It walks to the right, backward.</summary>
+    private sealed class WalkingRight : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            int x = kraid.Position.X.Whole;
+            if (kraid._walkTarget != x)
+            {
+                if (kraid._walkTarget >= x)
+                    return kraid._foot.Current;
+                kraid.SetX(kraid._walkTarget);
+            }
 
-            case FootDoing.WalkingLeft:
-                if (_walkTarget < x)
-                {
-                    if (_walkEnd)
-                        PlayPart("Foot", "foot_walking_forward", restart: true);
-                    break;
-                }
+            if (kraid._walkEnd)
+            {
+                kraid._foot.ChangeTo(new FootDoingSecondThinking());
+                kraid.PlayPart("Foot", "foot_neutral", restart: true);
+            }
 
-                SetX(_walkTarget);
-                if (_walkEnd)
-                {
-                    _foot = FootDoing.SecondThinking;
-                    PlayPart("Foot", "foot_neutral", restart: true);
-                }
+            return kraid._foot.Current;
+        }
+    }
 
-                break;
+    /// <summary>It walks to the left, forward.</summary>
+    private sealed class WalkingLeft : State<Kraid>
+    {
+        /// <inheritdoc/>
+        public override State<Kraid> Step(Kraid kraid)
+        {
+            int x = kraid.Position.X.Whole;
+            if (kraid._walkTarget < x)
+            {
+                if (kraid._walkEnd)
+                    kraid.PlayPart("Foot", "foot_walking_forward", restart: true);
+                return kraid._foot.Current;
+            }
 
-            default:
-                throw new InvalidOperationException($"Kraid's legs have nothing to do called {_foot}.");
+            kraid.SetX(kraid._walkTarget);
+            if (kraid._walkEnd)
+            {
+                kraid._foot.ChangeTo(new FootDoingSecondThinking());
+                kraid.PlayPart("Foot", "foot_neutral", restart: true);
+            }
+
+            return kraid._foot.Current;
         }
     }
 
@@ -1336,7 +1524,7 @@ public partial class Kraid : Boss
         _walkTarget = target;
         _footThink = thinkUpdates;
         bool right = target >= from;
-        _foot = right ? FootDoing.WalkingRight : FootDoing.WalkingLeft;
+        _foot.ChangeTo(right ? new WalkingRight() : new WalkingLeft());
         PlayPart("Foot", right ? "foot_walking_backward" : "foot_walking_forward", restart: true);
     }
 
@@ -1363,13 +1551,13 @@ public partial class Kraid : Boss
     /// <returns>True where it began to rise.</returns>
     protected virtual bool TryBeginGrowth()
     {
-        if (Health.Current >= _initialHealth / 8 * 7 || _stage != Stage.Fighting)
+        if (Health.Current >= _initialHealth / 8 * 7 || _stage.Current is not Fighting)
             return false;
-        _fight = Fight.HeadBeforeGrowth;
+        _fight.ChangeTo(new HeadBeforeGrowth());
         _wait = 180;
         Room.Shake(2, 340, ShakeWay.Down, ShakeReach.Tiles);
         PlayPart("Foot", "foot_initial", restart: true);
-        _foot = FootDoing.Resting;
+        _foot.ChangeTo(new Resting());
         PlayPart("Arm", "arm_normal", restart: true);
         _armHarmless = true;
         ShowShields();
@@ -1381,7 +1569,7 @@ public partial class Kraid : Boss
     /// <summary>Begins a spell of thinking, and sets its spikes back at their heights.</summary>
     protected virtual void BeginFirstThinking()
     {
-        _fight = Fight.FirstThinking;
+        _fight.ChangeTo(new FirstThinking());
         LintsPlaced++;
         _thinking = ThinkingUpdates();
     }
@@ -1400,7 +1588,7 @@ public partial class Kraid : Boss
         if (_mouthReopenMarked && _mouthReopens > 1)
         {
             _mouthReopens--;
-            _fight = Fight.WaitBeforeEyeGlow;
+            _fight.ChangeTo(new WaitBeforeEyeGlow());
             _wait = 64;
             return;
         }
@@ -1415,7 +1603,7 @@ public partial class Kraid : Boss
         if (LeftEdgeAt(samus.Position.Y.Whole) >= samus.BodyRect.Right)
             return;
         int x = samus.Position.X.Whole >= 40 ? samus.Position.X.Whole - 8 : samus.Position.X.Whole;
-        samus.Position = PixelPosition.FromWhole(x, Math.Max(samus.Position.Y.Whole - 8, EjectionLimitY));
+        samus.BeMovedTo(PixelPosition.FromWhole(x, Math.Max(samus.Position.Y.Whole - 8, EjectionLimitY)));
         ShiftPlayer(PixelOffset.FromWhole(4, -8));
         if (!samus.IsInvincible)
             samus.TakeHit(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this }, samus.Hurtbox);
@@ -1480,7 +1668,7 @@ public partial class Kraid : Boss
         for (int eye = 0; eye < _eyes.Length; eye++)
             _eyes[eye] = _eyes[eye] with { Red = Math.Min(_eyes[eye].Red + 1, brightest), Green = Math.Min(_eyes[eye].Green + 1, brightest) };
         if (_eyes.All(eye => eye.Red == brightest && eye.Green == brightest))
-            _fight = Fight.UnglowEye;
+            _fight.ChangeTo(new UnglowEye());
         ShowColours();
     }
 
@@ -1530,10 +1718,8 @@ public partial class Kraid : Boss
                 ShowOn(visual, _partColours);
         }
 
-        foreach (KraidLint lint in Room.Enemies.OfType<KraidLint>())
-            lint.ShowColours(_partColours);
-        foreach (KraidNail nail in Room.Enemies.OfType<KraidNail>())
-            nail.ShowColours(_partColours);
+        foreach (IKraidPart part in GroupMembers.OfType<IKraidPart>())
+            part.ShowColours(_partColours);
     }
 
     /// <summary>Shows its parts' colours on a nail of its room made since its turn, so that it never shows its own.</summary>
@@ -1703,7 +1889,7 @@ public partial class Kraid : Boss
             SetPartDepth(part, timeline == "arm_rising_or_sinking" ? RoomDepth.Things : RoomDepth.InFrontOfRoom);
         else if (part == "Foot")
             SetPartDepth(part, timeline == "foot_initial" ? RoomDepth.Things : RoomDepth.InFrontOfRoom);
-        else if (part == "Head" && _stage != Stage.Rising)
+        else if (part == "Head" && _stage.Current is not Rising)
             SetPartDepth(part, RoomDepth.OverLaunched);
         ShowPart(part);
         if (part == "Head")

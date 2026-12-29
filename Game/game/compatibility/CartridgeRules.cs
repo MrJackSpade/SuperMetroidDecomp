@@ -28,13 +28,22 @@ internal static class CartridgeRules
         ShotAtLaunchTriedGoingRightAndDown = true,
 
         // A liquid's wait is counted down before it is asked whether it has run out, so a wait of none is 65,536 updates.
-        LiquidWaitOfNoneIsLongest = true,
+        LiquidWaitOfNone = 65536,
 
         // A liquid's surface begins half a pixel down its line.
         LiquidBeginsBelowItsLine = Pixels.FromParts(0, Pixels.FractionsPerPixel / 2),
 
         // The tide goes by the cartridge's table of sines.
-        LiquidTideByCoarseSine = true,
+        LiquidTideSine = CartridgeAngles.SignedSine,
+
+        // A slope takes its share of a move counted as the cartridge counts speed, in 256ths of a pixel.
+        SlopeSharesCountedIn256ths = true,
+
+        // An enemy that shows no picture does not end the safety a hurt left a Samus whose body is an attack.
+        UnseenEnemyLeavesSafety = true,
+
+        // A door among the enemies was listed as solid when the update opened, and stops Samus once more.
+        BarrierAmongEnemiesStandsOutItsUpdate = true,
 
         // A drop's roll of nothing is drawn again.
         DropRollOfNoneDrawnAgain = true,

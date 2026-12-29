@@ -32,7 +32,7 @@ public partial class ShinesparkEcho : Projectile
     private ActorVisual? _picture;
 
     /// <summary>What the first echo leaves its height to on each update it flies; none for the second.</summary>
-    private Compatibility.CrashOrbitTravel? _leavesHeightTo;
+    private CrashOrbitTravel? _leavesHeightTo;
 
     /// <summary>Puts the echo at an angle and distance from her, while it circles.</summary>
     /// <param name="samus">Samus, held where she crashed.</param>
@@ -48,7 +48,7 @@ public partial class ShinesparkEcho : Projectile
     /// <summary>Lets the echo go, straight out from her at an angle; the first leaves its height to <paramref name="leavesHeightTo"/> as it flies.</summary>
     /// <param name="angle">The way it flies, clockwise from straight up in 256ths of a turn.</param>
     /// <param name="leavesHeightTo">What the next crash's echoes count their circling on from; null for the second echo.</param>
-    public virtual void Fly(int angle, Compatibility.CrashOrbitTravel? leavesHeightTo) =>
+    public virtual void Fly(int angle, CrashOrbitTravel? leavesHeightTo) =>
         (_angle, _radius, _flying, _leavesHeightTo) = (angle, 0, true, leavesHeightTo);
 
     /// <inheritdoc/>
@@ -71,7 +71,7 @@ public partial class ShinesparkEcho : Projectile
     /// <param name="player">Samus, among whose shots the beam takes its place.</param>
     /// <param name="across">The way it is turned across: -1 for left, 1 for right, 0 for neither.</param>
     /// <param name="down">The way it is turned down: -1 for up, 1 for down, 0 for neither.</param>
-    protected override void OnTurned(Player player, int across, int down)
+    protected internal override void OnTurned(Player player, int across, int down)
     {
         ArgumentNullException.ThrowIfNull(player);
         player.Weapons.Become(
@@ -86,14 +86,14 @@ public partial class ShinesparkEcho : Projectile
 
         // It is shown as she was last shown, on the clock's odd updates.
         if (_picture is { } picture && Launcher is Samus shown && shown.GetNodeOrNull<SamusVisual>("Visual") is { } visual)
-            visual.ShowEchoOn(shown, picture, shows: room.Session.Clock.Updates % 2 != 0);
+            visual.ShowEchoOn(shown, picture, shows: room.Clock.Updates % 2 != 0);
         if (!_flying || Launcher is not Player samus)
             return;
 
         // It is always placed from where she is now: it is an echo of her, not a shot with a course of its own.
         _radius += 8;
         Place(samus);
-        int x = Position.X.Whole - room.Session.Camera.Left, y = Position.Y.Whole - room.Session.Camera.Top;
+        int x = Position.X.Whole - room.Camera.Left, y = Position.Y.Whole - room.Camera.Top;
         bool onScreen = x >= 0 && x < 256 && y >= 0 && y < 256;
         if (onScreen)
             _leavesHeightTo?.LeaveHeight(Position.Y.Whole);

@@ -139,17 +139,9 @@ Shows its core in the colours of the beams Samus has on while it grows, as the c
 
 #### `self:doing()`
 
-How it is moving.
+How it is moving, each stage of it a state of its own.
 
-**Gives** one of "waiting", "aiming", "gathering", "slowing".
-
-#### `self:set_doing(doing)`
-
-Sets it: how it is moving.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting", "aiming", "gathering", "slowing" | How it is moving. |
+**Gives** the name of the state it is in.
 
 #### `self:wait()`
 

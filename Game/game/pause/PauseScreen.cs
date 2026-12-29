@@ -79,8 +79,26 @@ namespace Game;
 /// any of the screen's, may write the figures of the game so far (<see cref="Figures"/>).
 /// Every picture is given with where its corner goes.
 /// </remarks>
-public partial class PauseScreen : GameMode, Menus.IPageRing
+public partial class PauseScreen : GameMode, Menus.IPageRing, IStepsBeneath, IStepsCovered, Engine.Core.ITakes<PauseHeldButtons>, Engine.Core.ITakes<ElevatorJourney>, Engine.Core.ITakes<Assists.TesterAssists>
 {
+    /// <summary>The session's buttons held from one pause to the next, handed as this is made.</summary>
+    private PauseHeldButtons _heldButtons = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<PauseHeldButtons>.Take(PauseHeldButtons service) => _heldButtons = service;
+
+    /// <summary>The session's elevator's journey, handed as this is made.</summary>
+    private ElevatorJourney _journey = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<ElevatorJourney>.Take(ElevatorJourney service) => _journey = service;
+
+    /// <summary>The session's tester's assists, handed as this is made.</summary>
+    private Assists.TesterAssists _assists = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Assists.TesterAssists>.Take(Assists.TesterAssists service) => _assists = service;
+
     /// <summary>What the pause is doing.</summary>
     internal enum Phase
     {
@@ -329,11 +347,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>The map page's arrows, by the way each points: "left", "right", "up" or "down".</summary>
     private readonly Dictionary<string, Sprite2D> _arrows = new(StringComparer.Ordinal);
 
-    /// <summary>Which of the highlight's looks the map's arrows are in, counted from none.</summary>
-    private int _look;
-
-    /// <summary>How many more updates of use the highlight's look lasts.</summary>
-    private int _lookLeft;
+    /// <summary>The highlight the map's arrows go through while the screen is in use; null until the screen is laid.</summary>
+    private MapHighlight? _highlight;
 
     /// <summary>Which of its looks the selector is in, counted from none.</summary>
     private int _selectorLook;
@@ -342,7 +357,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private int _selectorLeft;
 
     /// <summary>The held buttons that repeat on this update, which the game keeps from one pause to the next.</summary>
-    private IReadOnlySet<GameAction> _repeating => Session.Service<PauseHeldButtons>().Repeating;
+    private IReadOnlySet<GameAction> _repeating => _heldButtons.Repeating;
 
     /// <summary>The page showing, or last shown before the options were laid over it.</summary>
     private Page _pageShown = Page.Map;
@@ -529,7 +544,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
                 // Resuming disarms an elevator's door and leaves its ride as it stands: a ride down that reaches its
                 // door disarmed begins the door's passage without the wait.
-                Session.Service<ElevatorJourney>().Disarm();
+                _journey.Disarm();
                 BeginFade(dark: Session.Darkness.Levels);
                 Doing = Phase.Brightening;
                 return this;
@@ -563,7 +578,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     protected internal override void Resume()
     {
-        _map?.Reveal(Session.Service<Assists.TesterAssists>().Now(Session).MapReveal);
+        _map?.Reveal(_assists.Now(Session).MapReveal);
         if (Doing == Phase.InUse && _pageShown == Page.Equipment)
         {
             ChooseFirst();
@@ -592,7 +607,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>The fade goes on beneath a message, a step on each of its updates, until it is done.</summary>
-    public override void StepCovered()
+    public void StepCovered()
     {
         if (Doing is not (Phase.Darkening or Phase.Brightening) || _fadeDone)
             return;
@@ -602,7 +617,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>What goes on of play beneath a message laid over the pause is play's to play.</summary>
-    public override void StepBeneath() => _playing.StepBeneath();
+    public void StepBeneath() => _playing.StepBeneath();
 
     /// <summary>
     /// A message laid over the pause's fade hands back: play finishes what its update had left, or opens its next
@@ -653,7 +668,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         if (next is TimeUpMode timeUp)
             timeUp.BeginAtBlackOut();
         else if (next is DoorTransitionMode)
-            Session.Service<ElevatorJourney>().Disarm();
+            _journey.Disarm();
         return next;
     }
 
@@ -756,7 +771,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             hud.Refresh(Session, _playing.Room);
         }
 
-        (_look, _lookLeft) = (0, map.Highlight.FirstUpdates);
+        _highlight = new MapHighlight(map.Highlight);
         foreach ((string way, _, _) in ScrollingMap.Ways)
         {
             var sprite = new Sprite2D
@@ -800,7 +815,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         var plane = new Vector2I(picture.X, picture.Y);
         Vector2I here = name == _playing.Room.Place.Area ? _here : ScrollingMap.MiddleOf(map, area, Session.Progress);
         ScrollingMap shown = ScrollingMap.Of(map, area, Session.Progress, Session.Content, Session.Text, plane, plane, here);
-        shown.Reveal(Session.Service<Assists.TesterAssists>().Now(Session).MapReveal);
+        shown.Reveal(_assists.Now(Session).MapReveal);
         if (_map is { } old)
         {
             int place = old.GetIndex();
@@ -1069,7 +1084,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// what is held so has stayed the same for more updates than the delay, and on every update after until it changes.
     /// </summary>
     /// <param name="input">What the player holds and presses on this update.</param>
-    private void StepHeldRepeat(GameInput input) => Session.Service<PauseHeldButtons>().Take(input, Data().HeldRepeatDelay);
+    private void StepHeldRepeat(GameInput input) => _heldButtons.Take(input, Data().HeldRepeatDelay);
 
     /// <summary>
     /// Whether pause, held long enough, or the pointer pressed on the middle of the bar, its EXIT and START (#4848), leaves
@@ -1381,25 +1396,21 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>Moves the highlight on by an update: each look lasts its own while, and it sounds as it comes round to the first.</summary>
     private void StepHighlight()
     {
-        if (--_lookLeft > 0)
+        if (!Highlight().Step(out bool cameRound))
             return;
-        List<int> updates = Data().Map.Highlight.Updates;
-        _look++;
-        if (_look == updates.Count)
-        {
-            _look = 0;
+        if (cameRound)
             Sound(sounds => sounds.Highlight);
-        }
-
-        _lookLeft = updates[_look];
         ShowHighlight();
     }
+
+    /// <summary>The arrows' highlight, once the screen is laid.</summary>
+    private MapHighlight Highlight() => _highlight ?? throw new InvalidOperationException("The pause screen's highlight is asked for before the screen is laid.");
 
     /// <summary>Shows every arrow in the highlight's look.</summary>
     private void ShowHighlight()
     {
         foreach ((string way, Sprite2D arrow) in _arrows)
-            arrow.Texture = Session.Content.LoadTexture(Arrow(way).Pictures[_look]);
+            arrow.Texture = Session.Content.LoadTexture(Arrow(way).Pictures[Highlight().Look]);
     }
 
     /// <summary>Plays one update of the equipment page: the selector moves, and confirm switches or pours.</summary>

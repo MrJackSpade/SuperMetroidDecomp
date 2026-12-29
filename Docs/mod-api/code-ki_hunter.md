@@ -83,6 +83,16 @@ Starts its loose wings on an arc that swings them out and down.
 
 Moves its wings on by one update: with it while they are on, and fluttering down once they are loose.
 
+#### `self:wing_turn()`
+
+How far the loose wings' arc turns this update, in 256ths of a step: the speed along the curve at the place they are on it.
+
+**Gives** whole number.
+
+#### `self:place_loose_wings()`
+
+Puts the loose wings' picture where they are.
+
 #### `self:slow_wings()`
 
 Slows its loose wings along the curve, never quite to a stop.
@@ -143,17 +153,9 @@ The speed curve its loose wings turn by.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "patrolling", "swooping", "striking", "recovering", "falling", "start_hop", "posed", "hopping", "thinking", "choosing_spit".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "patrolling", "swooping", "striking", "recovering", "falling", "start_hop", "posed", "hopping", "thinking", "choosing_spit" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:heading()`
 
@@ -381,17 +383,9 @@ Sets it: what steps its wings' timeline; null for one placed without wings.
 
 #### `self:wings()`
 
-What has become of its wings.
+What has become of its wings, each a state of its own.
 
-**Gives** one of "attached", "circling", "sinking", "gone".
-
-#### `self:set_wings(wings)`
-
-Sets it: what has become of its wings.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `wings` | one of "attached", "circling", "sinking", "gone" | What has become of its wings. |
+**Gives** the name of the state it is in.
 
 #### `self:wing_angle()`
 
@@ -520,6 +514,16 @@ Starts its loose wings on an arc that swings them out and down.
 #### `step_wings(self)`
 
 Moves its wings on by one update: with it while they are on, and fluttering down once they are loose.
+
+#### `wing_turn(self)`
+
+How far the loose wings' arc turns this update, in 256ths of a step: the speed along the curve at the place they are on it.
+
+**Gives** whole number.
+
+#### `place_loose_wings(self)`
+
+Puts the loose wings' picture where they are.
 
 #### `slow_wings(self)`
 

@@ -22,8 +22,38 @@ namespace Game;
 /// </summary>
 [ModKind("samus")]
 [ModOverridable]
-public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksByXray, IMovesAsAirborne, ISettlesForARide, IShoots, IShownByScenes, ITakesHitsRegardless, IWarnsOfLowEnergy, IWearsASprite
+public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ISpinJumps, ITakesTheHyperBeam, ILendsBeamColours, ILooksByXray, IMovesAsAirborne, ISettlesForARide, IShoots, IShownByScenes, ITakesHitsRegardless, IWarnsOfLowEnergy, IWearsASprite, Engine.Core.ITakes<Assists.TesterAssists>, Engine.Core.ITakes<ElevatorJourney>, Engine.Core.ITakes<Compatibility.EscapeAndDrainCount>, Engine.Core.ITakes<Compatibility.LeftoverStridePace>, Engine.Core.ITakes<Schemes.SamusSchemes>
 {
+    /// <summary>The session's tester's assists, handed as this is made.</summary>
+    internal Assists.TesterAssists _assists = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Assists.TesterAssists>.Take(Assists.TesterAssists service) => _assists = service;
+
+    /// <summary>The session's elevator's journey, handed as this is made.</summary>
+    internal ElevatorJourney _journey = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<ElevatorJourney>.Take(ElevatorJourney service) => _journey = service;
+
+    /// <summary>The session's count the escape and the drain share, handed as this is made.</summary>
+    internal Compatibility.EscapeAndDrainCount _drainCount = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Compatibility.EscapeAndDrainCount>.Take(Compatibility.EscapeAndDrainCount service) => _drainCount = service;
+
+    /// <summary>The session's pace of a stride the cartridge left over, handed as this is made.</summary>
+    internal Compatibility.LeftoverStridePace _stridePace = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Compatibility.LeftoverStridePace>.Take(Compatibility.LeftoverStridePace service) => _stridePace = service;
+
+    /// <summary>The session's control schemes, handed as this is made.</summary>
+    internal Schemes.SamusSchemes _schemes = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Schemes.SamusSchemes>.Take(Schemes.SamusSchemes service) => _schemes = service;
+
     /// <inheritdoc/>
     public override SamusValues Values => (SamusValues)base.Values;
 
@@ -70,7 +100,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         if (Body.Rect.Height / 2 == HalfHeightOf(FacingForward))
             return;
         Position += PixelOffset.FromWhole(0, -FrontViewLift);
-        Room.Session.Camera.TakePlayerToHaveStoodAtY(Position.Y.Whole);
+        Room.Camera.TakePlayerToHaveStoodAtY(Position.Y.Whole);
     }
 
     /// <summary>
@@ -115,7 +145,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     private Countdown _bubbleWait = Countdown.Over;
 
     /// <summary>How far a crash's echoes have turned about her, which one crash leaves for the next.</summary>
-    public virtual Compatibility.CrashOrbitTravel OrbitTravel { get; } = new();
+    public virtual CrashOrbitTravel OrbitTravel { get; } = new();
 
     /// <summary>What may make her body an attack, the screw attack, the boost and the like, by the kind of hit each is named for.</summary>
     private readonly Dictionary<string, BodyPower> _powers = new(StringComparer.Ordinal);
@@ -214,6 +244,61 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// <summary>Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.</summary>
     public virtual bool ScopeWithheld { get; set; }
 
+    /// <summary>Whether she is drained now.</summary>
+    public virtual bool IsDrained => State is DrainedState;
+
+    /// <summary>Whether she is in a spin jump.</summary>
+    public virtual bool IsSpinJumping => State is SpinJumpingState;
+
+    /// <summary>Whether she spins in the air: in a spin jump, or off a wall.</summary>
+    public virtual bool IsSpinningInTheAir => State is SpinJumpingState or WallJumpingState;
+
+    /// <summary>Whether she is in a spin jump that sounds as a space jump.</summary>
+    public virtual bool IsSpaceJumping => State is SpinJumpingState { ShownSound: Sounds.SpaceJump };
+
+    /// <summary>Shows her colours, as they stand, on something that is not hers, or takes them back from it.</summary>
+    /// <param name="thing">What draws the picture.</param>
+    /// <param name="shown">Whether it is shown them; otherwise they are taken back.</param>
+    public virtual void ShowBeamColoursOn(Engine.Ui.IRecoloured thing, bool shown) => Colours.ShowOnAnother(thing, shown);
+
+    /// <summary>Whether, drained, she has the strength to get up; false while she is not drained.</summary>
+    public virtual bool CanStandDrained => State is DrainedState { CanStand: true };
+
+    /// <summary>Puts her, drained, in a pose; she is left as she is while she is not drained.</summary>
+    /// <param name="pose">The pose.</param>
+    public virtual void PoseDrained(DrainedState.Pose pose)
+    {
+        if (State is DrainedState drained)
+            drained.Put(pose);
+    }
+
+    /// <summary>
+    /// Leaves her drained in a pose: drained already she is put in it, and up again she is drained again, what she was
+    /// doing going on moving her beneath it.
+    /// </summary>
+    /// <param name="pose">The pose.</param>
+    public virtual void BeDrainedIn(DrainedState.Pose pose)
+    {
+        if (State is DrainedState drained)
+            drained.Put(pose);
+        else
+            ChangeState(DrainedState.Of(this, pose, canStand: false, movesAs: State));
+    }
+
+    /// <summary>Lets her go from the beam that pinned her; she is left as she is while she is not drained.</summary>
+    public virtual void LetGoFromBeam() => (State as DrainedState)?.Release();
+
+    /// <summary>Has her, drained, glow with every colour in turn, each held for an update.</summary>
+    public virtual void BeginDrainedGlow() => (State as DrainedState)?.BeginGlow();
+
+    /// <summary>Has each colour of her glow held an update longer, up to a most.</summary>
+    /// <param name="most">The most updates a colour is held.</param>
+    public virtual void SlowDrainedGlow(int most) => (State as DrainedState)?.SlowGlow(most);
+
+    /// <summary>Ends her glow.</summary>
+    public virtual void EndDrainedGlow() => (State as DrainedState)?.EndGlow();
+
+
     /// <summary>
     /// Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update
     /// ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts
@@ -237,7 +322,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         && State is not StandingState { IsSettling: true }
         && Velocity.Y.IsZero
         && Grapple is not { IsOut: true }
-        && !Room.Projectiles.OfType<PowerBomb>().Any(bomb => bomb.IsExploding);
+        && !PowerBombBlasts.UnderWayIn(Room);
 
     /// <summary>
     /// The scope taken up: she looks through it, unless its beam is still open from before, left on its course or
@@ -382,13 +467,13 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     public override void ResumeSoundsAfterSilence()
     {
         if (IsBoosting)
-            Room.Session.Sounds.Request(Sounds.SpeedBoosterResumed, channel: "samus");
+            Room.Sounds.Request(Sounds.SpeedBoosterResumed, channel: "samus");
         if (ChargeIsSounding)
-            Room.Session.Sounds.Request(Sounds.ChargingResumed, channel: "weapons");
+            Room.Sounds.Request(Sounds.ChargingResumed, channel: "weapons");
         if (Inventory.Amount(Amounts.Energy) <= Values.LowEnergy)
-            Room.Session.Sounds.Request(Sounds.LowEnergy, channel: "warning");
+            Room.Sounds.Request(Sounds.LowEnergy, channel: "warning");
         if (Grapple is { IsOut: true })
-            Room.Session.Sounds.Request(Sounds.GrappleLatch, channel: "weapons");
+            Room.Sounds.Request(Sounds.GrappleLatch, channel: "weapons");
     }
 
     /// <summary>As a blast ends, the sounds it turned away are asked for again.</summary>
@@ -397,9 +482,9 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         // The blast turned every sound away, so as it ends her spin's sound is asked for again, a wall jump's too, or
         // else a charge's that had begun to sound.
         if (SpinSound is { } spinSound)
-            Room.Session.Sounds.Request(spinSound, channel: "samus", priority: SoundPriority.High);
+            Room.Sounds.Request(spinSound, channel: "samus", priority: SoundPriority.High);
         else if (ChargeIsSounding)
-            Room.Session.Sounds.Request(Sounds.ChargingResumed, channel: "weapons", priority: SoundPriority.High);
+            Room.Sounds.Request(Sounds.ChargingResumed, channel: "weapons", priority: SoundPriority.High);
     }
 
     /// <summary>
@@ -542,7 +627,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// <summary>
     /// The cartridge looks once at whether she was lately hurt before it tries the enemies' shots against her, and
     /// tries none while her body is a weapon: speed boosting, shinesparking, screw attacking or spinning charged, the
-    /// pseudo screw among them (Classic: <c>ResolveEnemyProjectileSamusHits</c>, any contact damage at all).
+    /// pseudo screw among them: any damage at all that her touch deals.
     /// </summary>
     protected internal override bool BeginEnemyShots()
     {
@@ -753,10 +838,10 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// <param name="entered">Whether she went into it, or came out.</param>
     protected override void OnSplashed(Liquid liquid, bool entered)
     {
-        if (!entered && liquid.Type.Name == WaterName && !Inventory.Can(Abilities.FreeInLiquid)
+        if (!entered && liquid.Type.Name == Game.Data.Liquids.Water && !Inventory.Can(Abilities.FreeInLiquid)
             && MovedAs is SpinJumpingState or WallJumpingState)
         {
-            Room.Session.Sounds.Request(Sounds.SpinJumpResumed, channel: "samus");
+            Room.Sounds.Request(Sounds.SpinJumpResumed, channel: "samus");
         }
     }
 
@@ -778,14 +863,14 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         if (State is SpinJumpingState or WallJumpingState && !IsShownByScene)
         {
             bool screw = State is SpinJumpingState { ShownSound: Sounds.ScrewAttack };
-            Room.Session.Sounds.Request(screw ? Sounds.ScrewAttackStop : Sounds.SpinJumpStop, channel: "samus");
+            Room.Sounds.Request(screw ? Sounds.ScrewAttackStop : Sounds.SpinJumpStop, channel: "samus");
         }
 
         bool hard = LandedAtLeast(Values.HardLandingSpeed);
         if (!hard && LandingSpeed.Fraction == 0)
             return;
         base.OnLanded();
-        Room.Session.Sounds.Request(hard ? Sounds.HardLand : Sounds.Land, channel: "samus");
+        Room.Sounds.Request(hard ? Sounds.HardLand : Sounds.Land, channel: "samus");
     }
 
     /// <summary>
@@ -839,7 +924,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// shots to twenty updates, and leaves a shorter one, as the cartridge's missile does as it becomes its explosion.
     /// </summary>
     /// <param name="shot">The shot of hers that ended, told by the kinds of its hit.</param>
-    protected internal override void OnShotEnded(Projectile shot)
+    public override void OnShotEnded(Projectile shot)
     {
         if (shot.Hit.CarriesAny([new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]))
             Weapons.WaitAtMost(MissileImpactWait);
@@ -996,8 +1081,8 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// </summary>
     public virtual void CapViewAfterPlacing()
     {
-        Room.Session.Camera.CapFollowUpOrDown(Position.Y, PlacedViewCap);
-        Room.Session.Camera.CapFollowAcross(Position.X, PlacedViewCap);
+        Room.Camera.CapFollowUpOrDown(Position.Y, PlacedViewCap);
+        Room.Camera.CapFollowAcross(Position.X, PlacedViewCap);
     }
 
     /// <summary>
@@ -1010,7 +1095,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// </summary>
     public virtual void CapViewAsHeld()
     {
-        Camera view = Room.Session.Camera;
+        Camera view = Room.Camera;
         if (view.PlayerTakenToHaveStoodAt is not { } stood)
             return;
         int down = Position.Y.Whole - stood.Y, across = Position.X.Whole - stood.X;
@@ -1268,15 +1353,6 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         else
             Aim = Aim.Forward;
     }
-
-    /// <summary>The name of the liquid type that ends a boosted run.</summary>
-    private const string LavaName = "lava";
-
-    /// <summary>The name of the liquid she breathes bubbles in.</summary>
-    private const string WaterName = "water";
-
-    /// <summary>The name of a room's heat among what does her ongoing damage.</summary>
-    private const string HeatName = "heat";
 
     /// <summary>Up, down, her two angle actions and aiming up aim.</summary>
     public override bool AimIsHeld => base.AimIsHeld || IsAngleHeld(Input);
@@ -1560,7 +1636,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         if (State is DrainedState { Glows: true } || _shotGlow is { EndsOnNextStep: true })
             return;
         if (_shine.Remaining == Values.StoredShineUpdates - Values.StoredShineSoundUpdates)
-            Room.Session.Sounds.Request(Sounds.StoredShine, channel: "samus", priority: SoundPriority.High);
+            Room.Sounds.Request(Sounds.StoredShine, channel: "samus", priority: SoundPriority.High);
         _shine = _shine.Stepped();
     }
 
@@ -1593,7 +1669,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         // Pinned in a beam, thrown back, her hurt is not heard: it is still counted and colours her. Nor is it heard
         // while a scene shows her, as the opening's flashbacks do.
         if (before == Values.HurtSoundCount && !IsShownByScene && State is not DrainedState { Posed: DrainedState.Pose.Pinned })
-            Room.Session.Sounds.Request(Sounds.SamusHurt, channel: "samus");
+            Room.Sounds.Request(Sounds.SamusHurt, channel: "samus");
         int after = ++_hurt;
         if (after == Values.HurtRecoveryCount)
             RecoverSoundAfterHurt();
@@ -1612,12 +1688,12 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     {
         if (Grapple is { IsOut: true })
         {
-            Room.Session.Sounds.Request(Sounds.GrappleLatch, channel: "weapons", priority: SoundPriority.High);
+            Room.Sounds.Request(Sounds.GrappleLatch, channel: "weapons", priority: SoundPriority.High);
             return;
         }
 
         if (SpinSound is { } spinSound)
-            Room.Session.Sounds.Request(spinSound, channel: "samus", priority: SoundPriority.High);
+            Room.Sounds.Request(spinSound, channel: "samus", priority: SoundPriority.High);
         else if (ChargeIsSounding && IsShotHeld(Input))
             _chargingSoundArmed = true;
     }
@@ -1727,7 +1803,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     {
 
         // The tester's assists keep her ammunition from being found at none within her update.
-        Room.Session.Service<Assists.TesterAssists>().LendAmmo(Room.Session);
+        _assists.LendAmmo(Room.Session);
 
         // The scope's beam takes its step before anything of her input: whoever has hold of her, it goes on.
         Xray?.StepBeam(this);
@@ -1861,7 +1937,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         // A suit that has just become hers holds her while it is put on, from the update its message closes. Putting
         // it on ends an elevator's ride and disarms its door. A state whose movement goes on is held off beneath it, and
         // goes on as the suit is on, as the cartridge's suit leaves the movement in place.
-        Room.Session.Service<ElevatorJourney>().End();
+        _journey.End();
         if (State is IGoesOnBeneathASuit { GoesOnBeneathASuit: true })
             CoverWith(CollectingSuitState.Of(this));
         else
@@ -2213,7 +2289,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
             // The cartridge loads her suit's colours as the ball drops the charge ($90:C0E7): what quicksand left on her goes.
             ForgetCharge();
             _boostColoursLeft = false;
-            Room.Session.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.High);
+            Room.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.High);
         }
 
         // With the grapple's line asked for, the X-ray scope looked through, or in a spin or a wall jump, the beam's own
@@ -2302,13 +2378,13 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         // sounds then play sounds on (the scream of Mother Brain drained by the Metroid among them).
         if (weapon == Arsenal.Beam && ChargedFor == Values.ChargeSoundUpdates)
         {
-            Room.Session.Sounds.Request(Sounds.Charging, channel: "weapons", priority: SoundPriority.High);
+            Room.Sounds.Request(Sounds.Charging, channel: "weapons", priority: SoundPriority.High);
             _chargeSounds = true;
         }
         else if (_chargeSounds && ChargedFor < Values.ChargeSoundUpdates)
         {
             if (!fired && weapon == Arsenal.Beam && (!held || _shotHandedNow))
-                Room.Session.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.Essential);
+                Room.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.Essential);
             _chargeSounds = false;
         }
         // The controls are told of a shot, and of the last of what it took, as the cartridge's missile and Power Bomb routines
@@ -2379,7 +2455,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
 
             // The leading pair become the trailing pair's shot as they start to fall, as the cartridge's do.
             if (part < 2 && !ReferenceEquals(trailing, shot))
-                lights[part].FallsAs = trailing;
+                lights[part].FallAs(trailing);
 
             // Each light takes the place of its part among her shots, the first four: a shot there, flying or burst,
             // is gone without a sound.
@@ -2391,7 +2467,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         // puts its count of her shots at four: one still out is counted off it as it ends all the same.
         ShotPlaces.CountPlacesAs(ShotsPool, lights.Length);
         if (shot.Sound.Length > 0)
-            Room.Session.Sounds.Request(shot.Sound, channel: "weapons");
+            Room.Sounds.Request(shot.Sound, channel: "weapons");
 
         // The attack sets her wait to that of her beams' charged shot, whatever it stood at.
         Weapons.SetWait(Weapons.Named(Arsenal.Beam).CooldownFor(Inventory, charged: true));
@@ -2420,7 +2496,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
 
         Weapons.WaitAtLeast(bomb.CooldownFor(Inventory, charged: false));
         ForgetCharge();
-        Room.Session.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.High);
+        Room.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.High);
     }
 
     /// <summary>
@@ -2449,7 +2525,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     public virtual void SpendChargeOnShinespark()
     {
         if (ChargeIsSounding)
-            Room.Session.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.High);
+            Room.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.High);
         ForgetCharge();
     }
 
@@ -2512,10 +2588,10 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// <param name="source">The name of what burns her: the room's heat, or anything else for a liquid.</param>
     protected override void OnRoomDamage(string source)
     {
-        if (Values.RoomDamageSound.Length > 0 && Values.RoomDamageSoundEvery > 0 && Room.Session.Clock.Updates % Values.RoomDamageSoundEvery == 0
+        if (Values.RoomDamageSound.Length > 0 && Values.RoomDamageSoundEvery > 0 && Room.Clock.Updates % Values.RoomDamageSoundEvery == 0
             && Inventory.Amount(Inventory.Energy) >= Values.RoomDamageSoundLeastEnergy)
         {
-            Room.Session.Sounds.Request(Values.RoomDamageSound, channel: "samus", priority: source == HeatName ? SoundPriority.Normal : SoundPriority.Low);
+            Room.Sounds.Request(Values.RoomDamageSound, channel: "samus", priority: source == Game.Data.RoomEffects.Heat ? SoundPriority.Normal : SoundPriority.Low);
         }
     }
 
@@ -2555,7 +2631,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         }
         if (result is not (HitResult.Hurt or HitResult.Destroyed))
             return;
-        Room.Session.Sounds.Request(Sounds.EnemyContactKill, channel: "enemies", priority: SoundPriority.WhenIdle);
+        Room.Sounds.Request(Sounds.EnemyContactKill, channel: "enemies", priority: SoundPriority.WhenIdle);
 
         // An enemy is struck in its own turn, before she moves on this update: the knockback has this update's
         // movement and the next one's, on which it ends. What she carries of one has this update's count still to
@@ -2590,14 +2666,14 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// cartridge's grab clears the word it shares with a crystal flash's drain.
     /// </summary>
     /// <inheritdoc/>
-    protected override void OnSeized(Grip grip) => Room.Session.Service<Compatibility.EscapeAndDrainCount>().ClearStruggles();
+    protected override void OnSeized(Grip grip) => _drainCount.ClearStruggles();
 
     /// <summary>Held, she can still aim and fire (<see cref="GrabbedState"/>).</summary>
     /// <inheritdoc/>
     protected internal override PlayerState SeizedIn(Grip grip) => GrabbedState.Of(this);
 
     /// <summary>Her struggles are counted on the count the cartridge keeps with a crystal flash's drain.</summary>
-    protected override IStruggleCount StruggleCount => Room.Session.Service<Compatibility.EscapeAndDrainCount>();
+    protected override IStruggleCount StruggleCount => _drainCount;
 
     /// <inheritdoc/>
     protected override void OnHurt(Hit hit, Facing from)
@@ -2715,9 +2791,9 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// <returns>Her speed down after an update of it.</returns>
     protected override Pixels AfterGravity(Pixels speed, PlayerMedium medium)
     {
-        if (!speed.IsNegative && speed.Whole == (int)medium.FallSpeedLimit)
+        if (!speed.IsNegative && speed.Whole == medium.FallSpeedLimit.Whole)
             return speed;
-        return speed + Pixels.FromNumber(medium.Gravity);
+        return speed + medium.Gravity;
     }
 
     /// <summary>
@@ -2744,7 +2820,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     }
 
     /// <summary>The record of her moves on this update, which a shot fired takes its share of her speed from.</summary>
-    private readonly Compatibility.ShotInheritance _shotInheritance = new();
+    private readonly ShotInheritance _shotInheritance = new();
 
     /// <summary>
     /// Whether she is told to fire the grapple's line: pressed afresh on this update or kept from the one before, as the
@@ -2817,7 +2893,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     public override PixelVelocity ShotVelocity(WeaponStats weapon, PixelVelocity own, int across, int down)
     {
         Pixels along = across != 0 ? own.X.Abs() : own.Y.Abs();
-        return _shotInheritance.Launch(across, down, along, Room.Session.Camera.Speed.Y);
+        return _shotInheritance.Launch(across, down, along, Room.Camera.Speed.Y);
     }
 
     /// <summary>
@@ -2828,9 +2904,9 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// <param name="under">That row, a pixel tall and as wide as her body, in the room's pixels.</param>
     public virtual void NoteElevatorStand(PixelRect under)
     {
-        bool fromLeft = Room.Session.Clock.Updates % 2 == 0;
+        bool fromLeft = Room.Clock.Updates % 2 == 0;
         if (Room.Objects.OfType<Elevator>().Any(elevator => elevator.IsStoodOn(under, fromLeft)))
-            Room.Session.Service<ElevatorJourney>().NoteStand();
+            _journey.NoteStand();
     }
 
     /// <summary>
@@ -2851,15 +2927,15 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     protected virtual void Breathe()
     {
         int top = Head.Y.Whole, mouth = top - Values.BreathMouthAboveTop;
-        bool under = Room.Liquid is { } liquid && liquid.Type.Name == WaterName ? mouth >= liquid.Surface.Whole : mouth >= -1;
-        if (!under || Room.Session.Clock.Updates % Values.BreathBubbleEvery != 0 || _bubbleWait.IsRunning)
+        bool under = Room.Liquid is { } liquid && liquid.Type.Name == Game.Data.Liquids.Water ? mouth >= liquid.Surface.Whole : mouth >= -1;
+        if (!under || Room.Clock.Updates % Values.BreathBubbleEvery != 0 || _bubbleWait.IsRunning)
             return;
         if (Values.BreathBubbleEffect.Length > 0)
             Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.BreathBubbleEffect), PixelPosition.FromWhole(Position.X.Whole, top + Values.BreathBubbleBelowTop)));
         _bubbleWait = Countdown.Of(Values.BreathBubbleHoldUpdates);
-        string sound = Room.Session.Random.Draw().Part(0, 1) == 1 ? Values.BreathLowSound : Values.BreathHighSound;
+        string sound = Room.Random.Draw().Part(0, 1) == 1 ? Values.BreathLowSound : Values.BreathHighSound;
         if (sound.Length > 0)
-            Room.Session.Sounds.Request(sound, channel: "samus");
+            Room.Sounds.Request(sound, channel: "samus");
     }
 
     /// <summary>
@@ -2885,7 +2961,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     /// </remarks>
     protected override void OnMovementSettled()
     {
-        if (_boostStage >= 0 && Room.Liquid is { } liquid && liquid.Type.Name == LavaName && FeetAreInLiquid)
+        if (_boostStage >= 0 && Room.Liquid is { } liquid && liquid.Type.Name == Game.Data.Liquids.Lava && FeetAreInLiquid)
             LoseMomentum();
     }
 
@@ -2918,7 +2994,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         if (State is not (UsingStationState or CollectingSuitState))
         {
             bool feetInLiquid = Room.Liquid is not null && FeetAreInLiquid;
-            if (feetInLiquid ? Room.Liquid!.Type.Name == WaterName : _liquidLastEntered == WaterName)
+            if (feetInLiquid ? Room.Liquid!.Type.Name == Game.Data.Liquids.Water : _liquidLastEntered == Game.Data.Liquids.Water)
                 Breathe();
             _liquidLastEntered = Room.Liquid is { } around && FeetAreInLiquid ? around.Type.Name : null;
         }
@@ -2948,7 +3024,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         Grapple?.Step(this);
         Flare?.Step(this);
         StrikeWithCharge();
-        Room.Session.Service<Assists.TesterAssists>().TakeAmmoBack(Room.Session);
+        _assists.TakeAmmoBack(Room.Session);
         // The time of a knockback she carries is counted on every update, but its last update waits for one on which
         // its end is looked for.
         bool looksForEnd = LooksForKnockbackEnd;
@@ -2970,7 +3046,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
                 if (kept != 0)
                 {
                     Position += PixelOffset.FromWhole(0, kept);
-                    Room.Session.Camera.ShiftWherePlayerStoodDown(kept);
+                    Room.Camera.ShiftWherePlayerStoodDown(kept);
                 }
 
                 FallFromRest();
@@ -3040,14 +3116,14 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
         if (_boostSounding && !IsBoosting)
         {
             _boostSounding = false;
-            Room.Session.Sounds.Request(Sounds.SpeedBoosterStop, channel: "samus", priority: SoundPriority.Essential);
+            Room.Sounds.Request(Sounds.SpeedBoosterStop, channel: "samus", priority: SoundPriority.Essential);
         }
 
         if (_spunAtStart && State is not (SpinJumpingState or WallJumpingState))
         {
             // A scene's showing of her asks for no stop of a spin's sound, having asked for none of the sound.
             if (!IsShownByScene)
-                Room.Session.Sounds.Request(Sounds.SpinJumpStop, channel: "samus", priority: SoundPriority.Essential);
+                Room.Sounds.Request(Sounds.SpinJumpStop, channel: "samus", priority: SoundPriority.Essential);
 
             // A charge that had begun to sound is asked for again at the next look after she is shown, if the attack
             // is held now and still held then.
@@ -3071,7 +3147,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
             return;
         if (Room.HasBoss || ReadsAsHoldingShine || IsBoosting || IsShownByScene)
             return;
-        Room.Session.Sounds.Request(Sounds.Footsteps, channel: "samus");
+        Room.Sounds.Request(Sounds.Footsteps, channel: "samus");
     }
 
     /// <summary>The strides a boost taken down a stage has to complete before it climbs back, as many as the cartridge's count of them holds.</summary>
@@ -3137,14 +3213,14 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
             pace = _boostStage;
             if (IsBoosting)
             {
-                SoundAdmission echo = Room.Session.Sounds.Request(Sounds.SpeedBooster, channel: "samus");
+                SoundAdmission echo = Room.Sounds.Request(Sounds.SpeedBooster, channel: "samus");
                 _boostSounding = true;
                 pace = PaceAsBoostBegins(echo.Admitted, echo.Waiting);
                 if (pace == Values.BoostStrideCounts.Length)
                 {
                     // A stage past the last: no strides to count, and a first picture as long as whatever lies there.
                     _stridesLeft = 0;
-                    return Room.Session.Service<Compatibility.LeftoverStridePace>().Updates(0);
+                    return _stridePace.Updates(0);
                 }
             }
         }
@@ -3189,12 +3265,12 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, ILooksBy
     public virtual void SilenceLowEnergyWarning()
     {
         ForgetLowEnergy();
-        Room.Session.Sounds.Request(Sounds.RoomStop, channel: "warning");
+        Room.Sounds.Request(Sounds.RoomStop, channel: "warning");
     }
 
     /// <summary>Starts the warning as her energy falls low and stops it as her energy recovers. The warning goes on by itself in between.</summary>
     /// <inheritdoc/>
-    protected override void OnLowEnergyChanged(bool low) => Room.Session.Sounds.Request(low ? Sounds.LowEnergy : Sounds.RoomStop, channel: "warning");
+    protected override void OnLowEnergyChanged(bool low) => Room.Sounds.Request(low ? Sounds.LowEnergy : Sounds.RoomStop, channel: "warning");
 
     /// <summary>Whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since.</summary>
     private bool _runsArmOut;

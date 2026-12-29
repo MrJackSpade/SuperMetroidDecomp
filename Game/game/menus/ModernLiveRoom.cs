@@ -17,8 +17,20 @@ namespace Game.Menus;
 /// control, and its looks are drawn with the game's (<see cref="GameSession.Within"/>): so a failure of a mod is told in its
 /// place, the mod, the file and the line, and any other failure ends the program as one of the game's does.
 /// </summary>
-internal sealed partial class ModernLiveRoom : Control
+internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<ShownSettings>, Engine.Core.ITakes<SceneLibrary>
 {
+    /// <summary>The session's looks shown as the player's settings have them, handed as this is made.</summary>
+    private ShownSettings _shownSettings = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<ShownSettings>.Take(ShownSettings service) => _shownSettings = service;
+
+    /// <summary>The session's library the menus' scenes are played from, handed as this is made.</summary>
+    private SceneLibrary _scenes = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<SceneLibrary>.Take(SceneLibrary service) => _scenes = service;
+
     /// <summary>The updates the cursor rests before the scene is begun, those it takes to show or go, and those it is kept unseen.</summary>
     private const int Rests = 10, Shows = 12, Kept = 600;
 
@@ -82,11 +94,28 @@ internal sealed partial class ModernLiveRoom : Control
 
     private float _cleared;
 
+    /// <summary>What of the game played within is told whether a mod is shown, handed by that game's session as it is made.</summary>
+    private sealed class PlayedServices : Engine.Core.ITakes<HudStyles>, Engine.Core.ITakes<Schemes.SamusSchemes>
+    {
+        /// <summary>The styles of the HUD of the game played within.</summary>
+        public HudStyles Styles { get; private set; } = null!;
+
+        /// <summary>The control schemes of the game played within.</summary>
+        public Schemes.SamusSchemes Schemes { get; private set; } = null!;
+
+        /// <inheritdoc/>
+        public void Take(HudStyles service) => Styles = service;
+
+        /// <inheritdoc/>
+        public void Take(Schemes.SamusSchemes service) => Schemes = service;
+    }
+
     public ModernLiveRoom(GameSession session, bool behind = false)
     {
         _behind = behind;
         Name = "LiveRoom";
         _session = session;
+        session.Hand(this);
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = behind;
         _drawn = new ShaderMaterial { Shader = KeptShaders.Of(behind ? Darkened : Framed) };
@@ -151,7 +180,7 @@ internal sealed partial class ModernLiveRoom : Control
         if (_filtered is not null || _unusable)
             QueueRedraw();
         if (_filtered is not null)
-            _session.Service<ShownSettings>().Previewed = null;
+            _shownSettings.Previewed = null;
         _filtered?.QueueFree();
         (_filtered, _drawnThrough, _filterFitted, _unusable) = (null, null, default, false);
     }
@@ -163,7 +192,7 @@ internal sealed partial class ModernLiveRoom : Control
             return;
         if (_drawnThrough is null)
         {
-            ShownSettings settings = _session.Service<ShownSettings>();
+            ShownSettings settings = _shownSettings;
             _drawnThrough = settings.Read(_session, preset, out _);
             _unusable = _drawnThrough is null;
             QueueRedraw();
@@ -200,7 +229,7 @@ internal sealed partial class ModernLiveRoom : Control
     public override void _Notification(int what)
     {
         if (what == NotificationPredelete && _filtered is not null)
-            _session.Service<ShownSettings>().Previewed = null;
+            _shownSettings.Previewed = null;
         if (what == NotificationPredelete && _played is { } played)
         {
             _session.Within.Remove(played);
@@ -367,7 +396,7 @@ internal sealed partial class ModernLiveRoom : Control
         }
 
         End();
-        ContentLibrary content = scene.Mod is null ? _session.Service<SceneLibrary>().For(_session) : _session.Content.WithNothingLaid();
+        ContentLibrary content = scene.Mod is null ? _scenes.For(_session) : _session.Content.WithNothingLaid();
         _game = DemoGame.Of(_session, content, scene);
         _picture = new GamePicture { Name = "LivePicture" };
         AddChild(_picture);
@@ -377,7 +406,9 @@ internal sealed partial class ModernLiveRoom : Control
         _played = scene.Mod is { } mod
             ? new GameSession(_game, _picture, content, (scene.Among ?? _session.Mods).Alone(mod), saves, _session.Options)
             : new GameSession(_game, _picture, content, _session.Mods, saves, _session.Options, _session.WorldIndex);
-        HudStyles.Of(_played).ShowsMods = _played.Service<Schemes.SamusSchemes>().ShowsMods = scene.Mod is not null;
+        var played = new PlayedServices();
+        _played.Hand(played);
+        played.Styles.ShowsMods = played.Schemes.ShowsMods = scene.Mod is not null;
         QueueRedraw();
     }
 

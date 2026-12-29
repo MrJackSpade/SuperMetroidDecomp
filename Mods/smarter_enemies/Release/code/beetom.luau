@@ -20,19 +20,19 @@ function Beetom.behave(self)
 		if hunts then
 			if self:player_faces_it() then
 				self:set_wait(STILL)
-				self:set_doing("idling")
+				self:idle()
 			else
 				self.creeping = true
 				self:set_heading(self:toward_player())
 				self:set_facing(self:toward_player())
 				self:set_wait(33)
-				self:set_doing("start_crawling")
+				self:begin_crawling()
 			end
 			return
 		end
 	elseif doing == "crawling" and self.creeping then
 		if self:player_faces_it() or self:player_within_across(LUNGES) then
-			self:set_doing("deciding")
+			self:decide_afresh()
 			return
 		end
 		for _ = 2, CREEPS do

@@ -45,18 +45,18 @@ public partial class CollectingSuitState : PlayerState, IUntouchable, IPlayerLoo
 
         // She is put at a fixed place of the screen, by her whole pixels alone, and the view is told she stood there:
         // it follows none of the move.
-        Engine.World.Camera view = owner.Room.Session.Camera;
+        Engine.World.Camera view = owner.Room.Camera;
         int across = view.View.Left + ScreenPlace.X, down = view.View.Top + ScreenPlace.Y;
         owner.Position = new PixelPosition(owner.Position.X.WithWhole(across), owner.Position.Y.WithWhole(down));
         view.TakePlayerToHaveStoodAtX(across);
         view.TakePlayerToHaveStoodAtY(down);
 
         // The suit's own sound is asked for as she is put there.
-        owner.Room.Session.Sounds.Request(Game.Data.Sounds.SuitAcquired, channel: "samus");
+        owner.Room.Sounds.Request(Game.Data.Sounds.SuitAcquired, channel: "samus");
         var samus = (Samus)owner;
         samus.SuitLight.Begin(samus.SuitBeingPutOn);
         samus.SuitLight.PlaceFlair(samus);
-        owner.Room.Session.Service<Compatibility.EscapeAndDrainCount>().TakeSuitLightStage(samus.SuitLight.StageNumber);
+        samus._drainCount.TakeSuitLightStage(samus.SuitLight.StageNumber);
     }
 
     /// <summary>
@@ -71,7 +71,7 @@ public partial class CollectingSuitState : PlayerState, IUntouchable, IPlayerLoo
         var samus = (Samus)owner;
         if (samus.SuitLight.Step())
             samus.ShowSuitPutOn();
-        owner.Room.Session.Service<Compatibility.EscapeAndDrainCount>().TakeSuitLightStage(samus.SuitLight.StageNumber);
+        samus._drainCount.TakeSuitLightStage(samus.SuitLight.StageNumber);
         if (!samus.SuitLight.IsDone || samus.WaitsToAnnounceSuit())
             return null;
         return owner.Covered is IGoesOnBeneathASuit goesOn ? goesOn.GoOnFromSuit(samus) : StandingForwardState.Of(owner);

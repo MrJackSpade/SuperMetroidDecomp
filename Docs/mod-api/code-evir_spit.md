@@ -27,6 +27,14 @@ Sets it: the Evir that holds it.
 | --- | --- | --- |
 | `holder` | evir; may be left out | The Evir that holds it. |
 
+#### `self:be_held_by(holder)`
+
+Says whose spit it is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `holder` | evir | The Evir that holds it. |
+
 #### `self:is_flying()`
 
 Whether it is on its way through the air.
@@ -56,17 +64,9 @@ The Evir that holds it.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "held", "flying", "growing_back".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "held", "flying", "growing_back" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:regrow_across()`
 
@@ -89,6 +89,14 @@ Sets it: how far right of the grip it is as it grows back, in pixels, less than 
 The Evir that holds it.
 
 **Gives** evir or nil.
+
+#### `be_held_by(self, holder)`
+
+Says whose spit it is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `holder` | evir | The Evir that holds it. |
 
 #### `is_flying(self)`
 

@@ -1,6 +1,7 @@
 using Engine.Mods;
 using System.Globalization;
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
@@ -47,21 +48,11 @@ public partial class WallPirate : SpacePirate
     [Export]
     public virtual int JumpSpan { get; set; } = 96;
 
-    /// <summary>What it is doing, as its timelines' cues set it.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It climbs its wall, and attacks when Samus is level with it.</summary>
-        Climbing,
+    /// <summary>What it is doing, as its timelines' cues set it, each stage of it a state of its own.</summary>
+    private readonly StateMachine<WallPirate> _doing;
 
-        /// <summary>It holds to its wall while it fires and readies its leap.</summary>
-        Attacking,
-
-        /// <summary>It is in the air, on its way to the wall opposite.</summary>
-        Leaping,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>A wall pirate, climbing.</summary>
+    public WallPirate() => _doing = new StateMachine<WallPirate>(this, new Climbing());
 
     /// <summary>Whether it climbs up its wall, and not down.</summary>
     private bool _climbsUp;
@@ -90,7 +81,7 @@ public partial class WallPirate : SpacePirate
         switch (parts[0])
         {
             case "on_wall":
-                _doing = Doing.Climbing;
+                _doing.ChangeTo(new Climbing());
                 Wall = side;
                 break;
             case "climb":
@@ -106,7 +97,7 @@ public partial class WallPirate : SpacePirate
                 Play(ClimbTimeline, restart: true);
                 break;
             case "attacking":
-                _doing = Doing.Attacking;
+                _doing.ChangeTo(new Attacking());
                 break;
             case "fire":
                 PixelPosition muzzle = PixelPosition.FromWhole(Position.X.Whole + (side == Facing.Left ? -Values.MuzzleAhead : Values.MuzzleAhead), Position.Y.Whole - Values.MuzzleAbove);
@@ -121,7 +112,7 @@ public partial class WallPirate : SpacePirate
                 _arcAngle = side == Facing.Right ? Turns.PerTurn / 4 : 3 * Turns.PerTurn / 4;
                 break;
             case "jump":
-                _doing = Doing.Leaping;
+                _doing.ChangeTo(new Leaping());
                 Wall = side;
                 break;
             default:
@@ -131,30 +122,51 @@ public partial class WallPirate : SpacePirate
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
-    {
-        if (_doing == Doing.Climbing)
-        {
-            if (PlayerWithinDown(Values.DetectionBand))
-                Play(Wall == Facing.Left ? "fire_and_jump_right" : "fire_and_jump_left", restart: true);
-            return;
-        }
+    protected override void Behave() => _doing.Step();
 
-        if (_doing != Doing.Leaping)
-            return;
-        // The leap is half an oval, from one wall up and over to the other, its points the cartridge's short products.
-        // The arc sets only its whole pixels; the parts of a pixel it had are kept, as the cartridge keeps them.
-        Position = new PixelPosition(
-            Position.X.WithWhole(_arcCentre.X + CartridgeAngles.CircleSine(_arcAngle + Turns.PerTurn / 2, JumpSpan / 2).Whole),
-            Position.Y.WithWhole(_arcCentre.Y - CartridgeAngles.CircleCosine(_arcAngle, JumpSpan / 4).Whole));
-        int turn = SlowJump ? Values.SlowJumpTurn : Values.FastJumpTurn;
-        int shortBy = SlowJump ? Values.SlowJumpShortBy : 0;
-        bool right = Wall == Facing.Right;
-        _arcAngle = Turns.Wrap(_arcAngle + (right ? -turn : turn));
-        if (_arcAngle != (right ? 3 * Turns.PerTurn / 4 - shortBy : Turns.PerTurn / 4 + shortBy))
-            return;
-        Play(right ? "landed_on_right_wall" : "landed_on_left_wall", restart: true);
-        SnapToWall();
+    /// <summary>It climbs its wall, and attacks when Samus is level with it.</summary>
+    private sealed class Climbing : State<WallPirate>
+    {
+        /// <inheritdoc/>
+        public override State<WallPirate> Step(WallPirate pirate)
+        {
+            if (pirate.PlayerWithinDown(pirate.Values.DetectionBand))
+                pirate.Play(pirate.Wall == Facing.Left ? "fire_and_jump_right" : "fire_and_jump_left", restart: true);
+            return pirate._doing.Current;
+        }
+    }
+
+    /// <summary>It holds to its wall while it fires and readies its leap.</summary>
+    private sealed class Attacking : State<WallPirate>
+    {
+        /// <inheritdoc/>
+        public override State<WallPirate> Step(WallPirate pirate)
+        {
+            return this;
+        }
+    }
+
+    /// <summary>It is in the air, on its way to the wall opposite.</summary>
+    private sealed class Leaping : State<WallPirate>
+    {
+        /// <inheritdoc/>
+        public override State<WallPirate> Step(WallPirate pirate)
+        {
+            // The leap is half an oval, from one wall up and over to the other, its points the cartridge's short products.
+            // The arc sets only its whole pixels; the parts of a pixel it had are kept, as the cartridge keeps them.
+            pirate.Position = new PixelPosition(
+                pirate.Position.X.WithWhole(pirate._arcCentre.X + CartridgeAngles.CircleSine(pirate._arcAngle + Turns.PerTurn / 2, pirate.JumpSpan / 2).Whole),
+                pirate.Position.Y.WithWhole(pirate._arcCentre.Y - CartridgeAngles.CircleCosine(pirate._arcAngle, pirate.JumpSpan / 4).Whole));
+            int turn = pirate.SlowJump ? pirate.Values.SlowJumpTurn : pirate.Values.FastJumpTurn;
+            int shortBy = pirate.SlowJump ? pirate.Values.SlowJumpShortBy : 0;
+            bool right = pirate.Wall == Facing.Right;
+            pirate._arcAngle = Turns.Wrap(pirate._arcAngle + (right ? -turn : turn));
+            if (pirate._arcAngle != (right ? 3 * Turns.PerTurn / 4 - shortBy : Turns.PerTurn / 4 + shortBy))
+                return this;
+            pirate.Play(right ? "landed_on_right_wall" : "landed_on_left_wall", restart: true);
+            pirate.SnapToWall();
+            return pirate._doing.Current;
+        }
     }
 
     /// <summary>The name of its climbing timeline for its wall and the way it climbs.</summary>

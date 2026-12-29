@@ -3,35 +3,6 @@ using Engine.Core;
 
 namespace Game.Menus;
 
-/// <summary>How a mod the MODS page shows stands with what it needs (<see cref="ModsMode"/>).</summary>
-public enum NeedState
-{
-    /// <summary>The mod needed is installed and switched on.</summary>
-    Met,
-
-    /// <summary>No mod of its id is installed.</summary>
-    NotInstalled,
-
-    /// <summary>One is installed, but switched off.</summary>
-    Off,
-
-    /// <summary>One is installed, off, and cannot be switched on: it cannot be read, or its code is for another version of what the game offers.</summary>
-    CannotBeOn,
-
-    /// <summary>One is installed, off, and cannot be beside a mod that is on or would go on with it (<see cref="ModNeed.Beside"/>).</summary>
-    CannotBeBeside,
-}
-
-/// <summary>A mod another needs: its id, and how it stands; and the mod it cannot be beside, where that is how it stands.</summary>
-public readonly record struct ModNeed(string Id, NeedState State, string? Beside = null);
-
-/// <summary>
-/// A mod installed, as switching another on asks of it: whether it is switched on, whether it can be on at
-/// all (its manifest is read), the mods it needs, as its manifest names them, whether
-/// its code is for the version of what the game offers code, and the mods it cannot be beside.
-/// </summary>
-public readonly record struct ModStanding(bool On, bool CanBeOn, IReadOnlyList<string>? Requires, bool CodeFits = true, IReadOnlyList<string>? Conflicts = null);
-
 /// <summary>
 /// The rules of the MODS page that have cases, apart from how it is drawn (<see cref="ModsMode"/>): whether what a mod needs
 /// is there, whether it may be switched on, and what is said of work that failed.

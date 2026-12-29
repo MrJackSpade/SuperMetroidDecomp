@@ -148,9 +148,9 @@ public partial class WorkRobot : Enemy
     protected virtual bool LaserIsHeard()
     {
         PixelRect body = (Body ?? throw new InvalidOperationException($"The Work Robot \"{Name}\" has no body.")).RoomRect;
-        Camera camera = Room.Session.Camera;
+        Camera camera = Room.Camera;
         // The view's columns and top edge, the display's too without TAS SYNC (GameSession.AboutPlay).
-        PixelRect view = Room.Session.AboutPlay(new PixelRect(camera.Left, camera.Top, camera.Width + 1, camera.Height));
+        PixelRect view = Room.AboutPlay(new PixelRect(camera.Left, camera.Top, camera.Width + 1, camera.Height));
         return body.Right >= view.Left &&
             body.Left < view.Right &&
             body.Bottom >= view.Top &&
@@ -165,7 +165,7 @@ public partial class WorkRobot : Enemy
     protected virtual bool FootstepIsHeard()
     {
         // The display's too without TAS SYNC (GameSession.AboutPlay).
-        PixelRect view = Room.Session.AboutPlay(Room.Session.Camera.View);
+        PixelRect view = Room.AboutPlay(Room.Camera.View);
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x > view.Left && x <= view.Right && y > view.Top && y <= view.Bottom;
     }

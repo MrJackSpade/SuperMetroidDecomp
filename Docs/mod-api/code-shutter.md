@@ -133,17 +133,9 @@ Sounds its start only while its middle is in the enemies' view.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "wait_for_timer", "wait_for_samus", "activate", "still", "moving_up", "moving_down", "stopped_after_up", "stopped_after_down".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "wait_for_timer", "wait_for_samus", "activate", "still", "moving_up", "moving_down", "stopped_after_up", "stopped_after_down" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:timer()`
 

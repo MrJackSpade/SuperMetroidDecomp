@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
@@ -51,27 +52,17 @@ public partial class Puyo : Enemy
     /// <param name="DropSpeed">How fast it drops once a wall or a ceiling has cut the hop short, in pixels an update.</param>
     protected internal sealed record HopValues(int Height, int Across, int SearchStep, int CurveStep, Pixels DropSpeed);
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It rests on the ground before its next hop.</summary>
-        Grounded,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Puyo> _doing;
 
-        /// <summary>It is on its way up, or drops from a hop cut short there.</summary>
-        Rising,
-
-        /// <summary>It is on its way down, or drops from a hop cut short there.</summary>
-        Falling,
-    }
+    /// <summary>A Puyo, resting on the ground.</summary>
+    public Puyo() => _doing = new StateMachine<Puyo>(this, new Grounded());
 
     /// <summary>The hops its data gives it, each by its name.</summary>
     private readonly Dictionary<string, HopValues> _hops = new(StringComparer.Ordinal);
 
     /// <summary>The curve its hops rise and fall by, read as it enters its room; null until then.</summary>
     private SpeedCurve? _curve;
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
 
     /// <summary>The updates left before its next hop.</summary>
     private Countdown _rest;
@@ -113,26 +104,43 @@ public partial class Puyo : Enemy
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It rests on the ground before its next hop.</summary>
+    private sealed class Grounded : State<Puyo>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<Puyo> Step(Puyo puyo)
         {
-            case Doing.Grounded:
-                _rest = _rest.Stepped();
-                if (_rest.IsRunning)
-                    return;
-                _doing = Doing.Rising;
-                _rest = Countdown.Of(HopCooldown + 1);
-                BeginHop();
-                return;
-            case Doing.Rising:
-                Fly(rising: true);
-                return;
-            case Doing.Falling:
-                Fly(rising: false);
-                return;
-            default:
-                throw new InvalidOperationException($"Undefined Puyo stage {_doing}.");
+            puyo._rest = puyo._rest.Stepped();
+            if (puyo._rest.IsRunning)
+                return this;
+            puyo._doing.ChangeTo(new Rising());
+            puyo._rest = Countdown.Of(puyo.HopCooldown + 1);
+            puyo.BeginHop();
+            return puyo._doing.Current;
+        }
+    }
+
+    /// <summary>It is on its way up, or drops from a hop cut short there.</summary>
+    private sealed class Rising : State<Puyo>
+    {
+        /// <inheritdoc/>
+        public override State<Puyo> Step(Puyo puyo)
+        {
+            puyo.Fly(rising: true);
+            return puyo._doing.Current;
+        }
+    }
+
+    /// <summary>It is on its way down, or drops from a hop cut short there.</summary>
+    private sealed class Falling : State<Puyo>
+    {
+        /// <inheritdoc/>
+        public override State<Puyo> Step(Puyo puyo)
+        {
+            puyo.Fly(rising: false);
+            return puyo._doing.Current;
         }
     }
 
@@ -182,7 +190,7 @@ public partial class Puyo : Enemy
                 return;
             // Landed from its drop, chance picks the size of the bounce that follows.
             _next = ((Random.Draw().Part(0, 1) + Updates) & 1) == 1 ? DroppedBig : DroppedSmall;
-            _doing = Doing.Grounded;
+            _doing.ChangeTo(new Grounded());
             return;
         }
 
@@ -205,7 +213,7 @@ public partial class Puyo : Enemy
                 if (_turnBack is null)
                 {
                     _next = Small;
-                    _doing = Doing.Grounded;
+                    _doing.ChangeTo(new Grounded());
                 }
 
                 Play("grounded_slow", restart: true);
@@ -213,7 +221,7 @@ public partial class Puyo : Enemy
             default:
                 // A bounce after a drop is followed by the giant hop.
                 _next = Giant;
-                _doing = Doing.Grounded;
+                _doing.ChangeTo(new Grounded());
                 Play("grounded_slow", restart: true);
                 break;
         }
@@ -238,7 +246,7 @@ public partial class Puyo : Enemy
             }
             else
             {
-                _doing = Doing.Grounded;
+                _doing.ChangeTo(new Grounded());
             }
 
             return true;
@@ -250,7 +258,7 @@ public partial class Puyo : Enemy
             _place -= hop.CurveStep;
             if (_place < 0)
             {
-                _doing = Doing.Falling;
+                _doing.ChangeTo(new Falling());
                 _place = 0;
             }
         }

@@ -16,7 +16,8 @@ public sealed class HalfwayReactionChecks
     [Check]
     public void TheTileAHalfwayReadStartsInShowsTheReactionAndComesBack()
     {
-        var terrain = new Terrain { LayoutFile = "rooms/norfair/frog_speedway_in_unheated_norfair.json", Places = new RoomObjectPlaces(8) };
+        var terrain = new Terrain { LayoutFile = "rooms/norfair/frog_speedway_in_unheated_norfair.json" };
+        terrain.KeepPlacesIn(new RoomObjectPlaces(8));
         terrain.Load(ContentLibrary.ForProject());
         try
         {
@@ -54,7 +55,8 @@ public sealed class HalfwayReactionChecks
     public void CrocomiresGraphicsHaveThePicturesItsCeilingsReactionShows()
     {
         ContentLibrary content = ContentLibrary.ForProject();
-        var terrain = new Terrain { LayoutFile = "rooms/norfair/crocomire_in_crocomire.json", Places = new RoomObjectPlaces(8) };
+        var terrain = new Terrain { LayoutFile = "rooms/norfair/crocomire_in_crocomire.json" };
+        terrain.KeepPlacesIn(new RoomObjectPlaces(8));
         terrain.Load(content);
         try
         {

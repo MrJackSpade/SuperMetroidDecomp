@@ -236,31 +236,71 @@ Sets it: whether she flies as one falling: the knockback that ended as the windu
 
 #### `self:stage()`
 
-How far the spark has got.
+How far the spark has got, each stage of it a state of its own.
 
-**Gives** one of "winding_up", "flying", "crashed".
+**Gives** the name of the state it is in.
 
-#### `self:set_stage(stage)`
+#### `self:sparking()`
 
-Sets it: how far the spark has got.
+Samus, as the step of its stage is given her this update.
+
+**Gives** player.
+
+#### `self:set_sparking(sparking)`
+
+Sets it: samus, as the step of its stage is given her this update.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `stage` | one of "winding_up", "flying", "crashed" | How far the spark has got. |
+| `sparking` | player | Samus, as the step of its stage is given her this update. |
+
+#### `self:next()`
+
+The state the step of its stage answered this update; none where the shinespark goes on.
+
+**Gives** player_state or nil.
+
+#### `self:set_next(next?)`
+
+Sets it: the state the step of its stage answered this update; none where the shinespark goes on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `next` | player_state; may be left out | The state the step of its stage answered this update; none where the shinespark goes on. |
 
 #### `self:crash()`
 
-What the crash's echoes are doing, once it has crashed.
+What the crash's echoes are doing, once it has crashed, each stage of it a state of its own.
 
-**Gives** one of "expanding", "circling", "contracting", "holding".
+**Gives** the name of the state it is in.
 
-#### `self:set_crash(crash)`
+#### `self:crashing()`
 
-Sets it: what the crash's echoes are doing, once it has crashed.
+Samus, as the step of the crash's stage is given her this update.
+
+**Gives** samus.
+
+#### `self:set_crashing(crashing)`
+
+Sets it: samus, as the step of the crash's stage is given her this update.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `crash` | one of "expanding", "circling", "contracting", "holding" | What the crash's echoes are doing, once it has crashed. |
+| `crashing` | samus | Samus, as the step of the crash's stage is given her this update. |
+
+#### `self:crash_over()`
+
+Whether the step of the crash's stage said the crash is over.
+
+**Gives** boolean.
+
+#### `self:set_crash_over(crash_over)`
+
+Sets it: whether the step of the crash's stage said the crash is over.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `crash_over` | boolean | Whether the step of the crash's stage said the crash is over. |
 
 #### `self:crash_radius()`
 

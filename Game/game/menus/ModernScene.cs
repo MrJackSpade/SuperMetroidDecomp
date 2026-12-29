@@ -9,8 +9,14 @@ namespace Game.Menus;
 /// stars, in the colours the cartridge paints them. Each menu along the top looks at it from its own side. It moves by the engine's own clock, slowly, so it goes on unbroken from one menu to
 /// the next, each laying its own; it holds still where the player asked for less motion.
 /// </summary>
-internal sealed partial class ModernScene : ScreenCover
+internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
 {
+    /// <summary>What the session's menus leave one another, handed as this is made: how the scene was last seen among it.</summary>
+    private MenusCarried _carried = null!;
+
+    /// <inheritdoc/>
+    void ITakes<MenusCarried>.Take(MenusCarried service) => _carried = service;
+
     private readonly ShaderMaterial _drawn;
     private Vector2 _shown;
     private float _risen;
@@ -21,7 +27,7 @@ internal sealed partial class ModernScene : ScreenCover
     /// How Zebes is looked at: where it stands, in from the right edge and down, and how large, in ninetieths of the
     /// display's height; where its sun is; and how far it leans.
     /// </summary>
-    private readonly record struct View(Vector3 Place, Vector3 Sun, float Lean)
+    internal readonly record struct View(Vector3 Place, Vector3 Sun, float Lean)
     {
         public View Toward(View to, float share) => new(Place.Lerp(to.Place, share), Sun.Lerp(to.Sun, share), Mathf.Lerp(Lean, to.Lean, share));
     }
@@ -51,10 +57,6 @@ internal sealed partial class ModernScene : ScreenCover
 
     /// <summary>What it is seen as where a question comes up over no menu, its sun then going down behind it.</summary>
     private static readonly View Dusk = new(new(0, 43, 39), new(0.12f, -0.86f, 0.36f), 0.35f);
-
-    /// <summary>How it is seen now, going on from one menu's scene into the next's, and when that was last shown.</summary>
-    private static View s_view;
-    private static ulong s_viewedAt;
 
     /// <summary>The menu along the top it is looked at from.</summary>
     public int Section { get; set; }
@@ -122,10 +124,11 @@ internal sealed partial class ModernScene : ScreenCover
         if (Within is not null && !asks)
             to = to with { Place = to.Place with { X = to.Place.X - 3 } };
         ulong now = Time.GetTicksMsec();
-        if (_still || s_view == default || now - s_viewedAt > 400)
-            s_view = asks && !_still ? Placed(Dusk) : to;
-        s_view = s_view.Toward(to, 1 - MathF.Exp(-delta * 7));
-        s_viewedAt = now;
+        View seen = _carried.SceneView;
+        if (_still || seen == default || now - _carried.SceneViewedAt > 400)
+            seen = asks && !_still ? Placed(Dusk) : to;
+        seen = seen.Toward(to, 1 - MathF.Exp(-delta * 7));
+        (_carried.SceneView, _carried.SceneViewedAt) = (seen, now);
         // Its night comes up as far as the words do.
         float night = Math.Min(1.4f, (ReadFrom - Position.Y) / Size.Y);
         // At the foot, the buttons are said on it.
@@ -133,9 +136,9 @@ internal sealed partial class ModernScene : ScreenCover
             night = Math.Min(night, LowNight);
         _night = _still ? night : Mathf.Lerp(_night, night, 1 - MathF.Exp(-delta * 9));
         _drawn.SetShaderParameter("night", _night);
-        _drawn.SetShaderParameter("view", _still || Near <= 0 ? s_view.Place : Neared(s_view.Place));
-        _drawn.SetShaderParameter("sun_at", s_view.Sun);
-        _drawn.SetShaderParameter("lean", s_view.Lean);
+        _drawn.SetShaderParameter("view", _still || Near <= 0 ? seen.Place : Neared(seen.Place));
+        _drawn.SetShaderParameter("sun_at", seen.Sun);
+        _drawn.SetShaderParameter("lean", seen.Lean);
     }
 
     /// <summary><paramref name="place"/> come <see cref="Near"/>: it swings in front at once, as the words go, and grows the faster the nearer it is, as what is flown to does.</summary>

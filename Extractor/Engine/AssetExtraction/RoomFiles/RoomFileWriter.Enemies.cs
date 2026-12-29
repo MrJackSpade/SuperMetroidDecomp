@@ -74,7 +74,7 @@ internal sealed partial class RoomFileWriter
         new Dictionary<EnemyDefinitionId, (string, string, (string, object)[])>
         {
             [EnemyDefinitionId.Kraid] = ("bosses/kraid.json", "kraid",
-                [("fight_music", "kraid_and_phantoon_battle"), ("victory_music", "elevator")]),
+                [("fight_music", "kraid_and_phantoon_battle"), ("victory_music", "elevator"), ("group", "kraid")]),
             [EnemyDefinitionId.Crocomire] = ("bosses/crocomire.json", "crocomire",
                 [("fight_music", "kraid_and_phantoon_battle"), ("tension_music", "boss_room_tension")]),
             [EnemyDefinitionId.PhantoonBody] = ("bosses/phantoon.json", "phantoon",
@@ -89,7 +89,7 @@ internal sealed partial class RoomFileWriter
                 [("awakening_music", "torizo_awakening"), ("fight_music", "ridley_and_draygon_battle"), ("victory_music", "elevator")]),
             // The golden Torizo is the Torizo's scene read from a data file of its own.
             [EnemyDefinitionId.GoldenTorizo] = ("bosses/golden_torizo.json", "golden_torizo",
-                [("golden", true), ("awakening_music", "torizo_awakening"), ("fight_music", "ridley_and_draygon_battle"), ("victory_music", "elevator")]),
+                [("awakening_music", "torizo_awakening"), ("fight_music", "ridley_and_draygon_battle"), ("victory_music", "elevator")]),
             [EnemyDefinitionId.MotherBrainBody] = ("bosses/mother_brain.json", "mother_brain",
                 [("fight_music", "mother_brain_battle"), ("group", "mother_brain")]),
         };
@@ -431,6 +431,8 @@ internal sealed partial class RoomFileWriter
             Set(placed, "initial_delay", initialDelay, 64);
             // A touch of Kraid's arm sets off the lowest.
             Set(placed, "fires_when_arm_touched", part == "Bottom", false);
+            // Kraid finds his spikes, and they him, by their group.
+            Set(placed, "group", "kraid", "");
             placed.UntilBeaten = "kraid";
             return placed;
         };
@@ -454,6 +456,7 @@ internal sealed partial class RoomFileWriter
             Placed placed = Enemy(definition, p.DefinitionId.ToString());
             placed.UntilBeaten = "kraid";
             Set(placed, "first_launch_delay", KraidArenaDefinitions.NailLaunchDelayUpdates * order, 64);
+            Set(placed, "group", "kraid", "");
             return placed;
         };
 

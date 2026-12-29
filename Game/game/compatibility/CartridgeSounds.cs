@@ -227,7 +227,7 @@ public sealed class CartridgeSounds : ISoundFlow
     /// sounds it turned away are asked for again. A blast that goes with its room is over with it.
     /// </summary>
     public bool PowerBombExploding =>
-        _room is { } room && Godot.GodotObject.IsInstanceValid(room) && room.Projectiles.OfType<PowerBomb>().Any(bomb => bomb.IsExploding);
+        _room is { } room && Godot.GodotObject.IsInstanceValid(room) && PowerBombBlasts.UnderWayIn(room);
 
     /// <inheritdoc/>
     /// <remarks>
@@ -485,7 +485,7 @@ public sealed class CartridgeSounds : ISoundFlow
         Room room = _room is { } entered && Godot.GodotObject.IsInstanceValid(entered)
             ? entered
             : throw new InvalidOperationException($"The set of music \"{_music.LoadedSet}\" took {updates} updates to load before any room was entered: there is no clock to pass them on.");
-        room.Session.Clock.Pass(updates);
+        room.Clock.Pass(updates);
     }
 
     /// <inheritdoc/>

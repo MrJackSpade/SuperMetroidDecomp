@@ -4,7 +4,7 @@ namespace Rebirth.Values.Game;
 [Engine.Json.JsonSerializable]
 public sealed partial class HudTimerData
 {
-    /// <summary>The lettering of its figures (#4829), a figure every <see cref="DigitSpacing"/> pixels.</summary>
+    /// <summary>The lettering of its figures (#4829).</summary>
     public string Figures { get; set; } = "";
 
     /// <summary>The picture of its label.</summary>
@@ -15,9 +15,6 @@ public sealed partial class HudTimerData
 
     /// <summary>Where its label lies.</summary>
     public Point LabelAt { get; set; } = new();
-
-    /// <summary>How far apart its digits lie.</summary>
-    public int DigitSpacing { get; set; }
 
     /// <summary>Where its minutes lie.</summary>
     public Point MinutesAt { get; set; } = new();

@@ -4,12 +4,6 @@ namespace Rebirth.Values.Game;
 [Engine.Json.JsonSerializable]
 public sealed partial class BabyMetroidValues : EnemyValues
 {
-    /// <summary>The terrain patch that walls its arena in.</summary>
-    public string WallsUpPatch { get; set; } = "";
-
-    /// <summary>The terrain patch that opens its arena again.</summary>
-    public string WallsDownPatch { get; set; } = "";
-
     /// <summary>Its cry while it is calm.</summary>
     public string CrySound { get; set; } = "";
 

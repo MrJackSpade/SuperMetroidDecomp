@@ -66,9 +66,6 @@ public partial class SuperMetroid : GameDefinition
     public override IReadOnlyList<Engine.World.PlacedKind> PlacedKinds => Rooms.RoomKinds.All;
 
     /// <inheritdoc/>
-    public override IReadOnlyDictionary<string, string> LookPieces => Engine.World.Effects.LiquidParts.All;
-
-    /// <inheritdoc/>
     public override IReadOnlySet<string> ItemScenes => Rooms.RoomKinds.ItemScenes;
 
     /// <inheritdoc/>
@@ -87,7 +84,7 @@ public partial class SuperMetroid : GameDefinition
         Rooms.RoomLaying.Outlined(base.OutlineOf(path, content), content, this);
 
     /// <inheritdoc/>
-    public override void TakeUpMods(GameSession session) => Settings.ShownSettings.TakeUpMods(session);
+    public override void TakeUpMods(GameSession session) => Made<Settings.ShownSettings>(session).TakeUpMods(session);
 
     /// <inheritdoc/>
     public override Dictionary<string, List<string>> StandardBindings => Data.Actions.StandardBindings;
@@ -244,14 +241,11 @@ public partial class SuperMetroid : GameDefinition
         ArgumentNullException.ThrowIfNull(session);
         return condition switch
         {
-            Data.DisplayConditions.Lighting => session.Light.Shows(Engine.World.Look.Lighting),
-            Data.DisplayConditions.Effects3D => session.Light.Shows(Engine.World.Look.InDepth),
             Data.DisplayConditions.ReducedMotion => new Settings.PlayerSettings(session.Configuration).ReducedMotion,
             Data.DisplayConditions.Flashing => new Settings.PlayerSettings(session.Configuration).Flashing,
-            Data.DisplayConditions.SoftFlashes => new Engine.Settings.StandardSettings(session.Configuration).SoftFlashes,
-            Data.DisplayConditions.HudClassic => HudStyles.Of(session).Chosen(session) == HudStyles.Classic,
-            Data.DisplayConditions.HudFloating => HudStyles.Of(session).Chosen(session) == HudStyles.Floating,
-            _ => throw new ArgumentException($"\"{condition}\" is no condition of the display a look may ask of."),
+            Data.DisplayConditions.HudClassic => Made<HudStyles>(session).Chosen(session) == HudStyles.Classic,
+            Data.DisplayConditions.HudFloating => Made<HudStyles>(session).Chosen(session) == HudStyles.Floating,
+            _ => base.DisplayShows(session, condition),
         };
     }
 
@@ -275,14 +269,14 @@ public partial class SuperMetroid : GameDefinition
 
     /// <summary>The picture is shown through the RetroArch preset the player's settings name, if any (#4288).</summary>
     /// <param name="session">The session shown, whose settings name the preset and whose service keeps the filter made of it.</param>
-    public override PictureFilter? FiltersPicture(GameSession session) => session.Service<Settings.ShownSettings>().Filter(session);
+    public override PictureFilter? FiltersPicture(GameSession session) => Made<Settings.ShownSettings>(session).Filter(session);
 
     /// <summary>A RetroArch preset whose filter was drawing the picture is not drawn on this device again (#4934).</summary>
     /// <param name="session">The session that was being drawn as the graphics card was lost.</param>
     public override void ContextLost(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        session.Service<Settings.ShownSettings>().ContextLost();
+        Made<Settings.ShownSettings>(session).ContextLost();
     }
 
     /// <summary>An item is announced as its type has it, or as NO ITEM FANFARE has it where that is allowed.</summary>
@@ -292,10 +286,10 @@ public partial class SuperMetroid : GameDefinition
         Settings.NoItemFanfare.Announces(session, type);
 
     /// <summary>The game's own controls are CLASSIC, the cartridge's.</summary>
-    public override Engine.Input.ControlScheme FirstScheme(GameSession session) => session.Service<Schemes.SamusSchemes>().Classic(session);
+    public override Engine.Input.ControlScheme FirstScheme(GameSession session) => Made<Schemes.SamusSchemes>(session).Classic(session);
 
     /// <summary>Play goes by the player's STYLE (<see cref="Schemes.SamusSchemes.Play"/>).</summary>
-    public override Engine.Input.ControlScheme SchemeOfPlay(GameSession session) => session.Service<Schemes.SamusSchemes>().Play(session);
+    public override Engine.Input.ControlScheme SchemeOfPlay(GameSession session) => Made<Schemes.SamusSchemes>(session).Play(session);
 
     /// <inheritdoc/>
     public override Engine.Input.ControlScheme MenuScheme => Schemes.PlayInputs.Menus;
@@ -337,14 +331,14 @@ public partial class SuperMetroid : GameDefinition
         BandMessage? shown = Menus.ItemMessages.ForBand(session, message, style.Lettering, VisorBand.DataOf(session.Content)) ?? Menus.StationMessages.ForBand(session, message, asks);
         if (shown is null)
             return null;
-        Engine.Values.LookHudData? look = HudStyles.Of(session).LookOf(session);
+        Engine.Values.LookHudData? look = Made<HudStyles>(session).LookOf(session);
         return new VisorBand(session, shown, style.Lettering.TextFont, style.CentreY, session.HudOfPlay?.StripHeight ?? 0, curved: look?.CurvesBanners == true, darkens: look?.DarkensBanners != false);
     }
 
     /// <summary>A station says that its work is done but where the look of a mod's style does (<see cref="Menus.StationMessages.HudTells"/>).</summary>
     /// <param name="session">The session the station stands in, whose HUD's style is asked.</param>
     /// <param name="message">The name of the message the station would show.</param>
-    public override bool ShowsDoneMessage(GameSession session, string message) => !Menus.StationMessages.HudTells(session, message);
+    public override bool ShowsDoneMessage(GameSession session, string message) => !Menus.StationMessages.HudTells(session, Made<HudStyles>(session), message);
 
     /// <summary>
     /// Its save stations ease their saves as FAST SAVES, NO SAVE PROMPT and NO SAVE PAUSE say, and ask again after a no
@@ -373,29 +367,45 @@ public partial class SuperMetroid : GameDefinition
     /// the count of steps the cartridge's gradual fades share, the count Ceres's falling ceiling goes by, the pace of a
     /// stride the cartridge never wrote, the explored maps the cartridge keeps for its scroll checks, and the tester's
     /// assists, the looks shown as the player's settings have them, and the control schemes there are to choose from;
-    /// and those of what is shown around play (<see cref="ServicesAroundPlay"/>).
+    /// and those of what is shown around play (<see cref="AddServicesAroundPlay"/>).
     /// </summary>
-    public override IReadOnlyList<ISessionService> CreateServices() =>
-    [
-        new Escape(),
-        new Compatibility.FrameRandom(_random ?? throw new InvalidOperationException("The session's services were asked for before its random numbers.")),
-        .. ServicesAroundPlay(),
-        new ElevatorJourney(),
-        new SpacetimeTravel(),
-        new Compatibility.EscapeAndDrainCount(),
-        new Compatibility.EnemySlotLeftovers(),
-        new Compatibility.SharedFadeCount(),
-        new Rooms.Ceres.CeresDebrisCount(),
-        new Compatibility.LeftoverStridePace(),
-        new Compatibility.KeptExploredMaps(),
-        CreateAssists(),
-        new Settings.ShownSettings(Engine.Filters.UndrawablePresets.OfPlayer()),
-        new Schemes.SamusSchemes(),
-        new Settings.HudStyles(),
-    ];
+    public override void AddServices(SessionServices services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.Add(new Escape());
+        services.Add(new Compatibility.FrameRandom(_random ?? throw new InvalidOperationException("The session's services were asked for before its random numbers.")));
+        AddServicesAroundPlay(services);
+        services.Add(new ElevatorJourney());
+        services.Add(new SpacetimeTravel());
+        services.Add(new Compatibility.EscapeAndDrainCount());
+        services.Add(new Compatibility.EnemySlotLeftovers());
+        services.Add(new Compatibility.SharedFadeCount());
+        services.Add(new Rooms.Ceres.CeresDebrisCount());
+        services.Add(new Compatibility.LeftoverStridePace());
+        services.Add(new Compatibility.KeptExploredMaps());
+        services.Add(CreateAssists());
+        services.Add(new Settings.ShownSettings(Engine.Filters.UndrawablePresets.OfPlayer()));
+        services.Add(new Schemes.SamusSchemes());
+        services.Add(new Settings.HudStyles());
+    }
 
-    /// <summary>The services of what the build shows around play, which each build gives as its own.</summary>
-    private partial IEnumerable<ISessionService> ServicesAroundPlay();
+    /// <summary>Adds the services of what the build shows around play, which each build gives as its own.</summary>
+    /// <param name="services">The session's services.</param>
+    private partial void AddServicesAroundPlay(SessionServices services);
+
+    /// <summary>
+    /// The service of a kind this game added to <paramref name="session"/>, for the game's own answers about a session,
+    /// which is made for no one session and so is handed none: everything else is handed what it takes
+    /// (<see cref="ITakes{TService}"/>).
+    /// </summary>
+    /// <typeparam name="TService">The service's class.</typeparam>
+    /// <param name="session">The session asked about.</param>
+    private static TService Made<TService>(GameSession session)
+        where TService : class, ISessionService
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.Services.All.OfType<TService>().Single();
+    }
 
     /// <summary>Makes the tester's assists for a session: with the settings the tester last kept.</summary>
     protected virtual Assists.TesterAssists CreateAssists() => new();
@@ -434,7 +444,7 @@ public partial class SuperMetroid : GameDefinition
 
     /// <summary>The room's scroll cells are the cartridge's fifty, which outlive each room.</summary>
     /// <param name="session">The session the cells last as long as.</param>
-    public override Engine.World.IScrollCells CreateScrollCells(GameSession session) => new Compatibility.KeptScrollCells(session);
+    public override Engine.World.IScrollCells CreateScrollCells(GameSession session) => new Compatibility.KeptScrollCells(Made<Compatibility.KeptExploredMaps>(session));
 
     /// <summary>The cartridge's death explosion in the first of the enemies' places never becomes a pickup, though its drop is rolled.</summary>
     public override bool RemainsLeaveDrop(Engine.World.Room room, Engine.Actors.Remains remains) =>
@@ -447,7 +457,7 @@ public partial class SuperMetroid : GameDefinition
     public override Engine.World.LaunchedThings LaunchedIn(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return new Compatibility.CartridgeEnemySlots(MostLaunched, session.Service<Compatibility.EnemySlotLeftovers>());
+        return new Compatibility.CartridgeEnemySlots(MostLaunched, Made<Compatibility.EnemySlotLeftovers>(session));
     }
 
     /// <summary>A game's difficulty is set aside while play is held to the cartridge's (<see cref="Settings.CartridgePlay"/>).</summary>

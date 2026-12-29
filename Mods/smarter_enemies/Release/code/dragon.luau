@@ -63,18 +63,13 @@ local function choose_goal(self)
 	return goal
 end
 
--- Turns to face her. The game's own turns, wings and all, only on the turn it begins to rise, so it is given that turn and
--- then put back to what it was doing.
+-- Turns to face her, wings and all, as the game's own does only on the turn it begins to rise; its wings beat that turn too.
 local function face_her(self)
 	if self:facing() == self:toward_player() then
 		return
 	end
-	local doing, wait = self:doing(), self:wait()
-	self:set_doing("waiting_to_rise")
-	self:set_wait(0)
-	self:base_behave()
-	self:set_doing(doing)
-	self:set_wait(wait)
+	self:turn_to_samus()
+	self:show_wings()
 end
 
 function Dragon.behave(self)
@@ -115,8 +110,7 @@ function Dragon.on_hurt(self, _damage, _kinds, _from_x, _from_y, _part)
 	local _, y = self:position()
 	local risen = math.floor(self.home_y - y)
 	if risen > 0 then
-		self:set_doing("sinking")
-		self:set_wait(risen)
+		self:sink(risen)
 		self:play(self:named("idle"))
 	end
 end

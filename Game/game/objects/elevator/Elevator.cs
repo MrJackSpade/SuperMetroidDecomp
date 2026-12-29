@@ -26,8 +26,14 @@ namespace Game;
 /// (<see cref="ElevatorJourney"/>). Its data names the timeline that shows it: "rest".
 /// </remarks>
 [ModOverridable]
-public partial class Elevator : RoomObject, Rooms.ILaysThings
+public partial class Elevator : RoomObject, Rooms.ILaysThings, Engine.Core.ITakes<ElevatorJourney>
 {
+    /// <summary>The session's elevator's journey, handed as this is made.</summary>
+    private ElevatorJourney _journey = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<ElevatorJourney>.Take(ElevatorJourney service) => _journey = service;
+
     /// <summary>Whether it takes Samus down; otherwise up.</summary>
     [Export]
     public virtual bool GoesDown { get; set; }
@@ -143,7 +149,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
         Door.Way way = GoesDown ? Door.Way.Down : Door.Way.Up;
         int x = Position.X.Whole;
         _shaftLeads = Room.GetChildren().OfType<Door>().Any(door => door.Travel == way && door.Area.Left <= x && x < door.Area.Right);
-        ElevatorJourney journey = Room.Session.Service<ElevatorJourney>();
+        ElevatorJourney journey = _journey;
         if (journey.Status == ElevatorJourney.Stage.Arriving)
         {
             // A ride is arriving: it starts from where rides arrive, with Samus on it.
@@ -189,7 +195,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
     {
         StepRestLook();
         GameSession session = Room.Session;
-        ElevatorJourney journey = session.Service<ElevatorJourney>();
+        ElevatorJourney journey = _journey;
         Player samus = Room.Player;
         var door = session.Mode as DoorTransitionMode;
 
@@ -259,7 +265,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
         journey.Begin(GoesDown);
 
         // The display rides with her from here, at the height it shows her at now.
-        _shownBelowTop = samus.Position.Y.Whole - Room.Session.Shown.CornerOf(Room.Session.Camera).Y;
+        _shownBelowTop = samus.Position.Y.Whole - Room.Shown.CornerOf(Room.Camera).Y;
         CarryDisplay(samus);
     }
 
@@ -282,7 +288,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
     protected virtual void CarryDisplay(Player samus)
     {
         if (_shownBelowTop is { } below)
-            Room.Session.Shown.CarryTopAt(samus.Position.Y.Whole - below);
+            Room.Shown.CarryTopAt(samus.Position.Y.Whole - below);
     }
 
     /// <summary>
@@ -307,7 +313,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
             stillReturning = Position.Y.Whole < _restY;
         }
 
-        ShownView shown = Room.Session.Shown;
+        ShownView shown = Room.Shown;
         if (stillReturning)
         {
             Hold(samus);
@@ -320,7 +326,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
             return;
         }
 
-        shown.StopCarrying(Room.Session.Camera);
+        shown.StopCarrying(Room.Camera);
         _shownShift = null;
         journey.End();
         Sound(RestSound, "objects");
@@ -340,9 +346,9 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
     /// <param name="samus">Samus, whose speed up or down is taken from her too.</param>
     protected virtual void Hold(Player samus)
     {
-        samus.Position = new PixelPosition(
-            samus.Position.X.WithWhole(Position.X.Whole), Pixels.FromWhole(Position.Y.Whole - HoldsSamusAbove));
-        samus.Velocity = new PixelVelocity(samus.Velocity.X, Pixels.Zero);
+        samus.BeMovedTo(new PixelPosition(
+            samus.Position.X.WithWhole(Position.X.Whole), Pixels.FromWhole(Position.Y.Whole - HoldsSamusAbove)));
+        samus.BeStoppedUpOrDown();
     }
 
     /// <summary>Shows its timeline, where its data has one, and moves it on an update.</summary>

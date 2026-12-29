@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
@@ -43,33 +44,17 @@ public partial class Boulder : Enemy
     [Export]
     public virtual bool BreaksOnLanding { get; set; }
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It hangs, or stands where it will roll from, until Samus passes.</summary>
-        Waiting,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Boulder> _doing;
 
-        /// <summary>It drops through everything to where it was placed.</summary>
-        FirstDrop,
-
-        /// <summary>It rises from a landing, slowing.</summary>
-        Rebounding,
-
-        /// <summary>It falls from the top of a rebound until it meets the ground.</summary>
-        Falling,
-
-        /// <summary>It rolls along the ground until it breaks against a wall.</summary>
-        Rolling,
-    }
+    /// <summary>A boulder, waiting for Samus to pass.</summary>
+    public Boulder() => _doing = new StateMachine<Boulder>(this, new Waiting());
 
     /// <summary>The mark of the speed curve each later rebound starts at, one for each landing; the last landing sets it rolling instead.</summary>
     private readonly List<int> _reboundMarks = [];
 
     /// <summary>The speed curve its data names; null until it is in a room.</summary>
     private SpeedCurve? _curve;
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
 
     /// <summary>How far down the room it was placed, in pixels, which is where its first drop ends.</summary>
     private int _restsAt;
@@ -113,97 +98,134 @@ public partial class Boulder : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        SpeedCurve curve = _curve ?? throw new InvalidOperationException($"The Boulder \"{Name}\" is not in a room.");
-        int fastestBouncing = Values.FastestBouncingMark * SpeedCurve.PartsPerMark;
-        switch (_doing)
+        if (_curve is null)
+            throw new InvalidOperationException($"The Boulder \"{Name}\" is not in a room.");
+        _doing.Step();
+    }
+
+    /// <summary>The furthest along the speed curve its rise, fall and way across go while it bounces, in the curve's parts of a mark.</summary>
+    protected virtual int FastestBouncing => Values.FastestBouncingMark * SpeedCurve.PartsPerMark;
+
+    /// <summary>Has it drop from where it hangs, from its next turn.</summary>
+    protected virtual void BeginDrop() => _doing.ChangeTo(new FirstDrop());
+
+    /// <summary>It hangs, or stands where it will roll from, until Samus passes.</summary>
+    private sealed class Waiting : State<Boulder>
+    {
+        /// <inheritdoc/>
+        public override State<Boulder> Step(Boulder boulder)
         {
-            case Doing.Waiting:
-                int below = Target.Y.Whole - Position.Y.Whole;
-                if (below < 0 || below >= TriggerHeight)
-                    return;
-                // Its own and not the engine's questions: Samus level with it counts as below, and to its left
-                // exactly the reach off still counts.
-                int across = Target.X.Whole - Position.X.Whole;
-                bool ahead = Rolls == Facing.Left ? across < 0 && -across <= TriggerReach : across >= 0 && across < TriggerReach;
-                if (ahead)
-                    _doing = DropHeight > 0 ? Doing.FirstDrop : Doing.Rolling;
-                return;
+            int below = boulder.Target.Y.Whole - boulder.Position.Y.Whole;
+            if (below < 0 || below >= boulder.TriggerHeight)
+                return this;
 
-            case Doing.FirstDrop:
-                // Its first drop passes through everything, down to where it was placed.
-                Position += new PixelOffset(Pixels.Zero, curve.SpeedAt(_bouncePlace));
-                if (Position.Y.Whole < _restsAt)
+            // Its own and not the engine's questions: Samus level with it counts as below, and to its left
+            // exactly the reach off still counts.
+            int across = boulder.Target.X.Whole - boulder.Position.X.Whole;
+            bool ahead = boulder.Rolls == Facing.Left ? across < 0 && -across <= boulder.TriggerReach : across >= 0 && across < boulder.TriggerReach;
+            if (!ahead)
+                return this;
+            return boulder.DropHeight > 0 ? new FirstDrop() : new Rolling();
+        }
+    }
+
+    /// <summary>It drops through everything to where it was placed.</summary>
+    private sealed class FirstDrop : State<Boulder>
+    {
+        /// <inheritdoc/>
+        public override State<Boulder> Step(Boulder boulder)
+        {
+            // Its first drop passes through everything, down to where it was placed.
+            boulder.Position += new PixelOffset(Pixels.Zero, boulder._curve!.SpeedAt(boulder._bouncePlace));
+            if (boulder.Position.Y.Whole < boulder._restsAt)
+            {
+                boulder._bouncePlace = Math.Min(boulder._bouncePlace + SpeedCurve.PartsPerMark, boulder.FastestBouncing);
+                return this;
+            }
+
+            boulder.Position = new PixelPosition(boulder.Position.X, boulder.Position.Y.WithWhole(boulder._restsAt));
+            boulder._bouncePlace = boulder.Values.FirstReboundMark * SpeedCurve.PartsPerMark;
+            return new Rebounding();
+        }
+    }
+
+    /// <summary>It rises from a landing, slowing.</summary>
+    private sealed class Rebounding : State<Boulder>
+    {
+        /// <inheritdoc/>
+        public override State<Boulder> Step(Boulder boulder)
+        {
+            SpeedCurve curve = boulder._curve!;
+            boulder.Position -= new PixelOffset(Pixels.Zero, curve.SpeedAt(boulder._bouncePlace));
+            if (boulder._bouncePlace < SpeedCurve.PartsPerMark)
+            {
+                boulder._bouncePlace = 0;
+                return new Falling();
+            }
+
+            boulder._bouncePlace -= SpeedCurve.PartsPerMark;
+            boulder.Position += new PixelOffset(boulder.Rolls.Toward(curve.SpeedAt(boulder._travelPlace)), Pixels.Zero);
+            boulder._travelPlace = Math.Min(boulder._travelPlace + boulder.Values.BouncingTravelStep, boulder.FastestBouncing);
+            return this;
+        }
+    }
+
+    /// <summary>It falls from the top of a rebound until it meets the ground.</summary>
+    private sealed class Falling : State<Boulder>
+    {
+        /// <inheritdoc/>
+        public override State<Boulder> Step(Boulder boulder)
+        {
+            SpeedCurve curve = boulder._curve!;
+            if (boulder.MoveDownBy(curve.SpeedAt(boulder._bouncePlace)).Blocked)
+            {
+                boulder.Sound(boulder.Values.ImpactSound);
+                if (boulder.BreaksOnLanding)
                 {
-                    _bouncePlace = Math.Min(_bouncePlace + SpeedCurve.PartsPerMark, fastestBouncing);
-                    return;
+                    boulder.Break();
+                    return this;
                 }
 
-                Position = new PixelPosition(Position.X, Position.Y.WithWhole(_restsAt));
-                _doing = Doing.Rebounding;
-                _bouncePlace = Values.FirstReboundMark * SpeedCurve.PartsPerMark;
-                return;
+                if (boulder._landings >= boulder._reboundMarks.Count)
+                    throw new InvalidOperationException($"The Boulder \"{boulder.Name}\" has landed more often than its data lists rebounds for.");
+                boulder._bouncePlace = boulder._reboundMarks[boulder._landings] * SpeedCurve.PartsPerMark;
+                if (++boulder._landings != boulder._reboundMarks.Count)
+                    return new Rebounding();
+                boulder._lastY = boulder.Position.Y;
+                return new Rolling();
+            }
 
-            case Doing.Rebounding:
-                Position -= new PixelOffset(Pixels.Zero, curve.SpeedAt(_bouncePlace));
-                if (_bouncePlace < SpeedCurve.PartsPerMark)
-                {
-                    _bouncePlace = 0;
-                    _doing = Doing.Falling;
-                    return;
-                }
+            boulder._bouncePlace += SpeedCurve.PartsPerMark;
+            boulder.Position += new PixelOffset(boulder.Rolls.Toward(curve.SpeedAt(boulder._travelPlace)), Pixels.Zero);
+            boulder._travelPlace = Math.Min(boulder._travelPlace + boulder.Values.BouncingTravelStep, boulder.FastestBouncing);
+            return this;
+        }
+    }
 
-                _bouncePlace -= SpeedCurve.PartsPerMark;
-                Position += new PixelOffset(Rolls.Toward(curve.SpeedAt(_travelPlace)), Pixels.Zero);
-                _travelPlace = Math.Min(_travelPlace + Values.BouncingTravelStep, fastestBouncing);
-                return;
+    /// <summary>It rolls along the ground until it breaks against a wall.</summary>
+    private sealed class Rolling : State<Boulder>
+    {
+        /// <inheritdoc/>
+        public override State<Boulder> Step(Boulder boulder)
+        {
+            SpeedCurve curve = boulder._curve!;
 
-            case Doing.Falling:
-                if (MoveDownBy(curve.SpeedAt(_bouncePlace)).Blocked)
-                {
-                    Sound(Values.ImpactSound);
-                    if (BreaksOnLanding)
-                    {
-                        Break();
-                        return;
-                    }
+            // It presses down to stay on the ground, reaching a little further until the ground runs level.
+            boulder.MoveDownBy(curve.SpeedAt(boulder._travelPlace) + Pixels.FromWhole(boulder._reach));
+            boulder.Position -= PixelOffset.FromWhole(0, boulder._reach);
+            if (boulder.MoveAcrossBy(boulder.Rolls.Toward(curve.SpeedAt(boulder._travelPlace))).Blocked)
+            {
+                boulder.Sound(boulder.Values.ImpactSound);
+                boulder.Break();
+                return this;
+            }
 
-                    if (_landings >= _reboundMarks.Count)
-                        throw new InvalidOperationException($"The Boulder \"{Name}\" has landed more often than its data lists rebounds for.");
-                    _doing = Doing.Rebounding;
-                    _bouncePlace = _reboundMarks[_landings] * SpeedCurve.PartsPerMark;
-                    if (++_landings == _reboundMarks.Count)
-                    {
-                        _lastY = Position.Y;
-                        _doing = Doing.Rolling;
-                    }
-
-                    return;
-                }
-
-                _bouncePlace += SpeedCurve.PartsPerMark;
-                Position += new PixelOffset(Rolls.Toward(curve.SpeedAt(_travelPlace)), Pixels.Zero);
-                _travelPlace = Math.Min(_travelPlace + Values.BouncingTravelStep, fastestBouncing);
-                return;
-
-            case Doing.Rolling:
-                // It presses down to stay on the ground, reaching a little further until the ground runs level.
-                MoveDownBy(curve.SpeedAt(_travelPlace) + Pixels.FromWhole(_reach));
-                Position -= PixelOffset.FromWhole(0, _reach);
-                if (MoveAcrossBy(Rolls.Toward(curve.SpeedAt(_travelPlace))).Blocked)
-                {
-                    Sound(Values.ImpactSound);
-                    Break();
-                    return;
-                }
-
-                _travelPlace = Math.Min(_travelPlace + Values.RollingTravelStep, Values.FastestRollingMark * SpeedCurve.PartsPerMark);
-                if (Position.Y == _lastY)
-                    _reach = 0;
-                _lastY = Position.Y;
-                return;
-
-            default:
-                throw new InvalidOperationException($"Undefined Boulder stage {_doing}.");
+            boulder._travelPlace = Math.Min(
+                boulder._travelPlace + boulder.Values.RollingTravelStep, boulder.Values.FastestRollingMark * SpeedCurve.PartsPerMark);
+            if (boulder.Position.Y == boulder._lastY)
+                boulder._reach = 0;
+            boulder._lastY = boulder.Position.Y;
+            return this;
         }
     }
 
@@ -214,7 +236,7 @@ public partial class Boulder : Enemy
     protected virtual void Break()
     {
         if (Values.BreakEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.BreakEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Compatibility.EnemyEffects.Leave(Room, Values.BreakEffect, Position);
         Sound(Values.BreakSound);
         Vanish();
     }

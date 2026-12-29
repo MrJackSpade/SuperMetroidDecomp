@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
@@ -37,27 +38,23 @@ public partial class Oum : Enemy
     /// <inheritdoc/>
     protected override OumValues NewValues() => new();
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It bounces to rest where it was placed, then sits until Samus comes close across.</summary>
-        Idle,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Oum> _doing;
 
-        /// <summary>It rolls back and forth, and lunges when it may.</summary>
-        Rolling,
-
-        /// <summary>It lunges, until its timeline's cue "attack_done".</summary>
-        Attacking,
-
-        /// <summary>Its lunge is over, and it rolls again from its next turn.</summary>
-        AttackDone,
-    }
+    /// <summary>An Oum, yet to settle where it was placed.</summary>
+    public Oum() => _doing = new StateMachine<Oum>(this, new Idle());
 
     /// <summary>The curve its bounces fall and rise by, read as it enters its room; null until then.</summary>
     private SpeedCurve? _curve;
 
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>The side Samus is on as its turn begins.</summary>
+    private Facing _samusSide;
+
+    /// <summary>Whether Samus is near enough to be pushed as its turn begins.</summary>
+    private bool _samusNear;
+
+    /// <summary>Whether she stopped it on its last turn.</summary>
+    private bool _wasStopped;
 
     /// <summary>The way it rolls across, which may be backward from the way it faces.</summary>
     private Facing _heading = Facing.Right;
@@ -162,9 +159,9 @@ public partial class Oum : Enemy
         switch (cue)
         {
             case "attack_done":
-                if (_doing != Doing.Attacking)
+                if (_doing.Current is not Attacking)
                     throw new InvalidOperationException($"The Oum \"{Name}\" finished lunging while it was {_doing}.");
-                _doing = Doing.AttackDone;
+                _doing.ChangeTo(new AttackDone());
                 break;
             case "can_attack":
                 _mayAttack = true;
@@ -191,94 +188,116 @@ public partial class Oum : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        Facing samusSide = TowardPlayer;
-        bool near = PlayerWithin(Values.PushingReachAcross, Values.PushingReachDown);
+        _samusSide = TowardPlayer;
+        _samusNear = PlayerWithin(Values.PushingReachAcross, Values.PushingReachDown);
         int beforeX = Position.X.Whole;
-        bool wasStopped = _stopped;
+        _wasStopped = _stopped;
         _stopped = false;
-        switch (_doing)
-        {
-            case Doing.Idle:
-                if (_bouncesLeft != 0)
-                {
-                    Bounce();
-                    break;
-                }
-
-                Facing = samusSide;
-                if (Facing == Facing.Left)
-                    _heading = Facing.Left;
-                Start(Facing == Facing.Left ? "idle_left" : "idle_right");
-                if (!PlayerWithinAcross(Values.PushingReachAcross))
-                    break;
-                StartRolling();
-                break;
-
-            case Doing.Rolling:
-                if (_bouncesLeft != 0)
-                {
-                    Bounce();
-                }
-                else if (!MoveDownWithRider(Pixels.FromWhole(1)))
-                {
-                    // The floor has gone from under it: it drops, and bounces to rest again.
-                    _place = 0;
-                    _rising = false;
-                    _bouncesLeft = Values.SettlingBounces;
-                }
-
-                if (wasStopped)
-                    break;
-                _cooldown = _cooldown.Stepped();
-                if (_cooldown.IsOver && PlayerWithinAcross(Values.AttackReach) && _mayAttack && _bouncesLeft == 0)
-                {
-                    _heading = samusSide;
-                    _cooldown = Countdown.Of(Values.AttackCooldown);
-                    Facing = _heading;
-                    Start(Facing == Facing.Left ? "attack_left" : "attack_right");
-                    _doing = Doing.Attacking;
-                    break;
-                }
-
-                if (Roll(near ? samusSide : default(Facing?)))
-                {
-                    _heading = _heading.Opposite();
-                    _rollsBackward = !_rollsBackward;
-                    Start(RollTimeline);
-                }
-
-                break;
-
-            case Doing.Attacking:
-                break;
-
-            case Doing.AttackDone:
-                StartRolling();
-                break;
-
-            default:
-                throw new InvalidOperationException($"Undefined Oum stage {_doing}.");
-        }
-
-        if (!near)
+        _doing.Step();
+        if (!_samusNear)
             return;
 
         // Samus near it on the side it moved toward is pushed along as far as it moved; one standing on it is too
         // high to be pushed so, and is not carried across.
         int moved = Position.X.Whole - beforeX;
-        if (moved != 0 && (moved < 0) == (samusSide == Facing.Left))
+        if (moved != 0 && (moved < 0) == (_samusSide == Facing.Left))
             ShiftPlayer(PixelOffset.FromWhole(moved, 0));
 
         // Samus leaning against the way it rolls stops it for the next update, and puts it back where it was, though
         // she stays where it pushed her.
         GameInput input = Room.Player.Input;
         bool leans = moved == 0
-            ? samusSide == _heading && input.IsHeld(_heading == Facing.Left ? GameAction.Right : GameAction.Left)
+            ? _samusSide == _heading && input.IsHeld(_heading == Facing.Left ? GameAction.Right : GameAction.Left)
             : input.IsHeld(moved < 0 ? GameAction.Right : GameAction.Left);
         if (!leans)
             return;
         _stopped = true;
         Position -= PixelOffset.FromWhole(moved, 0);
+    }
+
+    /// <summary>It bounces to rest where it was placed, then sits until Samus comes close across.</summary>
+    private sealed class Idle : State<Oum>
+    {
+        /// <inheritdoc/>
+        public override State<Oum> Step(Oum oum)
+        {
+            if (oum._bouncesLeft != 0)
+            {
+                oum.Bounce();
+                return this;
+            }
+
+            oum.Facing = oum._samusSide;
+            if (oum.Facing == Facing.Left)
+                oum._heading = Facing.Left;
+            oum.Start(oum.Facing == Facing.Left ? "idle_left" : "idle_right");
+            if (oum.PlayerWithinAcross(oum.Values.PushingReachAcross))
+                oum.StartRolling();
+            return oum._doing.Current;
+        }
+    }
+
+    /// <summary>It rolls back and forth, and lunges when it may.</summary>
+    private sealed class Rolling : State<Oum>
+    {
+        /// <inheritdoc/>
+        public override State<Oum> Step(Oum oum)
+        {
+            if (oum._bouncesLeft != 0)
+            {
+                oum.Bounce();
+            }
+            else if (!oum.MoveDownWithRider(Pixels.FromWhole(1)))
+            {
+                // The floor has gone from under it: it drops, and bounces to rest again.
+                oum._place = 0;
+                oum._rising = false;
+                oum._bouncesLeft = oum.Values.SettlingBounces;
+            }
+
+            if (oum._wasStopped)
+                return this;
+            oum._cooldown = oum._cooldown.Stepped();
+            if (oum._cooldown.IsOver && oum.PlayerWithinAcross(oum.Values.AttackReach) && oum._mayAttack && oum._bouncesLeft == 0)
+            {
+                oum._heading = oum._samusSide;
+                oum._cooldown = Countdown.Of(oum.Values.AttackCooldown);
+                oum.Facing = oum._heading;
+                oum.Start(oum.Facing == Facing.Left ? "attack_left" : "attack_right");
+                oum._doing.ChangeTo(new Attacking());
+                return oum._doing.Current;
+            }
+
+            if (oum.Roll(oum._samusNear ? oum._samusSide : default(Facing?)))
+            {
+                oum._heading = oum._heading.Opposite();
+                oum._rollsBackward = !oum._rollsBackward;
+                oum.Start(oum.RollTimeline);
+            }
+
+            return oum._doing.Current;
+        }
+    }
+
+    /// <summary>It lunges, until its timeline's cue "attack_done".</summary>
+    private sealed class Attacking : State<Oum>
+    {
+        /// <inheritdoc/>
+        public override State<Oum> Step(Oum oum)
+        {
+            return this;
+        }
+    }
+
+    /// <summary>Its lunge is over, and it rolls again from its next turn.</summary>
+    private sealed class AttackDone : State<Oum>
+    {
+        /// <inheritdoc/>
+        public override State<Oum> Step(Oum oum)
+        {
+            oum.StartRolling();
+            return oum._doing.Current;
+        }
     }
 
     /// <summary>The name of its rolling timeline for the way it faces and rolls.</summary>
@@ -289,7 +308,7 @@ public partial class Oum : Enemy
     {
         _rollsBackward = false;
         Start(RollTimeline);
-        _doing = Doing.Rolling;
+        _doing.ChangeTo(new Rolling());
     }
 
     /// <summary>

@@ -338,7 +338,7 @@ public sealed class VisorSaveMapChecks
         Expect.True(places.Remove("crateria", out HudSaveMapAreaData? place), "the look places the gunship's area");
         try
         {
-            Expect.True(SaveMapMode.Of(play.Session) is SaveMapMode, "with no place for it the map is the cartridge's");
+            Expect.True(SaveMapMode.Of(play.Session, play.Session.Service<Game.Settings.HudStyles>()) is SaveMapMode, "with no place for it the map is the cartridge's");
         }
         finally
         {

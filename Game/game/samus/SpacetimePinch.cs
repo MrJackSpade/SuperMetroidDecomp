@@ -93,7 +93,7 @@ public partial class SpacetimePinch : Node2D
     /// <summary>How far the pinch reaches and how strong it is now; nought strong for none.</summary>
     private (float Reach, float Strength) Gathering()
     {
-        if (GetParent() is not Samus samus || samus.GetParent() is not Room room || room.Session.Mode is not SpacetimeFold fold)
+        if (GetParent() is not Samus samus || samus.GetParent() is not Room room || room.Mode is not SpacetimeFold fold)
             return (0, 0);
         float gathered = fold.Gathered;
         return (Mathf.Lerp(ReachLeast, ReachGathered, gathered) + (ReachCharged - ReachGathered) * fold.Charged, 0.3f + 0.7f * gathered * gathered);

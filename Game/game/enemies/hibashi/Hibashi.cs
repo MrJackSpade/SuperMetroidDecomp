@@ -1,6 +1,7 @@
 using Engine.Mods;
 using System.Globalization;
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
@@ -30,24 +31,11 @@ public partial class Hibashi : Enemy
     [Export]
     public virtual int RestUpdates { get; set; } = 64;
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It is out of sight, counting down to its next burst.</summary>
-        Resting,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Hibashi> _doing;
 
-        /// <summary>Its jet is up, until its timeline's cue "done".</summary>
-        Bursting,
-
-        /// <summary>Its burst is over, and its next turn starts its rest.</summary>
-        Spent,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
-
-    /// <summary>The updates left before it bursts, at first as its data says and after that as it is placed with.</summary>
-    private Countdown _rest;
+    /// <summary>A Hibashi, at rest.</summary>
+    public Hibashi() => _doing = new StateMachine<Hibashi>(this, new Resting(Countdown.Over));
 
     /// <summary>
     /// Its flame's part that touches is shaped by the step of the eruption it takes on the same update, before it
@@ -58,7 +46,7 @@ public partial class Hibashi : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _rest = Countdown.Of(Values.FirstWait);
+        _doing.ChangeTo(new Resting(Countdown.Of(Values.FirstWait)));
         Flame.Enabled = false;
         Visual?.SetShown(false);
     }
@@ -68,7 +56,7 @@ public partial class Hibashi : Enemy
     {
         if (cue == "done")
         {
-            _doing = Doing.Spent;
+            _doing.ChangeTo(new Spent());
             Flame.Enabled = false;
             Visual?.SetShown(false);
             return;
@@ -87,30 +75,39 @@ public partial class Hibashi : Enemy
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It is out of sight, counting down to its next burst.</summary>
+    /// <param name="rest">The updates left before it bursts, at first as its data says and after that as it is placed with.</param>
+    private sealed class Resting(Countdown rest) : State<Hibashi>
     {
-        switch (_doing)
+        /// <summary>The updates left before it bursts.</summary>
+        private Countdown _rest = rest;
+
+        /// <inheritdoc/>
+        public override State<Hibashi> Step(Hibashi hibashi)
         {
-            case Doing.Resting:
-                _rest = _rest.Stepped();
-                if (_rest.IsRunning)
-                    return;
-                _doing = Doing.Bursting;
-                Play("flame", restart: true);
-                Visual?.SetShown(true);
-                return;
-
-            case Doing.Bursting:
-                return;
-
-            case Doing.Spent:
-                _rest = Countdown.Of(RestUpdates + 1);
-                _doing = Doing.Resting;
-                return;
-
-            default:
-                throw new InvalidOperationException($"Undefined Hibashi stage {_doing}.");
+            _rest = _rest.Stepped();
+            if (_rest.IsRunning)
+                return this;
+            hibashi.Play("flame", restart: true);
+            hibashi.Visual?.SetShown(true);
+            return new Bursting();
         }
+    }
+
+    /// <summary>Its jet is up, until its timeline's cue "done".</summary>
+    private sealed class Bursting : State<Hibashi>
+    {
+        /// <inheritdoc/>
+        public override State<Hibashi> Step(Hibashi hibashi) => this;
+    }
+
+    /// <summary>Its burst is over, and its next turn starts its rest.</summary>
+    private sealed class Spent : State<Hibashi>
+    {
+        /// <inheritdoc/>
+        public override State<Hibashi> Step(Hibashi hibashi) => new Resting(Countdown.Of(hibashi.RestUpdates + 1));
     }
 
     /// <summary>

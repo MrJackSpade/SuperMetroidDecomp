@@ -38,5 +38,5 @@ public partial class SuperMetroid
         throw new InvalidOperationException("Samus never dies in the title's demos, which a diagnostic run plays.");
 
     /// <summary>Its demos go straight through.</summary>
-    private partial IEnumerable<ISessionService> ServicesAroundPlay() => [Engine.Core.DemoSchedule.StraightThrough()];
+    private partial void AddServicesAroundPlay(SessionServices services) => services.Add(Engine.Core.DemoSchedule.StraightThrough());
 }

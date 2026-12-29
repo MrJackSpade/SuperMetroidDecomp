@@ -228,9 +228,9 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
 
         // The fuse is out: the bomb is gone, and its blast takes its first step as the next update opens.
         // Its own sound is asked for before the blast is under way, which turns every other sound away.
-        room.Session.Sounds.Request(Data.Sounds.PowerBombExplosion, channel: "explosions", priority: SoundPriority.Essential);
+        room.Sounds.Request(Data.Sounds.PowerBombExplosion, channel: "explosions", priority: SoundPriority.Essential);
         // The blast is felt, heavy, for as long as it reaches out: one reach an update.
-        room.Session.Sounds.RequestRumble(new Rumble(RumbleStrength.Heavy, Values.BlastReaches.Length));
+        room.Sounds.RequestRumble(new Rumble(RumbleStrength.Heavy, Values.BlastReaches.Length));
         _blasting = true;
         StopShowing();
     }
@@ -432,7 +432,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
         int shown = BlastShown;
         IReadOnlyList<int> ovals = ShownOvals, glows = ShownGlows;
         if (shown < 0 || shown >= ovals.Count || shown >= glows.Count || ovals[shown] <= 0 || !_drawsOwnBlast
-            || (_inDepth is not null && GetParent() is Room room && room.Session.Light.Shows(Look.InDepth)))
+            || (_inDepth is not null && GetParent() is Room room && room.Light.Shows(Look.InDepth)))
             return;
         int glow = glows[shown];
         var colour = new Color(((glow >> 16) & 255) / 255f, ((glow >> 8) & 255) / 255f, (glow & 255) / 255f);

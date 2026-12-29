@@ -17,8 +17,20 @@ namespace Game;
 /// that whatever takes play from beneath this mode, a door or a refill from her reserves, leaves it where it stood,
 /// and the time up that comes back goes on with it.
 /// </remarks>
-public partial class TimeUpMode : GameMode
+public partial class TimeUpMode : GameMode, Engine.Core.ITakes<Escape>, Engine.Core.ITakes<Compatibility.SharedFadeCount>
 {
+    /// <summary>The session's escape's countdown, handed as this is made.</summary>
+    private Escape _escape = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Escape>.Take(Escape service) => _escape = service;
+
+    /// <summary>The session's count of steps the gradual fades share, handed as this is made.</summary>
+    private Compatibility.SharedFadeCount _fadeCount = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Compatibility.SharedFadeCount>.Take(Compatibility.SharedFadeCount service) => _fadeCount = service;
+
     /// <summary>
     /// The terms play goes on beneath the white-out on, as the cartridge has it: Samus with no energy left does not
     /// begin to die, though her reserves may still save her; the pause is refused; and nothing of the escape's takes
@@ -52,12 +64,12 @@ public partial class TimeUpMode : GameMode
     /// <inheritdoc/>
     public override GameMode Step(GameInput input)
     {
-        Escape escape = Session.Service<Escape>();
+        Escape escape = _escape;
         if (!_blackingOut)
         {
             // A whole update of play, and then the white-out's step, which it takes whatever the update led to.
             GameMode? next = _playing.PlayBeneath(input, BeneathTheWhiteOut);
-            bool whitened = escape.StepWhiteOut(Session.Service<Compatibility.SharedFadeCount>());
+            bool whitened = escape.StepWhiteOut(_fadeCount);
             _playing.Hud?.Refresh(Session, _playing.Room);
             if (next is not null)
                 return next;

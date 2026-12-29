@@ -21,6 +21,12 @@ Dives one update: straight down by whole pixels, a little toward Samus, until th
 
 Throws up the debris from its whole pixels: each listed piece, then each one's mirror image on the other side. With too few places free in the room the first thrown are the ones made.
 
+#### `self:doing()`
+
+What it is doing, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
 #### `self:debris()`
 
 The pieces of debris thrown to one side: how far right of its middle each starts, in pixels, and how fast it flies right and up. Each is thrown to the other side too.
@@ -41,20 +47,6 @@ Sets it: whether the hit that killed it was one of her shots or bombs.
 | --- | --- | --- |
 | `killed_by_shot_or_bomb` | boolean | Whether the hit that killed it was one of her shots or bombs. |
 
-#### `self:doing()`
-
-What it is doing.
-
-**Gives** one of "hanging", "winding_up", "diving", "burrowing".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "hanging", "winding_up", "diving", "burrowing" | What it is doing. |
-
 #### `self:dive_step()`
 
 How far down it dives each update, in pixels, settled as it winds up.
@@ -68,34 +60,6 @@ Sets it: how far down it dives each update, in pixels, settled as it winds up.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `dive_step` | whole number | How far down it dives each update, in pixels, settled as it winds up. |
-
-#### `self:burrowing()`
-
-The updates it goes on burrowing for.
-
-**Gives** whole number of updates left.
-
-#### `self:set_burrowing(burrowing)`
-
-Sets it: the updates it goes on burrowing for.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `burrowing` | whole number of updates left | The updates it goes on burrowing for. |
-
-#### `self:ready()`
-
-Whether its timeline has said, since it began to wind up, that it is ready to dive.
-
-**Gives** boolean.
-
-#### `self:set_ready(ready)`
-
-Sets it: whether its timeline has said, since it began to wind up, that it is ready to dive.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `ready` | boolean | Whether its timeline has said, since it began to wind up, that it is ready to dive. |
 
 ### diver: what your code may give
 

@@ -5,27 +5,13 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 ## torizo
 
-A Torizo: a Chozo statue that comes to life. Bomb Torizo sits holding the Bombs until its hand crumbles; Golden Torizo drops from above when Samus walks under it. Both walk at her, turning when she gets behind them, and from their timelines spew orbs, throw sonic booms and jump back when she comes close. Bomb Torizo swipes at her when she is behind it, and loses its gut and then its face as its health runs down. Golden Torizo dodges missiles, catches super missiles and throws them back, sits on her when she rolls behind it, leaps at her when she keeps jumping, fires beams from its eyes, staggers when stunned, and near death lets eggs out of its chest.
+A Torizo: a Chozo statue that comes to life, of which there are two, each a class of its own that says what is its alone (bomb torizo, golden torizo). Bomb Torizo sits holding the Bombs until its hand crumbles; Golden Torizo drops from above when Samus walks under it. Both walk at her, turning when she gets behind them, and from their timelines spew orbs, throw sonic booms and jump back when she comes close. Bomb Torizo swipes at her when she is behind it, and loses its gut and then its face as its health runs down. Golden Torizo dodges missiles, catches super missiles and throws them back, sits on her when she rolls behind it, leaps at her when she keeps jumping, fires beams from its eyes, staggers when stunned, and near death lets eggs out of its chest.
 
 It has all a [boss](code-boss.md) has.
 
 A mod's code may take the place of any of what is under "what your code may give", for a thing whose data names the code. What it leaves out goes on as the game's own. The game's own of each is called by its name after `base_`, as `self:base_behave()`: given what the function takes, or, where that holds a hit, nothing, as it is given again what your function was. It is for your own thing alone.
 
 ### torizo: what you can call
-
-#### `self:golden()`
-
-Whether it is the golden one.
-
-**Gives** boolean.
-
-#### `self:set_golden(golden)`
-
-Sets it: whether it is the golden one.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `golden` | boolean | Whether it is the golden one. |
 
 #### `self:awakening_music()`
 
@@ -84,6 +70,94 @@ Sets it: whether the flames its eye beams leave on the floor are let burn at the
 | --- | --- | --- |
 | `eye_beam_flames` | boolean | Whether the flames its eye beams leave on the floor are let burn at the moment. |
 
+#### `self:leading_foot()`
+
+The foot that leads in the step it is in, its right or its left.
+
+**Gives** one of "left", "right".
+
+#### `self:set_leading_foot(leading_foot)`
+
+Sets it: the foot that leads in the step it is in, its right or its left.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `leading_foot` | one of "left", "right" | The foot that leads in the step it is in, its right or its left. |
+
+#### `self:is_locked()`
+
+Whether its timeline is in a part that shots do not break into.
+
+**Gives** boolean.
+
+#### `self:set_is_locked(is_locked)`
+
+Sets it: whether its timeline is in a part that shots do not break into.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `is_locked` | boolean | Whether its timeline is in a part that shots do not break into. |
+
+#### `self:is_sitting()`
+
+Whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
+
+**Gives** boolean.
+
+#### `self:set_is_sitting(is_sitting)`
+
+Sets it: whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `is_sitting` | boolean | Whether it is in one of its poses of sitting or standing up, in which it takes shots another way. |
+
+#### `self:has_caught()`
+
+Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
+
+**Gives** boolean.
+
+#### `self:set_has_caught(has_caught)`
+
+Sets it: whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `has_caught` | boolean | Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile. |
+
+#### `self:is_stunned()`
+
+Whether a shot has stunned it, so that it staggers when its walk next allows.
+
+**Gives** boolean.
+
+#### `self:set_is_stunned(is_stunned)`
+
+Sets it: whether a shot has stunned it, so that it staggers when its walk next allows.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `is_stunned` | boolean | Whether a shot has stunned it, so that it staggers when its walk next allows. |
+
+#### `self:decisions()`
+
+How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
+
+**Gives** whole number.
+
+#### `self:set_decisions(decisions)`
+
+Sets it: how many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `decisions` | whole number | How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is. |
+
+#### `self:stand_idle()`
+
+Has it do nothing of itself, its timeline alone moving it.
+
 #### `self:faces_right()`
 
 Whether it faces right.
@@ -97,6 +171,14 @@ Gives its body a look.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `look` | text | The look's name, which stands in its pictures' names from its next picture on. |
+
+#### `self:watch_samus(samus)`
+
+What it keeps of what Samus does, each update before its stage; nothing, but for the golden one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | Samus. |
 
 #### `self:move_body()`
 
@@ -126,6 +208,34 @@ Takes one of the ways out of its walk that a timeline offers, if Samus is where 
 | --- | --- | --- |
 | `which` | text | The way out: "jump_back", "sit" or "leap". |
 | `samus` | player | The player, asked where they are and what they are doing. |
+
+#### `self:jumps_back(distance)`
+
+Whether it jumps back now, Samus being `distance` from it across.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | whole number | How far across she is from it, in pixels. |
+
+**Gives** boolean: true where it does.
+
+#### `self:leap(across, down, timeline)`
+
+Has it leave the ground, feeling as far for the ground as it ever does until its next step.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `across` | number | Its speed across. |
+| `down` | number | Its speed down as it leaves; up, being less than nothing. |
+| `timeline` | text | The timeline it leaps by. |
+
+#### `self:walk_on_from_landing(golden)`
+
+Walks on from a landing its own way, whole; nothing, but for the golden one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `golden` | text | The timeline a golden one walks on by. |
 
 #### `self:set_box(box_left?, box_top?, box_width?, box_height?, sitting)`
 
@@ -193,9 +303,9 @@ The colours it shows on `visual` now: its colouring, or its fade's part of the w
 
 **Gives** table, a list of something of the game's own, to keep and to give back: the colours, each with what it is shown as.
 
-#### `self:health_colouring()`
+#### `self:colouring_between_flashes()`
 
-The colouring of the golden one's health: the first, highest first, whose least health it has.
+The colouring it shows between the white of its hurt flash.
 
 **Gives** something of the game's own, to keep and to give back: the change of colours.
 
@@ -210,17 +320,6 @@ Lets a drop fall from about its middle; with no place free in the room none fall
 #### `self:spew_drool()`
 
 Throws a gob out of its broken gut; with no place free in the room none is thrown, and no number is drawn for it.
-
-#### `self:along_heading(speed, heading)`
-
-A speed split along a heading that points up at nothing and turns clockwise, as the cartridge splits it: each way is the speed in 256ths of a pixel times the coarse sine, cut off toward nothing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `speed` | number | The speed, what is finer than a 256th of a pixel dropped. |
-| `heading` | whole number | The heading, in 256ths of a turn. |
-
-**Gives** x: number, y: number: the speed across and down.
 
 #### `self:spew_orb(shot, from_x, from_y, across, up)`
 
@@ -265,6 +364,12 @@ The timeline that turns it about, for the kind of Torizo it is now.
 
 **Gives** text: the timeline's name.
 
+#### `self:turning_kind()`
+
+What begins the names of the timelines a whole one of its kind turns about by.
+
+**Gives** text.
+
 #### `self:side()`
 
 The way it faces, as its timelines name it.
@@ -291,21 +396,25 @@ The colouring of a name from its data.
 
 **Gives** something of the game's own, to keep and to give back: the change of colours.
 
-#### `self:grant_secret_code()`
+#### `self:fade_count()`
 
-The golden one's code held as its room begins (golden torizo code), jump, run, fire and item cancel and nothing else, fills Samus's energy and ammunition to set amounts and gives her most of her equipment, as the cartridge does.
+The session's count of steps the gradual fades share, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_fade_count(fade_count)`
+
+Sets it: the session's count of steps the gradual fades share, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `fade_count` | something of the game's own, to keep and to give back | The session's count of steps the gradual fades share, handed as this is made. |
 
 #### `self:colourings()`
 
 Its colourings by name, each a change of the colours of its pictures.
 
 **Gives** table of something of the game's own, to keep and to give back by text.
-
-#### `self:health_colourings()`
-
-For a golden one, the colouring it has from each least health, the highest first; empty for Bomb Torizo.
-
-**Gives** table, a list of table of `health`, `colours`.
 
 #### `self:glowing_bellies()`
 
@@ -341,31 +450,15 @@ The eggs it has laid, those gone left in until it next looks whether any are lef
 
 #### `self:stage()`
 
-What it does of itself each update.
+What it does of itself each update, each stage of it a state of its own.
 
-**Gives** one of "idle", "falling", "wait_for_hand", "active", "golden_wait", "golden_active".
-
-#### `self:set_stage(stage)`
-
-Sets it: what it does of itself each update.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stage` | one of "idle", "falling", "wait_for_hand", "active", "golden_wait", "golden_active" | What it does of itself each update. |
+**Gives** the name of the state it is in.
 
 #### `self:motion()`
 
-How its body moves while it fights.
+How its body moves while it fights, each stage of it a state of its own.
 
-**Gives** one of "still", "walking", "standing", "leaping".
-
-#### `self:set_motion(motion)`
-
-Sets it: how its body moves while it fights.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `motion` | one of "still", "walking", "standing", "leaping" | How its body moves while it fights. |
+**Gives** the name of the state it is in.
 
 #### `self:breakage()`
 
@@ -381,20 +474,6 @@ Sets it: how much of it has blown up.
 | --- | --- | --- |
 | `breakage` | one of "whole", "gut_blown_up", "gut_and_face_blown_up" | How much of it has blown up. |
 
-#### `self:leading_foot()`
-
-The foot that leads in the step it is in, its right or its left.
-
-**Gives** one of "left", "right".
-
-#### `self:set_leading_foot(leading_foot)`
-
-Sets it: the foot that leads in the step it is in, its right or its left.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `leading_foot` | one of "left", "right" | The foot that leads in the step it is in, its right or its left. |
-
 #### `self:turning()`
 
 Whether it is turning about, facing out of the screen, until its next step.
@@ -408,62 +487,6 @@ Sets it: whether it is turning about, facing out of the screen, until its next s
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `turning` | boolean | Whether it is turning about, facing out of the screen, until its next step. |
-
-#### `self:locked()`
-
-Whether its timeline is in a part that shots do not break into.
-
-**Gives** boolean.
-
-#### `self:set_locked(locked)`
-
-Sets it: whether its timeline is in a part that shots do not break into.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `locked` | boolean | Whether its timeline is in a part that shots do not break into. |
-
-#### `self:sitting()`
-
-Whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
-
-**Gives** boolean.
-
-#### `self:set_sitting(sitting)`
-
-Sets it: whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `sitting` | boolean | Whether it is in one of its poses of sitting or standing up, in which it takes shots another way. |
-
-#### `self:caught()`
-
-Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
-
-**Gives** boolean.
-
-#### `self:set_caught(caught)`
-
-Sets it: whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `caught` | boolean | Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile. |
-
-#### `self:stunned()`
-
-Whether a shot has stunned it, so that it staggers when its walk next allows.
-
-**Gives** boolean.
-
-#### `self:set_stunned(stunned)`
-
-Sets it: whether a shot has stunned it, so that it staggers when its walk next allows.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stunned` | boolean | Whether a shot has stunned it, so that it staggers when its walk next allows. |
 
 #### `self:dying()`
 
@@ -493,20 +516,6 @@ Sets it: whether its speed down is only its pressing on the ground at rest, so t
 | --- | --- | --- |
 | `resting_fall` | boolean | Whether its speed down is only its pressing on the ground at rest, so that meeting the ground is no landing. |
 
-#### `self:decisions()`
-
-How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
-
-**Gives** whole number.
-
-#### `self:set_decisions(decisions)`
-
-Sets it: how many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `decisions` | whole number | How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is. |
-
 #### `self:ground_reach()`
 
 How far down it feels for the ground as it walks, in pixels: one more than its stride, and as far as it ever feels from a leap until its next step, the speed of the leap being what the old game measures it by.
@@ -520,20 +529,6 @@ Sets it: how far down it feels for the ground as it walks, in pixels: one more t
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `ground_reach` | whole number | How far down it feels for the ground as it walks, in pixels: one more than its stride, and as far as it ever feels from a leap until its next step, the speed of the leap being what the old game measures it by. |
-
-#### `self:space_jumping()`
-
-How many updates on end Samus has been space jumping, counted for a golden one alone.
-
-**Gives** whole number.
-
-#### `self:set_space_jumping(space_jumping)`
-
-Sets it: how many updates on end Samus has been space jumping, counted for a golden one alone.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `space_jumping` | whole number | How many updates on end Samus has been space jumping, counted for a golden one alone. |
 
 #### `self:turn_toward_samus()`
 
@@ -649,17 +644,9 @@ Sets it: how many parts of the way its fade has moved from settled; null while n
 
 #### `self:belly_glow()`
 
-Where its belly's glow stands.
+Where its belly's glow stands, each stage of it a state of its own.
 
-**Gives** one of "unlit", "lit", "glowing", "out".
-
-#### `self:set_belly_glow(belly_glow)`
-
-Sets it: where its belly's glow stands.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `belly_glow` | one of "unlit", "lit", "glowing", "out" | Where its belly's glow stands. |
+**Gives** the name of the state it is in.
 
 #### `self:glow_step()`
 
@@ -778,12 +765,6 @@ Sets it: the body it moves by from the start of its fight, from its place; null 
 
 ### torizo: what your code may give
 
-#### `golden(self)`
-
-Whether it is the golden one.
-
-**Gives** boolean.
-
 #### `awakening_music(self)`
 
 The music as it wakes, by name.
@@ -808,6 +789,46 @@ Whether the flames its eye beams leave on the floor are let burn at the moment.
 
 **Gives** boolean.
 
+#### `leading_foot(self)`
+
+The foot that leads in the step it is in, its right or its left.
+
+**Gives** one of "left", "right".
+
+#### `is_locked(self)`
+
+Whether its timeline is in a part that shots do not break into.
+
+**Gives** boolean.
+
+#### `is_sitting(self)`
+
+Whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
+
+**Gives** boolean.
+
+#### `has_caught(self)`
+
+Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
+
+**Gives** boolean.
+
+#### `is_stunned(self)`
+
+Whether a shot has stunned it, so that it staggers when its walk next allows.
+
+**Gives** boolean.
+
+#### `decisions(self)`
+
+How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
+
+**Gives** whole number.
+
+#### `stand_idle(self)`
+
+Has it do nothing of itself, its timeline alone moving it.
+
 #### `faces_right(self)`
 
 Whether it faces right.
@@ -822,6 +843,21 @@ Gives its body a look.
 | --- | --- | --- |
 | `look` | text | The look's name, which stands in its pictures' names from its next picture on. |
 
+#### `takes_another_way(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, bomb, shot)`
+
+What a hit it does not take as any enemy does comes to, as its kind takes shots and bombs.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+| `bomb` | boolean | Whether it is a bomb's. |
+| `shot` | boolean | Whether it is a shot's: a beam's, a missile's or a super missile's. |
+
+**Gives** one of "ignored", "absorbed", "dud", "hurt", "destroyed", "turned_back", "touched" or nil: what the hit comes to; null for one it takes as any enemy does.
+
 #### `is_projectile_hit(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
 
 Whether a hit is a shot's: a beam's, a missile's or a super missile's.
@@ -834,6 +870,14 @@ Whether a hit is a shot's: a beam's, a missile's or a super missile's.
 | `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
 
 **Gives** boolean: true for a shot's hit.
+
+#### `watch_samus(self, samus)`
+
+What it keeps of what Samus does, each update before its stage; nothing, but for the golden one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | Samus. |
 
 #### `move_body(self)`
 
@@ -863,6 +907,34 @@ Takes one of the ways out of its walk that a timeline offers, if Samus is where 
 | --- | --- | --- |
 | `which` | text | The way out: "jump_back", "sit" or "leap". |
 | `samus` | player | The player, asked where they are and what they are doing. |
+
+#### `jumps_back(self, distance)`
+
+Whether it jumps back now, Samus being `distance` from it across.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | whole number | How far across she is from it, in pixels. |
+
+**Gives** boolean: true where it does.
+
+#### `leap(self, across, down, timeline)`
+
+Has it leave the ground, feeling as far for the ground as it ever does until its next step.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `across` | number | Its speed across. |
+| `down` | number | Its speed down as it leaves; up, being less than nothing. |
+| `timeline` | text | The timeline it leaps by. |
+
+#### `walk_on_from_landing(self, golden)`
+
+Walks on from a landing its own way, whole; nothing, but for the golden one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `golden` | text | The timeline a golden one walks on by. |
 
 #### `set_box(self, box_left?, box_top?, box_width?, box_height?, sitting)`
 
@@ -930,9 +1002,9 @@ The colours it shows on `visual` now: its colouring, or its fade's part of the w
 
 **Gives** table, a list of something of the game's own, to keep and to give back: the colours, each with what it is shown as.
 
-#### `health_colouring(self)`
+#### `colouring_between_flashes(self)`
 
-The colouring of the golden one's health: the first, highest first, whose least health it has.
+The colouring it shows between the white of its hurt flash.
 
 **Gives** something of the game's own, to keep and to give back: the change of colours.
 
@@ -947,17 +1019,6 @@ Lets a drop fall from about its middle; with no place free in the room none fall
 #### `spew_drool(self)`
 
 Throws a gob out of its broken gut; with no place free in the room none is thrown, and no number is drawn for it.
-
-#### `along_heading(self, speed, heading)`
-
-A speed split along a heading that points up at nothing and turns clockwise, as the cartridge splits it: each way is the speed in 256ths of a pixel times the coarse sine, cut off toward nothing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `speed` | number | The speed, what is finer than a 256th of a pixel dropped. |
-| `heading` | whole number | The heading, in 256ths of a turn. |
-
-**Gives** x: number, y: number: the speed across and down.
 
 #### `spew_orb(self, shot, from_x, from_y, across, up)`
 
@@ -1002,6 +1063,12 @@ The timeline that turns it about, for the kind of Torizo it is now.
 
 **Gives** text: the timeline's name.
 
+#### `turning_kind(self)`
+
+What begins the names of the timelines a whole one of its kind turns about by.
+
+**Gives** text.
+
 #### `side(self)`
 
 The way it faces, as its timelines name it.
@@ -1027,7 +1094,3 @@ The colouring of a name from its data.
 | `name` | text | The name; one its data does not have throws. |
 
 **Gives** something of the game's own, to keep and to give back: the change of colours.
-
-#### `grant_secret_code(self)`
-
-The golden one's code held as its room begins (golden torizo code), jump, run, fire and item cancel and nothing else, fills Samus's energy and ammunition to set amounts and gives her most of her equipment, as the cartridge does.

@@ -83,9 +83,25 @@ Sets it: whether it breaks the first time it lands rather than bouncing on.
 | --- | --- | --- |
 | `breaks_on_landing` | boolean | Whether it breaks the first time it lands rather than bouncing on. |
 
+#### `self:fastest_bouncing()`
+
+The furthest along the speed curve its rise, fall and way across go while it bounces, in the curve's parts of a mark.
+
+**Gives** whole number.
+
+#### `self:begin_drop()`
+
+Has it drop from where it hangs, from its next turn.
+
 #### `self:break()`
 
 Breaks the boulder up: it is gone, leaving its dust, one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
+
+#### `self:doing()`
+
+What it is doing, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
 
 #### `self:rebound_marks()`
 
@@ -106,20 +122,6 @@ Sets it: the speed curve its data names; null until it is in a room.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `curve` | something of the game's own, to keep and to give back; may be left out | The speed curve its data names; null until it is in a room. |
-
-#### `self:doing()`
-
-What it is doing.
-
-**Gives** one of "waiting", "first_drop", "rebounding", "falling", "rolling".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting", "first_drop", "rebounding", "falling", "rolling" | What it is doing. |
 
 #### `self:rests_at()`
 
@@ -236,6 +238,16 @@ The way it rolls.
 Whether it breaks the first time it lands rather than bouncing on.
 
 **Gives** boolean.
+
+#### `fastest_bouncing(self)`
+
+The furthest along the speed curve its rise, fall and way across go while it bounces, in the curve's parts of a mark.
+
+**Gives** whole number.
+
+#### `begin_drop(self)`
+
+Has it drop from where it hangs, from its next turn.
 
 #### `break(self)`
 

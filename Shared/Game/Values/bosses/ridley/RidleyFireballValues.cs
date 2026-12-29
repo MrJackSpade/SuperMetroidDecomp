@@ -1,12 +1,9 @@
 namespace Rebirth.Values.Game;
 
-/// <summary>What the data file of a ridley fireball gives it.</summary>
+/// <summary>What the data file of Ridley's fire gives each piece of it: a fireball, a flare or a flame.</summary>
 [Engine.Json.JsonSerializable]
 public sealed partial class RidleyFireballValues
 {
-    /// <summary>What it is: "fireball", "flare" or "flame".</summary>
-    public string Is { get; set; } = "fireball";
-
     /// <summary>
     /// The data file of the shot of a flare whose flames run across, left where a fireball strikes a floor.
     /// </summary>

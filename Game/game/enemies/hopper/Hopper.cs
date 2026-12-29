@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
@@ -30,43 +31,18 @@ public partial class Hopper : Enemy
     [Export]
     public virtual bool OnCeiling { get; set; }
 
-    /// <summary>What it is doing; the four steps before a hop take an update each.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It settles by a number drawn whether its next hop is a small one or a big one.</summary>
-        ChoosingHop,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Hopper> _doing;
 
-        /// <summary>It takes the pace along its speed curve of the hop chosen.</summary>
-        Preparing,
-
-        /// <summary>It turns toward Samus.</summary>
-        ChoosingDirection,
-
-        /// <summary>It starts the hop chosen, the way it has turned, and shows itself leaping.</summary>
-        Starting,
-
-        /// <summary>It is away from its floor or ceiling, until the hop brings it back.</summary>
-        Hopping,
-
-        /// <summary>It has come back to its surface, and starts to settle.</summary>
-        Landed,
-
-        /// <summary>It settles, until its timeline's cue "ready".</summary>
-        Waiting,
-    }
+    /// <summary>A hopper, about to choose its first hop.</summary>
+    public Hopper() => _doing = new StateMachine<Hopper>(this, new ChoosingHop());
 
     // Its moves are tried only where they end, as the cartridge's are: it passes what is thinner than its step.
     /// <summary>Its hopping: when it leaps, how high and which way, and where it is in the leap.</summary>
     private readonly Hop _hop = new() { WaitUpdates = 0, Tries = WayTried.WhereItEnds };
 
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
-
     /// <summary>Whether the hop chosen last is a big one.</summary>
     private bool _big;
-
-    /// <summary>Whether its timeline has given the cue "ready" since it last landed, so that it may hop again.</summary>
-    private bool _ready;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -85,52 +61,90 @@ public partial class Hopper : Enemy
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        if (cue == "ready")
-            _ready = true;
-        else
+        if (cue != "ready")
             base.OnCue(cue);
+        else if (_doing.Current is Waiting waiting)
+            waiting.BeReady();
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    // Each step of settling on a hop takes an update of its own.
+
+    /// <summary>It settles by a number drawn whether its next hop is a small one or a big one.</summary>
+    private sealed class ChoosingHop : State<Hopper>
     {
-        // Each step of settling on a hop takes an update of its own.
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<Hopper> Step(Hopper hopper)
         {
-            case Doing.ChoosingHop:
-                _big = Random.Draw().Part(0, 1) == 1;
-                _doing = Doing.Preparing;
-                return;
-            case Doing.Preparing:
-                _hop.CurveStep = _big ? Values.BigHopStep : Values.SmallHopStep;
-                _doing = Doing.ChoosingDirection;
-                return;
-            case Doing.ChoosingDirection:
-                Facing = TowardPlayer;
-                _doing = Doing.Starting;
-                return;
-            case Doing.Starting:
-                Play(OnCeiling ? "jumping_ceiling" : "jumping", restart: true);
-                _hop.Launch(this, Pixels.FromWhole(_big ? Values.BigHopHeight : Values.SmallHopHeight));
-                _doing = Doing.Hopping;
-                return;
-            case Doing.Hopping:
-                if (_hop.Step(this).Finished)
-                    _doing = Doing.Landed;
-                return;
-            case Doing.Landed:
-                _ready = false;
-                Play(OnCeiling ? "landed_ceiling" : "landed", restart: true);
-                _doing = Doing.Waiting;
-                return;
-            case Doing.Waiting:
-                if (!_ready)
-                    return;
-                _ready = false;
-                _doing = Doing.ChoosingHop;
-                return;
-            default:
-                throw new InvalidOperationException($"Undefined hopper stage {_doing}.");
+            hopper._big = hopper.Random.Draw().Part(0, 1) == 1;
+            return new Preparing();
         }
+    }
+
+    /// <summary>It takes the pace along its speed curve of the hop chosen.</summary>
+    private sealed class Preparing : State<Hopper>
+    {
+        /// <inheritdoc/>
+        public override State<Hopper> Step(Hopper hopper)
+        {
+            hopper._hop.CurveStep = hopper._big ? hopper.Values.BigHopStep : hopper.Values.SmallHopStep;
+            return new ChoosingDirection();
+        }
+    }
+
+    /// <summary>It turns toward Samus.</summary>
+    private sealed class ChoosingDirection : State<Hopper>
+    {
+        /// <inheritdoc/>
+        public override State<Hopper> Step(Hopper hopper)
+        {
+            hopper.Facing = hopper.TowardPlayer;
+            return new Starting();
+        }
+    }
+
+    /// <summary>It starts the hop chosen, the way it has turned, and shows itself leaping.</summary>
+    private sealed class Starting : State<Hopper>
+    {
+        /// <inheritdoc/>
+        public override State<Hopper> Step(Hopper hopper)
+        {
+            hopper.Play(hopper.OnCeiling ? "jumping_ceiling" : "jumping", restart: true);
+            hopper._hop.Launch(hopper, Pixels.FromWhole(hopper._big ? hopper.Values.BigHopHeight : hopper.Values.SmallHopHeight));
+            return new Hopping();
+        }
+    }
+
+    /// <summary>It is away from its floor or ceiling, until the hop brings it back.</summary>
+    private sealed class Hopping : State<Hopper>
+    {
+        /// <inheritdoc/>
+        public override State<Hopper> Step(Hopper hopper) => hopper._hop.Step(hopper).Finished ? new Landed() : this;
+    }
+
+    /// <summary>It has come back to its surface, and starts to settle.</summary>
+    private sealed class Landed : State<Hopper>
+    {
+        /// <inheritdoc/>
+        public override State<Hopper> Step(Hopper hopper)
+        {
+            hopper.Play(hopper.OnCeiling ? "landed_ceiling" : "landed", restart: true);
+            return new Waiting();
+        }
+    }
+
+    /// <summary>It settles, until its timeline's cue "ready".</summary>
+    private sealed class Waiting : State<Hopper>
+    {
+        /// <summary>Whether its timeline has given the cue "ready" since it landed, so that it may hop again.</summary>
+        private bool _ready;
+
+        /// <summary>Takes its timeline's cue "ready".</summary>
+        public void BeReady() => _ready = true;
+
+        /// <inheritdoc/>
+        public override State<Hopper> Step(Hopper hopper) => _ready ? new ChoosingHop() : this;
     }
 }

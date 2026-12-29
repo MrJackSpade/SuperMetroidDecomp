@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Content;
 using Engine.Mods;
@@ -42,30 +43,17 @@ public partial class Choot : Enemy
     /// <param name="Samples">The places of the swing, each from where the swing began and held for so many updates.</param>
     protected internal sealed record Path(int LoopFall, IReadOnlyList<(PixelOffset Offset, int Updates)> Samples);
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It rests until Samus comes near across.</summary>
-        Resting,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Choot> _doing;
 
-        /// <summary>It waits a moment before it springs.</summary>
-        Poised,
-
-        /// <summary>It springs straight up.</summary>
-        Springing,
-
-        /// <summary>It floats down, swinging, to where it rests.</summary>
-        Floating,
-    }
+    /// <summary>A Choot, at rest.</summary>
+    public Choot() => _doing = new StateMachine<Choot>(this, new Resting());
 
     /// <summary>The ways of floating down its data lists, by name.</summary>
     private readonly Dictionary<string, Path> _paths = new(StringComparer.Ordinal);
 
     /// <summary>The speed curve its spring follows; null until it is in a room.</summary>
     private SpeedCurve? _curve;
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
 
     /// <summary>The updates until it springs.</summary>
     private Countdown _wait;
@@ -78,18 +66,6 @@ public partial class Choot : Enemy
 
     /// <summary>Where on the speed curve its spring starts, in the curve's parts of a mark.</summary>
     private int _launchPlace;
-
-    /// <summary>Where on the speed curve its spring is.</summary>
-    private int _place;
-
-    /// <summary>The number of the swing's place it is at; past the last once the swing is done.</summary>
-    private int _sample;
-
-    /// <summary>How many updates it has been held there.</summary>
-    private int _heldFor;
-
-    /// <summary>How many swings it has still to finish, the one it is in among them.</summary>
-    private int _swingsLeft;
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -120,72 +96,98 @@ public partial class Choot : Enemy
                 break;
         }
 
-        _place = _launchPlace;
         Play("idle");
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It rests until Samus comes near across.</summary>
+    private sealed class Resting : State<Choot>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<Choot> Step(Choot choot)
         {
-            case Doing.Resting:
-                if (!PlayerWithinAcross(Values.Reach))
-                    return;
-                _wait = Countdown.Of(JumpDelay + 1);
-                _doing = Doing.Poised;
-                return;
+            if (!choot.PlayerWithinAcross(choot.Values.Reach))
+                return this;
+            choot._wait = Countdown.Of(choot.JumpDelay + 1);
+            return new Poised();
+        }
+    }
 
-            case Doing.Poised:
-                _wait = _wait.Stepped();
-                if (_wait.IsRunning)
-                    return;
-                Play("jumping", restart: true);
-                _doing = Doing.Springing;
-                return;
+    /// <summary>It waits a moment before it springs.</summary>
+    private sealed class Poised : State<Choot>
+    {
+        /// <inheritdoc/>
+        public override State<Choot> Step(Choot choot)
+        {
+            choot._wait = choot._wait.Stepped();
+            if (choot._wait.IsRunning)
+                return this;
+            choot.Play("jumping", restart: true);
+            return new Springing(choot._launchPlace);
+        }
+    }
 
-            case Doing.Springing:
-                Position -= new PixelOffset(Pixels.Zero, (_curve ?? throw NotInRoom()).SpeedAt(_place));
-                _place -= Values.AscentStep;
-                if (_place >= 0)
-                    return;
-                _swingFrom = _home - PixelOffset.FromWhole(0, PatternLoops * ThePath.LoopFall);
-                Position = _swingFrom;
-                _sample = 0;
-                _heldFor = 0;
-                _swingsLeft = Math.Max(1, PatternLoops);
-                Play("falling", restart: true);
-                _doing = Doing.Floating;
-                return;
+    /// <summary>It springs straight up.</summary>
+    /// <param name="place">Where on the speed curve its spring starts, in the curve's parts of a mark.</param>
+    private sealed class Springing(int place) : State<Choot>
+    {
+        /// <summary>Where on the speed curve its spring is.</summary>
+        private int _place = place;
 
-            case Doing.Floating:
-                Path path = ThePath;
-                if (_sample < path.Samples.Count)
+        /// <inheritdoc/>
+        public override State<Choot> Step(Choot choot)
+        {
+            choot.Position -= new PixelOffset(Pixels.Zero, (choot._curve ?? throw choot.NotInRoom()).SpeedAt(_place));
+            _place -= choot.Values.AscentStep;
+            if (_place >= 0)
+                return this;
+            choot._swingFrom = choot._home - PixelOffset.FromWhole(0, choot.PatternLoops * choot.ThePath.LoopFall);
+            choot.Position = choot._swingFrom;
+            choot.Play("falling", restart: true);
+            return new Floating(Math.Max(1, choot.PatternLoops));
+        }
+    }
+
+    /// <summary>It floats down, swinging, to where it rests.</summary>
+    /// <param name="swings">How many swings it has to finish.</param>
+    private sealed class Floating(int swings) : State<Choot>
+    {
+        /// <summary>How many swings it has still to finish, the one it is in among them.</summary>
+        private int _swingsLeft = swings;
+
+        /// <summary>The number of the swing's place it is at; past the last once the swing is done.</summary>
+        private int _sample;
+
+        /// <summary>How many updates it has been held there.</summary>
+        private int _heldFor;
+
+        /// <inheritdoc/>
+        public override State<Choot> Step(Choot choot)
+        {
+            Path path = choot.ThePath;
+            if (_sample < path.Samples.Count)
+            {
+                choot.Position = choot._swingFrom + path.Samples[_sample].Offset;
+                if (++_heldFor >= path.Samples[_sample].Updates)
                 {
-                    Position = _swingFrom + path.Samples[_sample].Offset;
-                    if (++_heldFor >= path.Samples[_sample].Updates)
-                    {
-                        _sample++;
-                        _heldFor = 0;
-                    }
-
-                    return;
+                    _sample++;
+                    _heldFor = 0;
                 }
 
-                // A swing is done: the next begins that much lower, and after the last it is home again.
-                _swingFrom += PixelOffset.FromWhole(0, path.LoopFall);
-                _sample = 0;
-                _heldFor = 0;
-                if (--_swingsLeft > 0)
-                    return;
-                _place = _launchPlace;
-                Position = _home;
-                Play("idle", restart: true);
-                _doing = Doing.Resting;
-                return;
+                return this;
+            }
 
-            default:
-                throw new InvalidOperationException($"Undefined Choot stage {_doing}.");
+            // A swing is done: the next begins that much lower, and after the last it is home again.
+            choot._swingFrom += PixelOffset.FromWhole(0, path.LoopFall);
+            _sample = 0;
+            _heldFor = 0;
+            if (--_swingsLeft > 0)
+                return this;
+            choot.Position = choot._home;
+            choot.Play("idle", restart: true);
+            return new Resting();
         }
     }
 

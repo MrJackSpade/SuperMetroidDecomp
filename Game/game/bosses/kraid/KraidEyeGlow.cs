@@ -117,7 +117,7 @@ public partial class KraidEyeGlow : Node2D
         Kraid kraid = GetParent<Kraid>();
         ActorVisual head = kraid.GetNode<ActorVisual>("Head");
         IReadOnlyList<(Color Pictured, Color Now)> eyes = kraid.EyesShown;
-        _shown = head.IsVisibleInTree() && eyes.Count > 0 && kraid.Room.Session.Light.Shows(Engine.World.Look.Lighting) ? head.ShownEmission : null;
+        _shown = head.IsVisibleInTree() && eyes.Count > 0 && kraid.Room.Light.Shows(Engine.World.Look.Lighting) ? head.ShownEmission : null;
         QueueRedraw();
         if (_shown is not { } map)
         {
@@ -131,7 +131,7 @@ public partial class KraidEyeGlow : Node2D
         static float Strongest(Color colour) => Math.Max(colour.R, Math.Max(colour.G, colour.B));
         (Color Pictured, Color Now) brightestEye = eyes.MaxBy(eye => Strongest(eye.Now));
         float brightest = Strongest(brightestEye.Now);
-        float shining = kraid.Room.Session.Light.Shining.R, given = kraid.Room.Session.Light.Given;
+        float shining = kraid.Room.Light.Shining.R, given = kraid.Room.Light.Given;
         _look.SetShaderParameter(EyesUniform, eyes.Count);
         _look.SetShaderParameter(PicturedUniform, eyes.Select(eye => new Vector3(eye.Pictured.R, eye.Pictured.G, eye.Pictured.B)).ToArray());
         _look.SetShaderParameter(NowUniform, eyes.Select(eye => new Vector3(eye.Now.R, eye.Now.G, eye.Now.B)).ToArray());

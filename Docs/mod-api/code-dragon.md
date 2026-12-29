@@ -27,6 +27,18 @@ Sets it: the enemy the room lists after its wing, written by the rooms' generato
 | --- | --- | --- |
 | `listed_after_wing` | something of the game's own, to keep and to give back | The enemy the room lists after its wing, written by the rooms' generator; empty where that place holds nothing the Godot room places. On the cartridge a hit on a part of a Dragon is carried onto the enemy listed right after that part: the body's onto its own wing, and the wing's onto this one. |
 
+#### `self:turn_to_samus()`
+
+Turns to face Samus, its wings with it, as it does on the update it begins to rise.
+
+#### `self:sink(updates)`
+
+Has it sink from its next turn on, a pixel an update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `updates` | whole number | How many updates it sinks for. |
+
 #### `self:named(timeline)`
 
 The name of one of its timelines for the way it faces.
@@ -43,17 +55,9 @@ Moves its wings on by one update.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "waiting_to_rise", "rising", "attacking", "spat", "reattacking", "waiting_to_sink", "sinking".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting_to_rise", "rising", "attacking", "spat", "reattacking", "waiting_to_sink", "sinking" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:wait()`
 
@@ -144,6 +148,18 @@ The blast's hit on the wing, which answers a hit as its body does: it loses the 
 | `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
 | `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
 | `part` | text, the name of the part | The part of its body the hit came on, whose answer to it the wing's is. |
+
+#### `turn_to_samus(self)`
+
+Turns to face Samus, its wings with it, as it does on the update it begins to rise.
+
+#### `sink(self, updates)`
+
+Has it sink from its next turn on, a pixel an update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `updates` | whole number | How many updates it sinks for. |
 
 #### `named(self, timeline)`
 

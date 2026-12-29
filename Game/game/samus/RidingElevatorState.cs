@@ -74,7 +74,7 @@ public partial class RidingElevatorState : PlayerState, IPlayerLook
     public override PlayerState? Move(Player owner)
     {
         owner.Velocity = PixelVelocity.Zero;
-        ElevatorJourney journey = owner.Room.Session.Service<ElevatorJourney>();
+        ElevatorJourney journey = ((Samus)owner)._journey;
         _stepped = null;
         if (!journey.MovesSamus)
             return null;

@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
@@ -69,22 +70,6 @@ public partial class Yard : Enemy
         Launched,
     }
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It stays where it is: turning at a corner, or in its shell where it landed.</summary>
-        Still,
-
-        /// <summary>It stays where it is in its shell, and falls if what it clings to is gone.</summary>
-        Hiding,
-
-        /// <summary>It goes along the surface it clings to, round its corners.</summary>
-        Crawling,
-
-        /// <summary>It is in the air.</summary>
-        Airborne,
-    }
-
     /// <summary>What moves it along the surface it clings to, and knows which that is.</summary>
     private readonly SurfaceCrawl _crawl = new();
 
@@ -94,8 +79,14 @@ public partial class Yard : Enemy
     /// <summary>What has been done to it.</summary>
     private Mood _mood;
 
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Yard> _doing;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Yard()
+    {
+        _doing = new StateMachine<Yard>(this, new Still());
+    }
 
     /// <summary>The speed it next takes up crawling at.</summary>
     private Pixels _speed;
@@ -228,18 +219,18 @@ public partial class Yard : Enemy
                     _crawl.Start(own.Side, own.Clockwise);
                 }
 
-                _doing = Doing.Crawling;
+                _doing.ChangeTo(new Crawling());
                 _hide = $"hide_{Way}";
                 _feelsAcross = _crawl.Side is SurfaceCrawl.Clings.Left or SurfaceCrawl.Clings.Right;
                 _faces = Clockwise ? Facing.Right : Facing.Left;
                 _crawledClockwise = Clockwise;
                 break;
             case "turn":
-                _doing = Doing.Still;
+                _doing.ChangeTo(new Still());
                 _hide = "";
                 break;
             case "hide":
-                _doing = Doing.Hiding;
+                _doing.ChangeTo(new Hiding());
                 break;
             case "shell_closed":
                 // While Samus watches it stays shut; after that, by chance, an update at a time.
@@ -259,22 +250,22 @@ public partial class Yard : Enemy
     {
         Player samus = Room.Player;
         bool towardIt = samus.Input.IsHeld(GameAction.Right) && !samus.Input.IsHeld(GameAction.Left) ? _faces == Facing.Left : _faces == Facing.Right;
-        bool shrugsOff = _mood == Mood.Angry && _doing != Doing.Still && towardIt;
-        if (!shrugsOff && (_doing == Doing.Airborne || samus.HasMomentum))
+        bool shrugsOff = _mood == Mood.Angry && _doing.Current is not Still && towardIt;
+        if (!shrugsOff && (_doing.Current is Airborne || samus.HasMomentum))
         {
             // Kicked: it flies off the way Samus faces. Its speed across is not hers but the camera's last measure of
             // how far she moved across, a pixel more, fraction and all, taken before this update's view follows her;
             // the whole pixels of that measure choose how high it flies.
             _mood = Mood.Kicked;
             TakeOff();
-            Pixels across = Room.Session.Camera.Speed.X;
+            Pixels across = Room.Camera.Speed.X;
             // It flies the way her pose faces, as the cartridge reads it: a moonwalk's is the side she walks to.
             _flight = new PixelVelocity(samus.PoseFacing == Facing.Left ? Reversed(across) : across, _kicks[Math.Min(across.Whole, _kicks.Count - 1)]);
             Sound(Values.BounceSound);
             return;
         }
 
-        if (_doing == Doing.Still || _mood is Mood.Dropped or Mood.Kicked)
+        if (_doing.Current is Still || _mood is Mood.Dropped or Mood.Kicked)
             return;
         base.Touch(part);
         _speed = Pixels.FromNumber(CrawlSpeed);
@@ -287,32 +278,60 @@ public partial class Yard : Enemy
     protected override void Behave()
     {
         Player samus = Room.Player;
-        if (_doing != Doing.Airborne && Room.HasJustBegunShaking(_fallsWith!))
+        if (_doing.Current is not Airborne && Room.HasJustBegunShaking(_fallsWith!))
             Drop();
         WatchSamus(samus);
         if (Solid is { } shell)
         {
-            shell.Enabled = _doing != Doing.Airborne && (_mood == Mood.Angry
-                ? !samus.HasMomentum && _doing == Doing.Still
+            shell.Enabled = _doing.Current is not Airborne && (_mood == Mood.Angry
+                ? !samus.HasMomentum && _doing.Current is Still
                 : !samus.HasMomentum && _mood is Mood.Calm or Mood.Hiding);
         }
 
-        switch (_doing)
+        _doing.Step();
+    }
+
+    /// <summary>It stays where it is: turning at a corner, or in its shell where it landed.</summary>
+    private sealed class Still : State<Yard>
+    {
+        /// <inheritdoc/>
+        public override State<Yard> Step(Yard yard)
         {
-            case Doing.Still:
-                break;
-            case Doing.Hiding:
-                if (!StillClings())
-                    Drop();
-                break;
-            case Doing.Airborne:
-                Fly();
-                break;
-            case Doing.Crawling:
-                Crawl();
-                break;
-            default:
-                throw new InvalidOperationException($"Undefined doing {_doing}.");
+            return yard._doing.Current;
+        }
+    }
+
+    /// <summary>It stays where it is in its shell, and falls if what it clings to is gone.</summary>
+    private sealed class Hiding : State<Yard>
+    {
+        /// <inheritdoc/>
+        public override State<Yard> Step(Yard yard)
+        {
+            if (!yard.StillClings())
+                yard.Drop();
+            return yard._doing.Current;
+        }
+    }
+
+    /// <summary>It goes along the surface it clings to, round its corners.</summary>
+    private sealed class Crawling : State<Yard>
+    {
+        /// <inheritdoc/>
+        public override State<Yard> Step(Yard yard)
+        {
+            yard.Crawl();
+            return yard._doing.Current;
+        }
+    }
+
+    /// <summary>It is in the air.</summary>
+    private sealed class Airborne : State<Yard>
+    {
+        /// <inheritdoc/>
+        public override State<Yard> Step(Yard yard)
+        {
+            yard.Fly();
+            return yard._doing.Current;
         }
     }
 
@@ -399,7 +418,7 @@ public partial class Yard : Enemy
     /// </summary>
     protected virtual void TurnShellRound()
     {
-        if (_mood == Mood.Hiding || _doing == Doing.Still)
+        if (_mood == Mood.Hiding || _doing.Current is Still)
             return;
         (SurfaceCrawl.Clings side, bool was) = _settlesAs ?? (_crawl.Side, Clockwise);
         bool clockwise = !was;
@@ -408,7 +427,7 @@ public partial class Yard : Enemy
         _faces = clockwise ? Facing.Right : Facing.Left;
         _crawledClockwise = clockwise;
         _hide = $"hide_{way}";
-        _doing = Doing.Crawling;
+        _doing.ChangeTo(new Crawling());
         _turnRest = Countdown.Of(Values.TurnRestUpdates);
         PlayAfterStep($"crawl_{way}");
         if (BegunAs(side, clockwise) is { } other)
@@ -436,7 +455,7 @@ public partial class Yard : Enemy
     /// <summary>Puts it in the air, shown the way its shell faces.</summary>
     protected virtual void TakeOff()
     {
-        _doing = Doing.Airborne;
+        _doing.ChangeTo(new Airborne());
         _settlesAs = null;
         string side = _faces.Word();
         _landing = $"landed_{side}";
@@ -556,7 +575,7 @@ public partial class Yard : Enemy
         Clockwise = _faces == Facing.Right;
         _crawl.Speed = _speed;
         _crawl.Start(SurfaceCrawl.Clings.Below, Clockwise);
-        _doing = Doing.Still;
+        _doing.ChangeTo(new Still());
         Play(_landing, restart: true);
     }
 

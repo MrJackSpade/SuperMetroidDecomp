@@ -75,11 +75,8 @@ public sealed class RidleyTail
     /// <summary>The link at its tip.</summary>
     public ChainSwing.Joint Tip => _swing.Tip;
 
-    /// <summary>The last link before the tip.</summary>
-    public ChainSwing.Joint InnerJoint => _swing.Joints[^2];
-
     /// <summary>What it is doing.</summary>
-    public Doing Action { get; set; }
+    public Doing Action { get; private set; }
 
     /// <summary>How far each link swings in an update.</summary>
     public int SwingStep
@@ -103,10 +100,24 @@ public sealed class RidleyTail
     }
 
     /// <summary>Whether it lashes out of its own accord when swaying.</summary>
-    public bool WhipsWhenIdle { get; set; }
+    public bool WhipsWhenIdle { get; private set; }
 
     /// <summary>Whether it has been told to lash out when next it can.</summary>
-    public bool WhipOrdered { get; set; }
+    public bool WhipOrdered { get; private set; }
+
+    /// <summary>Has it do something, as the one whose tail it is tells it.</summary>
+    /// <param name="action">What it does.</param>
+    public void Do(Doing action) => Action = action;
+
+    /// <summary>Says whether it whips while it has nothing else to do.</summary>
+    /// <param name="whips">Whether it does.</param>
+    public void WhipWhenIdle(bool whips) => WhipsWhenIdle = whips;
+
+    /// <summary>Orders a whip of it.</summary>
+    public void OrderWhip() => WhipOrdered = true;
+
+    /// <summary>Takes back a whip ordered of it.</summary>
+    public void CancelWhip() => WhipOrdered = false;
 
     /// <summary>The angle a swing to the left is lashing out to; none when it is not.</summary>
     public int? LeftwardTarget

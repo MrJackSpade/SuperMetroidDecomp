@@ -27,8 +27,14 @@ namespace Game.Cinematics;
 /// credits and waiting, Samus's reward and sign-off, and what follows it in the game. Its data names the timelines of what it shows, its
 /// pictures, and the names of its words.
 /// </remarks>
-public partial class Ending : Cinematic
+public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes>
 {
+    /// <summary>The session's control schemes, handed as this is made.</summary>
+    private Schemes.SamusSchemes _schemes = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Schemes.SamusSchemes>.Take(Schemes.SamusSchemes service) => _schemes = service;
+
     /// <summary>The data file of what it shows.</summary>
     public string DataFile { get; set; } = "cinematics/ending.json";
 
@@ -482,7 +488,7 @@ public partial class Ending : Cinematic
             {
                 SetUpSideClouds();
                 Session.Sounds.RequestMusic("");
-                Compatibility.CartridgeSounds.Of(Session).AskMusicSet("zebes_explosion");
+                Compatibility.CartridgeSounds.Of(Session).AskMusicSet(Game.Data.MusicSets.ZebesExplosion);
                 Session.Sounds.RequestMusic(Music.ZebesExplosion, MusicWait);
                 _phase = Phase.WaitingForEscapeMusic;
             }
@@ -526,7 +532,7 @@ public partial class Ending : Cinematic
     /// <summary>Whether shoot or start is held to skip: never under TAS SYNC or in a movie, where the ending plays through as on the cartridge.</summary>
     private bool HoldsToSkip() =>
         !Settings.CartridgePlay.HoldsThroughout(Session)
-        && (Session.Service<Schemes.SamusSchemes>().Armed(Session).HoldsShot(Input) || Input.IsHeld(Engine.Input.GameAction.Pause));
+        && (_schemes.Armed(Session).HoldsShot(Input) || Input.IsHeld(Engine.Input.GameAction.Pause));
 
     /// <summary>
     /// Puts up something the data has a timeline for, at a place, with the way it moves: behind every other thing put up,
@@ -699,12 +705,7 @@ public partial class Ending : Cinematic
     /// <summary>Shows the floor as the view now has it. At its very nearest one point of it fills the screen.</summary>
     private void ShowFloor()
     {
-        TurningFloor floor = _floor ?? throw NotEntered();
-        if (!floor.Visible)
-            return;
-        floor.Turn(
-            _floorAngle * Math.Tau / 256, Math.Max(_floorSize, 1) / 256.0, _floorCentre,
-            new Vector2((float)Math.Floor(_floorX), (float)Math.Floor(_floorY)));
+        (_floor ?? throw NotEntered()).TurnIn256ths(_floorAngle, _floorSize, _floorCentre, _floorX, _floorY);
     }
 
     /// <summary>Puts the floor where a shot begins with it.</summary>
@@ -759,7 +760,7 @@ public partial class Ending : Cinematic
     /// <summary>As <see cref="CountItems(Engine.Actors.Inventory)"/>, of what <paramref name="capacity"/> and <paramref name="owns"/> say is held, as a saved game's.</summary>
     internal static int CountItems(Func<string, int> capacity, Func<string, bool> owns)
     {
-        int count = capacity(Amounts.Energy) / 100 + capacity(Amounts.ReserveEnergy) / 100
+        int count = capacity(Amounts.Energy) / Hud.EnergyPerTank + capacity(Amounts.ReserveEnergy) / Hud.EnergyPerTank
             + capacity(Amounts.Missiles) / 5 + capacity(Amounts.SuperMissiles) / 5 + capacity(Amounts.PowerBombs) / 5;
         string[] found =
         [

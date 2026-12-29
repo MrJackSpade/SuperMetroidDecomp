@@ -182,11 +182,11 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     /// where she is in play.
     /// </summary>
     /// <param name="session">The game, whose content the mods are laid over.</param>
-    public static void TakeUpMods(GameSession session)
+    public void TakeUpMods(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
         Compatibility.CartridgeSounds.Of(session).TakeUp(session.Content);
-        session.Service<ShownSettings>().ForgetFilter();
+        ForgetFilter();
         if (session.RoomInPlay is not null && session.Player is IWearsASprite wearer)
             wearer.TakeUpSprite();
     }

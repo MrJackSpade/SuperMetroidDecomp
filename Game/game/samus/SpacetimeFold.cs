@@ -10,8 +10,14 @@ namespace Game;
 /// with the Charge Beam on, it charges for the reset, the tear growing far bigger, until at three seconds from the
 /// press the world resets; let go before then, it warps her.
 /// </summary>
-public partial class SpacetimeFold : GameMode
+public partial class SpacetimeFold : GameMode, Engine.Core.ITakes<Schemes.SamusSchemes>
 {
+    /// <summary>The session's control schemes, handed as this is made.</summary>
+    private Schemes.SamusSchemes _schemes = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Schemes.SamusSchemes>.Take(Schemes.SamusSchemes service) => _schemes = service;
+
     /// <summary>How many updates the warp's gathering lasts from the press: a second.</summary>
     public const int GatherUpdates = 60;
 
@@ -69,7 +75,7 @@ public partial class SpacetimeFold : GameMode
     public override GameMode Step(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (!Session.Service<Schemes.SamusSchemes>().Armed(Session).HoldsShot(input))
+        if (!_schemes.Armed(Session).HoldsShot(input))
             _letGo = true;
 
         // With no reset to charge for, the gathering stands at its end while the beam is held.

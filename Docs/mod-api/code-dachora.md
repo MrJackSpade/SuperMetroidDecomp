@@ -159,17 +159,9 @@ Sets it: the frames of its shine glow, each the colours of its pictures it shows
 
 #### `self:doing()`
 
-What it is doing now.
+What it is doing now, each stage of it a state of its own.
 
-**Gives** one of "waiting", "blinking", "running", "charging", "shinesparking", "falling".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing now.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting", "blinking", "running", "charging", "shinesparking", "falling" | What it is doing now. |
+**Gives** the name of the state it is in.
 
 #### `self:timer()`
 

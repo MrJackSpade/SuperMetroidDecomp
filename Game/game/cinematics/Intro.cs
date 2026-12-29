@@ -25,8 +25,14 @@ namespace Game.Cinematics;
 /// second press is waited for before it may be turned ("awaits_second_press"). The words of a page are its lines,
 /// with a line feed for every row down from one line to the next.
 /// </remarks>
-public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt
+public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.ITakes<Schemes.SamusSchemes>
 {
+    /// <summary>The session's control schemes, handed as this is made.</summary>
+    private Schemes.SamusSchemes _schemes = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Schemes.SamusSchemes>.Take(Schemes.SamusSchemes service) => _schemes = service;
+
     /// <summary>The facts the game the opening begins records as it begins: the difficulty chosen for it (#3038).</summary>
     private readonly string[] _newGameFacts;
 
@@ -331,7 +337,7 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt
         // held on a touch screen, a long press (#4842); under TAS SYNC and in a movie the hold does nothing, and the
         // opening plays through as on the cartridge.
         bool holding = !Settings.CartridgePlay.HoldsThroughout(Session) &&
-            (Session.Service<Schemes.SamusSchemes>().Armed(Session).HoldsShot(Input) || Input.IsHeld(Engine.Input.GameAction.Pause) || Input.Touches.Count > 0);
+            (_schemes.Armed(Session).HoldsShot(Input) || Input.IsHeld(Engine.Input.GameAction.Pause) || Input.Touches.Count > 0);
         if ((_skip ?? throw NotEntered()).Step(holding))
             return true;
 
@@ -341,7 +347,7 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt
         {
             case Phase.Initial:
                 Session.Sounds.RequestMusic("");
-                Compatibility.CartridgeSounds.Of(Session).AskMusicSet("last_metroid_in_captivity");
+                Compatibility.CartridgeSounds.Of(Session).AskMusicSet(Game.Data.MusicSets.LastMetroidInCaptivity);
                 _phase = Phase.WaitingForCardMusic;
                 break;
 
@@ -370,7 +376,7 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt
                 if (--_wait > 0)
                     break;
                 Session.Sounds.RequestMusic("");
-                Compatibility.CartridgeSounds.Of(Session).AskMusicSet("galaxy_at_peace");
+                Compatibility.CartridgeSounds.Of(Session).AskMusicSet(Game.Data.MusicSets.GalaxyAtPeace);
                 Session.Sounds.RequestMusic(Music.GalaxyAtPeace, SceneMusicWait);
                 _phase = Phase.WaitingForPeaceMusic;
                 break;
@@ -399,7 +405,7 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt
                 (_card ?? throw NotEntered()).Visible = false;
                 (_narration ?? throw NotEntered()).Visible = true;
                 Session.Sounds.RequestMusic("");
-                Compatibility.CartridgeSounds.Of(Session).AskMusicSet("intro");
+                Compatibility.CartridgeSounds.Of(Session).AskMusicSet(Game.Data.MusicSets.Intro);
                 Session.Sounds.RequestMusic(Music.Introduction, SceneMusicWait);
                 _phase = Phase.WaitingForPageMusic;
                 break;

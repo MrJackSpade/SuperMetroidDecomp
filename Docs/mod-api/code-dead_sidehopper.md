@@ -7,7 +7,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 The Sidehopper the giant Metroid feeds on. It is alive when Samus arrives, hopping across the room, and goes on hopping with the Metroid on its back; then the life drains out of it, its colour going a shade at a time, and it is a husk: solid, and crumbling to dust when Samus comes to rest against it, shoots it or touches it. One placed already dead is a husk from the start.
 
-It has all a [enemy](code-enemy.md) has.
+It has all a [husk](code-husk.md) has.
 
 A mod's code may take the place of any of what is under "what your code may give", for a thing whose data names the code. What it leaves out goes on as the game's own. The game's own of each is called by its name after `base_`, as `self:base_behave()`: given what the function takes, or, where that holds a hit, nothing, as it is given again what your function was. It is for your own thing alone.
 
@@ -127,31 +127,11 @@ Has every collider of its reach `half_height` up and down from its middle, as wi
 
 Carries it through one update of a hop; when it comes down, the hop is over.
 
-#### `self:step_husk()`
-
-As a husk it lies until it is disturbed, and then crumbles away.
-
-#### `self:crumble()`
-
-Starts the husk crumbling at once.
-
-#### `self:leave_dust()`
-
-Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
-
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "waiting_for_view", "hopping", "landing", "begin_pause", "pause", "draining", "husk".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting_for_view", "hopping", "landing", "begin_pause", "pause", "draining", "husk" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:speed()`
 
@@ -223,20 +203,6 @@ Sets it: how far drained it is: none while it lives, latched on once the Metroid
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `stage` | whole number | How far drained it is: none while it lives, latched on once the Metroid has fed, drain stages for a husk. |
-
-#### `self:crumble_field()`
-
-How the husk's rows come apart; null until something disturbs it.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_crumble_field(crumble_field?)`
-
-Sets it: how the husk's rows come apart; null until something disturbs it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `crumble_field` | something of the game's own, to keep and to give back; may be left out | How the husk's rows come apart; null until something disturbs it. |
 
 #### `self:drain()`
 
@@ -345,15 +311,3 @@ Has every collider of its reach `half_height` up and down from its middle, as wi
 #### `hop(self)`
 
 Carries it through one update of a hop; when it comes down, the hop is over.
-
-#### `step_husk(self)`
-
-As a husk it lies until it is disturbed, and then crumbles away.
-
-#### `crumble(self)`
-
-Starts the husk crumbling at once.
-
-#### `leave_dust(self)`
-
-Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.

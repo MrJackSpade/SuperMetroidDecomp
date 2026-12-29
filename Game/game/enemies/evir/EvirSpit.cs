@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Mods;
 using Engine.Shared;
@@ -24,33 +25,27 @@ public partial class EvirSpit : Enemy
     /// <inheritdoc/>
     protected override EvirSpitValues NewValues() => new();
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It sits in the Evir's grip until Samus comes near across.</summary>
-        Held,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<EvirSpit> _doing;
 
-        /// <summary>It flies straight on until it is far out of view.</summary>
-        Flying,
-
-        /// <summary>It grows back in the grip.</summary>
-        GrowingBack,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>An Evir's spine ball, held.</summary>
+    public EvirSpit() => _doing = new StateMachine<EvirSpit>(this, new Held());
 
     /// <summary>How far right of the grip it is as it grows back, in pixels, less than nothing for left.</summary>
     private int _regrowAcross;
 
     /// <summary>The Evir that holds it.</summary>
-    public virtual Evir? Holder { get; set; }
+    public virtual Evir? Holder { get; private set; }
+
+    /// <summary>Says whose spit it is.</summary>
+    /// <param name="holder">The Evir that holds it.</param>
+    public virtual void BeHeldBy(Evir holder) => Holder = holder;
 
     /// <summary>Whether it is on its way through the air.</summary>
-    public virtual bool IsFlying => _doing == Doing.Flying;
+    public virtual bool IsFlying => _doing.Current is Flying;
 
     /// <summary>Whether it is growing back in the Evir's grip.</summary>
-    public virtual bool IsGrowingBack => _doing == Doing.GrowingBack;
+    public virtual bool IsGrowingBack => _doing.Current is GrowingBack;
 
     /// <inheritdoc/>
     /// <remarks>
@@ -76,7 +71,7 @@ public partial class EvirSpit : Enemy
                 _regrowAcross += holder.Facing == Facing.Right ? 1 : -1;
                 break;
             case "regrown":
-                _doing = Doing.Held;
+                _doing.ChangeTo(new Held());
                 break;
             default:
                 base.OnCue(cue);
@@ -85,48 +80,64 @@ public partial class EvirSpit : Enemy
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It sits in the Evir's grip until Samus comes near across.</summary>
+    private sealed class Held : State<EvirSpit>
     {
-        Evir holder = TheHolder;
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<EvirSpit> Step(EvirSpit spit)
         {
-            case Doing.Held:
-                // It is thrown from where it was put last update, before it is put in the grip again.
-                if (Math.Abs(Target.X.Whole - holder.Position.X.Whole) >= Values.ThrowDistance)
-                {
-                    PutAt(holder.Grip);
-                    return;
-                }
+            Evir holder = spit.TheHolder;
 
-                // As the cartridge has it: the aim between whole pixels, counting up from right, and its speed laid
-                // along it by the short product, across by the cosine and down by the sine a half turn on.
-                int aim = CartridgeAngles.AimAngle(Target.X.Whole - Position.X.Whole, Target.Y.Whole - Position.Y.Whole);
-                Velocity = new PixelVelocity(
-                    CartridgeAngles.CircleCosine(aim, Values.Speed), CartridgeAngles.CircleSine(aim + Turns.PerTurn / 2, Values.Speed));
-                Play("idle");
-                _doing = Doing.Flying;
-                Position += new PixelOffset(Velocity.X, Velocity.Y);
-                return;
+            // It is thrown from where it was put last update, before it is put in the grip again.
+            if (Math.Abs(spit.Target.X.Whole - holder.Position.X.Whole) >= spit.Values.ThrowDistance)
+            {
+                spit.PutAt(holder.Grip);
+                return this;
+            }
 
-            case Doing.Flying:
-                Play("idle");
-                if (!Room.IsInView(Position.X.Whole, Position.Y.Whole, Values.RegrowMargin) && !holder.IsFrozen)
-                {
-                    _doing = Doing.GrowingBack;
-                    Play("regrowing", restart: true);
-                }
+            // As the cartridge has it: the aim between whole pixels, counting up from right, and its speed laid
+            // along it by the short product, across by the cosine and down by the sine a half turn on.
+            int aim = CartridgeAngles.AimAngle(spit.Target.X.Whole - spit.Position.X.Whole, spit.Target.Y.Whole - spit.Position.Y.Whole);
+            spit.Velocity = new PixelVelocity(
+                CartridgeAngles.CircleCosine(aim, spit.Values.Speed), CartridgeAngles.CircleSine(aim + Turns.PerTurn / 2, spit.Values.Speed));
+            spit.Play("idle");
+            spit.Position += new PixelOffset(spit.Velocity.X, spit.Velocity.Y);
+            return new Flying();
+        }
+    }
 
-                Position += new PixelOffset(Velocity.X, Velocity.Y);
-                return;
+    /// <summary>It flies straight on until it is far out of view.</summary>
+    private sealed class Flying : State<EvirSpit>
+    {
+        /// <inheritdoc/>
+        public override State<EvirSpit> Step(EvirSpit spit)
+        {
+            State<EvirSpit> next = this;
+            spit.Play("idle");
+            if (!spit.Room.IsInView(spit.Position.X.Whole, spit.Position.Y.Whole, spit.Values.RegrowMargin) && !spit.TheHolder.IsFrozen)
+            {
+                next = new GrowingBack();
+                spit.Play("regrowing", restart: true);
+            }
 
-            case Doing.GrowingBack:
-                Play("regrowing");
-                if (!holder.IsFrozen)
-                    PutAt(holder.Grip + PixelOffset.FromWhole(_regrowAcross, 0));
-                return;
+            spit.Position += new PixelOffset(spit.Velocity.X, spit.Velocity.Y);
+            return next;
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Undefined Evir spine ball stage {_doing}.");
+    /// <summary>It grows back in the grip.</summary>
+    private sealed class GrowingBack : State<EvirSpit>
+    {
+        /// <inheritdoc/>
+        public override State<EvirSpit> Step(EvirSpit spit)
+        {
+            Evir holder = spit.TheHolder;
+            spit.Play("regrowing");
+            if (!holder.IsFrozen)
+                spit.PutAt(holder.Grip + PixelOffset.FromWhole(spit._regrowAcross, 0));
+            return this;
         }
     }
 

@@ -96,12 +96,12 @@ public sealed class PixelEffectsLiquidChecks
             Expect.False(code.Contains(own, StringComparison.Ordinal), $"it holds no {own}");
     }
 
-    /// <summary>The mod's shader takes in the parts of the liquids the game offers, and declares nothing they do.</summary>
+    /// <summary>The mod's shader takes in the parts of the liquids the engine offers, and declares nothing they do.</summary>
     [Check]
     public void TheModsShaderHoldsNoCopyOfTheGamesPartsAndTakesThemIn()
     {
         string own = File.ReadAllText(RepositoryFolder.Of("Mods", "pixel_effects", "Release", "looks", "liquids", "liquid.gdshader"));
-        IReadOnlyDictionary<string, string> offered = ProjectDefinition.Loaded.LookPieces;
+        IReadOnlyDictionary<string, string> offered = Engine.World.Effects.LiquidParts.All;
         Expect.True(own.Contains("#include \"look:water_body\"", StringComparison.Ordinal) && own.Contains("#include \"look:hot_liquid\"", StringComparison.Ordinal), "it takes in the water and lava and acid");
 
         // What each part declares, its shader declares nowhere itself.

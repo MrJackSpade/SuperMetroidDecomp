@@ -34,7 +34,7 @@ public sealed class CeresRidleyDeathChecks
     public void KilledAboardCeresHeDropsTheCapsuleAndTheStationsEndLeadsToTheCredits()
     {
         using GlitchPlay play = Begin(tasSync: false);
-        Ridley ridley = DriveToLowHealth(play);
+        CeresRidley ridley = DriveToLowHealth(play);
         StepUntil(play, MostOfFight, () => play.Session.Progress.Has(StoryEvents.CeresSelfDestructStarted));
 
         Expect.True(play.Session.Progress.Has(StoryEvents.CeresRidleyKilled));
@@ -64,7 +64,7 @@ public sealed class CeresRidleyDeathChecks
         DriveToLowHealth(play);
         StepUntil(play, MostOfFight, () => play.Session.Progress.Has(StoryEvents.CeresSelfDestructStarted));
         Expect.False(play.Session.Progress.Has(StoryEvents.CeresRidleyKilled));
-        Expect.Equal(0, play.Room.Enemies.OfType<Ridley>().Count());
+        Expect.Equal(0, play.Room.Enemies.OfType<CeresRidley>().Count());
     }
 
     /// <summary>The hits he takes (#5394): the cartridge's under TAS SYNC, else three times as many.</summary>
@@ -77,7 +77,7 @@ public sealed class CeresRidleyDeathChecks
         static int Hits(bool tasSync)
         {
             using GlitchPlay play = Begin(tasSync);
-            return play.Room.Enemies.OfType<Ridley>().Single().HitsToEndFight;
+            return play.Room.Enemies.OfType<CeresRidley>().Single().HitsToEndFight;
         }
     }
 
@@ -93,9 +93,9 @@ public sealed class CeresRidleyDeathChecks
     /// <summary>Plays to his fight and gives him the hits that bring him low.</summary>
     /// <param name="play">The play, in his room; it is played until he can be hit, and then he takes every hit at once.</param>
     /// <returns>Ridley, having taken the hits that end his fight.</returns>
-    private static Ridley DriveToLowHealth(GlitchPlay play)
+    private static CeresRidley DriveToLowHealth(GlitchPlay play)
     {
-        Ridley ridley = play.Room.Enemies.OfType<Ridley>().Single();
+        CeresRidley ridley = play.Room.Enemies.OfType<CeresRidley>().Single();
         Collider body = ridley.GetNode<Collider>("Part1");
         var shot = new Hit(20, HitSide.Player, new HitKind(HitKinds.Beam));
         StepUntil(play, MostOfFight, () => ridley.IsHitBy(HitSide.Player));

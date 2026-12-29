@@ -79,7 +79,7 @@ public partial class Samus
     /// A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the
     /// screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether
     /// it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall
-    /// jump says so as its movement begins, by how far its pictures have got (Classic: <c>StepWallJump</c>).
+    /// jump says so as its movement begins, by how far its pictures have got.
     /// </summary>
     protected virtual void StrikeInWallJump()
     {

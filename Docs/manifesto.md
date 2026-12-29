@@ -27,15 +27,15 @@ Two things hold throughout:
 
 | Layer | Where | What it is |
 | --- | --- | --- |
-| Shared core | `core/` | What the game and the asset maker both need and Godot has no part in: exact numbers, the classes of the data files and how they are read, the randomizer's logic. |
-| Engine | `godot/engine/` | Every system another game of this kind would want unchanged: the loop, rooms, collision, the base of each kind of thing, menus, mods. Nothing in it is Super Metroid's. |
-| Game | `godot/game/` | Super Metroid: Samus, each enemy, boss, object, room and screen, as thin classes on the engine's. |
+| Shared core | `Engine/Shared/`, `Shared/` | What the game and the asset maker both need and Godot has no part in: exact numbers, the classes of the data files and how they are read. |
+| Engine | `Engine/Godot/` | Every system another game of this kind would want unchanged: the loop, rooms, collision, the base of each kind of thing, menus, mods. Nothing in it is Super Metroid's. |
+| Game | `Game/game/` | Super Metroid: Samus, each enemy, boss, object, room and screen, as thin classes on the engine's. |
 | Assets | made from the player's ROM | Pictures, sounds, layouts, words and values, in plain formats. Never distributed. |
 | Mods | the player's own | Laid over the assets. |
 
 - The engine knows nothing of the game. The test for what belongs in it: **would a different metroidvania built on it want
   this, unchanged?** If not, it is the game's.
-- The asset maker (`extractor/`) is a separate program that reads the ROM. The Android game alone carries it inside, since a
+- The asset maker (`Extractor/`) is a separate program that reads the ROM. The Android game alone carries it inside, since a
   handheld has no computer beside it to make the assets on.
 - Behaviour and structure are code. Anything that can be data is data: art, sound, layouts, numbers and words.
 
@@ -77,7 +77,7 @@ Two things hold throughout:
 The original is full of odd behaviour that players know and use.
 
 - A quirk a player can observe is kept, in the one thing it belongs to, with a comment saying what it reproduces.
-- A quirk of this game that touches what the engine owns goes in the game's compatibility layer (`game/compatibility/`):
+- A quirk of this game that touches what the engine owns goes in the game's compatibility layer (`Game/game/compatibility/`):
   the engine offers a narrow, named place to supply something else, and the compatibility layer supplies it.
 - A quirk no player can observe is not carried over.
 

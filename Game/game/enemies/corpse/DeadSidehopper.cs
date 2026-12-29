@@ -23,19 +23,13 @@ namespace Game.Enemies;
 /// change one placed already dead lies in, the room's other dead's colours (#4436).
 /// </remarks>
 [ModOverridable]
-public partial class DeadSidehopper : Enemy
+public partial class DeadSidehopper : Husk
 {
     /// <inheritdoc/>
     public override DeadSidehopperValues Values => (DeadSidehopperValues)base.Values;
 
     /// <inheritdoc/>
     protected override DeadSidehopperValues NewValues() => new();
-
-    /// <summary>
-    /// A drained husk that crumbles to dust gives off no light, the faint glow of every enemy included (the owner's,
-    /// 2026-12-03, #4437: "the "dusted" enemies that crumble when you touch them should not emit light").
-    /// </summary>
-    protected override bool GlowsFaintly => false;
 
     /// <summary>Whether it is a husk from the start.</summary>
     [Export]
@@ -64,31 +58,6 @@ public partial class DeadSidehopper : Enemy
     [Export]
     public virtual Vector2I DustFrom { get; set; } = new(-14, 16);
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It stands until the view has come near enough.</summary>
-        WaitingForView,
-
-        /// <summary>It is in the air.</summary>
-        Hopping,
-
-        /// <summary>It has come down, and its landing plays out.</summary>
-        Landing,
-
-        /// <summary>The pause before its next hop is set.</summary>
-        BeginPause,
-
-        /// <summary>It waits on the ground.</summary>
-        Pause,
-
-        /// <summary>The life drains out of it where it stands.</summary>
-        Draining,
-
-        /// <summary>It is a husk, which lies until it is disturbed and then crumbles.</summary>
-        Husk,
-    }
-
     /// <summary>How many shades its draining goes through.</summary>
     private const int DrainStages = 8;
 
@@ -105,8 +74,14 @@ public partial class DeadSidehopper : Enemy
         new(Pixels.FromNumber(1.125), Pixels.FromWhole(-2)), new(Pixels.FromWhole(3), Pixels.FromWhole(-4)),
     ];
 
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<DeadSidehopper> _doing;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public DeadSidehopper()
+    {
+        _doing = new StateMachine<DeadSidehopper>(this, new WaitingForView());
+    }
 
     /// <summary>How fast it moves in its hop, in pixels an update.</summary>
     private PixelVelocity _speed;
@@ -122,9 +97,6 @@ public partial class DeadSidehopper : Enemy
 
     /// <summary>How far drained it is: none while it lives, <see cref="LatchedOn"/> once the Metroid has fed, <see cref="DrainStages"/> for a husk.</summary>
     private int _stage;
-
-    /// <summary>How the husk's rows come apart; null until something disturbs it.</summary>
-    private RowCrumble? _crumble;
 
     /// <summary>The change of its colours each stage after <see cref="LatchedOn"/> shows, the husk's last.</summary>
     private ColourChange[] _drain = [];
@@ -177,7 +149,7 @@ public partial class DeadSidehopper : Enemy
     /// <inheritdoc/>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
-        if (_doing != Doing.Husk)
+        if (_doing.Current is not Husk)
             return base.TakeHit(hit, part);
         Crumble();
         return HitResult.Touched;
@@ -186,7 +158,7 @@ public partial class DeadSidehopper : Enemy
     /// <inheritdoc/>
     protected override void Touch(Collider part)
     {
-        if (_doing != Doing.Husk)
+        if (_doing.Current is not Husk)
             base.Touch(part);
         else
             Crumble();
@@ -195,10 +167,11 @@ public partial class DeadSidehopper : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _crumble = null;
+        LieWhole();
         if (AlreadyDead)
         {
-            (_doing, _stage) = (Doing.Husk, DrainStages);
+            _stage = DrainStages;
+            _doing.ChangeTo(new Husk());
             Play("initially_dead");
             ShowColours(_drained);
             return;
@@ -207,7 +180,8 @@ public partial class DeadSidehopper : Enemy
         AlwaysActive = true;
         if (Solid is { } solid)
             solid.Enabled = false;
-        (_doing, _stage, _nextLaunch) = (Doing.WaitingForView, 0, 0);
+        (_stage, _nextLaunch) = (0, 0);
+        _doing.ChangeTo(new WaitingForView());
         ShowColours(ColourChange.None);
         Position = PixelPosition.FromWhole(StartPlace.X, StartPlace.Y);
         _floor = StartPlace.Y;
@@ -223,72 +197,118 @@ public partial class DeadSidehopper : Enemy
     {
         if (cue != "end_hop")
             throw new InvalidOperationException($"The dead Sidehopper's timeline \"{Playing}\" gives the cue \"{cue}\", which it does not know.");
-        if (_doing == Doing.Landing)
-            _doing = _stage > 0 ? Doing.Draining : Doing.BeginPause;
+        if (_doing.Current is Landing)
+            _doing.ChangeTo(_stage > 0 ? new Draining() : new BeginPause());
     }
 
     /// <inheritdoc/>
     protected override void Behave()
     {
-        switch (_doing)
+        _doing.Step();
+    }
+
+    /// <summary>It stands until the view has come near enough.</summary>
+    private sealed class WaitingForView : State<DeadSidehopper>
+    {
+        /// <inheritdoc/>
+        public override State<DeadSidehopper> Step(DeadSidehopper deadSidehopper)
         {
-            case Doing.WaitingForView:
-                if (Room.Session.Camera.View.Left >= WakesWhenViewLeftOf)
-                    break;
-                _doing = Doing.Hopping;
-                Hop();
-                break;
+            if (deadSidehopper.Room.Camera.View.Left >= deadSidehopper.WakesWhenViewLeftOf)
+                return deadSidehopper._doing.Current;
+            deadSidehopper._doing.ChangeTo(new Hopping());
+            deadSidehopper.Hop();
+            return deadSidehopper._doing.Current;
+        }
+    }
 
-            case Doing.Hopping:
-                Hop();
-                break;
+    /// <summary>It is in the air.</summary>
+    private sealed class Hopping : State<DeadSidehopper>
+    {
+        /// <inheritdoc/>
+        public override State<DeadSidehopper> Step(DeadSidehopper deadSidehopper)
+        {
+            deadSidehopper.Hop();
+            return deadSidehopper._doing.Current;
+        }
+    }
 
-            case Doing.Landing:
-                break;
+    /// <summary>It has come down, and its landing plays out.</summary>
+    private sealed class Landing : State<DeadSidehopper>
+    {
+        /// <inheritdoc/>
+        public override State<DeadSidehopper> Step(DeadSidehopper deadSidehopper)
+        {
+            return deadSidehopper._doing.Current;
+        }
+    }
 
-            case Doing.BeginPause:
-                (_doing, _timer) = (Doing.Pause, Values.PauseUpdates);
-                break;
+    /// <summary>The pause before its next hop is set.</summary>
+    private sealed class BeginPause : State<DeadSidehopper>
+    {
+        /// <inheritdoc/>
+        public override State<DeadSidehopper> Step(DeadSidehopper deadSidehopper)
+        {
+            deadSidehopper._timer = deadSidehopper.Values.PauseUpdates;
+            deadSidehopper._doing.ChangeTo(new Pause());
+            return deadSidehopper._doing.Current;
+        }
+    }
 
-            case Doing.Pause:
-                if (--_timer > 0)
-                    break;
-                _timer = Values.DrainStepUpdates;
-                if (_stage > 0)
-                {
-                    _doing = Doing.Draining;
-                    break;
-                }
+    /// <summary>It waits on the ground.</summary>
+    private sealed class Pause : State<DeadSidehopper>
+    {
+        /// <inheritdoc/>
+        public override State<DeadSidehopper> Step(DeadSidehopper deadSidehopper)
+        {
+            if (--deadSidehopper._timer > 0)
+                return deadSidehopper._doing.Current;
+            deadSidehopper._timer = deadSidehopper.Values.DrainStepUpdates;
+            if (deadSidehopper._stage > 0)
+            {
+                deadSidehopper._doing.ChangeTo(new Draining());
+                return deadSidehopper._doing.Current;
+            }
 
-                _doing = Doing.Hopping;
-                Play("idle", restart: true);
-                _speed = Launches[_nextLaunch];
-                break;
+            deadSidehopper._doing.ChangeTo(new Hopping());
+            deadSidehopper.Play("idle", restart: true);
+            deadSidehopper._speed = Launches[deadSidehopper._nextLaunch];
+            return deadSidehopper._doing.Current;
+        }
+    }
 
-            case Doing.Draining:
-                if (--_timer > 0)
-                    break;
-                _timer = Values.DrainStepUpdates;
-                _stage++;
-                // Latched on, it keeps the room's colours; each stage after shows its step of the drain's.
-                if (_stage > LatchedOn)
-                    ShowColours(_drain[_stage - LatchedOn - 1]);
-                if (_stage < DrainStages)
-                    break;
-                Play("corpse", restart: true);
-                _doing = Doing.Husk;
-                StandTall(_huskHalfHeight);
-                AlwaysActive = false;
-                if (Solid is { } solid)
-                    solid.Enabled = true;
-                break;
+    /// <summary>The life drains out of it where it stands.</summary>
+    private sealed class Draining : State<DeadSidehopper>
+    {
+        /// <inheritdoc/>
+        public override State<DeadSidehopper> Step(DeadSidehopper deadSidehopper)
+        {
+            if (--deadSidehopper._timer > 0)
+                return deadSidehopper._doing.Current;
+            deadSidehopper._timer = deadSidehopper.Values.DrainStepUpdates;
+            deadSidehopper._stage++;
+            // Latched on, it keeps the room's colours; each stage after shows its step of the drain's.
+            if (deadSidehopper._stage > LatchedOn)
+                deadSidehopper.ShowColours(deadSidehopper._drain[deadSidehopper._stage - LatchedOn - 1]);
+            if (deadSidehopper._stage < DrainStages)
+                return deadSidehopper._doing.Current;
+            deadSidehopper.Play("corpse", restart: true);
+            deadSidehopper._doing.ChangeTo(new Husk());
+            deadSidehopper.StandTall(deadSidehopper._huskHalfHeight);
+            deadSidehopper.AlwaysActive = false;
+            if (deadSidehopper.Solid is { } solid)
+                solid.Enabled = true;
+            return deadSidehopper._doing.Current;
+        }
+    }
 
-            case Doing.Husk:
-                StepHusk();
-                break;
-
-            default:
-                throw new InvalidOperationException($"The dead Sidehopper has no step {_doing}.");
+    /// <summary>It is a husk, which lies until it is disturbed and then crumbles.</summary>
+    private sealed class Husk : State<DeadSidehopper>
+    {
+        /// <inheritdoc/>
+        public override State<DeadSidehopper> Step(DeadSidehopper deadSidehopper)
+        {
+            deadSidehopper.StepHusk();
+            return deadSidehopper._doing.Current;
         }
     }
 
@@ -325,47 +345,9 @@ public partial class DeadSidehopper : Enemy
             return;
         _nextLaunch = (_nextLaunch + 1) % Launches.Length;
         Play("hopping", restart: true);
-        _doing = Doing.Landing;
+        _doing.ChangeTo(new Landing());
     }
 
-    /// <summary>As a husk it lies until it is disturbed, and then crumbles away.</summary>
-    protected virtual void StepHusk()
-    {
-        if (_crumble is null)
-        {
-            if (PlayerRestsAgainstIt())
-                _crumble = new RowCrumble(Values.Rows, Values.DisturbedUpdates);
-            return;
-        }
-
-        if (!_crumble.Step(LeaveDust))
-            return;
-        AlwaysActive = true;
-        foreach (Collider part in GetChildren().OfType<Collider>())
-            part.Enabled = false;
-        Visual?.ShowRows(_crumble.Rows);
-        if (_crumble.IsOver)
-            Vanish();
-    }
-
-    /// <summary>Starts the husk crumbling at once.</summary>
-    protected virtual void Crumble()
-    {
-        _crumble ??= new RowCrumble(Values.Rows);
-        _crumble.StartNow();
-    }
-
-    /// <summary>
-    /// Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one
-    /// of the room's places while it plays and is not made with none free.
-    /// </summary>
-    protected virtual void LeaveDust()
-    {
-        RandomDraw roll = Random.Last;
-        int spread = roll.Part(1, 1) * 2 + roll.Part(3, 2) * 8;
-        if (Values.DustEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.DustEffect), Position + PixelOffset.FromWhole(DustFrom.X + spread, DustFrom.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-        if (Room.Session.EnemyPasses % 8 == 0)
-            Sound(Values.DustSound);
-    }
+    /// <inheritdoc/>
+    protected override PixelPosition DustAt() => DustBeside(DustFrom);
 }

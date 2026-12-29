@@ -284,7 +284,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         _lightsOut = Engine.Ui.ColourChange.From(lights.Out);
         _lightsBack.Clear();
         _lightsBack.AddRange(lights.Back.Select(Engine.Ui.ColourChange.From));
-        static (int, double, int) Motion(LiquidMotionData motion) => (motion.Height, motion.Speed.ToNumber(), motion.Delay);
+        static (int, Pixels, int) Motion(LiquidMotionData motion) => (motion.Height, motion.Speed, motion.Delay);
         (_liquidRise, _liquidDrain) = (Motion(Values.Liquid.Rise), Motion(Values.Liquid.Drain));
     }
 
@@ -293,7 +293,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many
     /// updates it waits first.
     /// </summary>
-    private (int Height, double Speed, int Delay) _liquidRise, _liquidDrain;
+    private (int Height, Pixels Speed, int Delay) _liquidRise, _liquidDrain;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -446,7 +446,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
                 break;
 
             case "hand_beam_done":
-                _handBeam = HandBeam.Finish;
+                _handBeam.ChangeTo(new Finish());
                 break;
 
             default:
@@ -526,7 +526,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
             return;
 
         // Where the layout sets objectives she does not fall before they are done, however Samus came to her (#5068).
-        if (!Room.Session.Layout.ObjectivesDone(Room.Session.Progress))
+        if (!Room.Layout.ObjectivesDone(Room.Progress))
             return;
         SeemToDie();
     }
@@ -539,7 +539,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         foreach (RinkaSpawner source in Room.GetChildren().OfType<RinkaSpawner>())
             source.Triggered("stop");
         CurrentForm = Form.FakeDeath;
-        Room.Session.Sounds.RequestMusic(Music.SilentSong);
+        Room.Sounds.RequestMusic(Music.SilentSong);
         BeginDescent();
     }
 
@@ -807,7 +807,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
                 continue;
             ShiftPlayer(PixelOffset.FromWhole(Math.Max(acrossOverlap, 4), 4));
             if (samus.Position.Y.Whole < 192 && samus.Velocity.Y.IsNegative)
-                samus.Velocity = samus.Velocity.WithY(-samus.Velocity.Y);
+                samus.BeTurnedBackUpOrDown();
             // Past the front of her body the push hurts as well, whether or not a hit a moment ago has made her safe:
             // the cartridge tests for her here itself and takes the energy without asking.
             bool hurts = Position.X.Whole + 24 < samus.Position.X.Whole;

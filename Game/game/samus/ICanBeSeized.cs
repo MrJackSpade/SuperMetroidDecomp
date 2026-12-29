@@ -15,4 +15,7 @@ public interface ICanBeSeized
 
     /// <summary>Lets them go standing, or thrown back where they are let go so.</summary>
     void BeReleased();
+
+    /// <summary>Holds the view to following them by the cap of one placed by what holds them.</summary>
+    void CapViewAsHeld();
 }

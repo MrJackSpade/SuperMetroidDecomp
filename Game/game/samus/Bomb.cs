@@ -83,7 +83,7 @@ public partial class Bomb : Projectile
         // It falls by the gravity Samus has now, wherever she has got to since she threw it.
         Samus samus = Launcher as Samus ?? throw new InvalidOperationException("A thrown bomb is no bomb of Samus's.");
         Velocity = PixelVelocity.Zero;
-        _flight = _flight.WithY(_flight.Y + Pixels.FromNumber(samus.Medium.Gravity));
+        _flight = _flight.WithY(_flight.Y + samus.Medium.Gravity);
         PixelPosition before = Position;
         Position = new PixelPosition(Position.X, Position.Y + _flight.Y);
         if (IsStopped(room))

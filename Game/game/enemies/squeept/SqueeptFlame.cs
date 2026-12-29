@@ -52,7 +52,7 @@ public partial class SqueeptFlame : RoomObject
     {
         Squeept squeept = _squeept ?? throw new InvalidOperationException($"The flame \"{Name}\" is in no room.");
         TimelinePlayer playing = _playing ?? throw new InvalidOperationException($"The flame \"{Name}\" is in no room.");
-        Room.Session.Random.Next();
+        Room.Random.Next();
         if (squeept.IsDead)
         {
             Room.Remove(this);

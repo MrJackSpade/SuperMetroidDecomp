@@ -74,53 +74,6 @@ public partial class Botwoon : Boss
     /// <param name="Steps">Its steps, each the number of one of the eight ways.</param>
     protected internal sealed record Path(int From, int To, bool InsideWall, int[] Steps);
 
-    /// <summary>What it is doing as a whole.</summary>
-    protected internal enum Phase
-    {
-        /// <summary>It waits, hidden, before it first moves.</summary>
-        InitialDelay,
-
-        /// <summary>It finishes homing on its hole, and as it passes the mouth takes another path or stops to spit.</summary>
-        Choosing,
-
-        /// <summary>It follows a set path until the path has no steps left.</summary>
-        OnPath,
-
-        /// <summary>It has stopped with its head out, and its head aims and spits.</summary>
-        Spitting,
-
-        /// <summary>Dead and all of it out of the wall, it hangs before its head falls.</summary>
-        DeathDelay,
-
-        /// <summary>Its head falls to the floor.</summary>
-        HeadFalling,
-
-        /// <summary>Its head has blown up on the floor, and it waits for its tail to land.</summary>
-        WaitingForBody,
-
-        /// <summary>Its wall comes down, at the end of which the fight is over.</summary>
-        WallFalling,
-    }
-
-    /// <summary>What its head is doing.</summary>
-    protected internal enum HeadDoing
-    {
-        /// <summary>It points the way it moves, hidden while inside the wall.</summary>
-        FollowingMovement,
-
-        /// <summary>It takes its aim at Samus and turns to her.</summary>
-        Aiming,
-
-        /// <summary>It opens its mouth, until its timeline's cue lets the volley go.</summary>
-        WaitingForSpitFrame,
-
-        /// <summary>The cue has come, and it spits the volley on its next step.</summary>
-        SpitAimed,
-
-        /// <summary>It has spat, and stays as it is for a while before it moves again.</summary>
-        Cooldown,
-    }
-
     /// <summary>How far its death has gone.</summary>
     protected internal enum Death
     {
@@ -189,11 +142,18 @@ public partial class Botwoon : Boss
     /// <summary>The timeline whose step every segment of its body shows, so that they ripple together; null until it is in its room.</summary>
     private TimelinePlayer? _ripple;
 
-    /// <summary>What it is doing.</summary>
-    private Phase _phase;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Botwoon> _phase;
 
-    /// <summary>What its head is doing.</summary>
-    private HeadDoing _head;
+    /// <summary>What its head is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Botwoon> _head;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Botwoon()
+    {
+        _phase = new StateMachine<Botwoon>(this, new InitialDelay());
+        _head = new StateMachine<Botwoon>(this, new FollowingMovement());
+    }
 
     /// <summary>How far its death has gone.</summary>
     private Death _death;
@@ -371,7 +331,7 @@ public partial class Botwoon : Boss
     {
         if (cue == "spit_frame")
         {
-            _head = HeadDoing.SpitAimed;
+            _head.ChangeTo(new SpitAimed());
             return;
         }
 
@@ -419,7 +379,7 @@ public partial class Botwoon : Boss
         if (_death == Death.AwaitingTailExit && _tailExited)
         {
             _death = Death.Dying;
-            _phase = Phase.DeathDelay;
+            _phase.ChangeTo(new DeathDelay());
             _wait = Countdown.Of(Values.PreFallWait);
             _tailExited = false;
             // How long each segment waits before it falls goes by the place it holds, not by where it is in the body.
@@ -431,83 +391,138 @@ public partial class Botwoon : Boss
             }
         }
 
-        switch (_phase)
-        {
-            case Phase.InitialDelay:
-                if (Countdown.EndsOnStep(ref _wait))
-                    _phase = Phase.Choosing;
-                break;
-
-            case Phase.Choosing:
-                Choose();
-                break;
-
-            case Phase.OnPath:
-                if (_finished)
-                {
-                    _phase = Phase.Choosing;
-                    _finished = false;
-                    _towardHole = true;
-                    if (_insideHole)
-                        _holeLatch = false;
-                    break;
-                }
-
-                MoveOneUpdate();
-                break;
-
-            case Phase.Spitting:
-                if (_head != HeadDoing.FollowingMovement)
-                {
-                    StepHead();
-                    break;
-                }
-
-                _phase = Phase.OnPath;
-                _insideHole = _death != Death.AwaitingTailExit && Random.Draw().Part(0, 1) == 1;
-                _wasInsideHole = _insideHole;
-                if (_insideHole)
-                {
-                    _holeLatch = false;
-                    _savedRing = null;
-                }
-
-                ChoosePath();
-                break;
-
-            case Phase.DeathDelay:
-                if (Countdown.EndsOnStep(ref _wait))
-                    _phase = Phase.HeadFalling;
-                break;
-
-            case Phase.HeadFalling:
-                Position += new PixelOffset(Pixels.Zero, Curve.SpeedAt(_headFallPlace));
-                if (Position.Y.Whole < Values.FloorY)
-                {
-                    _headFallPlace += FallStep;
-                    break;
-                }
-
-                Position = new PixelPosition(Position.X, Position.Y.WithWhole(Values.FloorY));
-                _phase = Phase.WaitingForBody;
-                Explode(Position);
-                _headTangible = false;
-                Visual?.SetShown(false);
-                break;
-
-            case Phase.WaitingForBody:
-                if (_segmentLanded[0])
-                    BeginWallFall();
-                break;
-
-            case Phase.WallFalling:
-                WallFall();
-                break;
-        }
+        _phase.Step();
 
         if (_death == Death.Dying)
             FallBody();
         ShowBody();
+    }
+
+    /// <summary>It waits, hidden, before it first moves.</summary>
+    private sealed class InitialDelay : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            if (Countdown.EndsOnStep(ref botwoon._wait))
+                botwoon._phase.ChangeTo(new Choosing());
+            return botwoon._phase.Current;
+        }
+    }
+
+    /// <summary>It finishes homing on its hole, and as it passes the mouth takes another path or stops to spit.</summary>
+    private sealed class Choosing : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            botwoon.Choose();
+            return botwoon._phase.Current;
+        }
+    }
+
+    /// <summary>It follows a set path until the path has no steps left.</summary>
+    private sealed class OnPath : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            if (botwoon._finished)
+            {
+                botwoon._phase.ChangeTo(new Choosing());
+                botwoon._finished = false;
+                botwoon._towardHole = true;
+                if (botwoon._insideHole)
+                    botwoon._holeLatch = false;
+                return botwoon._phase.Current;
+            }
+
+            botwoon.MoveOneUpdate();
+            return botwoon._phase.Current;
+        }
+    }
+
+    /// <summary>It has stopped with its head out, and its head aims and spits.</summary>
+    private sealed class Spitting : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            if (botwoon._head.Current is not FollowingMovement)
+            {
+                botwoon.StepHead();
+                return botwoon._phase.Current;
+            }
+
+            botwoon._phase.ChangeTo(new OnPath());
+            botwoon._insideHole = botwoon._death != Death.AwaitingTailExit && botwoon.Random.Draw().Part(0, 1) == 1;
+            botwoon._wasInsideHole = botwoon._insideHole;
+            if (botwoon._insideHole)
+            {
+                botwoon._holeLatch = false;
+                botwoon._savedRing = null;
+            }
+
+            botwoon.ChoosePath();
+            return botwoon._phase.Current;
+        }
+    }
+
+    /// <summary>Dead and all of it out of the wall, it hangs before its head falls.</summary>
+    private sealed class DeathDelay : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            if (Countdown.EndsOnStep(ref botwoon._wait))
+                botwoon._phase.ChangeTo(new HeadFalling());
+            return botwoon._phase.Current;
+        }
+    }
+
+    /// <summary>Its head falls to the floor.</summary>
+    private sealed class HeadFalling : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            botwoon.Position += new PixelOffset(Pixels.Zero, botwoon.Curve.SpeedAt(botwoon._headFallPlace));
+            if (botwoon.Position.Y.Whole < botwoon.Values.FloorY)
+            {
+                botwoon._headFallPlace += FallStep;
+                return botwoon._phase.Current;
+            }
+
+            botwoon.Position = new PixelPosition(botwoon.Position.X, botwoon.Position.Y.WithWhole(botwoon.Values.FloorY));
+            botwoon._phase.ChangeTo(new WaitingForBody());
+            botwoon.Explode(botwoon.Position);
+            botwoon._headTangible = false;
+            botwoon.Visual?.SetShown(false);
+            return botwoon._phase.Current;
+        }
+    }
+
+    /// <summary>Its head has blown up on the floor, and it waits for its tail to land.</summary>
+    private sealed class WaitingForBody : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            if (botwoon._segmentLanded[0])
+                botwoon.BeginWallFall();
+            return botwoon._phase.Current;
+        }
+    }
+
+    /// <summary>Its wall comes down, at the end of which the fight is over.</summary>
+    private sealed class WallFalling : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            botwoon.WallFall();
+            return botwoon._phase.Current;
+        }
     }
 
     /// <summary>
@@ -539,14 +554,14 @@ public partial class Botwoon : Boss
         _finished = false;
         if (takesPath)
         {
-            _phase = Phase.OnPath;
-            _head = HeadDoing.FollowingMovement;
+            _phase.ChangeTo(new OnPath());
+            _head.ChangeTo(new FollowingMovement());
             ChoosePath();
         }
         else
         {
-            _phase = Phase.Spitting;
-            _head = HeadDoing.Aiming;
+            _phase.ChangeTo(new Spitting());
+            _head.ChangeTo(new Aiming());
             _headTangible = true;
         }
     }
@@ -665,50 +680,87 @@ public partial class Botwoon : Boss
     /// <summary>Moves what its head is doing on by one update.</summary>
     protected virtual void StepHead()
     {
-        switch (_head)
+        _head.Step();
+    }
+
+    /// <summary>It points the way it moves, hidden while inside the wall.</summary>
+    private sealed class FollowingMovement : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
         {
-            case HeadDoing.FollowingMovement:
-                (int X, int Y) oldest = _headTrail[^1];
-                int across = Position.X.Whole - oldest.X, down = Position.Y.Whole - oldest.Y;
-                if (across != 0 || down != 0)
-                {
-                    // Only its head goes behind everything inside the wall and in front of Samus out of it; its body
-                    // stays behind her.
-                    SetHeadDepth(_insideHole ? RoomDepth.BehindRoom : RoomDepth.InFrontOfThings);
-                    _headTangible = !_insideHole;
-                    Play(_insideHole ? "hidden" : $"moving_{WayOf(across, down)}");
-                }
+            (int X, int Y) oldest = botwoon._headTrail[^1];
+            int across = botwoon.Position.X.Whole - oldest.X, down = botwoon.Position.Y.Whole - oldest.Y;
+            if (across != 0 || down != 0)
+            {
+                // Only its head goes behind everything inside the wall and in front of Samus out of it; its body
+                // stays behind her.
+                botwoon.SetHeadDepth(botwoon._insideHole ? RoomDepth.BehindRoom : RoomDepth.InFrontOfThings);
+                botwoon._headTangible = !botwoon._insideHole;
+                botwoon.Play(botwoon._insideHole ? "hidden" : $"moving_{botwoon.WayOf(across, down)}");
+            }
 
-                for (int index = _headTrail.Length - 1; index > 0; index--)
-                    _headTrail[index] = _headTrail[index - 1];
-                _headTrail[0] = (Position.X.Whole, Position.Y.Whole);
-                break;
+            for (int index = botwoon._headTrail.Length - 1; index > 0; index--)
+                botwoon._headTrail[index] = botwoon._headTrail[index - 1];
+            botwoon._headTrail[0] = (botwoon.Position.X.Whole, botwoon.Position.Y.Whole);
+            return botwoon._head.Current;
+        }
+    }
 
-            case HeadDoing.Aiming:
-                SetHeadDepth(RoomDepth.InFrontOfThings);
-                int toSamusAcross = Target.X.Whole - Position.X.Whole, toSamusDown = Target.Y.Whole - Position.Y.Whole;
-                _spitAngle = CartridgeAngles.AimAngle(toSamusAcross, toSamusDown);
-                Play($"spitting_{WayOf(toSamusAcross, toSamusDown, nearest: true)}");
-                _head = HeadDoing.WaitingForSpitFrame;
-                break;
+    /// <summary>It takes its aim at Samus and turns to her.</summary>
+    private sealed class Aiming : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            botwoon.SetHeadDepth(RoomDepth.InFrontOfThings);
+            int toSamusAcross = botwoon.Target.X.Whole - botwoon.Position.X.Whole, toSamusDown = botwoon.Target.Y.Whole - botwoon.Position.Y.Whole;
+            botwoon._spitAngle = CartridgeAngles.AimAngle(toSamusAcross, toSamusDown);
+            botwoon.Play($"spitting_{botwoon.WayOf(toSamusAcross, toSamusDown, nearest: true)}");
+            botwoon._head.ChangeTo(new WaitingForSpitFrame());
+            return botwoon._head.Current;
+        }
+    }
 
-            case HeadDoing.SpitAimed:
-                // A fan of five, an eighth of a turn to either side of her, fired from her clockwise side round.
-                int speed = Stages[_stage].SpitSpeed;
-                for (int shot = 0; shot < 5; shot++)
-                {
-                    int angle = _spitAngle + (shot - 2) * (Turns.PerTurn / 16);
-                    Fire("spit", PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole), CartridgeAngles.VelocityAlong(angle, speed));
-                }
+    /// <summary>It opens its mouth, until its timeline's cue lets the volley go.</summary>
+    private sealed class WaitingForSpitFrame : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            return this;
+        }
+    }
 
-                _spitCooldown = Countdown.Of(48);
-                _head = HeadDoing.Cooldown;
-                break;
+    /// <summary>The cue has come, and it spits the volley on its next step.</summary>
+    private sealed class SpitAimed : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            // A fan of five, an eighth of a turn to either side of her, fired from her clockwise side round.
+            int speed = Stages[botwoon._stage].SpitSpeed;
+            for (int shot = 0; shot < 5; shot++)
+            {
+                int angle = botwoon._spitAngle + (shot - 2) * (Turns.PerTurn / 16);
+                botwoon.Fire("spit", PixelPosition.FromWhole(botwoon.Position.X.Whole, botwoon.Position.Y.Whole), CartridgeAngles.VelocityAlong(angle, speed));
+            }
 
-            case HeadDoing.Cooldown:
-                if (Countdown.EndsOnStep(ref _spitCooldown))
-                    _head = HeadDoing.FollowingMovement;
-                break;
+            botwoon._spitCooldown = Countdown.Of(48);
+            botwoon._head.ChangeTo(new Cooldown());
+            return botwoon._head.Current;
+        }
+    }
+
+    /// <summary>It has spat, and stays as it is for a while before it moves again.</summary>
+    private sealed class Cooldown : State<Botwoon>
+    {
+        /// <inheritdoc/>
+        public override State<Botwoon> Step(Botwoon botwoon)
+        {
+            if (Countdown.EndsOnStep(ref botwoon._spitCooldown))
+                botwoon._head.ChangeTo(new FollowingMovement());
+            return botwoon._head.Current;
         }
     }
 
@@ -768,14 +820,14 @@ public partial class Botwoon : Boss
         // The explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays,
         // and is not made with none free.
         if (Values.ExplosionEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.ExplosionEffect), PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Compatibility.EnemyEffects.Leave(Room, Values.ExplosionEffect, PixelPosition.FromWhole(at.X.Whole, at.Y.Whole));
         Sound(Values.ExplosionSound);
     }
 
     /// <summary>Starts the wall coming down: its crumble is set off, and what it held scatters out.</summary>
     protected virtual void BeginWallFall()
     {
-        _phase = Phase.WallFalling;
+        _phase.ChangeTo(new WallFalling());
         if (_wallCrumble is { } crumble)
             Room.Play(crumble.FromStart());
         (_wallHeldFor, _wallOpen) = (_wallCrumbleHold, false);

@@ -47,13 +47,9 @@ public sealed class KeptScrollCells : IScrollCells
     /// <summary>How many screens wide the room last loaded is, which a cell is found by.</summary>
     private int _columns = 1;
 
-    /// <summary>The cells of <paramref name="session"/>, whose kept explored maps a read past them reads.</summary>
-    /// <param name="session">The session the cells are kept for.</param>
-    public KeptScrollCells(GameSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        _maps = session.Service<KeptExploredMaps>();
-    }
+    /// <summary>The cells a read past which reads <paramref name="maps"/>.</summary>
+    /// <param name="maps">The explored maps the cartridge keeps, of the session the cells are kept for.</param>
+    public KeptScrollCells(KeptExploredMaps maps) => _maps = maps ?? throw new ArgumentNullException(nameof(maps));
 
     /// <inheritdoc/>
     public void Load(int columns, int rows, IReadOnlyList<ScreenScroll> screens, string layout, ContentLibrary content)

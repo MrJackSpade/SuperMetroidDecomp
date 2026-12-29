@@ -176,7 +176,7 @@ public partial class MotherBrainGlass : Enemy
         if (_shattering)
         {
             if (RecordsFact.Length > 0)
-                Room.Session.Progress.Record(RecordsFact);
+                Room.Progress.Record(RecordsFact);
             Vanish();
             return;
         }

@@ -69,6 +69,12 @@ Sets it: the way out of the room, by name, that it is the doorway of; empty for 
 | --- | --- | --- |
 | `doorway_of` | text | The way out of the room, by name, that it is the doorway of; empty for none. Where the world's layout leads that way nowhere the room walls it up (room), and this goes with it, as the door's cap does. |
 
+#### `self:recoloured_parts()`
+
+Every part of it that shows colours, which change with the room's.
+
+**Gives** something of the game's own, to keep and to give back.
+
 #### `self:show_where_the_layout_says()`
 
 Shows or hides it by the changes to the room's layout it goes by.
@@ -98,6 +104,12 @@ The changes to the room's layout it is hidden while any of is applied, by their 
 The way out of the room, by name, that it is the doorway of; empty for none. Where the world's layout leads that way nowhere the room walls it up (room), and this goes with it, as the door's cap does.
 
 **Gives** text.
+
+#### `recoloured_parts(self)`
+
+Every part of it that shows colours, which change with the room's.
+
+**Gives** something of the game's own, to keep and to give back.
 
 #### `show_where_the_layout_says(self)`
 

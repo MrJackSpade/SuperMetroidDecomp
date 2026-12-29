@@ -84,7 +84,7 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
     /// worked out again in every room, the texture let go of with the room before (a missile's first flight in a room
     /// held its frame 15 to 30 ms); a shot's pictures are few.
     /// </summary>
-    private static readonly Dictionary<(string Name, Vector2I Offset), Made> Solids = [];
+    private static readonly KeptOfLibrary<(string Name, Vector2I Offset), Made> Solids = new();
 
     /// <summary>The Samus whose shots and charge these are.</summary>
     internal Samus? Of { get; set; }
@@ -143,7 +143,7 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
                 Scene.Size = window;
             Shown.Visible = true;
             // What is drawn gives off its own light: the world's dark does not dim it.
-            Shown.SelfModulate = room.Session.Light.Shining;
+            Shown.SelfModulate = room.Light.Shining;
             var scale = new Vector2((float)shown.Width / window.X, (float)shown.Height / window.Y);
             var laid = new Rect2(shown.Left, shown.Top, shown.Width, shown.Height);
             if (withinRoom)
@@ -399,7 +399,7 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
     public int Rank => Engine.Looks.ILook.GamesOwn;
 
     /// <summary>It is shown while effects in depth are (<see cref="Look.InDepth"/>); while they are not, the pictures it draws in place of show as they are.</summary>
-    public bool IsShown => _room is { } room && room.Session.Light.Shows(Look.InDepth);
+    public bool IsShown => _room is { } room && room.Light.Shows(Look.InDepth);
 
     /// <summary>It gives no function in the place of another's.</summary>
     /// <param name="name">The function's name, as a mod's look would give it.</param>
@@ -420,7 +420,7 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
     {
         Samus samus = Of ?? throw new InvalidOperationException($"\"{Name}\" is no one's shots.");
         Room room = _room ?? throw new InvalidOperationException($"\"{Name}\" was settled in no room.");
-        long played = room.Session.PlayedUpdates;
+        long played = room.PlayedUpdates;
         float delta = _settledAt is { } before ? (played - before) * GameSession.LookClockStep : 0;
         _settledAt = played;
 
@@ -452,10 +452,10 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
         }
 
         // Each scene covers the display, a unit to a pixel of the game, drawn at the window's size.
-        PixelRect view = room.Session.Shown.RectOf(room.Session.Camera);
+        PixelRect view = room.Shown.RectOf(room.Camera);
         // Every light the effects throw is given at the share every light is (#4673); what is drawn of them stands in
         // for the cartridge's pictures, and shows whatever it.
-        float given = room.Session.Light.Given;
+        float given = room.Light.Given;
         Vector2I window = GamePicture.PixelsAround(this);
         // A shot no wall stops flies on past the room's edges, and is not seen there. A blast may be seen past them.
         _shotsLayer.Cover(room, view, window, withinRoom: true);
@@ -753,12 +753,12 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
             sparking.Seen = true;
             if (visual.ShownPicture is not { } picture || !visual.IsVisibleInTree())
             {
-                sparking.Spark.Hide(room.Session.Light, played);
+                sparking.Spark.Hide(room.Light, played);
                 return;
             }
 
             Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
-            sparking.Spark.Show(middle, InScene(middle), visual.Picture, MostColoured(picture), delta, room.Session.Light, played);
+            sparking.Spark.Show(middle, InScene(middle), visual.Picture, MostColoured(picture), delta, room.Light, played);
         }
 
         // Her grapple beam: a bolt from her cannon to the line's end, its pictures made clear, and lights along it.
@@ -856,7 +856,7 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
                 return;
             }
 
-            Made made = SolidOf(room.Content.Named(visual.ShownName), visual.ShownOffset, picture);
+            Made made = SolidOf(room.Content, room.Content.Named(visual.ShownName), visual.ShownOffset, picture);
             // Its light stands at the shot's own place, about which its body is built, wherever its sprites lie: the Wave
             // Beam's orb swings from side to side of a light that flies straight.
             Vector2 place = visual.GlobalPosition;
@@ -872,7 +872,7 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
             // light that colour (the owner's, 2026-12-01); with SOFT FLASHES each channel of it moves a fifth an update at most.
             if (shot.Settings.Timeline is { } timeline && timeline.Contains("/hyper_", StringComparison.Ordinal))
             {
-                Color hue = solid.Steady.Colour(room.Session.Light, played, Color.FromHsv(room.Session.PlaySeconds * RainbowTurns % 1f, 0.85f, 1f));
+                Color hue = solid.Steady.Colour(room.Light, played, Color.FromHsv(room.PlaySeconds * RainbowTurns % 1f, 0.85f, 1f));
                 solid.Rainbow ??= new StandardMaterial3D
                 {
                     ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BlendMode = BaseMaterial3D.BlendModeEnum.Mul,
@@ -1188,12 +1188,14 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
     /// A picture's 3D body, worked out once (<see cref="ShotModel"/>); its most coloured pixel's colour for its light;
     /// and how far its pixels reach from the shot's place.
     /// </summary>
+    /// <param name="content">The library the picture comes from, for which its body is kept while its mods are laid as they are.</param>
     /// <param name="name">The name of the picture drawn, by which, with where it lies, its body is kept.</param>
     /// <param name="offset">Where its top-left corner lies from the shot's place, before it is mirrored.</param>
     /// <param name="picture">The picture, read only the first time.</param>
-    private static Made SolidOf(string name, Vector2I offset, Texture2D picture)
+    private static Made SolidOf(ContentLibrary content, string name, Vector2I offset, Texture2D picture)
     {
-        if (Solids.TryGetValue((name, offset), out Made? known))
+        Dictionary<(string Name, Vector2I Offset), Made> solids = Solids.For(content);
+        if (solids.TryGetValue((name, offset), out Made? known))
             return known;
         Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
         Image image = ContentLibrary.PixelsOf(own);
@@ -1222,6 +1224,6 @@ public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
             }
         }
 
-        return Solids[(name, offset)] = new Made(ShotModel.Build(about), coloured, reach);
+        return solids[(name, offset)] = new Made(ShotModel.Build(about), coloured, reach);
     }
 }

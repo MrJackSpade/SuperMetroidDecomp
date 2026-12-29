@@ -41,7 +41,7 @@ public sealed class HudStylesChecks
     {
         using var play = new GlitchPlay(GlitchRoom.Open("styles_floor", 32, 16, (_, row) => row >= 14), PixelPosition.FromWhole(256, 176), Engine.Shared.Facing.Right);
         play.Steps(4);
-        HudStyles styles = HudStyles.Of(play.Session);
+        HudStyles styles = play.Session.Service<HudStyles>();
         string style = new PlayerSettings(play.Session.Configuration).HudStyle;
         Expect.Equal(0L, Made(() => styles.ShownBy(play.Session, style)), "the style shown, and what its look says");
 
@@ -60,7 +60,7 @@ public sealed class HudStylesChecks
         using var play = new GlitchPlay(GlitchRoom.Open("hud_floor", 32, 16, (_, row) => row >= 14), PixelPosition.FromWhole(256, 176), Engine.Shared.Facing.Right);
         new PlayerChoices(play.Session.Configuration).HudStyle = MadeHud.Style;
         play.Steps(2);
-        Expect.Equal(HudStyles.Floating, HudStyles.Of(play.Session).Chosen(play.Session));
+        Expect.Equal(HudStyles.Floating, play.Session.Service<HudStyles>().Chosen(play.Session));
         Expect.Equal(MadeHud.Style, new Game.Settings.PlayerSettings(play.Session.Configuration).HudStyle);
     }
 

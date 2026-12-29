@@ -86,6 +86,15 @@ public sealed partial class EngineAssetWriter
         return timeline;
     }
 
+    /// <summary>The pictures of Ceres steam that are its jet, bursting, lengthening or full: their steps tell the vent that it jets ("jet").</summary>
+    private static readonly HashSet<EnemyFrameId> SteamJets =
+    [
+        EnemyFrameId.CeresSteamUpJetBursting, EnemyFrameId.CeresSteamUpJetLengthening, EnemyFrameId.CeresSteamUpJetFull,
+        EnemyFrameId.CeresSteamLeftJetBursting, EnemyFrameId.CeresSteamLeftJetLengthening, EnemyFrameId.CeresSteamLeftJetFull,
+        EnemyFrameId.CeresSteamDownJetBursting, EnemyFrameId.CeresSteamDownJetLengthening, EnemyFrameId.CeresSteamDownJetFull,
+        EnemyFrameId.CeresSteamRightJetBursting, EnemyFrameId.CeresSteamRightJetLengthening, EnemyFrameId.CeresSteamRightJetFull,
+    ];
+
     /// <summary>A timeline that shows nothing for so many updates, and then is over.</summary>
     /// <param name="updates">How long it lasts, in updates.</param>
     private static TimelineData NothingShownFor(int updates) =>
@@ -537,7 +546,7 @@ public sealed partial class EngineAssetWriter
                     ? $"area:{covers.Left}:{covers.Top}:{covers.Right - covers.Left + 1}:{covers.Bottom - covers.Top + 1}"
                     : "safe";
                 (string picture, int x, int y) = Shown(frame.Shown, across, down);
-                var step = new TimelineStepData { Picture = picture, Updates = frame.Duration, Cues = [reach] };
+                var step = new TimelineStepData { Picture = picture, Updates = frame.Duration, Cues = SteamJets.Contains(frame.Shown) ? [reach, "jet"] : [reach] };
                 if ((x, y) != (0, 0))
                     step.Offset = At(x, y);
                 steps.Add(step);

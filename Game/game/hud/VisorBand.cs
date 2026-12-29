@@ -21,7 +21,7 @@ namespace Game;
 /// room is seen through the band as frosted glass, blurred and in the visor's light, and darker still under the words, so
 /// that they stand out on a small screen and the band keeps something of the room.
 /// </remarks>
-public sealed partial class VisorBand : ShownMessage
+public sealed partial class VisorBand : ShownMessage, IStepsWhileShown
 {
     /// <summary>The data file of what the messages on the visor are drawn with.</summary>
     public const string DataFile = "hud/visor_messages.json";
@@ -357,7 +357,7 @@ public sealed partial class VisorBand : ShownMessage
     }
 
     /// <summary>One update of the band's own clock, once it has begun to open.</summary>
-    public override void Step()
+    public void Step()
     {
         if (_updates < 0)
             return;

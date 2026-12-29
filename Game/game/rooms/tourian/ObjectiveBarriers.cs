@@ -26,11 +26,11 @@ public partial class ObjectiveBarriers : RoomSequence
     protected override void OnStarted()
     {
         Room.Terrain.ApplyPatch(Frame);
-        IReadOnlyList<LayoutObjective> objectives = Room.Session.Layout.Objectives;
+        IReadOnlyList<LayoutObjective> objectives = Room.Layout.Objectives;
         bool together = objectives.Count > Columns.Length;
         for (int column = 0; column < Columns.Length; column++)
         {
-            if (together ? !Room.Session.Layout.ObjectivesDone(Room.Session.Progress) : column < objectives.Count && !Room.Session.Progress.Has(objectives[column].Done))
+            if (together ? !Room.Layout.ObjectivesDone(Room.Progress) : column < objectives.Count && !Room.Progress.Has(objectives[column].Done))
                 Room.Terrain.ApplyPatch(Columns[column]);
         }
     }

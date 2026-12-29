@@ -13,19 +13,19 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### pipe_bug: what you can call
 
-#### `self:now()`
+#### `self:take_up_waiting(seen)`
 
-What it is doing: waiting to be seen as it is placed in a room, and from then as it goes.
-
-**Gives** one of "waiting_to_be_seen", "waiting_for_samus", "emerging", "flying", "resting".
-
-#### `self:set_now(now)`
-
-Sets it: what it is doing: waiting to be seen as it is placed in a room, and from then as it goes.
+Puts it in its pipe waiting, for play that is taken up partway.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `now` | one of "waiting_to_be_seen", "waiting_for_samus", "emerging", "flying", "resting" | What it is doing: waiting to be seen as it is placed in a room, and from then as it goes. |
+| `seen` | boolean | Whether its pipe has come within the window in which enemies take turns, so that it watches for Samus. |
+
+#### `self:doing()`
+
+What it is doing, each stage of it a state of its own: waiting to be seen as it is placed in a room, and from then as it goes.
+
+**Gives** the name of the state it is in.
 
 #### `self:pipe()`
 
@@ -42,24 +42,12 @@ Sets it: where it was placed, on whole pixels: its place in its pipe.
 | `x` | number | Where it was placed, on whole pixels: its place in its pipe. Across. |
 | `y` | number | Where it was placed, on whole pixels: its place in its pipe. Down. |
 
-#### `self:rest()`
+### pipe_bug: what your code may give
 
-The updates left of its pause in the pipe after a flight.
+#### `take_up_waiting(self, seen)`
 
-**Gives** whole number of updates left.
-
-#### `self:set_rest(rest)`
-
-Sets it: the updates left of its pause in the pipe after a flight.
+Puts it in its pipe waiting, for play that is taken up partway.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `rest` | whole number of updates left | The updates left of its pause in the pipe after a flight. |
-
-### pipe_bug: what your code may give
-
-#### `now(self)`
-
-What it is doing: waiting to be seen as it is placed in a room, and from then as it goes.
-
-**Gives** one of "waiting_to_be_seen", "waiting_for_samus", "emerging", "flying", "resting".
+| `seen` | boolean | Whether its pipe has come within the window in which enemies take turns, so that it watches for Samus. |

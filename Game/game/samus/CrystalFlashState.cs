@@ -120,7 +120,7 @@ public partial class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneat
         owner.LockInputFromState();
 
         // The drains of each kind of her ammunition are counted down on the word a grip counts her struggles on.
-        owner.Room.Session.Service<Compatibility.EscapeAndDrainCount>().StartDrainCountdown(samus.Values.CrystalFlashAmmunition);
+        samus._drainCount.StartDrainCountdown(samus.Values.CrystalFlashAmmunition);
     }
 
     /// <summary>A flash taken from her before its rise is done lets the bomb kept for its blast go.</summary>
@@ -171,7 +171,7 @@ public partial class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneat
             if (_rising == 0)
             {
                 _risenTo = owner.Position.Y.Whole;
-                owner.Room.Session.Sounds.Request(Sounds.RoomStop, channel: "room", priority: SoundPriority.Essential);
+                owner.Room.Sounds.Request(Sounds.RoomStop, channel: "room", priority: SoundPriority.Essential);
 
                 // The flash's own blast begins where she has risen to.
                 samus.BeginCrystalFlashBlast();
@@ -184,7 +184,7 @@ public partial class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneat
         owner.BeInvincibleFor(0);
 
         // Her ammunition is taken on the clock's cadence: the flash keeps no count of its own.
-        if (samus.Values.CrystalFlashDrainEvery > 0 && owner.Room.Session.Clock.Updates % samus.Values.CrystalFlashDrainEvery != 0)
+        if (samus.Values.CrystalFlashDrainEvery > 0 && owner.Room.Clock.Updates % samus.Values.CrystalFlashDrainEvery != 0)
             return null;
 
         // One is taken whatever is left: a count it takes past nought runs on below it, as the cartridge's word does.
@@ -194,7 +194,7 @@ public partial class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneat
 
         // The kind is done once its countdown runs out, which a grip's struggles counted on the same word hold off:
         // a flash in Draygon's grip goes on taking the kind it is on.
-        var count = owner.Room.Session.Service<Compatibility.EscapeAndDrainCount>();
+        var count = samus._drainCount;
         if (!count.CountDrain())
             return null;
         _kind++;

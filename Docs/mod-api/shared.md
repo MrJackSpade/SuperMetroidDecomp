@@ -291,6 +291,7 @@ What the data file of an enemy gives it.
 | `code` | text; may be left out | The file of code, by its path in the mod, whose functions take the place of the enemy's own of their names; what it has none of goes on as the enemy's own. |
 | `health` | a whole number | How much damage destroys it. |
 | `contact_damage` | a whole number | The damage it does to the player on contact; zero for none. |
+| `sees_in_dark` | true or false; may be left out | Whether it sees the player where no light reaches them (`SeesPlayer`); none for one that does not. |
 | `reactions` | an object, each name with a [ReactionData](#reactiondata); may be left out | How it answers hits of each kind, each answer by a name of its own, so that a mod may add one or change one by its name; every hit does its full damage when none are given. |
 | `answers` | an object, each name with a list, each a [HitAnswerRuleData](#hitanswerruledata); may be left out | The answers a part of it may give a hit in place of its reactions, each by its name: the rules of one, of which the first a hit matches says what becomes of it. A pose gives one to a part, and a state to the whole enemy. |
 | `drops` | a [DropTableData](#droptabledata); may be left out | What it leaves behind when it is destroyed; nothing when not given. |
@@ -389,6 +390,16 @@ A lettering: the letters of a font file, at a size and in the colours they are s
 | `line_height` | a whole number; may be left out | How far apart its lines lie; the height of a cell when not given. |
 | `proportional` | true or false; may be left out | Whether each letter is as wide as it is drawn, so that its words do not lie on the grid of cells; they do when not given. |
 
+## LightData
+
+The light a thing carries: how far it reaches from the thing's place, across and down. A place is within it while it is less than each reach from the thing, so the light is a box about it, as an enemy's senses are.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `across` | a whole number | How far it reaches to either side, in pixels; a place exactly so far off is not within it. |
+| `down` | a whole number | How far it reaches up and down, in pixels; a place exactly so far off is not within it. |
+| `needs` | text; may be left out | The ability the one carrying it must have for it to shine; none for a light that always does. It is the player's to say: a shot's and a room object's light always shine. |
+
 ## PatchSequenceData
 
 A change to a room's terrain made in steps.
@@ -486,6 +497,7 @@ How a projectile behaves, as settings: each not given is the projectile's own de
 | `ending_sound` | text; may be left out | The sound it makes as it ends. |
 | `ending_rumble` | a [RumbleData](#rumbledata); may be left out | The rumble the player feels as it ends, as its explosion is felt. |
 | `drops` | a [DropTableData](#droptabledata); may be left out | What it leaves behind when it is destroyed. |
+| `light` | a [LightData](#lightdata); may be left out | The light it carries, as a thrown flare lights where it lies; none for one that carries none. |
 
 ## ProjectileMetBy
 
@@ -592,6 +604,7 @@ What the data file of a room object gives it.
 | `code` | text; may be left out | The file of code, by its path in the mod, whose functions take the place of the thing's own of their names; what it has none of goes on as the thing's own. |
 | `colliders` | an object, each name with a [Box](#box); may be left out | The sizes of its colliders, each by its name; as its scene sizes them when not given. |
 | `picture_offset` | a [Point](#point); may be left out | Where its pictures lie from its place. |
+| `light` | a [LightData](#lightdata); may be left out | The light it carries, as a lamp's; none for one that carries none. |
 | `timelines` | an object, each name with a [TimelineData](#timelinedata); may be left out | Its timelines, each by its name. |
 
 ## RoomShakeData

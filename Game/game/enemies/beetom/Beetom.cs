@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
@@ -20,87 +21,28 @@ namespace Game.Enemies;
 /// "draining_right". Its leaps follow the speed curve its data names.
 /// </remarks>
 [ModOverridable]
-public partial class Beetom : Enemy
+public partial class Beetom : Enemy, Engine.Core.ITakes<Schemes.SamusSchemes>
 {
+    /// <summary>The session's control schemes, handed as this is made.</summary>
+    private Schemes.SamusSchemes _schemes = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Schemes.SamusSchemes>.Take(Schemes.SamusSchemes service) => _schemes = service;
+
     /// <inheritdoc/>
     public override BeetomValues Values => (BeetomValues)base.Values;
 
     /// <inheritdoc/>
     protected override BeetomValues NewValues() => new();
 
-    // The stages whose names begin with "Start" each take an update of their own, as the cartridge's do.
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It tells whether Samus is near enough to lunge at.</summary>
-        Deciding,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Beetom> _doing;
 
-        /// <summary>She is not: it picks what to do by chance.</summary>
-        ChoosingFarAway,
-
-        /// <summary>It begins to idle.</summary>
-        StartIdling,
-
-        /// <summary>It begins to crawl the way it is heading.</summary>
-        StartCrawling,
-
-        /// <summary>It begins a short hop.</summary>
-        StartShortHop,
-
-        /// <summary>It begins a long hop.</summary>
-        StartLongHop,
-
-        /// <summary>It turns to Samus and begins to lunge.</summary>
-        StartLunge,
-
-        /// <summary>It has reached her and takes hold.</summary>
-        StartClinging,
-
-        /// <summary>It lets go of whatever it was at, and begins to drop.</summary>
-        StartDropping,
-
-        /// <summary>Shaken off, it begins to be flung.</summary>
-        StartFlung,
-
-        /// <summary>It stays where it is for a while.</summary>
-        Idling,
-
-        /// <summary>It crawls along the floor.</summary>
-        Crawling,
-
-        /// <summary>It rises in a short hop.</summary>
-        ShortHopRising,
-
-        /// <summary>It falls in one.</summary>
-        ShortHopFalling,
-
-        /// <summary>It rises in a long hop.</summary>
-        LongHopRising,
-
-        /// <summary>It falls in one.</summary>
-        LongHopFalling,
-
-        /// <summary>It rises in a lunge.</summary>
-        LungeRising,
-
-        /// <summary>It falls in one.</summary>
-        LungeFalling,
-
-        /// <summary>It rides on Samus and saps her energy.</summary>
-        Clinging,
-
-        /// <summary>It drops straight down until it lands, then crawls.</summary>
-        Dropping,
-
-        /// <summary>Shaken off, it falls backward until it lands or meets a wall.</summary>
-        Flung,
-    }
+    /// <summary>A Beetom, about to tell whether Samus is near.</summary>
+    public Beetom() => _doing = new StateMachine<Beetom>(this, new Deciding());
 
     /// <summary>What <see cref="Curve"/> gives; null until it is in a room.</summary>
     private SpeedCurve? _curve;
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
 
     /// <summary>The way it crawls or leaps, which may not be the way it faces.</summary>
     private Facing _heading;
@@ -136,127 +78,293 @@ public partial class Beetom : Enemy
         _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         Facing = _facingLeftToIt ?? Facing.Left;
         _shakesLeft = Values.ShakeOffCount;
-        _struggle = Room.Session.Service<Schemes.SamusSchemes>().Held(Room.Session).Begin();
+        _struggle = _schemes.Held(Room.Session).Begin();
         Random.Restart(23);
         Play(TowardPlayer == Facing.Left ? "crawling_left" : "crawling_right");
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>Has it tell afresh, on its next turn, whether Samus is near enough to lunge at.</summary>
+    protected virtual void DecideAfresh() => _doing.ChangeTo(new Deciding());
+
+    /// <summary>Has it stay where it is for as long as its wait says.</summary>
+    protected virtual void Idle() => _doing.ChangeTo(new Idling());
+
+    /// <summary>Has it begin, on its next turn, to crawl the way it is heading.</summary>
+    protected virtual void BeginCrawling() => _doing.ChangeTo(new StartCrawling());
+
+    // The stages whose names begin with "Start" each take an update of their own, as the cartridge's do.
+
+    /// <summary>It tells whether Samus is near enough to lunge at.</summary>
+    private sealed class Deciding : State<Beetom>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
         {
-            case Doing.Deciding:
-                _doing = PlayerWithinAcross(Values.LungeDistance) ? Doing.StartLunge : Doing.ChoosingFarAway;
-                return;
+            beetom._doing.ChangeTo(beetom.PlayerWithinAcross(beetom.Values.LungeDistance) ? new StartLeap(new Leap(LeapKind.Lunge)) : new ChoosingFarAway());
+            return beetom._doing.Current;
+        }
+    }
 
-            case Doing.ChoosingFarAway:
-                ChooseFarAway();
-                return;
+    /// <summary>She is not: it picks what to do by chance.</summary>
+    private sealed class ChoosingFarAway : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            beetom.ChooseFarAway();
+            return beetom._doing.Current;
+        }
+    }
 
-            case Doing.StartIdling:
-                _wait = Countdown.Of(Values.IdleUpdates);
-                _doing = Doing.Idling;
-                return;
+    /// <summary>It begins to idle.</summary>
+    private sealed class StartIdling : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            beetom._wait = Countdown.Of(beetom.Values.IdleUpdates);
+            beetom._doing.ChangeTo(new Idling());
+            return beetom._doing.Current;
+        }
+    }
 
-            case Doing.StartCrawling:
-                _doing = Doing.Crawling;
-                Play(_heading == Facing.Left ? "crawling_left" : "crawling_right", restart: true);
-                return;
+    /// <summary>It begins to crawl the way it is heading.</summary>
+    private sealed class StartCrawling : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            beetom._doing.ChangeTo(new Crawling());
+            beetom.Play(beetom._heading == Facing.Left ? "crawling_left" : "crawling_right", restart: true);
+            return beetom._doing.Current;
+        }
+    }
 
-            case Doing.StartShortHop:
-                StartLeap(Doing.ShortHopRising, Values.ShortHopHeight, Values.ShortHopMarks);
-                return;
+    /// <summary>It begins a leap the way it is heading: a short hop, a long hop, or, turning to Samus first, a lunge.</summary>
+    /// <param name="leap">Which leap it is.</param>
+    private sealed class StartLeap(Leap leap) : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Start" + leap.Name;
 
-            case Doing.StartLongHop:
-                StartLeap(Doing.LongHopRising, Values.LongHopHeight, Values.LongHopMarks);
-                return;
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            if (leap.TurnsToSamus)
+            {
+                beetom._heading = beetom.TowardPlayer;
+                beetom.Facing = beetom._heading;
+            }
 
-            case Doing.StartLunge:
-                _heading = TowardPlayer;
-                Facing = _heading;
-                StartLeap(Doing.LungeRising, Values.LungeHeight, Values.LungeAimMarks);
-                return;
+            BeetomValues values = beetom.Values;
+            (int height, int startMarks) = leap.Kind switch
+            {
+                LeapKind.ShortHop => (values.ShortHopHeight, values.ShortHopMarks),
+                LeapKind.LongHop => (values.LongHopHeight, values.LongHopMarks),
+                _ => (values.LungeHeight, values.LungeAimMarks),
+            };
+            beetom._place = beetom.Curve.PlaceForClimb(Pixels.FromWhole(height), startMarks * SpeedCurve.PartsPerMark);
+            beetom.Play(beetom._heading == Facing.Left ? "hop_left" : "hop_right", restart: true);
+            return new Rising(leap);
+        }
+    }
 
-            case Doing.StartClinging:
-                Play(_heading == Facing.Left ? "draining_left" : "draining_right", restart: true);
-                _doing = Doing.Clinging;
-                return;
+    /// <summary>Which of its leaps a leap is.</summary>
+    private enum LeapKind
+    {
+        /// <summary>A short hop.</summary>
+        ShortHop,
 
-            case Doing.StartDropping:
-                Play(Facing == Facing.Right ? "crawling_right" : "crawling_left", restart: true);
-                _doing = Doing.Dropping;
-                return;
+        /// <summary>A long hop.</summary>
+        LongHop,
 
-            case Doing.StartFlung:
-                _place = 0;
-                _doing = Doing.Flung;
-                return;
+        /// <summary>A lunge at Samus.</summary>
+        Lunge,
+    }
 
-            case Doing.Idling:
-                _wait = _wait.Stepped();
-                if (_wait.IsOver)
-                    _doing = Doing.Deciding;
-                return;
+    /// <summary>One of its leaps, with what is its own.</summary>
+    /// <param name="Kind">Which leap it is.</param>
+    private readonly record struct Leap(LeapKind Kind)
+    {
+        /// <summary>What the leap is called in its stages' names.</summary>
+        public string Name => Kind == LeapKind.Lunge ? "Lunge" : Kind == LeapKind.ShortHop ? "ShortHop" : "LongHop";
 
-            case Doing.Crawling:
-                Crawl();
-                return;
+        /// <summary>Whether it turns to Samus as the leap begins.</summary>
+        public bool TurnsToSamus => Kind == LeapKind.Lunge;
 
-            case Doing.ShortHopRising:
-                Rise(Values.ShortHopMarks, Doing.ShortHopFalling);
-                LeapAcross(Values.HopSpeed);
-                return;
+        /// <summary>How many of the curve's marks slower it rises each update.</summary>
+        /// <param name="values">The Beetom's values.</param>
+        /// <returns>The marks.</returns>
+        public int RisingMarks(BeetomValues values) =>
+            Kind == LeapKind.Lunge ? values.LungeRisingMarks : Kind == LeapKind.ShortHop ? values.ShortHopMarks : values.LongHopMarks;
 
-            case Doing.ShortHopFalling:
-                Fall(Values.ShortHopMarks);
-                LeapAcross(Values.HopSpeed);
-                return;
+        /// <summary>How many of the curve's marks faster it falls each update.</summary>
+        /// <param name="values">The Beetom's values.</param>
+        /// <returns>The marks.</returns>
+        public int FallingMarks(BeetomValues values) =>
+            Kind == LeapKind.Lunge ? values.LungeFallingMarks : Kind == LeapKind.ShortHop ? values.ShortHopMarks : values.LongHopMarks;
 
-            case Doing.LongHopRising:
-                Rise(Values.LongHopMarks, Doing.LongHopFalling);
-                LeapAcross(Values.HopSpeed);
-                return;
+        /// <summary>How fast it goes across, the way it is heading, in pixels an update.</summary>
+        /// <param name="values">The Beetom's values.</param>
+        /// <returns>The speed.</returns>
+        public double Speed(BeetomValues values) => Kind == LeapKind.Lunge ? values.LungeSpeed : values.HopSpeed;
+    }
 
-            case Doing.LongHopFalling:
-                Fall(Values.LongHopMarks);
-                LeapAcross(Values.HopSpeed);
-                return;
+    /// <summary>It rises in a leap; a ceiling drops it, and the top of the leap turns it to falling.</summary>
+    /// <param name="leap">Which leap it is.</param>
+    private sealed class Rising(Leap leap) : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override string Name => leap.Name + "Rising";
 
-            case Doing.LungeRising:
-                Rise(Values.LungeRisingMarks, Doing.LungeFalling);
-                LeapAcross(Values.LungeSpeed);
-                return;
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            if (beetom.MoveDownBy(-beetom.Curve.SpeedAt(beetom._place)).Blocked)
+            {
+                beetom._doing.ChangeTo(new StartDropping());
+            }
+            else
+            {
+                beetom._place -= leap.RisingMarks(beetom.Values) * SpeedCurve.PartsPerMark;
+                if (beetom._place < 0)
+                {
+                    beetom._place = 0;
+                    beetom._doing.ChangeTo(new Falling(leap));
+                }
+            }
 
-            case Doing.LungeFalling:
-                Fall(Values.LungeFallingMarks);
-                LeapAcross(Values.LungeSpeed);
-                return;
+            beetom.LeapAcross(leap.Speed(beetom.Values));
+            return beetom._doing.Current;
+        }
+    }
 
-            case Doing.Clinging:
-                Cling();
-                return;
+    /// <summary>It falls in a leap; the floor sets it deciding again.</summary>
+    /// <param name="leap">Which leap it is.</param>
+    private sealed class Falling(Leap leap) : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override string Name => leap.Name + "Falling";
 
-            case Doing.Dropping:
-                if (!MoveDownBy(Pixels.FromNumber(Values.DropSpeed)).Blocked)
-                    return;
-                _heading = Facing;
-                _doing = Doing.StartCrawling;
-                return;
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            if (beetom.MoveDownBy(beetom.Curve.SpeedAt(beetom._place)).Blocked)
+                beetom._doing.ChangeTo(new Deciding());
+            else
+                beetom.SpeedUpFall(leap.FallingMarks(beetom.Values));
+            beetom.LeapAcross(leap.Speed(beetom.Values));
+            return beetom._doing.Current;
+        }
+    }
 
-            case Doing.Flung:
-                if (MoveDownBy(Curve.SpeedAt(_place)).Blocked)
-                    _doing = Doing.Deciding;
-                else
-                    SpeedUpFall(Values.FlungMarks);
-                if (!MoveAcrossBy(Facing.Opposite().Toward(Pixels.FromNumber(Values.FlungSpeed))).Blocked)
-                    return;
-                Facing = Facing.Opposite();
-                _doing = Doing.StartDropping;
-                return;
+    /// <summary>It has reached her and takes hold.</summary>
+    private sealed class StartClinging : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            beetom.Play(beetom._heading == Facing.Left ? "draining_left" : "draining_right", restart: true);
+            beetom._doing.ChangeTo(new Clinging());
+            return beetom._doing.Current;
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Undefined Beetom stage {_doing}.");
+    /// <summary>It lets go of whatever it was at, and begins to drop.</summary>
+    private sealed class StartDropping : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            beetom.Play(beetom.Facing == Facing.Right ? "crawling_right" : "crawling_left", restart: true);
+            beetom._doing.ChangeTo(new Dropping());
+            return beetom._doing.Current;
+        }
+    }
+
+    /// <summary>Shaken off, it begins to be flung.</summary>
+    private sealed class StartFlung : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            beetom._place = 0;
+            beetom._doing.ChangeTo(new Flung());
+            return beetom._doing.Current;
+        }
+    }
+
+    /// <summary>It stays where it is for a while.</summary>
+    private sealed class Idling : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            beetom._wait = beetom._wait.Stepped();
+            if (beetom._wait.IsOver)
+                beetom._doing.ChangeTo(new Deciding());
+            return beetom._doing.Current;
+        }
+    }
+
+    /// <summary>It crawls along the floor.</summary>
+    private sealed class Crawling : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            beetom.Crawl();
+            return beetom._doing.Current;
+        }
+    }
+
+    /// <summary>It rides on Samus and saps her energy.</summary>
+    private sealed class Clinging : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            beetom.Cling();
+            return beetom._doing.Current;
+        }
+    }
+
+    /// <summary>It drops straight down until it lands, then crawls.</summary>
+    private sealed class Dropping : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            if (beetom.MoveDownBy(Pixels.FromNumber(beetom.Values.DropSpeed)).Blocked)
+            {
+                beetom._heading = beetom.Facing;
+                beetom._doing.ChangeTo(new StartCrawling());
+            }
+
+            return beetom._doing.Current;
+        }
+    }
+
+    /// <summary>Shaken off, it falls backward until it lands or meets a wall.</summary>
+    private sealed class Flung : State<Beetom>
+    {
+        /// <inheritdoc/>
+        public override State<Beetom> Step(Beetom beetom)
+        {
+            if (beetom.MoveDownBy(beetom.Curve.SpeedAt(beetom._place)).Blocked)
+                beetom._doing.ChangeTo(new Deciding());
+            else
+                beetom.SpeedUpFall(beetom.Values.FlungMarks);
+            if (beetom.MoveAcrossBy(beetom.Facing.Opposite().Toward(Pixels.FromNumber(beetom.Values.FlungSpeed))).Blocked)
+            {
+                beetom.Facing = beetom.Facing.Opposite();
+                beetom._doing.ChangeTo(new StartDropping());
+            }
+
+            return beetom._doing.Current;
         }
     }
 
@@ -270,7 +378,7 @@ public partial class Beetom : Enemy
         if (!_clings)
         {
             _heading = Facing;
-            _doing = Doing.StartClinging;
+            _doing.ChangeTo(new StartClinging());
             _clings = true;
             _shakesLeft = Values.ShakeOffCount;
 
@@ -302,8 +410,8 @@ public partial class Beetom : Enemy
     protected override void OnStatusBegan(string status)
     {
         // Frozen while it clings, it drops; a hit that gives it a status lets go of her as any other hit does.
-        if (status == Frozen && _doing == Doing.Clinging)
-            _doing = Doing.StartDropping;
+        if (status == Frozen && _doing.Current is Clinging)
+            _doing.ChangeTo(new StartDropping());
         Struck();
     }
 
@@ -317,34 +425,27 @@ public partial class Beetom : Enemy
         switch (draw.Part(0, 3))
         {
             case 0 or 1:
-                _doing = Doing.StartIdling;
+                _doing.ChangeTo(new StartIdling());
                 break;
             case 2 or 4:
-                (_doing, _heading) = (Doing.StartShortHop, Facing.Left);
+                _heading = Facing.Left;
+                _doing.ChangeTo(new StartLeap(new Leap(LeapKind.ShortHop)));
                 break;
             case 5:
-                (_doing, _heading) = (Doing.StartShortHop, Facing.Right);
+                _heading = Facing.Right;
+                _doing.ChangeTo(new StartLeap(new Leap(LeapKind.ShortHop)));
                 break;
             case 6:
-                (_doing, _heading) = (Doing.StartLongHop, Facing.Left);
+                _heading = Facing.Left;
+                _doing.ChangeTo(new StartLeap(new Leap(LeapKind.LongHop)));
                 break;
             default:
-                (_doing, _heading) = (Doing.StartLongHop, Facing.Right);
+                _heading = Facing.Right;
+                _doing.ChangeTo(new StartLeap(new Leap(LeapKind.LongHop)));
                 break;
         }
 
         Facing = draw.Part(0, 1) == 1 ? Facing.Right : Facing.Left;
-    }
-
-    /// <summary>Starts a leap the way it is heading: one that climbs <paramref name="height"/> pixels.</summary>
-    /// <param name="rising">What it is then doing: which leap it rises in.</param>
-    /// <param name="height">How high it climbs, in pixels.</param>
-    /// <param name="marks">How many marks an update the climb goes back along the curve, by which its start on it is found.</param>
-    protected virtual void StartLeap(Doing rising, int height, int marks)
-    {
-        _place = Curve.PlaceForClimb(Pixels.FromWhole(height), marks * SpeedCurve.PartsPerMark);
-        _doing = rising;
-        Play(_heading == Facing.Left ? "hop_left" : "hop_right", restart: true);
     }
 
     /// <summary>Crawls one update the way it is heading, turning round at a ledge or a wall.</summary>
@@ -354,7 +455,7 @@ public partial class Beetom : Enemy
         if (_wait.IsOver)
         {
             _wait = Countdown.Of(Values.CrawlUpdates);
-            _doing = Doing.Deciding;
+            _doing.ChangeTo(new Deciding());
             return;
         }
 
@@ -368,45 +469,14 @@ public partial class Beetom : Enemy
         {
             Position -= PixelOffset.FromWhole(0, 1);
             _heading = _heading.Opposite();
-            _doing = Doing.StartCrawling;
+            _doing.ChangeTo(new StartCrawling());
             return;
         }
 
         if (!MoveAcrossBy(_heading.Toward(Pixels.FromNumber(Values.CrawlSpeed))).Blocked)
             return;
         _heading = _heading.Opposite();
-        _doing = Doing.StartCrawling;
-    }
-
-    /// <summary>Rises one update of a leap; a ceiling drops it, and the top of the leap turns it to falling.</summary>
-    /// <param name="marks">How many of the curve's marks slower it rises each update.</param>
-    /// <param name="falling">What it does from the leap's top on.</param>
-    protected virtual void Rise(int marks, Doing falling)
-    {
-        if (MoveDownBy(-Curve.SpeedAt(_place)).Blocked)
-        {
-            _doing = Doing.StartDropping;
-            return;
-        }
-
-        _place -= marks * SpeedCurve.PartsPerMark;
-        if (_place >= 0)
-            return;
-        _place = 0;
-        _doing = falling;
-    }
-
-    /// <summary>Falls one update of a leap; the floor sets it deciding again.</summary>
-    /// <param name="marks">How many of the curve's marks faster it falls each update.</param>
-    protected virtual void Fall(int marks)
-    {
-        if (MoveDownBy(Curve.SpeedAt(_place)).Blocked)
-        {
-            _doing = Doing.Deciding;
-            return;
-        }
-
-        SpeedUpFall(marks);
+        _doing.ChangeTo(new StartCrawling());
     }
 
     /// <summary>Moves a fall on along the curve, as far as its fastest mark.</summary>
@@ -421,7 +491,7 @@ public partial class Beetom : Enemy
         if (!MoveAcrossBy(_heading.Toward(Pixels.FromNumber(speed))).Blocked)
             return;
         Facing = Facing.Opposite();
-        _doing = Doing.StartDropping;
+        _doing.ChangeTo(new StartDropping());
     }
 
     /// <summary>Rides on Samus until she has shaken it off, and is then thrown clear.</summary>
@@ -445,7 +515,7 @@ public partial class Beetom : Enemy
         }
 
         _clings = false;
-        _doing = Doing.StartFlung;
+        _doing.ChangeTo(new StartFlung());
     }
 
     /// <summary>The speed curve its leaps follow.</summary>

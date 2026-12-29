@@ -2,7 +2,7 @@ using Engine.Shared;
 using Engine.Tests;
 using Engine.World;
 using Game.Data;
-using Game.Effects;
+using Game.Rooms.Norfair;
 
 namespace Game.Tests.Glitches;
 

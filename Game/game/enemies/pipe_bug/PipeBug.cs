@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Mods;
 using Engine.Shared;
@@ -22,104 +23,113 @@ public partial class PipeBug : Enemy
     /// <inheritdoc/>
     protected override PipeBugValues NewValues() => new();
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It is in its pipe, which has yet to come within the window in which enemies take turns.</summary>
-        WaitingToBeSeen,
+    /// <summary>What it is doing, each stage of it a state of its own: waiting to be seen as it is placed in a room, and from then as it goes.</summary>
+    private readonly StateMachine<PipeBug> _doing;
 
-        /// <summary>It is in its pipe, unseen, until Samus is near and above.</summary>
-        WaitingForSamus,
+    /// <summary>A pipe bug, in its pipe and yet to be seen.</summary>
+    public PipeBug() => _doing = new StateMachine<PipeBug>(this, new WaitingToBeSeen());
 
-        /// <summary>It rises out of its pipe until it is above Samus's height and well clear of the pipe.</summary>
-        Emerging,
-
-        /// <summary>It shoots off straight across, until it is out of view.</summary>
-        Flying,
-
-        /// <summary>It is back in its pipe, and pauses before it watches for Samus again.</summary>
-        Resting,
-    }
-
-    /// <summary>What it is doing: waiting to be seen as it is placed in a room, and from then as it goes.</summary>
-    internal virtual Doing Now { get; set; }
+    /// <summary>Puts it in its pipe waiting, for play that is taken up partway.</summary>
+    /// <param name="seen">Whether its pipe has come within the window in which enemies take turns, so that it watches for Samus.</param>
+    internal virtual void TakeUpWaiting(bool seen) => _doing.ChangeTo(seen ? new WaitingForSamus() : new WaitingToBeSeen());
 
     /// <summary>Where it was placed, on whole pixels: its place in its pipe.</summary>
     private PixelPosition _pipe;
-
-    /// <summary>The updates left of its pause in the pipe after a flight.</summary>
-    private Countdown _rest;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
         _pipe = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
-        _rest = Countdown.Of(Values.RespawnWait);
         Play("rising_left");
         Visual?.SetShown(false);
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It is in its pipe, which has yet to come within the window in which enemies take turns.</summary>
+    private sealed class WaitingToBeSeen : State<PipeBug>
     {
-        switch (Now)
+        /// <inheritdoc/>
+        public override State<PipeBug> Step(PipeBug bug) =>
+            // It starts watching for Samus once its pipe is inside the window in which enemies take turns.
+            bug.IsWithinTurnReach ? new WaitingForSamus() : this;
+    }
+
+    /// <summary>It is in its pipe, unseen, until Samus is near and above.</summary>
+    private sealed class WaitingForSamus : State<PipeBug>
+    {
+        /// <inheritdoc/>
+        public override State<PipeBug> Step(PipeBug bug)
         {
-            case Doing.WaitingToBeSeen:
-                // It starts watching for Samus once its pipe is inside the window in which enemies take turns.
-                if (IsWithinTurnReach)
-                    Now = Doing.WaitingForSamus;
-                return;
+            int below = bug.Target.Y.Whole - bug.Position.Y.Whole;
+            if (below >= 0 || below < -bug.Values.TriggerTop)
+                return this;
+            bug.Facing = bug.Target.X.Whole - bug.Position.X.Whole < 0 ? Facing.Left : Facing.Right;
+            if (!bug.PlayerWithinAcross(bug.Values.TriggerWidth))
+                return this;
+            bug.Visual?.SetShown(true);
+            bug.Play(bug.Facing == Facing.Left ? "rising_left" : "rising_right");
+            return new Emerging();
+        }
+    }
 
-            case Doing.WaitingForSamus:
-                int below = Target.Y.Whole - Position.Y.Whole;
-                if (below >= 0 || below < -Values.TriggerTop)
-                    return;
-                Facing = Target.X.Whole - Position.X.Whole < 0 ? Facing.Left : Facing.Right;
-                if (!PlayerWithinAcross(Values.TriggerWidth))
-                    return;
-                Now = Doing.Emerging;
-                Visual?.SetShown(true);
-                Play(Facing == Facing.Left ? "rising_left" : "rising_right");
-                return;
+    /// <summary>It rises out of its pipe until it is above Samus's height and well clear of the pipe.</summary>
+    private sealed class Emerging : State<PipeBug>
+    {
+        /// <inheritdoc/>
+        public override State<PipeBug> Step(PipeBug bug)
+        {
+            // It rises a pixel an update, and two on the update the fine part of its height is nothing; that fine
+            // part is counted down by one each update, apart from the rise.
+            Pixels y = bug.Position.Y;
+            int fine = y.Fraction;
+            bug.Position = new PixelPosition(
+                bug.Position.X, Pixels.FromParts(y.Whole - (fine == 0 ? 2 : 1), (fine + Pixels.FractionsPerPixel - 1) % Pixels.FractionsPerPixel));
+            if (bug._pipe.Y.Whole - bug.Values.EmergenceHeight < bug.Position.Y.Whole || bug.Position.Y.Whole >= bug.Target.Y.Whole)
+                return this;
+            bug.Play(bug.Facing == Facing.Left ? "shooting_left" : "shooting_right");
+            return new Flying();
+        }
+    }
 
-            case Doing.Emerging:
-                // It rises a pixel an update, and two on the update the fine part of its height is nothing; that fine
-                // part is counted down by one each update, apart from the rise.
-                Pixels y = Position.Y;
-                int fine = y.Fraction;
-                Position = new PixelPosition(Position.X, Pixels.FromParts(y.Whole - (fine == 0 ? 2 : 1), (fine + Pixels.FractionsPerPixel - 1) % Pixels.FractionsPerPixel));
-                if (_pipe.Y.Whole - Values.EmergenceHeight < Position.Y.Whole || Position.Y.Whole >= Target.Y.Whole)
-                    return;
-                Play(Facing == Facing.Left ? "shooting_left" : "shooting_right");
-                Now = Doing.Flying;
-                return;
+    /// <summary>It shoots off straight across, until it is out of view.</summary>
+    private sealed class Flying : State<PipeBug>
+    {
+        /// <inheritdoc/>
+        public override State<PipeBug> Step(PipeBug bug)
+        {
+            bug.Position += PixelOffset.FromWhole(bug.Facing == Facing.Left ? -bug.Values.FlightStep : bug.Values.FlightStep, 0);
 
-            case Doing.Flying:
-                Position += PixelOffset.FromWhole(Facing == Facing.Left ? -Values.FlightStep : Values.FlightStep, 0);
-                // It flies on until its middle has passed the right edge of the enemies' view, or its body has wholly
-                // passed the left, or the room's: the cartridge's square, and the display too without TAS SYNC (#4564).
-                PixelRect view = Room.Session.ThingsView;
-                int x = Position.X.Whole;
-                if (x >= 0 && x + BodyHalfWidth >= view.Left && x < view.Right)
-                    return;
-                // Back in its pipe, the fine part of its height takes the number of its height in pixels.
-                Position = new PixelPosition(_pipe.X, Pixels.FromParts(_pipe.Y.Whole, _pipe.Y.Whole % Pixels.FractionsPerPixel));
-                Play("rising_left");
-                Visual?.SetShown(false);
-                _rest = Countdown.Of(Values.RespawnWait);
-                Now = Doing.Resting;
-                return;
+            // It flies on until its middle has passed the right edge of the enemies' view, or its body has wholly
+            // passed the left, or the room's: the cartridge's square, and the display too without TAS SYNC (#4564).
+            PixelRect view = bug.Room.ThingsView;
+            int x = bug.Position.X.Whole;
+            if (x >= 0 && x + bug.BodyHalfWidth >= view.Left && x < view.Right)
+                return this;
 
-            case Doing.Resting:
-                if (_rest.IsOver)
-                    return;
-                _rest = _rest.Stepped();
-                if (_rest.IsOver)
-                    Now = Doing.WaitingForSamus;
-                return;
+            // Back in its pipe, the fine part of its height takes the number of its height in pixels.
+            bug.Position = new PixelPosition(bug._pipe.X, Pixels.FromParts(bug._pipe.Y.Whole, bug._pipe.Y.Whole % Pixels.FractionsPerPixel));
+            bug.Play("rising_left");
+            bug.Visual?.SetShown(false);
+            return new Resting(Countdown.Of(bug.Values.RespawnWait));
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Undefined pipe bug stage {Now}.");
+    /// <summary>It is back in its pipe, and pauses before it watches for Samus again. One given no time to pause stays as it is.</summary>
+    /// <param name="rest">The updates left of its pause.</param>
+    private sealed class Resting(Countdown rest) : State<PipeBug>
+    {
+        /// <summary>The updates left of its pause.</summary>
+        private Countdown _rest = rest;
+
+        /// <inheritdoc/>
+        public override State<PipeBug> Step(PipeBug bug)
+        {
+            if (_rest.IsOver)
+                return this;
+            _rest = _rest.Stepped();
+            return _rest.IsOver ? new WaitingForSamus() : this;
         }
     }
 }

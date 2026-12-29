@@ -76,7 +76,7 @@ public partial class PirateClaw : ValuedProjectile<PirateClawValues>
         }
 
         Position += PixelOffset.FromWhole(_thrown == Facing.Left ? -pixels : pixels, Values.Sink);
-        if (!room.Session.ThingsView.Contains(Position.X.Whole, Position.Y.Whole))
+        if (!room.ThingsView.Contains(Position.X.Whole, Position.Y.Whole))
             Leave(room);
     }
 }

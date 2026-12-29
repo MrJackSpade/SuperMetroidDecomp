@@ -1192,7 +1192,7 @@ public sealed partial class ComboChecks
 
     /// <summary>
     /// A shinespark crash begun with the count its echoes circle by kept from before at 0, 64, 128 or 192, as an earlier
-    /// crash's first echo leaves it (<see cref="Compatibility.CrashOrbitTravel.LeaveHeight"/>): they circle until it
+    /// crash's first echo leaves it (<see cref="CrashOrbitTravel.LeaveHeight"/>): they circle until it
     /// reaches 128, once where it stands there or past. Facing either way, at (128, 128), a horizontal spark run out of
     /// energy at 29: how many updates the crash holds her matches the original CPU's, whose rows end as the finish is
     /// installed, an update before it lets her go: Classic's retained crash count (#466, entry

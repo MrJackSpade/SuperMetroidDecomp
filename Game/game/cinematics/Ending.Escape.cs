@@ -262,7 +262,7 @@ public partial class Ending
     private void RequestCreditsMusic()
     {
         Session.Sounds.RequestMusic("");
-        Compatibility.CartridgeSounds.Of(Session).AskMusicSet("credits");
+        Compatibility.CartridgeSounds.Of(Session).AskMusicSet(Game.Data.MusicSets.Credits);
         Session.Sounds.RequestMusic(Music.Credits, MusicWait);
         _phase = Phase.WaitingForCreditsMusicToCome;
     }

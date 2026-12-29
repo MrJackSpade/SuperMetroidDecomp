@@ -15,17 +15,9 @@ A mod's code may take the place of any of what is under "what your code may give
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "hidden", "rising", "shooting".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "hidden", "rising", "shooting" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:home()`
 

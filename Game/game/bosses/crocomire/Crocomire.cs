@@ -107,7 +107,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
     /// Whether it stands in Samus's way: solid to her, and something her grapple's line takes hold of. It does from
     /// its room's setup until she has come back to the wall its skeleton waits behind; never as a corpse.
     /// </summary>
-    protected virtual bool StandsInHerWay => _dying is Dying.Fighting or Dying.InAcid or Dying.FlowingDownRiver or Dying.WaitingBehindWall;
+    protected virtual bool StandsInHerWay => _dying.Current is Fighting or InAcid or FlowingDownRiver or WaitingBehindWall;
 
     /// <summary>Whether the grapple beam can take hold of it now: while it stands in her way, alive.</summary>
     public virtual bool CanBeLatched => StandsInHerWay && !IsDead;
@@ -132,77 +132,9 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
     {
         Collider solid = Solid ?? throw new InvalidOperationException($"Crocomire \"{Name}\" has no solid collider.");
         solid.Enabled = StandsInHerWay;
-        solid.Rect = _dying == Dying.Fighting
+        solid.Rect = _dying.Current is Fighting
             ? _solidWhole
             : new PixelRect(_solidWhole.Left, -Values.SinkingHalfHeight, _solidWhole.Width, Values.SinkingHalfHeight * 2);
-    }
-
-    /// <summary>What it is doing while it fights, which settles what it does at the next "fight" cue of its timeline.</summary>
-    protected internal enum Phase
-    {
-        /// <summary>It sways, and has yet to find Samus near.</summary>
-        Dormant,
-
-        /// <summary>Awake, it stands until a shot in its mouth drives it back for the first time.</summary>
-        WaitingForFirstDamage,
-
-        /// <summary>It stands until a second hit sets it fighting.</summary>
-        WaitingForSecondDamage,
-
-        /// <summary>It lumbers toward Samus, now and then stopping to spit.</summary>
-        SteppingForward,
-
-        /// <summary>It is driven back, for as many steps as its hits have earned.</summary>
-        SteppingBack,
-
-        /// <summary>It stands and spits its volley.</summary>
-        ProjectileAttack,
-
-        /// <summary>It is close to the spike wall and charges it.</summary>
-        NearSpikeWallCharge,
-
-        /// <summary>It has run into the spike wall and backs away from it.</summary>
-        BackingOffSpikeWall,
-
-        /// <summary>A power bomb has set it charging for some steps.</summary>
-        PowerBombCharge,
-    }
-
-    /// <summary>How far its end has gone, from the bridge giving way to its skeleton lying still.</summary>
-    protected internal enum Dying
-    {
-        /// <summary>The bridge holds, and it fights.</summary>
-        Fighting,
-
-        /// <summary>It thrashes and melts in the acid.</summary>
-        InAcid,
-
-        /// <summary>Its skeleton drifts back along the river, out of sight.</summary>
-        FlowingDownRiver,
-
-        /// <summary>Its skeleton waits behind the wall for Samus to come back there.</summary>
-        WaitingBehindWall,
-
-        /// <summary>The wall it hides behind rattles.</summary>
-        Rumbling,
-
-        /// <summary>The wall shows its spikes, for a while before the skeleton breaks through.</summary>
-        BaringSkeleton,
-
-        /// <summary>The wall has burst, and the skeleton stands for a while before it falls.</summary>
-        WaitingToFall,
-
-        /// <summary>The skeleton falls forward, right and down.</summary>
-        Arcing,
-
-        /// <summary>The skeleton falls apart where it landed.</summary>
-        Collapsing,
-
-        /// <summary>It lies dead: the way on opens, and a few updates later the fight counts as won.</summary>
-        Settling,
-
-        /// <summary>It is a dead skeleton and does nothing more, as it is from the start in a room where it was beaten before.</summary>
-        Corpse,
     }
 
     // What it does in the acid, a step at a time.
@@ -296,11 +228,21 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
     /// <summary>The height in the room the spike wall's pieces land at, in pixels.</summary>
     private int _pieceLandingY;
 
-    /// <summary>What it is doing in the fight.</summary>
-    private Phase _phase;
+    /// <summary>What it is doing in the fight, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Crocomire> _phase;
 
-    /// <summary>How far its end has gone.</summary>
-    private Dying _dying;
+    /// <summary>The timeline the stage of its fight chose as it was last asked, or none where what it shows plays on.</summary>
+    private string? _decided;
+
+    /// <summary>How far its end has gone, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Crocomire> _dying;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Crocomire()
+    {
+        _phase = new StateMachine<Crocomire>(this, new Dormant());
+        _dying = new StateMachine<Crocomire>(this, new Fighting());
+    }
 
     /// <summary>How many steps it has yet to be driven back, or, set off by a power bomb, to charge.</summary>
     private int _steps;
@@ -369,7 +311,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
     private TimelinePlayer? _tongue;
 
     /// <summary>How far the wall it hides behind is rattled up or down this update, in pixels; zero when it is not.</summary>
-    public virtual int WallRumble => _dying == Dying.Rumbling ? _rumbleOffset : 0;
+    public virtual int WallRumble => _dying.Current is Rumbling ? _rumbleOffset : 0;
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -452,7 +394,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
         _solidWhole = (Solid ?? throw new InvalidOperationException($"Crocomire \"{Name}\" has no solid collider.")).Rect;
         if (Corpse)
         {
-            _dying = Dying.Corpse;
+            _dying.ChangeTo(new CorpseStage());
             ShapeSolid();
             Play(StartsOn);
             // Beaten, its room is open from the left to the screen before the bridge.
@@ -466,7 +408,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
         _tongue = new TimelinePlayer(Timelines.Get("tongue"));
         // The screens behind its wall are shut while it lives, but not in a randomizer game, where she may come in behind it by the
         // left door, which opens them for her to be seen in, as Map Rando has it (#5761). The room has them shut from the start.
-        if (!Room.Session.Progress.Has(StoryEvents.AllItemsSpawn))
+        if (!Room.Progress.Has(StoryEvents.AllItemsSpawn))
             this.Tell(BehindWallScreens, "close");
         ShapeSolid();
     }
@@ -510,14 +452,14 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
     {
         if (hit.Carries(new HitKind(HitKinds.PowerBomb)))
         {
-            if (_dying != Dying.Fighting)
+            if (_dying.Current is not Fighting)
                 return;
             // A power bomb sets it charging so many steps wherever it lands.
             _steps = Values.PowerBombSteps;
-            if (_phase == Phase.PowerBombCharge)
+            if (_phase.Current is PowerBombCharge)
                 return;
             FlashFor(Values.PowerBombFlash);
-            _phase = Phase.PowerBombCharge;
+            _phase.ChangeTo(new PowerBombCharge());
             Play("power_bomb_reaction_mouth_" + _mouth, restart: true);
             return;
         }
@@ -537,7 +479,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
                 throw new InvalidOperationException($"Crocomire's part \"{part.Name}\" meets a shot in a way it does not know.");
         }
 
-        if (_dying != Dying.Fighting)
+        if (_dying.Current is not Fighting)
             return;
         // A shot in the mouth counts for what it is only while its near edge is far enough into view; out of view it
         // is a hit all the same, and drives it back no steps.
@@ -591,13 +533,13 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
     /// <param name="effect">The data file of the effect's timeline.</param>
     /// <param name="at">Where in the room it plays.</param>
     protected virtual void LeaveHoldingPlace(string effect, PixelPosition at) =>
-        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        Compatibility.EnemyEffects.Leave(Room, effect, at);
 
     /// <summary>Whether its near edge lies less than <paramref name="reach"/> pixels right of the view's left edge.</summary>
     /// <param name="reach">How far right of the view's left edge its near edge may be, in pixels.</param>
     /// <returns>True while it is nearer than that.</returns>
     protected virtual bool NearEdgeIsWithin(int reach) =>
-        Position.X.Whole - (Body?.Size.X ?? 0) / 2 - reach < Room.Session.Camera.Left;
+        Position.X.Whole - (Body?.Size.X ?? 0) / 2 - reach < Room.Camera.Left;
 
     /// <summary>Whether the number last drawn lies in the half of all numbers that begins at <paramref name="from"/>.</summary>
     /// <param name="from">The least number of the half, which runs over the 32768 numbers from it.</param>
@@ -642,7 +584,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
                 // One time in four it stops to spit.
                 if (Random.Last.Part(0, 12) < 1024)
                 {
-                    _phase = Phase.ProjectileAttack;
+                    _phase.ChangeTo(new ProjectileAttack());
                     _shotsSpat = 0;
                     Play("projectile_attack", restart: true);
                 }
@@ -655,7 +597,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
             case "toward_spike_wall":
                 if (Stride(-4))
                 {
-                    _phase = Phase.BackingOffSpikeWall;
+                    _phase.ChangeTo(new BackingOffSpikeWall());
                     Play("back_off_from_spike_wall", restart: true);
                 }
                 else
@@ -675,7 +617,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
     /// <inheritdoc/>
     protected override void Touch(Collider part)
     {
-        if (_dying is not Dying.Fighting)
+        if (_dying.Current is not Fighting)
             return;
         string touch = TouchOf(part);
         if (touch == "none")
@@ -697,7 +639,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
         if (_hold > 0)
             _hold--;
 
-        if (_dying == Dying.Fighting)
+        if (_dying.Current is Fighting)
         {
             WatchBridge();
             // While it fights, and on the update the bridge gives way too, the screen left of the bridge is shut once
@@ -711,7 +653,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
         }
 
         // It keeps Samus from getting past only while it still fights, after the bridge has been watched.
-        if (_dying == Dying.Fighting)
+        if (_dying.Current is Fighting)
             BlockSamus();
 
         if (_tongue is not null && GetNodeOrNull<ActorVisual>("Tongue") is { } tongue)
@@ -719,14 +661,14 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
             _tongue.Step();
             tongue.Position = new Vector2(Values.TongueAcross, 0);
             // Its tongue shows while it fights, and again in the acid once it has begun to melt.
-            tongue.SetShown(_dying == Dying.Fighting || (_dying == Dying.InAcid && _acidBody != "whole"));
+            tongue.SetShown(_dying.Current is Fighting || (_dying.Current is InAcid && _acidBody != "whole"));
             tongue.Show(_tongue.Shown);
 
             // Its tongue lies behind its body, as the cartridge draws it behind the tiles' front part and its body in
             // front of them; the arm it shows alone as it melts lies in front of its body, as the cartridge draws it in
             // front of every tile (#3749).
             Node body = GetNode("Visual");
-            if (_dying == Dying.Fighting ? tongue.GetIndex() > body.GetIndex() : tongue.GetIndex() < body.GetIndex())
+            if (_dying.Current is Fighting ? tongue.GetIndex() > body.GetIndex() : tongue.GetIndex() < body.GetIndex())
                 MoveChild(tongue, body.GetIndex());
         }
     }
@@ -735,72 +677,169 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
     /// <returns>The timeline's name; none to go on as it is.</returns>
     protected virtual string? Decide()
     {
-        switch (_phase)
+        _phase.Step();
+        return _decided;
+    }
+
+    /// <summary>It sways, and has yet to find Samus near.</summary>
+    private sealed class Dormant : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
         {
-            case Phase.Dormant:
-                if (!PlayerWithinAcross(Values.WakeDistance))
-                    return null;
-                // It wakes with no change of music: the old game asks for none here.
-                _phase = Phase.WaitingForFirstDamage;
-                return "awaiting_hit";
+            if (!crocomire.PlayerWithinAcross(crocomire.Values.WakeDistance))
+            {
+                crocomire._decided = null;
+                return crocomire._phase.Current;
+            }
+            // It wakes with no change of music: the old game asks for none here.
+            crocomire._phase.ChangeTo(new WaitingForFirstDamage());
+            crocomire._decided = "awaiting_hit";
+            return crocomire._phase.Current;
+        }
+    }
 
-            case Phase.WaitingForFirstDamage:
-                return StepBackIfHit(Phase.WaitingForSecondDamage);
+    /// <summary>Awake, it stands until a shot in its mouth drives it back for the first time.</summary>
+    private sealed class WaitingForFirstDamage : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            crocomire._decided = crocomire.StepBackIfHit();
+            if (crocomire._decided is not null)
+                crocomire._phase.ChangeTo(new WaitingForSecondDamage());
+            return crocomire._phase.Current;
+        }
+    }
 
-            case Phase.WaitingForSecondDamage or Phase.NearSpikeWallCharge:
-                return StepBackIfHit(Phase.SteppingBack);
+    /// <summary>It stands until a second hit sets it fighting.</summary>
+    private sealed class WaitingForSecondDamage : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            crocomire._decided = crocomire.StepBackIfHit();
+            if (crocomire._decided is not null)
+                crocomire._phase.ChangeTo(new SteppingBack());
+            return crocomire._phase.Current;
+        }
+    }
 
-            case Phase.SteppingForward:
-                if (TakePendingHit() && _steps != 0)
-                {
-                    _phase = Phase.SteppingBack;
-                    return "step_back";
-                }
+    /// <summary>It lumbers toward Samus, now and then stopping to spit.</summary>
+    private sealed class SteppingForward : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            if (crocomire.TakePendingHit() && crocomire._steps != 0)
+            {
+                crocomire._phase.ChangeTo(new SteppingBack());
+                crocomire._decided = "step_back";
+                return crocomire._phase.Current;
+            }
 
-                if (Position.X.Whole >= Values.SpikeWallChargeX)
-                    return null;
-                _phase = Phase.NearSpikeWallCharge;
-                return "near_spike_wall_charge";
+            if (crocomire.Position.X.Whole >= crocomire.Values.SpikeWallChargeX)
+            {
+                crocomire._decided = null;
+                return crocomire._phase.Current;
+            }
+            crocomire._phase.ChangeTo(new NearSpikeWallCharge());
+            crocomire._decided = "near_spike_wall_charge";
+            return crocomire._phase.Current;
+        }
+    }
 
-            case Phase.ProjectileAttack:
-                if (StepBackIfHit(Phase.SteppingBack) is { } back)
-                    return back;
-                if (_shotsSpat < _volley.Count)
-                {
-                    Spit(_volley[_shotsSpat++]);
-                    return null;
-                }
+    /// <summary>It is driven back, for as many steps as its hits have earned.</summary>
+    private sealed class SteppingBack : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            if (crocomire._steps != 0)
+                crocomire._steps--;
+            if (crocomire._steps != 0)
+            {
+                crocomire._decided = "stepping_back";
+                return crocomire._phase.Current;
+            }
+            crocomire._phase.ChangeTo(new SteppingForward());
+            crocomire._decided = "step_forward";
+            return crocomire._phase.Current;
+        }
+    }
 
-                _phase = Phase.SteppingForward;
-                return "step_forward_after_delay";
+    /// <summary>It stands and spits its volley.</summary>
+    private sealed class ProjectileAttack : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            if (crocomire.StepBackIfHit() is { } back)
+            {
+                crocomire._phase.ChangeTo(new SteppingBack());
+                crocomire._decided = back;
+                return crocomire._phase.Current;
+            }
+            if (crocomire._shotsSpat < crocomire._volley.Count)
+            {
+                crocomire.Spit(crocomire._volley[crocomire._shotsSpat++]);
+                crocomire._decided = null;
+                return crocomire._phase.Current;
+            }
 
-            case Phase.SteppingBack:
-                if (_steps != 0)
-                    _steps--;
-                if (_steps != 0)
-                    return "stepping_back";
-                _phase = Phase.SteppingForward;
-                return "step_forward";
+            crocomire._phase.ChangeTo(new SteppingForward());
+            crocomire._decided = "step_forward_after_delay";
+            return crocomire._phase.Current;
+        }
+    }
 
-            case Phase.BackingOffSpikeWall:
-                if (Position.X.Whole < Values.SpikeWallChargeX)
-                    return null;
-                _phase = Phase.SteppingForward;
-                return "step_forward";
+    /// <summary>It is close to the spike wall and charges it.</summary>
+    private sealed class NearSpikeWallCharge : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            crocomire._decided = crocomire.StepBackIfHit();
+            if (crocomire._decided is not null)
+                crocomire._phase.ChangeTo(new SteppingBack());
+            return crocomire._phase.Current;
+        }
+    }
 
-            case Phase.PowerBombCharge:
-                if (_steps - 1 >= 2)
-                {
-                    _steps--;
-                    return null;
-                }
+    /// <summary>It has run into the spike wall and backs away from it.</summary>
+    private sealed class BackingOffSpikeWall : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            if (crocomire.Position.X.Whole < crocomire.Values.SpikeWallChargeX)
+            {
+                crocomire._decided = null;
+                return crocomire._phase.Current;
+            }
+            crocomire._phase.ChangeTo(new SteppingForward());
+            crocomire._decided = "step_forward";
+            return crocomire._phase.Current;
+        }
+    }
 
-                _steps = 0;
-                _phase = Phase.SteppingForward;
-                return "step_forward";
+    /// <summary>A power bomb has set it charging for some steps.</summary>
+    private sealed class PowerBombCharge : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            if (crocomire._steps - 1 >= 2)
+            {
+                crocomire._steps--;
+                crocomire._decided = null;
+                return crocomire._phase.Current;
+            }
 
-            default:
-                throw new InvalidOperationException($"Undefined Crocomire phase {_phase}.");
+            crocomire._steps = 0;
+            crocomire._phase.ChangeTo(new SteppingForward());
+            crocomire._decided = "step_forward";
+            return crocomire._phase.Current;
         }
     }
 
@@ -813,14 +852,12 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
         return pending;
     }
 
-    /// <summary>Steps back if a hit is waiting, going on to the given phase.</summary>
-    /// <param name="then">The phase it is in once it has been hit.</param>
+    /// <summary>Steps back if a hit is waiting; the stage that asked goes on to the next where it does.</summary>
     /// <returns>The timeline to change to, or null with no hit waiting.</returns>
-    protected virtual string? StepBackIfHit(Phase then)
+    protected virtual string? StepBackIfHit()
     {
         if (!TakePendingHit())
             return null;
-        _phase = then;
         return "step_back";
     }
 
@@ -880,7 +917,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
         if (edge >= samus.Position.X.Whole)
             return;
         ((ITakesHitsRegardless)samus).TakeHitRegardless(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this });
-        samus.Position = new PixelPosition(samus.Position.X.WithWhole(edge), samus.Position.Y);
+        samus.BeMovedTo(new PixelPosition(samus.Position.X.WithWhole(edge), samus.Position.Y));
         ShiftPlayer(PixelOffset.FromWhole(-4, -1));
     }
 
@@ -909,7 +946,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
 
         if (x < Values.BridgeCollapseX)
             return;
-        _dying = Dying.InAcid;
+        _dying.ChangeTo(new InAcid());
         _acidStep = 0;
         _acidBody = "whole";
         _fragmentsFallen = 0;
@@ -934,119 +971,205 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
     /// <summary>Moves its long death on by one update.</summary>
     protected virtual void StepDeath()
     {
-        switch (_dying)
+        _dying.Step();
+    }
+
+    /// <summary>The bridge holds, and it fights.</summary>
+    private sealed class Fighting : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
         {
-            case Dying.InAcid:
-                StepInAcid();
-                break;
+            return this;
+        }
+    }
 
-            case Dying.FlowingDownRiver:
-                // Its skeleton drifts back along the river to behind the wall where the fight began.
-                Position = PixelPosition.FromWhole(Position.X.Whole - 2, 220);
-                if (Position.X.Whole >= 480)
-                    break;
-                Position = PixelPosition.FromWhole(480, 54);
-                _dying = Dying.WaitingBehindWall;
-                break;
+    /// <summary>It thrashes and melts in the acid.</summary>
+    private sealed class InAcid : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            crocomire.StepInAcid();
+            return crocomire._dying.Current;
+        }
+    }
 
-            case Dying.WaitingBehindWall:
-                if (Target.X.Whole >= Values.WallApproachX)
-                    break;
-                AskFightMusic();
-                this.Tell(HiddenWallScreens, "close");
-                this.Tell(BridgeLeftScreens, "open_to_top");
-                // Samus is walled in before the hidden wall until its skeleton lies dead.
-                this.Tell(ToldOfArena, "reached_the_wall");
-                // Until the fight is won Samus is kept toward the view's right edge, whichever way she faces.
-                Room.KeepPlayerInViewAt(Values.SamusInViewAtBreakOut, Values.SamusInViewAtBreakOut);
-                (_rumble, _rumbleOffset, _rumbleToExtreme, _rumbleRepeats) = (0, 0, false, _rumbles.Count > 0 ? _rumbles[0].Repeats : 0);
-                _hitPending = false;
-                _dying = Dying.Rumbling;
-                break;
+    /// <summary>Its skeleton drifts back along the river, out of sight.</summary>
+    private sealed class FlowingDownRiver : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            // Its skeleton drifts back along the river to behind the wall where the fight began.
+            crocomire.Position = PixelPosition.FromWhole(crocomire.Position.X.Whole - 2, 220);
+            if (crocomire.Position.X.Whole >= 480)
+                return crocomire._dying.Current;
+            crocomire.Position = PixelPosition.FromWhole(480, 54);
+            crocomire._dying.ChangeTo(new WaitingBehindWall());
+            return crocomire._dying.Current;
+        }
+    }
 
-            case Dying.Rumbling:
-                Rumble();
-                break;
+    /// <summary>Its skeleton waits behind the wall for Samus to come back there.</summary>
+    private sealed class WaitingBehindWall : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            if (crocomire.Target.X.Whole >= crocomire.Values.WallApproachX)
+                return crocomire._dying.Current;
+            crocomire.AskFightMusic();
+            crocomire.Tell(crocomire.HiddenWallScreens, "close");
+            crocomire.Tell(crocomire.BridgeLeftScreens, "open_to_top");
+            // Samus is walled in before the hidden wall until its skeleton lies dead.
+            crocomire.Tell(crocomire.ToldOfArena, "reached_the_wall");
+            // Until the fight is won Samus is kept toward the view's right edge, whichever way she faces.
+            crocomire.Room.KeepPlayerInViewAt(crocomire.Values.SamusInViewAtBreakOut, crocomire.Values.SamusInViewAtBreakOut);
+            (crocomire._rumble, crocomire._rumbleOffset, crocomire._rumbleToExtreme, crocomire._rumbleRepeats) = (0, 0, false, crocomire._rumbles.Count > 0 ? crocomire._rumbles[0].Repeats : 0);
+            crocomire._hitPending = false;
+            crocomire._dying.ChangeTo(new Rumbling());
+            return crocomire._dying.Current;
+        }
+    }
 
-            case Dying.BaringSkeleton:
-                if (--_wait > 0)
-                    break;
-                Position = PixelPosition.FromWhole(480, 54);
-                _wait = Values.FallDelay;
-                Velocity = PixelVelocity.Zero;
-                this.Tell(ToldOfArena, "broke_through");
-                Sound(Values.CrumbleSound);
-                Play("skeleton_falls_apart", restart: true);
-                if (Room.TellsLooks)
-                    Room.Shows("crocomire_skeleton_falls_apart", Position, LookFacts);
-                // Everything that holds one of the room's places goes first, the enemies' shots and what is dropped or
-                // left alike, as the cartridge clears all its enemy projectiles: so every piece of the wall is made.
-                foreach (IRoomEntity held in Room.PlaceHolders.ToList())
-                    Room.Remove(held);
-                // The spike wall flies apart, its lowest piece first.
-                foreach (SpikePiece piece in _spikePieces.AsEnumerable().Reverse())
-                {
-                    Projectile fired = Fire("spike_piece", _spikeWallTop + PixelOffset.FromWhole(0, piece.Depth), PixelVelocity.Zero);
-                    (fired as CrocomireSpikePiece ?? throw new InvalidOperationException("Crocomire's shot \"spike_piece\" is not a piece of its spike wall."))
-                        .Begin(piece.Growth, piece.Most, piece.Fastest, _pieceLaunchSpeed, _pieceGravity, _pieceLandingY, Values.DustEffect, piece.Sound, Values.ExplosionSound);
-                }
+    /// <summary>The wall it hides behind rattles.</summary>
+    private sealed class Rumbling : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            crocomire.Rumble();
+            return crocomire._dying.Current;
+        }
+    }
 
-                Sound(Values.WallBreakSound);
-                _dying = Dying.WaitingToFall;
-                break;
+    /// <summary>The wall shows its spikes, for a while before the skeleton breaks through.</summary>
+    private sealed class BaringSkeleton : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            if (--crocomire._wait > 0)
+                return crocomire._dying.Current;
+            crocomire.Position = PixelPosition.FromWhole(480, 54);
+            crocomire._wait = crocomire.Values.FallDelay;
+            crocomire.Velocity = PixelVelocity.Zero;
+            crocomire.Tell(crocomire.ToldOfArena, "broke_through");
+            crocomire.Sound(crocomire.Values.CrumbleSound);
+            crocomire.Play("skeleton_falls_apart", restart: true);
+            if (crocomire.Room.TellsLooks)
+                crocomire.Room.Shows("crocomire_skeleton_falls_apart", crocomire.Position, crocomire.LookFacts);
+            // Everything that holds one of the room's places goes first, the enemies' shots and what is dropped or
+            // left alike, as the cartridge clears all its enemy projectiles: so every piece of the wall is made.
+            foreach (IRoomEntity held in crocomire.Room.PlaceHolders.ToList())
+                crocomire.Room.Remove(held);
+            // The spike wall flies apart, its lowest piece first.
+            foreach (SpikePiece piece in crocomire._spikePieces.AsEnumerable().Reverse())
+            {
+                Projectile fired = crocomire.Fire("spike_piece", crocomire._spikeWallTop + PixelOffset.FromWhole(0, piece.Depth), PixelVelocity.Zero);
+                (fired as CrocomireSpikePiece ?? throw new InvalidOperationException("Crocomire's shot \"spike_piece\" is not a piece of its spike wall."))
+                    .Begin(piece.Growth, piece.Most, piece.Fastest, crocomire._pieceLaunchSpeed, crocomire._pieceGravity, crocomire._pieceLandingY, crocomire.Values.DustEffect, piece.Sound, crocomire.Values.ExplosionSound);
+            }
 
-            case Dying.WaitingToFall:
-                if (--_wait > 0)
-                    break;
-                Velocity = Velocity.WithX(Pixels.FromWhole(Velocity.X.Whole));
-                Play("skeleton_falling", restart: true);
-                _dying = Dying.Arcing;
-                break;
+            crocomire.Sound(crocomire.Values.WallBreakSound);
+            crocomire._dying.ChangeTo(new WaitingToFall());
+            return crocomire._dying.Current;
+        }
+    }
 
-            case Dying.Arcing:
-                Pixels faster = Velocity.X + Pixels.FromNumber(1.0 / 32);
-                Velocity = Velocity.WithX(faster.Whole > 5 ? faster.WithWhole(5) : faster);
-                Position += new PixelOffset(Velocity.X, Pixels.FromNumber(0.875));
-                if (Position.X.Whole < 576)
-                    break;
-                Sound(Values.ExplosionSound);
-                Play("skeleton_falls_apart", restart: true);
-                if (Room.TellsLooks)
-                    Room.Shows("crocomire_skeleton_falls_apart", Position, LookFacts);
-                _dying = Dying.Collapsing;
-                break;
+    /// <summary>The wall has burst, and the skeleton stands for a while before it falls.</summary>
+    private sealed class WaitingToFall : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            if (--crocomire._wait > 0)
+                return crocomire._dying.Current;
+            crocomire.Velocity = crocomire.Velocity.WithX(Pixels.FromWhole(crocomire.Velocity.X.Whole));
+            crocomire.Play("skeleton_falling", restart: true);
+            crocomire._dying.ChangeTo(new Arcing());
+            return crocomire._dying.Current;
+        }
+    }
 
-            case Dying.Collapsing:
-                if (!_skeletonCollapsed)
-                    break;
-                Play("dead", restart: true);
-                Position += PixelOffset.FromWhole(64, 21);
-                this.Tell(ToldOfArena, "skeleton_fell");
-                DropScattered(Drops, Values.DeathDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(576, 96), 0, 7, 8, 6), PixelPosition.Origin);
+    /// <summary>The skeleton falls forward, right and down.</summary>
+    private sealed class Arcing : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            Pixels faster = crocomire.Velocity.X + Pixels.FromNumber(1.0 / 32);
+            crocomire.Velocity = crocomire.Velocity.WithX(faster.Whole > 5 ? faster.WithWhole(5) : faster);
+            crocomire.Position += new PixelOffset(crocomire.Velocity.X, Pixels.FromNumber(0.875));
+            if (crocomire.Position.X.Whole < 576)
+                return crocomire._dying.Current;
+            crocomire.Sound(crocomire.Values.ExplosionSound);
+            crocomire.Play("skeleton_falls_apart", restart: true);
+            if (crocomire.Room.TellsLooks)
+                crocomire.Room.Shows("crocomire_skeleton_falls_apart", crocomire.Position, crocomire.LookFacts);
+            crocomire._dying.ChangeTo(new Collapsing());
+            return crocomire._dying.Current;
+        }
+    }
 
-                // The way on opens on the next update, and its defeat is settled three updates after that.
-                (_dying, _wait) = (Dying.Settling, 4);
-                break;
+    /// <summary>The skeleton falls apart where it landed.</summary>
+    private sealed class Collapsing : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            if (!crocomire._skeletonCollapsed)
+                return crocomire._dying.Current;
+            crocomire.Play("dead", restart: true);
+            crocomire.Position += PixelOffset.FromWhole(64, 21);
+            crocomire.Tell(crocomire.ToldOfArena, "skeleton_fell");
+            crocomire.DropScattered(crocomire.Drops, crocomire.Values.DeathDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(576, 96), 0, 7, 8, 6), PixelPosition.Origin);
 
-            case Dying.Settling:
-                if (_wait == 4)
-                {
-                    // The screens from the left to the one before the bridge open with the way on.
-                    this.Tell(ArenaScreens, "open_to_top");
-                    this.Tell(ToldOfArena, "way_on_opened");
-                }
+            // The way on opens on the next update, and its defeat is settled three updates after that.
+            crocomire._wait = 4;
+            crocomire._dying.ChangeTo(new Settling());
+            return crocomire._dying.Current;
+        }
+    }
 
-                if (--_wait > 0)
-                    break;
-                if (TensionMusic.Length > 0)
-                    Room.Session.Sounds.RequestMusic(TensionMusic);
-                ReleaseSamusInView();
-                RaiseDust(-16);
-                RaiseDust(16);
-                // The fight is won; what is left of it lies where it fell.
-                RecordWon();
-                _dying = Dying.Corpse;
-                break;
+    /// <summary>It lies dead: the way on opens, and a few updates later the fight counts as won.</summary>
+    private sealed class Settling : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            if (crocomire._wait == 4)
+            {
+                // The screens from the left to the one before the bridge open with the way on.
+                crocomire.Tell(crocomire.ArenaScreens, "open_to_top");
+                crocomire.Tell(crocomire.ToldOfArena, "way_on_opened");
+            }
+
+            if (--crocomire._wait > 0)
+                return crocomire._dying.Current;
+            if (crocomire.TensionMusic.Length > 0)
+                crocomire.Room.Sounds.RequestMusic(crocomire.TensionMusic);
+            crocomire.ReleaseSamusInView();
+            crocomire.RaiseDust(-16);
+            crocomire.RaiseDust(16);
+            // The fight is won; what is left of it lies where it fell.
+            crocomire.RecordWon();
+            crocomire._dying.ChangeTo(new CorpseStage());
+            return crocomire._dying.Current;
+        }
+    }
+
+    /// <summary>It is a dead skeleton and does nothing more, as it is from the start in a room where it was beaten before.</summary>
+    private sealed class CorpseStage : State<Crocomire>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Corpse";
+
+        /// <inheritdoc/>
+        public override State<Crocomire> Step(Crocomire crocomire)
+        {
+            return this;
         }
     }
 
@@ -1181,7 +1304,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
     /// <summary>Shows as much of its melting body as stands above the acid at the height it is at.</summary>
     protected virtual void ShowMelting()
     {
-        if (_dying != Dying.InAcid || !_meltLooks.TryGetValue(_acidBody, out List<(int FromY, string Timeline)>? looks))
+        if (_dying.Current is not InAcid || !_meltLooks.TryGetValue(_acidBody, out List<(int FromY, string Timeline)>? looks))
             return;
         if (Room.TellsLooks)
             Room.Shows("crocomire_melting", Position, LookFacts);
@@ -1215,9 +1338,9 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
             return true;
         }
 
-        _dying = Dying.FlowingDownRiver;
+        _dying.ChangeTo(new FlowingDownRiver());
         if (TensionMusic.Length > 0)
-            Room.Session.Sounds.RequestMusic(TensionMusic);
+            Room.Sounds.RequestMusic(TensionMusic);
         this.Tell(BridgeLeftScreens, "open_to_top");
         this.Tell(BridgeScreens, "open_to_top");
         this.Tell(ToldOfArena, "carried_off");
@@ -1232,7 +1355,7 @@ public partial class Crocomire : Boss, ILatchable, Rooms.IShownAtRest
         if (_rumble >= _rumbles.Count)
         {
             _wait = Values.SpikedWallUpdates;
-            _dying = Dying.BaringSkeleton;
+            _dying.ChangeTo(new BaringSkeleton());
             return;
         }
 

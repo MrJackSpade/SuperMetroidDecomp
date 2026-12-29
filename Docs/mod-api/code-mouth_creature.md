@@ -13,63 +13,15 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### mouth_creature: what you can call
 
-#### `self:wait()`
-
-Floats still for its wait.
-
-#### `self:aim()`
-
-Takes its line toward where Samus is, to drift along from its next turn, from no speed.
-
-#### `self:chase()`
-
-Drifts one update toward where Samus was, gathering speed, and stops once she is well off its line.
-
 #### `self:drift()`
 
 Drifts one update along its line, facing the way it goes; going straight up or down it faces as it did.
 
 #### `self:doing()`
 
-How it is moving.
+How it is moving, each way of it a state of its own.
 
-**Gives** one of "waiting", "chasing", "drawing_back".
-
-#### `self:set_doing(doing)`
-
-Sets it: how it is moving.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting", "chasing", "drawing_back" | How it is moving. |
-
-#### `self:left()`
-
-The updates it goes on waiting, or drawing back.
-
-**Gives** whole number of updates left.
-
-#### `self:set_left(left)`
-
-Sets it: the updates it goes on waiting, or drawing back.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `left` | whole number of updates left | The updates it goes on waiting, or drawing back. |
-
-#### `self:interval()`
-
-The updates until its speed next grows.
-
-**Gives** whole number of updates left.
-
-#### `self:set_interval(interval)`
-
-Sets it: the updates until its speed next grows.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `interval` | whole number of updates left | The updates until its speed next grows. |
+**Gives** the name of the state it is in.
 
 #### `self:angle()`
 
@@ -87,45 +39,19 @@ Sets it: the line it drifts along, in 256ths of a turn: 0 straight right and a q
 
 #### `self:speed()`
 
-Its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.
+Its speed, in pixels an update, of which it drifts at nearly half.
 
 **Gives** number.
 
 #### `self:set_speed(speed)`
 
-Sets it: its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.
+Sets it: its speed, in pixels an update, of which it drifts at nearly half.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `speed` | number | Its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by. |
-
-#### `self:gain()`
-
-Its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.
-
-**Gives** number.
-
-#### `self:set_gain(gain)`
-
-Sets it: its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `gain` | number | Its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by. |
+| `speed` | number | Its speed, in pixels an update, of which it drifts at nearly half. |
 
 ### mouth_creature: what your code may give
-
-#### `wait(self)`
-
-Floats still for its wait.
-
-#### `aim(self)`
-
-Takes its line toward where Samus is, to drift along from its next turn, from no speed.
-
-#### `chase(self)`
-
-Drifts one update toward where Samus was, gathering speed, and stops once she is well off its line.
 
 #### `drift(self)`
 

@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -36,24 +37,11 @@ public partial class Bull : Enemy
     [Export]
     public virtual double MaximumSpeed { get; set; } = 2;
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It floats still for a moment.</summary>
-        Waiting,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Bull> _doing;
 
-        /// <summary>It takes its line toward Samus.</summary>
-        Aiming,
-
-        /// <summary>It drifts along its line, gathering speed, until she is well off it.</summary>
-        Gathering,
-
-        /// <summary>It drifts on, slowing to a stop, after a drift or a knock.</summary>
-        Slowing,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>A Bull, floating still.</summary>
+    public Bull() => _doing = new StateMachine<Bull>(this, new Waiting());
 
     /// <summary>The updates it goes on waiting.</summary>
     private Countdown _wait;
@@ -101,64 +89,82 @@ public partial class Bull : Enemy
     protected override void Behave()
     {
         _guard = _guard.Stepped();
-        Pixels step = Pixels.FromNumber(Values.AccelerationStep);
-        switch (_doing)
+        _doing.Step();
+    }
+
+    /// <summary>It floats still for a moment.</summary>
+    private sealed class Waiting : State<Bull>
+    {
+        /// <inheritdoc/>
+        public override State<Bull> Step(Bull bull)
         {
-            case Doing.Waiting:
-                _wait = _wait.Stepped();
-                if (_wait.IsRunning)
-                    return;
-                _wait = Countdown.Of(Values.WaitUpdates);
-                _doing = Doing.Aiming;
-                return;
+            bull._wait = bull._wait.Stepped();
+            if (bull._wait.IsRunning)
+                return this;
+            bull._wait = Countdown.Of(bull.Values.WaitUpdates);
+            return new Aiming();
+        }
+    }
 
-            case Doing.Aiming:
-                _angle = AngleToSamus();
-                _doing = Doing.Gathering;
-                _gainStep = step;
-                return;
+    /// <summary>It takes its line toward Samus.</summary>
+    private sealed class Aiming : State<Bull>
+    {
+        /// <inheritdoc/>
+        public override State<Bull> Step(Bull bull)
+        {
+            bull._angle = bull.AngleToSamus();
+            bull._gainStep = Pixels.FromNumber(bull.Values.AccelerationStep);
+            return new Gathering();
+        }
+    }
 
-            case Doing.Gathering:
-                if (_speed < Pixels.FromNumber(MaximumSpeed) && Tick(AccelerationInterval))
-                {
-                    _gain += _gainStep;
-                    _speed += _gain;
-                }
+    /// <summary>It drifts along its line, gathering speed, until she is well off it.</summary>
+    private sealed class Gathering : State<Bull>
+    {
+        /// <inheritdoc/>
+        public override State<Bull> Step(Bull bull)
+        {
+            if (bull._speed < Pixels.FromNumber(bull.MaximumSpeed) && bull.Tick(bull.AccelerationInterval))
+            {
+                bull._gain += bull._gainStep;
+                bull._speed += bull._gain;
+            }
 
-                Drift();
-                // The cartridge counts the turn the short way round only when Samus's bearing is a half turn or more on
-                // from its heading; one behind its heading it counts as it stands, which may be the long way round.
-                int turn = AngleToSamus() - _angle;
-                int off = turn >= Turns.PerTurn / 2 ? Turns.PerTurn - turn : Math.Abs(turn);
-                if (off >= Values.OffTargetTurn)
-                {
-                    _doing = Doing.Slowing;
-                    _gainStep = step;
-                }
+            bull.Drift();
 
-                return;
+            // The cartridge counts the turn the short way round only when Samus's bearing is a half turn or more on
+            // from its heading; one behind its heading it counts as it stands, which may be the long way round.
+            int turn = bull.AngleToSamus() - bull._angle;
+            int off = turn >= Turns.PerTurn / 2 ? Turns.PerTurn - turn : Math.Abs(turn);
+            if (off < bull.Values.OffTargetTurn)
+                return this;
+            bull._gainStep = Pixels.FromNumber(bull.Values.AccelerationStep);
+            return new Slowing();
+        }
+    }
 
-            case Doing.Slowing:
-                if (_speed.IsZero || _speed.IsNegative || _gain.IsZero || _gain.IsNegative)
-                {
-                    _doing = Doing.Waiting;
-                    _gain = Pixels.Zero;
-                    _gainStep = Pixels.Zero;
-                    _speed = Pixels.Zero;
-                    return;
-                }
+    /// <summary>It drifts on, slowing to a stop, after a drift or a knock.</summary>
+    private sealed class Slowing : State<Bull>
+    {
+        /// <inheritdoc/>
+        public override State<Bull> Step(Bull bull)
+        {
+            if (bull._speed.IsZero || bull._speed.IsNegative || bull._gain.IsZero || bull._gain.IsNegative)
+            {
+                bull._gain = Pixels.Zero;
+                bull._gainStep = Pixels.Zero;
+                bull._speed = Pixels.Zero;
+                return new Waiting();
+            }
 
-                Drift();
-                if (Tick(DecelerationInterval))
-                {
-                    _gain -= _gainStep;
-                    _speed -= _gain;
-                }
+            bull.Drift();
+            if (bull.Tick(bull.DecelerationInterval))
+            {
+                bull._gain -= bull._gainStep;
+                bull._speed -= bull._gain;
+            }
 
-                return;
-
-            default:
-                throw new InvalidOperationException($"Undefined Bull stage {_doing}.");
+            return this;
         }
     }
 
@@ -194,7 +200,7 @@ public partial class Bull : Enemy
         // The count between changes of speed runs on from where it stood.
         _gain = Pixels.FromNumber(Values.KickAcceleration);
         _speed = Pixels.FromNumber(Values.KickSpeed);
-        _doing = Doing.Slowing;
+        _doing.ChangeTo(new Slowing());
         _guard = Countdown.Of(Values.KickGuardUpdates);
         Play("shot", restart: true);
     }

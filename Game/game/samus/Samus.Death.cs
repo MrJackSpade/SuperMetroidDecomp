@@ -44,7 +44,7 @@ public partial class Samus
     {
         DeathLook = "dying";
         if (_diedSpinning)
-            Room.Session.Sounds.Request(Sounds.SpinJumpStop, channel: "samus");
+            Room.Sounds.Request(Sounds.SpinJumpStop, channel: "samus");
     }
 
     /// <summary>Shows a step of her death's colours: her suit's, in the suit she wears, and those of her body without it.</summary>

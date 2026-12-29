@@ -51,8 +51,20 @@ namespace Game.Menus;
 /// </summary>
 /// <param name="opens">The mod, by its id, whose page it opens on where it is installed, as a failure of it leads here (<see cref="ModFailureMode"/>); null to begin at the first page.</param>
 /// <param name="back">What going back from it leads to; null for the title.</param>
-public partial class ModsMode(string? opens = null, Func<GameMode>? back = null) : GameMode, Settings.IShownUnfiltered
+public partial class ModsMode(string? opens = null, Func<GameMode>? back = null) : GameMode, Settings.IShownUnfiltered, Engine.Core.ITakes<OfferedClips>, Engine.Core.ITakes<ReleaseCheck>
 {
+    /// <summary>The session's check for a newer release, handed as this is made.</summary>
+    private ReleaseCheck _release = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<ReleaseCheck>.Take(ReleaseCheck service) => _release = service;
+
+    /// <summary>The session's clips of the mods offered, handed as this is made.</summary>
+    private OfferedClips _clips = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<OfferedClips>.Take(OfferedClips service) => _clips = service;
+
     /// <summary>How far apart the first page's lines stand.</summary>
     private const int LineStep = 10;
 
@@ -821,7 +833,7 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
             {
                 IReadOnlyList<RepositoryMod> mods = (await ModRepository.List(repository, _running, OnGitHub)).Mods;
                 if (_modern is not null)
-                    await Session.Service<OfferedClips>().Find(mods, OnGitHub);
+                    await _clips.Find(mods, OnGitHub);
                 offered.AddRange(mods);
             }
             catch (GitHubNotFoundException gone)
@@ -1758,7 +1770,7 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     private ModLook LookOf(RepositoryMod offered)
     {
         (Texture2D? picture, int at, int count) = PictureOf(offered);
-        OfferedClips clips = Session.Service<OfferedClips>();
+        OfferedClips clips = _clips;
         return new(offered.Manifest, picture, at, count, InstalledAs(offered.Id) is { } installed && IsUpdate(offered, installed),
             [.. WrongOf(offered.Manifest)], false, MetOf(offered.Manifest), at > 0 ? null : clips.Of(offered), at == 0 && clips.Comes(offered));
     }
@@ -1793,8 +1805,10 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
             {
                 picture = ImageTexture.CreateFromImage(PreviewOf(mod, paths[at]));
             }
-            catch (ContentException)
+            catch (ContentException broken)
             {
+                // A mod's broken preview is no picture, and the log says which and why.
+                GD.PushWarning($"The preview {paths[at]} of the mod \"{mod.Id}\" could not be read: {broken.Message}");
                 picture = null;
             }
 
@@ -1842,7 +1856,7 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     {
         if (_modern is not { } modern)
             return;
-        OfferedClips clips = Session.Service<OfferedClips>();
+        OfferedClips clips = _clips;
         if (clips.Take(Session.Definition) && _page is not (Page.Top or Page.Preview) && _work is null && _typing is null)
             ShowFramed();
         RepositoryMod? offered = PageOfMod() switch
@@ -1861,6 +1875,8 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     private void Brought(string key, Task<IReadOnlyList<Image>> bringing)
     {
         _bringing.Remove(key);
+        if (!bringing.IsCompletedSuccessfully)
+            GD.PushWarning($"The previews of the mod \"{key}\" could not be brought: {bringing.Exception?.GetBaseException().Message ?? "the bringing was given up"}");
         _offeredPreviews[key] = bringing.IsCompletedSuccessfully ? bringing.Result : [];
         if (_page is not (Page.Top or Page.Preview) && _work is null && _typing is null)
             ShowFramed();

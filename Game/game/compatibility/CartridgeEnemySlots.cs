@@ -6,32 +6,6 @@ using Engine.World;
 namespace Game.Compatibility;
 
 /// <summary>
-/// What the last holder of one of the cartridge's places for what the enemies launch and leave left there as it went:
-/// where it was, in whole pixels, and the speed it had. The next thing to take the place finds it, in the same room or
-/// in the next; one that sets no place or speed of its own as it is made starts from them.
-/// </summary>
-/// <param name="Place">Where the last holder was; the part of a pixel does not last.</param>
-/// <param name="Speed">The speed the last holder had.</param>
-public readonly record struct SlotLeftover(PixelPosition Place, PixelVelocity Speed)
-{
-    /// <summary>This, its place in whole pixels.</summary>
-    public SlotLeftover AtWholePixels() => this with { Place = PixelPosition.FromWhole(Place.X.Whole, Place.Y.Whole) };
-}
-
-/// <summary>
-/// What each of the cartridge's places for what the enemies launch and leave held as the last room was left, for the
-/// next room's first holder of each to start from: nothing, as a game begins.
-/// </summary>
-public sealed class EnemySlotLeftovers : ISessionService
-{
-    /// <summary>What each place held, by its number; fewer than the places where nothing has been left yet.</summary>
-    public IReadOnlyList<SlotLeftover> Left { get; set; } = [];
-
-    /// <inheritdoc/>
-    public void BeginAgain() => Left = [];
-}
-
-/// <summary>
 /// What a room's enemies launch and leave as the cartridge keeps it: in a row of numbered places, each thing holding
 /// one for as long as it is in play. A thing takes the highest free place and is not made when every place is held.
 /// Turns go from the highest place down, each place asked as its turn comes, so a thing that takes a lower place

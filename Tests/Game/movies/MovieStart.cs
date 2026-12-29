@@ -451,12 +451,12 @@ public static class MovieStart
     {
         if (words[1] != x || words[2] != y)
             throw new NotSupportedException($"The snapshot's pipe bug \"{bug.Name}\" is at {x},{y} away from its pipe at {words[1]},{words[2]}.");
-        bug.Now = words[5] switch
+        bug.TakeUpWaiting(words[5] switch
         {
-            WaitingToBeSeen => PipeBug.Doing.WaitingToBeSeen,
-            WaitingForSamus => PipeBug.Doing.WaitingForSamus,
+            WaitingToBeSeen => false,
+            WaitingForSamus => true,
             _ => throw new NotSupportedException($"The snapshot's pipe bug \"{bug.Name}\" runs {words[5]:X4}, which the start does not carry yet."),
-        };
+        });
         bug.Facing = (short)words[0] < 0 ? Facing.Left : Facing.Right;
     }
 

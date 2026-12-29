@@ -340,7 +340,7 @@ public partial class CeresDestruction : Cinematic
         Sprites().AddChild(_spaceBeyond);
         Sprites().MoveChild(_spaceBeyond, 0);
         Session.Sounds.RequestMusic("");
-        Compatibility.CartridgeSounds.Of(Session).AskMusicSet("ceres");
+        Compatibility.CartridgeSounds.Of(Session).AskMusicSet(Game.Data.MusicSets.Ceres);
         Session.Sounds.RequestMusic(SamusAboard ? Music.CeresExplosionWithSamusAboard : Music.CeresExplosion, MusicWait);
         (_phase, _spawnerUpdates) = (Phase.WaitingForMusic, 0);
     }
@@ -786,12 +786,7 @@ public partial class CeresDestruction : Cinematic
     /// <summary>Shows the floor as the view now has it. At its very nearest one point of it fills the screen.</summary>
     private void ShowFloor()
     {
-        TurningFloor floor = Floor();
-        if (!floor.Visible)
-            return;
-        floor.Turn(
-            _angle * Math.Tau / 256, Math.Max(_size, 1) / 256.0, _floorOverSprites ? ZebesCentre : CeresCentre,
-            new Vector2((float)Math.Floor(_scrollX), (float)Math.Floor(_scrollY)));
+        Floor().TurnIn256ths(_angle, _size, _floorOverSprites ? ZebesCentre : CeresCentre, _scrollX, _scrollY);
     }
 
     /// <summary>What its data file gives it, once it has begun.</summary>

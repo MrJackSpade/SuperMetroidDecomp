@@ -48,9 +48,9 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
         // It asks first whether a power bomb's blast has caught it, as the cartridge's goop does in its own turn:
         // caught, it frees her of every goop's slowing, and is gone once this turn is played, though it moves, and
         // may stick to her, on it.
-        bool caught = room.Projectiles.OfType<PowerBomb>().Any(bomb => bomb.Catches(Position));
+        bool caught = PowerBombBlasts.Catch(room, Position);
         if (caught)
-            room.Player.SpeedHalvings = 0;
+            room.Player.BeSlowed(0);
         PlayTurn(room);
         if (caught && !HasEnded)
             Leave(room);
@@ -65,7 +65,7 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
         {
             if (samus.BodyPowers.Any(power => power.IsActive) || --_stuckFor <= 0)
             {
-                samus.SpeedHalvings = Math.Max(0, samus.SpeedHalvings - 1);
+                samus.BeSlowed(Math.Max(0, samus.SpeedHalvings - 1));
                 Leave(room);
                 return;
             }
@@ -80,7 +80,7 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
         {
             if (samus.SpeedHalvings >= Values.MostStuck)
                 return;
-            samus.SpeedHalvings++;
+            samus.BeSlowed(samus.SpeedHalvings + 1);
             _place = samus.SpeedHalvings;
             _stuckFor = Values.StuckUpdates;
             _stuck = true;

@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Mods;
 using Engine.Shared;
@@ -24,21 +25,14 @@ public partial class TorizoEgg : CuedProjectile
     /// <inheritdoc/>
     protected override TorizoEggValues NewValues() => new();
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<TorizoEgg> _doing;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public TorizoEgg()
     {
-        /// <summary>It bounces about as an egg, and hatches where it is.</summary>
-        Bouncing,
-
-        /// <summary>The hatchling charges level until a wall stops it.</summary>
-        Charging,
-
-        /// <summary>The hatchling drops to the floor.</summary>
-        Dropping,
+        _doing = new StateMachine<TorizoEgg>(this, new Bouncing());
     }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
 
     /// <summary>The way the Torizo faced as it was laid, which says the timeline it hatches by.</summary>
     private Facing _laid = Facing.Left;
@@ -62,7 +56,7 @@ public partial class TorizoEgg : CuedProjectile
                 ShowTimeline(_facing == Facing.Right ? "hatched_right" : "hatched_left");
                 break;
             case "charge":
-                _doing = Doing.Charging;
+                _doing.ChangeTo(new Charging());
                 break;
             default:
                 base.OnOwnCue(room, cue);
@@ -73,54 +67,76 @@ public partial class TorizoEgg : CuedProjectile
     /// <inheritdoc/>
     protected override void Move(Room room)
     {
-        Pixels gain = Pixels.FromNumber(Values.Quickening);
-        switch (_doing)
+        _doing.Step();
+    }
+
+    /// <summary>It bounces about as an egg, and hatches where it is.</summary>
+    private sealed class Bouncing : State<TorizoEgg>
+    {
+        /// <inheritdoc/>
+        public override State<TorizoEgg> Step(TorizoEgg egg)
         {
-            case Doing.Bouncing:
-                if (++_age == Values.HatchUpdates)
-                {
-                    ShowTimeline(_laid == Facing.Right ? "hatching_right" : "hatching_left");
-                    Speed = Speed.WithX(_facing.Toward(Pixels.FromWhole(1)));
-                    return;
-                }
+            Room room = egg.Room;
+            Pixels gain = Pixels.FromNumber(egg.Values.Quickening);
+            if (++egg._age == egg.Values.HatchUpdates)
+            {
+                egg.ShowTimeline(egg._laid == Facing.Right ? "hatching_right" : "hatching_left");
+                egg.Speed = egg.Speed.WithX(egg._facing.Toward(Pixels.FromWhole(1)));
+                return egg._doing.Current;
+            }
 
-                if (MoveAcrossMeetingTerrain(room, Speed.X))
-                {
-                    Speed = Speed.WithX(-Speed.X);
-                    _facing = _facing.Opposite();
-                }
+            if (egg.MoveAcrossMeetingTerrain(room, egg.Speed.X))
+            {
+                egg.Speed = egg.Speed.WithX(-egg.Speed.X);
+                egg._facing = egg._facing.Opposite();
+            }
 
-                if (MoveDownMeetingTerrain(room, Speed.Y) && !Speed.Y.IsNegative)
-                    Speed = new PixelVelocity(Dragged(Speed.X, Pixels.FromNumber(Values.BounceDrag)), -Speed.Y);
-                Speed = Speed.WithY(Speed.Y + gain);
-                if (IsRunaway(Speed.Y))
-                    Leave(room);
-                break;
+            if (egg.MoveDownMeetingTerrain(room, egg.Speed.Y) && !egg.Speed.Y.IsNegative)
+                egg.Speed = new PixelVelocity(egg.Dragged(egg.Speed.X, Pixels.FromNumber(egg.Values.BounceDrag)), -egg.Speed.Y);
+            egg.Speed = egg.Speed.WithY(egg.Speed.Y + gain);
+            if (egg.IsRunaway(egg.Speed.Y))
+                egg.Leave(room);
+            return egg._doing.Current;
+        }
+    }
 
-            case Doing.Charging:
-                if (MoveAcrossMeetingTerrain(room, Speed.X))
-                {
-                    _doing = Doing.Dropping;
-                    Speed = Speed.WithY(Pixels.Zero);
-                    break;
-                }
+    /// <summary>The hatchling charges level until a wall stops it.</summary>
+    private sealed class Charging : State<TorizoEgg>
+    {
+        /// <inheritdoc/>
+        public override State<TorizoEgg> Step(TorizoEgg egg)
+        {
+            Room room = egg.Room;
+            Pixels gain = Pixels.FromNumber(egg.Values.Quickening);
+            if (egg.MoveAcrossMeetingTerrain(room, egg.Speed.X))
+            {
+                egg._doing.ChangeTo(new Dropping());
+                egg.Speed = egg.Speed.WithY(Pixels.Zero);
+                return egg._doing.Current;
+            }
 
-                Speed = Speed.WithX(_facing == Facing.Right ? Speed.X + gain : Speed.X - gain);
-                break;
+            egg.Speed = egg.Speed.WithX(egg._facing == Facing.Right ? egg.Speed.X + gain : egg.Speed.X - gain);
+            return egg._doing.Current;
+        }
+    }
 
-            case Doing.Dropping:
-                if (MoveDownMeetingTerrain(room, Speed.Y))
-                {
-                    Moving = false;
-                    ShowTimeline(_facing == Facing.Right ? "break_right" : "break_left");
-                    break;
-                }
+    /// <summary>The hatchling drops to the floor.</summary>
+    private sealed class Dropping : State<TorizoEgg>
+    {
+        /// <inheritdoc/>
+        public override State<TorizoEgg> Step(TorizoEgg egg)
+        {
+            Room room = egg.Room;
+            Pixels gain = Pixels.FromNumber(egg.Values.Quickening);
+            if (egg.MoveDownMeetingTerrain(room, egg.Speed.Y))
+            {
+                egg.Moving = false;
+                egg.ShowTimeline(egg._facing == Facing.Right ? "break_right" : "break_left");
+                return egg._doing.Current;
+            }
 
-                Speed = Speed.WithY(Speed.Y + gain);
-                break;
-
-            default:
-                throw new InvalidOperationException($"A Torizo's egg has nothing to do called {_doing}.");
+            egg.Speed = egg.Speed.WithY(egg.Speed.Y + gain);
+            return egg._doing.Current;
         }
     }
 }

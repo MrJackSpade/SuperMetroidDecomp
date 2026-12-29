@@ -69,6 +69,22 @@ Sets it: how many updates each colour of her glow is held.
 | --- | --- | --- |
 | `glow_hold` | whole number | How many updates each colour of her glow is held. |
 
+#### `self:begin_glow()`
+
+Has her glow, each colour held for an update.
+
+#### `self:slow_glow(most)`
+
+Has each colour of her glow held an update longer, up to a most.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `most` | whole number | The most updates a colour is held. |
+
+#### `self:end_glow()`
+
+Ends her glow.
+
 #### `self:glow_step()`
 
 Which colour of her glow shows.
@@ -212,6 +228,22 @@ Whether she glows with every colour in turn.
 How many updates each colour of her glow is held.
 
 **Gives** whole number.
+
+#### `begin_glow(self)`
+
+Has her glow, each colour held for an update.
+
+#### `slow_glow(self, most)`
+
+Has each colour of her glow held an update longer, up to a most.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `most` | whole number | The most updates a colour is held. |
+
+#### `end_glow(self)`
+
+Ends her glow.
 
 #### `glow_step(self)`
 

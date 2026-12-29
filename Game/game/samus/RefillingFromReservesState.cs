@@ -96,8 +96,8 @@ public partial class RefillingFromReservesState : PlayerState, IUntouchable, IPl
     /// <param name="owner">Samus, whose game's clock and sounds are used.</param>
     protected virtual void SoundRefill(Player owner)
     {
-        if (owner.Room.Session.Clock.IsEvery(8))
-            owner.Room.Session.Sounds.Request(Sounds.EnergyRefill, channel: "samus", priority: SoundPriority.Low);
+        if (owner.Room.Clock.IsEvery(8))
+            owner.Room.Sounds.Request(Sounds.EnergyRefill, channel: "samus", priority: SoundPriority.Low);
     }
 
     /// <summary>

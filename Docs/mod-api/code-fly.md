@@ -15,17 +15,23 @@ A mod's code may take the place of any of what is under "what your code may give
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "wheeling", "diving", "climbing".
+**Gives** the name of the state it is in.
 
-#### `self:set_doing(doing)`
+#### `self:rest()`
 
-Sets it: what it is doing.
+The updates of wheeling left before it may dive again; over when it has yet to dive.
+
+**Gives** whole number of updates left.
+
+#### `self:set_rest(rest)`
+
+Sets it: the updates of wheeling left before it may dive again; over when it has yet to dive.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `doing` | one of "wheeling", "diving", "climbing" | What it is doing. |
+| `rest` | whole number of updates left | The updates of wheeling left before it may dive again; over when it has yet to dive. |
 
 #### `self:angle()`
 
@@ -54,59 +60,3 @@ Sets it: whether its angle counts down, round the second circle of its eight, an
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `anticlockwise` | boolean | Whether its angle counts down, round the second circle of its eight, and not up, round the first. |
-
-#### `self:rest()`
-
-The updates of wheeling left before it may dive again; over when it has yet to dive.
-
-**Gives** whole number of updates left.
-
-#### `self:set_rest(rest)`
-
-Sets it: the updates of wheeling left before it may dive again; over when it has yet to dive.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `rest` | whole number of updates left | The updates of wheeling left before it may dive again; over when it has yet to dive. |
-
-#### `self:climb()`
-
-The updates left of its climb out of a dive.
-
-**Gives** whole number of updates left.
-
-#### `self:set_climb(climb)`
-
-Sets it: the updates left of its climb out of a dive.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `climb` | whole number of updates left | The updates left of its climb out of a dive. |
-
-#### `self:dived_for()`
-
-How many updates its dive has taken, which its climb is timed by.
-
-**Gives** whole number.
-
-#### `self:set_dived_for(dived_for)`
-
-Sets it: how many updates its dive has taken, which its climb is timed by.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `dived_for` | whole number | How many updates its dive has taken, which its climb is timed by. |
-
-#### `self:target_row()`
-
-The pixel row of the room Samus was on as it began its dive, which it pulls out past.
-
-**Gives** whole number.
-
-#### `self:set_target_row(target_row)`
-
-Sets it: the pixel row of the room Samus was on as it began its dive, which it pulls out past.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `target_row` | whole number | The pixel row of the room Samus was on as it began its dive, which it pulls out past. |

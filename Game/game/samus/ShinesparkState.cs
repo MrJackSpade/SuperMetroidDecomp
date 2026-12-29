@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Core;
 using Engine.Input;
@@ -14,42 +15,13 @@ namespace Game;
 /// passes through and costing her energy as she goes. It ends against something solid, or when her energy runs low.
 /// There she is held while two echoes of her circle out, round and back in; then, after a moment, the echoes are let
 /// go and fly off, and she is free. How long they circle is counted on from what the last crash left
-/// (<see cref="Compatibility.CrashOrbitTravel"/>). The circling echoes are no shots of hers; let go, each takes one of
+/// (<see cref="CrashOrbitTravel"/>). The circling echoes are no shots of hers; let go, each takes one of
 /// her shots' places, the second while one is free and the first only while two are, and one with no place is gone.
 /// As it ends it shows her looks (#5311) the cue "shinespark_crashed" at the middle of her body.
 /// </summary>
 [ModOverridable]
 public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
 {
-    /// <summary>How far the spark has got.</summary>
-    protected internal enum Stage
-    {
-        /// <summary>She hangs where she is, waiting for a direction to be launched in.</summary>
-        WindingUp,
-
-        /// <summary>She flies in a straight line.</summary>
-        Flying,
-
-        /// <summary>She is held where the flight ended while the crash plays out.</summary>
-        Crashed,
-    }
-
-    /// <summary>What the crash's two echoes are doing.</summary>
-    protected internal enum Crash
-    {
-        /// <summary>They move out from her.</summary>
-        Expanding,
-
-        /// <summary>They go round her, for as long as the travel the last crash left has to run.</summary>
-        Circling,
-
-        /// <summary>They are drawn back in to her.</summary>
-        Contracting,
-
-        /// <summary>They lie on her, until her hold is over and they are let go.</summary>
-        Holding,
-    }
-
     /// <summary>How far the echoes move out or in each update, how far out they circle from, and how far each turns an update.</summary>
     private const int CrashRadiusStep = 4, CrashCirclingRadius = 12, CrashTurn = 4;
 
@@ -61,7 +33,12 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
 
     /// <summary>A shinespark.</summary>
     /// <param name="lifted">Whether its windup starts lifted off where she is, as one begun out of a jump does.</param>
-    public ShinesparkState(bool lifted) => _lifted = lifted;
+    public ShinesparkState(bool lifted)
+    {
+        _crash = new StateMachine<ShinesparkState>(this, new Expanding());
+        _stage = new StateMachine<ShinesparkState>(this, new WindingUp());
+        _lifted = lifted;
+    }
 
     /// <summary>Whether a suit's light took the gain its flight rises by.</summary>
     private readonly bool _gainLost;
@@ -80,6 +57,8 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// <exception cref="ArgumentException">It is no way a shinespark flies.</exception>
     public ShinesparkState(int across, int down, bool gainLost = false)
     {
+        _crash = new StateMachine<ShinesparkState>(this, new Expanding());
+        _stage = new StateMachine<ShinesparkState>(this, new WindingUp());
         if (across is not (-1 or 0 or 1) || down is not (-1 or 0) || (across, down) is (0, 0))
             throw new ArgumentException($"A shinespark is launched across by 1, -1 or 0 and down by -1 or 0, not both 0; {across} and {down} were given.");
         (_launched, _gainLost) = ((across, down), gainLost);
@@ -100,11 +79,23 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// </summary>
     private bool _fliesFalling;
 
-    /// <summary>How far the spark has got.</summary>
-    private Stage _stage;
+    /// <summary>How far the spark has got, each stage of it a state of its own.</summary>
+    private readonly StateMachine<ShinesparkState> _stage;
 
-    /// <summary>What the crash's echoes are doing, once it has crashed.</summary>
-    private Crash _crash;
+    /// <summary>Samus, as the step of its stage is given her this update.</summary>
+    private Player _sparking = null!;
+
+    /// <summary>The state the step of its stage answered this update; none where the shinespark goes on.</summary>
+    private PlayerState? _next;
+
+    /// <summary>What the crash's echoes are doing, once it has crashed, each stage of it a state of its own.</summary>
+    private readonly StateMachine<ShinesparkState> _crash;
+
+    /// <summary>Samus, as the step of the crash's stage is given her this update.</summary>
+    private Samus _crashing = null!;
+
+    /// <summary>Whether the step of the crash's stage said the crash is over.</summary>
+    private bool _crashOver;
 
     /// <summary>How far the echoes lie from her in the crash, in pixels.</summary>
     private int _crashRadius;
@@ -128,14 +119,14 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
     private Pixels _riseGain;
 
     /// <summary>The look the player is shown in, by its name.</summary>
-    public virtual string Look => _stage switch
+    public virtual string Look => _stage.Current switch
     {
-        Stage.WindingUp => "shinespark_windup",
+        WindingUp => "shinespark_windup",
         _ => _across == 0 ? "shinespark_vertical" : _down == 0 ? "shinespark_horizontal" : "shinespark_diagonal",
     };
 
     /// <summary>Whether she is still winding up.</summary>
-    public virtual bool IsWindingUp => _stage == Stage.WindingUp;
+    public virtual bool IsWindingUp => _stage.Current is WindingUp;
 
     /// <summary>The way it flies or flew: 1 right, -1 left or 0 across, and -1 up or 0 down; straight up as it winds up, the way it goes with none asked for.</summary>
     internal virtual (int Across, int Down) Way => IsWindingUp ? (0, -1) : (_across, _down);
@@ -157,7 +148,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
     }
 
     /// <summary>Whether it has crashed and its crash is playing out.</summary>
-    public virtual bool IsCrashing => _stage == Stage.Crashed;
+    public virtual bool IsCrashing => _stage.Current is Crashed;
 
     /// <summary>The updates left before she falls drained out of the crash, when she has been let fall in it; none otherwise.</summary>
     private int? _fallsDrainedIn;
@@ -207,7 +198,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// her by nothing at all. So it is on the update that launches her, whose pose moves her by nothing yet. Flying,
     /// from her first update of flight, she takes it as part of her flight.
     /// </summary>
-    public override bool MovedFromOutside => _stage == Stage.Flying && FlownFrom is not null;
+    public override bool MovedFromOutside => _stage.Current is Flying && FlownFrom is not null;
 
     /// <summary>A knockback waits while she is in this state, as the cartridge refuses it here and tries again each update of its time.</summary>
     public override bool HoldsOffInterruptions => true;
@@ -261,7 +252,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
         if (_lifted)
         {
             owner.Position += PixelOffset.FromWhole(0, -samus.Values.ShinesparkLift);
-            owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
+            owner.Room.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
         }
 
         // The spark's speed across is her dash from the windup's first update, as the cartridge's windup sets her run
@@ -270,7 +261,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
         samus.BoostFully();
         samus.BeginSparkColouring();
         samus.EndHurt();
-        _stage = Stage.WindingUp;
+        _stage.ChangeTo(new WindingUp());
         _left = Countdown.Of(samus.Values.ShinesparkWindupUpdates);
 
         // The gain the flight rises by is set as the windup begins, as the cartridge's windup sets the words it keeps
@@ -286,33 +277,66 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
-        var samus = (Samus)owner;
-        switch (_stage)
-        {
-            case Stage.WindingUp:
-                WindUp(samus);
-                return null;
-            case Stage.Flying:
-                return Fly(samus);
-            case Stage.Crashed:
-                // Its glow is kept going through the crash, and outlasts its end by a moment.
-                bool over = StepCrash(samus);
-                samus.KeepSparkGlow(over ? samus.Values.SparkFinishedGlowUpdates : samus.Values.SparkGlowUpdates);
-                if (!over)
-                {
-                    if (_fallsDrainedIn is int left && (_fallsDrainedIn = left - 1) == 0)
-                        return DrainedState.Of(owner, DrainedState.Pose.Kneeling, canStand: false);
-                    return null;
-                }
+        _sparking = owner;
+        _sparking = owner;
+        _stage.Step();
+        return _next;
+    }
 
-                // The crash ends with her stood by her feet where she is, in the air too, with no room felt for: one
-                // crashed up against a ceiling ends with her head in it, and in the air she falls from her next update.
-                // She stands in the plain pose of her facing, aiming ahead, whatever way the spark flew.
-                samus.TakeFormOutright(Player.Standing, feetKept: true, atOnce: true);
-                samus.Aim = Aim.Forward;
-                return StandingState.Of(owner);
-            default:
-                throw new InvalidOperationException($"Undefined shinespark stage {_stage}.");
+    /// <summary>She hangs where she is, waiting for a direction to be launched in.</summary>
+    private sealed class WindingUp : State<ShinesparkState>
+    {
+        /// <inheritdoc/>
+        public override State<ShinesparkState> Step(ShinesparkState spark)
+        {
+            var samus = (Samus)spark._sparking;
+            spark.WindUp(samus);
+            spark._next = null;
+            return spark._stage.Current;
+        }
+    }
+
+    /// <summary>She flies in a straight line.</summary>
+    private sealed class Flying : State<ShinesparkState>
+    {
+        /// <inheritdoc/>
+        public override State<ShinesparkState> Step(ShinesparkState spark)
+        {
+            var samus = (Samus)spark._sparking;
+            spark._next = spark.Fly(samus);
+            return spark._stage.Current;
+        }
+    }
+
+    /// <summary>She is held where the flight ended while the crash plays out.</summary>
+    private sealed class Crashed : State<ShinesparkState>
+    {
+        /// <inheritdoc/>
+        public override State<ShinesparkState> Step(ShinesparkState spark)
+        {
+            Player owner = spark._sparking;
+            var samus = (Samus)spark._sparking;
+            // Its glow is kept going through the crash, and outlasts its end by a moment.
+            bool over = spark.StepCrash(samus);
+            samus.KeepSparkGlow(over ? samus.Values.SparkFinishedGlowUpdates : samus.Values.SparkGlowUpdates);
+            if (!over)
+            {
+                if (spark._fallsDrainedIn is int left && (spark._fallsDrainedIn = left - 1) == 0)
+                {
+                    spark._next = DrainedState.Of(owner, DrainedState.Pose.Kneeling, canStand: false);
+                    return spark._stage.Current;
+                }
+                spark._next = null;
+                return spark._stage.Current;
+            }
+
+            // The crash ends with her stood by her feet where she is, in the air too, with no room felt for: one
+            // crashed up against a ceiling ends with her head in it, and in the air she falls from her next update.
+            // She stands in the plain pose of her facing, aiming ahead, whatever way the spark flew.
+            samus.TakeFormOutright(Player.Standing, feetKept: true, atOnce: true);
+            samus.Aim = Aim.Forward;
+            spark._next = StandingState.Of(owner);
+            return spark._stage.Current;
         }
     }
 
@@ -385,9 +409,9 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
     {
         _across = across;
         _down = down;
-        _stage = Stage.Flying;
+        _stage.ChangeTo(new Flying());
         FlownFrom = null;
-        samus.Room.Session.Sounds.Request(Sounds.Shinespark, channel: "samus", priority: SoundPriority.High);
+        samus.Room.Sounds.Request(Sounds.Shinespark, channel: "samus", priority: SoundPriority.High);
     }
 
     /// <summary>
@@ -409,7 +433,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
         samus.HoldHurtForSpark();
         samus.KeepSparkGlow(samus.Values.SparkGlowUpdates);
         FlownFrom = samus.Position;
-        Pixels gravity = Pixels.FromNumber(samus.Medium.Gravity);
+        Pixels gravity = samus.Medium.Gravity;
         bool stoppedAcross = false, stoppedDown = false;
         if (_across != 0)
         {
@@ -432,7 +456,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
                 _ = samus.TakeBlockPull();
 
             // The view lags her flight across by fifteen pixels at most.
-            samus.Room.Session.Camera.CapFollowAcross(samus.Position.X, ViewLagAcross);
+            samus.Room.Camera.CapFollowAcross(samus.Position.X, ViewLagAcross);
         }
 
         if (_down != 0)
@@ -459,7 +483,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
                 || samus.MoveDownBy(climb, clearsWay: true).Blocked;
 
             // And her flight upward by fourteen.
-            samus.Room.Session.Camera.CapFollowUpOrDown(samus.Position.Y, ViewLagUp, risingOnly: true);
+            samus.Room.Camera.CapFollowUpOrDown(samus.Position.Y, ViewLagUp, risingOnly: true);
         }
 
         // A diagonal spark slides up a wall it meets, and ends only when it can rise no further.
@@ -467,14 +491,14 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
 
         // The tester's invincibility takes away only the spark's end for want of energy: it goes on costing her,
         // down to one.
-        bool cannotDie = samus.Room.Session.Service<Assists.TesterAssists>().Now(samus.Room.Session).Invincible;
+        bool cannotDie = samus._assists.Now(samus.Room.Session).Invincible;
         int energy = samus.Inventory.Amount(Amounts.Energy);
         bool spent = !cannotDie && energy < samus.Values.ShinesparkLeastEnergy;
         if (cannotDie ? energy > 1 : !spent)
             PayForFlight(samus);
         if (!stopped && !spent)
             return null;
-        _stage = Stage.Crashed;
+        _stage.ChangeTo(new Crashed());
         FlownFrom = null;
         if (samus.Room.TellsLooks)
             samus.Room.Shows("shinespark_crashed", PixelPosition.FromWhole(samus.BodyRect.Left + samus.BodyRect.Width / 2, samus.BodyRect.Top + samus.BodyRect.Height / 2));
@@ -486,10 +510,11 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
         samus.Velocity = PixelVelocity.Zero;
         samus.FallFromRest();
         samus.EndHurt();
-        (_crash, _crashRadius) = (Crash.Expanding, 0);
+        _crashRadius = 0;
+        _crash.ChangeTo(new Expanding());
         (_firstAngle, _secondAngle) = samus.Facing == Facing.Left ? (32, 160) : (224, 96);
-        samus.Room.Session.Sounds.Request(Sounds.SamusHurt, channel: "samus");
-        samus.Room.Session.Sounds.Request(Sounds.ShinesparkEnd, channel: "samus");
+        samus.Room.Sounds.Request(Sounds.SamusHurt, channel: "samus");
+        samus.Room.Sounds.Request(Sounds.ShinesparkEnd, channel: "samus");
         if (samus.Values.ShinesparkEchoShot.Length == 0)
             return null;
         ShotType shot = ShotType.Read(samus.Room.Content, samus.Values.ShinesparkEchoShot);
@@ -596,7 +621,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
         int turn = samus.Facing == Facing.Left ? CrashTurn : -CrashTurn;
         (_firstAngle, _secondAngle) = (_firstAngle + turn, _secondAngle + turn);
         if (samus.OrbitTravel.Advance())
-            _crash = Crash.Contracting;
+            _crash.ChangeTo(new Contracting());
     }
 
     /// <summary>Plays one update of the crash and returns whether it is over.</summary>
@@ -604,46 +629,88 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// <returns>Whether it is so.</returns>
     protected virtual bool StepCrash(Samus samus)
     {
-        switch (_crash)
+        _crashing = samus;
+        _crash.Step();
+        return _crashOver;
+    }
+
+    /// <summary>They move out from her.</summary>
+    private sealed class Expanding : State<ShinesparkState>
+    {
+        /// <inheritdoc/>
+        public override State<ShinesparkState> Step(ShinesparkState spark)
         {
-            case Crash.Expanding:
-                // They are out far enough once they had been before this step.
-                bool farEnough = _crashRadius >= CrashCirclingRadius;
-                _crashRadius += CrashRadiusStep;
-                if (farEnough)
-                    _crash = Crash.Circling;
-                break;
+            Samus samus = spark._crashing;
 
-            case Crash.Circling:
-                CircleEchoes(samus);
-                break;
-
-            case Crash.Contracting:
-                _crashRadius -= CrashRadiusStep;
-                if (_crashRadius <= 0)
-                {
-                    (_crash, _crashRadius) = (Crash.Holding, 0);
-                    _left = Countdown.Of(samus.Values.ShinesparkCrashUpdates);
-                }
-
-                break;
-
-            default:
-                // The hold is counted out in full, and the echoes are let go on the update after its last.
-                if (_left.IsRunning)
-                {
-                    _left = _left.Stepped();
-                    return false;
-                }
-
-                // The echoes are let go along the line the spark flew: to either side of it, or along a diagonal.
-                (int first, int second) = _across == 0 ? (64, 192) : _down == 0 ? (0, 128) : _across > 0 ? (224, 96) : (32, 160);
-                LetGo(samus, first, second);
-                return true;
+            // They are out far enough once they had been before this step.
+            bool farEnough = spark._crashRadius >= CrashCirclingRadius;
+            spark._crashRadius += CrashRadiusStep;
+            if (farEnough)
+                spark._crash.ChangeTo(new Circling());
+            spark._firstEcho?.Circle(samus, spark._firstAngle, spark._crashRadius);
+            spark._secondEcho?.Circle(samus, spark._secondAngle, spark._crashRadius);
+            spark._crashOver = false;
+            return spark._crash.Current;
         }
+    }
 
-        _firstEcho?.Circle(samus, _firstAngle, _crashRadius);
-        _secondEcho?.Circle(samus, _secondAngle, _crashRadius);
-        return false;
+    /// <summary>They go round her, for as long as the travel the last crash left has to run.</summary>
+    private sealed class Circling : State<ShinesparkState>
+    {
+        /// <inheritdoc/>
+        public override State<ShinesparkState> Step(ShinesparkState spark)
+        {
+            Samus samus = spark._crashing;
+            spark.CircleEchoes(samus);
+            spark._firstEcho?.Circle(samus, spark._firstAngle, spark._crashRadius);
+            spark._secondEcho?.Circle(samus, spark._secondAngle, spark._crashRadius);
+            spark._crashOver = false;
+            return spark._crash.Current;
+        }
+    }
+
+    /// <summary>They are drawn back in to her.</summary>
+    private sealed class Contracting : State<ShinesparkState>
+    {
+        /// <inheritdoc/>
+        public override State<ShinesparkState> Step(ShinesparkState spark)
+        {
+            Samus samus = spark._crashing;
+            spark._crashRadius -= CrashRadiusStep;
+            if (spark._crashRadius <= 0)
+            {
+                spark._crashRadius = 0;
+                spark._crash.ChangeTo(new Holding());
+                spark._left = Countdown.Of(samus.Values.ShinesparkCrashUpdates);
+            }
+
+            spark._firstEcho?.Circle(samus, spark._firstAngle, spark._crashRadius);
+            spark._secondEcho?.Circle(samus, spark._secondAngle, spark._crashRadius);
+            spark._crashOver = false;
+            return spark._crash.Current;
+        }
+    }
+
+    /// <summary>They lie on her, until her hold is over and they are let go.</summary>
+    private sealed class Holding : State<ShinesparkState>
+    {
+        /// <inheritdoc/>
+        public override State<ShinesparkState> Step(ShinesparkState spark)
+        {
+            Samus samus = spark._crashing;
+            // The hold is counted out in full, and the echoes are let go on the update after its last.
+            if (spark._left.IsRunning)
+            {
+                spark._left = spark._left.Stepped();
+                spark._crashOver = false;
+                return spark._crash.Current;
+            }
+
+            // The echoes are let go along the line the spark flew: to either side of it, or along a diagonal.
+            (int first, int second) = spark._across == 0 ? (64, 192) : spark._down == 0 ? (0, 128) : spark._across > 0 ? (224, 96) : (32, 160);
+            spark.LetGo(samus, first, second);
+            spark._crashOver = true;
+            return spark._crash.Current;
+        }
     }
 }

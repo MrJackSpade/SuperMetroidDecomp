@@ -57,7 +57,7 @@ public partial class SwooperFlames : Enemy, IReachedByBlast
     protected override void Behave()
     {
         Swooper swooper = _swooper ?? throw new InvalidOperationException($"The flames \"{Name}\" are in no room.");
-        Room.Session.Random.Next();
+        Room.Random.Next();
         if (swooper.IsDead)
         {
             Room.Remove(this);

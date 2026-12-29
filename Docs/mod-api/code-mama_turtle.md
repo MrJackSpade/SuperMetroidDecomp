@@ -57,6 +57,12 @@ A speed turned round as the cartridge turns it: its whole pixels complemented an
 
 **Gives** number: the speed the other way.
 
+#### `self:doing()`
+
+What she is doing, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
 #### `self:shell_left()`
 
 How high her shell stands at each pixel from her middle to the left, her middle first, in pixels and negative.
@@ -68,20 +74,6 @@ How high her shell stands at each pixel from her middle to the left, her middle 
 How high her shell stands at each pixel to the right of her middle, the first of them first, in pixels and negative.
 
 **Gives** table, a list of whole number.
-
-#### `self:doing()`
-
-What she is doing.
-
-**Gives** one of "placed", "placed_and_woken", "posed", "asleep", "woken", "leaving_shell", "entering_shell", "rising_to_hover", "hovering", "rising_to_peak", "hovering_at_peak", "falling".
-
-#### `self:set_doing(doing)`
-
-Sets it: what she is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "placed", "placed_and_woken", "posed", "asleep", "woken", "leaving_shell", "entering_shell", "rising_to_hover", "hovering", "rising_to_peak", "hovering_at_peak", "falling" | What she is doing. |
 
 #### `self:wait()`
 

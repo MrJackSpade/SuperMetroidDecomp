@@ -35,31 +35,9 @@ The part of the flame that touches: Samus, whom it hurts, and her shots and the 
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "resting", "bursting", "spent".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "resting", "bursting", "spent" | What it is doing. |
-
-#### `self:rest()`
-
-The updates left before it bursts, at first as its data says and after that as it is placed with.
-
-**Gives** whole number of updates left.
-
-#### `self:set_rest(rest)`
-
-Sets it: the updates left before it bursts, at first as its data says and after that as it is placed with.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `rest` | whole number of updates left | The updates left before it bursts, at first as its data says and after that as it is placed with. |
+**Gives** the name of the state it is in.
 
 ### hibashi: what your code may give
 

@@ -69,7 +69,7 @@ public sealed class VisorModChecks
     public void TheVisorIsAStyleTheGamesOwnAreSteppedOnTo()
     {
         using ModPlaying play = Playing();
-        HudStyles styles = HudStyles.Of(play.Session);
+        HudStyles styles = play.Session.Service<HudStyles>();
         Expect.Equal(Visor, styles.All(play.Session)[^1].Name);
         Expect.Equal("VISOR", styles.All(play.Session)[^1].Words);
         Expect.Equal(Visor, styles.Chosen(play.Session));

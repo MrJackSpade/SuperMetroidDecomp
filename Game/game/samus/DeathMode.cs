@@ -42,8 +42,20 @@ namespace Game;
 /// suit's breaking up ("death_explosion"), drawn facing right and mirrored where she died facing left, each step of
 /// which names the step of her death's colours it is shown in with the cue "shade:" and its number.
 /// </remarks>
-public partial class DeathMode : GameMode
+public partial class DeathMode : GameMode, Engine.Core.ITakes<Compatibility.SharedFadeCount>, Engine.Core.ITakes<Game.Settings.HudStyles>
 {
+    /// <summary>The session's styles of the HUD, handed as this is made.</summary>
+    private Game.Settings.HudStyles _hudStyles = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Game.Settings.HudStyles>.Take(Game.Settings.HudStyles service) => _hudStyles = service;
+
+    /// <summary>The session's count of steps the gradual fades share, handed as this is made.</summary>
+    private Compatibility.SharedFadeCount _fadeCount = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Compatibility.SharedFadeCount>.Take(Compatibility.SharedFadeCount service) => _fadeCount = service;
+
     /// <summary>The data file of how her death is played.</summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "samus/death.json";
@@ -63,36 +75,11 @@ public partial class DeathMode : GameMode
         PlayerMayDie = false, PlayerMayBeSaved = false, MayPause = false, ServicesMayTakeOver = false, CountsPlayTime = false,
     };
 
-    /// <summary>How far her death has got, in order.</summary>
-    private enum Stage
-    {
-        /// <summary>One last update of play with time standing still, at whose end she is made ready.</summary>
-        LastPass,
-
-        /// <summary>Everything but her goes black, play going on beneath.</summary>
-        BlackingOut,
-
-        /// <summary>She is shown as she was, alone, until no music asked for is still waiting.</summary>
-        WaitingForMusic,
-
-        /// <summary>She is in her death's pose, its pictures moving on, before her colours flash.</summary>
-        BeforeFlash,
-
-        /// <summary>Her colours flash between the colourings of her death's flash.</summary>
-        Flashing,
-
-        /// <summary>Her suit breaks up, and everything else whitens.</summary>
-        BreakingUp,
-
-        /// <summary>Nothing of her is left, and the white screen goes black before the game over screen.</summary>
-        FinalBlackOut,
-    }
-
     /// <summary>The updates her suit has been breaking up for after the one it began on, all of them once it has; none until it begins. A look of the HUD is told it (#5311).</summary>
-    internal int? SuitBreaksFor => _stage switch
+    internal int? SuitBreaksFor => _stage.Current switch
     {
-        Stage.BreakingUp when _breaking is { } breaking => breaking.Steps.Take(_breakStep + 1).Sum(step => step.Updates) - _breakLeft - 1,
-        Stage.FinalBlackOut when _breaking is { } broken => broken.Steps.Sum(step => step.Updates) - 1,
+        BreakingUp when _breaking is { } breaking => breaking.Steps.Take(_breakStep + 1).Sum(step => step.Updates) - _breakLeft - 1,
+        FinalBlackOut when _breaking is { } broken => broken.Steps.Sum(step => step.Updates) - 1,
         _ => null,
     };
 
@@ -108,8 +95,14 @@ public partial class DeathMode : GameMode
     /// <summary>What she is shown by over the cover, copying her own picture; null before her death takes control.</summary>
     private ActorVisual? _figure;
 
-    /// <summary>How far her death has got.</summary>
-    private Stage _stage = Stage.LastPass;
+    /// <summary>How far her death has got, each stage of it a state of its own.</summary>
+    private readonly StateMachine<DeathMode> _stage;
+
+    /// <summary>The input of this update, as the step of its stage is given it.</summary>
+    private GameInput _input = null!;
+
+    /// <summary>The mode the step of its stage answered this update.</summary>
+    private GameMode _next = null!;
 
     /// <summary>How many steps the black-out of everything but her has taken.</summary>
     private int _fadeSteps;
@@ -154,6 +147,7 @@ public partial class DeathMode : GameMode
     /// <param name="playing">The play she died in, which is not gone back to.</param>
     public DeathMode(PlayingMode playing)
     {
+        _stage = new StateMachine<DeathMode>(this, new LastPass());
         ArgumentNullException.ThrowIfNull(playing);
         _playing = playing;
     }
@@ -177,122 +171,185 @@ public partial class DeathMode : GameMode
     /// <inheritdoc/>
     public override GameMode Step(GameInput input)
     {
-        var samus = (Samus)Session.Player;
-        DeathData data = _data ?? throw NotEntered();
-        ScreenFade cover = _cover ?? throw NotEntered();
+        _input = input;
         // Play stops part way through her death, and her energy on the HUD rolls on to nought by the death's own updates.
-        if (_stage is not (Stage.LastPass or Stage.BlackingOut))
+        if (_stage.Current is not (LastPass or BlackingOut))
             (_playing.Hud as Hud)?.RollOn(Session, _playing.Room);
-        switch (_stage)
+        _stage.Step();
+        return _next;
+    }
+
+    /// <summary>One last update of play with time standing still, at whose end she is made ready.</summary>
+    private sealed class LastPass : State<DeathMode>
+    {
+        /// <inheritdoc/>
+        public override State<DeathMode> Step(DeathMode death)
         {
-            case Stage.LastPass:
-            {
-                if (_playing.PlayBeneath(input, TimeStandingStill) is { } elsewhere)
-                    return elsewhere;
+            GameInput input = death._input;
+            var samus = (Samus)death.Session.Player;
+            DeathData data = death._data ?? throw NotEntered();
+            ScreenFade cover = death._cover ?? throw NotEntered();
+        if (death._playing.PlayBeneath(input, TimeStandingStill) is { } elsewhere)
+        {
+            death._next = elsewhere;
+            return death._stage.Current;
+        }
 
-                // The black-out begins, changing nothing yet, and she is made ready.
-                cover.Cover(0, data.FadeParts);
-                samus.SettleForDeath();
-                _stage = Stage.BlackingOut;
-                return this;
-            }
+        // The black-out begins, changing nothing yet, and she is made ready.
+        cover.Cover(0, data.FadeParts);
+        samus.SettleForDeath();
+        death._stage.ChangeTo(new BlackingOut());
+        death._next = death;
+        return death._stage.Current;
+        }
+    }
 
-            case Stage.BlackingOut:
-            {
-                if (_playing.PlayBeneath(input, TimeStandingStill) is { } elsewhere)
-                    return elsewhere;
-                int parts = data.FadeParts;
-                if (!Session.Service<Compatibility.SharedFadeCount>().TakeStep(parts))
-                {
-                    // The first step shows everything as it was, and each after it a part darker, to black. When the
-                    // black-out is over is by the count every fade shares, which a fade cut short before it may
-                    // have left part way.
-                    cover.Cover(Math.Min(_fadeSteps++, parts), parts);
-                }
-                else
-                {
-                    cover.Cover(parts, parts);
+    /// <summary>Everything but her goes black, play going on beneath.</summary>
+    private sealed class BlackingOut : State<DeathMode>
+    {
+        /// <inheritdoc/>
+        public override State<DeathMode> Step(DeathMode death)
+        {
+            GameInput input = death._input;
+            var samus = (Samus)death.Session.Player;
+            DeathData data = death._data ?? throw NotEntered();
+            ScreenFade cover = death._cover ?? throw NotEntered();
+        if (death._playing.PlayBeneath(input, TimeStandingStill) is { } elsewhere)
+        {
+            death._next = elsewhere;
+            return death._stage.Current;
+        }
+        int parts = data.FadeParts;
+        if (!death._fadeCount.TakeStep(parts))
+        {
+            // The first step shows everything as it was, and each after it a part darker, to black. When the
+            // black-out is over is by the count every fade shares, which a fade cut short before it may
+            // have left part way.
+            cover.Cover(Math.Min(death._fadeSteps++, parts), parts);
+        }
+        else
+        {
+            cover.Cover(parts, parts);
 
-                    // The update after the last part: every library is told to stop, which no number of sounds
-                    // waiting turns away, and the death's music is asked for behind the stop and its set.
-                    Session.Sounds.StopAll(SoundPriority.Essential);
-                    Session.Sounds.RequestMusic("");
-                    Compatibility.CartridgeSounds.Of(Session).AskMusicSet(data.MusicSet);
-                    Session.Sounds.RequestMusic(data.Music, data.MusicWait);
-                    _stage = Stage.WaitingForMusic;
-                }
+            // The update after the last part: every library is told to stop, which no number of sounds
+            // waiting turns away, and the death's music is asked for behind the stop and its set.
+            death.Session.Sounds.StopAll(SoundPriority.Essential);
+            death.Session.Sounds.RequestMusic("");
+            Compatibility.CartridgeSounds.Of(death.Session).AskMusicSet(data.MusicSet);
+            death.Session.Sounds.RequestMusic(data.Music, data.MusicWait);
+            death._stage.ChangeTo(new WaitingForMusic());
+        }
 
-                ShowFigure(samus, shows: true);
-                return this;
-            }
+        death.ShowFigure(samus, shows: true);
+        death._next = death;
+        return death._stage.Current;
+        }
+    }
 
-            case Stage.WaitingForMusic:
-            {
-                // Nothing plays and she is shown as she was. Once the music's queue is empty her death begins, to
-                // be shown from the next update.
-                if (!Session.Sounds.HasQueuedMusic)
-                    BeginDying(samus, data);
-                return this;
-            }
+    /// <summary>She is shown as she was, alone, until no music asked for is still waiting.</summary>
+    private sealed class WaitingForMusic : State<DeathMode>
+    {
+        /// <inheritdoc/>
+        public override State<DeathMode> Step(DeathMode death)
+        {
+            var samus = (Samus)death.Session.Player;
+            DeathData data = death._data ?? throw NotEntered();
+        // Nothing plays and she is shown as she was. Once the music's queue is empty her death begins, to
+        // be shown from the next update.
+        if (!death.Session.Sounds.HasQueuedMusic)
+            death.BeginDying(samus, data);
+        death._next = death;
+        return death._stage.Current;
+        }
+    }
 
-            case Stage.BeforeFlash:
-            {
-                // Her pose's pictures move on only through this wait.
-                FrameTimeline pose = _pose ?? throw NotEntered();
-                if (--_poseLeft <= 0 && _poseStep < pose.Steps.Count - 1)
-                    _poseLeft = pose.Steps[++_poseStep].Updates;
-                Show(samus, pose.Steps[_poseStep], mirrored: false);
-                if (--_left == 0)
-                    (_stage, _left) = (Stage.Flashing, data.FlashUpdates);
-                return this;
-            }
+    /// <summary>She is in her death's pose, its pictures moving on, before her colours flash.</summary>
+    private sealed class BeforeFlash : State<DeathMode>
+    {
+        /// <inheritdoc/>
+        public override State<DeathMode> Step(DeathMode death)
+        {
+            var samus = (Samus)death.Session.Player;
+            DeathData data = death._data ?? throw NotEntered();
+        // Her pose's pictures move on only through this wait.
+        FrameTimeline pose = death._pose ?? throw NotEntered();
+        if (--death._poseLeft <= 0 && death._poseStep < pose.Steps.Count - 1)
+            death._poseLeft = pose.Steps[++death._poseStep].Updates;
+        death.Show(samus, pose.Steps[death._poseStep], mirrored: false);
+        if (--death._left == 0)
+        {
+            death._left = data.FlashUpdates;
+            death._stage.ChangeTo(new Flashing());
+        }
+        death._next = death;
+        return death._stage.Current;
+        }
+    }
 
-            case Stage.Flashing:
-            {
-                if (--_left == 0)
-                {
-                    // The flash's last update shows its last colouring, and her suit begins to break up: its first
-                    // picture is shown on this update, which counts as the first of that picture's.
-                    FrameTimeline breaking = _breaking ?? throw NotEntered();
-                    samus.ShowDeathColours(data.FlashLastShade);
-                    (_breakStep, _breakLeft, _whitens, _whiteout) = (0, breaking.Steps[0].Updates, false, 0);
-                    _stage = Stage.BreakingUp;
-                    return StepBreakingUp(samus, data);
-                }
+    /// <summary>Her colours flash between the colourings of her death's flash.</summary>
+    private sealed class Flashing : State<DeathMode>
+    {
+        /// <inheritdoc/>
+        public override State<DeathMode> Step(DeathMode death)
+        {
+            var samus = (Samus)death.Session.Player;
+            DeathData data = death._data ?? throw NotEntered();
+        if (--death._left == 0)
+        {
+            // The flash's last update shows its last colouring, and her suit begins to break up: its first
+            // picture is shown on this update, which counts as the first of that picture's.
+            FrameTimeline breaking = death._breaking ?? throw NotEntered();
+            samus.ShowDeathColours(data.FlashLastShade);
+            (death._breakStep, death._breakLeft, death._whitens, death._whiteout) = (0, breaking.Steps[0].Updates, false, 0);
+            death._stage.ChangeTo(new BreakingUp());
+            death._next = death.StepBreakingUp(samus, data);
+            return death._stage.Current;
+        }
 
-                if (--_flashLeft == 0)
-                {
-                    List<DeathFlashStepData> flash = data.Flash;
-                    _flashStep = (_flashStep + 1) % flash.Count;
-                    _flashLeft = flash[_flashStep].Updates;
-                    samus.ShowDeathColours(flash[_flashStep].Shade);
-                }
+        if (--death._flashLeft == 0)
+        {
+            List<DeathFlashStepData> flash = data.Flash;
+            death._flashStep = (death._flashStep + 1) % flash.Count;
+            death._flashLeft = flash[death._flashStep].Updates;
+            samus.ShowDeathColours(flash[death._flashStep].Shade);
+        }
 
-                ShowAsLastShown(samus, shows: true);
-                return this;
-            }
+        death.ShowAsLastShown(samus, shows: true);
+        death._next = death;
+        return death._stage.Current;
+        }
+    }
 
-            case Stage.BreakingUp:
-            {
-                // Everything but her shows the whiteout's next colour, and rests on the one its data says.
-                if (_whitens)
-                {
-                    ShowWhiteout(samus, data, _whiteout);
-                    _whiteout = Math.Min(_whiteout + 1, data.WhiteoutResting);
-                }
+    /// <summary>Her suit breaks up, and everything else whitens.</summary>
+    private sealed class BreakingUp : State<DeathMode>
+    {
+        /// <inheritdoc/>
+        public override State<DeathMode> Step(DeathMode death)
+        {
+            var samus = (Samus)death.Session.Player;
+            DeathData data = death._data ?? throw NotEntered();
+        // Everything but her shows the whiteout's next colour, and rests on the one its data says.
+        if (death._whitens)
+        {
+            death.ShowWhiteout(samus, data, death._whiteout);
+            death._whiteout = Math.Min(death._whiteout + 1, data.WhiteoutResting);
+        }
 
-                return StepBreakingUp(samus, data);
-            }
+        death._next = death.StepBreakingUp(samus, data);
+        return death._stage.Current;
+        }
+    }
 
-            case Stage.FinalBlackOut:
-            {
-                // The last black-out plays nothing: the update's random number is drawn, and the screen darkens.
-                Session.OpenUpdate();
-                return Session.Darkness.Darken() ? Menus.GameOverMode.Of(Session) : this;
-            }
-
-            default:
-                throw new InvalidOperationException($"Samus's death has no stage {_stage}.");
+    /// <summary>Nothing of her is left, and the white screen goes black before the game over screen.</summary>
+    private sealed class FinalBlackOut : State<DeathMode>
+    {
+        /// <inheritdoc/>
+        public override State<DeathMode> Step(DeathMode death)
+        {
+        // The last black-out plays nothing: the update's random number is drawn, and the screen darkens.
+        death.Session.OpenUpdate();
+        death._next = death.Session.Darkness.Darken() ? Menus.GameOverMode.Of(death.Session, death._hudStyles) : death;
+        return death._stage.Current;
         }
     }
 
@@ -313,7 +370,7 @@ public partial class DeathMode : GameMode
         _poseLeft = data.PoseFirstUpdates;
         _left = data.BeforeFlashUpdates;
         (_flashStep, _flashLeft) = (-1, data.FlashFirstWait);
-        _stage = Stage.BeforeFlash;
+        _stage.ChangeTo(new BeforeFlash());
     }
 
     /// <summary>
@@ -334,7 +391,7 @@ public partial class DeathMode : GameMode
                 ShowWhiteout(samus, data, data.WhiteoutLast);
                 ShowAsLastShown(samus, shows: false);
                 Session.Darkness.Restart(0, data.FinalFadeWait);
-                _stage = Stage.FinalBlackOut;
+                _stage.ChangeTo(new FinalBlackOut());
                 return this;
             }
 

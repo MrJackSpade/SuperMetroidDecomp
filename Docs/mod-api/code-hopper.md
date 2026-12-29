@@ -27,25 +27,17 @@ Sets it: whether it hangs from a ceiling and hops downward.
 | --- | --- | --- |
 | `on_ceiling` | boolean | Whether it hangs from a ceiling and hops downward. |
 
+#### `self:doing()`
+
+What it is doing, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
 #### `self:hop()`
 
 Its hopping: when it leaps, how high and which way, and where it is in the leap.
 
 **Gives** something of the game's own, to keep and to give back.
-
-#### `self:doing()`
-
-What it is doing.
-
-**Gives** one of "choosing_hop", "preparing", "choosing_direction", "starting", "hopping", "landed", "waiting".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "choosing_hop", "preparing", "choosing_direction", "starting", "hopping", "landed", "waiting" | What it is doing. |
 
 #### `self:big()`
 
@@ -60,20 +52,6 @@ Sets it: whether the hop chosen last is a big one.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `big` | boolean | Whether the hop chosen last is a big one. |
-
-#### `self:ready()`
-
-Whether its timeline has given the cue "ready" since it last landed, so that it may hop again.
-
-**Gives** boolean.
-
-#### `self:set_ready(ready)`
-
-Sets it: whether its timeline has given the cue "ready" since it last landed, so that it may hop again.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `ready` | boolean | Whether its timeline has given the cue "ready" since it last landed, so that it may hop again. |
 
 ### hopper: what your code may give
 

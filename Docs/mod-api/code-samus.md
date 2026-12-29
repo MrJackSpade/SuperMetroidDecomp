@@ -457,7 +457,7 @@ The sound of the spin she is in, as the cartridge picks it to ask for again; nul
 
 #### `self:strike_in_wall_jump()`
 
-A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall jump says so as its movement begins, by how far its pictures have got (Classic: `StepWallJump`).
+A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall jump says so as its movement begins, by how far its pictures have got.
 
 #### `self:body_breaks_bomb_block(power, active)`
 
@@ -651,6 +651,81 @@ Sets it: whether something that has hold of her keeps her from her scope, as the
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `scope_withheld` | boolean | Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her. |
+
+#### `self:is_drained()`
+
+Whether she is drained now.
+
+**Gives** boolean.
+
+#### `self:is_spin_jumping()`
+
+Whether she is in a spin jump.
+
+**Gives** boolean.
+
+#### `self:is_spinning_in_the_air()`
+
+Whether she spins in the air: in a spin jump, or off a wall.
+
+**Gives** boolean.
+
+#### `self:is_space_jumping()`
+
+Whether she is in a spin jump that sounds as a space jump.
+
+**Gives** boolean.
+
+#### `self:show_beam_colours_on(thing, shown)`
+
+Shows her colours, as they stand, on something that is not hers, or takes them back from it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `thing` | something of the game's own, to keep and to give back | What draws the picture. |
+| `shown` | boolean | Whether it is shown them; otherwise they are taken back. |
+
+#### `self:can_stand_drained()`
+
+Whether, drained, she has the strength to get up; false while she is not drained.
+
+**Gives** boolean.
+
+#### `self:pose_drained(pose)`
+
+Puts her, drained, in a pose; she is left as she is while she is not drained.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
+
+#### `self:be_drained_in(pose)`
+
+Leaves her drained in a pose: drained already she is put in it, and up again she is drained again, what she was doing going on moving her beneath it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
+
+#### `self:let_go_from_beam()`
+
+Lets her go from the beam that pinned her; she is left as she is while she is not drained.
+
+#### `self:begin_drained_glow()`
+
+Has her, drained, glow with every colour in turn, each held for an update.
+
+#### `self:slow_drained_glow(most)`
+
+Has each colour of her glow held an update longer, up to a most.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `most` | whole number | The most updates a colour is held. |
+
+#### `self:end_drained_glow()`
+
+Ends her glow.
 
 #### `self:scope_starts(input)`
 
@@ -1795,6 +1870,76 @@ Sets it: whether her weapons took the shot of her last update, held or let go.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `took_shot` | boolean | Whether her weapons took the shot of her last update, held or let go. |
+
+#### `self:assists()`
+
+The session's tester's assists, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_assists(assists)`
+
+Sets it: the session's tester's assists, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `assists` | something of the game's own, to keep and to give back | The session's tester's assists, handed as this is made. |
+
+#### `self:journey()`
+
+The session's elevator's journey, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_journey(journey)`
+
+Sets it: the session's elevator's journey, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `journey` | something of the game's own, to keep and to give back | The session's elevator's journey, handed as this is made. |
+
+#### `self:drain_count()`
+
+The session's count the escape and the drain share, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_drain_count(drain_count)`
+
+Sets it: the session's count the escape and the drain share, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `drain_count` | something of the game's own, to keep and to give back | The session's count the escape and the drain share, handed as this is made. |
+
+#### `self:stride_pace()`
+
+The session's pace of a stride the cartridge left over, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_stride_pace(stride_pace)`
+
+Sets it: the session's pace of a stride the cartridge left over, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `stride_pace` | something of the game's own, to keep and to give back | The session's pace of a stride the cartridge left over, handed as this is made. |
+
+#### `self:schemes()`
+
+The session's control schemes, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_schemes(schemes)`
+
+Sets it: the session's control schemes, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `schemes` | something of the game's own, to keep and to give back | The session's control schemes, handed as this is made. |
 
 #### `self:step_bubbles()`
 
@@ -3104,7 +3249,7 @@ The sound of the spin she is in, as the cartridge picks it to ask for again; nul
 
 #### `strike_in_wall_jump(self)`
 
-A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall jump says so as its movement begins, by how far its pictures have got (Classic: `StepWallJump`).
+A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall jump says so as its movement begins, by how far its pictures have got.
 
 #### `body_breaks_bomb_block(self, power, active)`
 
@@ -3274,6 +3419,81 @@ Whether she has a shine stored.
 Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
 
 **Gives** boolean.
+
+#### `is_drained(self)`
+
+Whether she is drained now.
+
+**Gives** boolean.
+
+#### `is_spin_jumping(self)`
+
+Whether she is in a spin jump.
+
+**Gives** boolean.
+
+#### `is_spinning_in_the_air(self)`
+
+Whether she spins in the air: in a spin jump, or off a wall.
+
+**Gives** boolean.
+
+#### `is_space_jumping(self)`
+
+Whether she is in a spin jump that sounds as a space jump.
+
+**Gives** boolean.
+
+#### `show_beam_colours_on(self, thing, shown)`
+
+Shows her colours, as they stand, on something that is not hers, or takes them back from it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `thing` | something of the game's own, to keep and to give back | What draws the picture. |
+| `shown` | boolean | Whether it is shown them; otherwise they are taken back. |
+
+#### `can_stand_drained(self)`
+
+Whether, drained, she has the strength to get up; false while she is not drained.
+
+**Gives** boolean.
+
+#### `pose_drained(self, pose)`
+
+Puts her, drained, in a pose; she is left as she is while she is not drained.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
+
+#### `be_drained_in(self, pose)`
+
+Leaves her drained in a pose: drained already she is put in it, and up again she is drained again, what she was doing going on moving her beneath it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
+
+#### `let_go_from_beam(self)`
+
+Lets her go from the beam that pinned her; she is left as she is while she is not drained.
+
+#### `begin_drained_glow(self)`
+
+Has her, drained, glow with every colour in turn, each held for an update.
+
+#### `slow_drained_glow(self, most)`
+
+Has each colour of her glow held an update longer, up to a most.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `most` | whole number | The most updates a colour is held. |
+
+#### `end_drained_glow(self)`
+
+Ends her glow.
 
 #### `scope_starts(self, input)`
 

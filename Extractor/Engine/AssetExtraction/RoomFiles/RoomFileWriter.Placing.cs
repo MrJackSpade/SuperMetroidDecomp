@@ -423,7 +423,15 @@ internal sealed partial class RoomFileWriter
                         return zone;
                     }).ToList();
                     things.AddRange(zones);
-                    LinksOf(links, placed)["told_of_room"] = zones;
+                    // Its arena's walls go up and come down on the same words, after the screens are told.
+                    Placed walls = Placed.Kinded("relay", "BabyMetroidWalls").With("rules", new List<object>
+                    {
+                        new RoomFields { ["hears"] = "close", ["applies_patch"] = EngineAssetWriter.BabyMetroidWallsUp },
+                        new RoomFields { ["hears"] = "open", ["applies_patch"] = EngineAssetWriter.BabyMetroidWallsDown },
+                    });
+                    walls.Enemy = false;
+                    things.Add(walls);
+                    LinksOf(links, placed)["told_of_room"] = (List<Placed>)[.. zones, walls];
                 }
 
                 if (placed.Boss == "mother_brain")

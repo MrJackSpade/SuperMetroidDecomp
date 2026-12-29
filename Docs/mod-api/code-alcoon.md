@@ -13,23 +13,31 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### alcoon: what you can call
 
+#### `self:gravity()`
+
+The speed down it gains each update in the air, in pixels an update.
+
+**Gives** number.
+
+#### `self:facing_named(timeline)`
+
+The name of one of its timelines for the way it faces.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `timeline` | text | The timeline's name without the way, as "walking". |
+
+**Gives** text: the name with the way it faces.
+
 #### `self:take_stride()`
 
 Takes one stride the way it faces, then is put where sloped ground has it under its middle; a wall turns it round and starts its pacing over. Before it has first come out it strides nowhere, and is only put so.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "hidden", "leaping_out", "coming_down", "pacing", "breathing", "hopping_back", "dropping_back".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "hidden", "leaping_out", "coming_down", "pacing", "breathing", "hopping_back", "dropping_back" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:hide_x()`
 
@@ -102,6 +110,22 @@ Sets it: whether it strides at its walk's cues: from its landing until it hops b
 | `walks` | boolean | Whether it strides at its walk's cues: from its landing until it hops back. |
 
 ### alcoon: what your code may give
+
+#### `gravity(self)`
+
+The speed down it gains each update in the air, in pixels an update.
+
+**Gives** number.
+
+#### `facing_named(self, timeline)`
+
+The name of one of its timelines for the way it faces.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `timeline` | text | The timeline's name without the way, as "walking". |
+
+**Gives** text: the name with the way it faces.
 
 #### `take_stride(self)`
 

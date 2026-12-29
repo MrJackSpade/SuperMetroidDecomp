@@ -90,7 +90,7 @@ scheme is also given Samus's state and the player's configuration (#5088):
   them wrongly is set right by its layout, not by a second mapping. A scheme's buttons, whatever play reads, do not move them.
 - The player moves and resizes the touch controls on a screen of their own (`TouchLayoutScreen`, #5084), opened from the TOUCH
   page's LAYOUT. It knows no scheme: whatever controls the one chosen lays, a mod's too, are moved there, and each the player
-  changed is kept as a setting of that scheme's (`TouchPlaceSetting`), from the corner its scheme places it from. One not changed
+  changed is kept as a setting of that scheme's (`TouchLayout.TouchPlaces`), from the corner its scheme places it from. One not changed
   stands where its scheme says, and RESET TO DEFAULT there puts all of the scheme's back so. What a control gives is a share of
   its size, so a stick's zones grow and shrink with it.
 - The touch controls' scheme is read beside the player's buttons' one, as play is played (`GameHud.WithTouchControls`), and

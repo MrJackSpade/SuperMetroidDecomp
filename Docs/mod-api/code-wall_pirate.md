@@ -81,17 +81,9 @@ Puts it against the wall it has reached: less than eleven pixels into its block 
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, as its timelines' cues set it, each stage of it a state of its own.
 
-**Gives** one of "climbing", "attacking", "leaping".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "climbing", "attacking", "leaping" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:climbs_up()`
 

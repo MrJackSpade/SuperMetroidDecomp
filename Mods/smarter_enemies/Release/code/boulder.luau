@@ -25,7 +25,7 @@ function Boulder.behave(self)
 	local speed = player:speed()
 	local lands_for = samus.across_in(player, FALLS, AHEAD) + math.sign(speed) * IN_FRONT
 	if math.abs(lands_for - x) <= NEAR or (self:player_within_across(NEAR) and speed == 0) then
-		self:set_doing("first_drop")
+		self:begin_drop()
 	end
 end
 

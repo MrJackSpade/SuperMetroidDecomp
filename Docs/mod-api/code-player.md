@@ -167,6 +167,12 @@ Puts the player in the state that is the code `file`, a path in the mod, until i
 | --- | --- | --- |
 | `file` | text | The file of code, by its path in the mod, as "code/lifted.luau". |
 
+#### `self:lit()`
+
+The pixels the light the player carries reaches, about their place (light); null while they carry none, or have not the ability it needs.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
+
 #### `self:data_file()`
 
 The data file the player's values are read from (values).
@@ -402,13 +408,23 @@ Whether the player is on the way up. Gravity slowing a rise to rest, or past it,
 
 **Gives** boolean.
 
-#### `self:set_is_rising(is_rising)`
+#### `self:course()`
 
-Sets it: whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them.
+The player's course up or down: at rest, rising, adrift or falling. It is one thing at a time, and is kept apart from the speed.
+
+**Gives** one of "at_rest", "rising", "adrift", "falling", "rising_out_of_a_fall".
+
+#### `self:set_course(course)`
+
+Sets it: the player's course up or down: at rest, rising, adrift or falling. It is one thing at a time, and is kept apart from the speed.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `is_rising` | boolean | Whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them. |
+| `course` | one of "at_rest", "rising", "adrift", "falling", "rising_out_of_a_fall" | The player's course up or down: at rest, rising, adrift or falling. It is one thing at a time, and is kept apart from the speed. |
+
+#### `self:end_fall()`
+
+Ends a fall, whatever else the player's course is: a rise goes on as a rise.
 
 #### `self:is_adrift()`
 
@@ -416,27 +432,11 @@ Whether the player is adrift: left in the air neither rising nor falling, by som
 
 **Gives** boolean.
 
-#### `self:set_is_adrift(is_adrift)`
-
-Sets it: whether the player is adrift: left in the air neither rising nor falling, by something that put them there without starting a fall. Gravity draws an adrift player down as it wears a rise away, with no fastest fall, and there is no top for a state to turn into a fall: they are adrift until they land, or until something gives them a rise, a fall or a speed up or down of its own.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `is_adrift` | boolean | Whether the player is adrift: left in the air neither rising nor falling, by something that put them there without starting a fall. Gravity draws an adrift player down as it wears a rise away, with no fastest fall, and there is no top for a state to turn into a fall: they are adrift until they land, or until something gives them a rise, a fall or a speed up or down of its own. |
-
 #### `self:is_falling()`
 
 Whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
 
 **Gives** boolean.
-
-#### `self:set_is_falling(is_falling)`
-
-Sets it: whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `is_falling` | boolean | Whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still. |
 
 #### `self:drift()`
 
@@ -867,6 +867,44 @@ Moves the player's body down through the room's mover, upward when the distance 
 
 **Gives** boolean, whether it was stopped: how the move went.
 
+#### `self:tethers_on_them()`
+
+How many tethers tie the player now.
+
+**Gives** whole number.
+
+#### `self:note_tied_by(tether)`
+
+Notes that `tether` has tied the player.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tether` | something of the game's own, to keep and to give back | The tether, which has just tied them. |
+
+#### `self:note_untied_by(tether)`
+
+Notes that `tether` ties the player no longer.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tether` | something of the game's own, to keep and to give back | The tether, which has ended. |
+
+#### `self:tether_limit()`
+
+The pixels the player's place is kept within by the tethers that tie them: what is within every one's limit, which is nothing where two leave nothing between them; null while none ties them.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
+
+#### `self:tied(options)`
+
+A move's options with what the player's tethers keep them within, for a move of their body.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `options` | something of the game's own, to keep and to give back | How the move meets terrain and solids. |
+
+**Gives** something of the game's own, to keep and to give back: the same options while nothing ties them; otherwise those kept within the tethers' limit.
+
 #### `self:stays_in_state_this_update()`
 
 Whether something of the game's keeps the player in the state they are in on this update, whatever their movement met or their input asked: only the state's own end still takes them out of it. Asked once they have moved.
@@ -1028,6 +1066,16 @@ The medium the player is moving in: the liquid their feet are in, when it hinder
 
 **Gives** something of the game's own, to keep and to give back.
 
+#### `self:head_is_in_liquid()`
+
+Whether the player's head is under the room's liquid, whatever their equipment makes of it.
+
+**Gives** boolean.
+
+#### `self:apply_amount_rules()`
+
+Applies the rules by which the player's amounts drain and fill (amount rules), each once, in the order written: as their movement of the update is settled, before the room's ongoing damage is taken, and not on an update their state holds the room still.
+
 #### `self:feet_are_in_liquid()`
 
 Whether the player's feet are in the room's liquid, whatever their equipment makes of it.
@@ -1068,13 +1116,31 @@ Whether the top of the player's body is in a liquid that hinders them.
 
 #### `self:moves(state)`
 
-The move values of the state named `state`, in the medium the player is in.
+The move values of the state named `state`, in the medium the player is in: those that stand while they can do something, where the medium has any for it (moves with).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `state` | text | The name of the move values, as running moves. |
 
 **Gives** something of the game's own, to keep and to give back: the values.
+
+#### `self:ground_falls_toward()`
+
+The way the ground under the player's feet falls: 1 where it falls away to the right, -1 where it falls away to the left, and 0 on level ground, in the air, and where no sloped ground lies under them. It is told by the ground under the two edges of their body, as far above and below their feet as a body of their width climbs.
+
+**Gives** whole number: the way it falls.
+
+#### `self:ground_row_near(x, row, reach)`
+
+The highest row of solid ground in the column `x` within `reach` rows of `row` that has clear air above it; null for none.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | whole number | The column, in the room's pixels. |
+| `row` | whole number | The row the feet rest above. |
+| `reach` | whole number | How many rows above and below it are looked at. |
+
+**Gives** whole number or nil: the row; null for none.
 
 #### `self:free_heading()`
 
@@ -1392,6 +1458,22 @@ What the input asks of a player who has a swing, plainly: standing or running, w
 | `current` | player_state | The state the player is in. |
 
 **Gives** player_state or nil: the swing; null for none.
+
+#### `self:swings_in_order()`
+
+The player's swings in the order they are asked: the plain one, then the named ones as written.
+
+**Gives** something of the game's own, to keep and to give back: the swings; none for a player with none.
+
+#### `self:count_swing_actions_held()`
+
+Counts this update's holding of each action a swing is asked by.
+
+#### `self:waits_to_dodge()`
+
+Whether the player waits out a dodge just made, and may not dodge.
+
+**Gives** boolean.
 
 #### `self:dodge_asked(current)`
 
@@ -1835,6 +1917,50 @@ Whether the player moved through the latest update as one who has run into a wal
 
 Takes hold of the player: they stay where they are put until released.
 
+#### `self:conditions()`
+
+The conditions the player is in: what is done to them that lasts a while and takes something from them.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:holds_on_them()`
+
+How many holds have the player now.
+
+**Gives** whole number.
+
+#### `self:note_held_by(hold)`
+
+Notes that `hold` has taken the player.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | something of the game's own, to keep and to give back | The hold, which has just begun. |
+
+#### `self:note_let_go_by(hold)`
+
+Notes that `hold` has let the player go. Returns whether another hold still has them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | something of the game's own, to keep and to give back | The hold, which holds them no longer. |
+
+**Gives** boolean: true while a hold other than that one has them.
+
+#### `self:struggles_against(hold)`
+
+Whether the player's struggles count against `hold` now: it is the first of the holds on them that can be struggled out of. They struggle against one hold at a time.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | something of the game's own, to keep and to give back | One of the holds on them. |
+
+**Gives** boolean: true for the hold their struggles are counted by.
+
+#### `self:be_let_go_by_all()`
+
+Has every hold on the player let them go, as the room they were taken in is left.
+
 #### `self:hold_as_they_are(shown_still)`
 
 Takes hold of the player as they are: what they were doing is kept beneath the hold, neither left nor played, with the speed they had, and letting go (release) has them go on in it as though nothing had happened. A player already held stays held as they are.
@@ -2127,6 +2253,28 @@ Changes the player's own speed across for one update on the ground by `moves`. S
 | `moves` | something of the game's own, to keep and to give back | The move values of what the player is doing. |
 | `heading` | one of "left", "right"; may be left out | The way the player is headed when that is not the way they face, as walking backwards. |
 
+#### `self:steered_over_slopes(speed, moves, way)`
+
+A speed after one update on the ground by move values that a slope changes (changes on slopes). Steered, it gains up to the top speed, and one already past it loses the slowing each update until it is there; unsteered or reversing it slows. Then, moving, it gains the slope's share where the player travels down sloped ground, up to the most a slope gives, and loses it where they travel up. A player at rest is not set moving by a slope.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `speed` | number | The speed's size, in pixels an update. |
+| `moves` | something of the game's own, to keep and to give back | The move values of what the player is doing. |
+| `way` | one of "left", "right" | The way the speed carries them. |
+
+**Gives** number: the speed's size.
+
+#### `self:way_carried(heading?)`
+
+The way the player's own speed across carries them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `heading` | one of "left", "right"; may be left out | The way the player is headed, reversed while they reverse; null for the way they travel. |
+
+**Gives** one of "left", "right": the way.
+
 #### `self:steer_in_air(moves)`
 
 Changes the player's own speed across for one update in the air by `moves`. Only a reversal slows there: steered or unsteered, the speed gains. Returns whether the top speed replaced it.
@@ -2346,6 +2494,16 @@ Called as one of the player's own shots ends where it is, leaving what its endin
 | --- | --- | --- |
 | `shot` | shot | The shot, still in the room where it ends. |
 
+#### `self:turn_shot(shot, across, down)`
+
+Something one of the player's shots hit has turned it another way: the player is told (on shot turned), and then the shot, which says what becomes of it (on turned).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | shot | The shot, where it was turned and not yet sent on. |
+| `across` | whole number | -1 for left, 1 for right, 0 for neither. |
+| `down` | whole number | -1 for up, 1 for down, 0 for neither. |
+
 #### `self:on_fired(weapon, shots)`
 
 Called as a shot of `weapon` has been launched from the player's weapons, with the projectiles it launched, which count in their pool by now (shot pools) and have not yet had a turn. A game in which firing changes something of the player, or of the shot as it starts, says so here.
@@ -2442,7 +2600,7 @@ How far a press down by `distance` goes when it carries the bottom row of the pl
 
 #### `self:over_slopes(distance)`
 
-A distance across after the slopes ahead have taken their share of it. A player with no speed up or down, about to carry the leading edge of their body into sloped ground, moves only the share of the distance each such slope lets through, counted as the slopes count it: in 256ths of a pixel, the finer part dropped, at each slope in turn, one that lets the whole of it through among them. Every move of the player's own across takes it (move across by), and so does one a game's player makes besides, by the body they have as it is made.
+A distance across after the slopes ahead have taken their share of it. A player with no speed up or down, about to carry the leading edge of their body into sloped ground, moves only the share of the distance each such slope lets through, at each slope in turn, one that lets the whole of it through among them; where the game's rules say so the distance is counted in 256ths of a pixel, the finer part dropped (slope shares counted in256ths). Every move of the player's own across takes it (move across by), and so does one a game's player makes besides, by the body they have as it is made.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -2566,7 +2724,7 @@ Sets the player's aim from what is held, by the game's own rule for it.
 
 The state machine, once the player has entered a room.
 
-**Gives** something of the game's own, to keep and to give back.
+**Gives** the name of the state it is in.
 
 #### `self:half_height_of(form)`
 
@@ -2647,17 +2805,118 @@ The mediums the player moves in now: their own (mediums), unless the game's rule
 
 #### `self:speed_halvings()`
 
-How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
+How many times over the player's speed across is halved by things clinging to them. Whatever clings says how many (be slowed); it is never taken above most speed halvings.
 
 **Gives** whole number.
 
 #### `self:set_speed_halvings(speed_halvings)`
 
-Sets it: how many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
+Sets it: how many times over the player's speed across is halved by things clinging to them. Whatever clings says how many (be slowed); it is never taken above most speed halvings.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `speed_halvings` | whole number | How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings. |
+| `speed_halvings` | whole number | How many times over the player's speed across is halved by things clinging to them. Whatever clings says how many (be slowed); it is never taken above most speed halvings. |
+
+#### `self:be_slowed(times)`
+
+Has what clings to the player halve their speed across so many times, in place of however many it was; none frees them of it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `times` | whole number | How many times their speed across is halved. |
+
+#### `self:be_moved_to(at_x, at_y)`
+
+Puts the player where something that holds, carries or pushes them has them be, with no terrain asked. What moves them against their will moves them by this and the members after it, and writes nothing of theirs.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_x` | number | Where they are put. Across. |
+| `at_y` | number | Where they are put. Down. |
+
+#### `self:be_moved_by(by_x, by_y)`
+
+Moves the player by as much as something that holds, carries or pushes them moves them, with no terrain asked.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `by_x` | number | How far they are moved. Across. |
+| `by_y` | number | How far they are moved. Down. |
+
+#### `self:be_moved_across_unfollowed(at_x, at_y)`
+
+Puts the player somewhere (be moved to) and has the view take them to have stood there across, so that it does not follow the move as one of their own.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_x` | number | Where they are put. Across. |
+| `at_y` | number | Where they are put. Down. |
+
+#### `self:be_moved_down_unfollowed(at_x, at_y)`
+
+Puts the player somewhere (be moved to) and has the view take them to have stood there up and down, so that it does not follow the move as one of their own.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_x` | number | Where they are put. Across. |
+| `at_y` | number | Where they are put. Down. |
+
+#### `self:be_stopped()`
+
+Takes all the player's speed from them, as something that has hold of them does.
+
+#### `self:be_stopped_up_or_down()`
+
+Takes the player's speed up or down from them and leaves their speed across.
+
+#### `self:be_turned_back_up_or_down()`
+
+Turns the player's speed up or down the other way, as much as it was.
+
+#### `self:be_slowed_up_or_down_to(whole)`
+
+Cuts the player's speed up or down to so many whole pixels an update, the way it goes and its part of a pixel kept.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `whole` | whole number | The whole pixels an update it is cut to. |
+
+#### `self:be_turned_to_face(way)`
+
+Turns the player to face a way, as something that takes hold of them does.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `way` | one of "left", "right" | The way they are turned to face. |
+
+#### `self:let_aim_go()`
+
+Has the player aim at nothing but what is ahead of them.
+
+#### `self:drain(energy)`
+
+Takes energy from the player outright: no equipment lessens it, they are not knocked back and not made invincible. For what has worked out itself how much it takes (sap for a hit's).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `energy` | whole number | How much is taken. |
+
+#### `self:restore(amount, by)`
+
+Gives the player back some of an amount they carry, as something that heals them does.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `amount` | text | The amount's name. |
+| `by` | whole number | How much of it is given. |
+
+#### `self:restore_all(amount)`
+
+Gives the player back all they can carry of an amount.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `amount` | text | The amount's name. |
 
 #### `self:most_speed_halvings()`
 
@@ -2863,15 +3122,7 @@ Sets it: the room the player is in, or was last in; null until they have entered
 
 What holds the state the player is in; null until they have entered a room.
 
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_states_field(states_field?)`
-
-Sets it: what holds the state the player is in; null until they have entered a room.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `states_field` | something of the game's own, to keep and to give back; may be left out | What holds the state the player is in; null until they have entered a room. |
+**Gives** the name of the state it is in or nil.
 
 #### `self:body_field()`
 
@@ -3131,11 +3382,23 @@ Sets it: whether a move of the player's body reached a block that stops speed up
 | --- | --- | --- |
 | `gravity_stopped` | boolean | Whether a move of the player's body reached a block that stops speed up and down on this update (stops vertical speed): gravity then adds nothing to their speed for the rest of the update, until their next sets it again. |
 
+#### `self:tied_by()`
+
+The tethers that tie the player now, in the order they tied them (tether).
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
 #### `self:met()`
 
 Where the player's body met blocks on this update: the tile of terrain that stopped each move of the body, made or only tried, and wherever a state that moves the body a way of its own said it met them (meet blocks at).
 
 **Gives** table, a list of table of `left`, `top`, `width`, `height`.
+
+#### `self:amount_rules()`
+
+The rules of the player's amounts that have been applied, each by what it says, with the count it keeps.
+
+**Gives** something of the game's own, to keep and to give back.
 
 #### `self:values_laying()`
 
@@ -3281,6 +3544,26 @@ Sets it: whether the feet were in the room's liquid then; null just after arrivi
 | --- | --- | --- |
 | `feet_were_in_liquid` | boolean; may be left out | Whether the feet were in the room's liquid then; null just after arriving, which crosses no surface. |
 
+#### `self:swing_actions()`
+
+For each action a swing is asked by: how many updates it has been held since it was last pressed, this one counted, and, on the update it is let go, how many it had been held.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:dodge_wait()`
+
+The updates left before the player may dodge again (dodge wait updates).
+
+**Gives** whole number of updates left.
+
+#### `self:set_dodge_wait(dodge_wait)`
+
+Sets it: the updates left before the player may dodge again (dodge wait updates).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `dodge_wait` | whole number of updates left | The updates left before the player may dodge again (dodge wait updates). |
+
 #### `self:dodged_in_air()`
 
 Whether the player has dodged in the air since they last stood on the ground: one dodge is theirs until they land.
@@ -3378,6 +3661,26 @@ Sets it: how many updates have begun with interruption waiting.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `interruption_waited` | whole number | How many updates have begun with interruption waiting. |
+
+#### `self:conditions_field()`
+
+The conditions the player is in, made as they are first asked for.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_conditions_field(conditions_field?)`
+
+Sets it: the conditions the player is in, made as they are first asked for.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `conditions_field` | something of the game's own, to keep and to give back; may be left out | The conditions the player is in, made as they are first asked for. |
+
+#### `self:held_by()`
+
+The holds that have the player now, in the order they took them (hold).
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
 
 #### `self:warned_of_low_energy()`
 
@@ -3580,7 +3883,7 @@ Makes one, for `change_state` or an answer that wants one: Crouched on the groun
 
 #### `self:make_dodging_state(across)`
 
-Makes one, for `change_state` or an answer that wants one: Dodging: a short burst straight ahead, at the speed and for the updates the player's values give (dodge speed, dodge updates), out of their control and with no gravity, during which no hit lands on them (i untouchable). It ends when its time is up or something stops it; then they fall from rest, which on a floor is to stand.
+Makes one, for `change_state` or an answer that wants one: Dodging: a short burst straight ahead, at the speed and for the updates the player's values give (dodge speed, dodge updates), out of their control and with no gravity, during which no hit lands on them (i untouchable). Where their values give it a hit (dodge hit), their body delivers it to each thing it passes through, once. It ends when its time is up or something stops it; then they fall from rest, which on a floor is to stand, and may not dodge again until the wait their values give is over (dodge wait updates).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -3705,9 +4008,13 @@ Makes one, for `change_state` or an answer that wants one: Standing upright on t
 
 **Gives** standing_state: it, not begun.
 
-#### `self:make_swinging_state()`
+#### `self:make_swinging_state(swing?)`
 
-Makes one, for `change_state` or an answer that wants one: Swinging: the player's blow, struck from where they stand, as their values give it (swing). It goes through its poses, each held for its updates, and in each strikes whatever can be hit in that pose's box, which lies ahead of them whichever way they face. A thing is struck once in a swing. What it hurts is pushed back, where the swing pushes (knockback), and play stops for a few updates as it lands, where the swing stops it (stop briefly). The player stands where they are through it, and stands again when it ends.
+Makes one, for `change_state` or an answer that wants one: Swinging: one of the player's blows, as their values give it (swing, swings), struck from where they stand or, for one struck in the air (in air), as they fall. It goes through its poses, each held for its updates, and in each strikes whatever can be hit in that pose's box, which lies ahead of them whichever way they face. A thing is struck once in a swing. What it hurts is pushed back, where the swing pushes (knockback), and play stops for a few updates as it lands, where the swing stops it (stop briefly). The player stands where they are through one struck standing, and stands again when it ends. Through one struck in the air they go on moving as one falling does, are sent upward as it hurts something, where it bounces (bounce), fall on when it ends, and land out of it where they come down before then.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `swing` | something of the game's own, to keep and to give back; may be left out | The swing struck; null for the player's plain one (swing). |
 
 **Gives** swinging_state: it, not begun.
 
@@ -4110,6 +4417,12 @@ Puts the player in the state that is the code `file`, a path in the mod, until i
 | --- | --- | --- |
 | `file` | text | The file of code, by its path in the mod, as "code/lifted.luau". |
 
+#### `lit(self)`
+
+The pixels the light the player carries reaches, about their place (light); null while they carry none, or have not the ability it needs.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
+
 #### `data_file(self)`
 
 The data file the player's values are read from (values).
@@ -4310,6 +4623,16 @@ The player's speed, apart from any dash. Across, a state that steers keeps it as
 Whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them.
 
 **Gives** boolean.
+
+#### `course(self)`
+
+The player's course up or down: at rest, rising, adrift or falling. It is one thing at a time, and is kept apart from the speed.
+
+**Gives** one of "at_rest", "rising", "adrift", "falling", "rising_out_of_a_fall".
+
+#### `end_fall(self)`
+
+Ends a fall, whatever else the player's course is: a rise goes on as a rise.
 
 #### `is_adrift(self)`
 
@@ -4680,6 +5003,44 @@ Moves the player's body down through the room's mover, upward when the distance 
 
 **Gives** boolean, whether it was stopped: how the move went.
 
+#### `tethers_on_them(self)`
+
+How many tethers tie the player now.
+
+**Gives** whole number.
+
+#### `note_tied_by(self, tether)`
+
+Notes that `tether` has tied the player.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tether` | something of the game's own, to keep and to give back | The tether, which has just tied them. |
+
+#### `note_untied_by(self, tether)`
+
+Notes that `tether` ties the player no longer.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tether` | something of the game's own, to keep and to give back | The tether, which has ended. |
+
+#### `tether_limit(self)`
+
+The pixels the player's place is kept within by the tethers that tie them: what is within every one's limit, which is nothing where two leave nothing between them; null while none ties them.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
+
+#### `tied(self, options)`
+
+A move's options with what the player's tethers keep them within, for a move of their body.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `options` | something of the game's own, to keep and to give back | How the move meets terrain and solids. |
+
+**Gives** something of the game's own, to keep and to give back: the same options while nothing ties them; otherwise those kept within the tethers' limit.
+
 #### `stays_in_state_this_update(self)`
 
 Whether something of the game's keeps the player in the state they are in on this update, whatever their movement met or their input asked: only the state's own end still takes them out of it. Asked once they have moved.
@@ -4841,6 +5202,16 @@ The medium the player is moving in: the liquid their feet are in, when it hinder
 
 **Gives** something of the game's own, to keep and to give back.
 
+#### `head_is_in_liquid(self)`
+
+Whether the player's head is under the room's liquid, whatever their equipment makes of it.
+
+**Gives** boolean.
+
+#### `apply_amount_rules(self)`
+
+Applies the rules by which the player's amounts drain and fill (amount rules), each once, in the order written: as their movement of the update is settled, before the room's ongoing damage is taken, and not on an update their state holds the room still.
+
 #### `feet_are_in_liquid(self)`
 
 Whether the player's feet are in the room's liquid, whatever their equipment makes of it.
@@ -4881,13 +5252,31 @@ Whether the top of the player's body is in a liquid that hinders them.
 
 #### `moves(self, state)`
 
-The move values of the state named `state`, in the medium the player is in.
+The move values of the state named `state`, in the medium the player is in: those that stand while they can do something, where the medium has any for it (moves with).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `state` | text | The name of the move values, as running moves. |
 
 **Gives** something of the game's own, to keep and to give back: the values.
+
+#### `ground_falls_toward(self)`
+
+The way the ground under the player's feet falls: 1 where it falls away to the right, -1 where it falls away to the left, and 0 on level ground, in the air, and where no sloped ground lies under them. It is told by the ground under the two edges of their body, as far above and below their feet as a body of their width climbs.
+
+**Gives** whole number: the way it falls.
+
+#### `ground_row_near(self, x, row, reach)`
+
+The highest row of solid ground in the column `x` within `reach` rows of `row` that has clear air above it; null for none.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | whole number | The column, in the room's pixels. |
+| `row` | whole number | The row the feet rest above. |
+| `reach` | whole number | How many rows above and below it are looked at. |
+
+**Gives** whole number or nil: the row; null for none.
 
 #### `free_heading(self)`
 
@@ -5173,6 +5562,22 @@ What the input asks of a player who has a swing, plainly: standing or running, w
 | `current` | player_state | The state the player is in. |
 
 **Gives** player_state or nil: the swing; null for none.
+
+#### `swings_in_order(self)`
+
+The player's swings in the order they are asked: the plain one, then the named ones as written.
+
+**Gives** something of the game's own, to keep and to give back: the swings; none for a player with none.
+
+#### `count_swing_actions_held(self)`
+
+Counts this update's holding of each action a swing is asked by.
+
+#### `waits_to_dodge(self)`
+
+Whether the player waits out a dodge just made, and may not dodge.
+
+**Gives** boolean.
 
 #### `dodge_asked(self, current)`
 
@@ -5576,6 +5981,61 @@ Whether the player moved through the latest update as one who has run into a wal
 
 Takes hold of the player: they stay where they are put until released.
 
+#### `conditions(self)`
+
+The conditions the player is in: what is done to them that lasts a while and takes something from them.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `take_conditions_of(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
+
+Puts the player in the conditions their values give for the kinds `hit` carries, as it hurts them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+
+#### `holds_on_them(self)`
+
+How many holds have the player now.
+
+**Gives** whole number.
+
+#### `note_held_by(self, hold)`
+
+Notes that `hold` has taken the player.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | something of the game's own, to keep and to give back | The hold, which has just begun. |
+
+#### `note_let_go_by(self, hold)`
+
+Notes that `hold` has let the player go. Returns whether another hold still has them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | something of the game's own, to keep and to give back | The hold, which holds them no longer. |
+
+**Gives** boolean: true while a hold other than that one has them.
+
+#### `struggles_against(self, hold)`
+
+Whether the player's struggles count against `hold` now: it is the first of the holds on them that can be struggled out of. They struggle against one hold at a time.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | something of the game's own, to keep and to give back | One of the holds on them. |
+
+**Gives** boolean: true for the hold their struggles are counted by.
+
+#### `be_let_go_by_all(self)`
+
+Has every hold on the player let them go, as the room they were taken in is left.
+
 #### `hold_as_they_are(self, shown_still)`
 
 Takes hold of the player as they are: what they were doing is kept beneath the hold, neither left nor played, with the speed they had, and letting go (release) has them go on in it as though nothing had happened. A player already held stays held as they are.
@@ -5962,6 +6422,28 @@ Changes the player's own speed across for one update on the ground by `moves`. S
 | `moves` | something of the game's own, to keep and to give back | The move values of what the player is doing. |
 | `heading` | one of "left", "right"; may be left out | The way the player is headed when that is not the way they face, as walking backwards. |
 
+#### `steered_over_slopes(self, speed, moves, way)`
+
+A speed after one update on the ground by move values that a slope changes (changes on slopes). Steered, it gains up to the top speed, and one already past it loses the slowing each update until it is there; unsteered or reversing it slows. Then, moving, it gains the slope's share where the player travels down sloped ground, up to the most a slope gives, and loses it where they travel up. A player at rest is not set moving by a slope.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `speed` | number | The speed's size, in pixels an update. |
+| `moves` | something of the game's own, to keep and to give back | The move values of what the player is doing. |
+| `way` | one of "left", "right" | The way the speed carries them. |
+
+**Gives** number: the speed's size.
+
+#### `way_carried(self, heading?)`
+
+The way the player's own speed across carries them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `heading` | one of "left", "right"; may be left out | The way the player is headed, reversed while they reverse; null for the way they travel. |
+
+**Gives** one of "left", "right": the way.
+
 #### `steer_in_air(self, moves)`
 
 Changes the player's own speed across for one update in the air by `moves`. Only a reversal slows there: steered or unsteered, the speed gains. Returns whether the top speed replaced it.
@@ -6181,6 +6663,16 @@ Called as one of the player's own shots ends where it is, leaving what its endin
 | --- | --- | --- |
 | `shot` | shot | The shot, still in the room where it ends. |
 
+#### `turn_shot(self, shot, across, down)`
+
+Something one of the player's shots hit has turned it another way: the player is told (on shot turned), and then the shot, which says what becomes of it (on turned).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | shot | The shot, where it was turned and not yet sent on. |
+| `across` | whole number | -1 for left, 1 for right, 0 for neither. |
+| `down` | whole number | -1 for up, 1 for down, 0 for neither. |
+
 #### `on_fired(self, weapon, shots)`
 
 Called as a shot of `weapon` has been launched from the player's weapons, with the projectiles it launched, which count in their pool by now (shot pools) and have not yet had a turn. A game in which firing changes something of the player, or of the shot as it starts, says so here.
@@ -6277,7 +6769,7 @@ How far a press down by `distance` goes when it carries the bottom row of the pl
 
 #### `over_slopes(self, distance)`
 
-A distance across after the slopes ahead have taken their share of it. A player with no speed up or down, about to carry the leading edge of their body into sloped ground, moves only the share of the distance each such slope lets through, counted as the slopes count it: in 256ths of a pixel, the finer part dropped, at each slope in turn, one that lets the whole of it through among them. Every move of the player's own across takes it (move across by), and so does one a game's player makes besides, by the body they have as it is made.
+A distance across after the slopes ahead have taken their share of it. A player with no speed up or down, about to carry the leading edge of their body into sloped ground, moves only the share of the distance each such slope lets through, at each slope in turn, one that lets the whole of it through among them; where the game's rules say so the distance is counted in 256ths of a pixel, the finer part dropped (slope shares counted in256ths). Every move of the player's own across takes it (move across by), and so does one a game's player makes besides, by the body they have as it is made.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -6397,12 +6889,6 @@ Whether the input holds anything that aims the weapon. A game with aiming action
 
 Sets the player's aim from what is held, by the game's own rule for it.
 
-#### `states(self)`
-
-The state machine, once the player has entered a room.
-
-**Gives** something of the game's own, to keep and to give back.
-
 #### `half_height_of(self, form)`
 
 How far the body reaches above and below its middle in a form.
@@ -6482,9 +6968,110 @@ The mediums the player moves in now: their own (mediums), unless the game's rule
 
 #### `speed_halvings(self)`
 
-How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
+How many times over the player's speed across is halved by things clinging to them. Whatever clings says how many (be slowed); it is never taken above most speed halvings.
 
 **Gives** whole number.
+
+#### `be_slowed(self, times)`
+
+Has what clings to the player halve their speed across so many times, in place of however many it was; none frees them of it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `times` | whole number | How many times their speed across is halved. |
+
+#### `be_moved_to(self, at_x, at_y)`
+
+Puts the player where something that holds, carries or pushes them has them be, with no terrain asked. What moves them against their will moves them by this and the members after it, and writes nothing of theirs.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_x` | number | Where they are put. Across. |
+| `at_y` | number | Where they are put. Down. |
+
+#### `be_moved_by(self, by_x, by_y)`
+
+Moves the player by as much as something that holds, carries or pushes them moves them, with no terrain asked.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `by_x` | number | How far they are moved. Across. |
+| `by_y` | number | How far they are moved. Down. |
+
+#### `be_moved_across_unfollowed(self, at_x, at_y)`
+
+Puts the player somewhere (be moved to) and has the view take them to have stood there across, so that it does not follow the move as one of their own.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_x` | number | Where they are put. Across. |
+| `at_y` | number | Where they are put. Down. |
+
+#### `be_moved_down_unfollowed(self, at_x, at_y)`
+
+Puts the player somewhere (be moved to) and has the view take them to have stood there up and down, so that it does not follow the move as one of their own.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_x` | number | Where they are put. Across. |
+| `at_y` | number | Where they are put. Down. |
+
+#### `be_stopped(self)`
+
+Takes all the player's speed from them, as something that has hold of them does.
+
+#### `be_stopped_up_or_down(self)`
+
+Takes the player's speed up or down from them and leaves their speed across.
+
+#### `be_turned_back_up_or_down(self)`
+
+Turns the player's speed up or down the other way, as much as it was.
+
+#### `be_slowed_up_or_down_to(self, whole)`
+
+Cuts the player's speed up or down to so many whole pixels an update, the way it goes and its part of a pixel kept.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `whole` | whole number | The whole pixels an update it is cut to. |
+
+#### `be_turned_to_face(self, way)`
+
+Turns the player to face a way, as something that takes hold of them does.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `way` | one of "left", "right" | The way they are turned to face. |
+
+#### `let_aim_go(self)`
+
+Has the player aim at nothing but what is ahead of them.
+
+#### `drain(self, energy)`
+
+Takes energy from the player outright: no equipment lessens it, they are not knocked back and not made invincible. For what has worked out itself how much it takes (sap for a hit's).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `energy` | whole number | How much is taken. |
+
+#### `restore(self, amount, by)`
+
+Gives the player back some of an amount they carry, as something that heals them does.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `amount` | text | The amount's name. |
+| `by` | whole number | How much of it is given. |
+
+#### `restore_all(self, amount)`
+
+Gives the player back all they can carry of an amount.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `amount` | text | The amount's name. |
 
 #### `most_speed_halvings(self)`
 

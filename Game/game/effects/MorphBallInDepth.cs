@@ -259,7 +259,7 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
 
         // With effects in depth switched off, the ball's own picture shows, and only the model's light is left of
         // this, thrown about it from its picture as from the model (#4638).
-        bool inDepth = room.Session.Light.Shows(Engine.World.Look.InDepth);
+        bool inDepth = room.Light.Shows(Engine.World.Look.InDepth);
         visual.Modulate = inDepth ? new Color(1, 1, 1, 0) : Colors.White;
         if (!visual.IsVisibleInTree() || visual.ShownPicture is null)
         {
@@ -286,7 +286,7 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
             ((StandardMaterial3D)model.Core).AlbedoColor = look.Core;
 
         // Drawn at the window's size: as many of the window's pixels to each of the game's as the display shows.
-        PixelRect view = room.Session.Shown.RectOf(room.Session.Camera);
+        PixelRect view = room.Shown.RectOf(room.Camera);
         float each = Math.Max(1f, (float)GamePicture.PixelsAround(this).Y / view.Height);
         int across = Mathf.CeilToInt(ShellRadius * 2 * each);
         if (model.Scene.Size.X != across)
@@ -299,7 +299,7 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
         // Its shining and its light: the shining lies over it at its depth; the light stands at its middle, its core's colour.
         model.Shine.Visible = true;
         (model.Shine.Position, model.Shine.Scale, model.Shine.ZIndex, model.Shine.ZAsRelative) = (model.Shown.Position, model.Shown.Scale, model.Shown.ZIndex, model.Shown.ZAsRelative);
-        model.ShineLook.SetShaderParameter(ShiningUniform, room.Session.Light.Shining.R);
+        model.ShineLook.SetShaderParameter(ShiningUniform, room.Light.Shining.R);
         Throw(model, room, model.Shown.Position, look);
     }
 
@@ -310,9 +310,9 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
     /// <param name="look">The look the item shows now.</param>
     private static void Throw(Model model, Room room, Vector2 middle, Look look)
     {
-        model.Light.Enabled = room.Session.Light.Shows(Engine.World.Look.Lighting);
+        model.Light.Enabled = room.Light.Shows(Engine.World.Look.Lighting);
         // At the share every light is given (#4673).
-        model.Light.Energy = Strength * room.Session.Light.Given;
+        model.Light.Energy = Strength * room.Light.Given;
         model.Light.Position = middle;
         model.Light.Color = look.Core;
     }

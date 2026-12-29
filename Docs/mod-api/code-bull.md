@@ -77,17 +77,9 @@ Drifts one update along its line.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "waiting", "aiming", "gathering", "slowing".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting", "aiming", "gathering", "slowing" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:wait()`
 

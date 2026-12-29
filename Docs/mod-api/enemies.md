@@ -42,8 +42,6 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `walls_up_patch` | text | The terrain patch that walls its arena in. |
-| `walls_down_patch` | text | The terrain patch that opens its arena again. |
 | `cry_sound` | text | Its cry while it is calm. |
 | `feeding_cry_sound` | text | Its cry while it feeds. |
 | `fly_away_cry_sound` | text | Its cry as it flies from Samus's back. |
@@ -233,15 +231,11 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 
 What the data file of a corpse gives it.
 
-It has all a [EnemyValues](shared.md#enemyvalues) has, and:
+It has all a [HuskValues](#huskvalues) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `look` | text | The timeline it lies in. |
-| `rows` | a whole number | How many rows of it there are to crumble: the height of its picture. |
-| `disturbed_updates` | a whole number | How many updates after Samus comes to rest against it that it starts to crumble. |
-| `dust_effect` | text | The effect of the dust it crumbles into, by the data file of its timeline. |
-| `dust_sound` | text | The sound of it crumbling, by name. |
 
 ## CovernFlickerData
 
@@ -290,16 +284,12 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 
 What the data file of a dead sidehopper gives it.
 
-It has all a [EnemyValues](shared.md#enemyvalues) has, and:
+It has all a [HuskValues](#huskvalues) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `pause_updates` | a whole number | How many updates it pauses between hops. |
 | `drain_step_updates` | a whole number | How many updates each shade of its draining lasts. |
-| `rows` | a whole number | How many rows of the husk there are to crumble: the height of its picture. |
-| `disturbed_updates` | a whole number | How many updates after Samus comes to rest against the husk that it starts to crumble. |
-| `dust_effect` | text | The effect of the dust it crumbles into, by the data file of its timeline. |
-| `dust_sound` | text | The sound of it crumbling, by name. |
 | `drain` | a list, each an object, each name with an object, each name with text | The steps of the colours of its drain, in order. |
 | `drained` | an object, each name with an object, each name with text | Its colours once drained. |
 
@@ -318,15 +308,11 @@ An area of the dead Torizo that crumbles at a touch, by its edges from its place
 
 What the data file of a dead torizo gives it.
 
-It has all a [EnemyValues](shared.md#enemyvalues) has, and:
+It has all a [HuskValues](#huskvalues) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `look` | text | The timeline it lies in. |
-| `rows` | a whole number | How many rows of it there are to crumble: the height of its picture. |
-| `disturbed_updates` | a whole number | How many updates after Samus comes to rest against it that it starts to crumble. |
-| `dust_effect` | text | The effect of the dust it crumbles into, by the data file of its timeline. |
-| `dust_sound` | text | The sound of it crumbling, by name. |
 | `sand_rows` | a whole number | How many rows the heap of sand has. |
 | `sand_lines` | a whole number | How many of them gather. |
 | `sand_line_updates` | a whole number | How many updates each takes to gather. |
@@ -583,6 +569,19 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `big_hop_height` | a whole number | How far from its surface a big hop carries it, in pixels. |
 | `big_hop_step` | a whole number | How far along the curve a big hop moves each update, in 256ths of a mark. |
 | `fastest_mark` | a whole number | The furthest place along the curve its fall back reaches, in marks. |
+
+## HuskValues
+
+What the data file of a husk the giant Metroid has drained gives it, whatever it was.
+
+It has all a [EnemyValues](shared.md#enemyvalues) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `rows` | a whole number | How many rows of it there are to crumble: the height of its picture. |
+| `disturbed_updates` | a whole number | How many updates after Samus comes to rest against it that it starts to crumble. |
+| `dust_effect` | text | The effect of the dust it crumbles into, by the data file of its timeline. |
+| `dust_sound` | text | The sound of it crumbling, by name. |
 
 ## KagoBugValues
 

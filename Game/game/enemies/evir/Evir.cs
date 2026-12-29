@@ -70,7 +70,7 @@ public partial class Evir : Enemy
         FaceSamus(restart: true);
         _bob = Countdown.Of((FirstBobUpdates >= 0 ? FirstBobUpdates : BobUpdates / 2) + 1);
         _spit = (EvirSpit)Room.Content.MakeEnemy(Spit);
-        _spit.Holder = this;
+        _spit.BeHeldBy(this);
 
         // The two are a group of their own: the ball goes, with no death, when the Evir is destroyed.
         if (Group.Length == 0)

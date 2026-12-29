@@ -77,6 +77,10 @@ Shows it in the colours of Kraid's parts at once, in place of those it showed be
 | --- | --- | --- |
 | `colours` | something of the game's own, to keep and to give back | The change of colours Kraid's parts are in, kept until he gives another. |
 
+#### `self:arm_touched()`
+
+A touch of Kraid's arm has the one it sets off fire at once, from its first turn on.
+
 #### `self:show_own_colours()`
 
 Shows it in its flash's colours or in Kraid's, whichever it shows this update.
@@ -125,17 +129,9 @@ Sets it: the Kraid it belongs to; null until its first turn finds him.
 
 #### `self:phase()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "inactive", "align", "produce", "charge", "fire".
-
-#### `self:set_phase(phase)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `phase` | one of "inactive", "align", "produce", "charge", "fire" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:wait()`
 
@@ -324,6 +320,10 @@ Shows it in the colours of Kraid's parts at once, in place of those it showed be
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `colours` | something of the game's own, to keep and to give back | The change of colours Kraid's parts are in, kept until he gives another. |
+
+#### `arm_touched(self)`
+
+A touch of Kraid's arm has the one it sets off fire at once, from its first turn on.
 
 #### `show_own_colours(self)`
 

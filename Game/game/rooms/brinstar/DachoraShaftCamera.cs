@@ -35,8 +35,8 @@ public partial class DachoraShaftCamera : RoomSequence
     {
         CameraZone top = GetNode(ShaftTop) as CameraZone
             ?? throw new InvalidOperationException($"The shaft's view \"{Name}\" is given \"{ShaftTop}\", which is no camera zone.");
-        Camera view = room.Session.Camera;
-        if (room.Session.ScrollCells.Read(top.Column, top.Row) == ScreenScroll.Open && view.Top < ViewAbove && view.Left < ViewLeftOf)
+        Camera view = room.Camera;
+        if (room.ScrollCells.Read(top.Column, top.Row) == ScreenScroll.Open && view.Top < ViewAbove && view.Left < ViewLeftOf)
             view.MoveLeftEdgeTo(view.Left + StepPixels);
         return false;
     }

@@ -106,31 +106,9 @@ Ends its pickup, once every message shown for it has been read.
 
 #### `self:stage()`
 
-How far its pickup has gone since the room was set up.
+How far its pickup has gone since the room was set up; none before it is in a room, where it lies.
 
-**Gives** one of "lying", "awaiting_message", "taken".
-
-#### `self:set_stage(stage)`
-
-Sets it: how far its pickup has gone since the room was set up.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stage` | one of "lying", "awaiting_message", "taken" | How far its pickup has gone since the room was set up. |
-
-#### `self:touched()`
-
-Whether the player has touched it, uncovered, as it lay: it is collected on its next turn, wherever they are by then.
-
-**Gives** boolean.
-
-#### `self:set_touched(touched)`
-
-Sets it: whether the player has touched it, uncovered, as it lay: it is collected on its next turn, wherever they are by then.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `touched` | boolean | Whether the player has touched it, uncovered, as it lay: it is collected on its next turn, wherever they are by then. |
+**Gives** the name of the state it is in or nil.
 
 #### `self:type_field()`
 
@@ -145,20 +123,6 @@ Sets it: what it is, by the world's layout and not by type file; null before it 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `type_field` | something of the game's own, to keep and to give back; may be left out | What it is, by the world's layout and not by type file; null before it enters its room. |
-
-#### `self:was_covered()`
-
-Whether something covered it on its turn before, so that its timeline begins again as it is uncovered.
-
-**Gives** boolean.
-
-#### `self:set_was_covered(was_covered)`
-
-Sets it: whether something covered it on its turn before, so that its timeline begins again as it is uncovered.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `was_covered` | boolean | Whether something covered it on its turn before, so that its timeline begins again as it is uncovered. |
 
 #### `self:held()`
 
@@ -232,6 +196,23 @@ Whether something covers the item, so that it can be neither seen nor touched: t
 Whether it lies in a shell: a barrier's solid part stands over it, opened or not, as it does over an item held in a container and over no item in the open or hidden in scenery. It is collected as its type has one so held (in shell).
 
 **Gives** boolean.
+
+#### `is_struck_by(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, square_left, square_top, square_width, square_height)`
+
+Whether `hit`, striking the room's blocks in `square`, strikes it as it strikes the block it lies in: it lies there untaken and uncovered, the square overlaps it at all, and its type is struck by a kind the hit carries (struck by).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+| `square_left` | whole number | Where it strikes, in the room's pixels. |
+| `square_top` | whole number | Where it strikes, in the room's pixels. |
+| `square_width` | whole number | Where it strikes, in the room's pixels. |
+| `square_height` | whole number | Where it strikes, in the room's pixels. |
+
+**Gives** boolean: whether it is struck.
 
 #### `finish_after_messages(self)`
 

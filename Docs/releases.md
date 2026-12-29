@@ -81,7 +81,7 @@ naming each build's asset; a build's symbols are added there.
   `Android Movie` preset (#4815) is never released.
 - **An unstable build is an app of its own:** a `vX.Y.Z-unstable.N` tag's Android game is stamped with its own package,
   `org.supermetroid.rebirth.unstable`, the name `Rebirth Unstable`, and the icon in blue
-  (`godot/game/icon/launcher_192_unstable.png`, `adaptive_foreground_432_unstable.png`: the same design, its hues turned
+  (`Game/game/icon/launcher_192_unstable.png`, `adaptive_foreground_432_unstable.png`: the same design, its hues turned
   half way round), so that a player has it beside the full release; its log is kept in its own folder
   (`Tools/Release stamp-android`, `stamp-version`).
 
@@ -126,8 +126,8 @@ nor Direct3D 12), so the workflow fetches each as Godot's own CI does, and a fet
 it on a Windows runner and publishes it with its SHA-256 as the tag's release.
 
 **How the game uses it.** `Tools/WindowsTemplate/release.txt` names the release, and
-`fetch-template windows` fetches it into `godot/.export-engine` and checks it against
-`tools/windows-template/template.sha256`. The Windows preset names that file as its release template
+`fetch-template windows` fetches it into `Game/.export-engine` and checks it against
+`Tools/WindowsTemplate/template.sha256`. The Windows preset names that file as its release template
 (`custom_template/release` in `export_presets.cfg`), so a Windows export without it fails: it is never built on
 Godot's own template. Its debug template names a file the fork does not publish, so a debug export fails too. A new template: tag the fork, then name the
 release in `release.txt` and put its sum in `template.sha256`.
@@ -144,10 +144,10 @@ sums were of the old (#5341).
 
 **What it is.** The same files as the machine's tar, packed as an AppImage: one file to download and run, whatever the
 distribution. `Tools/Release package-rebirth-appimage-<machine>` makes it: the AppImage project's own runtime
-(`APPIMAGE_RUNTIME_RELEASE`, checked against `tools/appimage/runtime.sha256`) with a SquashFS of the files after it.
+(`APPIMAGE_RUNTIME_RELEASE`, checked against `Tools/AppImage/runtime.sha256`) with a SquashFS of the files after it.
 
 **How it runs.** An AppImage is mounted where nothing can be written, and the game keeps its assets, saves, options, mods
-and renderer in its own folder. So its `AppRun` (`tools/appimage/AppRun`) lays the game out in the folder
+and renderer in its own folder. So its `AppRun` (`Tools/AppImage/AppRun`) lays the game out in the folder
 `SuperMetroidRebirth` beside the AppImage, once for each build (told by a hash of its files, `build`), and runs it from
 there: the game itself knows nothing of AppImages. Where the AppImage lies in a folder that cannot be written, that folder
 is in the player's home instead, `~/.local/share/SuperMetroidRebirth` (`$XDG_DATA_HOME`, #5076). A newer AppImage lays its
@@ -181,8 +181,8 @@ game compiled ahead of time asks for the runner's newer glibc in any case, #4708
 which builds it in that image and publishes it with its SHA-256, and the glibc it needs, as the tag's release.
 
 **How the game uses it.** As the Windows one: `release.txt` in each machine's folder names its release, `fetch-template linux`
-(x86_64) and `fetch-template linux-arm64` fetch it into `godot/.export-engine` and check it against
-`tools/linux-template/template.sha256` and `tools/linux-arm64-template/template.sha256`, and each Linux preset names its
+(x86_64) and `fetch-template linux-arm64` fetch it into `Game/.export-engine` and check it against
+`Tools/LinuxTemplate/template.sha256` and `Tools/LinuxArm64Template/template.sha256`, and each Linux preset names its
 file as its release template; its debug template names a file the fork does not publish.
 
 ### The macOS build (#5359)
@@ -224,7 +224,7 @@ release uses, and publishes what Gradle fetched (`caches/modules-2`, `wrapper/di
 its SHA-256. Gradle's daemon log is followed into that job as it runs, so a download waited out shows as it happens.
 
 **How the game uses it.** `Tools/AndroidGradle/release.txt` names the release, and
-`install-android-gradle` fetches it, checks it against `tools/android-gradle/gradle.sha256`, unpacks it into the Gradle
+`install-android-gradle` fetches it, checks it against `Tools/AndroidGradle/gradle.sha256`, unpacks it into the Gradle
 home and puts an init script there that runs every build offline. A dependency the archive lacks fails the build at once,
 naming it. A new Godot release, a change of the Android preset that needs other dependencies, or a missing one: run the
 workflow again, then name the new release in `release.txt` and put its sum in `gradle.sha256`.
@@ -273,11 +273,11 @@ use, and eight changes to Godot's code, below.
 **How the game uses it.**
 - `Tools/AndroidEngine/release.txt` names the release, which `prepare-android-template` and
   `Tools/AndroidEngine/BuildTemplate.cs` fetch.
-- It checks each file against `tools/android-engine/engine.sha256`, and requires the release's profile to be
-  byte for byte the repository's `tools/android-engine/engine.gdbuild`.
+- It checks each file against `Tools/AndroidEngine/engine.sha256`, and requires the release's profile to be
+  byte for byte the repository's `Tools/AndroidEngine/engine.gdbuild`.
 - It then swaps the two libraries and the Java library's classes into a copy of the export templates'
   `android_source.zip` (its `godot-lib.template_release.aar`), so the engine and the Java it calls are of one branch,
-  written to `godot/.export-engine/android_source.zip`. The Android presets name that file as their source template
+  written to `Game/.export-engine/android_source.zip`. The Android presets name that file as their source template
   (`gradle_build/android_source_template` in `export_presets.cfg`); Godot installs the build template from it and
   refuses to export from a build template installed from anything else, so an Android export without it fails: it
   is never built on Godot's own engine.
@@ -285,7 +285,7 @@ use, and eight changes to Godot's code, below.
   Godot's `singleInstancePerTask`. A launcher that asks for another task even when the game's is open (the AYN
   Thor's) otherwise starts a second copy; Godot runs one engine a process, so the app force quits instead of coming
   back.
-- The release workflow does this before its Android export, and `godot/android-movie.ps1` before the movie's, so the
+- The release workflow does this before its Android export, and `Tests/android-movie.ps1` before the movie's, so the
   movie plays on the engine players get. The installed templates are not touched.
 
 **The APK compresses its native libraries** (`gradle_build/compress_native_libraries` in `export_presets.cfg`,
@@ -293,7 +293,7 @@ use, and eight changes to Godot's code, below.
 them as it installs. The installed game takes that much more room on the device, which a download from GitHub, not a
 store's split APKs, is worth.
 
-**The profile.** `tools/android-engine/BuildProfile.cs` writes it. It does what the Godot editor's "Detect from
+**The profile.** `Tools/AndroidEngine/BuildProfile.cs` writes it. It does what the Godot editor's "Detect from
 Project" does, step for step, from the project:
 - the classes the project's scenes, resources and imported files use;
 - the classes the Android build's compiled game names (its `Engine.dll`), which the editor leaves to its
@@ -309,7 +309,7 @@ Project" does, step for step, from the project:
 It holds the editor's tables for Godot 4.7.2 and refuses another Godot. Run it after an Android export:
 
 ```text
-dotnet run tools/android-engine/BuildProfile.cs -- godot godot/.godot/mono/temp/obj/ExportRelease/linux-bionic-arm64/Engine.dll <GodotSharp.dll the game builds against> tools/android-engine/engine.gdbuild
+dotnet run Tools/AndroidEngine/BuildProfile.cs -- Game Game/.godot/mono/temp/obj/ExportRelease/linux-bionic-arm64/Engine.dll <GodotSharp.dll the game builds against> Tools/AndroidEngine/engine.gdbuild
 ```
 
 **When the game starts using a class the profile leaves out**, the Android game fails when it reaches that class, and
@@ -378,7 +378,7 @@ The engine is in a repository of its own, private with a public front as this on
 a Git submodule in `Engine`.
 
 - The private repository names the engine's private repository, and any commit of it.
-- What is published names the engine's public repository. The sync (`tools/public-sync.py`) writes, in place of the
+- What is published names the engine's public repository. The sync (`.github/workflows/tools/public-sync.py`) writes, in place of the
   commit named here, the engine's public commit of the same tag, which says in its message which private commit it is
   of, and the public address in `.gitmodules`. Neither side's reference reaches the other, and the sync reads the
   engine's public repository alone.

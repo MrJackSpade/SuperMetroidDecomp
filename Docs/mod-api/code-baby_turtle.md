@@ -29,17 +29,9 @@ Takes one crawling step, over its mother's shell if she lies in it. Samus standi
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "crawling", "hiding_ridden", "hiding", "spinning_free", "spinning_stoppable", "crawling_ridden".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "crawling", "hiding_ridden", "hiding", "spinning_free", "spinning_stoppable", "crawling_ridden" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:wait()`
 

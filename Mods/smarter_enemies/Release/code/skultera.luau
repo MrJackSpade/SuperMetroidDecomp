@@ -30,7 +30,7 @@ function Skultera.behave(self)
 	end
 	local _, her_y = player:position()
 	local down = math.clamp(her_y + (if player:is_wholly_in_liquid() then 0 else LEGS) - y, -DIVES, DIVES)
-	if self:turning() then
+	if self:doing() == "turning" then
 		self:base_behave()
 		self:go_down(down)
 		return

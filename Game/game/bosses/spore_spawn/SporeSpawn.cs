@@ -85,25 +85,6 @@ public partial class SporeSpawn : Boss
     /// <summary>Its hurtboxes, in the order a shot meets them.</summary>
     private static readonly string[] Parts = ["UpperShell", "LowerShell", "Core", "Crown"];
 
-    /// <summary>How it moves, as its timelines' "movement:" cues say.</summary>
-    protected internal enum Moving
-    {
-        /// <summary>It stays where it is.</summary>
-        Idle,
-
-        /// <summary>It lowers itself to the middle of its chamber, where the fight starts.</summary>
-        Descending,
-
-        /// <summary>It swings in its figure of eight.</summary>
-        Swinging,
-
-        /// <summary>Killed, it takes its way back to the middle.</summary>
-        SetupDeath,
-
-        /// <summary>It drifts back to the middle, dust falling from the ceiling.</summary>
-        Dying,
-    }
-
     /// <summary>How many updates each emitter waits before it lets out another spore; at none it opens.</summary>
     private readonly int[] _emitterWait = new int[Emitters];
 
@@ -125,8 +106,14 @@ public partial class SporeSpawn : Boss
     /// <summary>Each step of its hardening, in turn: the step's name, and its body, its stalk and the room's own pictures in its colours.</summary>
     private readonly List<(string Shade, ColourChange Body, ColourChange Stalk, ColourChange Room)> _hardening = [];
 
-    /// <summary>How it moves.</summary>
-    private Moving _moving;
+    /// <summary>How it moves, each stage of it a state of its own.</summary>
+    private readonly StateMachine<SporeSpawn> _moving;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public SporeSpawn()
+    {
+        _moving = new StateMachine<SporeSpawn>(this, new Idle());
+    }
 
     /// <summary>Where the room placed it, in the middle of its chamber: what it swings about and dies at.</summary>
     private PixelPosition _centre;
@@ -294,7 +281,7 @@ public partial class SporeSpawn : Boss
     /// <summary>What a hit on its core does while it flashes hurt: it swings, faster once weak, and the first of an opening shuts it.</summary>
     protected virtual void ReactWhileFlashing()
     {
-        _moving = Moving.Swinging;
+        _moving.ChangeTo(new Swinging());
         if (Health.Current < Values.FastSwingBelow)
             _turn = _turn < 0 ? -Values.FastSwayStep : Values.FastSwayStep;
         if (_hurtThisOpening)
@@ -358,15 +345,15 @@ public partial class SporeSpawn : Boss
         switch (parts[0])
         {
             case "movement":
-                _moving = parts[1] switch
+                _moving.ChangeTo(parts[1] switch
                 {
-                    "idle" => Moving.Idle,
-                    "descending" => Moving.Descending,
-                    "moving" => Moving.Swinging,
-                    "setup_death" => Moving.SetupDeath,
-                    "dying" => Moving.Dying,
+                    "idle" => new Idle(),
+                    "descending" => new Descending(),
+                    "moving" => new Swinging(),
+                    "setup_death" => new SetupDeath(),
+                    "dying" => new Dying(),
                     _ => throw new InvalidOperationException($"Spore Spawn has no movement named \"{parts[1]}\"."),
-                };
+                });
                 break;
             case "sway":
                 _radius = parts.Whole(1);
@@ -451,45 +438,82 @@ public partial class SporeSpawn : Boss
     /// <inheritdoc/>
     protected override void Behave()
     {
-        switch (_moving)
-        {
-            case Moving.Descending:
-                Position += PixelOffset.FromWhole(0, Values.DescentSpeed);
-                if (Position.Y.Whole >= _centre.Y.Whole)
-                    Play("fight_started", restart: true);
-                _angle = 3 * Turns.PerTurn / 4;
-                break;
-
-            case Moving.Swinging:
-                // Across it swings once for every twice it swings up and down: a figure of eight.
-                int behind = Turns.Wrap(_angle - Turns.PerTurn / 4);
-                Position = PixelPosition.FromWhole(
-                    _centre.X.Whole + CartridgeAngles.CircleCosine(_angle, _radius).Whole,
-                    _centre.Y.Whole + CartridgeAngles.CircleSine(behind * 2 + Turns.PerTurn / 2, _radius - Values.VerticalSwayNarrowing).Whole);
-                _angle = Turns.Wrap(_angle + _turn);
-                break;
-
-            case Moving.SetupDeath:
-                int bearing = CartridgeAngles.AimAngle(_centre.X.Whole - Position.X.Whole, _centre.Y.Whole - Position.Y.Whole);
-                Velocity = CartridgeAngles.VelocityAlong(bearing, 1);
-                break;
-
-            case Moving.Dying:
-                Position += new PixelOffset(Velocity.X, Velocity.Y);
-                if (Math.Abs(Position.X.Whole - _centre.X.Whole) < 8 && Math.Abs(Position.Y.Whole - _centre.Y.Whole) < 8)
-                    _moving = Moving.Idle;
-                if (Room.Session.Clock.Updates % 16 == 0 && Values.CeilingDustEffect.Length > 0)
-                {
-                    RandomDraw draw = Random.Draw();
-                    LeaveEffect(Values.CeilingDustEffect, _centre + PixelOffset.FromWhole(draw.Part(0, 6) - 32, draw.Part(8, 4) - 144));
-                }
-
-                break;
-        }
+        _moving.Step();
 
         if (!Husk && !_dying)
             ReleaseSpores();
         ShowShellParts();
+    }
+
+    /// <summary>It stays where it is.</summary>
+    private sealed class Idle : State<SporeSpawn>
+    {
+        /// <inheritdoc/>
+        public override State<SporeSpawn> Step(SporeSpawn sporeSpawn)
+        {
+            return this;
+        }
+    }
+
+    /// <summary>It lowers itself to the middle of its chamber, where the fight starts.</summary>
+    private sealed class Descending : State<SporeSpawn>
+    {
+        /// <inheritdoc/>
+        public override State<SporeSpawn> Step(SporeSpawn sporeSpawn)
+        {
+            sporeSpawn.Position += PixelOffset.FromWhole(0, sporeSpawn.Values.DescentSpeed);
+            if (sporeSpawn.Position.Y.Whole >= sporeSpawn._centre.Y.Whole)
+                sporeSpawn.Play("fight_started", restart: true);
+            sporeSpawn._angle = 3 * Turns.PerTurn / 4;
+            return sporeSpawn._moving.Current;
+        }
+    }
+
+    /// <summary>It swings in its figure of eight.</summary>
+    private sealed class Swinging : State<SporeSpawn>
+    {
+        /// <inheritdoc/>
+        public override State<SporeSpawn> Step(SporeSpawn sporeSpawn)
+        {
+            // Across it swings once for every twice it swings up and down: a figure of eight.
+            int behind = Turns.Wrap(sporeSpawn._angle - Turns.PerTurn / 4);
+            sporeSpawn.Position = PixelPosition.FromWhole(
+                sporeSpawn._centre.X.Whole + CartridgeAngles.CircleCosine(sporeSpawn._angle, sporeSpawn._radius).Whole,
+                sporeSpawn._centre.Y.Whole + CartridgeAngles.CircleSine(behind * 2 + Turns.PerTurn / 2, sporeSpawn._radius - sporeSpawn.Values.VerticalSwayNarrowing).Whole);
+            sporeSpawn._angle = Turns.Wrap(sporeSpawn._angle + sporeSpawn._turn);
+            return sporeSpawn._moving.Current;
+        }
+    }
+
+    /// <summary>Killed, it takes its way back to the middle.</summary>
+    private sealed class SetupDeath : State<SporeSpawn>
+    {
+        /// <inheritdoc/>
+        public override State<SporeSpawn> Step(SporeSpawn sporeSpawn)
+        {
+            int bearing = CartridgeAngles.AimAngle(sporeSpawn._centre.X.Whole - sporeSpawn.Position.X.Whole, sporeSpawn._centre.Y.Whole - sporeSpawn.Position.Y.Whole);
+            sporeSpawn.Velocity = CartridgeAngles.VelocityAlong(bearing, 1);
+            return sporeSpawn._moving.Current;
+        }
+    }
+
+    /// <summary>It drifts back to the middle, dust falling from the ceiling.</summary>
+    private sealed class Dying : State<SporeSpawn>
+    {
+        /// <inheritdoc/>
+        public override State<SporeSpawn> Step(SporeSpawn sporeSpawn)
+        {
+            sporeSpawn.Position += new PixelOffset(sporeSpawn.Velocity.X, sporeSpawn.Velocity.Y);
+            if (Math.Abs(sporeSpawn.Position.X.Whole - sporeSpawn._centre.X.Whole) < 8 && Math.Abs(sporeSpawn.Position.Y.Whole - sporeSpawn._centre.Y.Whole) < 8)
+                sporeSpawn._moving.ChangeTo(new Idle());
+            if (sporeSpawn.Room.Clock.Updates % 16 == 0 && sporeSpawn.Values.CeilingDustEffect.Length > 0)
+            {
+                RandomDraw draw = sporeSpawn.Random.Draw();
+                sporeSpawn.LeaveEffect(sporeSpawn.Values.CeilingDustEffect, sporeSpawn._centre + PixelOffset.FromWhole(draw.Part(0, 6) - 32, draw.Part(8, 4) - 144));
+            }
+
+            return sporeSpawn._moving.Current;
+        }
     }
 
     /// <summary>

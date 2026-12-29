@@ -247,6 +247,20 @@ Puts Samus above it: over its middle, keeping what part of a pixel she had acros
 
 Shows its timeline, where its data has one, and moves it on an update.
 
+#### `self:journey()`
+
+The session's elevator's journey, handed as this is made.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_journey(journey)`
+
+Sets it: the session's elevator's journey, handed as this is made.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `journey` | something of the game's own, to keep and to give back | The session's elevator's journey, handed as this is made. |
+
 #### `self:rest_y()`
 
 The height in the room at which it rests, in whole pixels: where the room's scene has it.

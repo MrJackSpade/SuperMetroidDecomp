@@ -71,6 +71,10 @@ Sets it: the speed it flies at.
 | `x` | number | The speed it flies at. Across. |
 | `y` | number | The speed it flies at. Down. |
 
+#### `self:arm_touched()`
+
+A touch of Kraid's arm is nothing to a nail.
+
 #### `self:take_kraids_colours(colours)`
 
 Shows it in the colours of Kraid's parts at once, in place of those it showed before. A change is worked out for it by the picture it shows, so while it shows none it is shown none.
@@ -127,17 +131,9 @@ Sets it: the Kraid it belongs to; null until its first turn finds him.
 
 #### `self:phase()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "wait_before_launch", "launch", "wait_for_spike", "fly".
-
-#### `self:set_phase(phase)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `phase` | one of "wait_before_launch", "launch", "wait_for_spike", "fly" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:wait()`
 
@@ -234,6 +230,10 @@ Whether it started from the far left this time.
 The speed it flies at.
 
 **Gives** x: number, y: number.
+
+#### `arm_touched(self)`
+
+A touch of Kraid's arm is nothing to a nail.
 
 #### `take_kraids_colours(self, colours)`
 

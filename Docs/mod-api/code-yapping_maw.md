@@ -175,17 +175,9 @@ Sets it: the curve it darts out and back by, read as it enters its room; null un
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "watching", "begin_strike", "striking", "drawn_back".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "watching", "begin_strike", "striking", "drawn_back" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:origin()`
 

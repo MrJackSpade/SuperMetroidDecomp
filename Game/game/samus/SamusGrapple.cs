@@ -98,27 +98,20 @@ public partial class SamusGrapple : Node2D
     [Export]
     public int PickupDelay { get; set; } = 16;
 
-    /// <summary>What the line is doing.</summary>
-    private enum Phase
-    {
-        /// <summary>Not out.</summary>
-        Inactive,
-
-        /// <summary>Reaching out.</summary>
-        Firing,
-
-        /// <summary>Given up while reaching out: it ends on the next update.</summary>
-        CancelPending,
-
-        /// <summary>Holding something.</summary>
-        Latched,
-    }
-
     /// <summary>Whose line it is, from the first firing or the first asking to drop her; null before.</summary>
     private Samus? _samus;
 
-    /// <summary>What the line is doing.</summary>
-    private Phase _phase;
+    /// <summary>What the line is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<SamusGrapple> _phase;
+
+    /// <summary>Samus, as the step of the line's stage is given her this update.</summary>
+    private Samus _firer = null!;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public SamusGrapple()
+    {
+        _phase = new StateMachine<SamusGrapple>(this, new Inactive());
+    }
 
     /// <summary>Where the line's end is in the room: as it reached out, or in the middle of the block it holds.</summary>
     private PixelPosition _tip;
@@ -253,13 +246,13 @@ public partial class SamusGrapple : Node2D
     private int _lineLength;
 
     /// <summary>Whether the line is out: reaching, given up and not yet ended, or latched.</summary>
-    public bool IsOut => _phase != Phase.Inactive;
+    public bool IsOut => _phase.Current is not Inactive;
 
     /// <summary>Whether the line has hold of something.</summary>
-    public bool IsLatched => _phase == Phase.Latched;
+    public bool IsLatched => _phase.Current is Latched;
 
     /// <summary>Whether the flare where the line leaves her shows: while it reaches out and while it holds, and not on the update a line given up ends.</summary>
-    public bool ShowsFlare => _phase is Phase.Firing or Phase.Latched;
+    public bool ShowsFlare => _phase.Current is Firing or Latched;
 
     /// <summary>Where the line holds, when latched.</summary>
     public PixelPosition Anchor => _held?.LatchPoint ?? _tip;
@@ -382,8 +375,8 @@ public partial class SamusGrapple : Node2D
         _reached = PixelOffset.Zero;
         _length = 0;
         _standsHerAsItEnds = false;
-        _phase = Phase.Firing;
-        _spentOn = samus.Room.Session.UpdateNumber;
+        _phase.ChangeTo(new Firing());
+        _spentOn = samus.Room.UpdateNumber;
 
         // A line fired out of the flight off a swing let go of in her own pose ends that flight at once: her pose's
         // own movement moves her on this update, as the cartridge's firing gives her movement back to her pose.
@@ -395,7 +388,7 @@ public partial class SamusGrapple : Node2D
         if (_line is { } line)
             (_ropePicture, _ropeLeft, _endPicture, _endLeft) = (0, line.FirstPictureUpdates, 0, line.EndUpdates);
         ShowLineAs(CartridgeAngles.AngleClockwiseFromUp(-_across, -_down), 0);
-        samus.Room.Session.Sounds.Request(Sounds.GrappleFire, channel: "weapons", priority: SoundPriority.WhenIdle);
+        samus.Room.Sounds.Request(Sounds.GrappleFire, channel: "weapons", priority: SoundPriority.WhenIdle);
 
         // Its firing, like a beam shot's, takes back the asking again of a charge's sound.
         samus.ForgetChargingSoundResume();
@@ -413,7 +406,8 @@ public partial class SamusGrapple : Node2D
         if (IsOut)
             return;
         _samus = samus;
-        (_phase, _spentOn) = (Phase.CancelPending, samus.Room.Session.UpdateNumber);
+        _spentOn = samus.Room.UpdateNumber;
+        _phase.ChangeTo(new CancelPending());
     }
 
     /// <summary>Lets go of whatever the line holds and draws it in. Its end is heard whenever it was out, latched or not.</summary>
@@ -421,7 +415,7 @@ public partial class SamusGrapple : Node2D
     {
         if (IsOut && _samus is not null)
         {
-            _samus.Room.Session.Sounds.Request(Sounds.GrappleRelease, channel: "weapons", priority: SoundPriority.Essential);
+            _samus.Room.Sounds.Request(Sounds.GrappleRelease, channel: "weapons", priority: SoundPriority.Essential);
             _samus.ShowBeamColours();
         }
 
@@ -431,7 +425,7 @@ public partial class SamusGrapple : Node2D
             _samus.Room.Terrain.LetGoOf(_heldBlock);
         (_heldBlock, _heldTerrain) = (null, null);
         Swinging = null;
-        _phase = Phase.Inactive;
+        _phase.ChangeTo(new Inactive());
     }
 
     /// <summary>
@@ -493,40 +487,83 @@ public partial class SamusGrapple : Node2D
     /// <param name="samus">Samus, before this update moves her.</param>
     public void StepBeforeEnemies(Samus samus)
     {
+        _firer = samus;
         // The update a line is fired on only begins it, and one let go on this update ends on the next.
-        long update = samus.Room.Session.UpdateNumber;
+        long update = samus.Room.UpdateNumber;
         if (_spentOn == update || _steppedOn == update)
             return;
         _steppedOn = update;
 
-        switch (_phase)
+        _phase.Step();
+    }
+
+    /// <summary>Not out.</summary>
+    private sealed class Inactive : State<SamusGrapple>
+    {
+        /// <inheritdoc/>
+        public override State<SamusGrapple> Step(SamusGrapple grapple)
         {
-            case Phase.Inactive:
-                // Asked to drop her with no line out, it drops her all the same, and is heard as a line's end is.
-                if (_standsHerAsItEnds)
-                {
-                    samus.Room.Session.Sounds.Request(Sounds.GrappleRelease, channel: "weapons", priority: SoundPriority.Essential);
-                    StandWhereSheIs(samus);
-                }
+            Samus samus = grapple._firer;
+            // Asked to drop her with no line out, it drops her all the same, and is heard as a line's end is.
+            if (grapple._standsHerAsItEnds)
+            {
+                samus.Room.Sounds.Request(Sounds.GrappleRelease, channel: "weapons", priority: SoundPriority.Essential);
+                grapple.StandWhereSheIs(samus);
+            }
 
-                return;
-            case Phase.CancelPending:
-                Release();
-                if (_standsHerAsItEnds)
-                    StandWhereSheIs(samus);
-                if (_dropsHerAsItEnds)
-                    DropHer(samus);
-                return;
-            case Phase.Latched:
-                // A block that has broken away holds nothing, nor does anything else that is gone.
-                if (_heldBlock is { Broken: true } || _held is HeldThing { IsGone: true }
-                    || (_heldTerrain is { } ground && !samus.Room.Terrain.IsSolidIn(ground, SlopeTreatment.Wall)))
-                    Release();
-                else if (Swinging is { } swing && samus.State is not GrapplingState)
-                    SwingHerAsSheIs(samus, swing);
-                return;
+            return grapple._phase.Current;
         }
+    }
 
+    /// <summary>Reaching out.</summary>
+    private sealed class Firing : State<SamusGrapple>
+    {
+        /// <inheritdoc/>
+        public override State<SamusGrapple> Step(SamusGrapple grapple)
+        {
+            Samus samus = grapple._firer;
+            grapple.ReachOut(samus);
+            return grapple._phase.Current;
+        }
+    }
+
+    /// <summary>Given up while reaching out: it ends on the next update.</summary>
+    private sealed class CancelPending : State<SamusGrapple>
+    {
+        /// <inheritdoc/>
+        public override State<SamusGrapple> Step(SamusGrapple grapple)
+        {
+            Samus samus = grapple._firer;
+            grapple.Release();
+            if (grapple._standsHerAsItEnds)
+                grapple.StandWhereSheIs(samus);
+            if (grapple._dropsHerAsItEnds)
+                grapple.DropHer(samus);
+            return grapple._phase.Current;
+        }
+    }
+
+    /// <summary>Holding something.</summary>
+    private sealed class Latched : State<SamusGrapple>
+    {
+        /// <inheritdoc/>
+        public override State<SamusGrapple> Step(SamusGrapple grapple)
+        {
+            Samus samus = grapple._firer;
+            // A block that has broken away holds nothing, nor does anything else that is gone.
+            if (grapple._heldBlock is { Broken: true } || grapple._held is HeldThing { IsGone: true }
+                || (grapple._heldTerrain is { } ground && !samus.Room.Terrain.IsSolidIn(ground, SlopeTreatment.Wall)))
+                grapple.Release();
+            else if (grapple.Swinging is { } swing && samus.State is not GrapplingState)
+                grapple.SwingHerAsSheIs(samus, swing);
+            return grapple._phase.Current;
+        }
+    }
+
+    /// <summary>One update of a line still reaching out: what ends it, what it meets, and how far its end moves.</summary>
+    /// <param name="samus">Samus, who fired it.</param>
+    private void ReachOut(Samus samus)
+    {
         // Before its own step the line looks at her. A state it cannot reach out of ends it now; so does another
         // aim than it was fired with, unless it was fired lately enough to be fired afresh that way.
         if (_refireLeft > 0)
@@ -545,7 +582,7 @@ public partial class SamusGrapple : Node2D
                 return;
             }
 
-            samus.Room.Session.Sounds.Request(Sounds.GrappleRelease, channel: "weapons");
+            samus.Room.Sounds.Request(Sounds.GrappleRelease, channel: "weapons");
             Begin(samus);
             return;
         }
@@ -575,7 +612,7 @@ public partial class SamusGrapple : Node2D
         // land on for the moment passed over. What is no enemy is met where the line's end lies.
         var reach = PixelRect.Around(_tip.X.Whole, _tip.Y.Whole, EnemyReach, EnemyReach);
         Enemy? reached = room.Enemies.FirstOrDefault(enemy => !enemy.IsDead && !enemy.IsSafeFromHits && enemy.OwnRect is { } own && own.Overlaps(reach));
-        bool asks = room.Session.Decisions.IsAnswered(Decisions.GrappleAttaches);
+        bool asks = room.Decisions.IsAnswered(Decisions.GrappleAttaches);
         ILatchable? latchable = reached is null ? null : HoldOf(samus, reached, asks);
         latchable ??= room.Collision.Overlapping(around, ColliderRole.Hurtbox, except: samus)
             .Concat(room.Collision.Overlapping(around, ColliderRole.Solid, except: samus))
@@ -744,7 +781,7 @@ public partial class SamusGrapple : Node2D
     /// <param name="met">What the line's end met.</param>
     /// <param name="plainly">Whether it would with no mod on.</param>
     private static bool Attaches(Samus samus, GrappleMet met, bool plainly) =>
-        samus.Room.Session.Decisions.To(Decisions.GrappleAttaches, samus.Room, plainly, code => Engine.Mods.ModRecords.ToGameGrappleMet(met, code));
+        samus.Room.Decisions.To(Decisions.GrappleAttaches, samus.Room, plainly, code => Engine.Mods.ModRecords.ToGameGrappleMet(met, code));
 
     /// <summary>The first of the room's things that stops the line at <paramref name="point"/>: one that stands there, or an item lying in sight; null where none does.</summary>
     /// <param name="room">The room.</param>
@@ -853,9 +890,9 @@ public partial class SamusGrapple : Node2D
         if (!IsOut)
             return;
         _tip = Anchor;
-        _phase = Phase.CancelPending;
+        _phase.ChangeTo(new CancelPending());
         if (_samus is { } samus)
-            _spentOn = samus.Room.Session.UpdateNumber;
+            _spentOn = samus.Room.UpdateNumber;
     }
 
     /// <summary>
@@ -873,7 +910,7 @@ public partial class SamusGrapple : Node2D
     /// <summary>Gives up a line that is reaching out: it stays as it is for this update and ends on the next.</summary>
     private void GiveUp()
     {
-        _phase = Phase.CancelPending;
+        _phase.ChangeTo(new CancelPending());
     }
 
     /// <summary>Takes hold of something and hands Samus to her swing.</summary>
@@ -885,11 +922,11 @@ public partial class SamusGrapple : Node2D
     {
         _held = held;
         (_heldBlock, _heldTerrain) = (block, terrain);
-        _phase = Phase.Latched;
+        _phase.ChangeTo(new Latched());
         held?.Latched(_tip);
         if (block is not null)
             samus.Room.Terrain.LatchedOnto(block);
-        samus.Room.Session.Sounds.Request(Sounds.GrappleLatch, channel: "weapons");
+        samus.Room.Sounds.Request(Sounds.GrappleLatch, channel: "weapons");
         // Seized, she holds the line but hangs where she is held. Otherwise the way the line was fired and what she
         // was doing say whether she swings from it or is held in place: moving up or down she always swings; else
         // she swings only from a line fired upward, and one fired level or downward holds her as she stands or
@@ -927,7 +964,7 @@ public partial class SamusGrapple : Node2D
             return;
         int links = 0;
         ShownLine = null;
-        bool shown = _phase is Phase.Firing or Phase.Latched;
+        bool shown = _phase.Current is Firing or Latched;
         if (shown)
         {
             if (--_endLeft == 0)

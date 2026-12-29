@@ -42,8 +42,16 @@ public partial class SuperMetroid
     /// <param name="playing">The play she died in, which the mode is laid over.</param>
     public override GameMode CreateDeathMode(PlayingMode playing) => new DeathMode(playing);
 
-    /// <summary>Which of the title's demos is due, whether a newer release is out, what was held on the pause screen from one pause to the next, the library the menus' scenes are played from, and the clips of the mods offered.</summary>
-    private partial IEnumerable<ISessionService> ServicesAroundPlay() => [CreateDemoSchedule(), new ReleaseCheck(this, installedByAnother: !OffersReleases), new PauseHeldButtons(), new Menus.SceneLibrary(), new Menus.OfferedClips()];
+    /// <summary>Which of the title's demos is due, whether a newer release is out, what was held on the pause screen from one pause to the next, the library the menus' scenes are played from, what one menu leaves for the next, and the clips of the mods offered.</summary>
+    private partial void AddServicesAroundPlay(SessionServices services)
+    {
+        services.Add(CreateDemoSchedule());
+        services.Add(new ReleaseCheck(this, installedByAnother: !OffersReleases));
+        services.Add(new PauseHeldButtons());
+        services.Add(new Menus.SceneLibrary());
+        services.Add(new Menus.MenusCarried());
+        services.Add(new Menus.OfferedClips());
+    }
 
     /// <summary>Whether the game asks for newer releases, to offer them itself: not where the launcher that started it installs them.</summary>
     protected virtual bool OffersReleases => !RecompLauncher.StartedTheGame;

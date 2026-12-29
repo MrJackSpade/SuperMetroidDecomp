@@ -64,7 +64,7 @@ public partial class RoomHeat : Node, IPlaced, ILaysThings
         yield return Part("HeatShimmer", LaidPlace.Beside,
             () => new HeatShimmer { WaveFile = "effects/backdrop_wave_heat.json", EffectName = "heat_shimmer", PresentWhen = PresentWhen });
         yield return Part("Heat", LaidPlace.Beside,
-            () => new OverlayEffect { EffectName = "heat", DamageHundredths = BurnHundredths, AmongColours = true, PresentWhen = PresentWhen });
+            () => new OverlayEffect { EffectName = Game.Data.RoomEffects.Heat, DamageHundredths = BurnHundredths, AmongColours = true, PresentWhen = PresentWhen });
         foreach (Pulse pulse in Pulses)
         {
             yield return Part(pulse.Name, LaidPlace.Beside, () => new ColourEffect

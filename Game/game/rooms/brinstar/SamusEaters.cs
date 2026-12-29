@@ -28,7 +28,7 @@ namespace Game.Rooms.Brinstar;
 /// updates nothing else hurts her while she is held and once she is let go ("held_invincible_updates",
 /// "released_invincible_updates").
 /// </remarks>
-public partial class SamusEaters : RoomSequence
+public partial class SamusEaters : RoomSequence, IPlaysBeforeView
 {
     /// <summary>The data file of the plants.</summary>
     [Export(PropertyHint.File)]
@@ -94,8 +94,6 @@ public partial class SamusEaters : RoomSequence
     /// <summary>The plants' data, read as the room begins to be played; null before.</summary>
     private SamusEatersData? _data;
 
-    /// <summary>The plants play before the view follows her, as the cartridge's play before it scrolls: the view follows her where she is held.</summary>
-    public override bool PlaysBeforeView => true;
 
     /// <inheritdoc/>
     protected override bool Play(Room room, int elapsed)
@@ -145,7 +143,7 @@ public partial class SamusEaters : RoomSequence
             case Stage.Chewing:
                 // She moves as she would and is then put back at the pixel she is held at, with the part of a pixel
                 // her move left her, and nothing else hurts her meanwhile.
-                samus.Position = new PixelPosition(samus.Position.X.WithWhole(plant.Held.X), samus.Position.Y.WithWhole(plant.Held.Y));
+                samus.BeMovedTo(new PixelPosition(samus.Position.X.WithWhole(plant.Held.X), samus.Position.Y.WithWhole(plant.Held.Y)));
                 samus.BeInvincibleFor(Data().HeldInvincibleUpdates);
                 if (--plant.UpdatesLeft > 0)
                     return;
@@ -185,7 +183,7 @@ public partial class SamusEaters : RoomSequence
         plant.UpdatesLeft = look.Updates;
         Show(room, plant, look.Look);
         if (look.Sound)
-            room.Session.Sounds.Request(Data().ChewSound, channel: "room");
+            room.Sounds.Request(Data().ChewSound, channel: "room");
         if (look.Bites)
             room.Player.AddOngoingDamage(DamageSource, Data().DamageHundredths);
     }

@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -81,73 +82,6 @@ public partial class Etecoon : Creature
     [Export]
     public virtual double Gravity { get; set; } = 0.109375;
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>Asleep, until Samus comes level with it.</summary>
-        Dormant,
-
-        /// <summary>Awake and flexing, before its first hop.</summary>
-        Flexing,
-
-        /// <summary>Crouched before a hop where it woke.</summary>
-        PreJumpCountdown,
-
-        /// <summary>Hopping where it woke, over and over until she is near as it lands.</summary>
-        InitialJump,
-
-        /// <summary>Looking at her a moment before it runs the other way.</summary>
-        FaceSamusPause,
-
-        /// <summary>Running left until a wall turns it.</summary>
-        RunLeftToWall,
-
-        /// <summary>Running right until the shaft's wall is just ahead, which it leaps at.</summary>
-        RunRightToWall,
-
-        /// <summary>In the air in the shaft, on its way to the wall across or to the ground at the top.</summary>
-        Airborne,
-
-        /// <summary>Clinging to a wall before it kicks off it.</summary>
-        WallPause,
-
-        /// <summary>Landed at the top, crouched before it goes on by its route.</summary>
-        RouteAfterLanding,
-
-        /// <summary>Running left to where the first lesson is given.</summary>
-        MoveLeftToTeachingStart,
-
-        /// <summary>Running right to where the other lesson is given.</summary>
-        MoveRightToTeachingStart,
-
-        /// <summary>Running right to where its long leap starts.</summary>
-        RunRightToLongJump,
-
-        /// <summary>In the first half of its long leap.</summary>
-        LongJump,
-
-        /// <summary>Running level across the gap, from the middle of the long leap to its end.</summary>
-        RunRightAfterLongJump,
-
-        /// <summary>Coming down from the long leap.</summary>
-        LongJumpLanding,
-
-        /// <summary>Hopping in place to show how it is done.</summary>
-        TeachingJump,
-
-        /// <summary>Crouched between those hops.</summary>
-        IdleBetweenTeachingJumps,
-
-        /// <summary>Crouched between them where the long leap can be taken, which it takes if Samus is close.</summary>
-        WaitForSamusBeforeLongRun,
-
-        /// <summary>Its lesson over, running right to where it leaps back down.</summary>
-        RunRightToReturnJump,
-
-        /// <summary>Leaping back down, to climb again.</summary>
-        ReturnJump,
-    }
-
     /// <summary>The speed a hop or a kick off a wall sends it up at, in pixels an update.</summary>
     private static readonly Pixels Hop = Pixels.FromWhole(-3);
 
@@ -163,8 +97,14 @@ public partial class Etecoon : Creature
     /// <summary>How long it crouches before a hop, and how near counts as near, in updates and pixels.</summary>
     private const int HopCrouch = 11, Near = 64;
 
-    /// <summary>What it is doing now.</summary>
-    private Doing _doing;
+    /// <summary>What it is doing now, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Etecoon> _doing;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Etecoon()
+    {
+        _doing = new StateMachine<Etecoon>(this, new Dormant());
+    }
 
     /// <summary>How many updates are left of the wait it is in: its flexing, a crouch, a look at Samus or a cling to a wall.</summary>
     private int _timer;
@@ -181,7 +121,8 @@ public partial class Etecoon : Creature
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        (_doing, _timer, _quakePause, _teachingHops, _headsRight) = (Doing.Dormant, 0, 0, 0, false);
+        (_timer, _quakePause, _teachingHops, _headsRight) = (0, 0, 0, false);
+        _doing.ChangeTo(new Dormant());
         Velocity = PixelVelocity.Zero;
         Play("starting_crouch");
     }
@@ -202,253 +143,407 @@ public partial class Etecoon : Creature
     /// <inheritdoc/>
     protected override void Behave()
     {
-        Player samus = Room.Player;
 
         // Asleep or flexing it does nothing while a door's passage lasts, as the cartridge's first function does
         // nothing through one (`$A7:E9AF`): it wakes no sooner than the first update of play in its room, and its
         // flexing is not counted on through the door Samus leaves by.
-        if (_doing is Doing.Dormant or Doing.Flexing && Room.Session.Mode is DoorTransitionMode { PassageBegun: true })
+        if (_doing.Current is Dormant or Flexing && Room.Mode is DoorTransitionMode { PassageBegun: true })
             return;
 
-        switch (_doing)
+        _doing.Step();
+    }
+
+    /// <summary>Asleep, until Samus comes level with it.</summary>
+    private sealed class Dormant : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
         {
-            case Doing.Dormant:
-                if (!WithinDown(samus, 128))
-                    break;
-                if (CriesOnWaking)
-                    Sound(Values.WakeSound);
-                Play("flexing", restart: true);
-                (_doing, _timer) = (Doing.Flexing, 256);
-                break;
+            Player samus = etecoon.Room.Player;
+            if (!etecoon.WithinDown(samus, 128))
+                return etecoon._doing.Current;
+            if (etecoon.CriesOnWaking)
+                etecoon.Sound(etecoon.Values.WakeSound);
+            etecoon.Play("flexing", restart: true);
+            etecoon._timer = 256;
+            etecoon._doing.ChangeTo(new Flexing());
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.Flexing:
-                if (--_timer > 0)
-                    break;
-                Play("hopping_left", restart: true);
-                (_doing, _timer) = (Doing.PreJumpCountdown, HopCrouch);
-                break;
+    /// <summary>Awake and flexing, before its first hop.</summary>
+    private sealed class Flexing : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            if (--etecoon._timer > 0)
+                return etecoon._doing.Current;
+            etecoon.Play("hopping_left", restart: true);
+            etecoon._timer = HopCrouch;
+            etecoon._doing.ChangeTo(new PreJumpCountdown());
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.PreJumpCountdown:
-                if (--_timer > 0)
-                    break;
-                Velocity = Velocity.WithY(Hop);
-                Play("continue_hopping_left", restart: true);
-                _doing = Doing.InitialJump;
-                JumpCry(samus);
-                break;
+    /// <summary>Crouched before a hop where it woke.</summary>
+    private sealed class PreJumpCountdown : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            Player samus = etecoon.Room.Player;
+            if (--etecoon._timer > 0)
+                return etecoon._doing.Current;
+            etecoon.Velocity = etecoon.Velocity.WithY(Hop);
+            etecoon.Play("continue_hopping_left", restart: true);
+            etecoon._doing.ChangeTo(new InitialJump());
+            etecoon.JumpCry(samus);
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.InitialJump:
-                if (!MoveDown())
-                    break;
-                if (Velocity.Y.IsNegative)
-                {
-                    Crest();
-                    break;
-                }
+    /// <summary>Hopping where it woke, over and over until she is near as it lands.</summary>
+    private sealed class InitialJump : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            Player samus = etecoon.Room.Player;
+            if (!etecoon.MoveDown())
+                return etecoon._doing.Current;
+            if (etecoon.Velocity.Y.IsNegative)
+            {
+                etecoon.Crest();
+                return etecoon._doing.Current;
+            }
 
-                if (WithinDown(samus, Near) && WithinAcross(samus, Near))
-                {
-                    // It looks at her, and then runs the other way.
-                    bool samusLeft = SamusIsToItsLeft(samus);
-                    Play(samusLeft ? "look_left_then_run_right" : "look_right_then_run_left", restart: true);
-                    Head(right: samusLeft);
-                    (_doing, _timer) = (Doing.FaceSamusPause, 32);
-                }
-                else
-                {
-                    (_doing, _timer) = (Doing.PreJumpCountdown, HopCrouch);
-                    Play("hopping_left", restart: true);
-                }
+            if (etecoon.WithinDown(samus, Near) && etecoon.WithinAcross(samus, Near))
+            {
+                // It looks at her, and then runs the other way.
+                bool samusLeft = etecoon.SamusIsToItsLeft(samus);
+                etecoon.Play(samusLeft ? "look_left_then_run_right" : "look_right_then_run_left", restart: true);
+                etecoon.Head(right: samusLeft);
+                etecoon._timer = 32;
+                etecoon._doing.ChangeTo(new FaceSamusPause());
+            }
+            else
+            {
+                etecoon._timer = HopCrouch;
+                etecoon._doing.ChangeTo(new PreJumpCountdown());
+                etecoon.Play("hopping_left", restart: true);
+            }
 
-                break;
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.FaceSamusPause:
-                if (--_timer > 0)
-                    break;
-                Play(_headsRight ? "begin_running_right" : "begin_running_left", restart: true);
-                Velocity = new PixelVelocity(_headsRight ? RunRight : RunLeft, Hop);
-                _doing = _headsRight ? Doing.RunRightToWall : Doing.RunLeftToWall;
-                break;
+    /// <summary>Looking at her a moment before it runs the other way.</summary>
+    private sealed class FaceSamusPause : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            if (--etecoon._timer > 0)
+                return etecoon._doing.Current;
+            etecoon.Play(etecoon._headsRight ? "begin_running_right" : "begin_running_left", restart: true);
+            etecoon.Velocity = new PixelVelocity(etecoon._headsRight ? RunRight : RunLeft, Hop);
+            etecoon._doing.ChangeTo(etecoon._headsRight ? new RunRightToWall() : new RunLeftToWall());
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.RunLeftToWall:
-                if (!MoveAcross())
-                    break;
-                Velocity = Velocity.WithX(RunRight);
-                _doing = Doing.RunRightToWall;
-                Play("running_right", restart: true);
-                Head(right: true);
-                break;
+    /// <summary>Running left until a wall turns it.</summary>
+    private sealed class RunLeftToWall : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            if (!etecoon.MoveAcross())
+                return etecoon._doing.Current;
+            etecoon.Velocity = etecoon.Velocity.WithX(RunRight);
+            etecoon._doing.ChangeTo(new RunRightToWall());
+            etecoon.Play("running_right", restart: true);
+            etecoon.Head(right: true);
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.RunRightToWall:
-                // With the shaft's wall just ahead it leaps at it.
-                if (Room.Terrain.IsSolidIn(MovingBody.RoomRect.MovedBy(32, 0), SlopeTreatment.Wall))
-                {
-                    Play("jumping_right", restart: true);
-                    _doing = Doing.Airborne;
-                    break;
-                }
+    /// <summary>Running right until the shaft's wall is just ahead, which it leaps at.</summary>
+    private sealed class RunRightToWall : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            // With the shaft's wall just ahead it leaps at it.
+            if (etecoon.Room.Terrain.IsSolidIn(etecoon.MovingBody.RoomRect.MovedBy(32, 0), SlopeTreatment.Wall))
+            {
+                etecoon.Play("jumping_right", restart: true);
+                etecoon._doing.ChangeTo(new Airborne());
+                return etecoon._doing.Current;
+            }
 
-                MoveAcross();
-                break;
+            etecoon.MoveAcross();
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.Airborne:
-                PauseForQuake();
-                if (MoveAcross())
-                {
-                    // It clings to the wall a moment before kicking off it.
-                    Play(_headsRight ? "clinging_to_right_wall" : "clinging_to_left_wall", restart: true);
-                    Head(right: !_headsRight);
-                    (_doing, _timer) = (Doing.WallPause, 8);
-                    if (samus.Position.X.Whole >= HeardFromSamusX)
-                        Sound(Values.WallSound);
-                    break;
-                }
+    /// <summary>In the air in the shaft, on its way to the wall across or to the ground at the top.</summary>
+    private sealed class Airborne : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            Player samus = etecoon.Room.Player;
+            etecoon.PauseForQuake();
+            if (etecoon.MoveAcross())
+            {
+                // It clings to the wall a moment before kicking off it.
+                etecoon.Play(etecoon._headsRight ? "clinging_to_right_wall" : "clinging_to_left_wall", restart: true);
+                etecoon.Head(right: !etecoon._headsRight);
+                etecoon._timer = 8;
+                etecoon._doing.ChangeTo(new WallPause());
+                if (samus.Position.X.Whole >= etecoon.HeardFromSamusX)
+                    etecoon.Sound(etecoon.Values.WallSound);
+                return etecoon._doing.Current;
+            }
 
-                if (!MoveDown())
-                    break;
-                Play(_headsRight ? "hopping_left" : "hopping_right", restart: true);
-                (_doing, _timer) = (Doing.RouteAfterLanding, HopCrouch);
-                Velocity = Velocity.WithY(Hop);
-                break;
+            if (!etecoon.MoveDown())
+                return etecoon._doing.Current;
+            etecoon.Play(etecoon._headsRight ? "hopping_left" : "hopping_right", restart: true);
+            etecoon._timer = HopCrouch;
+            etecoon._doing.ChangeTo(new RouteAfterLanding());
+            etecoon.Velocity = etecoon.Velocity.WithY(Hop);
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.WallPause:
-                PauseForQuake();
-                if (--_timer > 0)
-                    break;
-                Play(_headsRight ? "wall_jump_right" : "wall_jump_left", restart: true);
-                Velocity = new PixelVelocity(_headsRight ? RunRight : RunLeft, Hop);
-                _doing = Doing.Airborne;
-                break;
+    /// <summary>Clinging to a wall before it kicks off it.</summary>
+    private sealed class WallPause : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            etecoon.PauseForQuake();
+            if (--etecoon._timer > 0)
+                return etecoon._doing.Current;
+            etecoon.Play(etecoon._headsRight ? "wall_jump_right" : "wall_jump_left", restart: true);
+            etecoon.Velocity = new PixelVelocity(etecoon._headsRight ? RunRight : RunLeft, Hop);
+            etecoon._doing.ChangeTo(new Airborne());
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.RouteAfterLanding:
-                if (--_timer > 0)
-                    break;
-                Velocity = Velocity.WithY(Hop);
-                TakeRoute();
-                break;
+    /// <summary>Landed at the top, crouched before it goes on by its route.</summary>
+    private sealed class RouteAfterLanding : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            if (--etecoon._timer > 0)
+                return etecoon._doing.Current;
+            etecoon.Velocity = etecoon.Velocity.WithY(Hop);
+            etecoon.TakeRoute();
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.MoveLeftToTeachingStart:
-                MoveAcross();
-                if (Position.X.Whole < FirstTeachingX)
-                    BeginLessonPause();
-                break;
+    /// <summary>Running left to where the first lesson is given.</summary>
+    private sealed class MoveLeftToTeachingStart : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            etecoon.MoveAcross();
+            if (etecoon.Position.X.Whole < etecoon.FirstTeachingX)
+                etecoon.BeginLessonPause();
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.MoveRightToTeachingStart:
-                MoveAcross();
-                if (Position.X.Whole >= RunStartX)
-                    BeginLessonPause();
-                break;
+    /// <summary>Running right to where the other lesson is given.</summary>
+    private sealed class MoveRightToTeachingStart : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            etecoon.MoveAcross();
+            if (etecoon.Position.X.Whole >= etecoon.RunStartX)
+                etecoon.BeginLessonPause();
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.RunRightToLongJump:
-                MoveAcross();
-                if (Position.X.Whole < RunStartX)
-                    break;
-                _doing = Doing.LongJump;
-                Velocity = Velocity.WithY(Pixels.FromWhole(-4));
-                Play("jumping_right", restart: true);
-                break;
+    /// <summary>Running right to where its long leap starts.</summary>
+    private sealed class RunRightToLongJump : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            etecoon.MoveAcross();
+            if (etecoon.Position.X.Whole < etecoon.RunStartX)
+                return etecoon._doing.Current;
+            etecoon._doing.ChangeTo(new LongJump());
+            etecoon.Velocity = etecoon.Velocity.WithY(Pixels.FromWhole(-4));
+            etecoon.Play("jumping_right", restart: true);
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.LongJump:
-                MoveAcross();
-                MoveDown();
-                if (Position.X.Whole < LongLeapMiddleX)
-                    break;
-                Play("running_right", restart: true);
-                _doing = Doing.RunRightAfterLongJump;
-                break;
+    /// <summary>In the first half of its long leap.</summary>
+    private sealed class LongJump : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            etecoon.MoveAcross();
+            etecoon.MoveDown();
+            if (etecoon.Position.X.Whole < etecoon.LongLeapMiddleX)
+                return etecoon._doing.Current;
+            etecoon.Play("running_right", restart: true);
+            etecoon._doing.ChangeTo(new RunRightAfterLongJump());
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.RunRightAfterLongJump:
-                MoveAcross();
-                if (Position.X.Whole < LongLeapEndX)
-                    break;
-                Play("jumping_right", restart: true);
-                _doing = Doing.LongJumpLanding;
-                Velocity = Velocity.WithY(Pixels.FromWhole(-1));
-                break;
+    /// <summary>Running level across the gap, from the middle of the long leap to its end.</summary>
+    private sealed class RunRightAfterLongJump : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            etecoon.MoveAcross();
+            if (etecoon.Position.X.Whole < etecoon.LongLeapEndX)
+                return etecoon._doing.Current;
+            etecoon.Play("jumping_right", restart: true);
+            etecoon._doing.ChangeTo(new LongJumpLanding());
+            etecoon.Velocity = etecoon.Velocity.WithY(Pixels.FromWhole(-1));
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.LongJumpLanding:
-                MoveAcross();
-                if (MoveDown())
-                    BeginLessonPause();
-                break;
+    /// <summary>Coming down from the long leap.</summary>
+    private sealed class LongJumpLanding : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            etecoon.MoveAcross();
+            if (etecoon.MoveDown())
+                etecoon.BeginLessonPause();
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.TeachingJump:
-                PauseForQuake();
-                if (!MoveDown())
-                    break;
-                if (Velocity.Y.IsNegative)
-                {
-                    Crest();
-                    break;
-                }
+    /// <summary>Hopping in place to show how it is done.</summary>
+    private sealed class TeachingJump : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            etecoon.PauseForQuake();
+            if (!etecoon.MoveDown())
+                return etecoon._doing.Current;
+            if (etecoon.Velocity.Y.IsNegative)
+            {
+                etecoon.Crest();
+                return etecoon._doing.Current;
+            }
 
-                _timer = HopCrouch;
-                Play("hopping_left", restart: true);
-                _doing = Route == Routes.TeachAtOnce && Position.X.Whole < LongRunFromBefore
-                    ? Doing.WaitForSamusBeforeLongRun
-                    : Doing.IdleBetweenTeachingJumps;
-                break;
+            etecoon._timer = HopCrouch;
+            etecoon.Play("hopping_left", restart: true);
+            etecoon._doing.ChangeTo(etecoon.Route == Routes.TeachAtOnce && etecoon.Position.X.Whole < etecoon.LongRunFromBefore
+                ? new WaitForSamusBeforeLongRun()
+                : new IdleBetweenTeachingJumps());
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.IdleBetweenTeachingJumps:
-                PauseForQuake();
-                if (--_timer > 0)
-                    break;
-                _teachingHops++;
-                bool lessonGoesOn = _teachingHops < 4;
-                if (!lessonGoesOn)
-                    _teachingHops = 0;
-                if (lessonGoesOn || Route == Routes.TeachAtOnce)
-                {
-                    _doing = Doing.TeachingJump;
-                    Play("continue_hopping_left", restart: true);
-                }
-                else
-                {
-                    _doing = Doing.RunRightToReturnJump;
-                    Play("running_right", restart: true);
-                    Velocity = Velocity.WithX(RunRight);
-                }
+    /// <summary>Crouched between those hops.</summary>
+    private sealed class IdleBetweenTeachingJumps : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            Player samus = etecoon.Room.Player;
+            etecoon.PauseForQuake();
+            if (--etecoon._timer > 0)
+                return etecoon._doing.Current;
+            etecoon._teachingHops++;
+            bool lessonGoesOn = etecoon._teachingHops < 4;
+            if (!lessonGoesOn)
+                etecoon._teachingHops = 0;
+            if (lessonGoesOn || etecoon.Route == Routes.TeachAtOnce)
+            {
+                etecoon._doing.ChangeTo(new TeachingJump());
+                etecoon.Play("continue_hopping_left", restart: true);
+            }
+            else
+            {
+                etecoon._doing.ChangeTo(new RunRightToReturnJump());
+                etecoon.Play("running_right", restart: true);
+                etecoon.Velocity = etecoon.Velocity.WithX(RunRight);
+            }
 
-                Velocity = Velocity.WithY(Hop);
-                JumpCry(samus);
-                break;
+            etecoon.Velocity = etecoon.Velocity.WithY(Hop);
+            etecoon.JumpCry(samus);
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.WaitForSamusBeforeLongRun:
-                PauseForQuake();
-                if (--_timer > 0)
-                    break;
-                if (WithinDown(samus, Near) && WithinAcross(samus, 48))
-                {
-                    Play("running_right", restart: true);
-                    _doing = Doing.RunRightToLongJump;
-                    break;
-                }
+    /// <summary>Crouched between them where the long leap can be taken, which it takes if Samus is close.</summary>
+    private sealed class WaitForSamusBeforeLongRun : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            Player samus = etecoon.Room.Player;
+            etecoon.PauseForQuake();
+            if (--etecoon._timer > 0)
+                return etecoon._doing.Current;
+            if (etecoon.WithinDown(samus, Near) && etecoon.WithinAcross(samus, 48))
+            {
+                etecoon.Play("running_right", restart: true);
+                etecoon._doing.ChangeTo(new RunRightToLongJump());
+                return etecoon._doing.Current;
+            }
 
-                Velocity = Velocity.WithY(Hop);
-                Play("continue_hopping_left", restart: true);
-                _doing = Doing.TeachingJump;
-                JumpCry(samus);
-                break;
+            etecoon.Velocity = etecoon.Velocity.WithY(Hop);
+            etecoon.Play("continue_hopping_left", restart: true);
+            etecoon._doing.ChangeTo(new TeachingJump());
+            etecoon.JumpCry(samus);
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.RunRightToReturnJump:
-                MoveAcross();
-                if (Position.X.Whole < RunStartX)
-                    break;
-                _doing = Doing.ReturnJump;
-                Play("jumping_right", restart: true);
-                break;
+    /// <summary>Its lesson over, running right to where it leaps back down.</summary>
+    private sealed class RunRightToReturnJump : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            etecoon.MoveAcross();
+            if (etecoon.Position.X.Whole < etecoon.RunStartX)
+                return etecoon._doing.Current;
+            etecoon._doing.ChangeTo(new ReturnJump());
+            etecoon.Play("jumping_right", restart: true);
+            return etecoon._doing.Current;
+        }
+    }
 
-            case Doing.ReturnJump:
-                MoveAcross();
-                if (!MoveDown())
-                    break;
-                Velocity = new PixelVelocity(RunLeft, Hop);
-                _doing = Doing.RunLeftToWall;
-                Play("running_left", restart: true);
-                break;
-
-            default:
-                throw new InvalidOperationException($"The Etecoon has no step {_doing}.");
+    /// <summary>Leaping back down, to climb again.</summary>
+    private sealed class ReturnJump : State<Etecoon>
+    {
+        /// <inheritdoc/>
+        public override State<Etecoon> Step(Etecoon etecoon)
+        {
+            etecoon.MoveAcross();
+            if (!etecoon.MoveDown())
+                return etecoon._doing.Current;
+            etecoon.Velocity = new PixelVelocity(RunLeft, Hop);
+            etecoon._doing.ChangeTo(new RunLeftToWall());
+            etecoon.Play("running_left", restart: true);
+            return etecoon._doing.Current;
         }
     }
 
@@ -458,17 +553,17 @@ public partial class Etecoon : Creature
         switch (Route)
         {
             case Routes.RunLeftToTeachingStart:
-                _doing = Doing.MoveLeftToTeachingStart;
+                _doing.ChangeTo(new MoveLeftToTeachingStart());
                 Play("running_left", restart: true);
                 Velocity = Velocity.WithX(RunLeft);
                 break;
             case Routes.RunRightToTeachingStart:
-                _doing = Doing.MoveRightToTeachingStart;
+                _doing.ChangeTo(new MoveRightToTeachingStart());
                 Play("running_right", restart: true);
                 Velocity = Velocity.WithX(RunRight);
                 break;
             case Routes.TeachAtOnce:
-                _doing = Doing.TeachingJump;
+                _doing.ChangeTo(new TeachingJump());
                 Play(_headsRight ? "continue_hopping_left" : "continue_hopping_right", restart: true);
                 Velocity = Velocity.WithX(RunRight);
                 break;
@@ -480,7 +575,8 @@ public partial class Etecoon : Creature
     /// <summary>Crouches where it has got to, before a hop of the lesson.</summary>
     protected virtual void BeginLessonPause()
     {
-        (_doing, _timer) = (Doing.IdleBetweenTeachingJumps, HopCrouch);
+        _timer = HopCrouch;
+        _doing.ChangeTo(new IdleBetweenTeachingJumps());
         Play("hopping_left", restart: true);
     }
 

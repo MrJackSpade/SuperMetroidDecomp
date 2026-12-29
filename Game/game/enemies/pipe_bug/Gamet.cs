@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -53,30 +54,11 @@ public partial class Gamet : Enemy
     /// <summary>Whether it leads its five, which are the Gamets of its group (<see cref="Enemy.Group"/>).</summary>
     protected virtual bool Leads => _place == 0;
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It is in the pipe, unseen; the leader waits there for the rest to be back.</summary>
-        InPipe,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Gamet> _doing;
 
-        /// <summary>The leader alone: all five are back, and it watches for Samus.</summary>
-        WaitingForSamus,
-
-        /// <summary>It rises out of the pipe until it is above Samus's height.</summary>
-        Rising,
-
-        /// <summary>It moves up or down to its own place among the five.</summary>
-        Spreading,
-
-        /// <summary>It hangs there until its time to fly off.</summary>
-        WaitingToFly,
-
-        /// <summary>It flies straight across the way Samus was as it set off.</summary>
-        Flying,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>A Gamet, in its pipe.</summary>
+    public Gamet() => _doing = new StateMachine<Gamet>(this, new InPipe());
 
     /// <summary>Where it was placed, on whole pixels: its place in the pipe.</summary>
     private PixelPosition _pipe;
@@ -88,7 +70,7 @@ public partial class Gamet : Enemy
     private int _departsIn;
 
     /// <summary>Whether it is back in its pipe, ready to come out with the others.</summary>
-    public virtual bool IsInPipe => _doing == Doing.InPipe && !IsDead;
+    public virtual bool IsInPipe => _doing.Current is InPipe && !IsDead;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -138,84 +120,109 @@ public partial class Gamet : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        switch (_doing)
-        {
-            case Doing.InPipe:
-                // Only the leader moves the five on, and only once every one of them is back in the pipe: one killed
-                // holds the rest back until it is there again.
-                List<Gamet> five = [.. Five()];
-                if (Leads && five.Count == Formation.Length && five.All(member => member.IsInPipe))
-                    _doing = Doing.WaitingForSamus;
-                break;
-
-            case Doing.WaitingForSamus:
-                if (PlayerWithinAcross(TriggerWidth) && Position.Y.Whole >= Target.Y.Whole)
-                {
-                    // One killed since they were all back has nothing to come out.
-                    bool right = Target.X.Whole >= Position.X.Whole;
-                    foreach (Gamet member in Five().Where(member => !member.IsDead))
-                        member.ComeOut(right);
-                    Tick();
-                }
-
-                break;
-
-            case Doing.Rising:
-                Visual?.SetShown(true);
-                Position -= PixelOffset.FromWhole(0, Values.RiseSpeed);
-                if (Position.Y.Whole < Target.Y.Whole)
-                {
-                    _doing = Doing.Spreading;
-                    _roseTo = Position.Y.Whole;
-                    Play(Target.X.Whole >= Position.X.Whole ? "rising_right" : "rising_left", restart: true);
-                }
-
-                break;
-
-            case Doing.Spreading:
-                Tick();
-                int spreadDown = Formation[_place].SpreadDown;
-                if (spreadDown == 0)
-                {
-                    _doing = Doing.WaitingToFly;
-                    break;
-                }
-
-                Position += PixelOffset.FromWhole(0, spreadDown < 0 ? -Values.RiseSpeed : Values.RiseSpeed);
-                int target = _roseTo + spreadDown;
-                if (spreadDown < 0 ? Position.Y.Whole < target : Position.Y.Whole >= target)
-                {
-                    Position = new PixelPosition(Position.X, Pixels.FromWhole(target));
-                    _doing = Doing.WaitingToFly;
-                }
-
-                break;
-
-            case Doing.WaitingToFly:
-                Tick();
-                if (_departsIn > 0)
-                    break;
-                _departsIn = Formation[_place].DepartureWait;
-                _doing = Doing.Flying;
-                Facing = Target.X.Whole >= Position.X.Whole ? Facing.Right : Facing.Left;
-                Play(Facing == Facing.Right ? "flying_right" : "flying_left", restart: true);
-                break;
-
-            case Doing.Flying:
-                Position += new PixelOffset(Facing.Toward(Pixels.FromNumber(Speed)), Pixels.Zero);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Undefined Gamet stage {_doing}.");
-        }
+        _doing.Step();
 
         // Out of the enemies' view, it is back in the pipe, keeping its parts of a pixel and how near it had come to
         // flying off.
         if (Room.IsInView(Position.X.Whole, Position.Y.Whole))
             return;
         Visual?.SetShown(false);
-        _doing = Doing.InPipe;
+        _doing.ChangeTo(new InPipe());
         Position = new PixelPosition(Pixels.FromParts(_pipe.X.Whole, Position.X.Fraction), Pixels.FromParts(_pipe.Y.Whole, Position.Y.Fraction));
+    }
+
+    /// <summary>It is in the pipe, unseen; the leader waits there for the rest to be back.</summary>
+    private sealed class InPipe : State<Gamet>
+    {
+        /// <inheritdoc/>
+        public override State<Gamet> Step(Gamet gamet)
+        {
+            // Only the leader moves the five on, and only once every one of them is back in the pipe: one killed
+            // holds the rest back until it is there again.
+            List<Gamet> five = [.. gamet.Five()];
+            return gamet.Leads && five.Count == Formation.Length && five.All(member => member.IsInPipe) ? new WaitingForSamus() : this;
+        }
+    }
+
+    /// <summary>The leader alone: all five are back, and it watches for Samus.</summary>
+    private sealed class WaitingForSamus : State<Gamet>
+    {
+        /// <inheritdoc/>
+        public override State<Gamet> Step(Gamet gamet)
+        {
+            if (gamet.PlayerWithinAcross(gamet.TriggerWidth) && gamet.Position.Y.Whole >= gamet.Target.Y.Whole)
+            {
+                // One killed since they were all back has nothing to come out.
+                bool right = gamet.Target.X.Whole >= gamet.Position.X.Whole;
+                foreach (Gamet member in gamet.Five().Where(member => !member.IsDead))
+                    member.ComeOut(right);
+                gamet.Tick();
+            }
+
+            return gamet._doing.Current;
+        }
+    }
+
+    /// <summary>It rises out of the pipe until it is above Samus's height.</summary>
+    private sealed class Rising : State<Gamet>
+    {
+        /// <inheritdoc/>
+        public override State<Gamet> Step(Gamet gamet)
+        {
+            gamet.Visual?.SetShown(true);
+            gamet.Position -= PixelOffset.FromWhole(0, gamet.Values.RiseSpeed);
+            if (gamet.Position.Y.Whole >= gamet.Target.Y.Whole)
+                return this;
+            gamet._roseTo = gamet.Position.Y.Whole;
+            gamet.Play(gamet.Target.X.Whole >= gamet.Position.X.Whole ? "rising_right" : "rising_left", restart: true);
+            return new Spreading();
+        }
+    }
+
+    /// <summary>It moves up or down to its own place among the five.</summary>
+    private sealed class Spreading : State<Gamet>
+    {
+        /// <inheritdoc/>
+        public override State<Gamet> Step(Gamet gamet)
+        {
+            gamet.Tick();
+            int spreadDown = Formation[gamet._place].SpreadDown;
+            if (spreadDown == 0)
+                return new WaitingToFly();
+            gamet.Position += PixelOffset.FromWhole(0, spreadDown < 0 ? -gamet.Values.RiseSpeed : gamet.Values.RiseSpeed);
+            int target = gamet._roseTo + spreadDown;
+            if (spreadDown < 0 ? gamet.Position.Y.Whole >= target : gamet.Position.Y.Whole < target)
+                return this;
+            gamet.Position = new PixelPosition(gamet.Position.X, Pixels.FromWhole(target));
+            return new WaitingToFly();
+        }
+    }
+
+    /// <summary>It hangs there until its time to fly off.</summary>
+    private sealed class WaitingToFly : State<Gamet>
+    {
+        /// <inheritdoc/>
+        public override State<Gamet> Step(Gamet gamet)
+        {
+            gamet.Tick();
+            if (gamet._departsIn > 0)
+                return this;
+            gamet._departsIn = Formation[gamet._place].DepartureWait;
+            gamet.Facing = gamet.Target.X.Whole >= gamet.Position.X.Whole ? Facing.Right : Facing.Left;
+            gamet.Play(gamet.Facing == Facing.Right ? "flying_right" : "flying_left", restart: true);
+            return new Flying();
+        }
+    }
+
+    /// <summary>It flies straight across the way Samus was as it set off.</summary>
+    private sealed class Flying : State<Gamet>
+    {
+        /// <inheritdoc/>
+        public override State<Gamet> Step(Gamet gamet)
+        {
+            gamet.Position += new PixelOffset(gamet.Facing.Toward(Pixels.FromNumber(gamet.Speed)), Pixels.Zero);
+            return this;
+        }
     }
 
     /// <summary>Sets it rising out of the pipe, facing right or left.</summary>
@@ -223,7 +230,7 @@ public partial class Gamet : Enemy
     protected virtual void ComeOut(bool right)
     {
         Play(right ? "rising_right" : "rising_left", restart: true);
-        _doing = Doing.Rising;
+        _doing.ChangeTo(new Rising());
     }
 
     /// <summary>Counts one update toward flying off.</summary>

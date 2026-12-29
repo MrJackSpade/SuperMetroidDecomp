@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -64,8 +65,11 @@ public partial class Owtch : Enemy
     [Export]
     public virtual int TravelDistance { get; set; } = 32;
 
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Owtch> _doing;
+
+    /// <summary>An Owtch, walking left until its room says how it starts.</summary>
+    public Owtch() => _doing = new StateMachine<Owtch>(this, new MovingLeft());
 
     /// <summary>The updates left of its stay under the sand.</summary>
     private Countdown _underground;
@@ -82,7 +86,6 @@ public partial class Owtch : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _doing = StartsBy;
         _underground = Countdown.Of(UndergroundWait);
         _leftEnd = Position.X.Whole - TravelDistance;
         _rightEnd = Position.X.Whole + TravelDistance;
@@ -92,9 +95,16 @@ public partial class Owtch : Enemy
             Doing.MovingRight or Doing.Sinking => "moving_right",
             _ => throw new InvalidOperationException($"The Owtch \"{Name}\" cannot start by {StartsBy}."),
         });
-        if (_doing == Doing.Underground)
+        _doing.ChangeTo(StartsBy switch
+        {
+            Doing.MovingLeft => new MovingLeft(),
+            Doing.MovingRight => new MovingRight(),
+            Doing.Underground => new Underground(),
+            _ => new Sinking(),
+        });
+        if (StartsBy == Doing.Underground)
             Position += PixelOffset.FromWhole(0, Values.BurialDepth);
-        else if (_doing == Doing.Sinking)
+        else if (StartsBy == Doing.Sinking)
             _burrow = Countdown.Of(Values.BurialDepth);
     }
 
@@ -102,9 +112,9 @@ public partial class Owtch : Enemy
     protected override void OnCue(string cue)
     {
         if (cue == "move:left")
-            _doing = Doing.MovingLeft;
+            _doing.ChangeTo(new MovingLeft());
         else if (cue == "move:right")
-            _doing = Doing.MovingRight;
+            _doing.ChangeTo(new MovingRight());
         else
             base.OnCue(cue);
     }
@@ -115,63 +125,107 @@ public partial class Owtch : Enemy
     /// or Samus's body meets no shell, and is answered as its reactions say whatever it is doing. The shell is the
     /// answer of that name in its data.
     /// </summary>
-    protected override string ShieldedAs => _doing is Doing.MovingLeft or Doing.TurningAtLeftEnd ? "" : "shell";
+    protected override string ShieldedAs => _doing.Current is MovingLeft or TurningAtLeftEnd ? "" : "shell";
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>Has it burrow down from its next turn on.</summary>
+    protected virtual void BeginSinking()
     {
-        Pixels speed = Pixels.FromNumber(Speed);
-        switch (_doing)
+        _doing.ChangeTo(new Sinking());
+        _burrow = Countdown.Of(Values.BurialDepth);
+    }
+
+    /// <summary>Has it walk one way from its next turn on.</summary>
+    /// <param name="way">The way it walks.</param>
+    protected virtual void WalkOff(Facing way) => _doing.ChangeTo(way == Facing.Left ? new MovingLeft() : new MovingRight());
+
+    /// <summary>Walking left.</summary>
+    private sealed class MovingLeft : State<Owtch>
+    {
+        /// <inheritdoc/>
+        public override State<Owtch> Step(Owtch owtch)
         {
-            case Doing.MovingLeft:
-                Position -= new PixelOffset(speed, Pixels.Zero);
-                if (Position.X.Whole < _leftEnd)
-                    _doing = Doing.TurningAtLeftEnd;
-                MaybeSink();
-                return;
+            owtch.Position -= new PixelOffset(Pixels.FromNumber(owtch.Speed), Pixels.Zero);
+            if (owtch.Position.X.Whole < owtch._leftEnd)
+                owtch._doing.ChangeTo(new TurningAtLeftEnd());
+            owtch.MaybeSink();
+            return owtch._doing.Current;
+        }
+    }
 
-            case Doing.MovingRight:
-                Position += new PixelOffset(speed, Pixels.Zero);
-                // At the right end it heads back without turning its picture round.
-                if (Position.X.Whole >= _rightEnd)
-                    _doing = Doing.MovingLeft;
-                MaybeSink();
-                return;
+    /// <summary>Walking right.</summary>
+    private sealed class MovingRight : State<Owtch>
+    {
+        /// <inheritdoc/>
+        public override State<Owtch> Step(Owtch owtch)
+        {
+            owtch.Position += new PixelOffset(Pixels.FromNumber(owtch.Speed), Pixels.Zero);
 
-            case Doing.Underground:
-                if (_underground.IsOver)
-                    return;
-                _underground = _underground.Stepped();
-                if (_underground.IsRunning)
-                    return;
-                _doing = Doing.Rising;
-                _burrow = Countdown.Of(Values.BurialDepth);
-                return;
+            // At the right end it heads back without turning its picture round.
+            if (owtch.Position.X.Whole >= owtch._rightEnd)
+                owtch._doing.ChangeTo(new MovingLeft());
+            owtch.MaybeSink();
+            return owtch._doing.Current;
+        }
+    }
 
-            case Doing.Sinking:
-                Position += PixelOffset.FromWhole(0, 1);
-                _burrow = _burrow.Stepped();
-                if (_burrow.IsRunning)
-                    return;
-                _doing = Doing.Underground;
-                _underground = Countdown.Of(UndergroundWait);
-                return;
+    /// <summary>Waiting under the sand.</summary>
+    private sealed class Underground : State<Owtch>
+    {
+        /// <inheritdoc/>
+        public override State<Owtch> Step(Owtch owtch)
+        {
+            if (owtch._underground.IsOver)
+                return this;
+            owtch._underground = owtch._underground.Stepped();
+            if (owtch._underground.IsRunning)
+                return this;
+            owtch._burrow = Countdown.Of(owtch.Values.BurialDepth);
+            return new Rising();
+        }
+    }
 
-            case Doing.Rising:
-                Position -= PixelOffset.FromWhole(0, 1);
-                _burrow = _burrow.Stepped();
-                if (_burrow.IsRunning)
-                    return;
-                // Which way it comes up heading is read from the number last drawn.
-                _doing = Random.Last.Part(8, 1) == 1 ? Doing.MovingRight : Doing.MovingLeft;
-                return;
+    /// <summary>Burrowing down.</summary>
+    private sealed class Sinking : State<Owtch>
+    {
+        /// <inheritdoc/>
+        public override State<Owtch> Step(Owtch owtch)
+        {
+            owtch.Position += PixelOffset.FromWhole(0, 1);
+            owtch._burrow = owtch._burrow.Stepped();
+            if (owtch._burrow.IsRunning)
+                return this;
+            owtch._underground = Countdown.Of(owtch.UndergroundWait);
+            return new Underground();
+        }
+    }
 
-            case Doing.TurningAtLeftEnd:
-                Play("moving_right", restart: true);
-                return;
+    /// <summary>Coming up.</summary>
+    private sealed class Rising : State<Owtch>
+    {
+        /// <inheritdoc/>
+        public override State<Owtch> Step(Owtch owtch)
+        {
+            owtch.Position -= PixelOffset.FromWhole(0, 1);
+            owtch._burrow = owtch._burrow.Stepped();
+            if (owtch._burrow.IsRunning)
+                return this;
 
-            default:
-                throw new InvalidOperationException($"Undefined Owtch stage {_doing}.");
+            // Which way it comes up heading is read from the number last drawn.
+            return owtch.Random.Last.Part(8, 1) == 1 ? new MovingRight() : new MovingLeft();
+        }
+    }
+
+    /// <summary>Turning round at the left end of its walk.</summary>
+    private sealed class TurningAtLeftEnd : State<Owtch>
+    {
+        /// <inheritdoc/>
+        public override State<Owtch> Step(Owtch owtch)
+        {
+            owtch.Play("moving_right", restart: true);
+            return owtch._doing.Current;
         }
     }
 
@@ -180,7 +234,6 @@ public partial class Owtch : Enemy
     {
         if (((Random.Draw().Part(0, 8) + Updates) & 0xFF) >= Values.SinkChance)
             return;
-        _doing = Doing.Sinking;
-        _burrow = Countdown.Of(Values.BurialDepth);
+        BeginSinking();
     }
 }

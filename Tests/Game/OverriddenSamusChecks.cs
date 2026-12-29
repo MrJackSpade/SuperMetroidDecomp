@@ -48,7 +48,7 @@ public sealed class OverriddenSamusChecks
         Room room = play.Enter(First, "DoorToClimbLower");
         var samus = (Samus)room.Player;
         Expect.True(samus is IModded, "she is made as the class her code answers for");
-        Expect.Equal(Pixels.FromNumber(samus.MediumBelow(Engine.Actors.Player.Jumping).JumpSpeed) * 2, samus.LaunchSpeed(offWall: false, Engine.Actors.Player.Jumping), "the speed a jump starts with");
+        Expect.Equal(samus.MediumBelow(Engine.Actors.Player.Jumping).JumpSpeed * 2, samus.LaunchSpeed(offWall: false, Engine.Actors.Player.Jumping), "the speed a jump starts with");
 
         samus.StoreShine();
         Expect.True(play.Session.Progress.Has($"stored_{samus.Values.StoredShineUpdates}"), "the field is read as the game's own left it");
@@ -86,7 +86,7 @@ public sealed class OverriddenSamusChecks
                 return Samus
                 """)));
         var samus = (Samus)play.Enter(First, "DoorToClimbLower").Player;
-        Pixels plain = Pixels.FromNumber(samus.MediumBelow(Engine.Actors.Player.Jumping).JumpSpeed);
+        Pixels plain = samus.MediumBelow(Engine.Actors.Player.Jumping).JumpSpeed;
         Expect.Equal(plain * 2, samus.LaunchSpeed(offWall: false, Engine.Actors.Player.Jumping), "the one on");
         play.Session.Mods.SwitchOption("opted", "higher", on: true);
         // Both, once the other is switched on: taken up on the next update she is played.

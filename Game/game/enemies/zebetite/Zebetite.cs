@@ -99,7 +99,7 @@ public partial class Zebetite : Enemy, Rooms.IShownAtRest
         }
 
         _barrierNow = 0;
-        while (_barrierNow < _barriers.Count && Room.Session.Progress.Has(FallenFact + _barrierNow))
+        while (_barrierNow < _barriers.Count && Room.Progress.Has(FallenFact + _barrierNow))
             _barrierNow++;
         Stand();
     }
@@ -212,7 +212,7 @@ public partial class Zebetite : Enemy, Rooms.IShownAtRest
             return;
         }
 
-        Room.Session.Progress.Record(FallenFact + _barrierNow);
+        Room.Progress.Record(FallenFact + _barrierNow);
         _barrierNow++;
         if (_barrierNow >= _barriers.Count)
         {

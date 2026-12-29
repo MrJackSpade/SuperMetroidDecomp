@@ -170,7 +170,7 @@ public partial class Intro
         {
             case Flight.AskingForMusic:
                 // The old flight asks for its music on the update after the opening's fade reaches black, not on that update.
-                Compatibility.CartridgeSounds.Of(Session).AskMusicSet("ceres");
+                Compatibility.CartridgeSounds.Of(Session).AskMusicSet(Game.Data.MusicSets.Ceres);
                 Session.Sounds.RequestMusic(Music.CeresFlight, SceneMusicWait);
                 _flight = Flight.WaitingForMusic;
                 break;
@@ -361,11 +361,6 @@ public partial class Intro
     /// <summary>Shows the gunship as the view now has it.</summary>
     private void ShowGunship()
     {
-        TurningFloor gunship = _gunship ?? throw NotEntered();
-        if (!gunship.Visible)
-            return;
-        gunship.Turn(
-            _flightAngle * Math.Tau / 256, Math.Max(_flightSize, 1) / 256.0, FlightCentre,
-            new Vector2((float)Math.Floor(_flightScrollX), (float)Math.Floor(_flightScrollY)));
+        (_gunship ?? throw NotEntered()).TurnIn256ths(_flightAngle, _flightSize, FlightCentre, _flightScrollX, _flightScrollY);
     }
 }

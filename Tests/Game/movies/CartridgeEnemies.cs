@@ -128,6 +128,15 @@ public static class CartridgeEnemies
         [0xEC7F] = new(nameof(Game.Enemies.MotherBrain)),
         [0xEC3F] = new(null, "Mother Brain's own head"),
 
+        // An elevator's platform, and the Etecoons: things of the room, an Elevator (game/objects/elevator) and Etecoons
+        // (game/objects/etecoon), and none of its enemies.
+        [0xD73F] = new(null, "the room object of an elevator"),
+        [0xE5BF] = new(null, "the room's Etecoons, which are none of its enemies"),
+
+        // Ridley in Norfair, and the pieces he comes apart into, which he plays himself.
+        [0xE17F] = new(nameof(Game.Enemies.NorfairRidley)),
+        [0xE1BF] = new(null, "Ridley's own pieces as he comes apart"),
+
         // The Zebetite standing, and the lower stub of a pair, which the standing one makes on its first turn.
         [0xE27F] = new(nameof(Game.Enemies.Zebetite)),
 

@@ -255,7 +255,7 @@ public partial class SamusVisual : PlayerVisual
     {
         bool boosting = samus.IsBoosting && samus.State is not ShinesparkState;
         // Timed by the play time, not by the clock.
-        bool due = samus.Room.Session.Progress.PlayUpdates % EchoEvery == 0;
+        bool due = samus.Room.Progress.PlayUpdates % EchoEvery == 0;
         if (samus.State is ShinesparkState { IsWindingUp: false } spark)
         {
             if (spark.FlownFrom is not { } from)
@@ -402,7 +402,7 @@ public partial class SamusVisual : PlayerVisual
     {
         if (_cover is null)
             return;
-        string armed = samus.Room.Session.Service<Schemes.SamusSchemes>().Armed(samus.Room.Session).Selected;
+        string armed = samus._schemes.Armed(samus.Room.Session).Selected;
         if (armed != _coverSelected)
             (_coverSelected, _coverUnsteady) = (armed, _coverSteadyUpdates - 1);
         else if (_coverUnsteady > 0)

@@ -80,8 +80,8 @@ public partial class MotherBrainRing : ValuedProjectile<MotherBrainRingValues>
 
         // The span across the view it may go, the display's too without TAS SYNC (GameSession.AboutPlay).
         int across = Position.X.Whole, down = Position.Y.Whole;
-        PixelRect view = room.Session.Camera.View;
-        PixelRect span = room.Session.AboutPlay(new PixelRect(view.Left, view.Top, Values.ViewRight, view.Height));
+        PixelRect view = room.Camera.View;
+        PixelRect span = room.AboutPlay(new PixelRect(view.Left, view.Top, Values.ViewRight, view.Height));
         if (down < Values.Top || down >= Values.Floor || across < 0 || across < span.Left || across >= span.Right)
         {
             room.Shake(2, 10, ShakeWay.Both, ShakeReach.Tiles);

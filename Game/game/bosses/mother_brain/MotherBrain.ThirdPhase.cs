@@ -25,8 +25,14 @@ namespace Game.Enemies;
 /// terrain that opens it, which the room plays at the terrain's own turn of the update she blows the door up on. As the alarm starts she tells what listens "escape" and what writes the warning out to "start"; once
 /// that has done, or she is told "escape_text_done", she starts the escape's countdown.
 /// </remarks>
-public partial class MotherBrain : ITriggerTarget
+public partial class MotherBrain : ITriggerTarget, Engine.Core.ITakes<Escape>
 {
+    /// <summary>The session's escape's countdown, handed as this is made.</summary>
+    private Escape _escape = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Escape>.Take(Escape service) => _escape = service;
+
     /// <summary>The music of the escape, by name.</summary>
     [Export]
     public virtual string EscapeMusic { get; set; } = "";
@@ -34,127 +40,6 @@ public partial class MotherBrain : ITriggerTarget
     /// <summary>Where the way out is, in the room's pixels.</summary>
     [Export]
     public virtual Vector2I EscapeDoorPlace { get; set; } = new(16, 128);
-
-    /// <summary>What she is doing in her last form.</summary>
-    protected internal enum Third
-    {
-        /// <summary>The giant Metroid is dead, and she takes her last form and a step back.</summary>
-        RecoverMakeSomeDistance,
-
-        /// <summary>A short pause before the fight goes on.</summary>
-        RecoverSetupForFighting,
-
-        /// <summary>She walks, bobs, and attacks as chance has it, until her health is gone.</summary>
-        FightingMain,
-
-        /// <summary>She stands where she is after an attack.</summary>
-        FightingAttackCooldown,
-    }
-
-    /// <summary>How she walks in her last form.</summary>
-    protected internal enum ThirdWalk
-    {
-        /// <summary>She does not walk, as before the fight goes on.</summary>
-        Inactive,
-
-        /// <summary>She earns her way to a step forward, unless Samus's shots have spent her advance.</summary>
-        TryToInchForward,
-
-        /// <summary>She backs off at her fastest.</summary>
-        RetreatQuickly,
-
-        /// <summary>She backs off a little more, not quite so fast.</summary>
-        RetreatSlowly,
-    }
-
-    /// <summary>What her neck does in her last form.</summary>
-    protected internal enum ThirdNeck
-    {
-        /// <summary>It goes on with what it was last told.</summary>
-        Inactive,
-
-        /// <summary>It is told to bob.</summary>
-        Normal,
-
-        /// <summary>Her head, thrown back, begins to swing down again.</summary>
-        StartRecoilRecovery,
-
-        /// <summary>Her head swings down, and she fires a volley of rings at the end of it.</summary>
-        RecoilRecovery,
-
-        /// <summary>A shot of the hyper beam throws her head back.</summary>
-        StartHyperBeamRecoil,
-
-        /// <summary>Her head is thrown back, and she begins no attack.</summary>
-        HyperBeamRecoil,
-    }
-
-    /// <summary>The steps of her death and of the escape's beginning, in order.</summary>
-    protected internal enum Death
-    {
-        /// <summary>She backs to the end of the room; nothing of her can be met any more.</summary>
-        MoveToBackOfRoom,
-
-        /// <summary>She stands there bursting.</summary>
-        IdleWhilstExploding,
-
-        /// <summary>She stumbles forward, bursting.</summary>
-        StumbleToMiddleOfRoom,
-
-        /// <summary>Her head hangs, and at the end of it her brain is no longer her body's.</summary>
-        BrainComesAway,
-
-        /// <summary>The bursts grow, and her body is about to fade.</summary>
-        ExplodesBeforeBodyFades,
-
-        /// <summary>Her body flickers and fades a step at a time.</summary>
-        FadeOutBody,
-
-        /// <summary>Her body is gone, and the last bursts go off.</summary>
-        FinalFewExplosions,
-
-        /// <summary>Her brain finds nothing under it.</summary>
-        RealizeDecapitation,
-
-        /// <summary>Her brain drops to the floor.</summary>
-        BrainFallsToGround,
-
-        /// <summary>A few updates pass as it comes to rest.</summary>
-        BrainSettles,
-
-        /// <summary>It lies still in its own colours.</summary>
-        LiesStillBeforeGreying,
-
-        /// <summary>It greys a step at a time.</summary>
-        FadeToGrey,
-
-        /// <summary>It tips over, a corpse.</summary>
-        CorpseTipsOver,
-
-        /// <summary>It crumbles to dust.</summary>
-        CorpseRotsAway,
-
-        /// <summary>A pause, the escape's music being loaded.</summary>
-        PauseBeforeEscape,
-
-        /// <summary>Another short pause.</summary>
-        HoldBeforeEscape,
-
-        /// <summary>The alarm begins: the music plays, the room shakes and what writes the warning out is told to.</summary>
-        StartEscape,
-
-        /// <summary>The warning is written out.</summary>
-        TypeOutEscapeText,
-
-        /// <summary>Dust and blasts go off at the way out, at the end of which the escape begins.</summary>
-        EscapeDoorBursts,
-
-        /// <summary>The way out is blown open.</summary>
-        BlowUpEscapeDoor,
-
-        /// <summary>All is done but the shaking, which she keeps going while Samus is in the room.</summary>
-        KeepEarthquakeGoing,
-    }
 
     /// <summary>One of the pieces thrown from the way out as it is blown open.</summary>
     /// <param name="Down">How far below the way out's place it starts, in pixels.</param>
@@ -203,14 +88,17 @@ public partial class MotherBrain : ITriggerTarget
     /// <summary>The change to the terrain that opens the way out; null until her values are read.</summary>
     private PatchSequence? _escapeDoorChange;
 
-    /// <summary>What she is doing in her last form.</summary>
-    private Third _third;
+    /// <summary>What she is doing in her last form, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _third;
 
-    /// <summary>How she walks in her last form.</summary>
-    private ThirdWalk _thirdWalk;
+    /// <summary>How she walks in her last form, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _thirdWalk;
 
-    /// <summary>What her neck does in her last form.</summary>
-    private ThirdNeck _thirdNeck;
+    /// <summary>The number her last walk was given this update, whose second binary digit says how fast a step forward is.</summary>
+    private uint _walkRoll;
+
+    /// <summary>What her neck does in her last form, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _thirdNeck;
 
     /// <summary>How many more updates her neck is thrown back, or swings down after it.</summary>
     private int _thirdNeckTimer;
@@ -218,8 +106,8 @@ public partial class MotherBrain : ITriggerTarget
     /// <summary>How far across the room her step takes her in her last form, in pixels.</summary>
     private int _thirdTargetX;
 
-    /// <summary>The step of her death she is at.</summary>
-    private Death _death;
+    /// <summary>The step of her death she is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MotherBrain> _death;
 
     /// <summary>How many more updates until she next bursts, or the way out does.</summary>
     private int _burstWait = 1;
@@ -280,43 +168,84 @@ public partial class MotherBrain : ITriggerTarget
     /// <returns>Whether the next step is played within this update too.</returns>
     protected virtual bool StepThirdPhase()
     {
-        switch (_third)
+        _third.Step();
+        return _again;
+    }
+
+    /// <summary>The giant Metroid is dead, and she takes her last form and a step back.</summary>
+    private sealed class RecoverMakeSomeDistance : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            case Third.RecoverMakeSomeDistance:
-                CurrentForm = Form.ThirdPhase;
-                (_third, PhaseTimer) = (Third.RecoverSetupForFighting, 33);
-                WalkBackward(Position.X.Whole - 14, "really_fast");
-                return false;
+            motherBrain.CurrentForm = Form.ThirdPhase;
+            motherBrain.PhaseTimer = 33;
+            motherBrain._third.ChangeTo(new RecoverSetupForFighting());
+            motherBrain.WalkBackward(motherBrain.Position.X.Whole - 14, "really_fast");
+            motherBrain._again = false;
+            return motherBrain._third.Current;
+        }
+    }
 
-            case Third.RecoverSetupForFighting:
-                if (--PhaseTimer > 0)
-                    return false;
-                (_third, _thirdNeck, _thirdWalk) = (Third.FightingMain, ThirdNeck.Normal, ThirdWalk.TryToInchForward);
-                return true;
+    /// <summary>A short pause before the fight goes on.</summary>
+    private sealed class RecoverSetupForFighting : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._third.Current;
+            }
+            motherBrain._thirdNeck.ChangeTo(new Normal());
+            motherBrain._thirdWalk.ChangeTo(new TryToInchForward());
+            motherBrain._third.ChangeTo(new FightingMain());
+            motherBrain._again = true;
+            return motherBrain._third.Current;
+        }
+    }
 
-            case Third.FightingMain:
-                if (HeadHealth == 0)
-                {
-                    (LateStage, _death) = (Late.Dying, Death.MoveToBackOfRoom);
-                    return false;
-                }
+    /// <summary>She walks, bobs, and attacks as chance has it, until her health is gone.</summary>
+    private sealed class FightingMain : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.HeadHealth == 0)
+            {
+                motherBrain.LateStage = Late.Dying;
+                motherBrain._death.ChangeTo(new DeathMoveToBackOfRoom());
+                motherBrain._again = false;
+                return motherBrain._third.Current;
+            }
 
-                uint roll = Random.Last.Number & 0xFFFF;
-                StepThirdNeck();
-                StepThirdWalk(roll);
-                if (CurrentPose != Pose.Standing || _thirdNeck == ThirdNeck.HyperBeamRecoil || roll < 32768)
-                    return false;
-                PlayHead((roll & 0xFF) < 128 ? "bomb_phase3" : "four_onion_rings_phase3");
-                (_third, PhaseTimer) = (Third.FightingAttackCooldown, 65);
-                return false;
+            uint roll = motherBrain.Random.Last.Number & 0xFFFF;
+            motherBrain.StepThirdNeck();
+            motherBrain.StepThirdWalk(roll);
+            if (motherBrain.CurrentPose != Pose.Standing || motherBrain._thirdNeck.Current is HyperBeamRecoil || roll < 32768)
+            {
+                motherBrain._again = false;
+                return motherBrain._third.Current;
+            }
+            motherBrain.PlayHead((roll & 0xFF) < 128 ? "bomb_phase3" : "four_onion_rings_phase3");
+            motherBrain.PhaseTimer = 65;
+            motherBrain._third.ChangeTo(new FightingAttackCooldown());
+            motherBrain._again = false;
+            return motherBrain._third.Current;
+        }
+    }
 
-            case Third.FightingAttackCooldown:
-                if (--PhaseTimer <= 0)
-                    _third = Third.FightingMain;
-                return false;
-
-            default:
-                throw new InvalidOperationException($"Mother Brain's last form has no step {_third}.");
+    /// <summary>She stands where she is after an attack.</summary>
+    private sealed class FightingAttackCooldown : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer <= 0)
+                motherBrain._third.ChangeTo(new FightingMain());
+            motherBrain._again = false;
+            return motherBrain._third.Current;
         }
     }
 
@@ -329,97 +258,162 @@ public partial class MotherBrain : ITriggerTarget
     {
         if (CurrentPose != Pose.Standing)
             return;
-        while (true)
+        _walkRoll = roll;
+        _thirdWalk.Step();
+    }
+
+    /// <summary>She does not walk, as before the fight goes on.</summary>
+    private sealed class Inactive : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            int x = Position.X.Whole;
-            switch (_thirdWalk)
+            return motherBrain._thirdWalk.Current;
+        }
+    }
+
+    /// <summary>She earns her way to a step forward, unless Samus's shots have spent her advance.</summary>
+    private sealed class TryToInchForward : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            uint roll = motherBrain._walkRoll;
+            if (motherBrain.WalkCredit == 0)
             {
-                case ThirdWalk.Inactive:
-                    return;
-
-                case ThirdWalk.TryToInchForward:
-                    if (WalkCredit == 0)
-                    {
-                        (_thirdTargetX, _thirdWalk) = (x - 14, ThirdWalk.RetreatQuickly);
-                        continue;
-                    }
-
-                    WalkCredit += 32;
-                    if (WalkCredit < 256)
-                        return;
-                    _thirdTargetX = x + 1;
-                    if (x >= 128)
-                    {
-                        WalkCredit = 128;
-                        return;
-                    }
-
-                    WalkForward(_thirdTargetX, (roll & 2) != 0 ? "medium" : "fast");
-                    return;
-
-                case ThirdWalk.RetreatQuickly:
-                    if (!WalkBackward(_thirdTargetX, "really_fast"))
-                        return;
-                    (_thirdTargetX, _thirdWalk) = (x - 14, ThirdWalk.RetreatSlowly);
-                    return;
-
-                case ThirdWalk.RetreatSlowly:
-                    if (!WalkBackward(_thirdTargetX, "fast"))
-                        return;
-                    (WalkCredit, _thirdWalk, _thirdTargetX) = (64, ThirdWalk.TryToInchForward, x + 1);
-                    return;
-
-                default:
-                    throw new InvalidOperationException($"Mother Brain's last walk has no step {_thirdWalk}.");
+                motherBrain._thirdTargetX = motherBrain.Position.X.Whole - 14;
+                motherBrain._thirdWalk.ChangeTo(new RetreatQuickly());
+                return motherBrain._thirdWalk.Current.Step(motherBrain);
             }
+
+            motherBrain.WalkCredit += 32;
+            if (motherBrain.WalkCredit < 256)
+                return motherBrain._thirdWalk.Current;
+            motherBrain._thirdTargetX = motherBrain.Position.X.Whole + 1;
+            if (motherBrain.Position.X.Whole >= 128)
+            {
+                motherBrain.WalkCredit = 128;
+                return motherBrain._thirdWalk.Current;
+            }
+
+            motherBrain.WalkForward(motherBrain._thirdTargetX, (roll & 2) != 0 ? "medium" : "fast");
+            return motherBrain._thirdWalk.Current;
+        }
+    }
+
+    /// <summary>She backs off at her fastest.</summary>
+    private sealed class RetreatQuickly : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (!motherBrain.WalkBackward(motherBrain._thirdTargetX, "really_fast"))
+                return motherBrain._thirdWalk.Current;
+            motherBrain._thirdTargetX = motherBrain.Position.X.Whole - 14;
+            motherBrain._thirdWalk.ChangeTo(new RetreatSlowly());
+            return motherBrain._thirdWalk.Current;
+        }
+    }
+
+    /// <summary>She backs off a little more, not quite so fast.</summary>
+    private sealed class RetreatSlowly : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (!motherBrain.WalkBackward(motherBrain._thirdTargetX, "fast"))
+                return motherBrain._thirdWalk.Current;
+            (motherBrain.WalkCredit, motherBrain._thirdTargetX) = (64, motherBrain.Position.X.Whole + 1);
+            motherBrain._thirdWalk.ChangeTo(new TryToInchForward());
+            return motherBrain._thirdWalk.Current;
         }
     }
 
     /// <summary>Her neck in her last form: it bobs, and after the hyper beam throws her head back, swings down again for a volley.</summary>
     protected virtual void StepThirdNeck()
     {
-        while (true)
+        _thirdNeck.Step();
+    }
+
+    /// <summary>It goes on with what it was last told.</summary>
+    private sealed class ThirdNeckInactive : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Inactive";
+
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            switch (_thirdNeck)
-            {
-                case ThirdNeck.Inactive:
-                    return;
+            return motherBrain._thirdNeck.Current;
+        }
+    }
 
-                case ThirdNeck.Normal:
-                    (NeckTurn, LowerNeckMove, UpperNeckMove) = (NeckBobbing, NeckMove.BobDown, NeckMove.BobUp);
-                    _thirdNeck = ThirdNeck.Inactive;
-                    return;
+    /// <summary>It is told to bob.</summary>
+    private sealed class Normal : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            (motherBrain.NeckTurn, motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckBobbing, NeckMove.BobDown, NeckMove.BobUp);
+            motherBrain._thirdNeck.ChangeTo(new ThirdNeckInactive());
+            return motherBrain._thirdNeck.Current;
+        }
+    }
 
-                case ThirdNeck.StartRecoilRecovery:
-                    (NeckMoves, NeckTurn, LowerNeckMove, UpperNeckMove) = (true, NeckFast, NeckMove.Lower, NeckMove.Lower);
-                    (_thirdNeck, _thirdNeckTimer) = (ThirdNeck.RecoilRecovery, 17);
-                    continue;
+    /// <summary>Her head, thrown back, begins to swing down again.</summary>
+    private sealed class StartRecoilRecovery : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            (motherBrain.NeckMoves, motherBrain.NeckTurn, motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (true, NeckFast, NeckMove.Lower, NeckMove.Lower);
+            motherBrain._thirdNeckTimer = 17;
+            motherBrain._thirdNeck.ChangeTo(new RecoilRecovery());
+            return motherBrain._thirdNeck.Current.Step(motherBrain);
+        }
+    }
 
-                case ThirdNeck.RecoilRecovery:
-                    if (--_thirdNeckTimer > 0)
-                        return;
-                    PlayHead("four_onion_rings_phase3");
-                    _thirdNeck = ThirdNeck.Normal;
-                    return;
+    /// <summary>Her head swings down, and she fires a volley of rings at the end of it.</summary>
+    private sealed class RecoilRecovery : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain._thirdNeckTimer > 0)
+                return motherBrain._thirdNeck.Current;
+            motherBrain.PlayHead("four_onion_rings_phase3");
+            motherBrain._thirdNeck.ChangeTo(new Normal());
+            return motherBrain._thirdNeck.Current;
+        }
+    }
 
-                case ThirdNeck.StartHyperBeamRecoil:
-                    NeckMoves = true;
-                    PlayHead("hyper_beam_recoil");
-                    BrainShake = 50;
-                    (NeckTurn, LowerNeckMove, UpperNeckMove) = (NeckRecoil, NeckMove.Raise, NeckMove.Raise);
-                    (_thirdNeck, _thirdNeckTimer) = (ThirdNeck.HyperBeamRecoil, 12);
-                    continue;
+    /// <summary>A shot of the hyper beam throws her head back.</summary>
+    private sealed class StartHyperBeamRecoil : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.NeckMoves = true;
+            motherBrain.PlayHead("hyper_beam_recoil");
+            motherBrain.BrainShake = 50;
+            (motherBrain.NeckTurn, motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckRecoil, NeckMove.Raise, NeckMove.Raise);
+            motherBrain._thirdNeckTimer = 12;
+            motherBrain._thirdNeck.ChangeTo(new HyperBeamRecoil());
+            return motherBrain._thirdNeck.Current.Step(motherBrain);
+        }
+    }
 
-                case ThirdNeck.HyperBeamRecoil:
-                    if (--_thirdNeckTimer > 0)
-                        return;
-                    NeckTurn = NeckBobbing;
-                    _thirdNeck = ThirdNeck.StartRecoilRecovery;
-                    return;
-
-                default:
-                    throw new InvalidOperationException($"Mother Brain's neck has no step {_thirdNeck} in her last form.");
-            }
+    /// <summary>Her head is thrown back, and she begins no attack.</summary>
+    private sealed class HyperBeamRecoil : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain._thirdNeckTimer > 0)
+                return motherBrain._thirdNeck.Current;
+            motherBrain.NeckTurn = NeckBobbing;
+            motherBrain._thirdNeck.ChangeTo(new StartRecoilRecovery());
+            return motherBrain._thirdNeck.Current;
         }
     }
 
@@ -430,203 +424,430 @@ public partial class MotherBrain : ITriggerTarget
     /// <returns>Whether the next step is played within this update too.</returns>
     protected virtual bool StepDeath(Player samus)
     {
-        switch (_death)
+        _death.Step();
+        return _again;
+    }
+
+    /// <summary>She backs to the end of the room; nothing of her can be met any more.</summary>
+    private sealed class DeathMoveToBackOfRoom : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override string Name => "MoveToBackOfRoom";
+
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            case Death.MoveToBackOfRoom:
-                (BodyTouches, BrainTouches, NeckTouches) = (false, false, false);
-                foreach (Collider part in GetChildren().OfType<Collider>())
-                    part.Enabled = false;
-                if (!WalkBackward(40, "medium"))
-                    return false;
-                (_death, PhaseTimer) = (Death.IdleWhilstExploding, 129);
-                return true;
+            (motherBrain.BodyTouches, motherBrain.BrainTouches, motherBrain.NeckTouches) = (false, false, false);
+            foreach (Collider part in motherBrain.GetChildren().OfType<Collider>())
+                part.Enabled = false;
+            if (!motherBrain.WalkBackward(40, "medium"))
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            motherBrain.PhaseTimer = 129;
+            motherBrain._death.ChangeTo(new IdleWhilstExploding());
+            motherBrain._again = true;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.IdleWhilstExploding:
-                Burst(mixed: false);
-                if (--PhaseTimer <= 0)
-                    _death = Death.StumbleToMiddleOfRoom;
-                return false;
+    /// <summary>She stands there bursting.</summary>
+    private sealed class IdleWhilstExploding : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.Burst(mixed: false);
+            if (--motherBrain.PhaseTimer <= 0)
+                motherBrain._death.ChangeTo(new StumbleToMiddleOfRoom());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.StumbleToMiddleOfRoom:
-                Burst(mixed: false);
-                if (!WalkForward(96, "really_fast"))
-                    return false;
-                PlayHead("dying_drool");
-                (LowerNeckMove, UpperNeckMove, NeckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
-                (_death, PhaseTimer) = (Death.BrainComesAway, 33);
-                return false;
+    /// <summary>She stumbles forward, bursting.</summary>
+    private sealed class StumbleToMiddleOfRoom : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.Burst(mixed: false);
+            if (!motherBrain.WalkForward(96, "really_fast"))
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            motherBrain.PlayHead("dying_drool");
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove, motherBrain.NeckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
+            motherBrain.PhaseTimer = 33;
+            motherBrain._death.ChangeTo(new BrainComesAway());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.BrainComesAway:
-                Burst(mixed: false);
-                if (--PhaseTimer > 0)
-                    return false;
-                (LowerNeckMove, UpperNeckMove) = (NeckMove.None, NeckMove.None);
-                (Drools, Breathes, _showsHealth) = (false, false, false);
-                _brainDetached = true;
-                Colours.KeepOnBrain();
-                _burstWait = 1;
-                _death = Death.ExplodesBeforeBodyFades;
-                return true;
+    /// <summary>Her head hangs, and at the end of it her brain is no longer her body's.</summary>
+    private sealed class BrainComesAway : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.Burst(mixed: false);
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckMove.None, NeckMove.None);
+            (motherBrain.Drools, motherBrain.Breathes, motherBrain._showsHealth) = (false, false, false);
+            motherBrain._brainDetached = true;
+            motherBrain.Colours.KeepOnBrain();
+            motherBrain._burstWait = 1;
+            motherBrain._death.ChangeTo(new ExplodesBeforeBodyFades());
+            motherBrain._again = true;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.ExplodesBeforeBodyFades:
-                Burst(mixed: true);
-                (_fadeStep, _fadeWait) = (0, 1);
-                _death = Death.FadeOutBody;
-                return true;
+    /// <summary>The bursts grow, and her body is about to fade.</summary>
+    private sealed class ExplodesBeforeBodyFades : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.Burst(mixed: true);
+            (motherBrain._fadeStep, motherBrain._fadeWait) = (0, 1);
+            motherBrain._death.ChangeTo(new FadeOutBody());
+            motherBrain._again = true;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.FadeOutBody:
-                Burst(mixed: true);
-                // Her body flickers as it fades.
-                Visual?.SetShown(Updates % 2 != 0);
-                if (--_fadeWait > 0)
-                    return false;
-                _fadeWait = 17;
-                // The update after its last step has had its updates it is gone.
-                if (_fadeStep < Colours.DeathSteps)
-                    Colours.ShowDeath(_fadeStep);
-                if (++_fadeStep <= Colours.DeathSteps)
-                    return false;
-                Visual?.SetShown(false);
-                (_death, PhaseTimer) = (Death.FinalFewExplosions, 17);
-                return false;
+    /// <summary>Her body flickers and fades a step at a time.</summary>
+    private sealed class FadeOutBody : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.Burst(mixed: true);
+            // Her body flickers as it fades.
+            motherBrain.Visual?.SetShown(motherBrain.Updates % 2 != 0);
+            if (--motherBrain._fadeWait > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            motherBrain._fadeWait = 17;
+            // The update after its last step has had its updates it is gone.
+            if (motherBrain._fadeStep < motherBrain.Colours.DeathSteps)
+                motherBrain.Colours.ShowDeath(motherBrain._fadeStep);
+            if (++motherBrain._fadeStep <= motherBrain.Colours.DeathSteps)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            motherBrain.Visual?.SetShown(false);
+            motherBrain.PhaseTimer = 17;
+            motherBrain._death.ChangeTo(new FinalFewExplosions());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.FinalFewExplosions:
-                Burst(mixed: true);
-                if (--PhaseTimer <= 0)
-                    _death = Death.RealizeDecapitation;
-                return false;
+    /// <summary>Her body is gone, and the last bursts go off.</summary>
+    private sealed class FinalFewExplosions : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.Burst(mixed: true);
+            if (--motherBrain.PhaseTimer <= 0)
+                motherBrain._death.ChangeTo(new RealizeDecapitation());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.RealizeDecapitation:
-                PlayHead("decapitated");
-                BrainOnNeck = false;
-                _brainFall = Pixels.Zero;
-                _death = Death.BrainFallsToGround;
-                return true;
+    /// <summary>Her brain finds nothing under it.</summary>
+    private sealed class RealizeDecapitation : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.PlayHead("decapitated");
+            motherBrain.BrainOnNeck = false;
+            motherBrain._brainFall = Pixels.Zero;
+            motherBrain._death.ChangeTo(new BrainFallsToGround());
+            motherBrain._again = true;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.BrainFallsToGround:
-                _brainFall += Pixels.FromNumber(0.125);
-                int fallen = HeadPosition.Y.Whole + _brainFall.Whole;
-                if (fallen < 196)
-                {
-                    HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(fallen));
-                    return false;
-                }
+    /// <summary>Her brain drops to the floor.</summary>
+    private sealed class BrainFallsToGround : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain._brainFall += Pixels.FromNumber(0.125);
+            int fallen = motherBrain.HeadPosition.Y.Whole + motherBrain._brainFall.Whole;
+            if (fallen < 196)
+            {
+                motherBrain.HeadPosition = new PixelPosition(motherBrain.HeadPosition.X, Pixels.FromWhole(fallen));
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
 
-                Room.Shake(1, 20, ShakeWay.Both, ShakeReach.Tiles);
-                HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(196));
-                (_death, PhaseTimer) = (Death.BrainSettles, 6);
-                return false;
+            motherBrain.Room.Shake(1, 20, ShakeWay.Both, ShakeReach.Tiles);
+            motherBrain.HeadPosition = new PixelPosition(motherBrain.HeadPosition.X, Pixels.FromWhole(196));
+            motherBrain.PhaseTimer = 6;
+            motherBrain._death.ChangeTo(new BrainSettles());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.BrainSettles:
-                if (--PhaseTimer <= 0)
-                    (_death, PhaseTimer) = (Death.LiesStillBeforeGreying, 33);
-                return false;
+    /// <summary>A few updates pass as it comes to rest.</summary>
+    private sealed class BrainSettles : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer <= 0)
+            {
+                motherBrain.PhaseTimer = 33;
+                motherBrain._death.ChangeTo(new LiesStillBeforeGreying());
+            }
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.LiesStillBeforeGreying:
-                if (--PhaseTimer > 0)
-                    return false;
-                (_fadeStep, _fadeWait) = (0, 1);
-                _death = Death.FadeToGrey;
-                return false;
+    /// <summary>It lies still in its own colours.</summary>
+    private sealed class LiesStillBeforeGreying : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            (motherBrain._fadeStep, motherBrain._fadeWait) = (0, 1);
+            motherBrain._death.ChangeTo(new FadeToGrey());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.FadeToGrey:
-                if (--_fadeWait > 0)
-                    return false;
-                _fadeWait = Values.DrainedGreyStepUpdates;
-                if (_fadeStep < Colours.CorpseSteps)
-                    Colours.ShowCorpse(_fadeStep);
-                if (++_fadeStep <= Colours.CorpseSteps)
-                    return false;
-                PlayHead("corpse");
-                (_death, PhaseTimer) = (Death.CorpseTipsOver, 257);
-                return false;
+    /// <summary>It greys a step at a time.</summary>
+    private sealed class FadeToGrey : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain._fadeWait > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            motherBrain._fadeWait = motherBrain.Values.DrainedGreyStepUpdates;
+            if (motherBrain._fadeStep < motherBrain.Colours.CorpseSteps)
+                motherBrain.Colours.ShowCorpse(motherBrain._fadeStep);
+            if (++motherBrain._fadeStep <= motherBrain.Colours.CorpseSteps)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            motherBrain.PlayHead("corpse");
+            motherBrain.PhaseTimer = 257;
+            motherBrain._death.ChangeTo(new CorpseTipsOver());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.CorpseTipsOver:
-                if (--PhaseTimer > 0)
-                    return false;
-                _rot = null;
-                _death = Death.CorpseRotsAway;
-                return false;
+    /// <summary>It tips over, a corpse.</summary>
+    private sealed class CorpseTipsOver : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            motherBrain._rot = null;
+            motherBrain._death.ChangeTo(new CorpseRotsAway());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.CorpseRotsAway:
-                if (RotCorpse())
-                    return false;
-                _headShown = false;
-                Room.Session.Sounds.RequestMusic("");
-                Compatibility.CartridgeSounds.Of(Room.Session).AskMusicSet("ridley_and_draygon_battles");
-                (_death, PhaseTimer) = (Death.PauseBeforeEscape, 21);
-                return true;
+    /// <summary>It crumbles to dust.</summary>
+    private sealed class CorpseRotsAway : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (motherBrain.RotCorpse())
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            motherBrain._headShown = false;
+            motherBrain.Room.Sounds.RequestMusic("");
+            Compatibility.CartridgeSounds.Of(motherBrain.Room.Session).AskMusicSet(Game.Data.MusicSets.RidleyAndDraygonBattles);
+            motherBrain.PhaseTimer = 21;
+            motherBrain._death.ChangeTo(new PauseBeforeEscape());
+            motherBrain._again = true;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.PauseBeforeEscape:
-                if (--PhaseTimer > 0)
-                    return false;
-                HeadPosition = PixelPosition.FromWhole(0, 0);
-                (_death, PhaseTimer) = (Death.HoldBeforeEscape, 7);
-                return false;
+    /// <summary>A pause, the escape's music being loaded.</summary>
+    private sealed class PauseBeforeEscape : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            motherBrain.HeadPosition = PixelPosition.FromWhole(0, 0);
+            motherBrain.PhaseTimer = 7;
+            motherBrain._death.ChangeTo(new HoldBeforeEscape());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.HoldBeforeEscape:
-                if (--PhaseTimer > 0)
-                    return false;
-                (_death, PhaseTimer) = (Death.StartEscape, 2);
-                return true;
+    /// <summary>Another short pause.</summary>
+    private sealed class HoldBeforeEscape : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            motherBrain.PhaseTimer = 2;
+            motherBrain._death.ChangeTo(new StartEscape());
+            motherBrain._again = true;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.StartEscape:
-                if (--PhaseTimer > 0)
-                    return false;
-                if (EscapeMusic.Length > 0)
-                    Room.Session.Sounds.RequestMusic(EscapeMusic);
-                Room.ChangeShake(2, ShakeWay.Both, ShakeReach.Tiles);
-                Room.RunShakeOn();
-                _escapeTextDone = false;
-                this.Tell(ToldWhenEscapeBegins, "start");
+    /// <summary>The alarm begins: the music plays, the room shakes and what writes the warning out is told to.</summary>
+    private sealed class StartEscape : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            if (motherBrain.EscapeMusic.Length > 0)
+                motherBrain.Room.Sounds.RequestMusic(motherBrain.EscapeMusic);
+            motherBrain.Room.ChangeShake(2, ShakeWay.Both, ShakeReach.Tiles);
+            motherBrain.Room.RunShakeOn();
+            motherBrain._escapeTextDone = false;
+            motherBrain.Tell(motherBrain.ToldWhenEscapeBegins, "start");
 
-                _death = Death.TypeOutEscapeText;
-                return false;
+            motherBrain._death.ChangeTo(new TypeOutEscapeText());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.TypeOutEscapeText:
-                KeepShaking();
-                // She waits until she is told the warning has been written out, or until what writes it has done.
-                if (!_escapeTextDone && ToldWhenEscapeBegins.Any(path => GetNode(path) is RoomSequence { IsRunning: true }))
-                    return false;
-                // The door's dust goes on from the wait her last bursts left.
-                (_death, PhaseTimer) = (Death.EscapeDoorBursts, 33);
-                return false;
+    /// <summary>The warning is written out.</summary>
+    private sealed class TypeOutEscapeText : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.KeepShaking();
+            // She waits until she is told the warning has been written out, or until what writes it has done.
+            if (!motherBrain._escapeTextDone && motherBrain.ToldWhenEscapeBegins.Any(path => motherBrain.GetNode(path) is RoomSequence { IsRunning: true }))
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            // The door's dust goes on from the wait her last bursts left.
+            motherBrain.PhaseTimer = 33;
+            motherBrain._death.ChangeTo(new EscapeDoorBursts());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.EscapeDoorBursts:
-                KeepShaking();
-                BurstAtEscapeDoor();
-                if (--PhaseTimer > 0)
-                    return false;
-                if (samus.State is DrainedState)
-                    samus.Release();
-                Room.Session.Progress.Record(StoryEvents.EscapeStarted);
-                Escape.BeginLaid(Room.Session);
-                RecordWon();
-                Room.Session.Service<Escape>().Begin(Escape.ZebesTimeOf(Room.Session));
-                _death = Death.BlowUpEscapeDoor;
-                return false;
+    /// <summary>Dust and blasts go off at the way out, at the end of which the escape begins.</summary>
+    private sealed class EscapeDoorBursts : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            Player samus = motherBrain.Room.Player;
+            motherBrain.KeepShaking();
+            motherBrain.BurstAtEscapeDoor();
+            if (--motherBrain.PhaseTimer > 0)
+            {
+                motherBrain._again = false;
+                return motherBrain._death.Current;
+            }
+            if (((IDrained)samus).IsDrained)
+                samus.Release();
+            motherBrain.Room.Progress.Record(StoryEvents.EscapeStarted);
+            Escape.BeginLaid(motherBrain.Room.Session);
+            motherBrain.RecordWon();
+            motherBrain._escape.Begin(Escape.ZebesTimeOf(motherBrain.Room.Session));
+            motherBrain._death.ChangeTo(new BlowUpEscapeDoor());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.BlowUpEscapeDoor:
-                KeepShaking();
-                foreach (DoorFragment piece in _doorFragments)
-                {
-                    PixelPosition at = PixelPosition.FromWhole(EscapeDoorPlace.X, EscapeDoorPlace.Y + piece.Down);
-                    if (Values.DoorFragmentEffect.Length > 0 && LeaveHoldingPlace(Values.DoorFragmentEffect, at) is { } fragment)
-                        _flyingFragments.Add(new FlyingFragment(fragment, new PixelVelocity(Pixels.FromWhole(5), piece.Rise)));
-                }
+    /// <summary>The way out is blown open.</summary>
+    private sealed class BlowUpEscapeDoor : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.KeepShaking();
+            foreach (DoorFragment piece in motherBrain._doorFragments)
+            {
+                PixelPosition at = PixelPosition.FromWhole(motherBrain.EscapeDoorPlace.X, motherBrain.EscapeDoorPlace.Y + piece.Down);
+                if (motherBrain.Values.DoorFragmentEffect.Length > 0 && motherBrain.LeaveHoldingPlace(motherBrain.Values.DoorFragmentEffect, at) is { } fragment)
+                    motherBrain._flyingFragments.Add(new FlyingFragment(fragment, new PixelVelocity(Pixels.FromWhole(5), piece.Rise)));
+            }
 
-                // The door opens at the terrain's own turn, after Samus has moved, as the cartridge's escape door is a
-                // room object her step asks for.
-                Room.Play((_escapeDoorChange ?? throw new InvalidOperationException("Mother Brain's data gives no change that opens her escape door.")).FromStart());
-                _death = Death.KeepEarthquakeGoing;
-                return false;
+            // The door opens at the terrain's own turn, after Samus has moved, as the cartridge's escape door is a
+            // room object her step asks for.
+            motherBrain.Room.Play((motherBrain._escapeDoorChange ?? throw new InvalidOperationException("Mother Brain's data gives no change that opens her escape door.")).FromStart());
+            motherBrain._death.ChangeTo(new KeepEarthquakeGoing());
+            motherBrain._again = false;
+            return motherBrain._death.Current;
+        }
+    }
 
-            case Death.KeepEarthquakeGoing:
-                KeepShaking();
-                return false;
-
-            default:
-                throw new InvalidOperationException($"Mother Brain's death has no step {_death}.");
+    /// <summary>All is done but the shaking, which she keeps going while Samus is in the room.</summary>
+    private sealed class KeepEarthquakeGoing : State<MotherBrain>
+    {
+        /// <inheritdoc/>
+        public override State<MotherBrain> Step(MotherBrain motherBrain)
+        {
+            motherBrain.KeepShaking();
+            motherBrain._again = false;
+            return motherBrain._death.Current;
         }
     }
 
@@ -688,7 +909,7 @@ public partial class MotherBrain : ITriggerTarget
         _rot.Step(() =>
         {
             Leave(Values.CorpseDustEffect, HeadPosition + PixelOffset.FromWhole(-16 + Random.Last.Part(0, 5), 16));
-            if (Room.Session.EnemyPasses % 8 == 0)
+            if (Room.EnemyPasses % 8 == 0)
                 Sound(Values.CorpseDustSound);
         });
         GetNodeOrNull<ActorVisual>("Head")?.ShowRows(_rot.Rows);

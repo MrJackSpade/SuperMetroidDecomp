@@ -1,7 +1,7 @@
 using Engine.Shared;
 using Engine.Tests;
 using Engine.World;
-using Game.Effects;
+using Game.Rooms.Norfair;
 using Godot;
 
 namespace Game.Tests.Glitches;

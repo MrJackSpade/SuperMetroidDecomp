@@ -1034,6 +1034,11 @@ export type Enemy = {
     -- Whether the terrain leaves a clear line between its place and the player's: no pixel of the straight line from the one to the other lies in solid terrain, sloped ground counted as solid only where its shape is. The two ends are tried with the rest, so one standing inside terrain sees nothing. Solids that are no part of the room do not block it.
     --   Gives: True while nothing solid of the room lies between them.
     has_clear_line_to_player: (self: Enemy) -> boolean,
+    -- Whether it sees the player: they are within a box about it, the terrain leaves a clear line between them, and the player's place is lit (is lit) or it sees in the dark (sees in dark). In a room that is not dark every place is lit.
+    --   across: How near across, in pixels.
+    --   down: How near up or down, in pixels.
+    --   Gives: True while the player is that near, in a clear line, and where it can see them.
+    sees_player: (self: Enemy, across: number, down: number) -> boolean,
     -- The data file its values are read from (values).
     data_file: (self: Enemy) -> string,
     -- Sets it: the data file its values are read from (values).
@@ -1102,9 +1107,8 @@ export type Enemy = {
     health: (self: Enemy) -> any,
     -- The status it is in, by name; empty for none.
     status: (self: Enemy) -> string,
-    -- Sets it: the status it is in, by name; empty for none.
-    --   status: The status it is in, by name; empty for none.
-    set_status: (self: Enemy, status: string) -> (),
+    -- The updates left of the status it is in; over when it is in none.
+    status_left: (self: Enemy) -> number,
     -- Whether it is frozen.
     is_frozen: (self: Enemy) -> boolean,
     -- How many more updates the enemy's status lasts; none when it is in no status.
@@ -1444,7 +1448,11 @@ export type Enemy = {
     --   hold: The hold, which has not begun.
     --   Gives: The same hold, kept.
     new_hold: (self: Enemy, hold: any) -> any,
-    -- Lets go of every hold it has on the player.
+    -- Keeps `tether` as a tether of this enemy's on the player: it is ended, if it ties, as the enemy dies, is frozen or leaves its room, and by a hit that lands on the enemy of a kind the tether says severs it. Returns the tether.
+    --   tether: The tether, which ties no one yet.
+    --   Gives: The same tether, kept.
+    new_tether: (self: Enemy, tether: any) -> any,
+    -- Lets go of every hold it has on the player, and ends every tether.
     let_go_of_all: (self: Enemy) -> (),
     -- Whether the player is safe from being taken by it now. A player still safe from their last hurt is, unless their body is itself an attack, and that meeting ends their safety. What takes hold of the player on touching them asks this once, in place of testing it itself.
     --   Gives: True while it may not take hold of them.
@@ -1567,7 +1575,7 @@ export type Enemy = {
     let_go_of_frozen_body: (self: Enemy) -> (),
     -- Ends the enemy's status.
     end_status: (self: Enemy) -> (),
-    -- Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy that shows a picture takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet. A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
+    -- Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
     touch_player: (self: Enemy) -> (),
     -- The collider that is the enemy's own size: the one it moves through the room by, whatever shape its pose gives what can be hit of it; failing one, as for an enemy that never meets terrain, the solid it stands in the way by; failing that, its first hurtbox; failing any, its first hitbox. Null where it has none of the four.
     own_size: (self: Enemy) -> string?,
@@ -1640,11 +1648,6 @@ export type Enemy = {
     -- Sets it: the updates left for which no hit can land on it, set by the last hit's reaction or by itself.
     --   unhittable: The updates left for which no hit can land on it, set by the last hit's reaction or by itself.
     set_unhittable: (self: Enemy, unhittable: number) -> (),
-    -- The updates left of the status it is in; it may be over while the status still waits for its next turn to end.
-    status_left: (self: Enemy) -> number,
-    -- Sets it: the updates left of the status it is in; it may be over while the status still waits for its next turn to end.
-    --   status_left: The updates left of the status it is in; it may be over while the status still waits for its next turn to end.
-    set_status_left: (self: Enemy, status_left: number) -> (),
     -- The updates left of its hurt flash.
     flash: (self: Enemy) -> number,
     -- Sets it: the updates left of its hurt flash.
@@ -1701,6 +1704,8 @@ export type Enemy = {
     -- Sets it: the sound of its death, by name; empty for none.
     --   death_sound: The sound of its death, by name; empty for none.
     set_death_sound: (self: Enemy, death_sound: string) -> (),
+    -- Whether it is in a status, and which: none until it is first put in one.
+    condition: (self: Enemy) -> string?,
     -- The solid the engine gives an enemy that has no solid of its own, for the one state in which every enemy is solid: frozen, it blocks and carries by the shape its own size then has (own size). It is made as the enemy freezes and taken away as it thaws, so that it is among the enemy's colliders only while the enemy does nothing: a class that goes through all its colliders never meets it. It is not the enemy's solid.
     frozen_solid: (self: Enemy) -> string?,
     -- Sets it: the solid the engine gives an enemy that has no solid of its own, for the one state in which every enemy is solid: frozen, it blocks and carries by the shape its own size then has (own size). It is made as the enemy freezes and taken away as it thaws, so that it is among the enemy's colliders only while the enemy does nothing: a class that goes through all its colliders never meets it. It is not the enemy's solid.
@@ -1743,6 +1748,8 @@ export type Enemy = {
     set_interrupting: (self: Enemy, interrupting: any?) -> (),
     -- The holds it has on the player, each let go as it dies, is frozen or leaves its room.
     holds_on_player: (self: Enemy) -> {any},
+    -- The tethers it has on the player, each ended as it dies, is frozen or leaves its room.
+    tethers_on_player: (self: Enemy) -> {any},
     -- The updates left for which it is shown shaken.
     shake: (self: Enemy) -> number,
     -- Sets it: the updates left for which it is shown shaken.
@@ -1979,6 +1986,11 @@ export type EnemyCode = {
     -- Whether the terrain leaves a clear line between its place and the player's: no pixel of the straight line from the one to the other lies in solid terrain, sloped ground counted as solid only where its shape is. The two ends are tried with the rest, so one standing inside terrain sees nothing. Solids that are no part of the room do not block it.
     --   Gives: True while nothing solid of the room lies between them.
     has_clear_line_to_player: ((self: Enemy) -> boolean)?,
+    -- Whether it sees the player: they are within a box about it, the terrain leaves a clear line between them, and the player's place is lit (is lit) or it sees in the dark (sees in dark). In a room that is not dark every place is lit.
+    --   across: How near across, in pixels.
+    --   down: How near up or down, in pixels.
+    --   Gives: True while the player is that near, in a clear line, and where it can see them.
+    sees_player: ((self: Enemy, across: number, down: number) -> boolean)?,
     -- The data file its values are read from (values).
     data_file: ((self: Enemy) -> string)?,
     -- The file of a mod's code whose functions take the place of its own, by its path in the mod, given where it is placed: for this one alone, in place of what its data file names. Empty for what its data file names.
@@ -2012,6 +2024,8 @@ export type EnemyCode = {
     health: ((self: Enemy) -> any)?,
     -- The status it is in, by name; empty for none.
     status: ((self: Enemy) -> string)?,
+    -- The updates left of the status it is in; over when it is in none.
+    status_left: ((self: Enemy) -> number)?,
     -- Whether it is frozen.
     is_frozen: ((self: Enemy) -> boolean)?,
     -- How many more updates the enemy's status lasts; none when it is in no status.
@@ -2373,7 +2387,11 @@ export type EnemyCode = {
     --   hold: The hold, which has not begun.
     --   Gives: The same hold, kept.
     new_hold: ((self: Enemy, hold: any) -> any)?,
-    -- Lets go of every hold it has on the player.
+    -- Keeps `tether` as a tether of this enemy's on the player: it is ended, if it ties, as the enemy dies, is frozen or leaves its room, and by a hit that lands on the enemy of a kind the tether says severs it. Returns the tether.
+    --   tether: The tether, which ties no one yet.
+    --   Gives: The same tether, kept.
+    new_tether: ((self: Enemy, tether: any) -> any)?,
+    -- Lets go of every hold it has on the player, and ends every tether.
     let_go_of_all: ((self: Enemy) -> ())?,
     -- Whether the player is safe from being taken by it now. A player still safe from their last hurt is, unless their body is itself an attack, and that meeting ends their safety. What takes hold of the player on touching them asks this once, in place of testing it itself.
     --   Gives: True while it may not take hold of them.
@@ -2496,7 +2514,7 @@ export type EnemyCode = {
     let_go_of_frozen_body: ((self: Enemy) -> ())?,
     -- Ends the enemy's status.
     end_status: ((self: Enemy) -> ())?,
-    -- Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy that shows a picture takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet. A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
+    -- Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
     touch_player: ((self: Enemy) -> ())?,
     -- The collider that is the enemy's own size: the one it moves through the room by, whatever shape its pose gives what can be hit of it; failing one, as for an enemy that never meets terrain, the solid it stands in the way by; failing that, its first hurtbox; failing any, its first hitbox. Null where it has none of the four.
     own_size: ((self: Enemy) -> string?)?,
@@ -2745,6 +2763,8 @@ export type Player = {
     -- Puts the player in the state that is the code `file`, a path in the mod, until it finishes.
     --   file: The file of code, by its path in the mod, as "code/lifted.luau".
     enter_state: (self: Player, file: string) -> (),
+    -- The pixels the light the player carries reaches, about their place (light); null while they carry none, or have not the ability it needs.
+    lit: (self: Player) -> (number?, number?, number?, number?),
     -- The data file the player's values are read from (values).
     data_file: (self: Player) -> string,
     -- Sets it: the data file the player's values are read from (values).
@@ -2841,19 +2861,17 @@ export type Player = {
     set_velocity: (self: Player, x: number, y: number) -> (),
     -- Whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them.
     is_rising: (self: Player) -> boolean,
-    -- Sets it: whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them.
-    --   is_rising: Whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them.
-    set_is_rising: (self: Player, is_rising: boolean) -> (),
+    -- The player's course up or down: at rest, rising, adrift or falling. It is one thing at a time, and is kept apart from the speed.
+    course: (self: Player) -> "at_rest" | "rising" | "adrift" | "falling" | "rising_out_of_a_fall",
+    -- Sets it: the player's course up or down: at rest, rising, adrift or falling. It is one thing at a time, and is kept apart from the speed.
+    --   course: The player's course up or down: at rest, rising, adrift or falling. It is one thing at a time, and is kept apart from the speed.
+    set_course: (self: Player, course: "at_rest" | "rising" | "adrift" | "falling" | "rising_out_of_a_fall") -> (),
+    -- Ends a fall, whatever else the player's course is: a rise goes on as a rise.
+    end_fall: (self: Player) -> (),
     -- Whether the player is adrift: left in the air neither rising nor falling, by something that put them there without starting a fall. Gravity draws an adrift player down as it wears a rise away, with no fastest fall, and there is no top for a state to turn into a fall: they are adrift until they land, or until something gives them a rise, a fall or a speed up or down of its own.
     is_adrift: (self: Player) -> boolean,
-    -- Sets it: whether the player is adrift: left in the air neither rising nor falling, by something that put them there without starting a fall. Gravity draws an adrift player down as it wears a rise away, with no fastest fall, and there is no top for a state to turn into a fall: they are adrift until they land, or until something gives them a rise, a fall or a speed up or down of its own.
-    --   is_adrift: Whether the player is adrift: left in the air neither rising nor falling, by something that put them there without starting a fall. Gravity draws an adrift player down as it wears a rise away, with no fastest fall, and there is no top for a state to turn into a fall: they are adrift until they land, or until something gives them a rise, a fall or a speed up or down of its own.
-    set_is_adrift: (self: Player, is_adrift: boolean) -> (),
     -- Whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
     is_falling: (self: Player) -> boolean,
-    -- Sets it: whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
-    --   is_falling: Whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
-    set_is_falling: (self: Player, is_falling: boolean) -> (),
     -- Leaves the player adrift, at rest up and down.
     drift: (self: Player) -> (),
     -- Whether gravity has slowed the player's rise past rest, so that it is due to become a fall.
@@ -3017,6 +3035,20 @@ export type Player = {
     --   options: How the body meets terrain and solids, as body moves.
     --   Gives: How the move went.
     move_body_down: (self: Player, distance: number, options: any) -> boolean,
+    -- How many tethers tie the player now.
+    tethers_on_them: (self: Player) -> number,
+    -- Notes that `tether` has tied the player.
+    --   tether: The tether, which has just tied them.
+    note_tied_by: (self: Player, tether: any) -> (),
+    -- Notes that `tether` ties the player no longer.
+    --   tether: The tether, which has ended.
+    note_untied_by: (self: Player, tether: any) -> (),
+    -- The pixels the player's place is kept within by the tethers that tie them: what is within every one's limit, which is nothing where two leave nothing between them; null while none ties them.
+    tether_limit: (self: Player) -> (number?, number?, number?, number?),
+    -- A move's options with what the player's tethers keep them within, for a move of their body.
+    --   options: How the move meets terrain and solids.
+    --   Gives: The same options while nothing ties them; otherwise those kept within the tethers' limit.
+    tied: (self: Player, options: any) -> any,
     -- Whether something of the game's keeps the player in the state they are in on this update, whatever their movement met or their input asked: only the state's own end still takes them out of it. Asked once they have moved.
     stays_in_state_this_update: (self: Player) -> boolean,
     -- How the view follows the player slowly on this update, when it does: as the state they are in says (view follows slowly), and as a game's player says beside it, for something of theirs that moves them whatever their state.
@@ -3089,6 +3121,10 @@ export type Player = {
     feet_rect: (self: Player) -> (number, number, number, number),
     -- The medium the player is moving in: the liquid their feet are in, when it hinders them and they have a medium of its name, and otherwise air. It is settled as it is first asked in an update, by the feet of the form they then have, and again whenever their form changes within the update.
     medium: (self: Player) -> any,
+    -- Whether the player's head is under the room's liquid, whatever their equipment makes of it.
+    head_is_in_liquid: (self: Player) -> boolean,
+    -- Applies the rules by which the player's amounts drain and fill (amount rules), each once, in the order written: as their movement of the update is settled, before the room's ongoing damage is taken, and not on an update their state holds the room still.
+    apply_amount_rules: (self: Player) -> (),
     -- Whether the player's feet are in the room's liquid, whatever their equipment makes of it.
     feet_are_in_liquid: (self: Player) -> boolean,
     -- Whether a point of the player is in a liquid the player meets: one held back, as behind glass, is not met (is met).
@@ -3104,10 +3140,19 @@ export type Player = {
     is_hindered_by_liquid: (self: Player) -> boolean,
     -- Whether the top of the player's body is in a liquid that hinders them.
     is_wholly_in_liquid: (self: Player) -> boolean,
-    -- The move values of the state named `state`, in the medium the player is in.
+    -- The move values of the state named `state`, in the medium the player is in: those that stand while they can do something, where the medium has any for it (moves with).
     --   state: The name of the move values, as running moves.
     --   Gives: The values.
     moves: (self: Player, state: string) -> any,
+    -- The way the ground under the player's feet falls: 1 where it falls away to the right, -1 where it falls away to the left, and 0 on level ground, in the air, and where no sloped ground lies under them. It is told by the ground under the two edges of their body, as far above and below their feet as a body of their width climbs.
+    --   Gives: The way it falls.
+    ground_falls_toward: (self: Player) -> number,
+    -- The highest row of solid ground in the column `x` within `reach` rows of `row` that has clear air above it; null for none.
+    --   x: The column, in the room's pixels.
+    --   row: The row the feet rest above.
+    --   reach: How many rows above and below it are looked at.
+    --   Gives: The row; null for none.
+    ground_row_near: (self: Player, x: number, row: number, reach: number) -> number?,
     -- The heading a weapon's shot leaves along, for a player who aims by any angle; none, as a plain player gives, for one who aims the eight ways of aim direction. A shot fired along it goes at its weapon's own straight speed, with none of the player's movement added (shot velocity), so that it goes where it was aimed.
     free_heading: (self: Player) -> any?,
     -- Which way a shot leaves: one step across and one step down, each -1, 0 or 1.
@@ -3238,6 +3283,13 @@ export type Player = {
     --   current: The state the player is in.
     --   Gives: The swing; null for none.
     swing_asked: (self: Player, current: PlayerState) -> PlayerState?,
+    -- The player's swings in the order they are asked: the plain one, then the named ones as written.
+    --   Gives: The swings; none for a player with none.
+    swings_in_order: (self: Player) -> any,
+    -- Counts this update's holding of each action a swing is asked by.
+    count_swing_actions_held: (self: Player) -> (),
+    -- Whether the player waits out a dodge just made, and may not dodge.
+    waits_to_dodge: (self: Player) -> boolean,
     -- What the input asks of a player who can dodge, plainly: in control, with what it needs, the press of its action dodges the way they face (dodging state), once in the air until they next stand on the ground. Null where it asks none.
     --   current: The state the player is in.
     --   Gives: The dodge; null for none.
@@ -3417,6 +3469,23 @@ export type Player = {
     moved_against_wall: (self: Player) -> boolean,
     -- Takes hold of the player: they stay where they are put until released.
     hold: (self: Player) -> (),
+    -- The conditions the player is in: what is done to them that lasts a while and takes something from them.
+    conditions: (self: Player) -> any,
+    -- How many holds have the player now.
+    holds_on_them: (self: Player) -> number,
+    -- Notes that `hold` has taken the player.
+    --   hold: The hold, which has just begun.
+    note_held_by: (self: Player, hold: any) -> (),
+    -- Notes that `hold` has let the player go. Returns whether another hold still has them.
+    --   hold: The hold, which holds them no longer.
+    --   Gives: True while a hold other than that one has them.
+    note_let_go_by: (self: Player, hold: any) -> boolean,
+    -- Whether the player's struggles count against `hold` now: it is the first of the holds on them that can be struggled out of. They struggle against one hold at a time.
+    --   hold: One of the holds on them.
+    --   Gives: True for the hold their struggles are counted by.
+    struggles_against: (self: Player, hold: any) -> boolean,
+    -- Has every hold on the player let them go, as the room they were taken in is left.
+    be_let_go_by_all: (self: Player) -> (),
     -- Takes hold of the player as they are: what they were doing is kept beneath the hold, neither left nor played, with the speed they had, and letting go (release) has them go on in it as though nothing had happened. A player already held stays held as they are.
     --   shown_still: Whether they are shown still while held (shown still).
     hold_as_they_are: (self: Player, shown_still: boolean) -> (),
@@ -3542,6 +3611,16 @@ export type Player = {
     --   moves: The move values of what the player is doing.
     --   heading: The way the player is headed when that is not the way they face, as walking backwards.
     steer: (self: Player, moves: any, heading: "left" | "right"?) -> (),
+    -- A speed after one update on the ground by move values that a slope changes (changes on slopes). Steered, it gains up to the top speed, and one already past it loses the slowing each update until it is there; unsteered or reversing it slows. Then, moving, it gains the slope's share where the player travels down sloped ground, up to the most a slope gives, and loses it where they travel up. A player at rest is not set moving by a slope.
+    --   speed: The speed's size, in pixels an update.
+    --   moves: The move values of what the player is doing.
+    --   way: The way the speed carries them.
+    --   Gives: The speed's size.
+    steered_over_slopes: (self: Player, speed: number, moves: any, way: "left" | "right") -> number,
+    -- The way the player's own speed across carries them.
+    --   heading: The way the player is headed, reversed while they reverse; null for the way they travel.
+    --   Gives: The way.
+    way_carried: (self: Player, heading: "left" | "right"?) -> "left" | "right",
     -- Changes the player's own speed across for one update in the air by `moves`. Only a reversal slows there: steered or unsteered, the speed gains. Returns whether the top speed replaced it.
     --   moves: The move values of what the player is doing.
     --   Gives: Whether it did.
@@ -3637,6 +3716,11 @@ export type Player = {
     -- Called as one of the player's own shots ends where it is, leaving what its ending leaves: stopped by terrain, spent on what it struck, or run out. One that only leaves the room, or is spent as a dud, is not told. A game in which that changes something of the player says so here.
     --   shot: The shot, still in the room where it ends.
     on_shot_ended: (self: Player, shot: Shot) -> (),
+    -- Something one of the player's shots hit has turned it another way: the player is told (on shot turned), and then the shot, which says what becomes of it (on turned).
+    --   shot: The shot, where it was turned and not yet sent on.
+    --   across: -1 for left, 1 for right, 0 for neither.
+    --   down: -1 for up, 1 for down, 0 for neither.
+    turn_shot: (self: Player, shot: Shot, across: number, down: number) -> (),
     -- Called as a shot of `weapon` has been launched from the player's weapons, with the projectiles it launched, which count in their pool by now (shot pools) and have not yet had a turn. A game in which firing changes something of the player, or of the shot as it starts, says so here.
     --   weapon: The weapon fired.
     --   shots: The projectiles of the one shot, already in the room.
@@ -3681,7 +3765,7 @@ export type Player = {
     --   distance: How far the press would go down; nothing or less reaches no block.
     --   Gives: How far the press goes; null where no such surface holds it.
     press_held_by_surface: (self: Player, distance: number) -> number?,
-    -- A distance across after the slopes ahead have taken their share of it. A player with no speed up or down, about to carry the leading edge of their body into sloped ground, moves only the share of the distance each such slope lets through, counted as the slopes count it: in 256ths of a pixel, the finer part dropped, at each slope in turn, one that lets the whole of it through among them. Every move of the player's own across takes it (move across by), and so does one a game's player makes besides, by the body they have as it is made.
+    -- A distance across after the slopes ahead have taken their share of it. A player with no speed up or down, about to carry the leading edge of their body into sloped ground, moves only the share of the distance each such slope lets through, at each slope in turn, one that lets the whole of it through among them; where the game's rules say so the distance is counted in 256ths of a pixel, the finer part dropped (slope shares counted in256ths). Every move of the player's own across takes it (move across by), and so does one a game's player makes besides, by the body they have as it is made.
     --   distance: How far they set out to go, leftward when less than nothing.
     --   Gives: The distance left.
     over_slopes: (self: Player, distance: number) -> number,
@@ -3732,7 +3816,7 @@ export type Player = {
     -- Sets the player's aim from what is held, by the game's own rule for it.
     aim_from_input: (self: Player) -> (),
     -- The state machine, once the player has entered a room.
-    states: (self: Player) -> any,
+    states: (self: Player) -> string,
     -- How far the body reaches above and below its middle in a form.
     --   form: The form's name; one the player does not have is an error.
     --   Gives: How far, in pixels.
@@ -3766,11 +3850,54 @@ export type Player = {
     medium_at: (self: Player, point_x: number, point_y: number) -> any,
     -- The mediums the player moves in now: their own (mediums), unless the game's rules of movement in force give them others of the same names.
     mediums_in_force: (self: Player) -> {any},
-    -- How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
+    -- How many times over the player's speed across is halved by things clinging to them. Whatever clings says how many (be slowed); it is never taken above most speed halvings.
     speed_halvings: (self: Player) -> number,
-    -- Sets it: how many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
-    --   speed_halvings: How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
+    -- Sets it: how many times over the player's speed across is halved by things clinging to them. Whatever clings says how many (be slowed); it is never taken above most speed halvings.
+    --   speed_halvings: How many times over the player's speed across is halved by things clinging to them. Whatever clings says how many (be slowed); it is never taken above most speed halvings.
     set_speed_halvings: (self: Player, speed_halvings: number) -> (),
+    -- Has what clings to the player halve their speed across so many times, in place of however many it was; none frees them of it.
+    --   times: How many times their speed across is halved.
+    be_slowed: (self: Player, times: number) -> (),
+    -- Puts the player where something that holds, carries or pushes them has them be, with no terrain asked. What moves them against their will moves them by this and the members after it, and writes nothing of theirs.
+    --   at_x: Where they are put. Across.
+    --   at_y: Where they are put. Down.
+    be_moved_to: (self: Player, at_x: number, at_y: number) -> (),
+    -- Moves the player by as much as something that holds, carries or pushes them moves them, with no terrain asked.
+    --   by_x: How far they are moved. Across.
+    --   by_y: How far they are moved. Down.
+    be_moved_by: (self: Player, by_x: number, by_y: number) -> (),
+    -- Puts the player somewhere (be moved to) and has the view take them to have stood there across, so that it does not follow the move as one of their own.
+    --   at_x: Where they are put. Across.
+    --   at_y: Where they are put. Down.
+    be_moved_across_unfollowed: (self: Player, at_x: number, at_y: number) -> (),
+    -- Puts the player somewhere (be moved to) and has the view take them to have stood there up and down, so that it does not follow the move as one of their own.
+    --   at_x: Where they are put. Across.
+    --   at_y: Where they are put. Down.
+    be_moved_down_unfollowed: (self: Player, at_x: number, at_y: number) -> (),
+    -- Takes all the player's speed from them, as something that has hold of them does.
+    be_stopped: (self: Player) -> (),
+    -- Takes the player's speed up or down from them and leaves their speed across.
+    be_stopped_up_or_down: (self: Player) -> (),
+    -- Turns the player's speed up or down the other way, as much as it was.
+    be_turned_back_up_or_down: (self: Player) -> (),
+    -- Cuts the player's speed up or down to so many whole pixels an update, the way it goes and its part of a pixel kept.
+    --   whole: The whole pixels an update it is cut to.
+    be_slowed_up_or_down_to: (self: Player, whole: number) -> (),
+    -- Turns the player to face a way, as something that takes hold of them does.
+    --   way: The way they are turned to face.
+    be_turned_to_face: (self: Player, way: "left" | "right") -> (),
+    -- Has the player aim at nothing but what is ahead of them.
+    let_aim_go: (self: Player) -> (),
+    -- Takes energy from the player outright: no equipment lessens it, they are not knocked back and not made invincible. For what has worked out itself how much it takes (sap for a hit's).
+    --   energy: How much is taken.
+    drain: (self: Player, energy: number) -> (),
+    -- Gives the player back some of an amount they carry, as something that heals them does.
+    --   amount: The amount's name.
+    --   by: How much of it is given.
+    restore: (self: Player, amount: string, by: number) -> (),
+    -- Gives the player back all they can carry of an amount.
+    --   amount: The amount's name.
+    restore_all: (self: Player, amount: string) -> (),
     -- The most times the player's speed across can be halved.
     most_speed_halvings: (self: Player) -> number,
     -- Sets it: the most times the player's speed across can be halved.
@@ -3854,10 +3981,7 @@ export type Player = {
     --   room_field: The room the player is in, or was last in; null until they have entered one.
     set_room_field: (self: Player, room_field: Room?) -> (),
     -- What holds the state the player is in; null until they have entered a room.
-    states_field: (self: Player) -> any?,
-    -- Sets it: what holds the state the player is in; null until they have entered a room.
-    --   states_field: What holds the state the player is in; null until they have entered a room.
-    set_states_field: (self: Player, states_field: any?) -> (),
+    states_field: (self: Player) -> string?,
     -- What they move through terrain with, their scene's or one made for them; null until they have entered a room.
     body_field: (self: Player) -> string?,
     -- Sets it: what they move through terrain with, their scene's or one made for them; null until they have entered a room.
@@ -3951,8 +4075,12 @@ export type Player = {
     -- Sets it: whether a move of the player's body reached a block that stops speed up and down on this update (stops vertical speed): gravity then adds nothing to their speed for the rest of the update, until their next sets it again.
     --   gravity_stopped: Whether a move of the player's body reached a block that stops speed up and down on this update (stops vertical speed): gravity then adds nothing to their speed for the rest of the update, until their next sets it again.
     set_gravity_stopped: (self: Player, gravity_stopped: boolean) -> (),
+    -- The tethers that tie the player now, in the order they tied them (tether).
+    tied_by: (self: Player) -> {any},
     -- Where the player's body met blocks on this update: the tile of terrain that stopped each move of the body, made or only tried, and wherever a state that moves the body a way of its own said it met them (meet blocks at).
     met: (self: Player) -> {{left: number, top: number, width: number, height: number}},
+    -- The rules of the player's amounts that have been applied, each by what it says, with the count it keeps.
+    amount_rules: (self: Player) -> any,
     -- What was laid over the assets as the player's values were read, counted as layings counts it.
     values_laying: (self: Player) -> number,
     -- Sets it: what was laid over the assets as the player's values were read, counted as layings counts it.
@@ -4007,6 +4135,13 @@ export type Player = {
     -- Sets it: whether the feet were in the room's liquid then; null just after arriving, which crosses no surface.
     --   feet_were_in_liquid: Whether the feet were in the room's liquid then; null just after arriving, which crosses no surface.
     set_feet_were_in_liquid: (self: Player, feet_were_in_liquid: boolean?) -> (),
+    -- For each action a swing is asked by: how many updates it has been held since it was last pressed, this one counted, and, on the update it is let go, how many it had been held.
+    swing_actions: (self: Player) -> any,
+    -- The updates left before the player may dodge again (dodge wait updates).
+    dodge_wait: (self: Player) -> number,
+    -- Sets it: the updates left before the player may dodge again (dodge wait updates).
+    --   dodge_wait: The updates left before the player may dodge again (dodge wait updates).
+    set_dodge_wait: (self: Player, dodge_wait: number) -> (),
     -- Whether the player has dodged in the air since they last stood on the ground: one dodge is theirs until they land.
     dodged_in_air: (self: Player) -> boolean,
     -- Sets it: whether the player has dodged in the air since they last stood on the ground: one dodge is theirs until they land.
@@ -4042,6 +4177,13 @@ export type Player = {
     -- Sets it: how many updates have begun with interruption waiting.
     --   interruption_waited: How many updates have begun with interruption waiting.
     set_interruption_waited: (self: Player, interruption_waited: number) -> (),
+    -- The conditions the player is in, made as they are first asked for.
+    conditions_field: (self: Player) -> any?,
+    -- Sets it: the conditions the player is in, made as they are first asked for.
+    --   conditions_field: The conditions the player is in, made as they are first asked for.
+    set_conditions_field: (self: Player, conditions_field: any?) -> (),
+    -- The holds that have the player now, in the order they took them (hold).
+    held_by: (self: Player) -> {any},
     -- Whether the player was low on energy, and not dying, as it was last looked at (note low energy).
     warned_of_low_energy: (self: Player) -> boolean,
     -- Sets it: whether the player was low on energy, and not dying, as it was last looked at (note low energy).
@@ -4118,7 +4260,7 @@ export type Player = {
     --   taken_where_they_are: Whether the crouch's body is taken where the player is, about its middle and into whatever is there (unfitted), as something of the game's that sets them crouching outright asks.
     --   Gives: It, not begun.
     make_crouching_state: (self: Player, taken_where_they_are: boolean?) -> CrouchingState,
-    -- Makes one, for `change_state` or an answer that wants one: Dodging: a short burst straight ahead, at the speed and for the updates the player's values give (dodge speed, dodge updates), out of their control and with no gravity, during which no hit lands on them (i untouchable). It ends when its time is up or something stops it; then they fall from rest, which on a floor is to stand.
+    -- Makes one, for `change_state` or an answer that wants one: Dodging: a short burst straight ahead, at the speed and for the updates the player's values give (dodge speed, dodge updates), out of their control and with no gravity, during which no hit lands on them (i untouchable). Where their values give it a hit (dodge hit), their body delivers it to each thing it passes through, once. It ends when its time is up or something stops it; then they fall from rest, which on a floor is to stand, and may not dodge again until the wait their values give is over (dodge wait updates).
     --   across: The way it goes: 1 for right, -1 for left.
     --   Gives: It, not begun.
     make_dodging_state: (self: Player, across: number) -> DodgingState,
@@ -4176,9 +4318,10 @@ export type Player = {
     --   holds_still: Whether the player holds still while they settle.
     --   Gives: It, not begun.
     make_standing_state: (self: Player, settling: any?, taken_where_they_are: boolean?, holds_still: boolean?) -> StandingState,
-    -- Makes one, for `change_state` or an answer that wants one: Swinging: the player's blow, struck from where they stand, as their values give it (swing). It goes through its poses, each held for its updates, and in each strikes whatever can be hit in that pose's box, which lies ahead of them whichever way they face. A thing is struck once in a swing. What it hurts is pushed back, where the swing pushes (knockback), and play stops for a few updates as it lands, where the swing stops it (stop briefly). The player stands where they are through it, and stands again when it ends.
+    -- Makes one, for `change_state` or an answer that wants one: Swinging: one of the player's blows, as their values give it (swing, swings), struck from where they stand or, for one struck in the air (in air), as they fall. It goes through its poses, each held for its updates, and in each strikes whatever can be hit in that pose's box, which lies ahead of them whichever way they face. A thing is struck once in a swing. What it hurts is pushed back, where the swing pushes (knockback), and play stops for a few updates as it lands, where the swing stops it (stop briefly). The player stands where they are through one struck standing, and stands again when it ends. Through one struck in the air they go on moving as one falling does, are sent upward as it hurts something, where it bounces (bounce), fall on when it ends, and land out of it where they come down before then.
+    --   swing: The swing struck; null for the player's plain one (swing).
     --   Gives: It, not begun.
-    make_swinging_state: (self: Player) -> SwingingState,
+    make_swinging_state: (self: Player, swing: any?) -> SwingingState,
     -- Makes one, for `change_state` or an answer that wants one: Turning around on the ground, standing or crouched. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's own move values; each update of the turn ends their momentum. When its time is up they stand, or crouch as they were, unless the turn was given something else to lead to. A crouched turn made aiming anywhere but level moves up and down as a turn in the air does (move down): gravity builds on the player's speed down through it, and the ground stops the move but not the speed, which stays with them until something sets it afresh.
     --   crouched: Whether the player turns crouched, and stays so.
     --   Gives: It, not begun.
@@ -4361,6 +4504,8 @@ export type PlayerCode = {
     -- Puts the player in the state that is the code `file`, a path in the mod, until it finishes.
     --   file: The file of code, by its path in the mod, as "code/lifted.luau".
     enter_state: ((self: Player, file: string) -> ())?,
+    -- The pixels the light the player carries reaches, about their place (light); null while they carry none, or have not the ability it needs.
+    lit: ((self: Player) -> (number?, number?, number?, number?))?,
     -- The data file the player's values are read from (values).
     data_file: ((self: Player) -> string)?,
     -- The values the player's data file gives them, of the class their game reads (new values).
@@ -4443,6 +4588,10 @@ export type PlayerCode = {
     velocity: ((self: Player) -> (number, number))?,
     -- Whether the player is on the way up. Gravity slowing a rise to rest, or past it, does not end it: the state the player is in does, at the top (turn at top), and so does anything that stops them.
     is_rising: ((self: Player) -> boolean)?,
+    -- The player's course up or down: at rest, rising, adrift or falling. It is one thing at a time, and is kept apart from the speed.
+    course: ((self: Player) -> "at_rest" | "rising" | "adrift" | "falling" | "rising_out_of_a_fall")?,
+    -- Ends a fall, whatever else the player's course is: a rise goes on as a rise.
+    end_fall: ((self: Player) -> ())?,
     -- Whether the player is adrift: left in the air neither rising nor falling, by something that put them there without starting a fall. Gravity draws an adrift player down as it wears a rise away, with no fastest fall, and there is no top for a state to turn into a fall: they are adrift until they land, or until something gives them a rise, a fall or a speed up or down of its own.
     is_adrift: ((self: Player) -> boolean)?,
     -- Whether the player is on the way down, at rest too: from a fall from rest (fall from rest) until they land, are pressed onto the ground, drift or rise. Being on the way down is kept apart from the speed: one falling from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
@@ -4583,6 +4732,20 @@ export type PlayerCode = {
     --   options: How the body meets terrain and solids, as body moves.
     --   Gives: How the move went.
     move_body_down: ((self: Player, distance: number, options: any) -> boolean)?,
+    -- How many tethers tie the player now.
+    tethers_on_them: ((self: Player) -> number)?,
+    -- Notes that `tether` has tied the player.
+    --   tether: The tether, which has just tied them.
+    note_tied_by: ((self: Player, tether: any) -> ())?,
+    -- Notes that `tether` ties the player no longer.
+    --   tether: The tether, which has ended.
+    note_untied_by: ((self: Player, tether: any) -> ())?,
+    -- The pixels the player's place is kept within by the tethers that tie them: what is within every one's limit, which is nothing where two leave nothing between them; null while none ties them.
+    tether_limit: ((self: Player) -> (number?, number?, number?, number?))?,
+    -- A move's options with what the player's tethers keep them within, for a move of their body.
+    --   options: How the move meets terrain and solids.
+    --   Gives: The same options while nothing ties them; otherwise those kept within the tethers' limit.
+    tied: ((self: Player, options: any) -> any)?,
     -- Whether something of the game's keeps the player in the state they are in on this update, whatever their movement met or their input asked: only the state's own end still takes them out of it. Asked once they have moved.
     stays_in_state_this_update: ((self: Player) -> boolean)?,
     -- How the view follows the player slowly on this update, when it does: as the state they are in says (view follows slowly), and as a game's player says beside it, for something of theirs that moves them whatever their state.
@@ -4655,6 +4818,10 @@ export type PlayerCode = {
     feet_rect: ((self: Player) -> (number, number, number, number))?,
     -- The medium the player is moving in: the liquid their feet are in, when it hinders them and they have a medium of its name, and otherwise air. It is settled as it is first asked in an update, by the feet of the form they then have, and again whenever their form changes within the update.
     medium: ((self: Player) -> any)?,
+    -- Whether the player's head is under the room's liquid, whatever their equipment makes of it.
+    head_is_in_liquid: ((self: Player) -> boolean)?,
+    -- Applies the rules by which the player's amounts drain and fill (amount rules), each once, in the order written: as their movement of the update is settled, before the room's ongoing damage is taken, and not on an update their state holds the room still.
+    apply_amount_rules: ((self: Player) -> ())?,
     -- Whether the player's feet are in the room's liquid, whatever their equipment makes of it.
     feet_are_in_liquid: ((self: Player) -> boolean)?,
     -- Whether a point of the player is in a liquid the player meets: one held back, as behind glass, is not met (is met).
@@ -4670,10 +4837,19 @@ export type PlayerCode = {
     is_hindered_by_liquid: ((self: Player) -> boolean)?,
     -- Whether the top of the player's body is in a liquid that hinders them.
     is_wholly_in_liquid: ((self: Player) -> boolean)?,
-    -- The move values of the state named `state`, in the medium the player is in.
+    -- The move values of the state named `state`, in the medium the player is in: those that stand while they can do something, where the medium has any for it (moves with).
     --   state: The name of the move values, as running moves.
     --   Gives: The values.
     moves: ((self: Player, state: string) -> any)?,
+    -- The way the ground under the player's feet falls: 1 where it falls away to the right, -1 where it falls away to the left, and 0 on level ground, in the air, and where no sloped ground lies under them. It is told by the ground under the two edges of their body, as far above and below their feet as a body of their width climbs.
+    --   Gives: The way it falls.
+    ground_falls_toward: ((self: Player) -> number)?,
+    -- The highest row of solid ground in the column `x` within `reach` rows of `row` that has clear air above it; null for none.
+    --   x: The column, in the room's pixels.
+    --   row: The row the feet rest above.
+    --   reach: How many rows above and below it are looked at.
+    --   Gives: The row; null for none.
+    ground_row_near: ((self: Player, x: number, row: number, reach: number) -> number?)?,
     -- The heading a weapon's shot leaves along, for a player who aims by any angle; none, as a plain player gives, for one who aims the eight ways of aim direction. A shot fired along it goes at its weapon's own straight speed, with none of the player's movement added (shot velocity), so that it goes where it was aimed.
     free_heading: ((self: Player) -> any?)?,
     -- Which way a shot leaves: one step across and one step down, each -1, 0 or 1.
@@ -4792,6 +4968,13 @@ export type PlayerCode = {
     --   current: The state the player is in.
     --   Gives: The swing; null for none.
     swing_asked: ((self: Player, current: PlayerState) -> PlayerState?)?,
+    -- The player's swings in the order they are asked: the plain one, then the named ones as written.
+    --   Gives: The swings; none for a player with none.
+    swings_in_order: ((self: Player) -> any)?,
+    -- Counts this update's holding of each action a swing is asked by.
+    count_swing_actions_held: ((self: Player) -> ())?,
+    -- Whether the player waits out a dodge just made, and may not dodge.
+    waits_to_dodge: ((self: Player) -> boolean)?,
     -- What the input asks of a player who can dodge, plainly: in control, with what it needs, the press of its action dodges the way they face (dodging state), once in the air until they next stand on the ground. Null where it asks none.
     --   current: The state the player is in.
     --   Gives: The dodge; null for none.
@@ -4956,6 +5139,29 @@ export type PlayerCode = {
     moved_against_wall: ((self: Player) -> boolean)?,
     -- Takes hold of the player: they stay where they are put until released.
     hold: ((self: Player) -> ())?,
+    -- The conditions the player is in: what is done to them that lasts a while and takes something from them.
+    conditions: ((self: Player) -> any)?,
+    -- Puts the player in the conditions their values give for the kinds `hit` carries, as it hurts them.
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    take_conditions_of: ((self: Player, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> ())?,
+    -- How many holds have the player now.
+    holds_on_them: ((self: Player) -> number)?,
+    -- Notes that `hold` has taken the player.
+    --   hold: The hold, which has just begun.
+    note_held_by: ((self: Player, hold: any) -> ())?,
+    -- Notes that `hold` has let the player go. Returns whether another hold still has them.
+    --   hold: The hold, which holds them no longer.
+    --   Gives: True while a hold other than that one has them.
+    note_let_go_by: ((self: Player, hold: any) -> boolean)?,
+    -- Whether the player's struggles count against `hold` now: it is the first of the holds on them that can be struggled out of. They struggle against one hold at a time.
+    --   hold: One of the holds on them.
+    --   Gives: True for the hold their struggles are counted by.
+    struggles_against: ((self: Player, hold: any) -> boolean)?,
+    -- Has every hold on the player let them go, as the room they were taken in is left.
+    be_let_go_by_all: ((self: Player) -> ())?,
     -- Takes hold of the player as they are: what they were doing is kept beneath the hold, neither left nor played, with the speed they had, and letting go (release) has them go on in it as though nothing had happened. A player already held stays held as they are.
     --   shown_still: Whether they are shown still while held (shown still).
     hold_as_they_are: ((self: Player, shown_still: boolean) -> ())?,
@@ -5134,6 +5340,16 @@ export type PlayerCode = {
     --   moves: The move values of what the player is doing.
     --   heading: The way the player is headed when that is not the way they face, as walking backwards.
     steer: ((self: Player, moves: any, heading: "left" | "right"?) -> ())?,
+    -- A speed after one update on the ground by move values that a slope changes (changes on slopes). Steered, it gains up to the top speed, and one already past it loses the slowing each update until it is there; unsteered or reversing it slows. Then, moving, it gains the slope's share where the player travels down sloped ground, up to the most a slope gives, and loses it where they travel up. A player at rest is not set moving by a slope.
+    --   speed: The speed's size, in pixels an update.
+    --   moves: The move values of what the player is doing.
+    --   way: The way the speed carries them.
+    --   Gives: The speed's size.
+    steered_over_slopes: ((self: Player, speed: number, moves: any, way: "left" | "right") -> number)?,
+    -- The way the player's own speed across carries them.
+    --   heading: The way the player is headed, reversed while they reverse; null for the way they travel.
+    --   Gives: The way.
+    way_carried: ((self: Player, heading: "left" | "right"?) -> "left" | "right")?,
     -- Changes the player's own speed across for one update in the air by `moves`. Only a reversal slows there: steered or unsteered, the speed gains. Returns whether the top speed replaced it.
     --   moves: The move values of what the player is doing.
     --   Gives: Whether it did.
@@ -5229,6 +5445,11 @@ export type PlayerCode = {
     -- Called as one of the player's own shots ends where it is, leaving what its ending leaves: stopped by terrain, spent on what it struck, or run out. One that only leaves the room, or is spent as a dud, is not told. A game in which that changes something of the player says so here.
     --   shot: The shot, still in the room where it ends.
     on_shot_ended: ((self: Player, shot: Shot) -> ())?,
+    -- Something one of the player's shots hit has turned it another way: the player is told (on shot turned), and then the shot, which says what becomes of it (on turned).
+    --   shot: The shot, where it was turned and not yet sent on.
+    --   across: -1 for left, 1 for right, 0 for neither.
+    --   down: -1 for up, 1 for down, 0 for neither.
+    turn_shot: ((self: Player, shot: Shot, across: number, down: number) -> ())?,
     -- Called as a shot of `weapon` has been launched from the player's weapons, with the projectiles it launched, which count in their pool by now (shot pools) and have not yet had a turn. A game in which firing changes something of the player, or of the shot as it starts, says so here.
     --   weapon: The weapon fired.
     --   shots: The projectiles of the one shot, already in the room.
@@ -5273,7 +5494,7 @@ export type PlayerCode = {
     --   distance: How far the press would go down; nothing or less reaches no block.
     --   Gives: How far the press goes; null where no such surface holds it.
     press_held_by_surface: ((self: Player, distance: number) -> number?)?,
-    -- A distance across after the slopes ahead have taken their share of it. A player with no speed up or down, about to carry the leading edge of their body into sloped ground, moves only the share of the distance each such slope lets through, counted as the slopes count it: in 256ths of a pixel, the finer part dropped, at each slope in turn, one that lets the whole of it through among them. Every move of the player's own across takes it (move across by), and so does one a game's player makes besides, by the body they have as it is made.
+    -- A distance across after the slopes ahead have taken their share of it. A player with no speed up or down, about to carry the leading edge of their body into sloped ground, moves only the share of the distance each such slope lets through, at each slope in turn, one that lets the whole of it through among them; where the game's rules say so the distance is counted in 256ths of a pixel, the finer part dropped (slope shares counted in256ths). Every move of the player's own across takes it (move across by), and so does one a game's player makes besides, by the body they have as it is made.
     --   distance: How far they set out to go, leftward when less than nothing.
     --   Gives: The distance left.
     over_slopes: ((self: Player, distance: number) -> number)?,
@@ -5323,8 +5544,6 @@ export type PlayerCode = {
     aim_is_held: ((self: Player) -> boolean)?,
     -- Sets the player's aim from what is held, by the game's own rule for it.
     aim_from_input: ((self: Player) -> ())?,
-    -- The state machine, once the player has entered a room.
-    states: ((self: Player) -> any)?,
     -- How far the body reaches above and below its middle in a form.
     --   form: The form's name; one the player does not have is an error.
     --   Gives: How far, in pixels.
@@ -5358,8 +5577,51 @@ export type PlayerCode = {
     medium_at: ((self: Player, point_x: number, point_y: number) -> any)?,
     -- The mediums the player moves in now: their own (mediums), unless the game's rules of movement in force give them others of the same names.
     mediums_in_force: ((self: Player) -> {any})?,
-    -- How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it and lowers it again; it is never taken above most speed halvings.
+    -- How many times over the player's speed across is halved by things clinging to them. Whatever clings says how many (be slowed); it is never taken above most speed halvings.
     speed_halvings: ((self: Player) -> number)?,
+    -- Has what clings to the player halve their speed across so many times, in place of however many it was; none frees them of it.
+    --   times: How many times their speed across is halved.
+    be_slowed: ((self: Player, times: number) -> ())?,
+    -- Puts the player where something that holds, carries or pushes them has them be, with no terrain asked. What moves them against their will moves them by this and the members after it, and writes nothing of theirs.
+    --   at_x: Where they are put. Across.
+    --   at_y: Where they are put. Down.
+    be_moved_to: ((self: Player, at_x: number, at_y: number) -> ())?,
+    -- Moves the player by as much as something that holds, carries or pushes them moves them, with no terrain asked.
+    --   by_x: How far they are moved. Across.
+    --   by_y: How far they are moved. Down.
+    be_moved_by: ((self: Player, by_x: number, by_y: number) -> ())?,
+    -- Puts the player somewhere (be moved to) and has the view take them to have stood there across, so that it does not follow the move as one of their own.
+    --   at_x: Where they are put. Across.
+    --   at_y: Where they are put. Down.
+    be_moved_across_unfollowed: ((self: Player, at_x: number, at_y: number) -> ())?,
+    -- Puts the player somewhere (be moved to) and has the view take them to have stood there up and down, so that it does not follow the move as one of their own.
+    --   at_x: Where they are put. Across.
+    --   at_y: Where they are put. Down.
+    be_moved_down_unfollowed: ((self: Player, at_x: number, at_y: number) -> ())?,
+    -- Takes all the player's speed from them, as something that has hold of them does.
+    be_stopped: ((self: Player) -> ())?,
+    -- Takes the player's speed up or down from them and leaves their speed across.
+    be_stopped_up_or_down: ((self: Player) -> ())?,
+    -- Turns the player's speed up or down the other way, as much as it was.
+    be_turned_back_up_or_down: ((self: Player) -> ())?,
+    -- Cuts the player's speed up or down to so many whole pixels an update, the way it goes and its part of a pixel kept.
+    --   whole: The whole pixels an update it is cut to.
+    be_slowed_up_or_down_to: ((self: Player, whole: number) -> ())?,
+    -- Turns the player to face a way, as something that takes hold of them does.
+    --   way: The way they are turned to face.
+    be_turned_to_face: ((self: Player, way: "left" | "right") -> ())?,
+    -- Has the player aim at nothing but what is ahead of them.
+    let_aim_go: ((self: Player) -> ())?,
+    -- Takes energy from the player outright: no equipment lessens it, they are not knocked back and not made invincible. For what has worked out itself how much it takes (sap for a hit's).
+    --   energy: How much is taken.
+    drain: ((self: Player, energy: number) -> ())?,
+    -- Gives the player back some of an amount they carry, as something that heals them does.
+    --   amount: The amount's name.
+    --   by: How much of it is given.
+    restore: ((self: Player, amount: string, by: number) -> ())?,
+    -- Gives the player back all they can carry of an amount.
+    --   amount: The amount's name.
+    restore_all: ((self: Player, amount: string) -> ())?,
     -- The most times the player's speed across can be halved.
     most_speed_halvings: ((self: Player) -> number)?,
     -- A distance across moved this update, halved as many times as the player is slowed. Their own move across is (move across); a state that moves them across by a speed of its own asks it of that speed.
@@ -5447,6 +5709,8 @@ export type Shot = {
     -- Shows or hides it, as one that flickers is. Only what is seen changes.
     --   shown: True to show it, false to hide it.
     set_shown: (self: Shot, shown: boolean) -> (),
+    -- The pixels the light it carries reaches, about its place; null for one that carries none.
+    lit: (self: Shot) -> (number?, number?, number?, number?),
     -- The file of a mod's code whose functions take the place of its own, which its kind of shot names; empty for none.
     code_file: (self: Shot) -> string,
     -- Sets it: the file of a mod's code whose functions take the place of its own, which its kind of shot names; empty for none.
@@ -5501,6 +5765,10 @@ export type Shot = {
     --   x: Its speed. Across.
     --   y: Its speed. Down.
     set_velocity: (self: Shot, x: number, y: number) -> (),
+    -- Sends the projectile on at a speed, as what launched it does once it is in the room.
+    --   speed_x: The speed it goes on at. Across.
+    --   speed_y: The speed it goes on at. Down.
+    be_sent_at: (self: Shot, speed_x: number, speed_y: number) -> (),
     -- The hit it delivers.
     hit: (self: Shot) -> (number, string, number?, number?),
     -- How it behaves.
@@ -5583,6 +5851,9 @@ export type Shot = {
     hide_past_edges: (self: Shot) -> (),
     -- Plays the update itself: its timeline's step, its move and what it meets.
     play_update: (self: Shot) -> (),
+    -- Plays the update of one still in play: it ages, leaves its trail, moves and plays its timeline's step.
+    --   room: The room it is in.
+    play_on: (self: Shot, room: Room) -> (),
     -- Plays one update of its timeline: the step's cues, and the step's picture. A cue that turns it to another timeline leaves the rest of its step's cues behind, and the first update of the timeline it turns to is this one: it goes on from where it was sent at once. Returns false when a cue ended it.
     --   room: The room it is in, handed on with each cue.
     --   Gives: True while it is still in play after its cues.
@@ -5619,6 +5890,10 @@ export type Shot = {
     --   side: Whose hit it is: the player's, the enemies' or the room's.
     --   Gives: True where one can.
     is_hit_by: (self: Shot, side: "player" | "enemies" | "neutral") -> boolean,
+    -- Whether it was shot down and is playing its end out where it is, or waits to go on its next update.
+    is_shot_down: (self: Shot) -> boolean,
+    -- Whether an enemy's answer, or a shot of theirs, has spent it, so that it goes on its next update.
+    is_spent: (self: Shot) -> boolean,
     -- Whether an enemy's answer ended it. What it leaves then is not its own to be counted with it: whoever counts a projectile as out until what it left is gone too (left on ending) counts this one as gone at once.
     ended_on_enemy: (self: Shot) -> boolean,
     -- Sets it: whether an enemy's answer ended it. What it leaves then is not its own to be counted with it: whoever counts a projectile as out until what it left is gone too (left on ending) counts this one as gone at once.
@@ -5642,7 +5917,7 @@ export type Shot = {
     go_leaving_nothing: (self: Shot) -> (),
     -- Spends the shot, unless something has spent it already.
     --   how: How it is to go on its next update.
-    spend: (self: Shot, how: "no" | "ends" | "leaving_nothing") -> (),
+    spend: (self: Shot, how: "ends" | "leaving_nothing") -> (),
     -- Whether the projectile delivers its hit at the moment. Its settings say whether it ever does; a projectile of its own class that is harmless for part of its life says when here.
     delivers_hit_now: (self: Shot) -> boolean,
     -- Whether it harms what it meets now: shot down, it does, whatever its settings said of it.
@@ -5723,6 +5998,9 @@ export type Shot = {
     --   across: Whether it moves across; otherwise down.
     --   Gives: True while it carries on.
     move_against_terrain: (self: Shot, room: Room, distance: number, across: boolean) -> boolean,
+    -- What of the projectile the room's mover moves: a body shaped as its area is now (area), which nothing else meets.
+    --   Gives: The body, where the projectile stands.
+    body_to_move: (self: Shot) -> string,
     -- Tries a projectile that leads with its edge against the terrain where it was launched, before it has moved: across first, if it is launched across, then up or down if that did not stop it, each the way it will go. Where the game's rules say so (shot at launch tried going right and down), not yet moving it is tried as one going right and down is, whichever way it will go, but for one launched straight left, which is tried going left. Returns whether the terrain stopped it.
     --   room: The room it was launched into.
     --   Gives: True while it carries on.
@@ -5807,7 +6085,7 @@ export type Shot = {
     meet_enemy: (self: Shot, enemy: Enemy) -> boolean,
     -- Tries an enemy's shot against what it harms, where it stands. The room does this for each once all have moved and the room's objects have played.
     meet_targets_where_it_stands: (self: Shot) -> (),
-    -- Delivers the projectile's hit to what lies in `area`, of the targets `lands_on` lets it be tried against, and does what each answer calls for. Returns whether it carries on travelling this update. Where `spends` is asked, as it is of the player's shot tried against one enemy in that enemy's turn, an answer that would end it only spends it ( spent).
+    -- Delivers the projectile's hit to what lies in `area`, of the targets `lands_on` lets it be tried against, and does what each answer calls for. Returns whether it carries on travelling this update. Where `spends` is asked, as it is of the player's shot tried against one enemy in that enemy's turn, an answer that would end it only spends it (is spent).
     --   room: The room its hit is delivered in.
     --   area_left: What of the projectile meets them, in room pixels.
     --   area_top: What of the projectile meets them, in room pixels.
@@ -5848,10 +6126,10 @@ export type Shot = {
     standing_solid_in: (self: Shot, room: Room, area_left: number, area_top: number, area_width: number, area_height: number) -> boolean,
     -- Moves the projectile along one axis until terrain is in the way, a solid that stands as part of the room (standing solid in), or what is open to the player alone (open to player alone over): a way out of the room, or the block an item holds. A doorway is a wall to every shot, so a shot that meets the room this way stops at a doorway as at the wall about it, whether its door is shut or open.
     --   room: The room it moves in.
-    --   offset_x: The move, along one axis only: the other part is nothing. Across.
-    --   offset_y: The move, along one axis only: the other part is nothing. Down.
+    --   distance: How far; less than nothing for left or up.
+    --   across: Whether it moves across; otherwise down.
     --   Gives: Whether something stopped it short.
-    move_meeting_terrain: (self: Shot, room: Room, offset_x: number, offset_y: number) -> boolean,
+    move_short_of_terrain: (self: Shot, room: Room, distance: number, across: boolean) -> boolean,
     -- Called as the projectile is stopped by terrain or a solid, before it ends.
     --   room: The room it is in.
     on_met_terrain: (self: Shot, room: Room) -> (),
@@ -5938,6 +6216,16 @@ export type Shot = {
     -- Sets it: what the other side's shots meet of it; null for one they pass by.
     --   hurtbox: What the other side's shots meet of it; null for one they pass by.
     set_hurtbox: (self: Shot, hurtbox: string?) -> (),
+    -- What of it the room's mover moves, shaped as its area is; null until it is first moved so.
+    body: (self: Shot) -> string?,
+    -- Sets it: what of it the room's mover moves, shaped as its area is; null until it is first moved so.
+    --   body: What of it the room's mover moves, shaped as its area is; null until it is first moved so.
+    set_body: (self: Shot, body: string?) -> (),
+    -- How it moves when it stops short of terrain, passing what stands of its launcher's; null until it first moves so.
+    short_of_terrain: (self: Shot) -> any?,
+    -- Sets it: how it moves when it stops short of terrain, passing what stands of its launcher's; null until it first moves so.
+    --   short_of_terrain: How it moves when it stops short of terrain, passing what stands of its launcher's; null until it first moves so.
+    set_short_of_terrain: (self: Shot, short_of_terrain: any?) -> (),
     -- What draws it; null until it is in a room, and for one that shows nothing.
     visual: (self: Shot) -> any?,
     -- Sets it: what draws it; null until it is in a room, and for one that shows nothing.
@@ -6039,31 +6327,18 @@ export type Shot = {
     --   width: The size a step of its timeline gave it on this update, which it has yet to take: the update's move is made, and the terrain met, by the size it had as the update began.
     --   height: The size a step of its timeline gave it on this update, which it has yet to take: the update's move is made, and the terrain met, by the size it had as the update began.
     set_size_to_come: (self: Shot, width: number?, height: number?) -> (),
-    -- Whether an enemy's answer has spent it, and how it then goes. A shot of the player's is tried against each enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still delivering its hit to the enemies whose turns come after and tried against their shots (but for a class that says otherwise, meets shots when spent), until its own next update takes it away. So one shot harms every enemy it lies on in one pass. The enemy it was spent on meets it again when a part of it meets shots later in its turn (try player shots now): that later test does not ask whether the shot is spent, and the enemy's own answer says which parts answer at which moment.
-    spent: (self: Shot) -> "no" | "ends" | "leaving_nothing",
-    -- Sets it: whether an enemy's answer has spent it, and how it then goes. A shot of the player's is tried against each enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still delivering its hit to the enemies whose turns come after and tried against their shots (but for a class that says otherwise, meets shots when spent), until its own next update takes it away. So one shot harms every enemy it lies on in one pass. The enemy it was spent on meets it again when a part of it meets shots later in its turn (try player shots now): that later test does not ask whether the shot is spent, and the enemy's own answer says which parts answer at which moment.
-    --   spent: Whether an enemy's answer has spent it, and how it then goes. A shot of the player's is tried against each enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still delivering its hit to the enemies whose turns come after and tried against their shots (but for a class that says otherwise, meets shots when spent), until its own next update takes it away. So one shot harms every enemy it lies on in one pass. The enemy it was spent on meets it again when a part of it meets shots later in its turn (try player shots now): that later test does not ask whether the shot is spent, and the enemy's own answer says which parts answer at which moment.
-    set_spent: (self: Shot, spent: "no" | "ends" | "leaving_nothing") -> (),
+    -- What has become of it: on its way, shot down, or spent; none until it is first asked, while it is on its way.
+    fate: (self: Shot) -> string?,
     -- The update from which it meets the player who launched it; none while it never does, as a player's shot does not until something turns it on them.
     meets_launcher_from: (self: Shot) -> number?,
     -- Sets it: the update from which it meets the player who launched it; none while it never does, as a player's shot does not until something turns it on them.
     --   meets_launcher_from: The update from which it meets the player who launched it; none while it never does, as a player's shot does not until something turns it on them.
     set_meets_launcher_from: (self: Shot, meets_launcher_from: number?) -> (),
-    -- Whether it was shot down and is playing its end out where it is, or waits to go on its next update.
-    shot_down: (self: Shot) -> boolean,
-    -- Sets it: whether it was shot down and is playing its end out where it is, or waits to go on its next update.
-    --   shot_down: Whether it was shot down and is playing its end out where it is, or waits to go on its next update.
-    set_shot_down: (self: Shot, shot_down: boolean) -> (),
     -- Whether it is in its turn of the room's pass of the player's shots against the enemies', having stopped shots as its turn began: shot down by one of them, it is met by the rest of them all the same.
     meeting_shots: (self: Shot) -> boolean,
     -- Sets it: whether it is in its turn of the room's pass of the player's shots against the enemies', having stopped shots as its turn began: shot down by one of them, it is met by the rest of them all the same.
     --   meeting_shots: Whether it is in its turn of the room's pass of the player's shots against the enemies', having stopped shots as its turn began: shot down by one of them, it is met by the rest of them all the same.
     set_meeting_shots: (self: Shot, meeting_shots: boolean) -> (),
-    -- Whether what spent it was one of the enemies' shots, met in the room's pass of the player's shots against them.
-    spent_on_their_shots: (self: Shot) -> boolean,
-    -- Sets it: whether what spent it was one of the enemies' shots, met in the room's pass of the player's shots against them.
-    --   spent_on_their_shots: Whether what spent it was one of the enemies' shots, met in the room's pass of the player's shots against them.
-    set_spent_on_their_shots: (self: Shot, spent_on_their_shots: boolean) -> (),
     [string]: any,
 }
 
@@ -6082,6 +6357,8 @@ export type ShotCode = {
     -- Shows or hides it, as one that flickers is. Only what is seen changes.
     --   shown: True to show it, false to hide it.
     set_shown: ((self: Shot, shown: boolean) -> ())?,
+    -- The pixels the light it carries reaches, about its place; null for one that carries none.
+    lit: ((self: Shot) -> (number?, number?, number?, number?))?,
     -- The file of a mod's code whose functions take the place of its own, which its kind of shot names; empty for none.
     code_file: ((self: Shot) -> string)?,
     -- Shows the pictures of one place in other colours.
@@ -6128,6 +6405,10 @@ export type ShotCode = {
     position: ((self: Shot) -> (number, number))?,
     -- Its speed.
     velocity: ((self: Shot) -> (number, number))?,
+    -- Sends the projectile on at a speed, as what launched it does once it is in the room.
+    --   speed_x: The speed it goes on at. Across.
+    --   speed_y: The speed it goes on at. Down.
+    be_sent_at: ((self: Shot, speed_x: number, speed_y: number) -> ())?,
     -- How it behaves.
     settings: ((self: Shot) -> any)?,
     -- Whose it is.
@@ -6199,6 +6480,9 @@ export type ShotCode = {
     hide_past_edges: ((self: Shot) -> ())?,
     -- Plays the update itself: its timeline's step, its move and what it meets.
     play_update: ((self: Shot) -> ())?,
+    -- Plays the update of one still in play: it ages, leaves its trail, moves and plays its timeline's step.
+    --   room: The room it is in.
+    play_on: ((self: Shot, room: Room) -> ())?,
     -- Plays one update of its timeline: the step's cues, and the step's picture. A cue that turns it to another timeline leaves the rest of its step's cues behind, and the first update of the timeline it turns to is this one: it goes on from where it was sent at once. Returns false when a cue ended it.
     --   room: The room it is in, handed on with each cue.
     --   Gives: True while it is still in play after its cues.
@@ -6235,6 +6519,10 @@ export type ShotCode = {
     --   side: Whose hit it is: the player's, the enemies' or the room's.
     --   Gives: True where one can.
     is_hit_by: ((self: Shot, side: "player" | "enemies" | "neutral") -> boolean)?,
+    -- Whether it was shot down and is playing its end out where it is, or waits to go on its next update.
+    is_shot_down: ((self: Shot) -> boolean)?,
+    -- Whether an enemy's answer, or a shot of theirs, has spent it, so that it goes on its next update.
+    is_spent: ((self: Shot) -> boolean)?,
     -- Whether an enemy's answer ended it. What it leaves then is not its own to be counted with it: whoever counts a projectile as out until what it left is gone too (left on ending) counts this one as gone at once.
     ended_on_enemy: ((self: Shot) -> boolean)?,
     -- Takes a spent shot away as the answer that spent it has it go.
@@ -6255,7 +6543,7 @@ export type ShotCode = {
     go_leaving_nothing: ((self: Shot) -> ())?,
     -- Spends the shot, unless something has spent it already.
     --   how: How it is to go on its next update.
-    spend: ((self: Shot, how: "no" | "ends" | "leaving_nothing") -> ())?,
+    spend: ((self: Shot, how: "ends" | "leaving_nothing") -> ())?,
     -- Whether the projectile delivers its hit at the moment. Its settings say whether it ever does; a projectile of its own class that is harmless for part of its life says when here.
     delivers_hit_now: ((self: Shot) -> boolean)?,
     -- Whether it harms what it meets now: shot down, it does, whatever its settings said of it.
@@ -6341,6 +6629,9 @@ export type ShotCode = {
     --   across: Whether it moves across; otherwise down.
     --   Gives: True while it carries on.
     move_against_terrain: ((self: Shot, room: Room, distance: number, across: boolean) -> boolean)?,
+    -- What of the projectile the room's mover moves: a body shaped as its area is now (area), which nothing else meets.
+    --   Gives: The body, where the projectile stands.
+    body_to_move: ((self: Shot) -> string)?,
     -- Tries a projectile that leads with its edge against the terrain where it was launched, before it has moved: across first, if it is launched across, then up or down if that did not stop it, each the way it will go. Where the game's rules say so (shot at launch tried going right and down), not yet moving it is tried as one going right and down is, whichever way it will go, but for one launched straight left, which is tried going left. Returns whether the terrain stopped it.
     --   room: The room it was launched into.
     --   Gives: True while it carries on.
@@ -6425,7 +6716,7 @@ export type ShotCode = {
     meet_enemy: ((self: Shot, enemy: Enemy) -> boolean)?,
     -- Tries an enemy's shot against what it harms, where it stands. The room does this for each once all have moved and the room's objects have played.
     meet_targets_where_it_stands: ((self: Shot) -> ())?,
-    -- Delivers the projectile's hit to what lies in `area`, of the targets `lands_on` lets it be tried against, and does what each answer calls for. Returns whether it carries on travelling this update. Where `spends` is asked, as it is of the player's shot tried against one enemy in that enemy's turn, an answer that would end it only spends it ( spent).
+    -- Delivers the projectile's hit to what lies in `area`, of the targets `lands_on` lets it be tried against, and does what each answer calls for. Returns whether it carries on travelling this update. Where `spends` is asked, as it is of the player's shot tried against one enemy in that enemy's turn, an answer that would end it only spends it (is spent).
     --   room: The room its hit is delivered in.
     --   area_left: What of the projectile meets them, in room pixels.
     --   area_top: What of the projectile meets them, in room pixels.
@@ -6466,10 +6757,10 @@ export type ShotCode = {
     standing_solid_in: ((self: Shot, room: Room, area_left: number, area_top: number, area_width: number, area_height: number) -> boolean)?,
     -- Moves the projectile along one axis until terrain is in the way, a solid that stands as part of the room (standing solid in), or what is open to the player alone (open to player alone over): a way out of the room, or the block an item holds. A doorway is a wall to every shot, so a shot that meets the room this way stops at a doorway as at the wall about it, whether its door is shut or open.
     --   room: The room it moves in.
-    --   offset_x: The move, along one axis only: the other part is nothing. Across.
-    --   offset_y: The move, along one axis only: the other part is nothing. Down.
+    --   distance: How far; less than nothing for left or up.
+    --   across: Whether it moves across; otherwise down.
     --   Gives: Whether something stopped it short.
-    move_meeting_terrain: ((self: Shot, room: Room, offset_x: number, offset_y: number) -> boolean)?,
+    move_short_of_terrain: ((self: Shot, room: Room, distance: number, across: boolean) -> boolean)?,
     -- Called as the projectile is stopped by terrain or a solid, before it ends.
     --   room: The room it is in.
     on_met_terrain: ((self: Shot, room: Room) -> ())?,
@@ -7505,6 +7796,18 @@ export type Room = {
 
 -- A placed, interactive fixture of a room that is not an enemy. It owns its place, its colliders, its own state and its settings, and manages its own reaction to the player, to hits and to progress. It changes nothing else except through that thing's own methods.
 export type Object = {
+    -- The pixels the light it carries reaches, about its place (light); null for one that carries none. A kind whose light is put out and lit says when.
+    lit: (self: Object) -> (number?, number?, number?, number?),
+    -- Lets go of every hold it has on the player, as it is taken out of its room (remove).
+    let_go_of_all: (self: Object) -> (),
+    -- Keeps `tether` as a tether of this object's on the player, as an enemy keeps one (new tether): it is ended, if it ties, as the object leaves its room, and as the player does. A hit that lands on the object is the object's to give it (take hit). Returns the tether.
+    --   tether: The tether, which ties no one yet.
+    --   Gives: The same tether, kept.
+    new_tether: (self: Object, tether: any) -> any,
+    -- Keeps `hold` as a hold of this object's on the player, as an enemy keeps one (new hold): it is let go, if it holds, as the object leaves its room, and as the player does. Returns the hold.
+    --   hold: The hold, which has not begun.
+    --   Gives: The same hold, kept.
+    new_hold: (self: Object, hold: any) -> any,
     -- The data file its values are read from (values); none for a kind that takes nothing from one, as an item, which reads its item type, and a map station do: it keeps its kind's own values and reads nothing.
     data_file: (self: Object) -> string,
     -- Sets it: the data file its values are read from (values); none for a kind that takes nothing from one, as an item, which reads its item type, and a map station do: it keeps its kind's own values and reads nothing.
@@ -7605,6 +7908,10 @@ export type Object = {
     show_look_now: (self: Object) -> (),
     -- Puts its node where it is, so that it is drawn there.
     show_position: (self: Object) -> (),
+    -- The holds it has on the player, each let go as it leaves its room.
+    holds_on_player: (self: Object) -> {any},
+    -- The tethers it has on the player, each ended as it leaves its room.
+    tethers_on_player: (self: Object) -> {any},
     -- Its values, read as it enters its room; null before.
     values_field: (self: Object) -> any?,
     -- Sets it: its values, read as it enters its room; null before.
@@ -7620,6 +7927,18 @@ export type Object = {
 
 -- What code may give for a thing of the kind "object"; each left out does as the game does.
 export type ObjectCode = {
+    -- The pixels the light it carries reaches, about its place (light); null for one that carries none. A kind whose light is put out and lit says when.
+    lit: ((self: Object) -> (number?, number?, number?, number?))?,
+    -- Lets go of every hold it has on the player, as it is taken out of its room (remove).
+    let_go_of_all: ((self: Object) -> ())?,
+    -- Keeps `tether` as a tether of this object's on the player, as an enemy keeps one (new tether): it is ended, if it ties, as the object leaves its room, and as the player does. A hit that lands on the object is the object's to give it (take hit). Returns the tether.
+    --   tether: The tether, which ties no one yet.
+    --   Gives: The same tether, kept.
+    new_tether: ((self: Object, tether: any) -> any)?,
+    -- Keeps `hold` as a hold of this object's on the player, as an enemy keeps one (new hold): it is let go, if it holds, as the object leaves its room, and as the player does. Returns the hold.
+    --   hold: The hold, which has not begun.
+    --   Gives: The same hold, kept.
+    new_hold: ((self: Object, hold: any) -> any)?,
     -- The data file its values are read from (values); none for a kind that takes nothing from one, as an item, which reads its item type, and a map station do: it keeps its kind's own values and reads nothing.
     data_file: ((self: Object) -> string)?,
     -- The file of a mod's code whose functions take the place of its own, by its path in the mod, given where it is placed: for this one alone, in place of what its data file names. Empty for what its data file names.
@@ -8066,7 +8385,7 @@ export type Samus = Player & {
     wall_jump_look: (self: Samus) -> string?,
     -- The sound of the spin she is in, as the cartridge picks it to ask for again; null when she is in none. A spin jump's is its look's. A wall jump's is the plain spin's through its launch, and from then on that of the spin it went into.
     spin_sound: (self: Samus) -> string?,
-    -- A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall jump says so as its movement begins, by how far its pictures have got (Classic: `StepWallJump`).
+    -- A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall jump says so as its movement begins, by how far its pictures have got.
     strike_in_wall_jump: (self: Samus) -> (),
     -- Whether her body breaks a block a bomb breaks (body breaks).
     --   power: What makes her body an attack, by its name.
@@ -8145,6 +8464,35 @@ export type Samus = Player & {
     -- Sets it: whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
     --   scope_withheld: Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
     set_scope_withheld: (self: Samus, scope_withheld: boolean) -> (),
+    -- Whether she is drained now.
+    is_drained: (self: Samus) -> boolean,
+    -- Whether she is in a spin jump.
+    is_spin_jumping: (self: Samus) -> boolean,
+    -- Whether she spins in the air: in a spin jump, or off a wall.
+    is_spinning_in_the_air: (self: Samus) -> boolean,
+    -- Whether she is in a spin jump that sounds as a space jump.
+    is_space_jumping: (self: Samus) -> boolean,
+    -- Shows her colours, as they stand, on something that is not hers, or takes them back from it.
+    --   thing: What draws the picture.
+    --   shown: Whether it is shown them; otherwise they are taken back.
+    show_beam_colours_on: (self: Samus, thing: any, shown: boolean) -> (),
+    -- Whether, drained, she has the strength to get up; false while she is not drained.
+    can_stand_drained: (self: Samus) -> boolean,
+    -- Puts her, drained, in a pose; she is left as she is while she is not drained.
+    --   pose: The pose.
+    pose_drained: (self: Samus, pose: "pinned" | "kneeling" | "struggling" | "getting_up" | "standing" | "frozen" | "released") -> (),
+    -- Leaves her drained in a pose: drained already she is put in it, and up again she is drained again, what she was doing going on moving her beneath it.
+    --   pose: The pose.
+    be_drained_in: (self: Samus, pose: "pinned" | "kneeling" | "struggling" | "getting_up" | "standing" | "frozen" | "released") -> (),
+    -- Lets her go from the beam that pinned her; she is left as she is while she is not drained.
+    let_go_from_beam: (self: Samus) -> (),
+    -- Has her, drained, glow with every colour in turn, each held for an update.
+    begin_drained_glow: (self: Samus) -> (),
+    -- Has each colour of her glow held an update longer, up to a most.
+    --   most: The most updates a colour is held.
+    slow_drained_glow: (self: Samus, most: number) -> (),
+    -- Ends her glow.
+    end_drained_glow: (self: Samus) -> (),
     -- Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a wall: she is told to look through it (use xray); time is not held still, as the cartridge's run handler takes the scope up only while it runs; she was so on her update before as well; she is not settling from a landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no power bomb's blast is under way.
     --   input: What she is told on this update.
     --   Gives: Whether it does.
@@ -8596,6 +8944,31 @@ export type Samus = Player & {
     -- Sets it: whether her weapons took the shot of her last update, held or let go.
     --   took_shot: Whether her weapons took the shot of her last update, held or let go.
     set_took_shot: (self: Samus, took_shot: boolean) -> (),
+    -- The session's tester's assists, handed as this is made.
+    assists: (self: Samus) -> any,
+    -- Sets it: the session's tester's assists, handed as this is made.
+    --   assists: The session's tester's assists, handed as this is made.
+    set_assists: (self: Samus, assists: any) -> (),
+    -- The session's elevator's journey, handed as this is made.
+    journey: (self: Samus) -> any,
+    -- Sets it: the session's elevator's journey, handed as this is made.
+    --   journey: The session's elevator's journey, handed as this is made.
+    set_journey: (self: Samus, journey: any) -> (),
+    -- The session's count the escape and the drain share, handed as this is made.
+    drain_count: (self: Samus) -> any,
+    -- Sets it: the session's count the escape and the drain share, handed as this is made.
+    --   drain_count: The session's count the escape and the drain share, handed as this is made.
+    set_drain_count: (self: Samus, drain_count: any) -> (),
+    -- The session's pace of a stride the cartridge left over, handed as this is made.
+    stride_pace: (self: Samus) -> any,
+    -- Sets it: the session's pace of a stride the cartridge left over, handed as this is made.
+    --   stride_pace: The session's pace of a stride the cartridge left over, handed as this is made.
+    set_stride_pace: (self: Samus, stride_pace: any) -> (),
+    -- The session's control schemes, handed as this is made.
+    schemes: (self: Samus) -> any,
+    -- Sets it: the session's control schemes, handed as this is made.
+    --   schemes: The session's control schemes, handed as this is made.
+    set_schemes: (self: Samus, schemes: any) -> (),
     -- The bubbles that rise where she steps running under water; none in the editor.
     step_bubbles: (self: Samus) -> any?,
     -- Sets it: the bubbles that rise where she steps running under water; none in the editor.
@@ -9090,7 +9463,7 @@ export type SamusCode = PlayerCode & {
     wall_jump_look: ((self: Samus) -> string?)?,
     -- The sound of the spin she is in, as the cartridge picks it to ask for again; null when she is in none. A spin jump's is its look's. A wall jump's is the plain spin's through its launch, and from then on that of the spin it went into.
     spin_sound: ((self: Samus) -> string?)?,
-    -- A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall jump says so as its movement begins, by how far its pictures have got (Classic: `StepWallJump`).
+    -- A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall jump says so as its movement begins, by how far its pictures have got.
     strike_in_wall_jump: ((self: Samus) -> ())?,
     -- Whether her body breaks a block a bomb breaks (body breaks).
     --   power: What makes her body an attack, by its name.
@@ -9160,6 +9533,35 @@ export type SamusCode = PlayerCode & {
     has_stored_shine: ((self: Samus) -> boolean)?,
     -- Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
     scope_withheld: ((self: Samus) -> boolean)?,
+    -- Whether she is drained now.
+    is_drained: ((self: Samus) -> boolean)?,
+    -- Whether she is in a spin jump.
+    is_spin_jumping: ((self: Samus) -> boolean)?,
+    -- Whether she spins in the air: in a spin jump, or off a wall.
+    is_spinning_in_the_air: ((self: Samus) -> boolean)?,
+    -- Whether she is in a spin jump that sounds as a space jump.
+    is_space_jumping: ((self: Samus) -> boolean)?,
+    -- Shows her colours, as they stand, on something that is not hers, or takes them back from it.
+    --   thing: What draws the picture.
+    --   shown: Whether it is shown them; otherwise they are taken back.
+    show_beam_colours_on: ((self: Samus, thing: any, shown: boolean) -> ())?,
+    -- Whether, drained, she has the strength to get up; false while she is not drained.
+    can_stand_drained: ((self: Samus) -> boolean)?,
+    -- Puts her, drained, in a pose; she is left as she is while she is not drained.
+    --   pose: The pose.
+    pose_drained: ((self: Samus, pose: "pinned" | "kneeling" | "struggling" | "getting_up" | "standing" | "frozen" | "released") -> ())?,
+    -- Leaves her drained in a pose: drained already she is put in it, and up again she is drained again, what she was doing going on moving her beneath it.
+    --   pose: The pose.
+    be_drained_in: ((self: Samus, pose: "pinned" | "kneeling" | "struggling" | "getting_up" | "standing" | "frozen" | "released") -> ())?,
+    -- Lets her go from the beam that pinned her; she is left as she is while she is not drained.
+    let_go_from_beam: ((self: Samus) -> ())?,
+    -- Has her, drained, glow with every colour in turn, each held for an update.
+    begin_drained_glow: ((self: Samus) -> ())?,
+    -- Has each colour of her glow held an update longer, up to a most.
+    --   most: The most updates a colour is held.
+    slow_drained_glow: ((self: Samus, most: number) -> ())?,
+    -- Ends her glow.
+    end_drained_glow: ((self: Samus) -> ())?,
     -- Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a wall: she is told to look through it (use xray); time is not held still, as the cartridge's run handler takes the scope up only while it runs; she was so on her update before as well; she is not settling from a landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no power bomb's blast is under way.
     --   input: What she is told on this update.
     --   Gives: Whether it does.
@@ -9632,6 +10034,17 @@ export type Boss = Enemy & {
     -- Sets it: the music once the fight is won, by name; none where it is not named.
     --   victory_music: The music once the fight is won, by name; none where it is not named.
     set_victory_music: (self: Boss, victory_music: string) -> (),
+    -- Whether its fight is under way: from when it says the fight begins (begin fight) until it says it is over (end fight) or it dies. What is shown over play reads it, as the bar of its health does (boss fought).
+    is_fought: (self: Boss) -> boolean,
+    -- Sets it: whether its fight is under way: from when it says the fight begins (begin fight) until it says it is over (end fight) or it dies. What is shown over play reads it, as the bar of its health does (boss fought).
+    --   is_fought: Whether its fight is under way: from when it says the fight begins (begin fight) until it says it is over (end fight) or it dies. What is shown over play reads it, as the bar of its health does (boss fought).
+    set_is_fought: (self: Boss, is_fought: boolean) -> (),
+    -- The health at which each of its stages begins, for what shows its health to mark; none for a boss of one stage, or whose stages are not by its health.
+    stage_marks: (self: Boss) -> {number},
+    -- Its fight begins: it is the boss being fought from now.
+    begin_fight: (self: Boss) -> (),
+    -- Its fight is over, for a boss that stays where it is after it: one that dies is fought no longer by its death.
+    end_fight: (self: Boss) -> (),
     -- Asks for the fight's music, where it is named.
     ask_fight_music: (self: Boss) -> (),
     -- Records the fight won, for a boss that stays where it is after it or goes in a way of its own: what its encounter and the room's own things wait on. One that dies (die) is recorded by its death.
@@ -9650,6 +10063,14 @@ export type BossCode = EnemyCode & {
     fight_music: ((self: Boss) -> string)?,
     -- The music once the fight is won, by name; none where it is not named.
     victory_music: ((self: Boss) -> string)?,
+    -- Whether its fight is under way: from when it says the fight begins (begin fight) until it says it is over (end fight) or it dies. What is shown over play reads it, as the bar of its health does (boss fought).
+    is_fought: ((self: Boss) -> boolean)?,
+    -- The health at which each of its stages begins, for what shows its health to mark; none for a boss of one stage, or whose stages are not by its health.
+    stage_marks: ((self: Boss) -> {number})?,
+    -- Its fight begins: it is the boss being fought from now.
+    begin_fight: ((self: Boss) -> ())?,
+    -- Its fight is over, for a boss that stays where it is after it: one that dies is fought no longer by its death.
+    end_fight: ((self: Boss) -> ())?,
     -- Asks for the fight's music, where it is named.
     ask_fight_music: ((self: Boss) -> ())?,
     -- Records the fight won, for a boss that stays where it is after it or goes in a way of its own: what its encounter and the room's own things wait on. One that dies (die) is recorded by its death.
@@ -10001,8 +10422,11 @@ export type CuedProjectileCode = ValuedProjectileCode & {
     [string]: any,
 }
 
--- Dodging: a short burst straight ahead, at the speed and for the updates the player's values give (dodge speed, dodge updates), out of their control and with no gravity, during which no hit lands on them (i untouchable). It ends when its time is up or something stops it; then they fall from rest, which on a floor is to stand.
+-- Dodging: a short burst straight ahead, at the speed and for the updates the player's values give (dodge speed, dodge updates), out of their control and with no gravity, during which no hit lands on them (i untouchable). Where their values give it a hit (dodge hit), their body delivers it to each thing it passes through, once. It ends when its time is up or something stops it; then they fall from rest, which on a floor is to stand, and may not dodge again until the wait their values give is over (dodge wait updates).
 export type DodgingState = PlayerState & {
+    -- Delivers the dodge's hit, where it has one, to what the body is on and has not been struck by this dodge.
+    --   owner: The player, where this update's move has left them.
+    strike: (self: DodgingState, owner: Player) -> (),
     -- The way it goes: 1 for right, -1 for left.
     across: (self: DodgingState) -> number,
     -- How many updates it has moved.
@@ -10010,6 +10434,16 @@ export type DodgingState = PlayerState & {
     -- Sets it: how many updates it has moved.
     --   moved: How many updates it has moved.
     set_moved: (self: DodgingState, moved: number) -> (),
+    -- What this dodge's hit has landed on already.
+    struck: (self: DodgingState) -> any,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "dodging_state"; each left out does as the game does.
+export type DodgingStateCode = PlayerStateCode & {
+    -- Delivers the dodge's hit, where it has one, to what the body is on and has not been struck by this dodge.
+    --   owner: The player, where this update's move has left them.
+    strike: ((self: DodgingState, owner: Player) -> ())?,
     [string]: any,
 }
 
@@ -10638,8 +11072,12 @@ export type StandingStateCode = PlayerStateCode & {
     [string]: any,
 }
 
--- Swinging: the player's blow, struck from where they stand, as their values give it (swing). It goes through its poses, each held for its updates, and in each strikes whatever can be hit in that pose's box, which lies ahead of them whichever way they face. A thing is struck once in a swing. What it hurts is pushed back, where the swing pushes (knockback), and play stops for a few updates as it lands, where the swing stops it (stop briefly). The player stands where they are through it, and stands again when it ends.
+-- Swinging: one of the player's blows, as their values give it (swing, swings), struck from where they stand or, for one struck in the air (in air), as they fall. It goes through its poses, each held for its updates, and in each strikes whatever can be hit in that pose's box, which lies ahead of them whichever way they face. A thing is struck once in a swing. What it hurts is pushed back, where the swing pushes (knockback), and play stops for a few updates as it lands, where the swing stops it (stop briefly). The player stands where they are through one struck standing, and stands again when it ends. Through one struck in the air they go on moving as one falling does, are sent upward as it hurts something, where it bounces (bounce), fall on when it ends, and land out of it where they come down before then.
 export type SwingingState = PlayerState & {
+    -- The swing struck by `owner`.
+    --   owner: The player.
+    --   Gives: The swing.
+    swing_of: (self: SwingingState, owner: Player) -> any,
     -- Which of its poses it is in, from 0.
     pose: (self: SwingingState) -> number,
     -- Sets it: which of its poses it is in, from 0.
@@ -10655,6 +11093,8 @@ export type SwingingState = PlayerState & {
     --   swing: The swing.
     --   pose: The pose it is in.
     strike: (self: SwingingState, owner: Player, swing: any, pose: any) -> (),
+    -- The swing struck; null for the player's plain one, as their values have it.
+    swing: (self: SwingingState) -> any?,
     -- What this swing has struck already.
     struck: (self: SwingingState) -> any,
     -- How many updates the pose it is in has been held.
@@ -10667,6 +11107,10 @@ export type SwingingState = PlayerState & {
 
 -- What code may give for a thing of the kind "swinging_state"; each left out does as the game does.
 export type SwingingStateCode = PlayerStateCode & {
+    -- The swing struck by `owner`.
+    --   owner: The player.
+    --   Gives: The swing.
+    swing_of: ((self: SwingingState, owner: Player) -> any)?,
     -- Which of its poses it is in, from 0.
     pose: ((self: SwingingState) -> number)?,
     -- Where a pose strikes for a player standing where `owner` does, facing as they do.
@@ -10811,6 +11255,13 @@ export type Barrier = Object & {
     -- Sets it: the fact that, once recorded, has it set up plain, as one opened and remembered so (plain); empty for none.
     --   plain_once: The fact that, once recorded, has it set up plain, as one opened and remembered so (plain); empty for none.
     set_plain_once: (self: Barrier, plain_once: string) -> (),
+    -- Makes it what the world's layout says stands at its exit, before it is set up: of that kind, held shut and open by nothing, and remembered plainly.
+    --   data_file: The kind's data file.
+    --   remembered_as: What its opening is remembered as; empty for nothing.
+    --   plain_once: What, once so, leaves it plain; empty for nothing.
+    stand_as_head: (self: Barrier, data_file: string, remembered_as: string, plain_once: string) -> (),
+    -- Has it be there whenever its room is, before it is set up, whatever it was there by.
+    be_there_always: (self: Barrier) -> (),
     -- The things told when it opens.
     tells_when_opened: (self: Barrier) -> any,
     -- Sets it: the things told when it opens.
@@ -10879,7 +11330,7 @@ export type Barrier = Object & {
     player_is_near: (self: Barrier) -> boolean,
     -- For one that opens when the player is near: goes on from a look that has played out, the look that follows played from this very update. Coming out of a look it rests in, it looks about it: shut, it opens if the player is near and nothing holds it shut; open, it closes if they are not near, or if it is held shut.
     follow_near_look: (self: Barrier) -> (),
-    -- Stops standing in the way, having opened. One that takes its turns with the enemies was counted, as the update opened, among what the player can run into, which is listed once an update before any enemy takes its turn: its solid part stands out the update, stopping the player once more, and is taken away as its next turn begins. Nothing else of it is met from now on.
+    -- Stops standing in the way, having opened. Where the game's rules say so (barrier among enemies stands out its update), one that takes its turns with the enemies is counted on, as it was when the update opened, among what the player can run into: its solid part stands out the update, stopping the player once more, and is taken away as its next turn begins. Nothing else of it is met from now on.
     let_through: (self: Barrier) -> (),
     -- Told something, it takes it up at once; but told while the room's objects are held still, it takes it up as its first turn after begins, however long they are held, the last thing told standing: what it was told waits to be read until its own turn runs.
     --   what: "open", "close" or "toggle"; any other word is an error once it is taken up.
@@ -10910,11 +11361,8 @@ export type Barrier = Object & {
     -- Turns the barrier's solid and its hurtboxes on or off together.
     --   solid: Whether it stands in the way, and can be hit, from now on.
     set_solid: (self: Barrier, solid: boolean) -> (),
-    -- Whether it is shut and has yet to show itself on its first turn (shown on first turn).
-    unshown: (self: Barrier) -> boolean,
-    -- Sets it: whether it is shut and has yet to show itself on its first turn (shown on first turn).
-    --   unshown: Whether it is shut and has yet to show itself on its first turn (shown on first turn).
-    set_unshown: (self: Barrier, unshown: boolean) -> (),
+    -- What it is doing, which is what it shows; none before it is in a room.
+    stage: (self: Barrier) -> string?,
     -- What it has left before it opens; full again each time it is shut, and 1 while it is plain.
     health: (self: Barrier) -> number,
     -- Sets it: what it has left before it opens; full again each time it is shut, and 1 while it is plain.
@@ -10940,16 +11388,6 @@ export type Barrier = Object & {
     -- Sets it: what plays the look it shows now; null while it shows nothing.
     --   showing: What plays the look it shows now; null while it shows nothing.
     set_showing: (self: Barrier, showing: any?) -> (),
-    -- The name of the look it shows now, as "closed", without the "plain_" of a plain one; its data may have no timeline for it.
-    showing_name: (self: Barrier) -> string,
-    -- Sets it: the name of the look it shows now, as "closed", without the "plain_" of a plain one; its data may have no timeline for it.
-    --   showing_name: The name of the look it shows now, as "closed", without the "plain_" of a plain one; its data may have no timeline for it.
-    set_showing_name: (self: Barrier, showing_name: string) -> (),
-    -- Whether it is opening still: open, and in the way until that has played.
-    opening: (self: Barrier) -> boolean,
-    -- Sets it: whether it is opening still: open, and in the way until that has played.
-    --   opening: Whether it is opening still: open, and in the way until that has played.
-    set_opening: (self: Barrier, opening: boolean) -> (),
     -- Whether it has ended a move to open or shut and has yet to show where the move ended through one whole update: it comes to rest only then, and until it does a toggle is lost on it (take up).
     settling: (self: Barrier) -> boolean,
     -- Sets it: whether it has ended a move to open or shut and has yet to show where the move ended through one whole update: it comes to rest only then, and until it does a toggle is lost on it (take up).
@@ -11011,6 +11449,13 @@ export type BarrierCode = ObjectCode & {
     remembered: ((self: Barrier) -> "open" | "plain")?,
     -- The fact that, once recorded, has it set up plain, as one opened and remembered so (plain); empty for none.
     plain_once: ((self: Barrier) -> string)?,
+    -- Makes it what the world's layout says stands at its exit, before it is set up: of that kind, held shut and open by nothing, and remembered plainly.
+    --   data_file: The kind's data file.
+    --   remembered_as: What its opening is remembered as; empty for nothing.
+    --   plain_once: What, once so, leaves it plain; empty for nothing.
+    stand_as_head: ((self: Barrier, data_file: string, remembered_as: string, plain_once: string) -> ())?,
+    -- Has it be there whenever its room is, before it is set up, whatever it was there by.
+    be_there_always: ((self: Barrier) -> ())?,
     -- The things told when it opens.
     tells_when_opened: ((self: Barrier) -> any)?,
     -- What they are told.
@@ -11072,7 +11517,7 @@ export type BarrierCode = ObjectCode & {
     player_is_near: ((self: Barrier) -> boolean)?,
     -- For one that opens when the player is near: goes on from a look that has played out, the look that follows played from this very update. Coming out of a look it rests in, it looks about it: shut, it opens if the player is near and nothing holds it shut; open, it closes if they are not near, or if it is held shut.
     follow_near_look: ((self: Barrier) -> ())?,
-    -- Stops standing in the way, having opened. One that takes its turns with the enemies was counted, as the update opened, among what the player can run into, which is listed once an update before any enemy takes its turn: its solid part stands out the update, stopping the player once more, and is taken away as its next turn begins. Nothing else of it is met from now on.
+    -- Stops standing in the way, having opened. Where the game's rules say so (barrier among enemies stands out its update), one that takes its turns with the enemies is counted on, as it was when the update opened, among what the player can run into: its solid part stands out the update, stopping the player once more, and is taken away as its next turn begins. Nothing else of it is met from now on.
     let_through: ((self: Barrier) -> ())?,
     -- Told something, it takes it up at once; but told while the room's objects are held still, it takes it up as its first turn after begins, however long they are held, the last thing told standing: what it was told waits to be read until its own turn runs.
     --   what: "open", "close" or "toggle"; any other word is an error once it is taken up.
@@ -11126,9 +11571,9 @@ export type BossEncounter = Object & {
     --   x: The width and height of the region that starts the fight, in pixels; its top-left is where the encounter stands. One that gives none has the size of the camera's view. Across.
     --   y: The width and height of the region that starts the fight, in pixels; its top-left is where the encounter stands. One that gives none has the size of the camera's view. Down.
     set_size: (self: BossEncounter, x: number, y: number) -> (),
-    -- Whether the fight has started.
+    -- Whether the fight has started: the player has come into the region since the room was set up, and so woken the boss.
     has_started: (self: BossEncounter) -> boolean,
-    -- Whether the fight is over.
+    -- Whether the fight is over: the boss is destroyed, now or in an earlier visit that progress remembers.
     is_finished: (self: BossEncounter) -> boolean,
     -- The region that starts the fight.
     area: (self: BossEncounter) -> (number, number, number, number),
@@ -11137,16 +11582,8 @@ export type BossEncounter = Object & {
     -- Sets it: the boss's name in the room, by which the room says it is gone; empty where the fight was won before.
     --   boss_name: The boss's name in the room, by which the room says it is gone; empty where the fight was won before.
     set_boss_name: (self: BossEncounter, boss_name: string) -> (),
-    -- Whether the player has come into the region since the room was set up, and so woken the boss.
-    started: (self: BossEncounter) -> boolean,
-    -- Sets it: whether the player has come into the region since the room was set up, and so woken the boss.
-    --   started: Whether the player has come into the region since the room was set up, and so woken the boss.
-    set_started: (self: BossEncounter, started: boolean) -> (),
-    -- Whether the boss is destroyed: now, or in an earlier visit that progress remembers.
-    finished: (self: BossEncounter) -> boolean,
-    -- Sets it: whether the boss is destroyed: now, or in an earlier visit that progress remembers.
-    --   finished: Whether the boss is destroyed: now, or in an earlier visit that progress remembers.
-    set_finished: (self: BossEncounter, finished: boolean) -> (),
+    -- How far the fight has come; none before the encounter is in a room.
+    stage: (self: BossEncounter) -> string?,
     [string]: any,
 }
 
@@ -11156,9 +11593,9 @@ export type BossEncounterCode = ObjectCode & {
     boss: ((self: BossEncounter) -> any)?,
     -- The width and height of the region that starts the fight, in pixels; its top-left is where the encounter stands. One that gives none has the size of the camera's view.
     size: ((self: BossEncounter) -> (number, number))?,
-    -- Whether the fight has started.
+    -- Whether the fight has started: the player has come into the region since the room was set up, and so woken the boss.
     has_started: ((self: BossEncounter) -> boolean)?,
-    -- Whether the fight is over.
+    -- Whether the fight is over: the boss is destroyed, now or in an earlier visit that progress remembers.
     is_finished: ((self: BossEncounter) -> boolean)?,
     -- The region that starts the fight.
     area: ((self: BossEncounter) -> (number, number, number, number))?,
@@ -11210,11 +11647,8 @@ export type Carrier = Object & {
     -- Sets it: the name of the ride it shares with the carrier in the room its way out leads to; empty for one that begins and ends no ride.
     --   ride: The name of the ride it shares with the carrier in the room its way out leads to; empty for one that begins and ends no ride.
     set_ride: (self: Carrier, ride: string) -> (),
-    -- What it is doing.
-    does: (self: Carrier) -> "waiting" | "carrying",
-    -- Sets it: what it is doing.
-    --   does: What it is doing.
-    set_does: (self: Carrier, does: "waiting" | "carrying") -> (),
+    -- Whether it is carrying the player along its line, and not waiting at an end of it.
+    is_carrying: (self: Carrier) -> boolean,
     -- Whether it stands at its line's far end, and not at its home.
     is_at_far_end: (self: Carrier) -> boolean,
     -- Sets it: whether it stands at its line's far end, and not at its home.
@@ -11224,21 +11658,17 @@ export type Carrier = Object & {
     area: (self: Carrier) -> (number, number, number, number),
     -- Where its line's far end is.
     far_end: (self: Carrier) -> (number, number),
-    -- Takes hold of the player and sets off for the other end of its line.
-    --   player: The player, who is held until it is there.
+    -- Takes hold of the player, who is held until it is at the other end of its line.
+    --   player: The player.
     take: (self: Carrier, player: Player) -> (),
-    -- The end of its line it began at, and the end it is on its way to.
+    -- What it is doing: waiting or carrying; none before it is in a room.
+    stage: (self: Carrier) -> string?,
+    -- The end of its line it began at.
     home: (self: Carrier) -> (number, number),
-    -- Sets it: the end of its line it began at, and the end it is on its way to.
-    --   x: The end of its line it began at, and the end it is on its way to. Across.
-    --   y: The end of its line it began at, and the end it is on its way to. Down.
+    -- Sets it: the end of its line it began at.
+    --   x: The end of its line it began at. Across.
+    --   y: The end of its line it began at. Down.
     set_home: (self: Carrier, x: number, y: number) -> (),
-    -- The end of its line it began at, and the end it is on its way to.
-    goal: (self: Carrier) -> (number, number),
-    -- Sets it: the end of its line it began at, and the end it is on its way to.
-    --   x: The end of its line it began at, and the end it is on its way to. Across.
-    --   y: The end of its line it began at, and the end it is on its way to. Down.
-    set_goal: (self: Carrier, x: number, y: number) -> (),
     [string]: any,
 }
 
@@ -11260,17 +11690,60 @@ export type CarrierCode = ObjectCode & {
     exit: ((self: Carrier) -> any)?,
     -- The name of the ride it shares with the carrier in the room its way out leads to; empty for one that begins and ends no ride.
     ride: ((self: Carrier) -> string)?,
-    -- What it is doing.
-    does: ((self: Carrier) -> "waiting" | "carrying")?,
+    -- Whether it is carrying the player along its line, and not waiting at an end of it.
+    is_carrying: ((self: Carrier) -> boolean)?,
     -- Whether it stands at its line's far end, and not at its home.
     is_at_far_end: ((self: Carrier) -> boolean)?,
     -- The area the player stands in to be taken.
     area: ((self: Carrier) -> (number, number, number, number))?,
     -- Where its line's far end is.
     far_end: ((self: Carrier) -> (number, number))?,
-    -- Takes hold of the player and sets off for the other end of its line.
-    --   player: The player, who is held until it is there.
+    -- Takes hold of the player, who is held until it is at the other end of its line.
+    --   player: The player.
     take: ((self: Carrier, player: Player) -> ())?,
+    [string]: any,
+}
+
+-- A region of the room that keeps the player in a condition (player conditions) for as long as their body is in it, and lets it go as they leave it or the room.
+export type ConditionRegion = Object & {
+    -- The region's width and height, in pixels; its top-left is where this node stands.
+    size: (self: ConditionRegion) -> (number, number),
+    -- Sets it: the region's width and height, in pixels; its top-left is where this node stands.
+    --   x: The region's width and height, in pixels; its top-left is where this node stands. Across.
+    --   y: The region's width and height, in pixels; its top-left is where this node stands. Down.
+    set_size: (self: ConditionRegion, x: number, y: number) -> (),
+    -- The condition it keeps the player in, by its name in the player's values.
+    condition: (self: ConditionRegion) -> string,
+    -- Sets it: the condition it keeps the player in, by its name in the player's values.
+    --   condition: The condition it keeps the player in, by its name in the player's values.
+    set_condition: (self: ConditionRegion, condition: string) -> (),
+    -- Whether a condition that steers toward a place steers toward the region's middle (steers toward).
+    steers_to_middle: (self: ConditionRegion) -> boolean,
+    -- Sets it: whether a condition that steers toward a place steers toward the region's middle (steers toward).
+    --   steers_to_middle: Whether a condition that steers toward a place steers toward the region's middle (steers toward).
+    set_steers_to_middle: (self: ConditionRegion, steers_to_middle: boolean) -> (),
+    -- The region of the room it covers.
+    area: (self: ConditionRegion) -> (number, number, number, number),
+    -- Whether it keeps the player in its condition now.
+    keeps: (self: ConditionRegion) -> boolean,
+    -- Sets it: whether it keeps the player in its condition now.
+    --   keeps: Whether it keeps the player in its condition now.
+    set_keeps: (self: ConditionRegion, keeps: boolean) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "condition_region"; each left out does as the game does.
+export type ConditionRegionCode = ObjectCode & {
+    -- The region's width and height, in pixels; its top-left is where this node stands.
+    size: ((self: ConditionRegion) -> (number, number))?,
+    -- The condition it keeps the player in, by its name in the player's values.
+    condition: ((self: ConditionRegion) -> string)?,
+    -- Whether a condition that steers toward a place steers toward the region's middle (steers toward).
+    steers_to_middle: ((self: ConditionRegion) -> boolean)?,
+    -- The region of the room it covers.
+    area: ((self: ConditionRegion) -> (number, number, number, number))?,
+    -- Whether it keeps the player in its condition now.
+    keeps: ((self: ConditionRegion) -> boolean)?,
     [string]: any,
 }
 
@@ -11296,6 +11769,8 @@ export type Fixture = Object & {
     -- Sets it: the way out of the room, by name, that it is the doorway of; empty for none. Where the world's layout leads that way nowhere the room walls it up (room), and this goes with it, as the door's cap does.
     --   doorway_of: The way out of the room, by name, that it is the doorway of; empty for none. Where the world's layout leads that way nowhere the room walls it up (room), and this goes with it, as the door's cap does.
     set_doorway_of: (self: Fixture, doorway_of: string) -> (),
+    -- Every part of it that shows colours, which change with the room's.
+    recoloured_parts: (self: Fixture) -> any,
     -- Shows or hides it by the changes to the room's layout it goes by.
     show_where_the_layout_says: (self: Fixture) -> (),
     [string]: any,
@@ -11311,6 +11786,8 @@ export type FixtureCode = ObjectCode & {
     hidden_while_changed: ((self: Fixture) -> {string})?,
     -- The way out of the room, by name, that it is the doorway of; empty for none. Where the world's layout leads that way nowhere the room walls it up (room), and this goes with it, as the door's cap does.
     doorway_of: ((self: Fixture) -> string)?,
+    -- Every part of it that shows colours, which change with the room's.
+    recoloured_parts: ((self: Fixture) -> any)?,
     -- Shows or hides it by the changes to the room's layout it goes by.
     show_where_the_layout_says: ((self: Fixture) -> ())?,
     [string]: any,
@@ -11336,12 +11813,15 @@ export type Hazard = Object & {
     -- Sets it: the most updates it stays out of sight, covering nothing, once the room is entered: it draws a number from 1 to this for the wait, stays out for that many of its turns, and is there on the next. Zero for one that is there at once.
     --   starts_within_updates: The most updates it stays out of sight, covering nothing, once the room is entered: it draws a number from 1 to this for the wait, stays out for that many of its turns, and is there on the next. Zero for one that is there at once.
     set_starts_within_updates: (self: Hazard, starts_within_updates: number) -> (),
-    -- The region of the room the hazard covers; empty while it covers nothing.
+    -- The region of the room the hazard covers; empty while it covers nothing, as its timeline said or as it is still out of sight.
     area: (self: Hazard) -> (number, number, number, number),
     -- Hits the player if they are in the region it covers. Its touch is an enemy's: a player whose body is an attack (a body power at work) is not hit by it, and it, which nothing destroys, takes nothing of the attack.
     touch: (self: Hazard) -> (),
     -- Moves what shows it on by one update and acts on its cues.
     step_look: (self: Hazard) -> (),
+    -- Acts on a cue its timeline has reached: "safe", or the region it covers from now on.
+    --   cue: The cue.
+    act_on: (self: Hazard, cue: string) -> (),
     -- Reads the region an "area:" cue names.
     --   cue: The whole cue, as "area:-8:0:16:32".
     --   Gives: The region, measured from where the hazard stands.
@@ -11371,21 +11851,13 @@ export type Hazard = Object & {
     --   width: The region its timeline last said it covers, from where it stands; null until it says, while it covers its own size.
     --   height: The region its timeline last said it covers, from where it stands; null until it says, while it covers its own size.
     set_reach: (self: Hazard, left: number?, top: number?, width: number?, height: number?) -> (),
-    -- Whether it covers nothing now, as its timeline said or as it is still out of sight.
+    -- Whether its timeline last said it covers nothing.
     safe: (self: Hazard) -> boolean,
-    -- Sets it: whether it covers nothing now, as its timeline said or as it is still out of sight.
-    --   safe: Whether it covers nothing now, as its timeline said or as it is still out of sight.
+    -- Sets it: whether its timeline last said it covers nothing.
+    --   safe: Whether its timeline last said it covers nothing.
     set_safe: (self: Hazard, safe: boolean) -> (),
-    -- Whether it has yet to come into sight, and how many more of its turns it stays out for.
-    waiting: (self: Hazard) -> boolean,
-    -- Sets it: whether it has yet to come into sight, and how many more of its turns it stays out for.
-    --   waiting: Whether it has yet to come into sight, and how many more of its turns it stays out for.
-    set_waiting: (self: Hazard, waiting: boolean) -> (),
-    -- How many more of its turns it stays out of sight, while it is waiting.
-    starts_in: (self: Hazard) -> number,
-    -- Sets it: how many more of its turns it stays out of sight, while it is waiting.
-    --   starts_in: How many more of its turns it stays out of sight, while it is waiting.
-    set_starts_in: (self: Hazard, starts_in: number) -> (),
+    -- Whether it is out of sight still or in sight; none before it is in a room.
+    stage: (self: Hazard) -> string?,
     [string]: any,
 }
 
@@ -11402,12 +11874,15 @@ export type HazardCode = ObjectCode & {
     size: ((self: Hazard) -> (number, number))?,
     -- The most updates it stays out of sight, covering nothing, once the room is entered: it draws a number from 1 to this for the wait, stays out for that many of its turns, and is there on the next. Zero for one that is there at once.
     starts_within_updates: ((self: Hazard) -> number)?,
-    -- The region of the room the hazard covers; empty while it covers nothing.
+    -- The region of the room the hazard covers; empty while it covers nothing, as its timeline said or as it is still out of sight.
     area: ((self: Hazard) -> (number, number, number, number))?,
     -- Hits the player if they are in the region it covers. Its touch is an enemy's: a player whose body is an attack (a body power at work) is not hit by it, and it, which nothing destroys, takes nothing of the attack.
     touch: ((self: Hazard) -> ())?,
     -- Moves what shows it on by one update and acts on its cues.
     step_look: ((self: Hazard) -> ())?,
+    -- Acts on a cue its timeline has reached: "safe", or the region it covers from now on.
+    --   cue: The cue.
+    act_on: ((self: Hazard, cue: string) -> ())?,
     -- Reads the region an "area:" cue names.
     --   cue: The whole cue, as "area:-8:0:16:32".
     --   Gives: The region, measured from where the hazard stands.
@@ -11530,26 +12005,13 @@ export type Item = Object & {
     lies_in_shell: (self: Item) -> boolean,
     -- Ends its pickup, once every message shown for it has been read.
     finish_after_messages: (self: Item) -> (),
-    -- How far its pickup has gone since the room was set up.
-    stage: (self: Item) -> "lying" | "awaiting_message" | "taken",
-    -- Sets it: how far its pickup has gone since the room was set up.
-    --   stage: How far its pickup has gone since the room was set up.
-    set_stage: (self: Item, stage: "lying" | "awaiting_message" | "taken") -> (),
-    -- Whether the player has touched it, uncovered, as it lay: it is collected on its next turn, wherever they are by then.
-    touched: (self: Item) -> boolean,
-    -- Sets it: whether the player has touched it, uncovered, as it lay: it is collected on its next turn, wherever they are by then.
-    --   touched: Whether the player has touched it, uncovered, as it lay: it is collected on its next turn, wherever they are by then.
-    set_touched: (self: Item, touched: boolean) -> (),
+    -- How far its pickup has gone since the room was set up; none before it is in a room, where it lies.
+    stage: (self: Item) -> string?,
     -- What it is, by the world's layout and not by type file; null before it enters its room.
     type_field: (self: Item) -> any?,
     -- Sets it: what it is, by the world's layout and not by type file; null before it enters its room.
     --   type_field: What it is, by the world's layout and not by type file; null before it enters its room.
     set_type_field: (self: Item, type_field: any?) -> (),
-    -- Whether something covered it on its turn before, so that its timeline begins again as it is uncovered.
-    was_covered: (self: Item) -> boolean,
-    -- Sets it: whether something covered it on its turn before, so that its timeline begins again as it is uncovered.
-    --   was_covered: Whether something covered it on its turn before, so that its timeline begins again as it is uncovered.
-    set_was_covered: (self: Item, was_covered: boolean) -> (),
     -- The block it holds while it lies in the room; none once it is taken.
     held: (self: Item) -> (number?, number?, number?, number?),
     -- Sets it: the block it holds while it lies in the room; none once it is taken.
@@ -11581,6 +12043,17 @@ export type ItemCode = ObjectCode & {
     is_covered: ((self: Item) -> boolean)?,
     -- Whether it lies in a shell: a barrier's solid part stands over it, opened or not, as it does over an item held in a container and over no item in the open or hidden in scenery. It is collected as its type has one so held (in shell).
     lies_in_shell: ((self: Item) -> boolean)?,
+    -- Whether `hit`, striking the room's blocks in `square`, strikes it as it strikes the block it lies in: it lies there untaken and uncovered, the square overlaps it at all, and its type is struck by a kind the hit carries (struck by).
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   square_left: Where it strikes, in the room's pixels.
+    --   square_top: Where it strikes, in the room's pixels.
+    --   square_width: Where it strikes, in the room's pixels.
+    --   square_height: Where it strikes, in the room's pixels.
+    --   Gives: Whether it is struck.
+    is_struck_by: ((self: Item, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?, square_left: number, square_top: number, square_width: number, square_height: number) -> boolean)?,
     -- Ends its pickup, once every message shown for it has been read.
     finish_after_messages: ((self: Item) -> ())?,
     [string]: any,
@@ -11634,11 +12107,8 @@ export type Platform = Object & {
     -- Sets it: how many pixels over its top a rider's feet may be while they still stand on it (is ridden).
     --   rider_reach: How many pixels over its top a rider's feet may be while they still stand on it (is ridden).
     set_rider_reach: (self: Platform, rider_reach: number) -> (),
-    -- What it is doing.
-    does: (self: Platform) -> "waiting" | "going" | "at_far_end" | "returning" | "resting_at_home",
-    -- Sets it: what it is doing.
-    --   does: What it is doing.
-    set_does: (self: Platform, does: "waiting" | "going" | "at_far_end" | "returning" | "resting_at_home") -> (),
+    -- Whether it is at the far end of its line, resting there or staying.
+    is_at_far_end: (self: Platform) -> boolean,
     -- Whether the player stands on it.
     is_ridden: (self: Platform) -> boolean,
     -- What it is stood on by; a platform with no solid collider is an error.
@@ -11646,40 +12116,24 @@ export type Platform = Object & {
     -- Told a word by a trigger of the room, a rule or another thing of it.
     --   what: The word; one it does not know is an error.
     triggered: (self: Platform, what: string) -> (),
-    -- Waits at its home to be set off, counting from now where it is set off by time.
-    wait_at_home: (self: Platform) -> (),
     -- Whether what sets it off has come.
+    --   waited: Whether, for one set off by time, its updates have passed.
     --   Gives: True once it has.
-    is_set_off: (self: Platform) -> boolean,
-    -- Begins a rest of `updates` at an end of its line; a negative rest is one it stays in.
-    --   at: Which rest it is, by the end it is at.
-    --   updates: How many updates it lasts; less than nothing for one it stays in.
-    rest: (self: Platform, at: "waiting" | "going" | "at_far_end" | "returning" | "resting_at_home", updates: number) -> (),
-    -- Counts its wait down by one update, and returns whether it is over.
-    --   Gives: True once it is over.
-    rested: (self: Platform) -> boolean,
+    is_set_off: (self: Platform, waited: boolean) -> boolean,
     -- Moves it one update's way toward `goal` and returns whether it has arrived. Whoever stood on it before it moved goes with it by the whole pixels it moved.
     --   goal_x: Where it is going. Across.
     --   goal_y: Where it is going. Down.
-    --   pace: How fast it goes, in pixels an update.
+    --   pace: How fast it goes, an update.
     --   Gives: True once it has arrived.
     move_toward: (self: Platform, goal_x: number, goal_y: number, pace: number) -> boolean,
+    -- What it is doing; none before it is in a room.
+    stage: (self: Platform) -> string?,
     -- The end of its line it was placed at.
     home: (self: Platform) -> (number, number),
     -- Sets it: the end of its line it was placed at.
     --   x: The end of its line it was placed at. Across.
     --   y: The end of its line it was placed at. Down.
     set_home: (self: Platform, x: number, y: number) -> (),
-    -- The updates left of its rest at an end of its line.
-    wait: (self: Platform) -> number,
-    -- Sets it: the updates left of its rest at an end of its line.
-    --   wait: The updates left of its rest at an end of its line.
-    set_wait: (self: Platform, wait: number) -> (),
-    -- Whether its rest is one it stays in, going no further.
-    stays: (self: Platform) -> boolean,
-    -- Sets it: whether its rest is one it stays in, going no further.
-    --   stays: Whether its rest is one it stays in, going no further.
-    set_stays: (self: Platform, stays: boolean) -> (),
     [string]: any,
 }
 
@@ -11703,8 +12157,8 @@ export type PlatformCode = ObjectCode & {
     returns_when_left: ((self: Platform) -> boolean)?,
     -- How many pixels over its top a rider's feet may be while they still stand on it (is ridden).
     rider_reach: ((self: Platform) -> number)?,
-    -- What it is doing.
-    does: ((self: Platform) -> "waiting" | "going" | "at_far_end" | "returning" | "resting_at_home")?,
+    -- Whether it is at the far end of its line, resting there or staying.
+    is_at_far_end: ((self: Platform) -> boolean)?,
     -- Whether the player stands on it.
     is_ridden: ((self: Platform) -> boolean)?,
     -- What it is stood on by; a platform with no solid collider is an error.
@@ -11712,22 +12166,14 @@ export type PlatformCode = ObjectCode & {
     -- Told a word by a trigger of the room, a rule or another thing of it.
     --   what: The word; one it does not know is an error.
     triggered: ((self: Platform, what: string) -> ())?,
-    -- Waits at its home to be set off, counting from now where it is set off by time.
-    wait_at_home: ((self: Platform) -> ())?,
     -- Whether what sets it off has come.
+    --   waited: Whether, for one set off by time, its updates have passed.
     --   Gives: True once it has.
-    is_set_off: ((self: Platform) -> boolean)?,
-    -- Begins a rest of `updates` at an end of its line; a negative rest is one it stays in.
-    --   at: Which rest it is, by the end it is at.
-    --   updates: How many updates it lasts; less than nothing for one it stays in.
-    rest: ((self: Platform, at: "waiting" | "going" | "at_far_end" | "returning" | "resting_at_home", updates: number) -> ())?,
-    -- Counts its wait down by one update, and returns whether it is over.
-    --   Gives: True once it is over.
-    rested: ((self: Platform) -> boolean)?,
+    is_set_off: ((self: Platform, waited: boolean) -> boolean)?,
     -- Moves it one update's way toward `goal` and returns whether it has arrived. Whoever stood on it before it moved goes with it by the whole pixels it moved.
     --   goal_x: Where it is going. Across.
     --   goal_y: Where it is going. Down.
-    --   pace: How fast it goes, in pixels an update.
+    --   pace: How fast it goes, an update.
     --   Gives: True once it has arrived.
     move_toward: ((self: Platform, goal_x: number, goal_y: number, pace: number) -> boolean)?,
     [string]: any,
@@ -12051,11 +12497,6 @@ export type Station = Object & {
     -- Starts its visuals on a timeline; empty leaves them as they are.
     --   timeline: The timeline's data file, played from its start.
     show: (self: Station, timeline: string) -> (),
-    -- The updates of its work still to come, while it is busy.
-    working: (self: Station) -> number,
-    -- Sets it: the updates of its work still to come, while it is busy.
-    --   working: The updates of its work still to come, while it is busy.
-    set_working: (self: Station, working: number) -> (),
     -- The updates left before the sound of its finishing is asked for; over when none is waiting.
     done_sound_wait: (self: Station) -> number,
     -- Sets it: the updates left before the sound of its finishing is asked for; over when none is waiting.
@@ -12066,26 +12507,13 @@ export type Station = Object & {
     -- Sets it: the updates left before it takes anyone again.
     --   resting: The updates left before it takes anyone again.
     set_resting: (self: Station, resting: number) -> (),
-    -- The updates left before it pauses the game, its message not shown; over when it is not to.
-    pause_wait: (self: Station) -> number,
-    -- Sets it: the updates left before it pauses the game, its message not shown; over when it is not to.
-    --   pause_wait: The updates left before it pauses the game, its message not shown; over when it is not to.
-    set_pause_wait: (self: Station, pause_wait: number) -> (),
     -- Whether its work was finished on its last update.
     finished: (self: Station) -> boolean,
     -- Sets it: whether its work was finished on its last update.
     --   finished: Whether its work was finished on its last update.
     set_finished: (self: Station, finished: boolean) -> (),
-    -- Whether it is at work, from its work's beginning until it has finished or been left.
-    busy: (self: Station) -> boolean,
-    -- Sets it: whether it is at work, from its work's beginning until it has finished or been left.
-    --   busy: Whether it is at work, from its work's beginning until it has finished or been left.
-    set_busy: (self: Station, busy: boolean) -> (),
-    -- Whether its question has been asked for and not yet answered.
-    asking: (self: Station) -> boolean,
-    -- Sets it: whether its question has been asked for and not yet answered.
-    --   asking: Whether its question has been asked for and not yet answered.
-    set_asking: (self: Station, asking: boolean) -> (),
+    -- What it is doing: waiting to take someone, before its question, asking, at work, or about to pause the game; none before it is in a room.
+    stage: (self: Station) -> string?,
     -- Whether one stood in has been used or refused since the room was set up, or the room was entered in it, so that it takes no one until the room is entered anew.
     used_this_visit: (self: Station) -> boolean,
     -- Sets it: whether one stood in has been used or refused since the room was set up, or the room was entered in it, so that it takes no one until the room is entered anew.
@@ -12096,16 +12524,6 @@ export type Station = Object & {
     -- Sets it: whether the player left a save made unasked and is still to step out of the station before it takes them again.
     --   to_step_out: Whether the player left a save made unasked and is still to step out of the station before it takes them again.
     set_to_step_out: (self: Station, to_step_out: boolean) -> (),
-    -- What it does with the player it holds before it asks, while that goes on; null when nothing does.
-    prelude: (self: Station) -> any?,
-    -- Sets it: what it does with the player it holds before it asks, while that goes on; null when nothing does.
-    --   prelude: What it does with the player it holds before it asks, while that goes on; null when nothing does.
-    set_prelude: (self: Station, prelude: any?) -> (),
-    -- The effect its work leaves, kept from the update it took the player on through its prelude.
-    effect: (self: Station) -> string,
-    -- Sets it: the effect its work leaves, kept from the update it took the player on through its prelude.
-    --   effect: The effect its work leaves, kept from the update it took the player on through its prelude.
-    set_effect: (self: Station, effect: string) -> (),
     -- Whether one who stands in it stood plainly in it on the update before: one that takes on the update after (takes on update after) takes them then.
     stood_in_last_update: (self: Station) -> boolean,
     -- Sets it: whether one who stands in it stood plainly in it on the update before: one that takes on the update after (takes on update after) takes them then.
@@ -12116,26 +12534,6 @@ export type Station = Object & {
     -- Sets it: the side of a station run against that took hold of the player as their run met it, asking nothing first; its work begins on its own turn (on step). Null while it holds no one so.
     --   held_at: The side of a station run against that took hold of the player as their run met it, asking nothing first; its work begins on its own turn (on step). Null while it holds no one so.
     set_held_at: (self: Station, held_at: "left" | "right"?) -> (),
-    -- Whether the work under way saves as it ends, unasked, and may be left before then with nothing saved.
-    unasked: (self: Station) -> boolean,
-    -- Sets it: whether the work under way saves as it ends, unasked, and may be left before then with nothing saved.
-    --   unasked: Whether the work under way saves as it ends, unasked, and may be left before then with nothing saved.
-    set_unasked: (self: Station, unasked: boolean) -> (),
-    -- Whether that the work under way is done is told in a notice play goes on under.
-    tells_in_notice: (self: Station) -> boolean,
-    -- Sets it: whether that the work under way is done is told in a notice play goes on under.
-    --   tells_in_notice: Whether that the work under way is done is told in a notice play goes on under.
-    set_tells_in_notice: (self: Station, tells_in_notice: boolean) -> (),
-    -- How many updates the work last begun lasts in all, which how far along it is is told by (work done).
-    work_length: (self: Station) -> number,
-    -- Sets it: how many updates the work last begun lasts in all, which how far along it is is told by (work done).
-    --   work_length: How many updates the work last begun lasts in all, which how far along it is is told by (work done).
-    set_work_length: (self: Station, work_length: number) -> (),
-    -- The effect the work last begun left, put away where the work is cut short; it may have played out already. Null for none.
-    working_effect_field: (self: Station) -> any?,
-    -- Sets it: the effect the work last begun left, put away where the work is cut short; it may have played out already. Null for none.
-    --   working_effect_field: The effect the work last begun left, put away where the work is cut short; it may have played out already. Null for none.
-    set_working_effect_field: (self: Station, working_effect_field: any?) -> (),
     -- Where a save's notice may still be up: whether the player has stepped out of the station since; null where no such notice is.
     notice_up: (self: Station) -> boolean?,
     -- Sets it: where a save's notice may still be up: whether the player has stepped out of the station since; null where no such notice is.
@@ -12262,7 +12660,7 @@ export type StationCode = ObjectCode & {
     [string]: any,
 }
 
--- A steam vent: a hazard whose timeline puffs a jet of steam one way and rests. It is the one owner of whether it jets now and which way (jetting, way), which its steam in depth draws by (steam jet) and a look that draws in its place is handed (seen steam vent, #5311). Whether it jets is read from the name of the picture its timeline shows now, here alone: a picture whose name says "jet" (bursting, lengthening, full) is its jet. The way it points is its scene's to say (points), one for each way.
+-- A steam vent: a hazard whose timeline puffs a jet of steam one way and rests. It is the one owner of whether it jets now and which way (jetting, way), which its steam in depth draws by (steam jet) and a look that draws in its place is handed (seen steam vent, #5311). Whether it jets is its timeline's to say: a step that is its jet (bursting, lengthening, full) has the cue "jet" after the cue of what it covers. The way it points is its scene's to say (points), one for each way.
 export type SteamVent = Hazard & {
     -- The way its jet points: a step of one left, right, up or down.
     points: (self: SteamVent) -> (number, number),
@@ -12281,6 +12679,11 @@ export type SteamVent = Hazard & {
     -- Sets it: what a look sees of it, once asked.
     --   seen_vent: What a look sees of it, once asked.
     set_seen_vent: (self: SteamVent, seen_vent: SeenSteamVent?) -> (),
+    -- Whether the step its timeline has come to is its jet, as the step's cues said.
+    on_jet: (self: SteamVent) -> boolean,
+    -- Sets it: whether the step its timeline has come to is its jet, as the step's cues said.
+    --   on_jet: Whether the step its timeline has come to is its jet, as the step's cues said.
+    set_on_jet: (self: SteamVent, on_jet: boolean) -> (),
     [string]: any,
 }
 
@@ -13000,6 +13403,13 @@ export type DrainedState = PlayerState & {
     -- Sets it: how many updates each colour of her glow is held.
     --   glow_hold: How many updates each colour of her glow is held.
     set_glow_hold: (self: DrainedState, glow_hold: number) -> (),
+    -- Has her glow, each colour held for an update.
+    begin_glow: (self: DrainedState) -> (),
+    -- Has each colour of her glow held an update longer, up to a most.
+    --   most: The most updates a colour is held.
+    slow_glow: (self: DrainedState, most: number) -> (),
+    -- Ends her glow.
+    end_glow: (self: DrainedState) -> (),
     -- Which colour of her glow shows.
     glow_step: (self: DrainedState) -> number,
     -- Sets it: which colour of her glow shows.
@@ -13056,6 +13466,13 @@ export type DrainedStateCode = PlayerStateCode & {
     glows: ((self: DrainedState) -> boolean)?,
     -- How many updates each colour of her glow is held.
     glow_hold: ((self: DrainedState) -> number)?,
+    -- Has her glow, each colour held for an update.
+    begin_glow: ((self: DrainedState) -> ())?,
+    -- Has each colour of her glow held an update longer, up to a most.
+    --   most: The most updates a colour is held.
+    slow_glow: ((self: DrainedState, most: number) -> ())?,
+    -- Ends her glow.
+    end_glow: ((self: DrainedState) -> ())?,
     -- Which colour of her glow shows.
     glow_step: ((self: DrainedState) -> number)?,
     -- The look the player is shown in, by its name.
@@ -13166,6 +13583,11 @@ export type Elevator = Object & {
     hold: (self: Elevator, samus: Player) -> (),
     -- Shows its timeline, where its data has one, and moves it on an update.
     step_rest_look: (self: Elevator) -> (),
+    -- The session's elevator's journey, handed as this is made.
+    journey: (self: Elevator) -> any,
+    -- Sets it: the session's elevator's journey, handed as this is made.
+    --   journey: The session's elevator's journey, handed as this is made.
+    set_journey: (self: Elevator, journey: any) -> (),
     -- The height in the room at which it rests, in whole pixels: where the room's scene has it.
     rest_y: (self: Elevator) -> number,
     -- Sets it: the height in the room at which it rests, in whole pixels: where the room's scene has it.
@@ -13257,13 +13679,16 @@ export type ElevatorCode = ObjectCode & {
 
 -- An Alcoon: a fire-breather that hides below the floor. When Samus comes near, it leaps up out of its hiding place, lands, and paces back and forth, stopping to breathe three fireballs at her when she is in front of it. Once it has paced far enough from where it hides, it hops back down.
 export type Alcoon = Enemy & {
+    -- The speed down it gains each update in the air, in pixels an update.
+    gravity: (self: Alcoon) -> number,
+    -- The name of one of its timelines for the way it faces.
+    --   timeline: The timeline's name without the way, as "walking".
+    --   Gives: The name with the way it faces.
+    facing_named: (self: Alcoon, timeline: string) -> string,
     -- Takes one stride the way it faces, then is put where sloped ground has it under its middle; a wall turns it round and starts its pacing over. Before it has first come out it strides nowhere, and is only put so.
     take_stride: (self: Alcoon) -> (),
-    -- What it is doing.
-    doing: (self: Alcoon) -> "hidden" | "leaping_out" | "coming_down" | "pacing" | "breathing" | "hopping_back" | "dropping_back",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Alcoon, doing: "hidden" | "leaping_out" | "coming_down" | "pacing" | "breathing" | "hopping_back" | "dropping_back") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Alcoon) -> string,
     -- Where it hides across the room, in pixels.
     hide_x: (self: Alcoon) -> number,
     -- Sets it: where it hides across the room, in pixels.
@@ -13294,6 +13719,12 @@ export type Alcoon = Enemy & {
 
 -- What code may give for a thing of the kind "alcoon"; each left out does as the game does.
 export type AlcoonCode = EnemyCode & {
+    -- The speed down it gains each update in the air, in pixels an update.
+    gravity: ((self: Alcoon) -> number)?,
+    -- The name of one of its timelines for the way it faces.
+    --   timeline: The timeline's name without the way, as "walking".
+    --   Gives: The name with the way it faces.
+    facing_named: ((self: Alcoon, timeline: string) -> string)?,
     -- Takes one stride the way it faces, then is put where sloped ground has it under its middle; a wall turns it round and starts its pacing over. Before it has first come out it strides nowhere, and is only put so.
     take_stride: ((self: Alcoon) -> ())?,
     [string]: any,
@@ -13335,10 +13766,10 @@ export type BabyMetroid = Enemy & {
     -- Sets it: the Sidehopper it feeds on.
     --   victim: The Sidehopper it feeds on.
     set_victim: (self: BabyMetroid, victim: any) -> (),
-    -- What is told "close" as its room closes and "open" as it opens again.
+    -- What is told "close" as its room closes and "open" as it opens again, in this order: the screens shut to the view, and what walls its arena in.
     told_of_room: (self: BabyMetroid) -> any,
-    -- Sets it: what is told "close" as its room closes and "open" as it opens again.
-    --   told_of_room: What is told "close" as its room closes and "open" as it opens again.
+    -- Sets it: what is told "close" as its room closes and "open" as it opens again, in this order: the screens shut to the view, and what walls its arena in.
+    --   told_of_room: What is told "close" as its room closes and "open" as it opens again, in this order: the screens shut to the view, and what walls its arena in.
     set_told_of_room: (self: BabyMetroid, told_of_room: any) -> (),
     -- The music of its attack, by name.
     attack_music: (self: BabyMetroid) -> string,
@@ -13417,11 +13848,18 @@ export type BabyMetroid = Enemy & {
     --   target_y: The place, gone by in whole pixels. Down.
     --   Gives: True once it is there.
     close_on: (self: BabyMetroid, target_x: number, target_y: number) -> boolean,
-    -- The step of its scene it is at.
-    doing: (self: BabyMetroid) -> "dormant" | "wait_for_view" | "begin_entrance_delay" | "entrance_delay" | "fly_to_sidehopper" | "chase_sidehopper" | "attach_to_sidehopper" | "drain_sidehopper" | "activate_sidehopper_corpse" | "rise_after_feeding" | "hover_near_samus" | "chase_samus" | "begin_draining_samus" | "drain_samus" | "begin_post_drain_pause" | "post_drain_pause" | "rise_after_draining_samus" | "fly_beside_samus" | "begin_exit" | "exit" | "hold_samus_before_release" | "released_follow",
-    -- Sets it: the step of its scene it is at.
-    --   doing: The step of its scene it is at.
-    set_doing: (self: BabyMetroid, doing: "dormant" | "wait_for_view" | "begin_entrance_delay" | "entrance_delay" | "fly_to_sidehopper" | "chase_sidehopper" | "attach_to_sidehopper" | "drain_sidehopper" | "activate_sidehopper_corpse" | "rise_after_feeding" | "hover_near_samus" | "chase_samus" | "begin_draining_samus" | "drain_samus" | "begin_post_drain_pause" | "post_drain_pause" | "rise_after_draining_samus" | "fly_beside_samus" | "begin_exit" | "exit" | "hold_samus_before_release" | "released_follow") -> (),
+    -- The session's count of steps the gradual fades share, handed as this is made.
+    fade_count: (self: BabyMetroid) -> any,
+    -- Sets it: the session's count of steps the gradual fades share, handed as this is made.
+    --   fade_count: The session's count of steps the gradual fades share, handed as this is made.
+    set_fade_count: (self: BabyMetroid, fade_count: any) -> (),
+    -- The step of its scene it is at, each stage of it a state of its own.
+    doing: (self: BabyMetroid) -> string,
+    -- Whether the step of its stage asked for the next to be played on this update too.
+    again: (self: BabyMetroid) -> boolean,
+    -- Sets it: whether the step of its stage asked for the next to be played on this update too.
+    --   again: Whether the step of its stage asked for the next to be played on this update too.
+    set_again: (self: BabyMetroid, again: boolean) -> (),
     -- How many more updates the step lasts, for those that last a set time.
     timer: (self: BabyMetroid) -> number,
     -- Sets it: how many more updates the step lasts, for those that last a set time.
@@ -13484,7 +13922,7 @@ export type BabyMetroid = Enemy & {
 export type BabyMetroidCode = EnemyCode & {
     -- The Sidehopper it feeds on.
     victim: ((self: BabyMetroid) -> any)?,
-    -- What is told "close" as its room closes and "open" as it opens again.
+    -- What is told "close" as its room closes and "open" as it opens again, in this order: the screens shut to the view, and what walls its arena in.
     told_of_room: ((self: BabyMetroid) -> any)?,
     -- The music of its attack, by name.
     attack_music: ((self: BabyMetroid) -> string)?,
@@ -13565,11 +14003,8 @@ export type BabyTurtle = Enemy & {
     spin: (self: BabyTurtle) -> (),
     -- Takes one crawling step, over its mother's shell if she lies in it. Samus standing on it is taken along as far across as the step asks, wall or not, and up or down as it went only while it walks the shell.
     crawl_step: (self: BabyTurtle) -> (),
-    -- What it is doing.
-    doing: (self: BabyTurtle) -> "crawling" | "hiding_ridden" | "hiding" | "spinning_free" | "spinning_stoppable" | "crawling_ridden",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: BabyTurtle, doing: "crawling" | "hiding_ridden" | "hiding" | "spinning_free" | "spinning_stoppable" | "crawling_ridden") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: BabyTurtle) -> string,
     -- The updates left before it comes out of its shell, no one standing on it.
     wait: (self: BabyTurtle) -> number,
     -- Sets it: the updates left before it comes out of its shell, no one standing on it.
@@ -13658,11 +14093,8 @@ export type Bang = Enemy & {
     show_stage: (self: Bang, part: string, shown: number, stage: number, timeline: string) -> number,
     -- Shows its core in the colours of the beams Samus has on while it grows, as the cartridge draws it by her beams' palette then, and in its own otherwise.
     show_core_colours: (self: Bang) -> (),
-    -- How it is moving.
-    doing: (self: Bang) -> "waiting" | "aiming" | "gathering" | "slowing",
-    -- Sets it: how it is moving.
-    --   doing: How it is moving.
-    set_doing: (self: Bang, doing: "waiting" | "aiming" | "gathering" | "slowing") -> (),
+    -- How it is moving, each stage of it a state of its own.
+    doing: (self: Bang) -> string,
     -- The updates it goes on waiting. A knock leaves the count where it stands.
     wait: (self: Bang) -> number,
     -- Sets it: the updates it goes on waiting. A knock leaves the count where it stands.
@@ -13777,24 +14209,18 @@ export type BangCode = EnemyCode & {
 
 -- A Beetom: a small leech. Far from Samus it idles, crawls and hops about by chance; near her it lunges. One that reaches her clings on and saps her energy, riding with her until she has shaken it off by changing what she holds down often enough, or has frozen it. She keeps full control all the while.
 export type Beetom = Enemy & {
+    -- Has it tell afresh, on its next turn, whether Samus is near enough to lunge at.
+    decide_afresh: (self: Beetom) -> (),
+    -- Has it stay where it is for as long as its wait says.
+    idle: (self: Beetom) -> (),
+    -- Has it begin, on its next turn, to crawl the way it is heading.
+    begin_crawling: (self: Beetom) -> (),
     -- Answers anything that lands on it: its next touch counts as taking hold afresh.
     struck: (self: Beetom) -> (),
     -- Picks what to do far from Samus, by one fresh random number: idle, or a short or long hop either way.
     choose_far_away: (self: Beetom) -> (),
-    -- Starts a leap the way it is heading: one that climbs `height` pixels.
-    --   rising: What it is then doing: which leap it rises in.
-    --   height: How high it climbs, in pixels.
-    --   marks: How many marks an update the climb goes back along the curve, by which its start on it is found.
-    start_leap: (self: Beetom, rising: "deciding" | "choosing_far_away" | "start_idling" | "start_crawling" | "start_short_hop" | "start_long_hop" | "start_lunge" | "start_clinging" | "start_dropping" | "start_flung" | "idling" | "crawling" | "short_hop_rising" | "short_hop_falling" | "long_hop_rising" | "long_hop_falling" | "lunge_rising" | "lunge_falling" | "clinging" | "dropping" | "flung", height: number, marks: number) -> (),
     -- Crawls one update the way it is heading, turning round at a ledge or a wall.
     crawl: (self: Beetom) -> (),
-    -- Rises one update of a leap; a ceiling drops it, and the top of the leap turns it to falling.
-    --   marks: How many of the curve's marks slower it rises each update.
-    --   falling: What it does from the leap's top on.
-    rise: (self: Beetom, marks: number, falling: "deciding" | "choosing_far_away" | "start_idling" | "start_crawling" | "start_short_hop" | "start_long_hop" | "start_lunge" | "start_clinging" | "start_dropping" | "start_flung" | "idling" | "crawling" | "short_hop_rising" | "short_hop_falling" | "long_hop_rising" | "long_hop_falling" | "lunge_rising" | "lunge_falling" | "clinging" | "dropping" | "flung") -> (),
-    -- Falls one update of a leap; the floor sets it deciding again.
-    --   marks: How many of the curve's marks faster it falls each update.
-    fall: (self: Beetom, marks: number) -> (),
     -- Moves a fall on along the curve, as far as its fastest mark.
     --   marks: How many marks it moves on by.
     speed_up_fall: (self: Beetom, marks: number) -> (),
@@ -13805,16 +14231,18 @@ export type Beetom = Enemy & {
     cling: (self: Beetom) -> (),
     -- The speed curve its leaps follow.
     curve: (self: Beetom) -> any,
+    -- The session's control schemes, handed as this is made.
+    schemes: (self: Beetom) -> any,
+    -- Sets it: the session's control schemes, handed as this is made.
+    --   schemes: The session's control schemes, handed as this is made.
+    set_schemes: (self: Beetom, schemes: any) -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Beetom) -> string,
     -- What curve gives; null until it is in a room.
     curve_field: (self: Beetom) -> any?,
     -- Sets it: what curve gives; null until it is in a room.
     --   curve_field: What curve gives; null until it is in a room.
     set_curve_field: (self: Beetom, curve_field: any?) -> (),
-    -- What it is doing.
-    doing: (self: Beetom) -> "deciding" | "choosing_far_away" | "start_idling" | "start_crawling" | "start_short_hop" | "start_long_hop" | "start_lunge" | "start_clinging" | "start_dropping" | "start_flung" | "idling" | "crawling" | "short_hop_rising" | "short_hop_falling" | "long_hop_rising" | "long_hop_falling" | "lunge_rising" | "lunge_falling" | "clinging" | "dropping" | "flung",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Beetom, doing: "deciding" | "choosing_far_away" | "start_idling" | "start_crawling" | "start_short_hop" | "start_long_hop" | "start_lunge" | "start_clinging" | "start_dropping" | "start_flung" | "idling" | "crawling" | "short_hop_rising" | "short_hop_falling" | "long_hop_rising" | "long_hop_falling" | "lunge_rising" | "lunge_falling" | "clinging" | "dropping" | "flung") -> (),
     -- The way it crawls or leaps, which may not be the way it faces.
     heading: (self: Beetom) -> "left" | "right",
     -- Sets it: the way it crawls or leaps, which may not be the way it faces.
@@ -13855,24 +14283,18 @@ export type Beetom = Enemy & {
 
 -- What code may give for a thing of the kind "beetom"; each left out does as the game does.
 export type BeetomCode = EnemyCode & {
+    -- Has it tell afresh, on its next turn, whether Samus is near enough to lunge at.
+    decide_afresh: ((self: Beetom) -> ())?,
+    -- Has it stay where it is for as long as its wait says.
+    idle: ((self: Beetom) -> ())?,
+    -- Has it begin, on its next turn, to crawl the way it is heading.
+    begin_crawling: ((self: Beetom) -> ())?,
     -- Answers anything that lands on it: its next touch counts as taking hold afresh.
     struck: ((self: Beetom) -> ())?,
     -- Picks what to do far from Samus, by one fresh random number: idle, or a short or long hop either way.
     choose_far_away: ((self: Beetom) -> ())?,
-    -- Starts a leap the way it is heading: one that climbs `height` pixels.
-    --   rising: What it is then doing: which leap it rises in.
-    --   height: How high it climbs, in pixels.
-    --   marks: How many marks an update the climb goes back along the curve, by which its start on it is found.
-    start_leap: ((self: Beetom, rising: "deciding" | "choosing_far_away" | "start_idling" | "start_crawling" | "start_short_hop" | "start_long_hop" | "start_lunge" | "start_clinging" | "start_dropping" | "start_flung" | "idling" | "crawling" | "short_hop_rising" | "short_hop_falling" | "long_hop_rising" | "long_hop_falling" | "lunge_rising" | "lunge_falling" | "clinging" | "dropping" | "flung", height: number, marks: number) -> ())?,
     -- Crawls one update the way it is heading, turning round at a ledge or a wall.
     crawl: ((self: Beetom) -> ())?,
-    -- Rises one update of a leap; a ceiling drops it, and the top of the leap turns it to falling.
-    --   marks: How many of the curve's marks slower it rises each update.
-    --   falling: What it does from the leap's top on.
-    rise: ((self: Beetom, marks: number, falling: "deciding" | "choosing_far_away" | "start_idling" | "start_crawling" | "start_short_hop" | "start_long_hop" | "start_lunge" | "start_clinging" | "start_dropping" | "start_flung" | "idling" | "crawling" | "short_hop_rising" | "short_hop_falling" | "long_hop_rising" | "long_hop_falling" | "lunge_rising" | "lunge_falling" | "clinging" | "dropping" | "flung") -> ())?,
-    -- Falls one update of a leap; the floor sets it deciding again.
-    --   marks: How many of the curve's marks faster it falls each update.
-    fall: ((self: Beetom, marks: number) -> ())?,
     -- Moves a fall on along the curve, as far as its fastest mark.
     --   marks: How many marks it moves on by.
     speed_up_fall: ((self: Beetom, marks: number) -> ())?,
@@ -13883,6 +14305,11 @@ export type BeetomCode = EnemyCode & {
     cling: ((self: Beetom) -> ())?,
     -- The speed curve its leaps follow.
     curve: ((self: Beetom) -> any)?,
+    [string]: any,
+}
+
+-- Bomb Torizo, which sits holding the Bombs until its hand crumbles. A shot only strikes it, and a bomb is nothing to it, while it sits, flashes or is in a part of its timeline shots do not break into.
+export type BombTorizo = Torizo & {
     [string]: any,
 }
 
@@ -13903,11 +14330,8 @@ export type BombTorizoHand = Object & {
     crumble: (self: BombTorizoHand) -> {any},
     -- The pieces that break off it, by name.
     fragments: (self: BombTorizoHand) -> {[string]: any},
-    -- How far it has come toward crumbling away.
-    stage: (self: BombTorizoHand) -> "starting" | "arming" | "resting" | "crumbling",
-    -- Sets it: how far it has come toward crumbling away.
-    --   stage: How far it has come toward crumbling away.
-    set_stage: (self: BombTorizoHand, stage: "starting" | "arming" | "resting" | "crumbling") -> (),
+    -- How far it has come toward crumbling away, each stage of it a state of its own.
+    stage: (self: BombTorizoHand) -> string,
     -- The number in crumble of the step it is at; -1 before the first.
     step: (self: BombTorizoHand) -> number,
     -- Sets it: the number in crumble of the step it is at; -1 before the first.
@@ -14046,16 +14470,10 @@ export type Botwoon = Boss & {
     -- Sets it: the timeline whose step every segment of its body shows, so that they ripple together; null until it is in its room.
     --   ripple: The timeline whose step every segment of its body shows, so that they ripple together; null until it is in its room.
     set_ripple: (self: Botwoon, ripple: any?) -> (),
-    -- What it is doing.
-    phase: (self: Botwoon) -> "initial_delay" | "choosing" | "on_path" | "spitting" | "death_delay" | "head_falling" | "waiting_for_body" | "wall_falling",
-    -- Sets it: what it is doing.
-    --   phase: What it is doing.
-    set_phase: (self: Botwoon, phase: "initial_delay" | "choosing" | "on_path" | "spitting" | "death_delay" | "head_falling" | "waiting_for_body" | "wall_falling") -> (),
-    -- What its head is doing.
-    head: (self: Botwoon) -> "following_movement" | "aiming" | "waiting_for_spit_frame" | "spit_aimed" | "cooldown",
-    -- Sets it: what its head is doing.
-    --   head: What its head is doing.
-    set_head: (self: Botwoon, head: "following_movement" | "aiming" | "waiting_for_spit_frame" | "spit_aimed" | "cooldown") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    phase: (self: Botwoon) -> string,
+    -- What its head is doing, each stage of it a state of its own.
+    head: (self: Botwoon) -> string,
     -- How far its death has gone.
     death: (self: Botwoon) -> "alive" | "awaiting_tail_exit" | "dying",
     -- Sets it: how far its death has gone.
@@ -14305,8 +14723,14 @@ export type Boulder = Enemy & {
     -- Sets it: whether it breaks the first time it lands rather than bouncing on.
     --   breaks_on_landing: Whether it breaks the first time it lands rather than bouncing on.
     set_breaks_on_landing: (self: Boulder, breaks_on_landing: boolean) -> (),
+    -- The furthest along the speed curve its rise, fall and way across go while it bounces, in the curve's parts of a mark.
+    fastest_bouncing: (self: Boulder) -> number,
+    -- Has it drop from where it hangs, from its next turn.
+    begin_drop: (self: Boulder) -> (),
     -- Breaks the boulder up: it is gone, leaving its dust, one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
     break: (self: Boulder) -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Boulder) -> string,
     -- The mark of the speed curve each later rebound starts at, one for each landing; the last landing sets it rolling instead.
     rebound_marks: (self: Boulder) -> {number},
     -- The speed curve its data names; null until it is in a room.
@@ -14314,11 +14738,6 @@ export type Boulder = Enemy & {
     -- Sets it: the speed curve its data names; null until it is in a room.
     --   curve: The speed curve its data names; null until it is in a room.
     set_curve: (self: Boulder, curve: any?) -> (),
-    -- What it is doing.
-    doing: (self: Boulder) -> "waiting" | "first_drop" | "rebounding" | "falling" | "rolling",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Boulder, doing: "waiting" | "first_drop" | "rebounding" | "falling" | "rolling") -> (),
     -- How far down the room it was placed, in pixels, which is where its first drop ends.
     rests_at: (self: Boulder) -> number,
     -- Sets it: how far down the room it was placed, in pixels, which is where its first drop ends.
@@ -14364,6 +14783,10 @@ export type BoulderCode = EnemyCode & {
     rolls: ((self: Boulder) -> "left" | "right")?,
     -- Whether it breaks the first time it lands rather than bouncing on.
     breaks_on_landing: ((self: Boulder) -> boolean)?,
+    -- The furthest along the speed curve its rise, fall and way across go while it bounces, in the curve's parts of a mark.
+    fastest_bouncing: ((self: Boulder) -> number)?,
+    -- Has it drop from where it hangs, from its next turn.
+    begin_drop: ((self: Boulder) -> ())?,
     -- Breaks the boulder up: it is gone, leaving its dust, one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
     break: ((self: Boulder) -> ())?,
     [string]: any,
@@ -14390,11 +14813,8 @@ export type Boyon = Enemy & {
     --   step: How many steps down from the top it is, the top being none.
     --   Gives: The speed, in pixels an update.
     speed_at: (self: Boyon, step: number) -> number,
-    -- What it is doing.
-    doing: (self: Boyon) -> "finding_baseline" | "resting" | "rising" | "falling" | "landed",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Boyon, doing: "finding_baseline" | "resting" | "rising" | "falling" | "landed") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Boyon) -> string,
     -- How many steps down from the top of its arc it is; -1 once it has risen past the top.
     step: (self: Boyon) -> number,
     -- Sets it: how many steps down from the top of its arc it is; -1 once it has risen past the top.
@@ -14449,11 +14869,8 @@ export type Bull = Enemy & {
     angle_to_samus: (self: Bull) -> number,
     -- Drifts one update along its line.
     drift: (self: Bull) -> (),
-    -- What it is doing.
-    doing: (self: Bull) -> "waiting" | "aiming" | "gathering" | "slowing",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Bull, doing: "waiting" | "aiming" | "gathering" | "slowing") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Bull) -> string,
     -- The updates it goes on waiting.
     wait: (self: Bull) -> number,
     -- Sets it: the updates it goes on waiting.
@@ -14576,6 +14993,186 @@ export type CacatacCode = EnemyCode & {
     [string]: any,
 }
 
+-- Ridley's fight aboard Ceres station, the baby Metroid's capsule in its claws. It hovers, then breathes fire, lunges at Samus or swoops across the room, and hovers again. After enough hits it makes as if to leave, drops the capsule, snatches it back up and flies off; if Samus's energy runs low it simply goes. Once it is gone the station's self-destruct begins, which is for others to run: it tells them so. Where play is not held to the cartridge's (cartridge play) hits kill it instead, more of them (hits to end fight): it blows apart, the capsule falls to the floor and stays there, and the self-destruct begins.
+export type CeresRidley = Ridley & {
+    -- The things told once it has flown off, so that the station's last moments may begin.
+    told_when_gone: (self: CeresRidley) -> any,
+    -- Sets it: the things told once it has flown off, so that the station's last moments may begin.
+    --   told_when_gone: The things told once it has flown off, so that the station's last moments may begin.
+    set_told_when_gone: (self: CeresRidley, told_when_gone: any) -> (),
+    -- What they are told.
+    gone_message: (self: CeresRidley) -> string,
+    -- Sets it: what they are told.
+    --   gone_message: What they are told.
+    set_gone_message: (self: CeresRidley, gone_message: string) -> (),
+    -- How many times the hits its data gives it takes now: once where play is held to the cartridge's.
+    hits_times: (self: CeresRidley) -> number,
+    -- How many hits end its fight aboard Ceres now, driving it off or killing it.
+    hits_to_end_fight: (self: CeresRidley) -> number,
+    -- Reads the bands of the hits he takes aboard Ceres.
+    read_ceres_bands: (self: CeresRidley) -> (),
+    -- While it fights, takes the colours of the band its hits have reached; before the first its own stay.
+    show_ceres_band: (self: CeresRidley) -> (),
+    -- Sets it up for its fight aboard Ceres.
+    enter_ceres: (self: CeresRidley) -> (),
+    -- Aboard Ceres its fireballing may be cut short: the timeline to play instead, or none.
+    --   Gives: The timeline's name; none to go on breathing fire.
+    ceres_cut_fireballing_short: (self: CeresRidley) -> string?,
+    -- Aboard Ceres, flying hard into the left wall shakes the room.
+    --   proposed_x: Where its speed would take it, were nothing to stop it. Across.
+    --   proposed_y: Where its speed would take it, were nothing to stop it. Down.
+    shake_on_hitting_wall: (self: CeresRidley, proposed_x: number, proposed_y: number) -> (),
+    -- One update of it aboard Ceres.
+    behave_on_ceres: (self: CeresRidley) -> (),
+    -- One update of its fight.
+    --   samus: The player it lunges at, whose low energy sends it off.
+    step_ceres_fight: (self: CeresRidley, samus: Player) -> (),
+    -- Tells those that wait for it that it is gone.
+    tell_gone: (self: CeresRidley) -> (),
+    -- Hides all of it but the capsule, as it breaks up.
+    hide_all_but_capsule: (self: CeresRidley) -> (),
+    -- One update of a leg of its swoop, turning leftward toward a heading. Says when its time is up, and whoever asked goes on to the next leg.
+    --   turn: How far its heading turns an update, in 256ths of a 256th of a turn.
+    --   heading: The heading it turns no further than, in the same, from straight down toward the right.
+    --   next_updates: How many updates the leg that follows lasts.
+    --   Gives: True once the leg is over.
+    ceres_swoop: (self: CeresRidley, turn: number, heading: number, next_updates: number) -> boolean,
+    -- Has it hover, before chance picks its next attack.
+    begin_hover: (self: CeresRidley) -> (),
+    -- Has it leave Ceres for good, up out of the room.
+    begin_retreat: (self: CeresRidley) -> (),
+    -- Lets it fly up out of the room.
+    raise_ceiling: (self: CeresRidley) -> (),
+    -- Moves the capsule: in its arms or its feet, or falling to the floor.
+    step_baby: (self: CeresRidley) -> (),
+    -- Its own colours, once it has shown itself.
+    own_colours: (self: CeresRidley) -> any,
+    -- Sets it: its own colours, once it has shown itself.
+    --   own_colours: Its own colours, once it has shown itself.
+    set_own_colours: (self: CeresRidley, own_colours: any) -> (),
+    -- The bands of hits taken that show a look of its health, most hits first.
+    ceres_bands: (self: CeresRidley) -> {any},
+    -- The colours of the band of hits it shows, or none before the first.
+    ceres_band_colours: (self: CeresRidley) -> any?,
+    -- Sets it: the colours of the band of hits it shows, or none before the first.
+    --   ceres_band_colours: The colours of the band of hits it shows, or none before the first.
+    set_ceres_band_colours: (self: CeresRidley, ceres_band_colours: any?) -> (),
+    -- What it is doing in its fight aboard Ceres, each stage of it a state of its own.
+    ceres_phase: (self: CeresRidley) -> string,
+    -- Whether its fight aboard Ceres is on, from its leaving the ground until it is beaten or leaves: its tail may lash and its look goes by its hits.
+    fighting: (self: CeresRidley) -> boolean,
+    -- Sets it: whether its fight aboard Ceres is on, from its leaving the ground until it is beaten or leaves: its tail may lash and its look goes by its hits.
+    --   fighting: Whether its fight aboard Ceres is on, from its leaving the ground until it is beaten or leaves: its tail may lash and its look goes by its hits.
+    set_fighting: (self: CeresRidley, fighting: boolean) -> (),
+    -- How many more updates it goes on with what it is doing aboard Ceres, where that has a length.
+    ceres_timer: (self: CeresRidley) -> number,
+    -- Sets it: how many more updates it goes on with what it is doing aboard Ceres, where that has a length.
+    --   ceres_timer: How many more updates it goes on with what it is doing aboard Ceres, where that has a length.
+    set_ceres_timer: (self: CeresRidley, ceres_timer: number) -> (),
+    -- How many more updates it hovers, unless it comes to its hovering place first.
+    hover_wait: (self: CeresRidley) -> number,
+    -- Sets it: how many more updates it hovers, unless it comes to its hovering place first.
+    --   hover_wait: How many more updates it hovers, unless it comes to its hovering place first.
+    set_hover_wait: (self: CeresRidley, hover_wait: number) -> (),
+    -- How many more updates it may spend too high to breathe fire before it swoops instead.
+    fireball_wait: (self: CeresRidley) -> number,
+    -- Sets it: how many more updates it may spend too high to breathe fire before it swoops instead.
+    --   fireball_wait: How many more updates it may spend too high to breathe fire before it swoops instead.
+    set_fireball_wait: (self: CeresRidley, fireball_wait: number) -> (),
+    -- How many more updates it holds its opening roar aboard Ceres before it takes off.
+    roar_hold: (self: CeresRidley) -> number,
+    -- Sets it: how many more updates it holds its opening roar aboard Ceres before it takes off.
+    --   roar_hold: How many more updates it holds its opening roar aboard Ceres before it takes off.
+    set_roar_hold: (self: CeresRidley, roar_hold: number) -> (),
+    -- How many hits it has taken aboard Ceres.
+    hits: (self: CeresRidley) -> number,
+    -- Sets it: how many hits it has taken aboard Ceres.
+    --   hits: How many hits it has taken aboard Ceres.
+    set_hits: (self: CeresRidley, hits: number) -> (),
+    -- Where it was as it began to breathe fire, which it wavers about.
+    fireball_base: (self: CeresRidley) -> (number, number),
+    -- Sets it: where it was as it began to breathe fire, which it wavers about.
+    --   x: Where it was as it began to breathe fire, which it wavers about. Across.
+    --   y: Where it was as it began to breathe fire, which it wavers about. Down.
+    set_fireball_base: (self: CeresRidley, x: number, y: number) -> (),
+    -- Where the capsule is, each stage of it a state of its own.
+    baby: (self: CeresRidley) -> string,
+    -- The capsule's place in the room.
+    baby_position: (self: CeresRidley) -> (number, number),
+    -- Sets it: the capsule's place in the room.
+    --   x: The capsule's place in the room. Across.
+    --   y: The capsule's place in the room. Down.
+    set_baby_position: (self: CeresRidley, x: number, y: number) -> (),
+    -- How fast the capsule falls; none while it is held or lies.
+    baby_fall: (self: CeresRidley) -> number,
+    -- Sets it: how fast the capsule falls; none while it is held or lies.
+    --   baby_fall: How fast the capsule falls; none while it is held or lies.
+    set_baby_fall: (self: CeresRidley, baby_fall: number) -> (),
+    -- What the capsule plays; null until he has come into his room.
+    baby_timeline: (self: CeresRidley) -> any?,
+    -- Sets it: what the capsule plays; null until he has come into his room.
+    --   baby_timeline: What the capsule plays; null until he has come into his room.
+    set_baby_timeline: (self: CeresRidley, baby_timeline: any?) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "ceres_ridley"; each left out does as the game does.
+export type CeresRidleyCode = RidleyCode & {
+    -- The things told once it has flown off, so that the station's last moments may begin.
+    told_when_gone: ((self: CeresRidley) -> any)?,
+    -- What they are told.
+    gone_message: ((self: CeresRidley) -> string)?,
+    -- How many times the hits its data gives it takes now: once where play is held to the cartridge's.
+    hits_times: ((self: CeresRidley) -> number)?,
+    -- How many hits end its fight aboard Ceres now, driving it off or killing it.
+    hits_to_end_fight: ((self: CeresRidley) -> number)?,
+    -- What a hit does to it aboard Ceres.
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   part: The part of it the hit met; its tail stops none.
+    --   Gives: What became of the hit.
+    ceres_take_hit: ((self: CeresRidley, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?, part: string) -> "ignored" | "absorbed" | "dud" | "hurt" | "destroyed" | "turned_back" | "touched")?,
+    -- Reads the bands of the hits he takes aboard Ceres.
+    read_ceres_bands: ((self: CeresRidley) -> ())?,
+    -- While it fights, takes the colours of the band its hits have reached; before the first its own stay.
+    show_ceres_band: ((self: CeresRidley) -> ())?,
+    -- Sets it up for its fight aboard Ceres.
+    enter_ceres: ((self: CeresRidley) -> ())?,
+    -- Aboard Ceres its fireballing may be cut short: the timeline to play instead, or none.
+    --   Gives: The timeline's name; none to go on breathing fire.
+    ceres_cut_fireballing_short: ((self: CeresRidley) -> string?)?,
+    -- Aboard Ceres, flying hard into the left wall shakes the room.
+    --   proposed_x: Where its speed would take it, were nothing to stop it. Across.
+    --   proposed_y: Where its speed would take it, were nothing to stop it. Down.
+    shake_on_hitting_wall: ((self: CeresRidley, proposed_x: number, proposed_y: number) -> ())?,
+    -- One update of it aboard Ceres.
+    behave_on_ceres: ((self: CeresRidley) -> ())?,
+    -- One update of its fight.
+    --   samus: The player it lunges at, whose low energy sends it off.
+    step_ceres_fight: ((self: CeresRidley, samus: Player) -> ())?,
+    -- Tells those that wait for it that it is gone.
+    tell_gone: ((self: CeresRidley) -> ())?,
+    -- Hides all of it but the capsule, as it breaks up.
+    hide_all_but_capsule: ((self: CeresRidley) -> ())?,
+    -- One update of a leg of its swoop, turning leftward toward a heading. Says when its time is up, and whoever asked goes on to the next leg.
+    --   turn: How far its heading turns an update, in 256ths of a 256th of a turn.
+    --   heading: The heading it turns no further than, in the same, from straight down toward the right.
+    --   next_updates: How many updates the leg that follows lasts.
+    --   Gives: True once the leg is over.
+    ceres_swoop: ((self: CeresRidley, turn: number, heading: number, next_updates: number) -> boolean)?,
+    -- Has it hover, before chance picks its next attack.
+    begin_hover: ((self: CeresRidley) -> ())?,
+    -- Has it leave Ceres for good, up out of the room.
+    begin_retreat: ((self: CeresRidley) -> ())?,
+    -- Lets it fly up out of the room.
+    raise_ceiling: ((self: CeresRidley) -> ())?,
+    -- Moves the capsule: in its arms or its feet, or falling to the floor.
+    step_baby: ((self: CeresRidley) -> ())?,
+    [string]: any,
+}
+
 -- A Choot: it rests until Samus comes near across, waits a moment, springs straight up, and then floats back down like a leaf, swinging from side to side, to where it started. Nothing in the room stops it.
 export type Choot = Enemy & {
     -- The way it floats down, by the name of one of its falling paths.
@@ -14598,6 +15195,8 @@ export type Choot = Enemy & {
     -- The error for using the Choot before it is in a room.
     --   Gives: The error, to be thrown.
     not_in_room: (self: Choot) -> any,
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Choot) -> string,
     -- The ways of floating down its data lists, by name.
     paths: (self: Choot) -> {[string]: any},
     -- The speed curve its spring follows; null until it is in a room.
@@ -14605,11 +15204,6 @@ export type Choot = Enemy & {
     -- Sets it: the speed curve its spring follows; null until it is in a room.
     --   curve: The speed curve its spring follows; null until it is in a room.
     set_curve: (self: Choot, curve: any?) -> (),
-    -- What it is doing.
-    doing: (self: Choot) -> "resting" | "poised" | "springing" | "floating",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Choot, doing: "resting" | "poised" | "springing" | "floating") -> (),
     -- The updates until it springs.
     wait: (self: Choot) -> number,
     -- Sets it: the updates until it springs.
@@ -14632,26 +15226,6 @@ export type Choot = Enemy & {
     -- Sets it: where on the speed curve its spring starts, in the curve's parts of a mark.
     --   launch_place: Where on the speed curve its spring starts, in the curve's parts of a mark.
     set_launch_place: (self: Choot, launch_place: number) -> (),
-    -- Where on the speed curve its spring is.
-    place: (self: Choot) -> number,
-    -- Sets it: where on the speed curve its spring is.
-    --   place: Where on the speed curve its spring is.
-    set_place: (self: Choot, place: number) -> (),
-    -- The number of the swing's place it is at; past the last once the swing is done.
-    sample: (self: Choot) -> number,
-    -- Sets it: the number of the swing's place it is at; past the last once the swing is done.
-    --   sample: The number of the swing's place it is at; past the last once the swing is done.
-    set_sample: (self: Choot, sample: number) -> (),
-    -- How many updates it has been held there.
-    held_for: (self: Choot) -> number,
-    -- Sets it: how many updates it has been held there.
-    --   held_for: How many updates it has been held there.
-    set_held_for: (self: Choot, held_for: number) -> (),
-    -- How many swings it has still to finish, the one it is in among them.
-    swings_left: (self: Choot) -> number,
-    -- Sets it: how many swings it has still to finish, the one it is in among them.
-    --   swings_left: How many swings it has still to finish, the one it is in among them.
-    set_swings_left: (self: Choot, swings_left: number) -> (),
     [string]: any,
 }
 
@@ -14869,33 +15443,20 @@ export type ChozoStatueCode = EnemyCode & {
 }
 
 -- The husk of a creature the giant Metroid has drained. It is solid, and lies as it fell until something disturbs it: Samus coming to rest against it, after a moment, or at once a shot, a bomb or her touch. Then it crumbles to dust, row by row, and is gone.
-export type Corpse = Enemy & {
+export type Corpse = Husk & {
     -- Where its dust rises from, from its middle, in pixels.
     dust_from: (self: Corpse) -> (number, number),
     -- Sets it: where its dust rises from, from its middle, in pixels.
     --   x: Where its dust rises from, from its middle, in pixels. Across.
     --   y: Where its dust rises from, from its middle, in pixels. Down.
     set_dust_from: (self: Corpse, x: number, y: number) -> (),
-    -- Starts it crumbling at once.
-    crumble: (self: Corpse) -> (),
-    -- Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
-    leave_dust: (self: Corpse) -> (),
-    -- How its rows come apart; null until something disturbs it.
-    crumble_field: (self: Corpse) -> any?,
-    -- Sets it: how its rows come apart; null until something disturbs it.
-    --   crumble_field: How its rows come apart; null until something disturbs it.
-    set_crumble_field: (self: Corpse, crumble_field: any?) -> (),
     [string]: any,
 }
 
 -- What code may give for a thing of the kind "corpse"; each left out does as the game does.
-export type CorpseCode = EnemyCode & {
+export type CorpseCode = HuskCode & {
     -- Where its dust rises from, from its middle, in pixels.
     dust_from: ((self: Corpse) -> (number, number))?,
-    -- Starts it crumbling at once.
-    crumble: ((self: Corpse) -> ())?,
-    -- Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
-    leave_dust: ((self: Corpse) -> ())?,
     [string]: any,
 }
 
@@ -14916,6 +15477,8 @@ export type Covern = Enemy & {
     appear: (self: Covern, samus_x: number, samus_y: number) -> (),
     -- Moves its flicker on by one update: at the end of a step that shows it, it is shown.
     step_flicker: (self: Covern) -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Covern) -> string,
     -- What it flickers by while it is coming into sight or going, as its data gives it.
     flicker: (self: Covern) -> any,
     -- Sets it: what it flickers by while it is coming into sight or going, as its data gives it.
@@ -14941,16 +15504,6 @@ export type Covern = Enemy & {
     -- Sets it: the steps of its colours from its own to white.
     --   vanishing: The steps of its colours from its own to white.
     set_vanishing: (self: Covern, vanishing: {any}) -> (),
-    -- What it is doing.
-    doing: (self: Covern) -> "away" | "watching" | "brightening" | "materialising" | "bobbing" | "vanishing",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Covern, doing: "away" | "watching" | "brightening" | "materialising" | "bobbing" | "vanishing") -> (),
-    -- The updates it stays away for, or bobs for.
-    wait: (self: Covern) -> number,
-    -- Sets it: the updates it stays away for, or bobs for.
-    --   wait: The updates it stays away for, or bobs for.
-    set_wait: (self: Covern, wait: number) -> (),
     -- The updates Samus must still stand still for before it appears.
     still: (self: Covern) -> number,
     -- Sets it: the updates Samus must still stand still for before it appears.
@@ -14971,11 +15524,6 @@ export type Covern = Enemy & {
     -- Sets it: the number of the next of those steps; past the last once all have shown.
     --   fade_step: The number of the next of those steps; past the last once all have shown.
     set_fade_step: (self: Covern, fade_step: number) -> (),
-    -- How far down the room it appeared, in pixels, which it bobs about.
-    appeared_at_y: (self: Covern) -> number,
-    -- Sets it: how far down the room it appeared, in pixels, which it bobs about.
-    --   appeared_at_y: How far down the room it appeared, in pixels, which it bobs about.
-    set_appeared_at_y: (self: Covern, appeared_at_y: number) -> (),
     -- Where Samus was when it last watched her, or as it finished appearing, in pixels.
     last_samus: (self: Covern) -> (number, number),
     -- Sets it: where Samus was when it last watched her, or as it finished appearing, in pixels.
@@ -15185,10 +15733,9 @@ export type Crocomire = Boss & {
     -- Takes note of a waiting hit, and returns whether there was one.
     --   Gives: True where a hit was waiting.
     take_pending_hit: (self: Crocomire) -> boolean,
-    -- Steps back if a hit is waiting, going on to the given phase.
-    --   then: The phase it is in once it has been hit.
+    -- Steps back if a hit is waiting; the stage that asked goes on to the next where it does.
     --   Gives: The timeline to change to, or null with no hit waiting.
-    step_back_if_hit: (self: Crocomire, then: "dormant" | "waiting_for_first_damage" | "waiting_for_second_damage" | "stepping_forward" | "stepping_back" | "projectile_attack" | "near_spike_wall_charge" | "backing_off_spike_wall" | "power_bomb_charge") -> string?,
+    step_back_if_hit: (self: Crocomire) -> string?,
     -- Spits one ball of fire, aimed on a slant.
     --   gradient: How far down it is aimed over the volley's reach to the left, in pixels; up, where less than nothing.
     spit: (self: Crocomire, gradient: number) -> (),
@@ -15293,16 +15840,15 @@ export type Crocomire = Boss & {
     -- Sets it: the height in the room the spike wall's pieces land at, in pixels.
     --   piece_landing_y: The height in the room the spike wall's pieces land at, in pixels.
     set_piece_landing_y: (self: Crocomire, piece_landing_y: number) -> (),
-    -- What it is doing in the fight.
-    phase: (self: Crocomire) -> "dormant" | "waiting_for_first_damage" | "waiting_for_second_damage" | "stepping_forward" | "stepping_back" | "projectile_attack" | "near_spike_wall_charge" | "backing_off_spike_wall" | "power_bomb_charge",
-    -- Sets it: what it is doing in the fight.
-    --   phase: What it is doing in the fight.
-    set_phase: (self: Crocomire, phase: "dormant" | "waiting_for_first_damage" | "waiting_for_second_damage" | "stepping_forward" | "stepping_back" | "projectile_attack" | "near_spike_wall_charge" | "backing_off_spike_wall" | "power_bomb_charge") -> (),
-    -- How far its end has gone.
-    dying: (self: Crocomire) -> "fighting" | "in_acid" | "flowing_down_river" | "waiting_behind_wall" | "rumbling" | "baring_skeleton" | "waiting_to_fall" | "arcing" | "collapsing" | "settling" | "corpse",
-    -- Sets it: how far its end has gone.
-    --   dying: How far its end has gone.
-    set_dying: (self: Crocomire, dying: "fighting" | "in_acid" | "flowing_down_river" | "waiting_behind_wall" | "rumbling" | "baring_skeleton" | "waiting_to_fall" | "arcing" | "collapsing" | "settling" | "corpse") -> (),
+    -- What it is doing in the fight, each stage of it a state of its own.
+    phase: (self: Crocomire) -> string,
+    -- The timeline the stage of its fight chose as it was last asked, or none where what it shows plays on.
+    decided: (self: Crocomire) -> string?,
+    -- Sets it: the timeline the stage of its fight chose as it was last asked, or none where what it shows plays on.
+    --   decided: The timeline the stage of its fight chose as it was last asked, or none where what it shows plays on.
+    set_decided: (self: Crocomire, decided: string?) -> (),
+    -- How far its end has gone, each stage of it a state of its own.
+    dying: (self: Crocomire) -> string,
     -- How many steps it has yet to be driven back, or, set off by a power bomb, to charge.
     steps: (self: Crocomire) -> number,
     -- Sets it: how many steps it has yet to be driven back, or, set off by a power bomb, to charge.
@@ -15495,10 +16041,9 @@ export type CrocomireCode = BossCode & {
     -- Takes note of a waiting hit, and returns whether there was one.
     --   Gives: True where a hit was waiting.
     take_pending_hit: ((self: Crocomire) -> boolean)?,
-    -- Steps back if a hit is waiting, going on to the given phase.
-    --   then: The phase it is in once it has been hit.
+    -- Steps back if a hit is waiting; the stage that asked goes on to the next where it does.
     --   Gives: The timeline to change to, or null with no hit waiting.
-    step_back_if_hit: ((self: Crocomire, then: "dormant" | "waiting_for_first_damage" | "waiting_for_second_damage" | "stepping_forward" | "stepping_back" | "projectile_attack" | "near_spike_wall_charge" | "backing_off_spike_wall" | "power_bomb_charge") -> string?)?,
+    step_back_if_hit: ((self: Crocomire) -> string?)?,
     -- Spits one ball of fire, aimed on a slant.
     --   gradient: How far down it is aimed over the volley's reach to the left, in pixels; up, where less than nothing.
     spit: ((self: Crocomire, gradient: number) -> ())?,
@@ -15652,7 +16197,7 @@ export type CrocomireSpikePieceCode = ShotCode & {
 }
 
 -- The Sidehopper the giant Metroid feeds on. It is alive when Samus arrives, hopping across the room, and goes on hopping with the Metroid on its back; then the life drains out of it, its colour going a shade at a time, and it is a husk: solid, and crumbling to dust when Samus comes to rest against it, shoots it or touches it. One placed already dead is a husk from the start.
-export type DeadSidehopper = Enemy & {
+export type DeadSidehopper = Husk & {
     -- Whether it is a husk from the start.
     already_dead: (self: DeadSidehopper) -> boolean,
     -- Sets it: whether it is a husk from the start.
@@ -15697,17 +16242,8 @@ export type DeadSidehopper = Enemy & {
     stand_tall: (self: DeadSidehopper, half_height: number) -> (),
     -- Carries it through one update of a hop; when it comes down, the hop is over.
     hop: (self: DeadSidehopper) -> (),
-    -- As a husk it lies until it is disturbed, and then crumbles away.
-    step_husk: (self: DeadSidehopper) -> (),
-    -- Starts the husk crumbling at once.
-    crumble: (self: DeadSidehopper) -> (),
-    -- Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
-    leave_dust: (self: DeadSidehopper) -> (),
-    -- What it is doing.
-    doing: (self: DeadSidehopper) -> "waiting_for_view" | "hopping" | "landing" | "begin_pause" | "pause" | "draining" | "husk",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: DeadSidehopper, doing: "waiting_for_view" | "hopping" | "landing" | "begin_pause" | "pause" | "draining" | "husk") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: DeadSidehopper) -> string,
     -- How fast it moves in its hop, in pixels an update.
     speed: (self: DeadSidehopper) -> (number, number),
     -- Sets it: how fast it moves in its hop, in pixels an update.
@@ -15734,11 +16270,6 @@ export type DeadSidehopper = Enemy & {
     -- Sets it: how far drained it is: none while it lives, latched on once the Metroid has fed, drain stages for a husk.
     --   stage: How far drained it is: none while it lives, latched on once the Metroid has fed, drain stages for a husk.
     set_stage: (self: DeadSidehopper, stage: number) -> (),
-    -- How the husk's rows come apart; null until something disturbs it.
-    crumble_field: (self: DeadSidehopper) -> any?,
-    -- Sets it: how the husk's rows come apart; null until something disturbs it.
-    --   crumble_field: How the husk's rows come apart; null until something disturbs it.
-    set_crumble_field: (self: DeadSidehopper, crumble_field: any?) -> (),
     -- The change of its colours each stage after latched on shows, the husk's last.
     drain: (self: DeadSidehopper) -> {any},
     -- Sets it: the change of its colours each stage after latched on shows, the husk's last.
@@ -15758,7 +16289,7 @@ export type DeadSidehopper = Enemy & {
 }
 
 -- What code may give for a thing of the kind "dead_sidehopper"; each left out does as the game does.
-export type DeadSidehopperCode = EnemyCode & {
+export type DeadSidehopperCode = HuskCode & {
     -- Whether it is a husk from the start.
     already_dead: ((self: DeadSidehopper) -> boolean)?,
     -- It starts to hop once the view's left edge is left of this, in the room's pixels.
@@ -15783,27 +16314,17 @@ export type DeadSidehopperCode = EnemyCode & {
     stand_tall: ((self: DeadSidehopper, half_height: number) -> ())?,
     -- Carries it through one update of a hop; when it comes down, the hop is over.
     hop: ((self: DeadSidehopper) -> ())?,
-    -- As a husk it lies until it is disturbed, and then crumbles away.
-    step_husk: ((self: DeadSidehopper) -> ())?,
-    -- Starts the husk crumbling at once.
-    crumble: ((self: DeadSidehopper) -> ())?,
-    -- Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
-    leave_dust: ((self: DeadSidehopper) -> ())?,
     [string]: any,
 }
 
 -- The husk of the Torizo that lies before Mother Brain. It is solid, and a great one: Samus brushing any part of it is pushed off and sets it crumbling, as a shot or a bomb does, and as her coming to rest against it does after a moment. As it crumbles it sinks, and a heap of sand gathers where it lay.
-export type DeadTorizo = Enemy & {
+export type DeadTorizo = Husk & {
     -- Where its dust rises from, in the room's pixels; each puff a little further along.
     dust_place: (self: DeadTorizo) -> (number, number),
     -- Sets it: where its dust rises from, in the room's pixels; each puff a little further along.
     --   x: Where its dust rises from, in the room's pixels; each puff a little further along. Across.
     --   y: Where its dust rises from, in the room's pixels; each puff a little further along. Down.
     set_dust_place: (self: DeadTorizo, x: number, y: number) -> (),
-    -- Starts it crumbling at once.
-    crumble: (self: DeadTorizo) -> (),
-    -- Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
-    leave_dust: (self: DeadTorizo) -> (),
     -- Whether Samus is against any part of it; if she is, she is pushed off it.
     --   Gives: True on an update she is against it.
     brushed_by_samus: (self: DeadTorizo) -> boolean,
@@ -15811,11 +16332,6 @@ export type DeadTorizo = Enemy & {
     show_sand: (self: DeadTorizo) -> (),
     -- The parts of it Samus can brush, tried in this order.
     touch_areas: (self: DeadTorizo) -> {any},
-    -- How its rows come apart; null until something disturbs it.
-    crumble_field: (self: DeadTorizo) -> any?,
-    -- Sets it: how its rows come apart; null until something disturbs it.
-    --   crumble_field: How its rows come apart; null until something disturbs it.
-    set_crumble_field: (self: DeadTorizo, crumble_field: any?) -> (),
     -- How fast it sinks as it crumbles, in pixels an update.
     sink: (self: DeadTorizo) -> number,
     -- Sets it: how fast it sinks as it crumbles, in pixels an update.
@@ -15840,13 +16356,9 @@ export type DeadTorizo = Enemy & {
 }
 
 -- What code may give for a thing of the kind "dead_torizo"; each left out does as the game does.
-export type DeadTorizoCode = EnemyCode & {
+export type DeadTorizoCode = HuskCode & {
     -- Where its dust rises from, in the room's pixels; each puff a little further along.
     dust_place: ((self: DeadTorizo) -> (number, number))?,
-    -- Starts it crumbling at once.
-    crumble: ((self: DeadTorizo) -> ())?,
-    -- Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
-    leave_dust: ((self: DeadTorizo) -> ())?,
     -- Whether Samus is against any part of it; if she is, she is pushed off it.
     --   Gives: True on an update she is against it.
     brushed_by_samus: ((self: DeadTorizo) -> boolean)?,
@@ -15861,6 +16373,8 @@ export type Diver = Enemy & {
     dive: (self: Diver) -> (),
     -- Throws up the debris from its whole pixels: each listed piece, then each one's mirror image on the other side. With too few places free in the room the first thrown are the ones made.
     throw_debris: (self: Diver) -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Diver) -> string,
     -- The pieces of debris thrown to one side: how far right of its middle each starts, in pixels, and how fast it flies right and up. Each is thrown to the other side too.
     debris: (self: Diver) -> {{side: number, across: number, up: number}},
     -- Whether the hit that killed it was one of her shots or bombs.
@@ -15868,26 +16382,11 @@ export type Diver = Enemy & {
     -- Sets it: whether the hit that killed it was one of her shots or bombs.
     --   killed_by_shot_or_bomb: Whether the hit that killed it was one of her shots or bombs.
     set_killed_by_shot_or_bomb: (self: Diver, killed_by_shot_or_bomb: boolean) -> (),
-    -- What it is doing.
-    doing: (self: Diver) -> "hanging" | "winding_up" | "diving" | "burrowing",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Diver, doing: "hanging" | "winding_up" | "diving" | "burrowing") -> (),
     -- How far down it dives each update, in pixels, settled as it winds up.
     dive_step: (self: Diver) -> number,
     -- Sets it: how far down it dives each update, in pixels, settled as it winds up.
     --   dive_step: How far down it dives each update, in pixels, settled as it winds up.
     set_dive_step: (self: Diver, dive_step: number) -> (),
-    -- The updates it goes on burrowing for.
-    burrowing: (self: Diver) -> number,
-    -- Sets it: the updates it goes on burrowing for.
-    --   burrowing: The updates it goes on burrowing for.
-    set_burrowing: (self: Diver, burrowing: number) -> (),
-    -- Whether its timeline has said, since it began to wind up, that it is ready to dive.
-    ready: (self: Diver) -> boolean,
-    -- Sets it: whether its timeline has said, since it began to wind up, that it is ready to dive.
-    --   ready: Whether its timeline has said, since it began to wind up, that it is ready to dive.
-    set_ready: (self: Diver, ready: boolean) -> (),
     [string]: any,
 }
 
@@ -15907,17 +16406,19 @@ export type Dragon = Enemy & {
     -- Sets it: the enemy the room lists after its wing, written by the rooms' generator; empty where that place holds nothing the Godot room places. On the cartridge a hit on a part of a Dragon is carried onto the enemy listed right after that part: the body's onto its own wing, and the wing's onto this one.
     --   listed_after_wing: The enemy the room lists after its wing, written by the rooms' generator; empty where that place holds nothing the Godot room places. On the cartridge a hit on a part of a Dragon is carried onto the enemy listed right after that part: the body's onto its own wing, and the wing's onto this one.
     set_listed_after_wing: (self: Dragon, listed_after_wing: any) -> (),
+    -- Turns to face Samus, its wings with it, as it does on the update it begins to rise.
+    turn_to_samus: (self: Dragon) -> (),
+    -- Has it sink from its next turn on, a pixel an update.
+    --   updates: How many updates it sinks for.
+    sink: (self: Dragon, updates: number) -> (),
     -- The name of one of its timelines for the way it faces.
     --   timeline: The timeline's name, without the way it faces.
     --   Gives: The name with the way it faces.
     named: (self: Dragon, timeline: string) -> string,
     -- Moves its wings on by one update.
     show_wings: (self: Dragon) -> (),
-    -- What it is doing.
-    doing: (self: Dragon) -> "waiting_to_rise" | "rising" | "attacking" | "spat" | "reattacking" | "waiting_to_sink" | "sinking",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Dragon, doing: "waiting_to_rise" | "rising" | "attacking" | "spat" | "reattacking" | "waiting_to_sink" | "sinking") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Dragon) -> string,
     -- The updates it goes on waiting, rising or sinking.
     wait: (self: Dragon) -> number,
     -- Sets it: the updates it goes on waiting, rising or sinking.
@@ -15957,6 +16458,11 @@ export type DragonCode = EnemyCode & {
     --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
     --   part: The part of its body the hit came on, whose answer to it the wing's is.
     strike_wing: ((self: Dragon, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?, part: string) -> ())?,
+    -- Turns to face Samus, its wings with it, as it does on the update it begins to rise.
+    turn_to_samus: ((self: Dragon) -> ())?,
+    -- Has it sink from its next turn on, a pixel an update.
+    --   updates: How many updates it sinks for.
+    sink: ((self: Dragon, updates: number) -> ())?,
     -- The name of one of its timelines for the way it faces.
     --   timeline: The timeline's name, without the way it faces.
     --   Gives: The name with the way it faces.
@@ -15982,6 +16488,8 @@ export type Draygon = Boss & {
     cannons_fire: (self: Draygon) -> boolean,
     -- Whether its breath bubbles up during what it is doing now.
     breathes: (self: Draygon) -> boolean,
+    -- What follows the step of a stage that does not end the update: its eye, its parts and its body's place.
+    show_after_stage: (self: Draygon) -> (),
     -- Moves each of its brood that has set off one step along the dance; one that has finished is gone.
     step_dancers: (self: Draygon) -> (),
     -- Moves the brood that buries it one update on their way.
@@ -16109,16 +16617,13 @@ export type Draygon = Boss & {
     -- Sets it: whether its dying cry has put it out of reach of every hit and touch.
     --   intangible: Whether its dying cry has put it out of reach of every hit and touch.
     set_intangible: (self: Draygon, intangible: boolean) -> (),
-    -- What it is doing.
-    phase: (self: Draygon) -> "intro_delay" | "intro_dance" | "swoop_setup_right" | "swoop_setup_left" | "swoop_down" | "swoop_apex" | "swoop_up" | "goop_setup" | "goop_approach" | "goop_spit" | "goop_recovery" | "try_grab" | "repel_grapple" | "carry" | "flail" | "begin_tail_whip" | "tail_whip" | "final_whips" | "final_whips_wait" | "release" | "fly_up" | "dying" | "dying_wait" | "dying_sink",
-    -- Sets it: what it is doing.
-    --   phase: What it is doing.
-    set_phase: (self: Draygon, phase: "intro_delay" | "intro_dance" | "swoop_setup_right" | "swoop_setup_left" | "swoop_down" | "swoop_apex" | "swoop_up" | "goop_setup" | "goop_approach" | "goop_spit" | "goop_recovery" | "try_grab" | "repel_grapple" | "carry" | "flail" | "begin_tail_whip" | "tail_whip" | "final_whips" | "final_whips_wait" | "release" | "fly_up" | "dying" | "dying_wait" | "dying_sink") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    phase: (self: Draygon) -> string,
     -- The swoop it sets up once the pass of goop under way has left the chamber.
-    after_goop: (self: Draygon) -> "intro_delay" | "intro_dance" | "swoop_setup_right" | "swoop_setup_left" | "swoop_down" | "swoop_apex" | "swoop_up" | "goop_setup" | "goop_approach" | "goop_spit" | "goop_recovery" | "try_grab" | "repel_grapple" | "carry" | "flail" | "begin_tail_whip" | "tail_whip" | "final_whips" | "final_whips_wait" | "release" | "fly_up" | "dying" | "dying_wait" | "dying_sink",
+    swoops_right_after_goop: (self: Draygon) -> boolean,
     -- Sets it: the swoop it sets up once the pass of goop under way has left the chamber.
-    --   after_goop: The swoop it sets up once the pass of goop under way has left the chamber.
-    set_after_goop: (self: Draygon, after_goop: "intro_delay" | "intro_dance" | "swoop_setup_right" | "swoop_setup_left" | "swoop_down" | "swoop_apex" | "swoop_up" | "goop_setup" | "goop_approach" | "goop_spit" | "goop_recovery" | "try_grab" | "repel_grapple" | "carry" | "flail" | "begin_tail_whip" | "tail_whip" | "final_whips" | "final_whips_wait" | "release" | "fly_up" | "dying" | "dying_wait" | "dying_sink") -> (),
+    --   swoops_right_after_goop: The swoop it sets up once the pass of goop under way has left the chamber.
+    set_swoops_right_after_goop: (self: Draygon, swoops_right_after_goop: boolean) -> (),
     -- The way its swoop or its pass of goop goes across the chamber.
     pass: (self: Draygon) -> "left" | "right",
     -- Sets it: the way its swoop or its pass of goop goes across the chamber.
@@ -16234,6 +16739,8 @@ export type DraygonCode = BossCode & {
     cannons_fire: ((self: Draygon) -> boolean)?,
     -- Whether its breath bubbles up during what it is doing now.
     breathes: ((self: Draygon) -> boolean)?,
+    -- What follows the step of a stage that does not end the update: its eye, its parts and its body's place.
+    show_after_stage: ((self: Draygon) -> ())?,
     -- Moves each of its brood that has set off one step along the dance; one that has finished is gone.
     step_dancers: ((self: Draygon) -> ())?,
     -- Moves the brood that buries it one update on their way.
@@ -16581,6 +17088,9 @@ export type EvirSpit = Enemy & {
     -- Sets it: the Evir that holds it.
     --   holder: The Evir that holds it.
     set_holder: (self: EvirSpit, holder: Evir?) -> (),
+    -- Says whose spit it is.
+    --   holder: The Evir that holds it.
+    be_held_by: (self: EvirSpit, holder: Evir) -> (),
     -- Whether it is on its way through the air.
     is_flying: (self: EvirSpit) -> boolean,
     -- Whether it is growing back in the Evir's grip.
@@ -16591,11 +17101,8 @@ export type EvirSpit = Enemy & {
     put_at: (self: EvirSpit, place_x: number, place_y: number) -> (),
     -- The Evir that holds it.
     the_holder: (self: EvirSpit) -> Evir,
-    -- What it is doing.
-    doing: (self: EvirSpit) -> "held" | "flying" | "growing_back",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: EvirSpit, doing: "held" | "flying" | "growing_back") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: EvirSpit) -> string,
     -- How far right of the grip it is as it grows back, in pixels, less than nothing for left.
     regrow_across: (self: EvirSpit) -> number,
     -- Sets it: how far right of the grip it is as it grows back, in pixels, less than nothing for left.
@@ -16608,6 +17115,9 @@ export type EvirSpit = Enemy & {
 export type EvirSpitCode = EnemyCode & {
     -- The Evir that holds it.
     holder: ((self: EvirSpit) -> Evir?)?,
+    -- Says whose spit it is.
+    --   holder: The Evir that holds it.
+    be_held_by: ((self: EvirSpit, holder: Evir) -> ())?,
     -- Whether it is on its way through the air.
     is_flying: ((self: EvirSpit) -> boolean)?,
     -- Whether it is growing back in the Evir's grip.
@@ -16642,10 +17152,6 @@ export type EyeDoorEye = Enemy & {
     on_timeline_done: (self: EyeDoorEye) -> (),
     -- It watches Samus, unless she is right in front of it, when it keeps its lid down.
     watch: (self: EyeDoorEye) -> (),
-    -- Starts it on something, with the timeline of that from its start even where that is the one playing.
-    --   doing: What it does from now on.
-    --   timeline: The timeline that plays it, whose cue "done" ends it.
-    begin: (self: EyeDoorEye, doing: "closed" | "opening" | "watching" | "blinking" | "flinching" | "destroyed", timeline: string) -> (),
     -- Leaves a puff of smoke somewhere about it: where the number last drawn puts it. Another number is then drawn, if the smoke was made.
     leave_smoke: (self: EyeDoorEye) -> (),
     -- Leaves the puff of its destruction on its middle. A number is drawn for it too, if it was made, as for any smoke of its.
@@ -16663,11 +17169,8 @@ export type EyeDoorEye = Enemy & {
     is_samus_within: (self: EyeDoorEye, blocks_x: number, blocks_y: number) -> boolean,
     -- The growth around its door pulses while Samus is anywhere near, a beat at a time. It goes the moment the eye is destroyed. Each beat, and its first, is chosen on the update after the last ended, and shows from then.
     step_growth: (self: EyeDoorEye) -> (),
-    -- What it is doing, whose timeline is the one playing.
-    doing: (self: EyeDoorEye) -> "closed" | "opening" | "watching" | "blinking" | "flinching" | "destroyed",
-    -- Sets it: what it is doing, whose timeline is the one playing.
-    --   doing: What it is doing, whose timeline is the one playing.
-    set_doing: (self: EyeDoorEye, doing: "closed" | "opening" | "watching" | "blinking" | "flinching" | "destroyed") -> (),
+    -- What it is doing, each stage of it a state of its own that plays its timeline as it is entered and decides what comes next each time that has played out; null until it is in its room.
+    doing: (self: EyeDoorEye) -> string?,
     -- The shot that has reached it and that it has yet to take, in its own turn; a later one takes the place of an earlier.
     strike: (self: EyeDoorEye) -> any?,
     -- Sets it: the shot that has reached it and that it has yet to take, in its own turn; a later one takes the place of an earlier.
@@ -16768,10 +17271,6 @@ export type EyeDoorEyeCode = EnemyCode & {
     on_timeline_done: ((self: EyeDoorEye) -> ())?,
     -- It watches Samus, unless she is right in front of it, when it keeps its lid down.
     watch: ((self: EyeDoorEye) -> ())?,
-    -- Starts it on something, with the timeline of that from its start even where that is the one playing.
-    --   doing: What it does from now on.
-    --   timeline: The timeline that plays it, whose cue "done" ends it.
-    begin: ((self: EyeDoorEye, doing: "closed" | "opening" | "watching" | "blinking" | "flinching" | "destroyed", timeline: string) -> ())?,
     -- Leaves a puff of smoke somewhere about it: where the number last drawn puts it. Another number is then drawn, if the smoke was made.
     leave_smoke: ((self: EyeDoorEye) -> ())?,
     -- Leaves the puff of its destruction on its middle. A number is drawn for it too, if it was made, as for any smoke of its.
@@ -17037,11 +17536,13 @@ export type FirefleaCode = EnemyCode & {
 
 -- A fly: it wheels in a figure of eight until Samus comes near across, then dives at where she is, pulls out as it passes her height, climbs away for as long as it dived, and after a short rest may dive again. The Mellow, the Mella and the Maridia fly are all this scene with their own data files. Nothing in the room stops it.
 export type Fly = Enemy & {
-    -- What it is doing.
-    doing: (self: Fly) -> "wheeling" | "diving" | "climbing",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Fly, doing: "wheeling" | "diving" | "climbing") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Fly) -> string,
+    -- The updates of wheeling left before it may dive again; over when it has yet to dive.
+    rest: (self: Fly) -> number,
+    -- Sets it: the updates of wheeling left before it may dive again; over when it has yet to dive.
+    --   rest: The updates of wheeling left before it may dive again; over when it has yet to dive.
+    set_rest: (self: Fly, rest: number) -> (),
     -- How far round the circle it wheels on it is, in 256ths of a turn, never a whole turn.
     angle: (self: Fly) -> number,
     -- Sets it: how far round the circle it wheels on it is, in 256ths of a turn, never a whole turn.
@@ -17052,26 +17553,6 @@ export type Fly = Enemy & {
     -- Sets it: whether its angle counts down, round the second circle of its eight, and not up, round the first.
     --   anticlockwise: Whether its angle counts down, round the second circle of its eight, and not up, round the first.
     set_anticlockwise: (self: Fly, anticlockwise: boolean) -> (),
-    -- The updates of wheeling left before it may dive again; over when it has yet to dive.
-    rest: (self: Fly) -> number,
-    -- Sets it: the updates of wheeling left before it may dive again; over when it has yet to dive.
-    --   rest: The updates of wheeling left before it may dive again; over when it has yet to dive.
-    set_rest: (self: Fly, rest: number) -> (),
-    -- The updates left of its climb out of a dive.
-    climb: (self: Fly) -> number,
-    -- Sets it: the updates left of its climb out of a dive.
-    --   climb: The updates left of its climb out of a dive.
-    set_climb: (self: Fly, climb: number) -> (),
-    -- How many updates its dive has taken, which its climb is timed by.
-    dived_for: (self: Fly) -> number,
-    -- Sets it: how many updates its dive has taken, which its climb is timed by.
-    --   dived_for: How many updates its dive has taken, which its climb is timed by.
-    set_dived_for: (self: Fly, dived_for: number) -> (),
-    -- The pixel row of the room Samus was on as it began its dive, which it pulls out past.
-    target_row: (self: Fly) -> number,
-    -- Sets it: the pixel row of the room Samus was on as it began its dive, which it pulls out past.
-    --   target_row: The pixel row of the room Samus was on as it began its dive, which it pulls out past.
-    set_target_row: (self: Fly, target_row: number) -> (),
     [string]: any,
 }
 
@@ -17160,11 +17641,8 @@ export type Gamet = Enemy & {
     -- Sets it: whether the others of its five have been made: by it, by the leader that made it, or by the one it comes back in place of.
     --   five_made: Whether the others of its five have been made: by it, by the leader that made it, or by the one it comes back in place of.
     set_five_made: (self: Gamet, five_made: boolean) -> (),
-    -- What it is doing.
-    doing: (self: Gamet) -> "in_pipe" | "waiting_for_samus" | "rising" | "spreading" | "waiting_to_fly" | "flying",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Gamet, doing: "in_pipe" | "waiting_for_samus" | "rising" | "spreading" | "waiting_to_fly" | "flying") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Gamet) -> string,
     -- Where it was placed, on whole pixels: its place in the pipe.
     pipe: (self: Gamet) -> (number, number),
     -- Sets it: where it was placed, on whole pixels: its place in the pipe.
@@ -17214,37 +17692,26 @@ export type Geega = Enemy & {
     -- Sets it: how far it flies each update, as a number of pixels.
     --   speed: How far it flies each update, as a number of pixels.
     set_speed: (self: Geega, speed: number) -> (),
+    -- How far it flies across in an update, the way it faces.
+    step_across: (self: Geega) -> (number, number),
     -- The name of its flying timeline for the way it faces.
     flying: (self: Geega) -> string,
     -- Puts it back in its pipe if its middle has left the enemies' view, and returns whether it did.
     --   Gives: True where it was put back.
     gone_back_to_pipe: (self: Geega) -> boolean,
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Geega) -> string,
     -- The curve its swoop falls and climbs by, read as it enters its room; null until then.
     curve: (self: Geega) -> any?,
     -- Sets it: the curve its swoop falls and climbs by, read as it enters its room; null until then.
     --   curve: The curve its swoop falls and climbs by, read as it enters its room; null until then.
     set_curve: (self: Geega, curve: any?) -> (),
-    -- What it is doing.
-    doing: (self: Geega) -> "waiting_for_samus" | "about_to_fly" | "flying" | "flying_on" | "dipping" | "climbing",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Geega, doing: "waiting_for_samus" | "about_to_fly" | "flying" | "flying_on" | "dipping" | "climbing") -> (),
     -- Where it was placed, on whole pixels: its place in its pipe.
     pipe: (self: Geega) -> (number, number),
     -- Sets it: where it was placed, on whole pixels: its place in its pipe.
     --   x: Where it was placed, on whole pixels: its place in its pipe. Across.
     --   y: Where it was placed, on whole pixels: its place in its pipe. Down.
     set_pipe: (self: Geega, x: number, y: number) -> (),
-    -- The updates left before it flies out, once it is seen.
-    delay: (self: Geega) -> number,
-    -- Sets it: the updates left before it flies out, once it is seen.
-    --   delay: The updates left before it flies out, once it is seen.
-    set_delay: (self: Geega, delay: number) -> (),
-    -- Where on its curve its swoop is, in 256ths of a mark: the speed there is how far down or up it moves.
-    place: (self: Geega) -> number,
-    -- Sets it: where on its curve its swoop is, in 256ths of a mark: the speed there is how far down or up it moves.
-    --   place: Where on its curve its swoop is, in 256ths of a mark: the speed there is how far down or up it moves.
-    set_place: (self: Geega, place: number) -> (),
     [string]: any,
 }
 
@@ -17252,11 +17719,40 @@ export type Geega = Enemy & {
 export type GeegaCode = EnemyCode & {
     -- How far it flies each update, as a number of pixels.
     speed: ((self: Geega) -> number)?,
+    -- How far it flies across in an update, the way it faces.
+    step_across: ((self: Geega) -> (number, number))?,
     -- The name of its flying timeline for the way it faces.
     flying: ((self: Geega) -> string)?,
     -- Puts it back in its pipe if its middle has left the enemies' view, and returns whether it did.
     --   Gives: True where it was put back.
     gone_back_to_pipe: ((self: Geega) -> boolean)?,
+    [string]: any,
+}
+
+-- The Golden Torizo, which drops from above when Samus walks under it. Beyond what any Torizo does, it dodges missiles, catches super missiles and throws them back, sits on her when she rolls behind it, leaps at her when she keeps jumping, and shows its health in its colours.
+export type GoldenTorizo = Torizo & {
+    -- The colouring of its health: the first, highest first, whose least health it has.
+    --   Gives: The change of colours.
+    health_colouring: (self: GoldenTorizo) -> any,
+    -- Its code held as its room begins (golden torizo code), jump, run, fire and item cancel and nothing else, fills Samus's energy and ammunition to set amounts and gives her most of her equipment, as the cartridge does.
+    grant_secret_code: (self: GoldenTorizo) -> (),
+    -- The colouring it has from each least health, the highest first.
+    health_colourings: (self: GoldenTorizo) -> {{health: number, colours: any}},
+    -- How many updates on end Samus has been space jumping.
+    space_jumping: (self: GoldenTorizo) -> number,
+    -- Sets it: how many updates on end Samus has been space jumping.
+    --   space_jumping: How many updates on end Samus has been space jumping.
+    set_space_jumping: (self: GoldenTorizo, space_jumping: number) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "golden_torizo"; each left out does as the game does.
+export type GoldenTorizoCode = TorizoCode & {
+    -- The colouring of its health: the first, highest first, whose least health it has.
+    --   Gives: The change of colours.
+    health_colouring: ((self: GoldenTorizo) -> any)?,
+    -- Its code held as its room begins (golden torizo code), jump, run, fire and item cancel and nothing else, fills Samus's energy and ammunition to set amounts and gives her most of her equipment, as the cartridge does.
+    grant_secret_code: ((self: GoldenTorizo) -> ())?,
     [string]: any,
 }
 
@@ -17331,16 +17827,8 @@ export type Hibashi = Enemy & {
     set_rest_updates: (self: Hibashi, rest_updates: number) -> (),
     -- The part of the flame that touches: Samus, whom it hurts, and her shots and the grapple's line, which it takes by its reactions. It is one box for all three, as the cartridge's unseen part of the flame is, there only while the flame erupts and shaped by each step of the eruption.
     flame: (self: Hibashi) -> string,
-    -- What it is doing.
-    doing: (self: Hibashi) -> "resting" | "bursting" | "spent",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Hibashi, doing: "resting" | "bursting" | "spent") -> (),
-    -- The updates left before it bursts, at first as its data says and after that as it is placed with.
-    rest: (self: Hibashi) -> number,
-    -- Sets it: the updates left before it bursts, at first as its data says and after that as it is placed with.
-    --   rest: The updates left before it bursts, at first as its data says and after that as it is placed with.
-    set_rest: (self: Hibashi, rest: number) -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Hibashi) -> string,
     [string]: any,
 }
 
@@ -17360,23 +17848,15 @@ export type Hopper = Enemy & {
     -- Sets it: whether it hangs from a ceiling and hops downward.
     --   on_ceiling: Whether it hangs from a ceiling and hops downward.
     set_on_ceiling: (self: Hopper, on_ceiling: boolean) -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Hopper) -> string,
     -- Its hopping: when it leaps, how high and which way, and where it is in the leap.
     hop: (self: Hopper) -> any,
-    -- What it is doing.
-    doing: (self: Hopper) -> "choosing_hop" | "preparing" | "choosing_direction" | "starting" | "hopping" | "landed" | "waiting",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Hopper, doing: "choosing_hop" | "preparing" | "choosing_direction" | "starting" | "hopping" | "landed" | "waiting") -> (),
     -- Whether the hop chosen last is a big one.
     big: (self: Hopper) -> boolean,
     -- Sets it: whether the hop chosen last is a big one.
     --   big: Whether the hop chosen last is a big one.
     set_big: (self: Hopper, big: boolean) -> (),
-    -- Whether its timeline has given the cue "ready" since it last landed, so that it may hop again.
-    ready: (self: Hopper) -> boolean,
-    -- Sets it: whether its timeline has given the cue "ready" since it last landed, so that it may hop again.
-    --   ready: Whether its timeline has given the cue "ready" since it last landed, so that it may hop again.
-    set_ready: (self: Hopper, ready: boolean) -> (),
     [string]: any,
 }
 
@@ -17384,6 +17864,61 @@ export type Hopper = Enemy & {
 export type HopperCode = EnemyCode & {
     -- Whether it hangs from a ceiling and hops downward.
     on_ceiling: ((self: Hopper) -> boolean)?,
+    [string]: any,
+}
+
+-- A husk the giant Metroid has drained: it lies until something disturbs it, Samus coming to rest against it, after a moment, or at once whatever its kind says, and then crumbles to dust, row by row, and is gone. What the husks share is here: corpse, dead sidehopper and dead torizo each say how they lie and where their dust rises.
+export type Husk = Enemy & {
+    -- Whether its rows have begun to go.
+    has_begun_to_crumble: (self: Husk) -> boolean,
+    -- Leaves it whole, as nothing has disturbed it yet.
+    lie_whole: (self: Husk) -> (),
+    -- It lies until it is disturbed, and then crumbles away.
+    step_husk: (self: Husk) -> (),
+    -- What else it does on each update its rows go; nothing, but for one that sinks.
+    while_crumbling: (self: Husk) -> (),
+    -- Starts it crumbling at once.
+    crumble: (self: Husk) -> (),
+    -- Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
+    leave_dust: (self: Husk) -> (),
+    -- Where the puff of dust of a row is left.
+    --   Gives: The place, in the room.
+    dust_at: (self: Husk) -> (number, number),
+    -- A place for a puff beside it: `from` its middle, a little further along by chance.
+    --   from_x: Where its dust rises from, from its middle, in pixels. Across.
+    --   from_y: Where its dust rises from, from its middle, in pixels. Down.
+    --   Gives: The place, in the room.
+    dust_beside: (self: Husk, from_x: number, from_y: number) -> (number, number),
+    -- How its rows come apart; null until something disturbs it.
+    crumble_field: (self: Husk) -> any?,
+    -- Sets it: how its rows come apart; null until something disturbs it.
+    --   crumble_field: How its rows come apart; null until something disturbs it.
+    set_crumble_field: (self: Husk, crumble_field: any?) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "husk"; each left out does as the game does.
+export type HuskCode = EnemyCode & {
+    -- Whether its rows have begun to go.
+    has_begun_to_crumble: ((self: Husk) -> boolean)?,
+    -- Leaves it whole, as nothing has disturbed it yet.
+    lie_whole: ((self: Husk) -> ())?,
+    -- It lies until it is disturbed, and then crumbles away.
+    step_husk: ((self: Husk) -> ())?,
+    -- What else it does on each update its rows go; nothing, but for one that sinks.
+    while_crumbling: ((self: Husk) -> ())?,
+    -- Starts it crumbling at once.
+    crumble: ((self: Husk) -> ())?,
+    -- Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free.
+    leave_dust: ((self: Husk) -> ())?,
+    -- Where the puff of dust of a row is left.
+    --   Gives: The place, in the room.
+    dust_at: ((self: Husk) -> (number, number))?,
+    -- A place for a puff beside it: `from` its middle, a little further along by chance.
+    --   from_x: Where its dust rises from, from its middle, in pixels. Across.
+    --   from_y: Where its dust rises from, from its middle, in pixels. Down.
+    --   Gives: The place, in the room.
+    dust_beside: ((self: Husk, from_x: number, from_y: number) -> (number, number))?,
     [string]: any,
 }
 
@@ -17441,11 +17976,8 @@ export type KagoBug = ValuedProjectile & {
     check_clear: (self: KagoBug) -> (),
     -- Turns the jump into a fall.
     begin_fall: (self: KagoBug) -> (),
-    -- What it is doing.
-    doing: (self: KagoBug) -> "waiting" | "poised" | "jumping" | "falling" | "landed" | "shot_down",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: KagoBug, doing: "waiting" | "poised" | "jumping" | "falling" | "landed" | "shot_down") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: KagoBug) -> string,
     -- The updates left of its wait before it sets itself to jump.
     wait: (self: KagoBug) -> number,
     -- Sets it: the updates left of its wait before it sets itself to jump.
@@ -17520,6 +18052,10 @@ export type KiHunter = Enemy & {
     begin_wing_circle: (self: KiHunter) -> (),
     -- Moves its wings on by one update: with it while they are on, and fluttering down once they are loose.
     step_wings: (self: KiHunter) -> (),
+    -- How far the loose wings' arc turns this update, in 256ths of a step: the speed along the curve at the place they are on it.
+    wing_turn: (self: KiHunter) -> number,
+    -- Puts the loose wings' picture where they are.
+    place_loose_wings: (self: KiHunter) -> (),
     -- Slows its loose wings along the curve, never quite to a stop.
     slow_wings: (self: KiHunter) -> (),
     -- Whether an angle lies in the half turn from a quarter turn to three quarters.
@@ -17544,11 +18080,8 @@ export type KiHunter = Enemy & {
     wings_visual: (self: KiHunter) -> any?,
     -- The speed curve its loose wings turn by.
     curve: (self: KiHunter) -> any,
-    -- What it is doing.
-    doing: (self: KiHunter) -> "patrolling" | "swooping" | "striking" | "recovering" | "falling" | "start_hop" | "posed" | "hopping" | "thinking" | "choosing_spit",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: KiHunter, doing: "patrolling" | "swooping" | "striking" | "recovering" | "falling" | "start_hop" | "posed" | "hopping" | "thinking" | "choosing_spit") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: KiHunter) -> string,
     -- The way it flies, swoops or hops across, which its pictures show.
     heading: (self: KiHunter) -> "left" | "right",
     -- Sets it: the way it flies, swoops or hops across, which its pictures show.
@@ -17629,11 +18162,8 @@ export type KiHunter = Enemy & {
     -- Sets it: what steps its wings' timeline; null for one placed without wings.
     --   wings_player: What steps its wings' timeline; null for one placed without wings.
     set_wings_player: (self: KiHunter, wings_player: any?) -> (),
-    -- What has become of its wings.
-    wings: (self: KiHunter) -> "attached" | "circling" | "sinking" | "gone",
-    -- Sets it: what has become of its wings.
-    --   wings: What has become of its wings.
-    set_wings: (self: KiHunter, wings: "attached" | "circling" | "sinking" | "gone") -> (),
+    -- What has become of its wings, each a state of its own.
+    wings: (self: KiHunter) -> string,
     -- Where on their arc its loose wings are, in 256ths of a turn.
     wing_angle: (self: KiHunter) -> number,
     -- Sets it: where on their arc its loose wings are, in 256ths of a turn.
@@ -17690,6 +18220,10 @@ export type KiHunterCode = EnemyCode & {
     begin_wing_circle: ((self: KiHunter) -> ())?,
     -- Moves its wings on by one update: with it while they are on, and fluttering down once they are loose.
     step_wings: ((self: KiHunter) -> ())?,
+    -- How far the loose wings' arc turns this update, in 256ths of a step: the speed along the curve at the place they are on it.
+    wing_turn: ((self: KiHunter) -> number)?,
+    -- Puts the loose wings' picture where they are.
+    place_loose_wings: ((self: KiHunter) -> ())?,
     -- Slows its loose wings along the curve, never quite to a stop.
     slow_wings: ((self: KiHunter) -> ())?,
     -- Whether an angle lies in the half turn from a quarter turn to three quarters.
@@ -17836,6 +18370,8 @@ export type Kraid = Boss & {
     -- Has it wait `updates` updates before it rises, in place of its own wait: the demonstration that plays in its room shortens it.
     --   updates: How many updates it waits from now.
     wait_before_rising: (self: Kraid, updates: number) -> (),
+    -- Its foot and its arm, after the step of every stage but its last.
+    step_limbs: (self: Kraid) -> (),
     -- Its rising out of the floor: Samus is kept to the first screen while rocks fly and it comes up, but not in a randomizer game, where she may come in by the door of the second and is let go back out by it, as Map Rando has it.
     --   samus: The player, kept to the first screen.
     step_rise: (self: Kraid, samus: Player) -> (),
@@ -17941,6 +18477,11 @@ export type Kraid = Boss & {
     -- Moves one of its parts' timelines on, acts on its cues, and shows it. An arm its own cue has slowed shows its slow swing from its next step, and none of the cues left of the step it was on come.
     --   part: The part's name.
     step_own_part: (self: Kraid, part: string) -> (),
+    -- The session's count of steps the gradual fades share, handed as this is made.
+    fade_count_field: (self: Kraid) -> any,
+    -- Sets it: the session's count of steps the gradual fades share, handed as this is made.
+    --   fade_count_field: The session's count of steps the gradual fades share, handed as this is made.
+    set_fade_count_field: (self: Kraid, fade_count_field: any) -> (),
     -- Where its body's left edge lies from its place, in pixels: each is so for heights at or below "From" of its place that none before it takes, the lowest down the room first.
     body_edge: (self: Kraid) -> {{from: number, left: number}},
     -- Most health first, the colours of its body and head and of its parts at each least health, and of its eyes there.
@@ -18074,41 +18615,20 @@ export type Kraid = Boss & {
     sink_crumbles: (self: Kraid) -> {any},
     -- The walks it may take next from each place it may stand, by how far across the room that is, in pixels.
     walks: (self: Kraid) -> any,
-    -- The part of its fight it is in.
-    stage: (self: Kraid) -> "rising" | "fighting" | "growing" | "dying" | "sunk",
-    -- Sets it: the part of its fight it is in.
-    --   stage: The part of its fight it is in.
-    set_stage: (self: Kraid, stage: "rising" | "fighting" | "growing" | "dying" | "sunk") -> (),
-    -- The step of its rise it is at.
-    rise: (self: Kraid) -> "wait" | "show_body" | "start_quake" | "slow_rocks" | "fast_rocks" | "raise_body",
-    -- Sets it: the step of its rise it is at.
-    --   rise: The step of its rise it is at.
-    set_rise: (self: Kraid, rise: "wait" | "show_body" | "start_quake" | "slow_rocks" | "fast_rocks" | "raise_body") -> (),
-    -- What its head is doing in the fight.
-    fight: (self: Kraid) -> "first_thinking" | "second_thinking" | "mouth_open_attack" | "mouth_open_reaction" | "wait_before_eye_glow" | "begin_eye_glow" | "glow_eye" | "unglow_eye" | "head_before_growth",
-    -- Sets it: what its head is doing in the fight.
-    --   fight: What its head is doing in the fight.
-    set_fight: (self: Kraid, fight: "first_thinking" | "second_thinking" | "mouth_open_attack" | "mouth_open_reaction" | "wait_before_eye_glow" | "begin_eye_glow" | "glow_eye" | "unglow_eye" | "head_before_growth") -> (),
-    -- The step of its growth it is at.
-    growth: (self: Kraid) -> "release_camera" | "break_ceiling" | "bring_in_front" | "settle_parts" | "show_backdrop" | "fade_backdrop",
-    -- Sets it: the step of its growth it is at.
-    --   growth: The step of its growth it is at.
-    set_growth: (self: Kraid, growth: "release_camera" | "break_ceiling" | "bring_in_front" | "settle_parts" | "show_backdrop" | "fade_backdrop") -> (),
-    -- The step of its death it is at.
-    death: (self: Kraid) -> "fade_out" | "show_body" | "start_sinking" | "sink",
-    -- Sets it: the step of its death it is at.
-    --   death: The step of its death it is at.
-    set_death: (self: Kraid, death: "fade_out" | "show_body" | "start_sinking" | "sink") -> (),
-    -- The step it is at once sunk.
-    sinking: (self: Kraid) -> "hide_body" | "wait" | "fade_in" | "finished",
-    -- Sets it: the step it is at once sunk.
-    --   sinking: The step it is at once sunk.
-    set_sinking: (self: Kraid, sinking: "hide_body" | "wait" | "fade_in" | "finished") -> (),
-    -- What its legs are doing.
-    foot: (self: Kraid) -> "resting" | "first_thinking" | "prepare_lunge" | "lunge" | "wait_before_retreat" | "retreat" | "walk_to_start" | "wait_before_second" | "second_begin" | "second_thinking" | "walking_right" | "walking_left",
-    -- Sets it: what its legs are doing.
-    --   foot: What its legs are doing.
-    set_foot: (self: Kraid, foot: "resting" | "first_thinking" | "prepare_lunge" | "lunge" | "wait_before_retreat" | "retreat" | "walk_to_start" | "wait_before_second" | "second_begin" | "second_thinking" | "walking_right" | "walking_left") -> (),
+    -- The part of its fight it is in, each stage of it a state of its own.
+    stage: (self: Kraid) -> string,
+    -- The step of its rise it is at, each stage of it a state of its own.
+    rise: (self: Kraid) -> string,
+    -- What its head is doing in the fight, each stage of it a state of its own.
+    fight: (self: Kraid) -> string,
+    -- The step of its growth it is at, each stage of it a state of its own.
+    growth: (self: Kraid) -> string,
+    -- The step of its death it is at, each stage of it a state of its own.
+    death: (self: Kraid) -> string,
+    -- The step it is at once sunk, each stage of it a state of its own.
+    sinking: (self: Kraid) -> string,
+    -- What its legs are doing, each stage of it a state of its own.
+    foot: (self: Kraid) -> string,
     -- How the swing of its arm stands.
     swing: (self: Kraid) -> "away" | "before_pause" | "past_pause",
     -- Sets it: how the swing of its arm stands.
@@ -18260,6 +18780,8 @@ export type KraidCode = BossCode & {
     -- Has it wait `updates` updates before it rises, in place of its own wait: the demonstration that plays in its room shortens it.
     --   updates: How many updates it waits from now.
     wait_before_rising: ((self: Kraid, updates: number) -> ())?,
+    -- Its foot and its arm, after the step of every stage but its last.
+    step_limbs: ((self: Kraid) -> ())?,
     -- Its rising out of the floor: Samus is kept to the first screen while rocks fly and it comes up, but not in a randomizer game, where she may come in by the door of the second and is let go back out by it, as Map Rando has it.
     --   samus: The player, kept to the first screen.
     step_rise: ((self: Kraid, samus: Player) -> ())?,
@@ -18393,6 +18915,8 @@ export type KraidLint = Enemy & {
     -- Shows it in the colours of Kraid's parts at once, in place of those it showed before, unless it shows its flash's this update. A change is worked out for it by the picture it shows, so while it shows none it is shown none.
     --   colours: The change of colours Kraid's parts are in, kept until he gives another.
     take_kraids_colours: (self: KraidLint, colours: any) -> (),
+    -- A touch of Kraid's arm has the one it sets off fire at once, from its first turn on.
+    arm_touched: (self: KraidLint) -> (),
     -- Shows it in its flash's colours or in Kraid's, whichever it shows this update.
     show_own_colours: (self: KraidLint) -> (),
     -- Has it show its flash's colours, or Kraid's again.
@@ -18411,11 +18935,8 @@ export type KraidLint = Enemy & {
     -- Sets it: the Kraid it belongs to; null until its first turn finds him.
     --   kraid: The Kraid it belongs to; null until its first turn finds him.
     set_kraid: (self: KraidLint, kraid: Kraid?) -> (),
-    -- What it is doing.
-    phase: (self: KraidLint) -> "inactive" | "align" | "produce" | "charge" | "fire",
-    -- Sets it: what it is doing.
-    --   phase: What it is doing.
-    set_phase: (self: KraidLint, phase: "inactive" | "align" | "produce" | "charge" | "fire") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    phase: (self: KraidLint) -> string,
     -- How many more updates it waits inside his belly, or gathers.
     wait: (self: KraidLint) -> number,
     -- Sets it: how many more updates it waits inside his belly, or gathers.
@@ -18487,6 +19008,8 @@ export type KraidLintCode = EnemyCode & {
     -- Shows it in the colours of Kraid's parts at once, in place of those it showed before, unless it shows its flash's this update. A change is worked out for it by the picture it shows, so while it shows none it is shown none.
     --   colours: The change of colours Kraid's parts are in, kept until he gives another.
     take_kraids_colours: ((self: KraidLint, colours: any) -> ())?,
+    -- A touch of Kraid's arm has the one it sets off fire at once, from its first turn on.
+    arm_touched: ((self: KraidLint) -> ())?,
     -- Shows it in its flash's colours or in Kraid's, whichever it shows this update.
     show_own_colours: ((self: KraidLint) -> ())?,
     -- Has it show its flash's colours, or Kraid's again.
@@ -18527,6 +19050,8 @@ export type KraidNail = Enemy & {
     --   x: The speed it flies at. Across.
     --   y: The speed it flies at. Down.
     set_flight: (self: KraidNail, x: number, y: number) -> (),
+    -- A touch of Kraid's arm is nothing to a nail.
+    arm_touched: (self: KraidNail) -> (),
     -- Shows it in the colours of Kraid's parts at once, in place of those it showed before. A change is worked out for it by the picture it shows, so while it shows none it is shown none.
     --   colours: The change of colours Kraid's parts are in; nothing is done where it is the one last shown.
     take_kraids_colours: (self: KraidNail, colours: any) -> (),
@@ -18547,11 +19072,8 @@ export type KraidNail = Enemy & {
     -- Sets it: the Kraid it belongs to; null until its first turn finds him.
     --   kraid: The Kraid it belongs to; null until its first turn finds him.
     set_kraid: (self: KraidNail, kraid: Kraid?) -> (),
-    -- What it is doing.
-    phase: (self: KraidNail) -> "wait_before_launch" | "launch" | "wait_for_spike" | "fly",
-    -- Sets it: what it is doing.
-    --   phase: What it is doing.
-    set_phase: (self: KraidNail, phase: "wait_before_launch" | "launch" | "wait_for_spike" | "fly") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    phase: (self: KraidNail) -> string,
     -- How many more updates it waits before it sets off.
     wait: (self: KraidNail) -> number,
     -- Sets it: how many more updates it waits before it sets off.
@@ -18590,6 +19112,8 @@ export type KraidNailCode = EnemyCode & {
     started_far_left: ((self: KraidNail) -> boolean)?,
     -- The speed it flies at.
     flight: ((self: KraidNail) -> (number, number))?,
+    -- A touch of Kraid's arm is nothing to a nail.
+    arm_touched: ((self: KraidNail) -> ())?,
     -- Shows it in the colours of Kraid's parts at once, in place of those it showed before. A change is worked out for it by the picture it shows, so while it shows none it is shown none.
     --   colours: The change of colours Kraid's parts are in; nothing is done where it is the one last shown.
     take_kraids_colours: ((self: KraidNail, colours: any) -> ())?,
@@ -18663,26 +19187,13 @@ export type Kzan = Enemy & {
     -- Moves it to a height, and gives Samus the whole pixels it went to move by, if she rides it where it then is (is ridden by player, by its own closeness): her feet need not be at its top, and risen into it from below with her middle above its own she is carried too. That is all it does to her as it moves: one it comes down on is not pushed ahead of it, and what it gives her is part of her own move of that update, so a Samus whose state makes no such move is left where she is.
     --   height: Where in the room it goes to, down from the top, part of a pixel and all.
     move_to: (self: Kzan, height: number) -> (),
-    -- What it is doing.
-    doing: (self: Kzan) -> "waiting_to_fall" | "falling" | "waiting_to_rise" | "rising",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Kzan, doing: "waiting_to_fall" | "falling" | "waiting_to_rise" | "rising") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Kzan) -> string,
     -- The updates left of its wait at the top, counted within sixteen bits, so that one of none goes round to the longest.
     wait: (self: Kzan) -> number,
     -- Sets it: the updates left of its wait at the top, counted within sixteen bits, so that one of none goes round to the longest.
     --   wait: The updates left of its wait at the top, counted within sixteen bits, so that one of none goes round to the longest.
     set_wait: (self: Kzan, wait: number) -> (),
-    -- The updates left of its rest at the bottom.
-    rest: (self: Kzan) -> number,
-    -- Sets it: the updates left of its rest at the bottom.
-    --   rest: The updates left of its rest at the bottom.
-    set_rest: (self: Kzan, rest: number) -> (),
-    -- How fast it drops now, in pixels an update; set to its first speed again before each drop.
-    speed: (self: Kzan) -> number,
-    -- Sets it: how fast it drops now, in pixels an update; set to its first speed again before each drop.
-    --   speed: How fast it drops now, in pixels an update; set to its first speed again before each drop.
-    set_speed: (self: Kzan, speed: number) -> (),
     -- The height in the room it was placed at, in pixels: the top of its run.
     top: (self: Kzan) -> number,
     -- Sets it: the height in the room it was placed at, in pixels: the top of its run.
@@ -18767,21 +19278,12 @@ export type Magdollite = Enemy & {
     on_hand_cue: (self: Magdollite, cue: string) -> (),
     -- Moves the pillar's and hand's pictures on, puts them where they are, and sizes the hurtbox to cover head to hand.
     show_pillar_parts: (self: Magdollite) -> (),
-    -- What its head is doing.
-    head: (self: Magdollite) -> "waiting" | "submerging" | "submerged" | "waiting_for_arm" | "arm_landed" | "emerging" | "surfaced",
-    -- Sets it: what its head is doing.
-    --   head: What its head is doing.
-    set_head: (self: Magdollite, head: "waiting" | "submerging" | "submerged" | "waiting_for_arm" | "arm_landed" | "emerging" | "surfaced") -> (),
-    -- What its pillar is doing.
-    pillar: (self: Magdollite) -> "dormant" | "released" | "rising" | "at_apex" | "falling",
-    -- Sets it: what its pillar is doing.
-    --   pillar: What its pillar is doing.
-    set_pillar: (self: Magdollite, pillar: "dormant" | "released" | "rising" | "at_apex" | "falling") -> (),
-    -- What its hand is doing.
-    hand: (self: Magdollite) -> "waiting_for_attack" | "throwing" | "thrown" | "rising_with_pillar" | "falling_with_pillar",
-    -- Sets it: what its hand is doing.
-    --   hand: What its hand is doing.
-    set_hand: (self: Magdollite, hand: "waiting_for_attack" | "throwing" | "thrown" | "rising_with_pillar" | "falling_with_pillar") -> (),
+    -- What its head is doing, each stage of it a state of its own.
+    head: (self: Magdollite) -> string,
+    -- What its pillar is doing, each stage of it a state of its own.
+    pillar: (self: Magdollite) -> string,
+    -- What its hand is doing, each stage of it a state of its own.
+    hand: (self: Magdollite) -> string,
     -- The height in the room it was placed at, in pixels, which its head and its pillar are put back by.
     origin_y: (self: Magdollite) -> number,
     -- Sets it: the height in the room it was placed at, in pixels, which its head and its pillar are put back by.
@@ -18940,15 +19442,12 @@ export type MamaTurtle = Enemy & {
     --   speed: Her speed across, or what it gains, in pixels an update.
     --   Gives: The speed the other way.
     reversed: (self: MamaTurtle, speed: number) -> number,
+    -- What she is doing, each stage of it a state of its own.
+    doing: (self: MamaTurtle) -> string,
     -- How high her shell stands at each pixel from her middle to the left, her middle first, in pixels and negative.
     shell_left: (self: MamaTurtle) -> {number},
     -- How high her shell stands at each pixel to the right of her middle, the first of them first, in pixels and negative.
     shell_right: (self: MamaTurtle) -> {number},
-    -- What she is doing.
-    doing: (self: MamaTurtle) -> "placed" | "placed_and_woken" | "posed" | "asleep" | "woken" | "leaving_shell" | "entering_shell" | "rising_to_hover" | "hovering" | "rising_to_peak" | "hovering_at_peak" | "falling",
-    -- Sets it: what she is doing.
-    --   doing: What she is doing.
-    set_doing: (self: MamaTurtle, doing: "placed" | "placed_and_woken" | "posed" | "asleep" | "woken" | "leaving_shell" | "entering_shell" | "rising_to_hover" | "hovering" | "rising_to_peak" | "hovering_at_peak" | "falling") -> (),
     -- The updates left of her rise to where she hovers, or of her pause at the top of her climb.
     wait: (self: MamaTurtle) -> number,
     -- Sets it: the updates left of her rise to where she hovers, or of her pause at the top of her climb.
@@ -19037,11 +19536,8 @@ export type Metroid = Enemy & {
     show_shell: (self: Metroid) -> (),
     -- The sounds of its eight cries, by name, of which its cue "cry" sounds one at random.
     cries: (self: Metroid) -> {string},
-    -- How it is moving.
-    moving: (self: Metroid) -> "homing" | "closing" | "attached" | "escaping",
-    -- Sets it: how it is moving.
-    --   moving: How it is moving.
-    set_moving: (self: Metroid, moving: "homing" | "closing" | "attached" | "escaping") -> (),
+    -- How it is moving, each stage of it a state of its own.
+    moving: (self: Metroid) -> string,
     -- How many of escape moves it has yet to make; they count down while it is frozen too.
     escape_moves_left: (self: Metroid) -> number,
     -- Sets it: how many of escape moves it has yet to make; they count down while it is frozen too.
@@ -19356,15 +19852,6 @@ export type MotherBrain = Boss & {
     step_hand_beam: (self: MotherBrain) -> (),
     -- Gathers the beam at her hand and aims it at Samus. With no place free in the room for its glow there is no beam, and what a beam still laying itself down goes by is left as it was.
     begin_hand_beam: (self: MotherBrain) -> (),
-    -- A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits it: across by the heading's sine, down by the sine a quarter turn on.
-    --   speed_in256ths: The speed, in 256ths of a pixel an update.
-    --   heading: The heading, in 256ths of a turn.
-    --   Gives: The speed across and down.
-    along_heading: (self: MotherBrain, speed_in256ths: number, heading: number) -> (number, number),
-    -- A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.
-    --   distance: The distance, or a speed an update.
-    --   Gives: The distance in whole 256ths of a pixel.
-    in256ths: (self: MotherBrain, distance: number) -> number,
     -- Lays down the next piece of the beam from her hand: a step further along its line and knocked a little off it by chance. One that lands outside the fighting floor blows up instead. With no place free in the room for it nothing is laid down, nothing blows up and no number is drawn, and the beam goes on from where it was.
     lay_hand_beam_piece: (self: MotherBrain) -> (),
     -- Acts on a cue of her brain's timeline.
@@ -19706,18 +20193,12 @@ export type MotherBrain = Boss & {
     -- Sets it: the terrain patch of the ceiling, laid as the room begins to flash.
     --   ceiling_patch: The terrain patch of the ceiling, laid as the room begins to flash.
     set_ceiling_patch: (self: MotherBrain, ceiling_patch: string) -> (),
-    -- The step of her seeming death she is at.
-    descent: (self: MotherBrain) -> "initial_pause" | "pause_before_lock" | "pause_before_music" | "pause_before_unlock" | "pause_before_flash" | "fade_to_grey" | "collapse_tubes",
-    -- Sets it: the step of her seeming death she is at.
-    --   descent: The step of her seeming death she is at.
-    set_descent: (self: MotherBrain, descent: "initial_pause" | "pause_before_lock" | "pause_before_music" | "pause_before_unlock" | "pause_before_flash" | "fade_to_grey" | "collapse_tubes") -> (),
+    -- The step of her seeming death she is at, each stage of it a state of its own.
+    descent: (self: MotherBrain) -> string,
     -- The hold her tubes' falling has on Samus, who can do nothing meanwhile.
     lock: (self: MotherBrain) -> any,
-    -- The step of her rising she is at.
-    ascent: (self: MotherBrain) -> "draw_mural" | "set_up_body" | "set_up_brain" | "pause_for_suspense" | "prepare_for_rising" | "wait_before_pause" | "continue_pausing" | "start_rising" | "rise" | "wait_until_standing" | "colours_return",
-    -- Sets it: the step of her rising she is at.
-    --   ascent: The step of her rising she is at.
-    set_ascent: (self: MotherBrain, ascent: "draw_mural" | "set_up_body" | "set_up_brain" | "pause_for_suspense" | "prepare_for_rising" | "wait_before_pause" | "continue_pausing" | "start_rising" | "rise" | "wait_until_standing" | "colours_return") -> (),
+    -- The step of her rising she is at, each stage of it a state of its own.
+    ascent: (self: MotherBrain) -> string,
     -- The number in tube drops of the pipe that lets go next, or has and is yet to be cleared from the terrain.
     next_tube: (self: MotherBrain) -> number,
     -- Sets it: the number in tube drops of the pipe that lets go next, or has and is yet to be cleared from the terrain.
@@ -19786,21 +20267,17 @@ export type MotherBrain = Boss & {
     rainbow_explosions: (self: MotherBrain) -> {{x: number, y: number}},
     -- The beam's blasts still playing, each with where it stays from Samus.
     following_blasts: (self: MotherBrain) -> {{blast: any, from_x: number, from_y: number}},
-    -- The step of her finishing off Samus she is at.
-    finish_off: (self: MotherBrain) -> "attack_until_samus_is_low" | "stand_up" | "admire" | "charge_final_beam" | "bring_in_baby" | "fire_final_beam" | "final_beam_holding",
-    -- Sets it: the step of her finishing off Samus she is at.
-    --   finish_off: The step of her finishing off Samus she is at.
-    set_finish_off: (self: MotherBrain, finish_off: "attack_until_samus_is_low" | "stand_up" | "admire" | "charge_final_beam" | "bring_in_baby" | "fire_final_beam" | "final_beam_holding") -> (),
-    -- The step of her draining she is at.
-    drain: (self: MotherBrain) -> "taken_aback" | "regain_balance" | "firing_rainbow_beam" | "rainbow_beam_run_out" | "move_to_back_of_room" | "slump_once_neck_is_raised" | "wait_before_greying" | "transition_to_grey",
-    -- Sets it: the step of her draining she is at.
-    --   drain: The step of her draining she is at.
-    set_drain: (self: MotherBrain, drain: "taken_aback" | "regain_balance" | "firing_rainbow_beam" | "rainbow_beam_run_out" | "move_to_back_of_room" | "slump_once_neck_is_raised" | "wait_before_greying" | "transition_to_grey") -> (),
-    -- The step of her coming back she is at.
-    revival: (self: MotherBrain) -> "inanimate_grey" | "show_signs_of_life" | "transition_from_grey" | "wake_up" | "wake_up_stretch" | "walk_up_to_baby" | "prepare_neck_for_baby_death" | "finish_preparing_for_baby_death" | "murder_baby_attack" | "murder_baby_attack_cooldown" | "prepare_for_final_baby_attack" | "execute_final_baby_attack" | "final_baby_attack_holding",
-    -- Sets it: the step of her coming back she is at.
-    --   revival: The step of her coming back she is at.
-    set_revival: (self: MotherBrain, revival: "inanimate_grey" | "show_signs_of_life" | "transition_from_grey" | "wake_up" | "wake_up_stretch" | "walk_up_to_baby" | "prepare_neck_for_baby_death" | "finish_preparing_for_baby_death" | "murder_baby_attack" | "murder_baby_attack_cooldown" | "prepare_for_final_baby_attack" | "execute_final_baby_attack" | "final_baby_attack_holding") -> (),
+    -- The step of her finishing off Samus she is at, each stage of it a state of its own.
+    finish_off: (self: MotherBrain) -> string,
+    -- Whether the step of her late fight's stage asked for the next to be played on this update too.
+    again: (self: MotherBrain) -> boolean,
+    -- Sets it: whether the step of her late fight's stage asked for the next to be played on this update too.
+    --   again: Whether the step of her late fight's stage asked for the next to be played on this update too.
+    set_again: (self: MotherBrain, again: boolean) -> (),
+    -- The step of her draining she is at, each stage of it a state of its own.
+    drain: (self: MotherBrain) -> string,
+    -- The step of her coming back she is at, each stage of it a state of its own.
+    revival: (self: MotherBrain) -> string,
     -- How wide the beam is, in halves of a step of angle.
     beam_width: (self: MotherBrain) -> number,
     -- Sets it: how wide the beam is, in halves of a step of angle.
@@ -19889,21 +20366,12 @@ export type MotherBrain = Boss & {
     set_samus_can_stand: (self: MotherBrain, samus_can_stand: boolean) -> (),
     -- The bombs she has thrown, those gone left in until they are next counted (bomb count).
     bombs: (self: MotherBrain) -> {Shot},
-    -- What she is doing in her second fight.
-    fight: (self: MotherBrain) -> "stretching_shake_head" | "stretching_bring_head_up" | "stretching_finish" | "thinking" | "try_attack" | "bomb_decide_walking" | "bomb_walking_back" | "bomb_crouch" | "bomb_fired" | "bomb_stand_up" | "laser_aim_quickly" | "laser_aim_slowly_and_fire" | "laser_finish" | "hand_beam",
-    -- Sets it: what she is doing in her second fight.
-    --   fight: What she is doing in her second fight.
-    set_fight: (self: MotherBrain, fight: "stretching_shake_head" | "stretching_bring_head_up" | "stretching_finish" | "thinking" | "try_attack" | "bomb_decide_walking" | "bomb_walking_back" | "bomb_crouch" | "bomb_fired" | "bomb_stand_up" | "laser_aim_quickly" | "laser_aim_slowly_and_fire" | "laser_finish" | "hand_beam") -> (),
-    -- The step of her attack she is at.
-    attack: (self: MotherBrain) -> "choose" | "cooldown" | "end",
-    -- Sets it: the step of her attack she is at.
-    --   attack: The step of her attack she is at.
-    set_attack: (self: MotherBrain, attack: "choose" | "cooldown" | "end") -> (),
-    -- The step of her hand's beam she is at.
-    hand_beam: (self: MotherBrain) -> "back_up" | "wait_for_bombs" | "firing" | "finish",
-    -- Sets it: the step of her hand's beam she is at.
-    --   hand_beam: The step of her hand's beam she is at.
-    set_hand_beam: (self: MotherBrain, hand_beam: "back_up" | "wait_for_bombs" | "firing" | "finish") -> (),
+    -- What she is doing in her second fight, each stage of it a state of its own.
+    fight: (self: MotherBrain) -> string,
+    -- The step of her attack she is at, each stage of it a state of its own.
+    attack: (self: MotherBrain) -> string,
+    -- The step of her hand's beam she is at, each stage of it a state of its own.
+    hand_beam: (self: MotherBrain) -> string,
     -- How many more updates she rests after an attack.
     attack_cooldown: (self: MotherBrain) -> number,
     -- Sets it: how many more updates she rests after an attack.
@@ -19946,6 +20414,11 @@ export type MotherBrain = Boss & {
     -- Sets it: the way her hand's beam runs, in 256ths of a turn from straight down toward the right.
     --   hand_beam_angle: The way her hand's beam runs, in 256ths of a turn from straight down toward the right.
     set_hand_beam_angle: (self: MotherBrain, hand_beam_angle: number) -> (),
+    -- The session's escape's countdown, handed as this is made.
+    escape: (self: MotherBrain) -> any,
+    -- Sets it: the session's escape's countdown, handed as this is made.
+    --   escape: The session's escape's countdown, handed as this is made.
+    set_escape: (self: MotherBrain, escape: any) -> (),
     -- Where she bursts as she dies, from her body, in groups of four taken in turn.
     death_explosions: (self: MotherBrain) -> {{{x: number, y: number}}},
     -- Where the dust and blasts go off at the way out, in the room, taken in turn.
@@ -19961,21 +20434,17 @@ export type MotherBrain = Boss & {
     -- Sets it: the change to the terrain that opens the way out; null until her values are read.
     --   escape_door_change: The change to the terrain that opens the way out; null until her values are read.
     set_escape_door_change: (self: MotherBrain, escape_door_change: any?) -> (),
-    -- What she is doing in her last form.
-    third: (self: MotherBrain) -> "recover_make_some_distance" | "recover_setup_for_fighting" | "fighting_main" | "fighting_attack_cooldown",
-    -- Sets it: what she is doing in her last form.
-    --   third: What she is doing in her last form.
-    set_third: (self: MotherBrain, third: "recover_make_some_distance" | "recover_setup_for_fighting" | "fighting_main" | "fighting_attack_cooldown") -> (),
-    -- How she walks in her last form.
-    third_walk: (self: MotherBrain) -> "inactive" | "try_to_inch_forward" | "retreat_quickly" | "retreat_slowly",
-    -- Sets it: how she walks in her last form.
-    --   third_walk: How she walks in her last form.
-    set_third_walk: (self: MotherBrain, third_walk: "inactive" | "try_to_inch_forward" | "retreat_quickly" | "retreat_slowly") -> (),
-    -- What her neck does in her last form.
-    third_neck: (self: MotherBrain) -> "inactive" | "normal" | "start_recoil_recovery" | "recoil_recovery" | "start_hyper_beam_recoil" | "hyper_beam_recoil",
-    -- Sets it: what her neck does in her last form.
-    --   third_neck: What her neck does in her last form.
-    set_third_neck: (self: MotherBrain, third_neck: "inactive" | "normal" | "start_recoil_recovery" | "recoil_recovery" | "start_hyper_beam_recoil" | "hyper_beam_recoil") -> (),
+    -- What she is doing in her last form, each stage of it a state of its own.
+    third: (self: MotherBrain) -> string,
+    -- How she walks in her last form, each stage of it a state of its own.
+    third_walk: (self: MotherBrain) -> string,
+    -- The number her last walk was given this update, whose second binary digit says how fast a step forward is.
+    walk_roll: (self: MotherBrain) -> number,
+    -- Sets it: the number her last walk was given this update, whose second binary digit says how fast a step forward is.
+    --   walk_roll: The number her last walk was given this update, whose second binary digit says how fast a step forward is.
+    set_walk_roll: (self: MotherBrain, walk_roll: number) -> (),
+    -- What her neck does in her last form, each stage of it a state of its own.
+    third_neck: (self: MotherBrain) -> string,
     -- How many more updates her neck is thrown back, or swings down after it.
     third_neck_timer: (self: MotherBrain) -> number,
     -- Sets it: how many more updates her neck is thrown back, or swings down after it.
@@ -19986,11 +20455,8 @@ export type MotherBrain = Boss & {
     -- Sets it: how far across the room her step takes her in her last form, in pixels.
     --   third_target_x: How far across the room her step takes her in her last form, in pixels.
     set_third_target_x: (self: MotherBrain, third_target_x: number) -> (),
-    -- The step of her death she is at.
-    death: (self: MotherBrain) -> "move_to_back_of_room" | "idle_whilst_exploding" | "stumble_to_middle_of_room" | "brain_comes_away" | "explodes_before_body_fades" | "fade_out_body" | "final_few_explosions" | "realize_decapitation" | "brain_falls_to_ground" | "brain_settles" | "lies_still_before_greying" | "fade_to_grey" | "corpse_tips_over" | "corpse_rots_away" | "pause_before_escape" | "hold_before_escape" | "start_escape" | "type_out_escape_text" | "escape_door_bursts" | "blow_up_escape_door" | "keep_earthquake_going",
-    -- Sets it: the step of her death she is at.
-    --   death: The step of her death she is at.
-    set_death: (self: MotherBrain, death: "move_to_back_of_room" | "idle_whilst_exploding" | "stumble_to_middle_of_room" | "brain_comes_away" | "explodes_before_body_fades" | "fade_out_body" | "final_few_explosions" | "realize_decapitation" | "brain_falls_to_ground" | "brain_settles" | "lies_still_before_greying" | "fade_to_grey" | "corpse_tips_over" | "corpse_rots_away" | "pause_before_escape" | "hold_before_escape" | "start_escape" | "type_out_escape_text" | "escape_door_bursts" | "blow_up_escape_door" | "keep_earthquake_going") -> (),
+    -- The step of her death she is at, each stage of it a state of its own.
+    death: (self: MotherBrain) -> string,
     -- How many more updates until she next bursts, or the way out does.
     burst_wait: (self: MotherBrain) -> number,
     -- Sets it: how many more updates until she next bursts, or the way out does.
@@ -20242,15 +20708,6 @@ export type MotherBrainCode = BossCode & {
     step_hand_beam: ((self: MotherBrain) -> ())?,
     -- Gathers the beam at her hand and aims it at Samus. With no place free in the room for its glow there is no beam, and what a beam still laying itself down goes by is left as it was.
     begin_hand_beam: ((self: MotherBrain) -> ())?,
-    -- A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits it: across by the heading's sine, down by the sine a quarter turn on.
-    --   speed_in256ths: The speed, in 256ths of a pixel an update.
-    --   heading: The heading, in 256ths of a turn.
-    --   Gives: The speed across and down.
-    along_heading: ((self: MotherBrain, speed_in256ths: number, heading: number) -> (number, number))?,
-    -- A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.
-    --   distance: The distance, or a speed an update.
-    --   Gives: The distance in whole 256ths of a pixel.
-    in256ths: ((self: MotherBrain, distance: number) -> number)?,
     -- Lays down the next piece of the beam from her hand: a step further along its line and knocked a little off it by chance. One that lands outside the fighting floor blows up instead. With no place free in the room for it nothing is laid down, nothing blows up and no number is drawn, and the beam goes on from where it was.
     lay_hand_beam_piece: ((self: MotherBrain) -> ())?,
     -- Acts on a cue of her brain's timeline.
@@ -20512,11 +20969,19 @@ export type MotherBrainBaby = Enemy & {
     -- Sets it: the Mother Brain whose fight it has come to; null until it is told.
     --   mother: The Mother Brain whose fight it has come to; null until it is told.
     set_mother: (self: MotherBrainBaby, mother: MotherBrain?) -> (),
-    -- What it is doing.
-    phase: (self: MotherBrainBaby) -> "dash_onto_screen" | "curve_toward_head" | "get_in_her_face" | "latch_onto_mother_brain" | "set_mother_brain_stumbling" | "begin_draining" | "wait_for_corpse" | "stop_draining" | "let_go" | "move_to_ceiling" | "move_to_samus" | "latch_onto_samus" | "heal_samus" | "shield_samus" | "release_samus" | "stare_down" | "fly_to_right_edge" | "move_to_charge_start" | "begin_charge" | "charge" | "take_final_blow" | "play_samus_theme" | "prepare_samus" | "death_sequence" | "pause_after_fade" | "let_samus_glow" | "lights_return",
-    -- Sets it: what it is doing.
-    --   phase: What it is doing.
-    set_phase: (self: MotherBrainBaby, phase: "dash_onto_screen" | "curve_toward_head" | "get_in_her_face" | "latch_onto_mother_brain" | "set_mother_brain_stumbling" | "begin_draining" | "wait_for_corpse" | "stop_draining" | "let_go" | "move_to_ceiling" | "move_to_samus" | "latch_onto_samus" | "heal_samus" | "shield_samus" | "release_samus" | "stare_down" | "fly_to_right_edge" | "move_to_charge_start" | "begin_charge" | "charge" | "take_final_blow" | "play_samus_theme" | "prepare_samus" | "death_sequence" | "pause_after_fade" | "let_samus_glow" | "lights_return") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    phase: (self: MotherBrainBaby) -> string,
+    -- Whether the step of its stage asked for the next to be played on this update too.
+    again: (self: MotherBrainBaby) -> boolean,
+    -- Sets it: whether the step of its stage asked for the next to be played on this update too.
+    --   again: Whether the step of its stage asked for the next to be played on this update too.
+    set_again: (self: MotherBrainBaby, again: boolean) -> (),
+    -- Where Mother Brain's head was as this update began.
+    mother_head: (self: MotherBrainBaby) -> (number, number),
+    -- Sets it: where Mother Brain's head was as this update began.
+    --   x: Where Mother Brain's head was as this update began. Across.
+    --   y: Where Mother Brain's head was as this update began. Down.
+    set_mother_head: (self: MotherBrainBaby, x: number, y: number) -> (),
     -- How many more updates it goes on with what it is doing, where that has a length.
     timer: (self: MotherBrainBaby) -> number,
     -- Sets it: how many more updates it goes on with what it is doing, where that has a length.
@@ -20575,11 +21040,8 @@ export type MotherBrainBaby = Enemy & {
     -- Sets it: how many steps of the room's lights' coming back have been shown.
     --   lights_shown: How many steps of the room's lights' coming back have been shown.
     set_lights_shown: (self: MotherBrainBaby, lights_shown: number) -> (),
-    -- How the glow it gives Samus stands.
-    samus_glow: (self: MotherBrainBaby) -> "none" | "when_it_has_fallen_to_her" | "slowing",
-    -- Sets it: how the glow it gives Samus stands.
-    --   samus_glow: How the glow it gives Samus stands.
-    set_samus_glow: (self: MotherBrainBaby, samus_glow: "none" | "when_it_has_fallen_to_her" | "slowing") -> (),
+    -- How the glow it gives Samus stands, each stage of it a state of its own.
+    samus_glow: (self: MotherBrainBaby) -> string,
     -- How far on the glow is toward holding each colour an update longer, in 256ths.
     glow_part: (self: MotherBrainBaby) -> number,
     -- Sets it: how far on the glow is toward holding each colour an update longer, in 256ths.
@@ -20696,6 +21158,9 @@ export type MotherBrainBomb = ValuedProjectile & {
     -- Sets it: how many flames follow one another each way from its burst.
     --   flames: How many flames follow one another each way from its burst.
     set_flames: (self: MotherBrainBomb, flames: number) -> (),
+    -- Says how many flames it bursts into, as what throws it does.
+    --   flames: How many flames.
+    burst_into: (self: MotherBrainBomb, flames: number) -> (),
     -- Goes, destroyed by the burst of one of Samus's bombs, leaving its dust and what it may drop.
     --   room: The room it is in, which they are left in.
     go_bombed: (self: MotherBrainBomb, room: Room) -> (),
@@ -20720,6 +21185,9 @@ export type MotherBrainBomb = ValuedProjectile & {
 export type MotherBrainBombCode = ValuedProjectileCode & {
     -- How many flames follow one another each way from its burst.
     flames: ((self: MotherBrainBomb) -> number)?,
+    -- Says how many flames it bursts into, as what throws it does.
+    --   flames: How many flames.
+    burst_into: ((self: MotherBrainBomb, flames: number) -> ())?,
     -- Goes, destroyed by the burst of one of Samus's bombs, leaving its dust and what it may drop.
     --   room: The room it is in, which they are left in.
     go_bombed: ((self: MotherBrainBomb, room: Room) -> ())?,
@@ -21040,55 +21508,25 @@ export type MotherBrainTurretBullet = ValuedProjectile & {
 
 -- A mouth creature: a mottled, floating ball that is mostly mouth. It waits a moment, takes aim at Samus and drifts toward where she was, gathering speed, and once she is well off its line it stops and aims again. Its mouth opens as it nears her; wide open, it bites her by touching her, draws back a little way and comes on again. Nothing in the room stops it, and shots hurt it as they do an ordinary enemy. The cartridge has its pictures alone, and no room of this game places it: it is here for mods to place.
 export type MouthCreature = Enemy & {
-    -- Floats still for its wait.
-    wait: (self: MouthCreature) -> (),
-    -- Takes its line toward where Samus is, to drift along from its next turn, from no speed.
-    aim: (self: MouthCreature) -> (),
-    -- Drifts one update toward where Samus was, gathering speed, and stops once she is well off its line.
-    chase: (self: MouthCreature) -> (),
     -- Drifts one update along its line, facing the way it goes; going straight up or down it faces as it did.
     drift: (self: MouthCreature) -> (),
-    -- How it is moving.
-    doing: (self: MouthCreature) -> "waiting" | "chasing" | "drawing_back",
-    -- Sets it: how it is moving.
-    --   doing: How it is moving.
-    set_doing: (self: MouthCreature, doing: "waiting" | "chasing" | "drawing_back") -> (),
-    -- The updates it goes on waiting, or drawing back.
-    left: (self: MouthCreature) -> number,
-    -- Sets it: the updates it goes on waiting, or drawing back.
-    --   left: The updates it goes on waiting, or drawing back.
-    set_left: (self: MouthCreature, left: number) -> (),
-    -- The updates until its speed next grows.
-    interval: (self: MouthCreature) -> number,
-    -- Sets it: the updates until its speed next grows.
-    --   interval: The updates until its speed next grows.
-    set_interval: (self: MouthCreature, interval: number) -> (),
+    -- How it is moving, each way of it a state of its own.
+    doing: (self: MouthCreature) -> string,
     -- The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.
     angle: (self: MouthCreature) -> number,
     -- Sets it: the line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.
     --   angle: The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.
     set_angle: (self: MouthCreature, angle: number) -> (),
-    -- Its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.
+    -- Its speed, in pixels an update, of which it drifts at nearly half.
     speed: (self: MouthCreature) -> number,
-    -- Sets it: its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.
-    --   speed: Its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.
+    -- Sets it: its speed, in pixels an update, of which it drifts at nearly half.
+    --   speed: Its speed, in pixels an update, of which it drifts at nearly half.
     set_speed: (self: MouthCreature, speed: number) -> (),
-    -- Its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.
-    gain: (self: MouthCreature) -> number,
-    -- Sets it: its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.
-    --   gain: Its speed, in pixels an update, of which it drifts at nearly half; and what that last grew by.
-    set_gain: (self: MouthCreature, gain: number) -> (),
     [string]: any,
 }
 
 -- What code may give for a thing of the kind "mouth_creature"; each left out does as the game does.
 export type MouthCreatureCode = EnemyCode & {
-    -- Floats still for its wait.
-    wait: ((self: MouthCreature) -> ())?,
-    -- Takes its line toward where Samus is, to drift along from its next turn, from no speed.
-    aim: ((self: MouthCreature) -> ())?,
-    -- Drifts one update toward where Samus was, gathering speed, and stops once she is well off its line.
-    chase: ((self: MouthCreature) -> ())?,
     -- Drifts one update along its line, facing the way it goes; going straight up or down it faces as it did.
     drift: ((self: MouthCreature) -> ())?,
     [string]: any,
@@ -21171,11 +21609,8 @@ export type NinjaPirate = SpacePirate & {
     -- Sets it: the colours its dive-kick flashes it in ("gold_colours"), shown under gold colours.
     --   gold: The colours its dive-kick flashes it in ("gold_colours"), shown under gold colours.
     set_gold: (self: NinjaPirate, gold: any) -> (),
-    -- What it is doing.
-    doing: (self: NinjaPirate) -> "still" | "awaiting" | "active" | "spin_rising" | "spin_falling" | "ready" | "dive_jump" | "dive" | "walk_to_post",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: NinjaPirate, doing: "still" | "awaiting" | "active" | "spin_rising" | "spin_falling" | "ready" | "dive_jump" | "dive" | "walk_to_post") -> (),
+    -- What it is doing, mostly as its timelines' cues "state:" set it, each stage of it a state of its own.
+    doing: (self: NinjaPirate) -> string,
     -- The way it somersaults, dives or runs, as the cue that set it off said.
     heading: (self: NinjaPirate) -> "left" | "right",
     -- Sets it: the way it somersaults, dives or runs, as the cue that set it off said.
@@ -21242,6 +21677,325 @@ export type NinjaPirateCode = {
     kicks: ((self: NinjaPirate) -> boolean)?,
     -- Leaves a puff of dust to either side of its feet.
     leave_dust: ((self: NinjaPirate) -> ())?,
+    [string]: any,
+}
+
+-- Ridley's fight in its lair in Norfair. Once it has shown itself and the lava has risen it picks its attacks by what Samus is doing: a long swoop across the room; bouncing on its tail like a pogo stick, breathing fire every other bounce; sweeping from wall to wall when she spin jumps; or lunging to seize her, carry her up and drop her. A power bomb sends it lunging at once, or out of the blast's way. The more it is hurt the harder it flies. With its health gone it fights on until a lunge takes hold of her or ten have missed; then it roars, blows apart, and the lava drains away.
+export type NorfairRidley = Ridley & {
+    -- Tries her shots against the armour of his tail where the tail now lies, as the cartridge does once his tail has moved, late in his own turn: the tip and the joint behind it stop the first shot that reaches them, unless he passes through her shots altogether just then.
+    meet_shots_with_tail_armour: (self: NorfairRidley) -> (),
+    -- Reads what he is given for his fight in Norfair.
+    read_norfair_values: (self: NorfairRidley) -> (),
+    -- Sets it up for its fight in Norfair.
+    enter_norfair: (self: NorfairRidley) -> (),
+    -- Whether it may take off yet in Norfair: once the room has come out of the dark.
+    --   Gives: True once it may.
+    norfair_may_take_off: (self: NorfairRidley) -> boolean,
+    -- One update of it in Norfair; `hurt` says its hurt holds, which is not as long as its flash.
+    --   hurt: Whether its hurt holds: it then acts only every other update.
+    behave_in_norfair: (self: NorfairRidley, hurt: boolean) -> (),
+    -- Whether a power bomb of Samus's lies waiting or is going off.
+    --   Gives: True while there is one.
+    power_bomb_is_out: (self: NorfairRidley) -> boolean,
+    -- The power bomb of Samus's that lies waiting or is going off; null with none.
+    --   Gives: The power bomb; none while there is none.
+    power_bomb: (self: NorfairRidley) -> Shot?,
+    -- Out of the window in which it meets Samus it cannot touch or be touched.
+    update_intangibility: (self: NorfairRidley) -> (),
+    -- Whether it lies in the window in which it meets Samus: from its margins left of and above the view's corner, as wide and as tall as the window, the far edges outside, and nothing above or left of the room. The display's too without TAS SYNC (about play).
+    --   Gives: True while it can meet her.
+    is_in_touch_window: (self: NorfairRidley) -> boolean,
+    -- One update of its fight.
+    --   samus: The player it fights.
+    step_fight: (self: NorfairRidley, samus: Player) -> (),
+    -- Picks its next attack by what Samus is doing, and begins it at once.
+    --   samus: The player, asked what they are doing and how low they are.
+    select_attack: (self: NorfairRidley, samus: Player) -> (),
+    -- A place across the room that depends on the way it faces: left, turning, or right.
+    --   facing_left: The place when it faces left, in pixels.
+    --   turning: The place while it turns about.
+    --   facing_right: The place when it faces right.
+    --   Gives: The place for the way it faces now.
+    across: (self: NorfairRidley, facing_left: number, turning: number, facing_right: number) -> number,
+    -- One update of a leg of its swoop: its heading turns, by 256ths of a step, toward an angle given for when it faces right, and its speed moves toward a speed. Returns whether the leg is over, when whoever asked goes on to the next.
+    --   turn: How far its heading turns an update, in 256ths of a 256th of a turn.
+    --   heading_facing_right: The heading it turns no further than when it faces right, in the same, from straight down toward the right; the other way about when it faces left.
+    --   speed: The speed it moves toward, in pixels an update.
+    --   next_updates: How many updates the leg that follows lasts.
+    --   Gives: True once the leg is over.
+    swoop: (self: NorfairRidley, turn: number, heading_facing_right: number, speed: number, next_updates: number) -> boolean,
+    -- Turns about, if it has its back to the middle of the room. The turn's pictures, and his facing out of the screen with them, begin an update later than any other of his timelines would: the cartridge starts the turn after two updates where it starts the rest after one, the picture he shows held meanwhile.
+    turn_to_face_room: (self: NorfairRidley) -> (),
+    -- Begins its bouncing on its tail.
+    begin_pogo: (self: NorfairRidley) -> (),
+    -- Throws it up from a bounce, by one of the four launches its health allows.
+    launch_pogo: (self: NorfairRidley) -> (),
+    -- Picks the way its next bounce goes: back from an edge, and otherwise nearly always toward Samus.
+    --   samus: The player it bounces toward.
+    choose_pogo_way: (self: NorfairRidley, samus: Player) -> (),
+    -- The tail's part in the pogo: it swings round to point down, bounces, draws up and stabs.
+    step_pogo_tail: (self: NorfairRidley) -> (),
+    -- Whether the end of its tail has reached the floor.
+    --   Gives: True while it is against the floor.
+    tail_touches_terrain: (self: NorfairRidley) -> boolean,
+    -- Whether the pixel at a place is solid, a slope counting as a wall whole.
+    --   at_x: The place in the room. Across.
+    --   at_y: The place in the room. Down.
+    --   Gives: True for a solid pixel.
+    probe: (self: NorfairRidley, at_x: number, at_y: number) -> boolean,
+    -- Whether Samus is doing anything it can take hold of her in: not spinning, on the grapple beam (swinging, held in place by it or against a wall by it), damage boosting, or seized by Draygon.
+    --   samus: The player, asked what state they are in.
+    --   Gives: True while it can take hold of her.
+    can_seize: (self: NorfairRidley, samus: Player) -> boolean,
+    -- How far Samus is from its claws, by the whole pixels each is on: the cartridge measures between the two whole places, and what part of a pixel either is at takes no part.
+    --   samus: Samus, whose middle is measured to.
+    --   Gives: How far across and how far down she is from them, in whole pixels.
+    from_claws: (self: NorfairRidley, samus: Player) -> (number, number),
+    -- Whether its claws are within a reach of Samus's body.
+    --   samus: Samus, whom it would seize or strike, her body as large as her pose makes it.
+    --   across: How far beyond her body's side the claws may be, in pixels.
+    --   down: How far above or below her body they may be, in pixels.
+    --   Gives: True while she is within that reach.
+    claws_reach: (self: NorfairRidley, samus: Player, across: number, down: number) -> boolean,
+    -- Takes hold of Samus. With its health gone that is the end of it; otherwise it carries her off.
+    --   samus: The player, held as she is from now until she is let go.
+    seize: (self: NorfairRidley, samus: Player) -> (),
+    -- Makes for the middle of the room, where it dies.
+    step_to_death_spot: (self: NorfairRidley) -> (),
+    -- Begins carrying Samus up toward a side of the room.
+    begin_carry: (self: NorfairRidley) -> (),
+    -- Keeps Samus in its claws, drawing her in to them a little each update. She is put on the whole pixel the claws' whole place and her hold give, and keeps what part of a pixel she was at, as the cartridge sets only the whole of her place.
+    --   samus: The player it holds.
+    carry_samus: (self: NorfairRidley, samus: Player) -> (),
+    -- Lets Samus go, with a lash of its tail after her.
+    let_samus_go: (self: NorfairRidley) -> (),
+    -- A lunge that did not take hold: with its health gone and its lunges spent it dies; otherwise it hovers, or gets out of a power bomb's way.
+    miss_lunge: (self: NorfairRidley) -> (),
+    -- Keeps to the corner of the room farthest from a power bomb until it is over.
+    dodge: (self: NorfairRidley) -> (),
+    -- Begins its death, if its health is gone: it makes for the middle of the room.
+    begin_dying: (self: NorfairRidley) -> (),
+    -- Begins its last roar, whether or not it has reached the middle of the room.
+    begin_death_roar: (self: NorfairRidley) -> (),
+    -- The session's explored maps the cartridge keeps, handed as this is made.
+    kept_maps: (self: NorfairRidley) -> any,
+    -- Sets it: the session's explored maps the cartridge keeps, handed as this is made.
+    --   kept_maps: The session's explored maps the cartridge keeps, handed as this is made.
+    set_kept_maps: (self: NorfairRidley, kept_maps: any) -> (),
+    -- Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    liquid_rise: (self: NorfairRidley) -> (number, number, number),
+    -- Sets it: where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    --   height: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    --   speed: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    --   delay: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    set_liquid_rise: (self: NorfairRidley, height: number, speed: number, delay: number) -> (),
+    -- Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    liquid_drain: (self: NorfairRidley) -> (number, number, number),
+    -- Sets it: where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    --   height: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    --   speed: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    --   delay: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    set_liquid_drain: (self: NorfairRidley, height: number, speed: number, delay: number) -> (),
+    -- The arena's own pictures hidden in black, and each step of their coming out of the dark.
+    arena_hidden: (self: NorfairRidley) -> any,
+    -- Sets it: the arena's own pictures hidden in black, and each step of their coming out of the dark.
+    --   arena_hidden: The arena's own pictures hidden in black, and each step of their coming out of the dark.
+    set_arena_hidden: (self: NorfairRidley, arena_hidden: any) -> (),
+    -- The arena's colours at each step of its coming out of the dark, in order; the last stays.
+    arena_reveal: (self: NorfairRidley) -> {any},
+    -- The bands of its health, lowest first: the first it is below holds.
+    bands: (self: NorfairRidley) -> {any},
+    -- Whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
+    armour_meets_shots: (self: NorfairRidley) -> boolean,
+    -- Sets it: whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
+    --   armour_meets_shots: Whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
+    set_armour_meets_shots: (self: NorfairRidley, armour_meets_shots: boolean) -> (),
+    -- Whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
+    armour_stopped: (self: NorfairRidley) -> boolean,
+    -- Sets it: whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
+    --   armour_stopped: Whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
+    set_armour_stopped: (self: NorfairRidley, armour_stopped: boolean) -> (),
+    -- What it is doing in Norfair, each stage of it a state of its own.
+    phase: (self: NorfairRidley) -> string,
+    -- How its fight in Norfair stands.
+    mode: (self: NorfairRidley) -> "not_fighting" | "fighting" | "power_bomb_dodge" | "dying",
+    -- Sets it: how its fight in Norfair stands.
+    --   mode: How its fight in Norfair stands.
+    set_mode: (self: NorfairRidley, mode: "not_fighting" | "fighting" | "power_bomb_dodge" | "dying") -> (),
+    -- The band its health is in; set as it comes into its room in Norfair, and not before.
+    band: (self: NorfairRidley) -> any,
+    -- Sets it: the band its health is in; set as it comes into its room in Norfair, and not before.
+    --   band: The band its health is in; set as it comes into its room in Norfair, and not before.
+    set_band: (self: NorfairRidley, band: any) -> (),
+    -- How many more updates it goes on with what it is doing in Norfair, where that has a length and is no swoop.
+    timer: (self: NorfairRidley) -> number,
+    -- Sets it: how many more updates it goes on with what it is doing in Norfair, where that has a length and is no swoop.
+    --   timer: How many more updates it goes on with what it is doing in Norfair, where that has a length and is no swoop.
+    set_timer: (self: NorfairRidley, timer: number) -> (),
+    -- How many more updates the leg of its swoop lasts.
+    swoop_timer: (self: NorfairRidley) -> number,
+    -- Sets it: how many more updates the leg of its swoop lasts.
+    --   swoop_timer: How many more updates the leg of its swoop lasts.
+    set_swoop_timer: (self: NorfairRidley, swoop_timer: number) -> (),
+    -- How many more updates its arena takes to come out of the dark, before which it does not take off.
+    reveal_left: (self: NorfairRidley) -> number,
+    -- Sets it: how many more updates its arena takes to come out of the dark, before which it does not take off.
+    --   reveal_left: How many more updates its arena takes to come out of the dark, before which it does not take off.
+    set_reveal_left: (self: NorfairRidley, reveal_left: number) -> (),
+    -- The hold its claws have on Samus while it carries her.
+    hold: (self: NorfairRidley) -> any,
+    -- How far from its claws it holds Samus, which draws in to nothing.
+    grab_offset: (self: NorfairRidley) -> (number, number),
+    -- Sets it: how far from its claws it holds Samus, which draws in to nothing.
+    --   x: How far from its claws it holds Samus, which draws in to nothing. Across.
+    --   y: How far from its claws it holds Samus, which draws in to nothing. Down.
+    set_grab_offset: (self: NorfairRidley, x: number, y: number) -> (),
+    -- Where it carries Samus to before it rises with her.
+    target_field: (self: NorfairRidley) -> (number, number),
+    -- Sets it: where it carries Samus to before it rises with her.
+    --   x: Where it carries Samus to before it rises with her. Across.
+    --   y: Where it carries Samus to before it rises with her. Down.
+    set_target_field: (self: NorfairRidley, x: number, y: number) -> (),
+    -- How many times it has bounced since it last breathed fire as it did.
+    pogo_bounces: (self: NorfairRidley) -> number,
+    -- Sets it: how many times it has bounced since it last breathed fire as it did.
+    --   pogo_bounces: How many times it has bounced since it last breathed fire as it did.
+    set_pogo_bounces: (self: NorfairRidley, pogo_bounces: number) -> (),
+    -- The way across its bounces go.
+    pogo_way: (self: NorfairRidley) -> "left" | "right",
+    -- Sets it: the way across its bounces go.
+    --   pogo_way: The way across its bounces go.
+    set_pogo_way: (self: NorfairRidley, pogo_way: "left" | "right") -> (),
+    -- The speed down it gains each update as it rises from this bounce.
+    pogo_rise_gain: (self: NorfairRidley) -> number,
+    -- Sets it: the speed down it gains each update as it rises from this bounce.
+    --   pogo_rise_gain: The speed down it gains each update as it rises from this bounce.
+    set_pogo_rise_gain: (self: NorfairRidley, pogo_rise_gain: number) -> (),
+    -- The speed down it gains each update as it falls to the next.
+    pogo_fall_gain: (self: NorfairRidley) -> number,
+    -- Sets it: the speed down it gains each update as it falls to the next.
+    --   pogo_fall_gain: The speed down it gains each update as it falls to the next.
+    set_pogo_fall_gain: (self: NorfairRidley, pogo_fall_gain: number) -> (),
+    -- How far its hurt has loosened its grip: up by one each update it is hurt, down by four each it is not, between 0 and 8. Hurt, it moves Samus with it only at 8.
+    hurt_lag: (self: NorfairRidley) -> number,
+    -- Sets it: how far its hurt has loosened its grip: up by one each update it is hurt, down by four each it is not, between 0 and 8. Hurt, it moves Samus with it only at 8.
+    --   hurt_lag: How far its hurt has loosened its grip: up by one each update it is hurt, down by four each it is not, between 0 and 8. Hurt, it moves Samus with it only at 8.
+    set_hurt_lag: (self: NorfairRidley, hurt_lag: number) -> (),
+    -- How many lunges it has made with its health gone.
+    death_lunges_made: (self: NorfairRidley) -> number,
+    -- Sets it: how many lunges it has made with its health gone.
+    --   death_lunges_made: How many lunges it has made with its health gone.
+    set_death_lunges_made: (self: NorfairRidley, death_lunges_made: number) -> (),
+    -- What it scatters when it is gone.
+    scattered_drops: (self: NorfairRidley) -> any,
+    -- Sets it: what it scatters when it is gone.
+    --   scattered_drops: What it scatters when it is gone.
+    set_scattered_drops: (self: NorfairRidley, scattered_drops: any) -> (),
+    -- Where about it its drops are scattered.
+    drop_scatter: (self: NorfairRidley) -> any,
+    -- Sets it: where about it its drops are scattered.
+    --   drop_scatter: Where about it its drops are scattered.
+    set_drop_scatter: (self: NorfairRidley, drop_scatter: any) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "norfair_ridley"; each left out does as the game does.
+export type NorfairRidleyCode = RidleyCode & {
+    -- Tries her shots against the armour of his tail where the tail now lies, as the cartridge does once his tail has moved, late in his own turn: the tip and the joint behind it stop the first shot that reaches them, unless he passes through her shots altogether just then.
+    meet_shots_with_tail_armour: ((self: NorfairRidley) -> ())?,
+    -- Reads what he is given for his fight in Norfair.
+    read_norfair_values: ((self: NorfairRidley) -> ())?,
+    -- Sets it up for its fight in Norfair.
+    enter_norfair: ((self: NorfairRidley) -> ())?,
+    -- Whether it may take off yet in Norfair: once the room has come out of the dark.
+    --   Gives: True once it may.
+    norfair_may_take_off: ((self: NorfairRidley) -> boolean)?,
+    -- One update of it in Norfair; `hurt` says its hurt holds, which is not as long as its flash.
+    --   hurt: Whether its hurt holds: it then acts only every other update.
+    behave_in_norfair: ((self: NorfairRidley, hurt: boolean) -> ())?,
+    -- Whether a power bomb of Samus's lies waiting or is going off.
+    --   Gives: True while there is one.
+    power_bomb_is_out: ((self: NorfairRidley) -> boolean)?,
+    -- The power bomb of Samus's that lies waiting or is going off; null with none.
+    --   Gives: The power bomb; none while there is none.
+    power_bomb: ((self: NorfairRidley) -> Shot?)?,
+    -- Out of the window in which it meets Samus it cannot touch or be touched.
+    update_intangibility: ((self: NorfairRidley) -> ())?,
+    -- Whether it lies in the window in which it meets Samus: from its margins left of and above the view's corner, as wide and as tall as the window, the far edges outside, and nothing above or left of the room. The display's too without TAS SYNC (about play).
+    --   Gives: True while it can meet her.
+    is_in_touch_window: ((self: NorfairRidley) -> boolean)?,
+    -- One update of its fight.
+    --   samus: The player it fights.
+    step_fight: ((self: NorfairRidley, samus: Player) -> ())?,
+    -- Picks its next attack by what Samus is doing, and begins it at once.
+    --   samus: The player, asked what they are doing and how low they are.
+    select_attack: ((self: NorfairRidley, samus: Player) -> ())?,
+    -- A place across the room that depends on the way it faces: left, turning, or right.
+    --   facing_left: The place when it faces left, in pixels.
+    --   turning: The place while it turns about.
+    --   facing_right: The place when it faces right.
+    --   Gives: The place for the way it faces now.
+    across: ((self: NorfairRidley, facing_left: number, turning: number, facing_right: number) -> number)?,
+    -- One update of a leg of its swoop: its heading turns, by 256ths of a step, toward an angle given for when it faces right, and its speed moves toward a speed. Returns whether the leg is over, when whoever asked goes on to the next.
+    --   turn: How far its heading turns an update, in 256ths of a 256th of a turn.
+    --   heading_facing_right: The heading it turns no further than when it faces right, in the same, from straight down toward the right; the other way about when it faces left.
+    --   speed: The speed it moves toward, in pixels an update.
+    --   next_updates: How many updates the leg that follows lasts.
+    --   Gives: True once the leg is over.
+    swoop: ((self: NorfairRidley, turn: number, heading_facing_right: number, speed: number, next_updates: number) -> boolean)?,
+    -- Turns about, if it has its back to the middle of the room. The turn's pictures, and his facing out of the screen with them, begin an update later than any other of his timelines would: the cartridge starts the turn after two updates where it starts the rest after one, the picture he shows held meanwhile.
+    turn_to_face_room: ((self: NorfairRidley) -> ())?,
+    -- Begins its bouncing on its tail.
+    begin_pogo: ((self: NorfairRidley) -> ())?,
+    -- Throws it up from a bounce, by one of the four launches its health allows.
+    launch_pogo: ((self: NorfairRidley) -> ())?,
+    -- Picks the way its next bounce goes: back from an edge, and otherwise nearly always toward Samus.
+    --   samus: The player it bounces toward.
+    choose_pogo_way: ((self: NorfairRidley, samus: Player) -> ())?,
+    -- The tail's part in the pogo: it swings round to point down, bounces, draws up and stabs.
+    step_pogo_tail: ((self: NorfairRidley) -> ())?,
+    -- Whether the end of its tail has reached the floor.
+    --   Gives: True while it is against the floor.
+    tail_touches_terrain: ((self: NorfairRidley) -> boolean)?,
+    -- Whether the pixel at a place is solid, a slope counting as a wall whole.
+    --   at_x: The place in the room. Across.
+    --   at_y: The place in the room. Down.
+    --   Gives: True for a solid pixel.
+    probe: ((self: NorfairRidley, at_x: number, at_y: number) -> boolean)?,
+    -- Whether Samus is doing anything it can take hold of her in: not spinning, on the grapple beam (swinging, held in place by it or against a wall by it), damage boosting, or seized by Draygon.
+    --   samus: The player, asked what state they are in.
+    --   Gives: True while it can take hold of her.
+    can_seize: ((self: NorfairRidley, samus: Player) -> boolean)?,
+    -- How far Samus is from its claws, by the whole pixels each is on: the cartridge measures between the two whole places, and what part of a pixel either is at takes no part.
+    --   samus: Samus, whose middle is measured to.
+    --   Gives: How far across and how far down she is from them, in whole pixels.
+    from_claws: ((self: NorfairRidley, samus: Player) -> (number, number))?,
+    -- Whether its claws are within a reach of Samus's body.
+    --   samus: Samus, whom it would seize or strike, her body as large as her pose makes it.
+    --   across: How far beyond her body's side the claws may be, in pixels.
+    --   down: How far above or below her body they may be, in pixels.
+    --   Gives: True while she is within that reach.
+    claws_reach: ((self: NorfairRidley, samus: Player, across: number, down: number) -> boolean)?,
+    -- Takes hold of Samus. With its health gone that is the end of it; otherwise it carries her off.
+    --   samus: The player, held as she is from now until she is let go.
+    seize: ((self: NorfairRidley, samus: Player) -> ())?,
+    -- Makes for the middle of the room, where it dies.
+    step_to_death_spot: ((self: NorfairRidley) -> ())?,
+    -- Begins carrying Samus up toward a side of the room.
+    begin_carry: ((self: NorfairRidley) -> ())?,
+    -- Keeps Samus in its claws, drawing her in to them a little each update. She is put on the whole pixel the claws' whole place and her hold give, and keeps what part of a pixel she was at, as the cartridge sets only the whole of her place.
+    --   samus: The player it holds.
+    carry_samus: ((self: NorfairRidley, samus: Player) -> ())?,
+    -- Lets Samus go, with a lash of its tail after her.
+    let_samus_go: ((self: NorfairRidley) -> ())?,
+    -- A lunge that did not take hold: with its health gone and its lunges spent it dies; otherwise it hovers, or gets out of a power bomb's way.
+    miss_lunge: ((self: NorfairRidley) -> ())?,
+    -- Keeps to the corner of the room farthest from a power bomb until it is over.
+    dodge: ((self: NorfairRidley) -> ())?,
+    -- Begins its death, if its health is gone: it makes for the middle of the room.
+    begin_dying: ((self: NorfairRidley) -> ())?,
+    -- Begins its last roar, whether or not it has reached the middle of the room.
+    begin_death_roar: ((self: NorfairRidley) -> ())?,
     [string]: any,
 }
 
@@ -21422,16 +22176,28 @@ export type Oum = Enemy & {
     --   distance: How far down, in pixels; up when less than nothing.
     --   Gives: True where something stopped it.
     move_down_with_rider: (self: Oum, distance: number) -> boolean,
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Oum) -> string,
     -- The curve its bounces fall and rise by, read as it enters its room; null until then.
     curve: (self: Oum) -> any?,
     -- Sets it: the curve its bounces fall and rise by, read as it enters its room; null until then.
     --   curve: The curve its bounces fall and rise by, read as it enters its room; null until then.
     set_curve: (self: Oum, curve: any?) -> (),
-    -- What it is doing.
-    doing: (self: Oum) -> "idle" | "rolling" | "attacking" | "attack_done",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Oum, doing: "idle" | "rolling" | "attacking" | "attack_done") -> (),
+    -- The side Samus is on as its turn begins.
+    samus_side: (self: Oum) -> "left" | "right",
+    -- Sets it: the side Samus is on as its turn begins.
+    --   samus_side: The side Samus is on as its turn begins.
+    set_samus_side: (self: Oum, samus_side: "left" | "right") -> (),
+    -- Whether Samus is near enough to be pushed as its turn begins.
+    samus_near: (self: Oum) -> boolean,
+    -- Sets it: whether Samus is near enough to be pushed as its turn begins.
+    --   samus_near: Whether Samus is near enough to be pushed as its turn begins.
+    set_samus_near: (self: Oum, samus_near: boolean) -> (),
+    -- Whether she stopped it on its last turn.
+    was_stopped: (self: Oum) -> boolean,
+    -- Sets it: whether she stopped it on its last turn.
+    --   was_stopped: Whether she stopped it on its last turn.
+    set_was_stopped: (self: Oum, was_stopped: boolean) -> (),
     -- The way it rolls across, which may be backward from the way it faces.
     heading: (self: Oum) -> "left" | "right",
     -- Sets it: the way it rolls across, which may be backward from the way it faces.
@@ -21528,13 +22294,15 @@ export type Owtch = Enemy & {
     -- Sets it: how far to either side of where it is placed it walks, in pixels.
     --   travel_distance: How far to either side of where it is placed it walks, in pixels.
     set_travel_distance: (self: Owtch, travel_distance: number) -> (),
+    -- Has it burrow down from its next turn on.
+    begin_sinking: (self: Owtch) -> (),
+    -- Has it walk one way from its next turn on.
+    --   way: The way it walks.
+    walk_off: (self: Owtch, way: "left" | "right") -> (),
     -- By chance, a fresh number each update of walking, starts it burrowing.
     maybe_sink: (self: Owtch) -> (),
-    -- What it is doing.
-    doing: (self: Owtch) -> "moving_left" | "moving_right" | "underground" | "sinking" | "rising" | "turning_at_left_end",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Owtch, doing: "moving_left" | "moving_right" | "underground" | "sinking" | "rising" | "turning_at_left_end") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Owtch) -> string,
     -- The updates left of its stay under the sand.
     underground: (self: Owtch) -> number,
     -- Sets it: the updates left of its stay under the sand.
@@ -21568,6 +22336,11 @@ export type OwtchCode = EnemyCode & {
     speed: ((self: Owtch) -> number)?,
     -- How far to either side of where it is placed it walks, in pixels.
     travel_distance: ((self: Owtch) -> number)?,
+    -- Has it burrow down from its next turn on.
+    begin_sinking: ((self: Owtch) -> ())?,
+    -- Has it walk one way from its next turn on.
+    --   way: The way it walks.
+    walk_off: ((self: Owtch, way: "left" | "right") -> ())?,
     -- By chance, a fresh number each update of walking, starts it burrowing.
     maybe_sink: ((self: Owtch) -> ())?,
     [string]: any,
@@ -21608,9 +22381,8 @@ export type Phantoon = Boss & {
     -- Draws the room's door for the fight and puts its cap out of sight, or draws the door as it was and shows the cap again. The door changes as the room's objects take their turn on this update, not in his own: until then, through Samus's move and the enemies' shots, the top block of its column is solid and the rest is as it was.
     --   walled: Whether the door is drawn shut for the fight, or as it was.
     set_fight_door: (self: Phantoon, walled: boolean) -> (),
-    -- Shuts its eye after it has taken enough, and sends it off by the given way out.
-    --   way_out: The fading from sight that follows: before its rage, or the swoop's.
-    close_after_damage: (self: Phantoon, way_out: "waiting_on_eye" | "spawn_starting_flames" | "wait_before_starting_flames" | "starting_flames_orbit" | "fade_in_at_start" | "pick_first_pattern" | "figure_eight" | "eye_tracks" | "become_solid_and_swoop" | "swooping" | "fade_out_while_swooping" | "hidden_wait" | "pick_next_appearance" | "fade_in_before_figure_eight" | "become_solid_after_rain" | "fade_in_during_rain" | "track_during_rain" | "fade_out_during_rain" | "spawn_rain" | "fade_out_before_first_rain" | "fade_out_before_rage" | "hidden_before_rage" | "fade_in_for_rage" | "enraged" | "fade_out_after_rage" | "fatal_swoop" | "dying_fades" | "dying_explosions" | "begin_dissolve" | "dissolving" | "dying_fade_out" | "almost_dead" | "dead") -> (),
+    -- Shuts its eye after it has taken enough; whoever asked sends it off by its way out.
+    close_after_damage: (self: Phantoon) -> (),
     -- Begins to track Samus, for a time picked by chance. Its eye opens to harm on its next turn; on the update between, as on the cartridge, the one pixel at its middle is all of it a shot can meet.
     begin_tracking: (self: Phantoon) -> (),
     -- Sets up its next round: how long its eye stays shut, and which way round its figure of eight goes.
@@ -21729,11 +22501,8 @@ export type Phantoon = Boss & {
     -- Sets it: how many times it has been heard coming into sight.
     --   appearances: How many times it has been heard coming into sight.
     set_appearances: (self: Phantoon, appearances: number) -> (),
-    -- What it is doing.
-    phase: (self: Phantoon) -> "waiting_on_eye" | "spawn_starting_flames" | "wait_before_starting_flames" | "starting_flames_orbit" | "fade_in_at_start" | "pick_first_pattern" | "figure_eight" | "eye_tracks" | "become_solid_and_swoop" | "swooping" | "fade_out_while_swooping" | "hidden_wait" | "pick_next_appearance" | "fade_in_before_figure_eight" | "become_solid_after_rain" | "fade_in_during_rain" | "track_during_rain" | "fade_out_during_rain" | "spawn_rain" | "fade_out_before_first_rain" | "fade_out_before_rage" | "hidden_before_rage" | "fade_in_for_rage" | "enraged" | "fade_out_after_rage" | "fatal_swoop" | "dying_fades" | "dying_explosions" | "begin_dissolve" | "dissolving" | "dying_fade_out" | "almost_dead" | "dead",
-    -- Sets it: what it is doing.
-    --   phase: What it is doing.
-    set_phase: (self: Phantoon, phase: "waiting_on_eye" | "spawn_starting_flames" | "wait_before_starting_flames" | "starting_flames_orbit" | "fade_in_at_start" | "pick_first_pattern" | "figure_eight" | "eye_tracks" | "become_solid_and_swoop" | "swooping" | "fade_out_while_swooping" | "hidden_wait" | "pick_next_appearance" | "fade_in_before_figure_eight" | "become_solid_after_rain" | "fade_in_during_rain" | "track_during_rain" | "fade_out_during_rain" | "spawn_rain" | "fade_out_before_first_rain" | "fade_out_before_rage" | "hidden_before_rage" | "fade_in_for_rage" | "enraged" | "fade_out_after_rage" | "fatal_swoop" | "dying_fades" | "dying_explosions" | "begin_dissolve" | "dissolving" | "dying_fade_out" | "almost_dead" | "dead") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    phase: (self: Phantoon) -> string,
     -- How many more updates it goes on with that, where it has a length.
     wait: (self: Phantoon) -> number,
     -- Sets it: how many more updates it goes on with that, where it has a length.
@@ -21915,9 +22684,8 @@ export type PhantoonCode = BossCode & {
     -- Draws the room's door for the fight and puts its cap out of sight, or draws the door as it was and shows the cap again. The door changes as the room's objects take their turn on this update, not in his own: until then, through Samus's move and the enemies' shots, the top block of its column is solid and the rest is as it was.
     --   walled: Whether the door is drawn shut for the fight, or as it was.
     set_fight_door: ((self: Phantoon, walled: boolean) -> ())?,
-    -- Shuts its eye after it has taken enough, and sends it off by the given way out.
-    --   way_out: The fading from sight that follows: before its rage, or the swoop's.
-    close_after_damage: ((self: Phantoon, way_out: "waiting_on_eye" | "spawn_starting_flames" | "wait_before_starting_flames" | "starting_flames_orbit" | "fade_in_at_start" | "pick_first_pattern" | "figure_eight" | "eye_tracks" | "become_solid_and_swoop" | "swooping" | "fade_out_while_swooping" | "hidden_wait" | "pick_next_appearance" | "fade_in_before_figure_eight" | "become_solid_after_rain" | "fade_in_during_rain" | "track_during_rain" | "fade_out_during_rain" | "spawn_rain" | "fade_out_before_first_rain" | "fade_out_before_rage" | "hidden_before_rage" | "fade_in_for_rage" | "enraged" | "fade_out_after_rage" | "fatal_swoop" | "dying_fades" | "dying_explosions" | "begin_dissolve" | "dissolving" | "dying_fade_out" | "almost_dead" | "dead") -> ())?,
+    -- Shuts its eye after it has taken enough; whoever asked sends it off by its way out.
+    close_after_damage: ((self: Phantoon) -> ())?,
     -- Begins to track Samus, for a time picked by chance. Its eye opens to harm on its next turn; on the update between, as on the cartridge, the one pixel at its middle is all of it a shot can meet.
     begin_tracking: ((self: Phantoon) -> ())?,
     -- Sets up its next round: how long its eye stays shut, and which way round its figure of eight goes.
@@ -21998,11 +22766,8 @@ export type PhantoonFlame = ValuedProjectile & {
     --   angle: The angle, in 256ths of a turn.
     --   Gives: How far, in whole pixels.
     reach_along: (self: PhantoonFlame, angle: number) -> number,
-    -- What it is doing.
-    doing: (self: PhantoonFlame) -> "nothing" | "ring_waiting" | "ring_closing" | "falling" | "landed" | "bouncing" | "raging" | "spiralling" | "hanging" | "raining" | "still",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: PhantoonFlame, doing: "nothing" | "ring_waiting" | "ring_closing" | "falling" | "landed" | "bouncing" | "raging" | "spiralling" | "hanging" | "raining" | "still") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: PhantoonFlame) -> string,
     -- The Phantoon it circles; null for one that falls or rains.
     phantoon: (self: PhantoonFlame) -> Phantoon?,
     -- Sets it: the Phantoon it circles; null for one that falls or rains.
@@ -22069,29 +22834,25 @@ export type PhantoonFlameCode = ValuedProjectileCode & {
 
 -- A Zeb or a Zebbo: a bug that lives in a pipe. When Samus stands near and above its pipe it rises out, up to her height, and shoots off across the room at her. Once it has flown out of view it is back in its pipe, and after a pause is ready again.
 export type PipeBug = Enemy & {
-    -- What it is doing: waiting to be seen as it is placed in a room, and from then as it goes.
-    now: (self: PipeBug) -> "waiting_to_be_seen" | "waiting_for_samus" | "emerging" | "flying" | "resting",
-    -- Sets it: what it is doing: waiting to be seen as it is placed in a room, and from then as it goes.
-    --   now: What it is doing: waiting to be seen as it is placed in a room, and from then as it goes.
-    set_now: (self: PipeBug, now: "waiting_to_be_seen" | "waiting_for_samus" | "emerging" | "flying" | "resting") -> (),
+    -- Puts it in its pipe waiting, for play that is taken up partway.
+    --   seen: Whether its pipe has come within the window in which enemies take turns, so that it watches for Samus.
+    take_up_waiting: (self: PipeBug, seen: boolean) -> (),
+    -- What it is doing, each stage of it a state of its own: waiting to be seen as it is placed in a room, and from then as it goes.
+    doing: (self: PipeBug) -> string,
     -- Where it was placed, on whole pixels: its place in its pipe.
     pipe: (self: PipeBug) -> (number, number),
     -- Sets it: where it was placed, on whole pixels: its place in its pipe.
     --   x: Where it was placed, on whole pixels: its place in its pipe. Across.
     --   y: Where it was placed, on whole pixels: its place in its pipe. Down.
     set_pipe: (self: PipeBug, x: number, y: number) -> (),
-    -- The updates left of its pause in the pipe after a flight.
-    rest: (self: PipeBug) -> number,
-    -- Sets it: the updates left of its pause in the pipe after a flight.
-    --   rest: The updates left of its pause in the pipe after a flight.
-    set_rest: (self: PipeBug, rest: number) -> (),
     [string]: any,
 }
 
 -- What code may give for a thing of the kind "pipe_bug"; each left out does as the game does.
 export type PipeBugCode = EnemyCode & {
-    -- What it is doing: waiting to be seen as it is placed in a room, and from then as it goes.
-    now: ((self: PipeBug) -> "waiting_to_be_seen" | "waiting_for_samus" | "emerging" | "flying" | "resting")?,
+    -- Puts it in its pipe waiting, for play that is taken up partway.
+    --   seen: Whether its pipe has come within the window in which enemies take turns, so that it watches for Samus.
+    take_up_waiting: ((self: PipeBug, seen: boolean) -> ())?,
     [string]: any,
 }
 
@@ -22131,7 +22892,7 @@ export type Polyp = Enemy & {
     --   Gives: How many updates it waits.
     draw_cooldown: (self: Polyp) -> number,
     -- What it is doing, each stage of it a state of its own.
-    doing: (self: Polyp) -> any,
+    doing: (self: Polyp) -> string,
     -- The sixteen speeds across a rock may leave with, in pixels an update, of which chance picks one.
     drifts: (self: Polyp) -> {number},
     -- The eight waits there may be after a rock, in updates, of which chance picks one.
@@ -22248,11 +23009,8 @@ export type Powamp = Enemy & {
     balloon_heights: (self: Powamp) -> {[string]: number},
     -- The steps of its wobble, each how far across from where it rests, in pixels; gone through in order and round again.
     wiggle_field: (self: Powamp) -> {number},
-    -- What it is doing.
-    doing: (self: Powamp) -> "resting" | "inflating" | "rising" | "finishing_wiggle" | "held_rising" | "held_finishing_wiggle" | "held_resting" | "deflating" | "sinking" | "fatally_hit" | "dying",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Powamp, doing: "resting" | "inflating" | "rising" | "finishing_wiggle" | "held_rising" | "held_finishing_wiggle" | "held_resting" | "deflating" | "sinking" | "fatally_hit" | "dying") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Powamp) -> string,
     -- The updates left of its rest, its puffing up, its letting the air out, or its last moments.
     wait: (self: Powamp) -> number,
     -- Sets it: the updates left of its rest, its puffing up, its letting the air out, or its last moments.
@@ -22383,6 +23141,8 @@ export type Puyo = Enemy & {
     show_tilt: (self: Puyo, rising: boolean) -> (),
     -- The speed curve, once the Puyo is in its room.
     curve: (self: Puyo) -> any,
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Puyo) -> string,
     -- The hops its data gives it, each by its name.
     hops: (self: Puyo) -> {[string]: any},
     -- The curve its hops rise and fall by, read as it enters its room; null until then.
@@ -22390,11 +23150,6 @@ export type Puyo = Enemy & {
     -- Sets it: the curve its hops rise and fall by, read as it enters its room; null until then.
     --   curve_field: The curve its hops rise and fall by, read as it enters its room; null until then.
     set_curve_field: (self: Puyo, curve_field: any?) -> (),
-    -- What it is doing.
-    doing: (self: Puyo) -> "grounded" | "rising" | "falling",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Puyo, doing: "grounded" | "rising" | "falling") -> (),
     -- The updates left before its next hop.
     rest: (self: Puyo) -> number,
     -- Sets it: the updates left before its next hop.
@@ -22510,58 +23265,10 @@ export type ReflecCode = EnemyCode & {
     [string]: any,
 }
 
--- Ridley's fight aboard Ceres station, the baby Metroid's capsule in its claws. It hovers, then breathes fire, lunges at Samus or swoops across the room, and hovers again. After enough hits it makes as if to leave, drops the capsule, snatches it back up and flies off; if Samus's energy runs low it simply goes. Once it is gone the station's self-destruct begins, which is for others to run: it tells them so. Where play is not held to the cartridge's (cartridge play) hits kill it instead, more of them (hits to end fight): it blows apart, the capsule falls to the floor and stays there, and the self-destruct begins.
+-- Ridley. It fights twice, aboard Ceres station and in its lair in Norfair, and is one enemy set up for one or the other. Both fights share what is here: a body that flies with a weight of its own, wings that beat faster the faster it goes, a tail that sways and lashes, fireballs from its mouth, the way it first shows itself, eyes in the dark and then the rest, and the way it dies, which has a file of its own. What it does with them in each fight is told beside this, a file for each.
 export type Ridley = Boss & {
-    -- The things told once it has flown off, so that the station's last moments may begin.
-    told_when_gone: (self: Ridley) -> any,
-    -- Sets it: the things told once it has flown off, so that the station's last moments may begin.
-    --   told_when_gone: The things told once it has flown off, so that the station's last moments may begin.
-    set_told_when_gone: (self: Ridley, told_when_gone: any) -> (),
-    -- What they are told.
-    gone_message: (self: Ridley) -> string,
-    -- Sets it: what they are told.
-    --   gone_message: What they are told.
-    set_gone_message: (self: Ridley, gone_message: string) -> (),
-    -- How many times the hits its data gives it takes now: once where play is held to the cartridge's.
-    hits_times: (self: Ridley) -> number,
-    -- How many hits end its fight aboard Ceres now, driving it off or killing it.
-    hits_to_end_fight: (self: Ridley) -> number,
-    -- Reads the bands of the hits he takes aboard Ceres.
-    read_ceres_bands: (self: Ridley) -> (),
-    -- While it fights, takes the colours of the band its hits have reached; before the first its own stay.
-    show_ceres_band: (self: Ridley) -> (),
-    -- Sets it up for its fight aboard Ceres.
-    enter_ceres: (self: Ridley) -> (),
-    -- Aboard Ceres its fireballing may be cut short: the timeline to play instead, or none.
-    --   Gives: The timeline's name; none to go on breathing fire.
-    ceres_cut_fireballing_short: (self: Ridley) -> string?,
-    -- Aboard Ceres, flying hard into the left wall shakes the room.
-    --   proposed_x: Where its speed would take it, were nothing to stop it. Across.
-    --   proposed_y: Where its speed would take it, were nothing to stop it. Down.
-    shake_on_hitting_wall: (self: Ridley, proposed_x: number, proposed_y: number) -> (),
-    -- One update of it aboard Ceres.
-    behave_on_ceres: (self: Ridley) -> (),
-    -- One update of its fight.
-    --   samus: The player it lunges at, whose low energy sends it off.
-    step_ceres_fight: (self: Ridley, samus: Player) -> (),
-    -- Tells those that wait for it that it is gone.
-    tell_gone: (self: Ridley) -> (),
-    -- Hides all of it but the capsule, as it breaks up.
-    hide_all_but_capsule: (self: Ridley) -> (),
-    -- One update of a leg of its swoop, turning leftward toward a heading. Moves on to the next leg when its time is up.
-    --   turn: How far its heading turns an update, in 256ths of a 256th of a turn.
-    --   heading: The heading it turns no further than, in the same, from straight down toward the right.
-    --   next: The leg that follows.
-    --   next_updates: How many updates that leg lasts.
-    ceres_swoop: (self: Ridley, turn: number, heading: number, next: "liftoff_accelerating" | "liftoff_decelerating" | "hovering" | "fireball_move" | "fireball_shooting" | "lunge_setup" | "lunge" | "swoop_setup" | "swoop_move" | "swoop_dive" | "swoop_sweep" | "swoop_climb" | "swoop_final_climb" | "fake_retreat_move" | "fake_retreat_rising" | "wait_before_retrieving" | "retrieve_baby" | "retreat" | "retreat_delay" | "handing_over" | "gone" | "death_roar" | "death_explosions" | "death_breakup" | "capsule_falling" | "dead", next_updates: number) -> (),
-    -- Has it hover, before chance picks its next attack.
-    begin_hover: (self: Ridley) -> (),
-    -- Has it leave Ceres for good, up out of the room.
-    begin_retreat: (self: Ridley) -> (),
-    -- Lets it fly up out of the room.
-    raise_ceiling: (self: Ridley) -> (),
-    -- Moves the capsule: in its arms or its feet, or falling to the floor.
-    step_baby: (self: Ridley) -> (),
+    -- Whether any of the pieces he broke into is still falling.
+    pieces_still_fall: (self: Ridley) -> boolean,
     -- Reads what he is given for his death.
     read_death_values: (self: Ridley) -> (),
     -- Has the blasts of his death begin, the first on this update.
@@ -22572,107 +23279,11 @@ export type Ridley = Boss & {
     break_up: (self: Ridley) -> (),
     -- Moves its pieces: they slow across, fall, show on their first move and every other one after, and each goes off as it makes its last.
     step_pieces: (self: Ridley) -> (),
-    -- Reads what he is given for his fight in Norfair.
-    read_norfair_values: (self: Ridley) -> (),
-    -- Sets it up for its fight in Norfair.
-    enter_norfair: (self: Ridley) -> (),
-    -- Whether it may take off yet in Norfair: once the room has come out of the dark.
-    --   Gives: True once it may.
-    norfair_may_take_off: (self: Ridley) -> boolean,
-    -- One update of it in Norfair; `hurt` says its hurt holds, which is not as long as its flash.
-    --   hurt: Whether its hurt holds: it then acts only every other update.
-    behave_in_norfair: (self: Ridley, hurt: boolean) -> (),
-    -- Whether a power bomb of Samus's lies waiting or is going off.
-    --   Gives: True while there is one.
-    power_bomb_is_out: (self: Ridley) -> boolean,
-    -- The power bomb of Samus's that lies waiting or is going off; null with none.
-    --   Gives: The power bomb; none while there is none.
-    power_bomb: (self: Ridley) -> Shot?,
-    -- Out of the window in which it meets Samus it cannot touch or be touched.
-    update_intangibility: (self: Ridley) -> (),
-    -- Whether it lies in the window in which it meets Samus: from its margins left of and above the view's corner, as wide and as tall as the window, the far edges outside, and nothing above or left of the room. The display's too without TAS SYNC (about play).
-    --   Gives: True while it can meet her.
-    is_in_touch_window: (self: Ridley) -> boolean,
-    -- One update of its fight.
-    --   samus: The player it fights.
-    step_fight: (self: Ridley, samus: Player) -> (),
-    -- Picks its next attack by what Samus is doing, and begins it at once.
-    --   samus: The player, asked what they are doing and how low they are.
-    select_attack: (self: Ridley, samus: Player) -> (),
-    -- A place across the room that depends on the way it faces: left, turning, or right.
-    --   facing_left: The place when it faces left, in pixels.
-    --   turning: The place while it turns about.
-    --   facing_right: The place when it faces right.
-    --   Gives: The place for the way it faces now.
-    across: (self: Ridley, facing_left: number, turning: number, facing_right: number) -> number,
-    -- One update of a leg of its swoop: its heading turns, by 256ths of a step, toward an angle given for when it faces right, and its speed moves toward a speed. Returns whether the leg is over.
-    --   turn: How far its heading turns an update, in 256ths of a 256th of a turn.
-    --   heading_facing_right: The heading it turns no further than when it faces right, in the same, from straight down toward the right; the other way about when it faces left.
-    --   speed: The speed it moves toward, in pixels an update.
-    --   next: The leg that follows.
-    --   next_updates: How many updates that leg lasts.
-    --   Gives: True once the leg is over.
-    swoop: (self: Ridley, turn: number, heading_facing_right: number, speed: number, next: "enter_arena" | "select_attack" | "hover_setup" | "hover" | "swoop_setup" | "swoop_move_to_start" | "swoop_aim_down" | "swoop_aim_sideways" | "swoop_aim_up" | "swoop_climb" | "swoop_recover" | "wall_sweep_setup" | "sweep_to_wall_behind" | "sweep_to_wall_ahead" | "pogo_move_to_side" | "pogo_move_to_height" | "pogo_fall" | "pogo_rise" | "grab_approach" | "power_bomb_dodge" | "carry_setup" | "carry_move_to_anchor" | "carry_rise" | "carry_release" | "move_to_death_spot" | "death_roar" | "death_explosions" | "death_breakup" | "death_wait" | "death_finish" | "death_complete", next_updates: number) -> boolean,
-    -- Turns about, if it has its back to the middle of the room. The turn's pictures, and his facing out of the screen with them, begin an update later than any other of his timelines would: the cartridge starts the turn after two updates where it starts the rest after one, the picture he shows held meanwhile.
-    turn_to_face_room: (self: Ridley) -> (),
-    -- Begins its bouncing on its tail.
-    begin_pogo: (self: Ridley) -> (),
-    -- Throws it up from a bounce, by one of the four launches its health allows.
-    launch_pogo: (self: Ridley) -> (),
-    -- Picks the way its next bounce goes: back from an edge, and otherwise nearly always toward Samus.
-    --   samus: The player it bounces toward.
-    choose_pogo_way: (self: Ridley, samus: Player) -> (),
-    -- The tail's part in the pogo: it swings round to point down, bounces, draws up and stabs.
-    step_pogo_tail: (self: Ridley) -> (),
-    -- Whether the end of its tail has reached the floor.
-    --   Gives: True while it is against the floor.
-    tail_touches_terrain: (self: Ridley) -> boolean,
-    -- Whether the pixel at a place is solid, a slope counting as a wall whole.
-    --   at_x: The place in the room. Across.
-    --   at_y: The place in the room. Down.
-    --   Gives: True for a solid pixel.
-    probe: (self: Ridley, at_x: number, at_y: number) -> boolean,
-    -- Whether Samus is doing anything it can take hold of her in: not spinning, on the grapple beam (swinging, held in place by it or against a wall by it), damage boosting, or seized by Draygon.
-    --   samus: The player, asked what state they are in.
-    --   Gives: True while it can take hold of her.
-    can_seize: (self: Ridley, samus: Player) -> boolean,
-    -- How far Samus is from its claws, by the whole pixels each is on: the cartridge measures between the two whole places, and what part of a pixel either is at takes no part.
-    --   samus: Samus, whose middle is measured to.
-    --   Gives: How far across and how far down she is from them, in whole pixels.
-    from_claws: (self: Ridley, samus: Player) -> (number, number),
-    -- Whether its claws are within a reach of Samus's body.
-    --   samus: Samus, whom it would seize or strike, her body as large as her pose makes it.
-    --   across: How far beyond her body's side the claws may be, in pixels.
-    --   down: How far above or below her body they may be, in pixels.
-    --   Gives: True while she is within that reach.
-    claws_reach: (self: Ridley, samus: Player, across: number, down: number) -> boolean,
-    -- Takes hold of Samus. With its health gone that is the end of it; otherwise it carries her off.
-    --   samus: The player, held as she is from now until she is let go.
-    seize: (self: Ridley, samus: Player) -> (),
-    -- Makes for the middle of the room, where it dies.
-    step_to_death_spot: (self: Ridley) -> (),
-    -- Begins carrying Samus up toward a side of the room.
-    begin_carry: (self: Ridley) -> (),
-    -- Keeps Samus in its claws, drawing her in to them a little each update. She is put on the whole pixel the claws' whole place and her hold give, and keeps what part of a pixel she was at, as the cartridge sets only the whole of her place.
-    --   samus: The player it holds.
-    carry_samus: (self: Ridley, samus: Player) -> (),
-    -- Lets Samus go, with a lash of its tail after her.
-    let_samus_go: (self: Ridley) -> (),
-    -- A lunge that did not take hold: with its health gone and its lunges spent it dies; otherwise it hovers, or gets out of a power bomb's way.
-    miss_lunge: (self: Ridley) -> (),
-    -- Keeps to the corner of the room farthest from a power bomb until it is over.
-    dodge: (self: Ridley) -> (),
-    -- Begins its death, if its health is gone: it makes for the middle of the room.
-    begin_dying: (self: Ridley) -> (),
-    -- Begins its last roar, whether or not it has reached the middle of the room.
-    begin_death_roar: (self: Ridley) -> (),
     -- Leaves dust or a blast: on the cartridge each is one of the enemies' shots, which holds one of the room's places while it plays and is not made with none free, and is gone on an update of its own that finds it outside the view its enemies count.
     --   effect: The data file of the effect's timeline.
     --   at_x: Where in the room it plays. Across.
     --   at_y: Where in the room it plays. Down.
     leave_holding_place: (self: Ridley, effect: string, at_x: number, at_y: number) -> (),
-    -- Whether this is its fight aboard Ceres station, not the one in Norfair: his definition there gives him colours of his own.
-    on_ceres: (self: Ridley) -> boolean,
     -- The least and greatest places its middle may be, in the room's pixels.
     flight_bounds: (self: Ridley) -> (number, number, number, number),
     -- Sets it: the least and greatest places its middle may be, in the room's pixels.
@@ -22720,27 +23331,34 @@ export type Ridley = Boss & {
     -- Sets it: whether its body and tail pass through Samus and her shots.
     --   is_intangible: Whether its body and tail pass through Samus and her shots.
     set_is_intangible: (self: Ridley, is_intangible: boolean) -> (),
-    -- Whether it carries Samus in its claws.
+    -- Whether it carries Samus in its claws. It does only in the fight that has it catch her.
     carries_samus: (self: Ridley) -> boolean,
     -- The way it faces, as its timelines name it.
     side: (self: Ridley) -> string,
     -- Where its claws are.
     claw_position: (self: Ridley) -> (number, number),
+    -- Reads what its data gives the fight it is in alone, once what both fights share is read.
+    read_fight_values: (self: Ridley) -> (),
     -- The colours it is in.
     colours: (self: Ridley) -> any,
+    -- The colours its fight has it in, once it has shown itself: those of the look of its health.
+    fight_colours: (self: Ridley) -> any,
     -- Shows the colours it is in on each of its visuals, at once. A change is worked out for a visual by the pictures it shows, so one that shows none yet is shown them once it does.
     show_own_colours: (self: Ridley) -> (),
     -- Puts the parts of it that can be touched and shot where the pose it shows has them.
     place_pose: (self: Ridley) -> (),
-    -- Tries her shots against the armour of his tail where the tail now lies, as the cartridge does once his tail has moved, late in his own turn: the tip and the joint behind it stop the first shot that reaches them, unless he passes through her shots altogether just then.
-    meet_shots_with_tail_armour: (self: Ridley) -> (),
     -- Whether a part of it is one of the armoured places of its tail.
     --   part: Any collider of its own, told by its name.
     --   Gives: True for an armoured place.
     is_tail_armour: (self: Ridley, part: string) -> boolean,
+    -- Sets it up for the fight it is in, as it comes into its room, before it is hidden in the dark.
+    enter_fight: (self: Ridley) -> (),
     -- One update of it, in its hurt or out of it.
     --   hurt: Whether it is in its hurt, which tells in Norfair alone.
     behave_as: (self: Ridley, hurt: boolean) -> (),
+    -- One update of the fight it is in.
+    --   hurt: Whether it is in its hurt.
+    behave_fight: (self: Ridley, hurt: boolean) -> (),
     -- Called as its roar begins, before it takes off.
     on_opening_roar: (self: Ridley) -> (),
     -- Whether it may take off yet, asked each update once its roar has begun.
@@ -22760,15 +23378,6 @@ export type Ridley = Boss & {
     muzzle: (self: Ridley) -> (number, number),
     -- Aims its next fireball at Samus, within the arc ahead of and below it. Angles here are in 256ths of a turn from straight down, growing toward the right: the cartridge's aim a quarter turn on.
     aim_fireball: (self: Ridley) -> (),
-    -- A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits it: across by the heading's sine, down by the sine a quarter turn on.
-    --   speed_in256ths: The speed, in 256ths of a pixel an update.
-    --   heading: The heading, in 256ths of a turn.
-    --   Gives: The speed across and down.
-    along_heading: (self: Ridley, speed_in256ths: number, heading: number) -> (number, number),
-    -- A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.
-    --   distance: The distance, or a speed an update.
-    --   Gives: The distance in whole 256ths of a pixel.
-    in256ths: (self: Ridley, distance: number) -> number,
     -- Starts it on a timeline that has one for each way it faces.
     --   timeline: The timeline's name without its "_left" or "_right".
     play_facing: (self: Ridley, timeline: string) -> (),
@@ -22818,13 +23427,15 @@ export type Ridley = Boss & {
     is_near: (self: Ridley, place_x: number, place_y: number, reach_across: number, reach_down: number) -> boolean,
     -- Moves it by its speed, stopping it dead at the edges of where it may fly, beats its wings, and moves its tail. Its fight calls this each update that it is in motion.
     step_body: (self: Ridley) -> (),
+    -- Called once its tail has moved, late in its turn.
+    after_tail_moved: (self: Ridley) -> (),
     -- Called as it is about to move to a place, before the edges of where it may fly have stopped it.
     --   proposed_x: Where its speed would take it, were nothing to stop it. Across.
     --   proposed_y: Where its speed would take it, were nothing to stop it. Down.
     on_moving: (self: Ridley, proposed_x: number, proposed_y: number) -> (),
     -- Its wings beat by a count that runs down faster the faster it flies, and faster still when it climbs.
     beat_wings: (self: Ridley) -> (),
-    -- Steers the tail by what it is doing: as it sways and lashes, or through its part in the pogo.
+    -- Steers the tail by what it is doing: as it sways and lashes, unless its fight has it do more.
     steer_tail: (self: Ridley) -> (),
     -- Steers the tail as it sways and lashes.
     steer_tail_plainly: (self: Ridley) -> (),
@@ -22839,80 +23450,6 @@ export type Ridley = Boss & {
     tail_tip_picture: (self: Ridley) -> number,
     -- Gives each link of its tail the visual that shows it, and its tip and the link before the tip the armoured places that stop shots there.
     bind_tail: (self: Ridley) -> (),
-    -- Its own colours, once it has shown itself.
-    own_colours: (self: Ridley) -> any,
-    -- Sets it: its own colours, once it has shown itself.
-    --   own_colours: Its own colours, once it has shown itself.
-    set_own_colours: (self: Ridley, own_colours: any) -> (),
-    -- The bands of hits taken that show a look of its health, most hits first.
-    ceres_bands: (self: Ridley) -> {any},
-    -- The colours of the band of hits it shows, or none before the first.
-    ceres_band_colours: (self: Ridley) -> any?,
-    -- Sets it: the colours of the band of hits it shows, or none before the first.
-    --   ceres_band_colours: The colours of the band of hits it shows, or none before the first.
-    set_ceres_band_colours: (self: Ridley, ceres_band_colours: any?) -> (),
-    -- What it is doing in its fight aboard Ceres.
-    ceres_phase: (self: Ridley) -> "liftoff_accelerating" | "liftoff_decelerating" | "hovering" | "fireball_move" | "fireball_shooting" | "lunge_setup" | "lunge" | "swoop_setup" | "swoop_move" | "swoop_dive" | "swoop_sweep" | "swoop_climb" | "swoop_final_climb" | "fake_retreat_move" | "fake_retreat_rising" | "wait_before_retrieving" | "retrieve_baby" | "retreat" | "retreat_delay" | "handing_over" | "gone" | "death_roar" | "death_explosions" | "death_breakup" | "capsule_falling" | "dead",
-    -- Sets it: what it is doing in its fight aboard Ceres.
-    --   ceres_phase: What it is doing in its fight aboard Ceres.
-    set_ceres_phase: (self: Ridley, ceres_phase: "liftoff_accelerating" | "liftoff_decelerating" | "hovering" | "fireball_move" | "fireball_shooting" | "lunge_setup" | "lunge" | "swoop_setup" | "swoop_move" | "swoop_dive" | "swoop_sweep" | "swoop_climb" | "swoop_final_climb" | "fake_retreat_move" | "fake_retreat_rising" | "wait_before_retrieving" | "retrieve_baby" | "retreat" | "retreat_delay" | "handing_over" | "gone" | "death_roar" | "death_explosions" | "death_breakup" | "capsule_falling" | "dead") -> (),
-    -- Whether its fight aboard Ceres is on, from its leaving the ground until it is beaten or leaves: its tail may lash and its look goes by its hits.
-    fighting: (self: Ridley) -> boolean,
-    -- Sets it: whether its fight aboard Ceres is on, from its leaving the ground until it is beaten or leaves: its tail may lash and its look goes by its hits.
-    --   fighting: Whether its fight aboard Ceres is on, from its leaving the ground until it is beaten or leaves: its tail may lash and its look goes by its hits.
-    set_fighting: (self: Ridley, fighting: boolean) -> (),
-    -- How many more updates it goes on with what it is doing aboard Ceres, where that has a length.
-    ceres_timer: (self: Ridley) -> number,
-    -- Sets it: how many more updates it goes on with what it is doing aboard Ceres, where that has a length.
-    --   ceres_timer: How many more updates it goes on with what it is doing aboard Ceres, where that has a length.
-    set_ceres_timer: (self: Ridley, ceres_timer: number) -> (),
-    -- How many more updates it hovers, unless it comes to its hovering place first.
-    hover_wait: (self: Ridley) -> number,
-    -- Sets it: how many more updates it hovers, unless it comes to its hovering place first.
-    --   hover_wait: How many more updates it hovers, unless it comes to its hovering place first.
-    set_hover_wait: (self: Ridley, hover_wait: number) -> (),
-    -- How many more updates it may spend too high to breathe fire before it swoops instead.
-    fireball_wait: (self: Ridley) -> number,
-    -- Sets it: how many more updates it may spend too high to breathe fire before it swoops instead.
-    --   fireball_wait: How many more updates it may spend too high to breathe fire before it swoops instead.
-    set_fireball_wait: (self: Ridley, fireball_wait: number) -> (),
-    -- How many more updates it holds its opening roar aboard Ceres before it takes off.
-    roar_hold: (self: Ridley) -> number,
-    -- Sets it: how many more updates it holds its opening roar aboard Ceres before it takes off.
-    --   roar_hold: How many more updates it holds its opening roar aboard Ceres before it takes off.
-    set_roar_hold: (self: Ridley, roar_hold: number) -> (),
-    -- How many hits it has taken aboard Ceres.
-    hits: (self: Ridley) -> number,
-    -- Sets it: how many hits it has taken aboard Ceres.
-    --   hits: How many hits it has taken aboard Ceres.
-    set_hits: (self: Ridley, hits: number) -> (),
-    -- Where it was as it began to breathe fire, which it wavers about.
-    fireball_base: (self: Ridley) -> (number, number),
-    -- Sets it: where it was as it began to breathe fire, which it wavers about.
-    --   x: Where it was as it began to breathe fire, which it wavers about. Across.
-    --   y: Where it was as it began to breathe fire, which it wavers about. Down.
-    set_fireball_base: (self: Ridley, x: number, y: number) -> (),
-    -- Where the capsule is.
-    baby: (self: Ridley) -> "in_arms" | "in_feet" | "dropping" | "dropped" | "lying",
-    -- Sets it: where the capsule is.
-    --   baby: Where the capsule is.
-    set_baby: (self: Ridley, baby: "in_arms" | "in_feet" | "dropping" | "dropped" | "lying") -> (),
-    -- The capsule's place in the room.
-    baby_position: (self: Ridley) -> (number, number),
-    -- Sets it: the capsule's place in the room.
-    --   x: The capsule's place in the room. Across.
-    --   y: The capsule's place in the room. Down.
-    set_baby_position: (self: Ridley, x: number, y: number) -> (),
-    -- How fast the capsule falls; none while it is held or lies.
-    baby_fall: (self: Ridley) -> number,
-    -- Sets it: how fast the capsule falls; none while it is held or lies.
-    --   baby_fall: How fast the capsule falls; none while it is held or lies.
-    set_baby_fall: (self: Ridley, baby_fall: number) -> (),
-    -- What the capsule plays; null in Norfair, where there is none.
-    baby_timeline: (self: Ridley) -> any?,
-    -- Sets it: what the capsule plays; null in Norfair, where there is none.
-    --   baby_timeline: What the capsule plays; null in Norfair, where there is none.
-    set_baby_timeline: (self: Ridley, baby_timeline: any?) -> (),
     -- The pictures its wings go through as they beat; "{side}" in a path stands for the way it faces.
     wing_pictures: (self: Ridley) -> {string},
     -- The picture of each link of its tail but the tip, from the base.
@@ -22973,16 +23510,6 @@ export type Ridley = Boss & {
     --   x: How fast its next fireball flies across and down, as it last aimed. Across.
     --   y: How fast its next fireball flies across and down, as it last aimed. Down.
     set_fireball_speed: (self: Ridley, x: number, y: number) -> (),
-    -- Whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
-    armour_meets_shots: (self: Ridley) -> boolean,
-    -- Sets it: whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
-    --   armour_meets_shots: Whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
-    set_armour_meets_shots: (self: Ridley, armour_meets_shots: boolean) -> (),
-    -- Whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
-    armour_stopped: (self: Ridley) -> boolean,
-    -- Sets it: whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
-    --   armour_stopped: Whether it is the armour of his tail that her shots are being tried against, and whether it has stopped one on this turn.
-    set_armour_stopped: (self: Ridley, armour_stopped: boolean) -> (),
     -- How fast it goes along its swoop's heading, kept from one swoop to the next.
     swoop_speed: (self: Ridley) -> number,
     -- Sets it: how fast it goes along its swoop's heading, kept from one swoop to the next.
@@ -23004,170 +23531,13 @@ export type Ridley = Boss & {
     -- Sets it: what sets off the blasts of its death, one every few updates at each place about it in turn.
     --   explosions: What sets off the blasts of its death, one every few updates at each place about it in turn.
     set_explosions: (self: Ridley, explosions: any) -> (),
-    -- Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-    liquid_rise: (self: Ridley) -> (number, number, number),
-    -- Sets it: where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-    --   height: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-    --   speed: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-    --   delay: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-    set_liquid_rise: (self: Ridley, height: number, speed: number, delay: number) -> (),
-    -- Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-    liquid_drain: (self: Ridley) -> (number, number, number),
-    -- Sets it: where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-    --   height: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-    --   speed: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-    --   delay: Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-    set_liquid_drain: (self: Ridley, height: number, speed: number, delay: number) -> (),
-    -- The arena's own pictures hidden in black, and each step of their coming out of the dark.
-    arena_hidden: (self: Ridley) -> any,
-    -- Sets it: the arena's own pictures hidden in black, and each step of their coming out of the dark.
-    --   arena_hidden: The arena's own pictures hidden in black, and each step of their coming out of the dark.
-    set_arena_hidden: (self: Ridley, arena_hidden: any) -> (),
-    -- The arena's colours at each step of its coming out of the dark, in order; the last stays.
-    arena_reveal: (self: Ridley) -> {any},
-    -- The bands of its health, lowest first: the first it is below holds.
-    bands: (self: Ridley) -> {any},
-    -- What it is doing in Norfair.
-    phase: (self: Ridley) -> "enter_arena" | "select_attack" | "hover_setup" | "hover" | "swoop_setup" | "swoop_move_to_start" | "swoop_aim_down" | "swoop_aim_sideways" | "swoop_aim_up" | "swoop_climb" | "swoop_recover" | "wall_sweep_setup" | "sweep_to_wall_behind" | "sweep_to_wall_ahead" | "pogo_move_to_side" | "pogo_move_to_height" | "pogo_fall" | "pogo_rise" | "grab_approach" | "power_bomb_dodge" | "carry_setup" | "carry_move_to_anchor" | "carry_rise" | "carry_release" | "move_to_death_spot" | "death_roar" | "death_explosions" | "death_breakup" | "death_wait" | "death_finish" | "death_complete",
-    -- Sets it: what it is doing in Norfair.
-    --   phase: What it is doing in Norfair.
-    set_phase: (self: Ridley, phase: "enter_arena" | "select_attack" | "hover_setup" | "hover" | "swoop_setup" | "swoop_move_to_start" | "swoop_aim_down" | "swoop_aim_sideways" | "swoop_aim_up" | "swoop_climb" | "swoop_recover" | "wall_sweep_setup" | "sweep_to_wall_behind" | "sweep_to_wall_ahead" | "pogo_move_to_side" | "pogo_move_to_height" | "pogo_fall" | "pogo_rise" | "grab_approach" | "power_bomb_dodge" | "carry_setup" | "carry_move_to_anchor" | "carry_rise" | "carry_release" | "move_to_death_spot" | "death_roar" | "death_explosions" | "death_breakup" | "death_wait" | "death_finish" | "death_complete") -> (),
-    -- How its fight in Norfair stands.
-    mode: (self: Ridley) -> "not_fighting" | "fighting" | "power_bomb_dodge" | "dying",
-    -- Sets it: how its fight in Norfair stands.
-    --   mode: How its fight in Norfair stands.
-    set_mode: (self: Ridley, mode: "not_fighting" | "fighting" | "power_bomb_dodge" | "dying") -> (),
-    -- The band its health is in; set as it comes into its room in Norfair, and not before.
-    band: (self: Ridley) -> any,
-    -- Sets it: the band its health is in; set as it comes into its room in Norfair, and not before.
-    --   band: The band its health is in; set as it comes into its room in Norfair, and not before.
-    set_band: (self: Ridley, band: any) -> (),
-    -- How many more updates it goes on with what it is doing in Norfair, where that has a length and is no swoop.
-    timer: (self: Ridley) -> number,
-    -- Sets it: how many more updates it goes on with what it is doing in Norfair, where that has a length and is no swoop.
-    --   timer: How many more updates it goes on with what it is doing in Norfair, where that has a length and is no swoop.
-    set_timer: (self: Ridley, timer: number) -> (),
-    -- How many more updates the leg of its swoop lasts.
-    swoop_timer: (self: Ridley) -> number,
-    -- Sets it: how many more updates the leg of its swoop lasts.
-    --   swoop_timer: How many more updates the leg of its swoop lasts.
-    set_swoop_timer: (self: Ridley, swoop_timer: number) -> (),
-    -- How many more updates its arena takes to come out of the dark, before which it does not take off.
-    reveal_left: (self: Ridley) -> number,
-    -- Sets it: how many more updates its arena takes to come out of the dark, before which it does not take off.
-    --   reveal_left: How many more updates its arena takes to come out of the dark, before which it does not take off.
-    set_reveal_left: (self: Ridley, reveal_left: number) -> (),
-    -- The hold its claws have on Samus while it carries her.
-    hold: (self: Ridley) -> any,
-    -- How far from its claws it holds Samus, which draws in to nothing.
-    grab_offset: (self: Ridley) -> (number, number),
-    -- Sets it: how far from its claws it holds Samus, which draws in to nothing.
-    --   x: How far from its claws it holds Samus, which draws in to nothing. Across.
-    --   y: How far from its claws it holds Samus, which draws in to nothing. Down.
-    set_grab_offset: (self: Ridley, x: number, y: number) -> (),
-    -- Where it carries Samus to before it rises with her.
-    target_field: (self: Ridley) -> (number, number),
-    -- Sets it: where it carries Samus to before it rises with her.
-    --   x: Where it carries Samus to before it rises with her. Across.
-    --   y: Where it carries Samus to before it rises with her. Down.
-    set_target_field: (self: Ridley, x: number, y: number) -> (),
-    -- How many times it has bounced since it last breathed fire as it did.
-    pogo_bounces: (self: Ridley) -> number,
-    -- Sets it: how many times it has bounced since it last breathed fire as it did.
-    --   pogo_bounces: How many times it has bounced since it last breathed fire as it did.
-    set_pogo_bounces: (self: Ridley, pogo_bounces: number) -> (),
-    -- The way across its bounces go.
-    pogo_way: (self: Ridley) -> "left" | "right",
-    -- Sets it: the way across its bounces go.
-    --   pogo_way: The way across its bounces go.
-    set_pogo_way: (self: Ridley, pogo_way: "left" | "right") -> (),
-    -- The speed down it gains each update as it rises from this bounce.
-    pogo_rise_gain: (self: Ridley) -> number,
-    -- Sets it: the speed down it gains each update as it rises from this bounce.
-    --   pogo_rise_gain: The speed down it gains each update as it rises from this bounce.
-    set_pogo_rise_gain: (self: Ridley, pogo_rise_gain: number) -> (),
-    -- The speed down it gains each update as it falls to the next.
-    pogo_fall_gain: (self: Ridley) -> number,
-    -- Sets it: the speed down it gains each update as it falls to the next.
-    --   pogo_fall_gain: The speed down it gains each update as it falls to the next.
-    set_pogo_fall_gain: (self: Ridley, pogo_fall_gain: number) -> (),
-    -- How far its hurt has loosened its grip: up by one each update it is hurt, down by four each it is not, between 0 and 8. Hurt, it moves Samus with it only at 8.
-    hurt_lag: (self: Ridley) -> number,
-    -- Sets it: how far its hurt has loosened its grip: up by one each update it is hurt, down by four each it is not, between 0 and 8. Hurt, it moves Samus with it only at 8.
-    --   hurt_lag: How far its hurt has loosened its grip: up by one each update it is hurt, down by four each it is not, between 0 and 8. Hurt, it moves Samus with it only at 8.
-    set_hurt_lag: (self: Ridley, hurt_lag: number) -> (),
-    -- How many lunges it has made with its health gone.
-    death_lunges_made: (self: Ridley) -> number,
-    -- Sets it: how many lunges it has made with its health gone.
-    --   death_lunges_made: How many lunges it has made with its health gone.
-    set_death_lunges_made: (self: Ridley, death_lunges_made: number) -> (),
-    -- What it scatters when it is gone.
-    scattered_drops: (self: Ridley) -> any,
-    -- Sets it: what it scatters when it is gone.
-    --   scattered_drops: What it scatters when it is gone.
-    set_scattered_drops: (self: Ridley, scattered_drops: any) -> (),
-    -- Where about it its drops are scattered.
-    drop_scatter: (self: Ridley) -> any,
-    -- Sets it: where about it its drops are scattered.
-    --   drop_scatter: Where about it its drops are scattered.
-    set_drop_scatter: (self: Ridley, drop_scatter: any) -> (),
     [string]: any,
 }
 
 -- What code may give for a thing of the kind "ridley"; each left out does as the game does.
 export type RidleyCode = BossCode & {
-    -- The things told once it has flown off, so that the station's last moments may begin.
-    told_when_gone: ((self: Ridley) -> any)?,
-    -- What they are told.
-    gone_message: ((self: Ridley) -> string)?,
-    -- How many times the hits its data gives it takes now: once where play is held to the cartridge's.
-    hits_times: ((self: Ridley) -> number)?,
-    -- How many hits end its fight aboard Ceres now, driving it off or killing it.
-    hits_to_end_fight: ((self: Ridley) -> number)?,
-    -- What a hit does to it aboard Ceres.
-    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
-    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
-    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
-    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
-    --   part: The part of it the hit met; its tail stops none.
-    --   Gives: What became of the hit.
-    ceres_take_hit: ((self: Ridley, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?, part: string) -> "ignored" | "absorbed" | "dud" | "hurt" | "destroyed" | "turned_back" | "touched")?,
-    -- Reads the bands of the hits he takes aboard Ceres.
-    read_ceres_bands: ((self: Ridley) -> ())?,
-    -- While it fights, takes the colours of the band its hits have reached; before the first its own stay.
-    show_ceres_band: ((self: Ridley) -> ())?,
-    -- Sets it up for its fight aboard Ceres.
-    enter_ceres: ((self: Ridley) -> ())?,
-    -- Aboard Ceres its fireballing may be cut short: the timeline to play instead, or none.
-    --   Gives: The timeline's name; none to go on breathing fire.
-    ceres_cut_fireballing_short: ((self: Ridley) -> string?)?,
-    -- Aboard Ceres, flying hard into the left wall shakes the room.
-    --   proposed_x: Where its speed would take it, were nothing to stop it. Across.
-    --   proposed_y: Where its speed would take it, were nothing to stop it. Down.
-    shake_on_hitting_wall: ((self: Ridley, proposed_x: number, proposed_y: number) -> ())?,
-    -- One update of it aboard Ceres.
-    behave_on_ceres: ((self: Ridley) -> ())?,
-    -- One update of its fight.
-    --   samus: The player it lunges at, whose low energy sends it off.
-    step_ceres_fight: ((self: Ridley, samus: Player) -> ())?,
-    -- Tells those that wait for it that it is gone.
-    tell_gone: ((self: Ridley) -> ())?,
-    -- Hides all of it but the capsule, as it breaks up.
-    hide_all_but_capsule: ((self: Ridley) -> ())?,
-    -- One update of a leg of its swoop, turning leftward toward a heading. Moves on to the next leg when its time is up.
-    --   turn: How far its heading turns an update, in 256ths of a 256th of a turn.
-    --   heading: The heading it turns no further than, in the same, from straight down toward the right.
-    --   next: The leg that follows.
-    --   next_updates: How many updates that leg lasts.
-    ceres_swoop: ((self: Ridley, turn: number, heading: number, next: "liftoff_accelerating" | "liftoff_decelerating" | "hovering" | "fireball_move" | "fireball_shooting" | "lunge_setup" | "lunge" | "swoop_setup" | "swoop_move" | "swoop_dive" | "swoop_sweep" | "swoop_climb" | "swoop_final_climb" | "fake_retreat_move" | "fake_retreat_rising" | "wait_before_retrieving" | "retrieve_baby" | "retreat" | "retreat_delay" | "handing_over" | "gone" | "death_roar" | "death_explosions" | "death_breakup" | "capsule_falling" | "dead", next_updates: number) -> ())?,
-    -- Has it hover, before chance picks its next attack.
-    begin_hover: ((self: Ridley) -> ())?,
-    -- Has it leave Ceres for good, up out of the room.
-    begin_retreat: ((self: Ridley) -> ())?,
-    -- Lets it fly up out of the room.
-    raise_ceiling: ((self: Ridley) -> ())?,
-    -- Moves the capsule: in its arms or its feet, or falling to the floor.
-    step_baby: ((self: Ridley) -> ())?,
+    -- Whether any of the pieces he broke into is still falling.
+    pieces_still_fall: ((self: Ridley) -> boolean)?,
     -- Reads what he is given for his death.
     read_death_values: ((self: Ridley) -> ())?,
     -- Has the blasts of his death begin, the first on this update.
@@ -23178,107 +23548,11 @@ export type RidleyCode = BossCode & {
     break_up: ((self: Ridley) -> ())?,
     -- Moves its pieces: they slow across, fall, show on their first move and every other one after, and each goes off as it makes its last.
     step_pieces: ((self: Ridley) -> ())?,
-    -- Reads what he is given for his fight in Norfair.
-    read_norfair_values: ((self: Ridley) -> ())?,
-    -- Sets it up for its fight in Norfair.
-    enter_norfair: ((self: Ridley) -> ())?,
-    -- Whether it may take off yet in Norfair: once the room has come out of the dark.
-    --   Gives: True once it may.
-    norfair_may_take_off: ((self: Ridley) -> boolean)?,
-    -- One update of it in Norfair; `hurt` says its hurt holds, which is not as long as its flash.
-    --   hurt: Whether its hurt holds: it then acts only every other update.
-    behave_in_norfair: ((self: Ridley, hurt: boolean) -> ())?,
-    -- Whether a power bomb of Samus's lies waiting or is going off.
-    --   Gives: True while there is one.
-    power_bomb_is_out: ((self: Ridley) -> boolean)?,
-    -- The power bomb of Samus's that lies waiting or is going off; null with none.
-    --   Gives: The power bomb; none while there is none.
-    power_bomb: ((self: Ridley) -> Shot?)?,
-    -- Out of the window in which it meets Samus it cannot touch or be touched.
-    update_intangibility: ((self: Ridley) -> ())?,
-    -- Whether it lies in the window in which it meets Samus: from its margins left of and above the view's corner, as wide and as tall as the window, the far edges outside, and nothing above or left of the room. The display's too without TAS SYNC (about play).
-    --   Gives: True while it can meet her.
-    is_in_touch_window: ((self: Ridley) -> boolean)?,
-    -- One update of its fight.
-    --   samus: The player it fights.
-    step_fight: ((self: Ridley, samus: Player) -> ())?,
-    -- Picks its next attack by what Samus is doing, and begins it at once.
-    --   samus: The player, asked what they are doing and how low they are.
-    select_attack: ((self: Ridley, samus: Player) -> ())?,
-    -- A place across the room that depends on the way it faces: left, turning, or right.
-    --   facing_left: The place when it faces left, in pixels.
-    --   turning: The place while it turns about.
-    --   facing_right: The place when it faces right.
-    --   Gives: The place for the way it faces now.
-    across: ((self: Ridley, facing_left: number, turning: number, facing_right: number) -> number)?,
-    -- One update of a leg of its swoop: its heading turns, by 256ths of a step, toward an angle given for when it faces right, and its speed moves toward a speed. Returns whether the leg is over.
-    --   turn: How far its heading turns an update, in 256ths of a 256th of a turn.
-    --   heading_facing_right: The heading it turns no further than when it faces right, in the same, from straight down toward the right; the other way about when it faces left.
-    --   speed: The speed it moves toward, in pixels an update.
-    --   next: The leg that follows.
-    --   next_updates: How many updates that leg lasts.
-    --   Gives: True once the leg is over.
-    swoop: ((self: Ridley, turn: number, heading_facing_right: number, speed: number, next: "enter_arena" | "select_attack" | "hover_setup" | "hover" | "swoop_setup" | "swoop_move_to_start" | "swoop_aim_down" | "swoop_aim_sideways" | "swoop_aim_up" | "swoop_climb" | "swoop_recover" | "wall_sweep_setup" | "sweep_to_wall_behind" | "sweep_to_wall_ahead" | "pogo_move_to_side" | "pogo_move_to_height" | "pogo_fall" | "pogo_rise" | "grab_approach" | "power_bomb_dodge" | "carry_setup" | "carry_move_to_anchor" | "carry_rise" | "carry_release" | "move_to_death_spot" | "death_roar" | "death_explosions" | "death_breakup" | "death_wait" | "death_finish" | "death_complete", next_updates: number) -> boolean)?,
-    -- Turns about, if it has its back to the middle of the room. The turn's pictures, and his facing out of the screen with them, begin an update later than any other of his timelines would: the cartridge starts the turn after two updates where it starts the rest after one, the picture he shows held meanwhile.
-    turn_to_face_room: ((self: Ridley) -> ())?,
-    -- Begins its bouncing on its tail.
-    begin_pogo: ((self: Ridley) -> ())?,
-    -- Throws it up from a bounce, by one of the four launches its health allows.
-    launch_pogo: ((self: Ridley) -> ())?,
-    -- Picks the way its next bounce goes: back from an edge, and otherwise nearly always toward Samus.
-    --   samus: The player it bounces toward.
-    choose_pogo_way: ((self: Ridley, samus: Player) -> ())?,
-    -- The tail's part in the pogo: it swings round to point down, bounces, draws up and stabs.
-    step_pogo_tail: ((self: Ridley) -> ())?,
-    -- Whether the end of its tail has reached the floor.
-    --   Gives: True while it is against the floor.
-    tail_touches_terrain: ((self: Ridley) -> boolean)?,
-    -- Whether the pixel at a place is solid, a slope counting as a wall whole.
-    --   at_x: The place in the room. Across.
-    --   at_y: The place in the room. Down.
-    --   Gives: True for a solid pixel.
-    probe: ((self: Ridley, at_x: number, at_y: number) -> boolean)?,
-    -- Whether Samus is doing anything it can take hold of her in: not spinning, on the grapple beam (swinging, held in place by it or against a wall by it), damage boosting, or seized by Draygon.
-    --   samus: The player, asked what state they are in.
-    --   Gives: True while it can take hold of her.
-    can_seize: ((self: Ridley, samus: Player) -> boolean)?,
-    -- How far Samus is from its claws, by the whole pixels each is on: the cartridge measures between the two whole places, and what part of a pixel either is at takes no part.
-    --   samus: Samus, whose middle is measured to.
-    --   Gives: How far across and how far down she is from them, in whole pixels.
-    from_claws: ((self: Ridley, samus: Player) -> (number, number))?,
-    -- Whether its claws are within a reach of Samus's body.
-    --   samus: Samus, whom it would seize or strike, her body as large as her pose makes it.
-    --   across: How far beyond her body's side the claws may be, in pixels.
-    --   down: How far above or below her body they may be, in pixels.
-    --   Gives: True while she is within that reach.
-    claws_reach: ((self: Ridley, samus: Player, across: number, down: number) -> boolean)?,
-    -- Takes hold of Samus. With its health gone that is the end of it; otherwise it carries her off.
-    --   samus: The player, held as she is from now until she is let go.
-    seize: ((self: Ridley, samus: Player) -> ())?,
-    -- Makes for the middle of the room, where it dies.
-    step_to_death_spot: ((self: Ridley) -> ())?,
-    -- Begins carrying Samus up toward a side of the room.
-    begin_carry: ((self: Ridley) -> ())?,
-    -- Keeps Samus in its claws, drawing her in to them a little each update. She is put on the whole pixel the claws' whole place and her hold give, and keeps what part of a pixel she was at, as the cartridge sets only the whole of her place.
-    --   samus: The player it holds.
-    carry_samus: ((self: Ridley, samus: Player) -> ())?,
-    -- Lets Samus go, with a lash of its tail after her.
-    let_samus_go: ((self: Ridley) -> ())?,
-    -- A lunge that did not take hold: with its health gone and its lunges spent it dies; otherwise it hovers, or gets out of a power bomb's way.
-    miss_lunge: ((self: Ridley) -> ())?,
-    -- Keeps to the corner of the room farthest from a power bomb until it is over.
-    dodge: ((self: Ridley) -> ())?,
-    -- Begins its death, if its health is gone: it makes for the middle of the room.
-    begin_dying: ((self: Ridley) -> ())?,
-    -- Begins its last roar, whether or not it has reached the middle of the room.
-    begin_death_roar: ((self: Ridley) -> ())?,
     -- Leaves dust or a blast: on the cartridge each is one of the enemies' shots, which holds one of the room's places while it plays and is not made with none free, and is gone on an update of its own that finds it outside the view its enemies count.
     --   effect: The data file of the effect's timeline.
     --   at_x: Where in the room it plays. Across.
     --   at_y: Where in the room it plays. Down.
     leave_holding_place: ((self: Ridley, effect: string, at_x: number, at_y: number) -> ())?,
-    -- Whether this is its fight aboard Ceres station, not the one in Norfair: his definition there gives him colours of his own.
-    on_ceres: ((self: Ridley) -> boolean)?,
     -- The least and greatest places its middle may be, in the room's pixels.
     flight_bounds: ((self: Ridley) -> (number, number, number, number))?,
     -- Its tail.
@@ -23299,27 +23573,34 @@ export type RidleyCode = BossCode & {
     is_in_motion: ((self: Ridley) -> boolean)?,
     -- Whether its body and tail pass through Samus and her shots.
     is_intangible: ((self: Ridley) -> boolean)?,
-    -- Whether it carries Samus in its claws.
+    -- Whether it carries Samus in its claws. It does only in the fight that has it catch her.
     carries_samus: ((self: Ridley) -> boolean)?,
     -- The way it faces, as its timelines name it.
     side: ((self: Ridley) -> string)?,
     -- Where its claws are.
     claw_position: ((self: Ridley) -> (number, number))?,
+    -- Reads what its data gives the fight it is in alone, once what both fights share is read.
+    read_fight_values: ((self: Ridley) -> ())?,
     -- The colours it is in.
     colours: ((self: Ridley) -> any)?,
+    -- The colours its fight has it in, once it has shown itself: those of the look of its health.
+    fight_colours: ((self: Ridley) -> any)?,
     -- Shows the colours it is in on each of its visuals, at once. A change is worked out for a visual by the pictures it shows, so one that shows none yet is shown them once it does.
     show_own_colours: ((self: Ridley) -> ())?,
     -- Puts the parts of it that can be touched and shot where the pose it shows has them.
     place_pose: ((self: Ridley) -> ())?,
-    -- Tries her shots against the armour of his tail where the tail now lies, as the cartridge does once his tail has moved, late in his own turn: the tip and the joint behind it stop the first shot that reaches them, unless he passes through her shots altogether just then.
-    meet_shots_with_tail_armour: ((self: Ridley) -> ())?,
     -- Whether a part of it is one of the armoured places of its tail.
     --   part: Any collider of its own, told by its name.
     --   Gives: True for an armoured place.
     is_tail_armour: ((self: Ridley, part: string) -> boolean)?,
+    -- Sets it up for the fight it is in, as it comes into its room, before it is hidden in the dark.
+    enter_fight: ((self: Ridley) -> ())?,
     -- One update of it, in its hurt or out of it.
     --   hurt: Whether it is in its hurt, which tells in Norfair alone.
     behave_as: ((self: Ridley, hurt: boolean) -> ())?,
+    -- One update of the fight it is in.
+    --   hurt: Whether it is in its hurt.
+    behave_fight: ((self: Ridley, hurt: boolean) -> ())?,
     -- Called as its roar begins, before it takes off.
     on_opening_roar: ((self: Ridley) -> ())?,
     -- Whether it may take off yet, asked each update once its roar has begun.
@@ -23339,15 +23620,6 @@ export type RidleyCode = BossCode & {
     muzzle: ((self: Ridley) -> (number, number))?,
     -- Aims its next fireball at Samus, within the arc ahead of and below it. Angles here are in 256ths of a turn from straight down, growing toward the right: the cartridge's aim a quarter turn on.
     aim_fireball: ((self: Ridley) -> ())?,
-    -- A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits it: across by the heading's sine, down by the sine a quarter turn on.
-    --   speed_in256ths: The speed, in 256ths of a pixel an update.
-    --   heading: The heading, in 256ths of a turn.
-    --   Gives: The speed across and down.
-    along_heading: ((self: Ridley, speed_in256ths: number, heading: number) -> (number, number))?,
-    -- A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.
-    --   distance: The distance, or a speed an update.
-    --   Gives: The distance in whole 256ths of a pixel.
-    in256ths: ((self: Ridley, distance: number) -> number)?,
     -- Starts it on a timeline that has one for each way it faces.
     --   timeline: The timeline's name without its "_left" or "_right".
     play_facing: ((self: Ridley, timeline: string) -> ())?,
@@ -23394,13 +23666,15 @@ export type RidleyCode = BossCode & {
     is_near: ((self: Ridley, place_x: number, place_y: number, reach_across: number, reach_down: number) -> boolean)?,
     -- Moves it by its speed, stopping it dead at the edges of where it may fly, beats its wings, and moves its tail. Its fight calls this each update that it is in motion.
     step_body: ((self: Ridley) -> ())?,
+    -- Called once its tail has moved, late in its turn.
+    after_tail_moved: ((self: Ridley) -> ())?,
     -- Called as it is about to move to a place, before the edges of where it may fly have stopped it.
     --   proposed_x: Where its speed would take it, were nothing to stop it. Across.
     --   proposed_y: Where its speed would take it, were nothing to stop it. Down.
     on_moving: ((self: Ridley, proposed_x: number, proposed_y: number) -> ())?,
     -- Its wings beat by a count that runs down faster the faster it flies, and faster still when it climbs.
     beat_wings: ((self: Ridley) -> ())?,
-    -- Steers the tail by what it is doing: as it sways and lashes, or through its part in the pogo.
+    -- Steers the tail by what it is doing: as it sways and lashes, unless its fight has it do more.
     steer_tail: ((self: Ridley) -> ())?,
     -- Steers the tail as it sways and lashes.
     steer_tail_plainly: ((self: Ridley) -> ())?,
@@ -23418,23 +23692,41 @@ export type RidleyCode = BossCode & {
     [string]: any,
 }
 
--- One of Ridley's fireballs, and the fire it leaves. A fireball flies straight until it meets terrain. The first of a burst then leaves a flare where it struck, which sends a flame racing away each way along the surface; each flame leaves another behind it, a few times over, and dies where it runs into terrain.
-export type RidleyFireball = ValuedProjectile & {
+-- A piece of Ridley's fire: a fireball (ridley fireball), the flare it leaves where it strikes (ridley flare), or a flame racing along the surface (ridley flame). What the three share is here: each moves itself, is brought to rest and taken away by its timeline, and carries what its flames do.
+export type RidleyFire = ValuedProjectile & {
+    -- Its speed, which it moves by itself.
+    speed: (self: RidleyFire) -> (number, number),
+    -- Sets it: its speed, which it moves by itself.
+    --   x: Its speed, which it moves by itself. Across.
+    --   y: Its speed, which it moves by itself. Down.
+    set_speed: (self: RidleyFire, x: number, y: number) -> (),
+    -- Whether its timeline has brought it to rest.
+    is_stopped: (self: RidleyFire) -> boolean,
+    -- Sets it: whether its timeline has brought it to rest.
+    --   is_stopped: Whether its timeline has brought it to rest.
+    set_is_stopped: (self: RidleyFire, is_stopped: boolean) -> (),
     -- The damage its flames deal, which is the fire of its area's: a fireball of Ridley's gives them its own, and a bomb of Mother Brain's gives it as it bursts.
-    flame_damage: (self: RidleyFireball) -> number,
+    flame_damage: (self: RidleyFire) -> number,
     -- Sets it: the damage its flames deal, which is the fire of its area's: a fireball of Ridley's gives them its own, and a bomb of Mother Brain's gives it as it bursts.
     --   flame_damage: The damage its flames deal, which is the fire of its area's: a fireball of Ridley's gives them its own, and a bomb of Mother Brain's gives it as it bursts.
-    set_flame_damage: (self: RidleyFireball, flame_damage: number) -> (),
+    set_flame_damage: (self: RidleyFire, flame_damage: number) -> (),
     -- How many more flames follow from it, one after another.
-    afterburns: (self: RidleyFireball) -> number,
+    afterburns: (self: RidleyFire) -> number,
     -- Sets it: how many more flames follow from it, one after another.
     --   afterburns: How many more flames follow from it, one after another.
-    set_afterburns: (self: RidleyFireball, afterburns: number) -> (),
+    set_afterburns: (self: RidleyFire, afterburns: number) -> (),
     -- Whether a flare's flames run across rather than up and down.
-    runs_across: (self: RidleyFireball) -> boolean,
+    runs_across: (self: RidleyFire) -> boolean,
     -- Sets it: whether a flare's flames run across rather than up and down.
     --   runs_across: Whether a flare's flames run across rather than up and down.
-    set_runs_across: (self: RidleyFireball, runs_across: boolean) -> (),
+    set_runs_across: (self: RidleyFire, runs_across: boolean) -> (),
+    -- Says how many afterburns it leaves where it lands, as what breathes it does.
+    --   afterburns: How many afterburns.
+    leave_afterburns: (self: RidleyFire, afterburns: number) -> (),
+    -- Has it run across the floor it lands on, as what throws it does.
+    --   afterburns: How many afterburns it leaves.
+    --   flame_damage: What its flames do.
+    run_across: (self: RidleyFire, afterburns: number, flame_damage: number) -> (),
     -- Leaves a flame where it is, doing the harm of its fire's flames.
     --   room: The room it is left in.
     --   shot_file: The data file of the flame's kind of shot.
@@ -23442,7 +23734,7 @@ export type RidleyFireball = ValuedProjectile & {
     --   speed_y: How far and which way it leaps as it appears. Down.
     --   afterburns: How many more flames follow from it.
     --   runs_across: Whether it runs across, or up and down.
-    leave_fire: (self: RidleyFireball, room: Room, shot_file: string, speed_x: number, speed_y: number, afterburns: number, runs_across: boolean) -> (),
+    leave_fire: (self: RidleyFire, room: Room, shot_file: string, speed_x: number, speed_y: number, afterburns: number, runs_across: boolean) -> (),
     -- Makes another piece of fire where it is, not yet in the room.
     --   room: The room it is to be in, whose library reads its kind of shot.
     --   shot_file: The data file of its kind of shot: a flare's or a flame's.
@@ -23452,34 +23744,29 @@ export type RidleyFireball = ValuedProjectile & {
     --   runs_across: Whether its flames run across, or up and down.
     --   damage: The harm it does; null for its kind of shot's own.
     --   Gives: The fire, launched and not yet in the room.
-    fire: (self: RidleyFireball, room: Room, shot_file: string, speed_x: number, speed_y: number, afterburns: number, runs_across: boolean, damage: number?) -> RidleyFireball,
-    -- Its speed.
-    speed: (self: RidleyFireball) -> (number, number),
-    -- Sets it: its speed.
-    --   x: Its speed. Across.
-    --   y: Its speed. Down.
-    set_speed: (self: RidleyFireball, x: number, y: number) -> (),
-    -- Whether its timeline has brought it to rest.
-    stopped: (self: RidleyFireball) -> boolean,
-    -- Sets it: whether its timeline has brought it to rest.
-    --   stopped: Whether its timeline has brought it to rest.
-    set_stopped: (self: RidleyFireball, stopped: boolean) -> (),
-    -- Whether a flame has made its one leap.
-    leapt: (self: RidleyFireball) -> boolean,
-    -- Sets it: whether a flame has made its one leap.
-    --   leapt: Whether a flame has made its one leap.
-    set_leapt: (self: RidleyFireball, leapt: boolean) -> (),
+    fire: (self: RidleyFire, room: Room, shot_file: string, speed_x: number, speed_y: number, afterburns: number, runs_across: boolean, damage: number?) -> RidleyFire,
     [string]: any,
 }
 
--- What code may give for a thing of the kind "ridley_fireball"; each left out does as the game does.
-export type RidleyFireballCode = ValuedProjectileCode & {
+-- What code may give for a thing of the kind "ridley_fire"; each left out does as the game does.
+export type RidleyFireCode = ValuedProjectileCode & {
+    -- Its speed, which it moves by itself.
+    speed: ((self: RidleyFire) -> (number, number))?,
+    -- Whether its timeline has brought it to rest.
+    is_stopped: ((self: RidleyFire) -> boolean)?,
     -- The damage its flames deal, which is the fire of its area's: a fireball of Ridley's gives them its own, and a bomb of Mother Brain's gives it as it bursts.
-    flame_damage: ((self: RidleyFireball) -> number)?,
+    flame_damage: ((self: RidleyFire) -> number)?,
     -- How many more flames follow from it, one after another.
-    afterburns: ((self: RidleyFireball) -> number)?,
+    afterburns: ((self: RidleyFire) -> number)?,
     -- Whether a flare's flames run across rather than up and down.
-    runs_across: ((self: RidleyFireball) -> boolean)?,
+    runs_across: ((self: RidleyFire) -> boolean)?,
+    -- Says how many afterburns it leaves where it lands, as what breathes it does.
+    --   afterburns: How many afterburns.
+    leave_afterburns: ((self: RidleyFire, afterburns: number) -> ())?,
+    -- Has it run across the floor it lands on, as what throws it does.
+    --   afterburns: How many afterburns it leaves.
+    --   flame_damage: What its flames do.
+    run_across: ((self: RidleyFire, afterburns: number, flame_damage: number) -> ())?,
     -- Leaves a flame where it is, doing the harm of its fire's flames.
     --   room: The room it is left in.
     --   shot_file: The data file of the flame's kind of shot.
@@ -23487,7 +23774,7 @@ export type RidleyFireballCode = ValuedProjectileCode & {
     --   speed_y: How far and which way it leaps as it appears. Down.
     --   afterburns: How many more flames follow from it.
     --   runs_across: Whether it runs across, or up and down.
-    leave_fire: ((self: RidleyFireball, room: Room, shot_file: string, speed_x: number, speed_y: number, afterburns: number, runs_across: boolean) -> ())?,
+    leave_fire: ((self: RidleyFire, room: Room, shot_file: string, speed_x: number, speed_y: number, afterburns: number, runs_across: boolean) -> ())?,
     -- Makes another piece of fire where it is, not yet in the room.
     --   room: The room it is to be in, whose library reads its kind of shot.
     --   shot_file: The data file of its kind of shot: a flare's or a flame's.
@@ -23497,7 +23784,27 @@ export type RidleyFireballCode = ValuedProjectileCode & {
     --   runs_across: Whether its flames run across, or up and down.
     --   damage: The harm it does; null for its kind of shot's own.
     --   Gives: The fire, launched and not yet in the room.
-    fire: ((self: RidleyFireball, room: Room, shot_file: string, speed_x: number, speed_y: number, afterburns: number, runs_across: boolean, damage: number?) -> RidleyFireball)?,
+    fire: ((self: RidleyFire, room: Room, shot_file: string, speed_x: number, speed_y: number, afterburns: number, runs_across: boolean, damage: number?) -> RidleyFire)?,
+    [string]: any,
+}
+
+-- One of Ridley's fireballs. It flies straight until it meets terrain. The first of a burst then leaves a flare where it struck (ridley flare), which sends a flame racing away each way along the surface.
+export type RidleyFireball = RidleyFire & {
+    [string]: any,
+}
+
+-- A flame of Ridley's fire. It leaps one step along its surface as it appears and burns there; its timeline's cue "next" leaves another behind it, a few times over, and it dies where it runs into terrain.
+export type RidleyFlame = RidleyFire & {
+    -- Whether it has made its one leap.
+    leapt: (self: RidleyFlame) -> boolean,
+    -- Sets it: whether it has made its one leap.
+    --   leapt: Whether it has made its one leap.
+    set_leapt: (self: RidleyFlame, leapt: boolean) -> (),
+    [string]: any,
+}
+
+-- The flare a fireball of Ridley's leaves where it strikes, or a bomb of Mother Brain's as it bursts: it stays where it is, and its timeline's cue "flames" sends a flame racing away each way along the surface (ridley flame).
+export type RidleyFlare = RidleyFire & {
     [string]: any,
 }
 
@@ -23508,6 +23815,9 @@ export type Rinka = Enemy & {
     -- Sets it: the source that made it, as those in Mother Brain's room are made; none for one placed in its room.
     --   source: The source that made it, as those in Mother Brain's room are made; none for one placed in its room.
     set_source: (self: Rinka, source: RinkaSpawner?) -> (),
+    -- Says which spawner it came from.
+    --   source: The spawner.
+    come_from: (self: Rinka, source: RinkaSpawner) -> (),
     -- Whether it is one of Mother Brain's, which a source made: killed, it leaves only a puff, and forms again in its place in a little while rather than going (dies at once).
     quiet: (self: Rinka) -> boolean,
     -- Forming it takes no shot and no touch, and a power bomb's blast reaches it all the same, but not once its life has hidden it.
@@ -23534,11 +23844,8 @@ export type Rinka = Enemy & {
     -- Sets it: what is left of its wait to form again, killed.
     --   respawn_in: What is left of its wait to form again, killed.
     set_respawn_in: (self: Rinka, respawn_in: number) -> (),
-    -- What it is doing.
-    doing: (self: Rinka) -> "forming" | "aiming" | "flying" | "respawning",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Rinka, doing: "forming" | "aiming" | "flying" | "respawning") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Rinka) -> string,
     -- The updates left before it takes aim and flies.
     aim: (self: Rinka) -> number,
     -- Sets it: the updates left before it takes aim and flies.
@@ -23572,6 +23879,9 @@ export type Rinka = Enemy & {
 export type RinkaCode = EnemyCode & {
     -- The source that made it, as those in Mother Brain's room are made; none for one placed in its room.
     source: ((self: Rinka) -> RinkaSpawner?)?,
+    -- Says which spawner it came from.
+    --   source: The spawner.
+    come_from: ((self: Rinka, source: RinkaSpawner) -> ())?,
     -- Whether it is one of Mother Brain's, which a source made: killed, it leaves only a puff, and forms again in its place in a little while rather than going (dies at once).
     quiet: ((self: Rinka) -> boolean)?,
     -- Forming it takes no shot and no touch, and a power bomb's blast reaches it all the same, but not once its life has hidden it.
@@ -23655,16 +23965,8 @@ export type RinkaSpawnerCode = SpawnerCode & {
 
 -- A Rio: it hovers until Samus comes within reach across, then swoops down at her in an arc. If the swoop bottoms out above her it drifts on toward her until it is level with her. Then, or on meeting anything solid, it climbs back up until it meets the ceiling, and settles again.
 export type Rio = Enemy & {
-    -- What it is doing.
-    doing: (self: Rio) -> "waiting" | "swooping" | "drifting" | "climbing" | "landing",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Rio, doing: "waiting" | "swooping" | "drifting" | "climbing" | "landing") -> (),
-    -- The speed across it swooped with, kept while it drifts and taken back as it climbs.
-    saved_across: (self: Rio) -> number,
-    -- Sets it: the speed across it swooped with, kept while it drifts and taken back as it climbs.
-    --   saved_across: The speed across it swooped with, kept while it drifts and taken back as it climbs.
-    set_saved_across: (self: Rio, saved_across: number) -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Rio) -> string,
     -- Whether a timeline has given the cue "finished" that nothing has yet acted on.
     finished: (self: Rio) -> boolean,
     -- Sets it: whether a timeline has given the cue "finished" that nothing has yet acted on.
@@ -23764,16 +24066,8 @@ export type Sbug = Enemy & {
     --   heading: The way it runs, in 256ths of a turn, counted as heading is and round past a whole turn.
     --   Gives: The timeline's name.
     facing_of: (self: Sbug, heading: number) -> string,
-    -- What it is doing.
-    doing: (self: Sbug) -> "waiting" | "set_off" | "running",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Sbug, doing: "waiting" | "set_off" | "running") -> (),
-    -- For one that dashes: the updates left of its dash.
-    dash: (self: Sbug) -> number,
-    -- Sets it: for one that dashes: the updates left of its dash.
-    --   dash: For one that dashes: the updates left of its dash.
-    set_dash: (self: Sbug, dash: number) -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Sbug) -> string,
     [string]: any,
 }
 
@@ -24139,11 +24433,8 @@ export type Shutter = Enemy & {
     react: (self: Shutter) -> (),
     -- Sounds its start only while its middle is in the enemies' view.
     sound_if_in_view: (self: Shutter) -> (),
-    -- What it is doing.
-    doing: (self: Shutter) -> "wait_for_timer" | "wait_for_samus" | "activate" | "still" | "moving_up" | "moving_down" | "stopped_after_up" | "stopped_after_down",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Shutter, doing: "wait_for_timer" | "wait_for_samus" | "activate" | "still" | "moving_up" | "moving_down" | "stopped_after_up" | "stopped_after_down") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Shutter) -> string,
     -- For one on a timer: the updates left before it sets off.
     timer: (self: Shutter) -> number,
     -- Sets it: for one on a timer: the updates left before it sets off.
@@ -24248,11 +24539,8 @@ export type Skultera = Enemy & {
     -- Sets it: how far below its line the wave put it on its last update of swimming, in pixels, which the next move down is measured from.
     --   last_bob: How far below its line the wave put it on its last update of swimming, in pixels, which the next move down is measured from.
     set_last_bob: (self: Skultera, last_bob: number) -> (),
-    -- Whether it is turning round, and does not swim.
-    turning: (self: Skultera) -> boolean,
-    -- Sets it: whether it is turning round, and does not swim.
-    --   turning: Whether it is turning round, and does not swim.
-    set_turning: (self: Skultera, turning: boolean) -> (),
+    -- What it is doing: swimming, or turning round, each a state of its own.
+    doing: (self: Skultera) -> string,
     -- Whether its turning timeline has given the cue "turned" since the turn began.
     turned: (self: Skultera) -> boolean,
     -- Sets it: whether its turning timeline has given the cue "turned" since the turn began.
@@ -24391,11 +24679,8 @@ export type SporeSpawn = Boss & {
     health_shades: (self: SporeSpawn) -> any,
     -- Each step of its hardening, in turn: the step's name, and its body, its stalk and the room's own pictures in its colours.
     hardening: (self: SporeSpawn) -> {{shade: string, body: any, stalk: any, room: any}},
-    -- How it moves.
-    moving: (self: SporeSpawn) -> "idle" | "descending" | "swinging" | "setup_death" | "dying",
-    -- Sets it: how it moves.
-    --   moving: How it moves.
-    set_moving: (self: SporeSpawn, moving: "idle" | "descending" | "swinging" | "setup_death" | "dying") -> (),
+    -- How it moves, each stage of it a state of its own.
+    moving: (self: SporeSpawn) -> string,
     -- Where the room placed it, in the middle of its chamber: what it swings about and dies at.
     centre: (self: SporeSpawn) -> (number, number),
     -- Sets it: where the room placed it, in the middle of its chamber: what it swings about and dies at.
@@ -24540,22 +24825,26 @@ export type Squeept = Enemy & {
     is_rising: (self: Squeept) -> boolean,
     -- The offset its pictures are drawn at, which its flame's are drawn at too.
     picture_offset: (self: Squeept) -> (number, number),
+    -- The speed down it gains each update, in pixels an update.
+    gravity: (self: Squeept) -> number,
     -- Moves it by its speed and lets gravity slow or quicken that.
     --   gravity: The speed down it gains each update, in pixels an update.
     rise: (self: Squeept, gravity: number) -> (),
     -- The four speeds up its leaps may start with, in pixels an update, of which chance picks one.
     launch_speeds: (self: Squeept) -> {number},
-    -- What it is doing.
-    doing: (self: Squeept) -> "begin_leap" | "rising" | "flipping" | "flipped" | "falling_back",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Squeept, doing: "begin_leap" | "rising" | "flipping" | "flipped" | "falling_back") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Squeept) -> string,
     -- Where it was placed, on whole pixels, which each leap ends by putting it back to.
     placed: (self: Squeept) -> (number, number),
     -- Sets it: where it was placed, on whole pixels, which each leap ends by putting it back to.
     --   x: Where it was placed, on whole pixels, which each leap ends by putting it back to. Across.
     --   y: Where it was placed, on whole pixels, which each leap ends by putting it back to. Down.
     set_placed: (self: Squeept, x: number, y: number) -> (),
+    -- The number it drew on this update, as it draws one every update whether or not it is used.
+    draw: (self: Squeept) -> any,
+    -- Sets it: the number it drew on this update, as it draws one every update whether or not it is used.
+    --   draw: The number it drew on this update, as it draws one every update whether or not it is used.
+    set_draw: (self: Squeept, draw: any) -> (),
     [string]: any,
 }
 
@@ -24565,6 +24854,8 @@ export type SqueeptCode = EnemyCode & {
     is_rising: ((self: Squeept) -> boolean)?,
     -- The offset its pictures are drawn at, which its flame's are drawn at too.
     picture_offset: ((self: Squeept) -> (number, number))?,
+    -- The speed down it gains each update, in pixels an update.
+    gravity: ((self: Squeept) -> number)?,
     -- Moves it by its speed and lets gravity slow or quicken that.
     --   gravity: The speed down it gains each update, in pixels an update.
     rise: ((self: Squeept, gravity: number) -> ())?,
@@ -24635,11 +24926,8 @@ export type Swooper = Enemy & {
     set_flames_below: (self: Swooper, flames_below: number) -> (),
     -- Starts the climb back to the perch.
     begin_climb: (self: Swooper) -> (),
-    -- What it is doing.
-    doing: (self: Swooper) -> "perched" | "taking_off" | "diving" | "climbing" | "landing",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Swooper, doing: "perched" | "taking_off" | "diving" | "climbing" | "landing") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Swooper) -> string,
     -- Whether a timeline has given the cue "finished" that nothing has yet acted on.
     finished: (self: Swooper) -> boolean,
     -- Sets it: whether a timeline has given the cue "finished" that nothing has yet acted on.
@@ -24650,6 +24938,11 @@ export type Swooper = Enemy & {
     -- Sets it: the timeline of the flames its cues last asked for, "flames_down" or "flames_up"; null once they are put out.
     --   flames: The timeline of the flames its cues last asked for, "flames_down" or "flames_up"; null once they are put out.
     set_flames: (self: Swooper, flames: string?) -> (),
+    -- The number it drew on this update, as it draws one every update, whatever it is doing.
+    drawn: (self: Swooper) -> any,
+    -- Sets it: the number it drew on this update, as it draws one every update, whatever it is doing.
+    --   drawn: The number it drew on this update, as it draws one every update, whatever it is doing.
+    set_drawn: (self: Swooper, drawn: any) -> (),
     [string]: any,
 }
 
@@ -24689,13 +24982,8 @@ export type SwooperFlamesCode = EnemyCode & {
     [string]: any,
 }
 
--- A Torizo: a Chozo statue that comes to life. Bomb Torizo sits holding the Bombs until its hand crumbles; Golden Torizo drops from above when Samus walks under it. Both walk at her, turning when she gets behind them, and from their timelines spew orbs, throw sonic booms and jump back when she comes close. Bomb Torizo swipes at her when she is behind it, and loses its gut and then its face as its health runs down. Golden Torizo dodges missiles, catches super missiles and throws them back, sits on her when she rolls behind it, leaps at her when she keeps jumping, fires beams from its eyes, staggers when stunned, and near death lets eggs out of its chest.
+-- A Torizo: a Chozo statue that comes to life, of which there are two, each a class of its own that says what is its alone (bomb torizo, golden torizo). Bomb Torizo sits holding the Bombs until its hand crumbles; Golden Torizo drops from above when Samus walks under it. Both walk at her, turning when she gets behind them, and from their timelines spew orbs, throw sonic booms and jump back when she comes close. Bomb Torizo swipes at her when she is behind it, and loses its gut and then its face as its health runs down. Golden Torizo dodges missiles, catches super missiles and throws them back, sits on her when she rolls behind it, leaps at her when she keeps jumping, fires beams from its eyes, staggers when stunned, and near death lets eggs out of its chest.
 export type Torizo = Boss & {
-    -- Whether it is the golden one.
-    golden: (self: Torizo) -> boolean,
-    -- Sets it: whether it is the golden one.
-    --   golden: Whether it is the golden one.
-    set_golden: (self: Torizo, golden: boolean) -> (),
     -- The music as it wakes, by name.
     awakening_music: (self: Torizo) -> string,
     -- Sets it: the music as it wakes, by name.
@@ -24717,11 +25005,46 @@ export type Torizo = Boss & {
     -- Sets it: whether the flames its eye beams leave on the floor are let burn at the moment.
     --   eye_beam_flames: Whether the flames its eye beams leave on the floor are let burn at the moment.
     set_eye_beam_flames: (self: Torizo, eye_beam_flames: boolean) -> (),
+    -- The foot that leads in the step it is in, its right or its left.
+    leading_foot: (self: Torizo) -> "left" | "right",
+    -- Sets it: the foot that leads in the step it is in, its right or its left.
+    --   leading_foot: The foot that leads in the step it is in, its right or its left.
+    set_leading_foot: (self: Torizo, leading_foot: "left" | "right") -> (),
+    -- Whether its timeline is in a part that shots do not break into.
+    is_locked: (self: Torizo) -> boolean,
+    -- Sets it: whether its timeline is in a part that shots do not break into.
+    --   is_locked: Whether its timeline is in a part that shots do not break into.
+    set_is_locked: (self: Torizo, is_locked: boolean) -> (),
+    -- Whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
+    is_sitting: (self: Torizo) -> boolean,
+    -- Sets it: whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
+    --   is_sitting: Whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
+    set_is_sitting: (self: Torizo, is_sitting: boolean) -> (),
+    -- Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
+    has_caught: (self: Torizo) -> boolean,
+    -- Sets it: whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
+    --   has_caught: Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
+    set_has_caught: (self: Torizo, has_caught: boolean) -> (),
+    -- Whether a shot has stunned it, so that it staggers when its walk next allows.
+    is_stunned: (self: Torizo) -> boolean,
+    -- Sets it: whether a shot has stunned it, so that it staggers when its walk next allows.
+    --   is_stunned: Whether a shot has stunned it, so that it staggers when its walk next allows.
+    set_is_stunned: (self: Torizo, is_stunned: boolean) -> (),
+    -- How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
+    decisions: (self: Torizo) -> number,
+    -- Sets it: how many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
+    --   decisions: How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
+    set_decisions: (self: Torizo, decisions: number) -> (),
+    -- Has it do nothing of itself, its timeline alone moving it.
+    stand_idle: (self: Torizo) -> (),
     -- Whether it faces right.
     faces_right: (self: Torizo) -> boolean,
     -- Gives its body a look.
     --   look: The look's name, which stands in its pictures' names from its next picture on.
     take_look: (self: Torizo, look: string) -> (),
+    -- What it keeps of what Samus does, each update before its stage; nothing, but for the golden one.
+    --   samus: Samus.
+    watch_samus: (self: Torizo, samus: Player) -> (),
     -- Moves its body as what it is doing says.
     move_body: (self: Torizo) -> (),
     -- Lets it fall, faster and faster; landing from a real fall shakes the room.
@@ -24735,6 +25058,18 @@ export type Torizo = Boss & {
     --   which: The way out: "jump_back", "sit" or "leap".
     --   samus: The player, asked where they are and what they are doing.
     branch: (self: Torizo, which: string, samus: Player) -> (),
+    -- Whether it jumps back now, Samus being `distance` from it across.
+    --   distance: How far across she is from it, in pixels.
+    --   Gives: True where it does.
+    jumps_back: (self: Torizo, distance: number) -> boolean,
+    -- Has it leave the ground, feeling as far for the ground as it ever does until its next step.
+    --   across: Its speed across.
+    --   down: Its speed down as it leaves; up, being less than nothing.
+    --   timeline: The timeline it leaps by.
+    leap: (self: Torizo, across: number, down: number, timeline: string) -> (),
+    -- Walks on from a landing its own way, whole; nothing, but for the golden one.
+    --   golden: The timeline a golden one walks on by.
+    walk_on_from_landing: (self: Torizo, golden: string) -> (),
     -- Gives it the part of it that can be touched and shot, which changes with its pose; none for a pose that has none. Its sitting and standing-up poses take shots another way from the rest.
     --   box_left: The part a shot meets, from its place in pixels, her touch meeting the same a pixel down and right; null for none.
     --   box_top: The part a shot meets, from its place in pixels, her touch meeting the same a pixel down and right; null for none.
@@ -24765,20 +25100,15 @@ export type Torizo = Boss & {
     --   visual: What draws it, by whose picture the changes are worked out.
     --   Gives: The colours, each with what it is shown as.
     colours_on: (self: Torizo, visual: any) -> {any},
-    -- The colouring of the golden one's health: the first, highest first, whose least health it has.
+    -- The colouring it shows between the white of its hurt flash.
     --   Gives: The change of colours.
-    health_colouring: (self: Torizo) -> any,
+    colouring_between_flashes: (self: Torizo) -> any,
     -- Now and then, when its health is low, a drop falls from it.
     maybe_drool: (self: Torizo) -> (),
     -- Lets a drop fall from about its middle; with no place free in the room none falls, and no number is drawn for it.
     drool: (self: Torizo) -> (),
     -- Throws a gob out of its broken gut; with no place free in the room none is thrown, and no number is drawn for it.
     spew_drool: (self: Torizo) -> (),
-    -- A speed split along a heading that points up at nothing and turns clockwise, as the cartridge splits it: each way is the speed in 256ths of a pixel times the coarse sine, cut off toward nothing.
-    --   speed: The speed, what is finer than a 256th of a pixel dropped.
-    --   heading: The heading, in 256ths of a turn.
-    --   Gives: The speed across and down.
-    along_heading: (self: Torizo, speed: number, heading: number) -> (number, number),
     -- Spews something ahead of it, up and forward, with chance nudging its speed each way, and returns it. With no place free in the room nothing is spewed and no number is drawn for it, and this returns null.
     --   shot: The shot's name in its data: "orb" or "egg".
     --   from_x: Where it leaves the Torizo, from its place, as when it faces right. Across.
@@ -24801,6 +25131,8 @@ export type Torizo = Boss & {
     -- The timeline that turns it about, for the kind of Torizo it is now.
     --   Gives: The timeline's name.
     turn_about: (self: Torizo) -> string,
+    -- What begins the names of the timelines a whole one of its kind turns about by.
+    turning_kind: (self: Torizo) -> string,
     -- The way it faces, as its timelines name it.
     side: (self: Torizo) -> string,
     -- The way a cue names.
@@ -24811,12 +25143,13 @@ export type Torizo = Boss & {
     --   name: The name; one its data does not have throws.
     --   Gives: The change of colours.
     colouring: (self: Torizo, name: string) -> any,
-    -- The golden one's code held as its room begins (golden torizo code), jump, run, fire and item cancel and nothing else, fills Samus's energy and ammunition to set amounts and gives her most of her equipment, as the cartridge does.
-    grant_secret_code: (self: Torizo) -> (),
+    -- The session's count of steps the gradual fades share, handed as this is made.
+    fade_count: (self: Torizo) -> any,
+    -- Sets it: the session's count of steps the gradual fades share, handed as this is made.
+    --   fade_count: The session's count of steps the gradual fades share, handed as this is made.
+    set_fade_count: (self: Torizo, fade_count: any) -> (),
     -- Its colourings by name, each a change of the colours of its pictures.
     colourings: (self: Torizo) -> {[string]: any},
-    -- For a golden one, the colouring it has from each least health, the highest first; empty for Bomb Torizo.
-    health_colourings: (self: Torizo) -> {{health: number, colours: any}},
     -- The colours its belly's glow changes as each colouring a fade runs toward shows them, by the colouring's name.
     glowing_bellies: (self: Torizo) -> {[string]: any},
     -- The steps of its belly's glow, each with how many updates it shows for.
@@ -24828,51 +25161,20 @@ export type Torizo = Boss & {
     set_belly_glow_loops_to: (self: Torizo, belly_glow_loops_to: number) -> (),
     -- The eggs it has laid, those gone left in until it next looks whether any are left.
     eggs: (self: Torizo) -> {Shot},
-    -- What it does of itself each update.
-    stage: (self: Torizo) -> "idle" | "falling" | "wait_for_hand" | "active" | "golden_wait" | "golden_active",
-    -- Sets it: what it does of itself each update.
-    --   stage: What it does of itself each update.
-    set_stage: (self: Torizo, stage: "idle" | "falling" | "wait_for_hand" | "active" | "golden_wait" | "golden_active") -> (),
-    -- How its body moves while it fights.
-    motion: (self: Torizo) -> "still" | "walking" | "standing" | "leaping",
-    -- Sets it: how its body moves while it fights.
-    --   motion: How its body moves while it fights.
-    set_motion: (self: Torizo, motion: "still" | "walking" | "standing" | "leaping") -> (),
+    -- What it does of itself each update, each stage of it a state of its own.
+    stage: (self: Torizo) -> string,
+    -- How its body moves while it fights, each stage of it a state of its own.
+    motion: (self: Torizo) -> string,
     -- How much of it has blown up.
     breakage: (self: Torizo) -> "whole" | "gut_blown_up" | "gut_and_face_blown_up",
     -- Sets it: how much of it has blown up.
     --   breakage: How much of it has blown up.
     set_breakage: (self: Torizo, breakage: "whole" | "gut_blown_up" | "gut_and_face_blown_up") -> (),
-    -- The foot that leads in the step it is in, its right or its left.
-    leading_foot: (self: Torizo) -> "left" | "right",
-    -- Sets it: the foot that leads in the step it is in, its right or its left.
-    --   leading_foot: The foot that leads in the step it is in, its right or its left.
-    set_leading_foot: (self: Torizo, leading_foot: "left" | "right") -> (),
     -- Whether it is turning about, facing out of the screen, until its next step.
     turning: (self: Torizo) -> boolean,
     -- Sets it: whether it is turning about, facing out of the screen, until its next step.
     --   turning: Whether it is turning about, facing out of the screen, until its next step.
     set_turning: (self: Torizo, turning: boolean) -> (),
-    -- Whether its timeline is in a part that shots do not break into.
-    locked: (self: Torizo) -> boolean,
-    -- Sets it: whether its timeline is in a part that shots do not break into.
-    --   locked: Whether its timeline is in a part that shots do not break into.
-    set_locked: (self: Torizo, locked: boolean) -> (),
-    -- Whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
-    sitting: (self: Torizo) -> boolean,
-    -- Sets it: whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
-    --   sitting: Whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
-    set_sitting: (self: Torizo, sitting: boolean) -> (),
-    -- Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
-    caught: (self: Torizo) -> boolean,
-    -- Sets it: whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
-    --   caught: Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
-    set_caught: (self: Torizo, caught: boolean) -> (),
-    -- Whether a shot has stunned it, so that it staggers when its walk next allows.
-    stunned: (self: Torizo) -> boolean,
-    -- Sets it: whether a shot has stunned it, so that it staggers when its walk next allows.
-    --   stunned: Whether a shot has stunned it, so that it staggers when its walk next allows.
-    set_stunned: (self: Torizo, stunned: boolean) -> (),
     -- Whether its health is gone and it blows apart.
     dying: (self: Torizo) -> boolean,
     -- Sets it: whether its health is gone and it blows apart.
@@ -24883,21 +25185,11 @@ export type Torizo = Boss & {
     -- Sets it: whether its speed down is only its pressing on the ground at rest, so that meeting the ground is no landing.
     --   resting_fall: Whether its speed down is only its pressing on the ground at rest, so that meeting the ground is no landing.
     set_resting_fall: (self: Torizo, resting_fall: boolean) -> (),
-    -- How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
-    decisions: (self: Torizo) -> number,
-    -- Sets it: how many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
-    --   decisions: How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
-    set_decisions: (self: Torizo, decisions: number) -> (),
     -- How far down it feels for the ground as it walks, in pixels: one more than its stride, and as far as it ever feels from a leap until its next step, the speed of the leap being what the old game measures it by.
     ground_reach: (self: Torizo) -> number,
     -- Sets it: how far down it feels for the ground as it walks, in pixels: one more than its stride, and as far as it ever feels from a leap until its next step, the speed of the leap being what the old game measures it by.
     --   ground_reach: How far down it feels for the ground as it walks, in pixels: one more than its stride, and as far as it ever feels from a leap until its next step, the speed of the leap being what the old game measures it by.
     set_ground_reach: (self: Torizo, ground_reach: number) -> (),
-    -- How many updates on end Samus has been space jumping, counted for a golden one alone.
-    space_jumping: (self: Torizo) -> number,
-    -- Sets it: how many updates on end Samus has been space jumping, counted for a golden one alone.
-    --   space_jumping: How many updates on end Samus has been space jumping, counted for a golden one alone.
-    set_space_jumping: (self: Torizo, space_jumping: number) -> (),
     -- The updates left before it turns about after a Samus who has got behind it; null while it is not to.
     turn_toward_samus: (self: Torizo) -> number?,
     -- Sets it: the updates left before it turns about after a Samus who has got behind it; null while it is not to.
@@ -24938,11 +25230,8 @@ export type Torizo = Boss & {
     -- Sets it: how many parts of the way its fade has moved from settled; null while none runs.
     --   fade_moved: How many parts of the way its fade has moved from settled; null while none runs.
     set_fade_moved: (self: Torizo, fade_moved: number?) -> (),
-    -- Where its belly's glow stands.
-    belly_glow: (self: Torizo) -> "unlit" | "lit" | "glowing" | "out",
-    -- Sets it: where its belly's glow stands.
-    --   belly_glow: Where its belly's glow stands.
-    set_belly_glow: (self: Torizo, belly_glow: "unlit" | "lit" | "glowing" | "out") -> (),
+    -- Where its belly's glow stands, each stage of it a state of its own.
+    belly_glow: (self: Torizo) -> string,
     -- The step of its belly's glow that shows, once it has shown one.
     glow_step: (self: Torizo) -> number,
     -- Sets it: the step of its belly's glow that shows, once it has shown one.
@@ -24991,8 +25280,6 @@ export type Torizo = Boss & {
 
 -- What code may give for a thing of the kind "torizo"; each left out does as the game does.
 export type TorizoCode = BossCode & {
-    -- Whether it is the golden one.
-    golden: ((self: Torizo) -> boolean)?,
     -- The music as it wakes, by name.
     awakening_music: ((self: Torizo) -> string)?,
     -- The golden one wakes when Samus is right of here and below it, in the room's pixels.
@@ -25001,11 +25288,34 @@ export type TorizoCode = BossCode & {
     floor_y: ((self: Torizo) -> number)?,
     -- Whether the flames its eye beams leave on the floor are let burn at the moment.
     eye_beam_flames: ((self: Torizo) -> boolean)?,
+    -- The foot that leads in the step it is in, its right or its left.
+    leading_foot: ((self: Torizo) -> "left" | "right")?,
+    -- Whether its timeline is in a part that shots do not break into.
+    is_locked: ((self: Torizo) -> boolean)?,
+    -- Whether it is in one of its poses of sitting or standing up, in which it takes shots another way.
+    is_sitting: ((self: Torizo) -> boolean)?,
+    -- Whether it has caught a super missile that its timeline is not yet done with: another shot stuns it meanwhile.
+    has_caught: ((self: Torizo) -> boolean)?,
+    -- Whether a shot has stunned it, so that it staggers when its walk next allows.
+    is_stunned: ((self: Torizo) -> boolean)?,
+    -- How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.
+    decisions: ((self: Torizo) -> number)?,
+    -- Has it do nothing of itself, its timeline alone moving it.
+    stand_idle: ((self: Torizo) -> ())?,
     -- Whether it faces right.
     faces_right: ((self: Torizo) -> boolean)?,
     -- Gives its body a look.
     --   look: The look's name, which stands in its pictures' names from its next picture on.
     take_look: ((self: Torizo, look: string) -> ())?,
+    -- What a hit it does not take as any enemy does comes to, as its kind takes shots and bombs.
+    --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
+    --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
+    --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
+    --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
+    --   bomb: Whether it is a bomb's.
+    --   shot: Whether it is a shot's: a beam's, a missile's or a super missile's.
+    --   Gives: What the hit comes to; null for one it takes as any enemy does.
+    takes_another_way: ((self: Torizo, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?, bomb: boolean, shot: boolean) -> "ignored" | "absorbed" | "dud" | "hurt" | "destroyed" | "turned_back" | "touched"?)?,
     -- Whether a hit is a shot's: a beam's, a missile's or a super missile's.
     --   hit_damage: How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.
     --   hit_kinds: Every kind the hit carries, with a space between each, as "beam charged ice".
@@ -25013,6 +25323,9 @@ export type TorizoCode = BossCode & {
     --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
     --   Gives: True for a shot's hit.
     is_projectile_hit: ((self: Torizo, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> boolean)?,
+    -- What it keeps of what Samus does, each update before its stage; nothing, but for the golden one.
+    --   samus: Samus.
+    watch_samus: ((self: Torizo, samus: Player) -> ())?,
     -- Moves its body as what it is doing says.
     move_body: ((self: Torizo) -> ())?,
     -- Lets it fall, faster and faster; landing from a real fall shakes the room.
@@ -25026,6 +25339,18 @@ export type TorizoCode = BossCode & {
     --   which: The way out: "jump_back", "sit" or "leap".
     --   samus: The player, asked where they are and what they are doing.
     branch: ((self: Torizo, which: string, samus: Player) -> ())?,
+    -- Whether it jumps back now, Samus being `distance` from it across.
+    --   distance: How far across she is from it, in pixels.
+    --   Gives: True where it does.
+    jumps_back: ((self: Torizo, distance: number) -> boolean)?,
+    -- Has it leave the ground, feeling as far for the ground as it ever does until its next step.
+    --   across: Its speed across.
+    --   down: Its speed down as it leaves; up, being less than nothing.
+    --   timeline: The timeline it leaps by.
+    leap: ((self: Torizo, across: number, down: number, timeline: string) -> ())?,
+    -- Walks on from a landing its own way, whole; nothing, but for the golden one.
+    --   golden: The timeline a golden one walks on by.
+    walk_on_from_landing: ((self: Torizo, golden: string) -> ())?,
     -- Gives it the part of it that can be touched and shot, which changes with its pose; none for a pose that has none. Its sitting and standing-up poses take shots another way from the rest.
     --   box_left: The part a shot meets, from its place in pixels, her touch meeting the same a pixel down and right; null for none.
     --   box_top: The part a shot meets, from its place in pixels, her touch meeting the same a pixel down and right; null for none.
@@ -25056,20 +25381,15 @@ export type TorizoCode = BossCode & {
     --   visual: What draws it, by whose picture the changes are worked out.
     --   Gives: The colours, each with what it is shown as.
     colours_on: ((self: Torizo, visual: any) -> {any})?,
-    -- The colouring of the golden one's health: the first, highest first, whose least health it has.
+    -- The colouring it shows between the white of its hurt flash.
     --   Gives: The change of colours.
-    health_colouring: ((self: Torizo) -> any)?,
+    colouring_between_flashes: ((self: Torizo) -> any)?,
     -- Now and then, when its health is low, a drop falls from it.
     maybe_drool: ((self: Torizo) -> ())?,
     -- Lets a drop fall from about its middle; with no place free in the room none falls, and no number is drawn for it.
     drool: ((self: Torizo) -> ())?,
     -- Throws a gob out of its broken gut; with no place free in the room none is thrown, and no number is drawn for it.
     spew_drool: ((self: Torizo) -> ())?,
-    -- A speed split along a heading that points up at nothing and turns clockwise, as the cartridge splits it: each way is the speed in 256ths of a pixel times the coarse sine, cut off toward nothing.
-    --   speed: The speed, what is finer than a 256th of a pixel dropped.
-    --   heading: The heading, in 256ths of a turn.
-    --   Gives: The speed across and down.
-    along_heading: ((self: Torizo, speed: number, heading: number) -> (number, number))?,
     -- Spews something ahead of it, up and forward, with chance nudging its speed each way, and returns it. With no place free in the room nothing is spewed and no number is drawn for it, and this returns null.
     --   shot: The shot's name in its data: "orb" or "egg".
     --   from_x: Where it leaves the Torizo, from its place, as when it faces right. Across.
@@ -25092,6 +25412,8 @@ export type TorizoCode = BossCode & {
     -- The timeline that turns it about, for the kind of Torizo it is now.
     --   Gives: The timeline's name.
     turn_about: ((self: Torizo) -> string)?,
+    -- What begins the names of the timelines a whole one of its kind turns about by.
+    turning_kind: ((self: Torizo) -> string)?,
     -- The way it faces, as its timelines name it.
     side: ((self: Torizo) -> string)?,
     -- The way a cue names.
@@ -25102,8 +25424,6 @@ export type TorizoCode = BossCode & {
     --   name: The name; one its data does not have throws.
     --   Gives: The change of colours.
     colouring: ((self: Torizo, name: string) -> any)?,
-    -- The golden one's code held as its room begins (golden torizo code), jump, run, fire and item cancel and nothing else, fills Samus's energy and ammunition to set amounts and gives her most of her equipment, as the cartridge does.
-    grant_secret_code: ((self: Torizo) -> ())?,
     [string]: any,
 }
 
@@ -25117,11 +25437,8 @@ export type TorizoEgg = CuedProjectile & {
     -- Tells it which way the Torizo faced as it was laid.
     --   facing: The way it faced, and the egg first goes.
     laid: (self: TorizoEgg, facing: "left" | "right") -> (),
-    -- What it is doing.
-    doing: (self: TorizoEgg) -> "bouncing" | "charging" | "dropping",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: TorizoEgg, doing: "bouncing" | "charging" | "dropping") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: TorizoEgg) -> string,
     -- The way the Torizo faced as it was laid, which says the timeline it hatches by.
     laid_field: (self: TorizoEgg) -> "left" | "right",
     -- Sets it: the way the Torizo faced as it was laid, which says the timeline it hatches by.
@@ -25361,11 +25678,8 @@ export type WallPirate = SpacePirate & {
     climb_timeline: (self: WallPirate) -> string,
     -- Puts it against the wall it has reached: less than eleven pixels into its block it goes back to the half block it is in, the block's start or its middle, and further in it goes on to the next block's start.
     snap_to_wall: (self: WallPirate) -> (),
-    -- What it is doing.
-    doing: (self: WallPirate) -> "climbing" | "attacking" | "leaping",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: WallPirate, doing: "climbing" | "attacking" | "leaping") -> (),
+    -- What it is doing, as its timelines' cues set it, each stage of it a state of its own.
+    doing: (self: WallPirate) -> string,
     -- Whether it climbs up its wall, and not down.
     climbs_up: (self: WallPirate) -> boolean,
     -- Sets it: whether it climbs up its wall, and not down.
@@ -25562,11 +25876,8 @@ export type YappingMaw = Enemy & {
     -- Sets it: the curve it darts out and back by, read as it enters its room; null until then.
     --   curve: The curve it darts out and back by, read as it enters its room; null until then.
     set_curve: (self: YappingMaw, curve: any?) -> (),
-    -- What it is doing.
-    doing: (self: YappingMaw) -> "watching" | "begin_strike" | "striking" | "drawn_back",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: YappingMaw, doing: "watching" | "begin_strike" | "striking" | "drawn_back") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: YappingMaw) -> string,
     -- Where it was placed, on whole pixels: the root of its neck, and what it measures to Samus from.
     origin: (self: YappingMaw) -> (number, number),
     -- Sets it: where it was placed, on whole pixels: the root of its neck, and what it measures to Samus from.
@@ -25763,11 +26074,8 @@ export type Yard = Enemy & {
     -- Sets it: what has been done to it.
     --   mood: What has been done to it.
     set_mood: (self: Yard, mood: "calm" | "angry" | "hiding" | "dropped" | "kicked" | "launched") -> (),
-    -- What it is doing.
-    doing: (self: Yard) -> "still" | "hiding" | "crawling" | "airborne",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Yard, doing: "still" | "hiding" | "crawling" | "airborne") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Yard) -> string,
     -- The speed it next takes up crawling at.
     speed: (self: Yard) -> number,
     -- Sets it: the speed it next takes up crawling at.
@@ -25972,11 +26280,8 @@ export type ZebetiteCode = EnemyCode & {
 
 -- A Zoa: it lies hidden until Samus comes near across, rises until it is level with her, and then shoots across the room the way she was, faster and faster. Once its middle has left the enemies' view it is back where it started, hidden again. Nothing in the room stops it.
 export type Zoa = Enemy & {
-    -- What it is doing.
-    doing: (self: Zoa) -> "hidden" | "rising" | "shooting",
-    -- Sets it: what it is doing.
-    --   doing: What it is doing.
-    set_doing: (self: Zoa, doing: "hidden" | "rising" | "shooting") -> (),
+    -- What it is doing, each stage of it a state of its own.
+    doing: (self: Zoa) -> string,
     -- Where it was placed, which it is put back to once it is out of view.
     home: (self: Zoa) -> (number, number),
     -- Sets it: where it was placed, which it is put back to once it is out of view.
@@ -26183,6 +26488,18 @@ export type GrapplingStateCode = PlayerStateCode & {
     [string]: any,
 }
 
+-- A light of the ice beam's special attack: the four circle her for their lifetime, then fly outward until they leave the view.
+export type IceSpecialAttack = SpecialAttack & {
+    -- How long it holds her from firing on each update it circles.
+    circle_hold: (self: IceSpecialAttack) -> number,
+    -- Sets it: how long it holds her from firing on each update it circles.
+    --   circle_hold: How long it holds her from firing on each update it circles.
+    set_circle_hold: (self: IceSpecialAttack, circle_hold: number) -> (),
+    -- What it is doing: circling her, or flying outward, each a state of its own.
+    stage: (self: IceSpecialAttack) -> string,
+    [string]: any,
+}
+
 -- One of Samus's missiles. Its settings do all it does as she fires it. What is its own is how it sets off where something turns it another way, a Reflec or a gold ninja pirate: faster than one she fires, and gaining speed from there as any missile does.
 export type Missile = Shot & {
     -- The name of the weapon it is a shot of.
@@ -26285,11 +26602,8 @@ export type CeresElevatorDoor = Object & {
     -- Sets it: the glow going round its steps, by its own count of updates; none before it is in a room.
     --   round: The glow going round its steps, by its own count of updates; none before it is in a room.
     set_round: (self: CeresElevatorDoor, round: any?) -> (),
-    -- What has become of it so far.
-    phase: (self: CeresElevatorDoor) -> "intact" | "exploding" | "destroyed",
-    -- Sets it: what has become of it so far.
-    --   phase: What has become of it so far.
-    set_phase: (self: CeresElevatorDoor, phase: "intact" | "exploding" | "destroyed") -> (),
+    -- What has become of it so far, each stage of it a state of its own.
+    phase: (self: CeresElevatorDoor) -> string,
     -- How many updates it has played, by which the platform's picture and the glow's step are chosen.
     age: (self: CeresElevatorDoor) -> number,
     -- Sets it: how many updates it has played, by which the platform's picture and the glow's step are chosen.
@@ -26384,11 +26698,8 @@ export type Dachora = Creature & {
     -- Sets it: the frames of its shine glow, each the colours of its pictures it shows changed.
     --   shine_glow: The frames of its shine glow, each the colours of its pictures it shows changed.
     set_shine_glow: (self: Dachora, shine_glow: {{any}}) -> (),
-    -- What it is doing now.
-    doing: (self: Dachora) -> "waiting" | "blinking" | "running" | "charging" | "shinesparking" | "falling",
-    -- Sets it: what it is doing now.
-    --   doing: What it is doing now.
-    set_doing: (self: Dachora, doing: "waiting" | "blinking" | "running" | "charging" | "shinesparking" | "falling") -> (),
+    -- What it is doing now, each stage of it a state of its own.
+    doing: (self: Dachora) -> string,
     -- How many updates of its blink, or of its gathering itself, are left.
     timer: (self: Dachora) -> number,
     -- Sets it: how many updates of its blink, or of its gathering itself, are left.
@@ -26502,11 +26813,8 @@ export type EscapeEtecoon = Creature & {
     set_low_tide_surface: (self: EscapeEtecoon, low_tide_surface: number) -> (),
     -- Whether Samus has opened the way out for the animals, in this visit or before it.
     have_escaped: (self: EscapeEtecoon) -> boolean,
-    -- What it is doing now.
-    doing: (self: EscapeEtecoon) -> "running" | "waiting" | "grateful" | "escaping",
-    -- Sets it: what it is doing now.
-    --   doing: What it is doing now.
-    set_doing: (self: EscapeEtecoon, doing: "running" | "waiting" | "grateful" | "escaping") -> (),
+    -- What it is doing now, each stage of it a state of its own.
+    doing: (self: EscapeEtecoon) -> string,
     -- Whether the one that waits has begun to show its thanks, which it does once.
     thanked: (self: EscapeEtecoon) -> boolean,
     -- Sets it: whether the one that waits has begun to show its thanks, which it does once.
@@ -26608,11 +26916,8 @@ export type Etecoon = Creature & {
     --   samus: Samus; straight above or below is 32 pixels or more up or down and less than 32 across.
     --   Gives: True while she is.
     samus_is_to_its_left: (self: Etecoon, samus: Player) -> boolean,
-    -- What it is doing now.
-    doing: (self: Etecoon) -> "dormant" | "flexing" | "pre_jump_countdown" | "initial_jump" | "face_samus_pause" | "run_left_to_wall" | "run_right_to_wall" | "airborne" | "wall_pause" | "route_after_landing" | "move_left_to_teaching_start" | "move_right_to_teaching_start" | "run_right_to_long_jump" | "long_jump" | "run_right_after_long_jump" | "long_jump_landing" | "teaching_jump" | "idle_between_teaching_jumps" | "wait_for_samus_before_long_run" | "run_right_to_return_jump" | "return_jump",
-    -- Sets it: what it is doing now.
-    --   doing: What it is doing now.
-    set_doing: (self: Etecoon, doing: "dormant" | "flexing" | "pre_jump_countdown" | "initial_jump" | "face_samus_pause" | "run_left_to_wall" | "run_right_to_wall" | "airborne" | "wall_pause" | "route_after_landing" | "move_left_to_teaching_start" | "move_right_to_teaching_start" | "run_right_to_long_jump" | "long_jump" | "run_right_after_long_jump" | "long_jump_landing" | "teaching_jump" | "idle_between_teaching_jumps" | "wait_for_samus_before_long_run" | "run_right_to_return_jump" | "return_jump") -> (),
+    -- What it is doing now, each stage of it a state of its own.
+    doing: (self: Etecoon) -> string,
     -- How many updates are left of the wait it is in: its flexing, a crouch, a look at Samus or a cling to a wall.
     timer: (self: Etecoon) -> number,
     -- Sets it: how many updates are left of the wait it is in: its flexing, a crouch, a look at Samus or a cling to a wall.
@@ -26804,7 +27109,7 @@ export type GateSwitchCode = BarrierCode & {
     [string]: any,
 }
 
--- The glass tube of Maridia. It shows its glass, one picture, until it bursts; what is solid of it is the room's layout's to say. The mouths of the pipe it joins, whole and then torn, are things of their own, which the room shows by the change to its layout that opens the tube. Only a power bomb harms it. Once one has gone off against it, the next thing Samus does starts it cracking: she is held where she is, the crack spreads, and the tube bursts into shards and bubbles, shaking the room. From then on it is broken for good and the water is in. The shards and bubbles are its own, and it stays until the last of them is gone: a shard flies out and then sinks, swaying along an arc; a bubble rises, and sways as it goes. Each draws a random number for where its sway starts as it begins to sway. A shard is shown on every update, and one the cartridge shows by turns at its own column and mirrored across the tube is shown at both at once: the owner's ruling, as Classic draws them after #2639. A shard is taken away once it is far enough below the view.
+-- The glass tube of Maridia. It shows its glass, one picture, until it bursts; what is solid of it is the room's layout's to say. The mouths of the pipe it joins, whole and then torn, are things of their own, which the room shows by the change to its layout that opens the tube. Only a power bomb harms it. Once one has gone off against it, the next thing Samus does starts it cracking: she is held where she is, the crack spreads, and the tube bursts into shards and bubbles, shaking the room. From then on it is broken for good and the water is in. The shards and bubbles are its own, and it stays until the last of them is gone: a shard flies out and then sinks, swaying along an arc; a bubble rises, and sways as it goes. Each draws a random number for where its sway starts as it begins to sway. A shard is shown on every update, and one the cartridge shows by turns at its own column and mirrored across the tube is shown at both at once. A shard is taken away once it is far enough below the view.
 export type GlassTube = Object & {
     -- What a look draws it by: its definition's file's name, `glass_tube`.
     look_name: (self: GlassTube) -> string,
@@ -26863,11 +27168,8 @@ export type GlassTube = Object & {
     shard_timelines: (self: GlassTube) -> {string},
     -- Its shards and bubbles still there, in the order they were let out; none before it bursts.
     pieces: (self: GlassTube) -> {any},
-    -- What has become of it so far.
-    phase: (self: GlassTube) -> "intact" | "waiting_for_samus" | "cracking" | "shattered" | "settling",
-    -- Sets it: what has become of it so far.
-    --   phase: What has become of it so far.
-    set_phase: (self: GlassTube, phase: "intact" | "waiting_for_samus" | "cracking" | "shattered" | "settling") -> (),
+    -- What has become of it so far, each stage of it a state of its own.
+    phase: (self: GlassTube) -> string,
     -- The hold it has on Samus while it breaks.
     hold: (self: GlassTube) -> any,
     -- How many updates are left of its cracking, or of its lying burst.
@@ -27038,13 +27340,20 @@ export type Gunship = Object & {
     -- Starts a timeline of its hatch, shown from its next update.
     --   timeline: Where it lies in the assets tree; empty to leave the hatch as it is.
     show_pad: (self: Gunship, timeline: string) -> (),
+    -- The session's escape's countdown, handed as this is made.
+    escape: (self: Gunship) -> any,
+    -- Sets it: the session's escape's countdown, handed as this is made.
+    --   escape: The session's escape's countdown, handed as this is made.
+    set_escape: (self: Gunship, escape: any) -> (),
+    -- The session's elevator's journey, handed as this is made.
+    journey: (self: Gunship) -> any,
+    -- Sets it: the session's elevator's journey, handed as this is made.
+    --   journey: The session's elevator's journey, handed as this is made.
+    set_journey: (self: Gunship, journey: any) -> (),
     -- The band's light, made once.
     band_light: (self: Gunship) -> any,
-    -- What it is doing now.
-    phase: (self: Gunship) -> "descend_to_land" | "landing_brakes" | "wait_for_landing_hatch" | "raise_arrival" | "finish_landing" | "idle" | "wait_for_hatch_to_open" | "lower_samus" | "wait_for_hatch_to_close" | "refill_or_leave" | "ask_to_save" | "saving" | "wait_for_exit_hatch" | "raise_samus" | "finish_exit" | "wait_for_engines" | "fire_up_engines" | "steady_liftoff" | "accelerating_liftoff" | "away",
-    -- Sets it: what it is doing now.
-    --   phase: What it is doing now.
-    set_phase: (self: Gunship, phase: "descend_to_land" | "landing_brakes" | "wait_for_landing_hatch" | "raise_arrival" | "finish_landing" | "idle" | "wait_for_hatch_to_open" | "lower_samus" | "wait_for_hatch_to_close" | "refill_or_leave" | "ask_to_save" | "saving" | "wait_for_exit_hatch" | "raise_samus" | "finish_exit" | "wait_for_engines" | "fire_up_engines" | "steady_liftoff" | "accelerating_liftoff" | "away") -> (),
+    -- What it is doing now, each stage of it a state of its own.
+    phase: (self: Gunship) -> string,
     -- How many updates are left of the hatch's opening or closing, of the saving, or of the wait before the engines.
     timer: (self: Gunship) -> number,
     -- Sets it: how many updates are left of the hatch's opening or closing, of the saving, or of the wait before the engines.
@@ -27248,11 +27557,8 @@ export type MorphBallEye = Object & {
     mounts: (self: MorphBallEye) -> any,
     -- The pictures of it looking to its left, clockwise from straight down to straight up, evenly apart.
     aims: (self: MorphBallEye) -> {string},
-    -- What the eye is doing now.
-    doing: (self: MorphBallEye) -> "waiting_for_samus" | "opening" | "open" | "closing",
-    -- Sets it: what the eye is doing now.
-    --   doing: What the eye is doing now.
-    set_doing: (self: MorphBallEye, doing: "waiting_for_samus" | "opening" | "open" | "closing") -> (),
+    -- What the eye is doing now, each stage of it a state of its own.
+    doing: (self: MorphBallEye) -> string,
     -- How many updates of its opening or closing are left.
     timer: (self: MorphBallEye) -> number,
     -- Sets it: how many updates of its opening or closing are left.
@@ -27263,11 +27569,8 @@ export type MorphBallEye = Object & {
     -- Sets it: the way it looks and its light points, in 256ths of a turn clockwise from the right; kept as it was once she goes.
     --   angle: The way it looks and its light points, in 256ths of a turn clockwise from the right; kept as it was once she goes.
     set_angle: (self: MorphBallEye, angle: number) -> (),
-    -- What its light is doing now.
-    beam: (self: MorphBallEye) -> "off" | "widening" | "full" | "fading",
-    -- Sets it: what its light is doing now.
-    --   beam: What its light is doing now.
-    set_beam: (self: MorphBallEye, beam: "off" | "widening" | "full" | "fading") -> (),
+    -- What its light is doing now, each stage of it a state of its own.
+    beam: (self: MorphBallEye) -> string,
     -- How wide the light is to each side now, in 256ths of a step of angle.
     half_width: (self: MorphBallEye) -> number,
     -- Sets it: how wide the light is to each side now, in 256ths of a step of angle.
@@ -27383,6 +27686,13 @@ export type PlacedItemCode = ItemCode & {
     --   content: What makes the ball from its definition.
     --   Gives: The ball.
     ball: ((self: PlacedItem, content: any) -> Barrier)?,
+    [string]: any,
+}
+
+-- A light of the plasma beam's special attack: the ring of four turns about her as it swells out, draws in and bursts away out of the view.
+export type PlasmaSpecialAttack = SpecialAttack & {
+    -- What its ring is doing: swelling, drawing in, or bursting away, each a state of its own.
+    stage: (self: PlasmaSpecialAttack) -> string,
     [string]: any,
 }
 
@@ -27904,16 +28214,30 @@ export type ShinesparkState = PlayerState & {
     -- Sets it: whether she flies as one falling: the knockback that ended as the windup began left her falling from rest ( left standing), and the flight, which moves her by speeds of its own, does not make a rise of it. The view follows such a flight as it follows a fall.
     --   flies_falling: Whether she flies as one falling: the knockback that ended as the windup began left her falling from rest ( left standing), and the flight, which moves her by speeds of its own, does not make a rise of it. The view follows such a flight as it follows a fall.
     set_flies_falling: (self: ShinesparkState, flies_falling: boolean) -> (),
-    -- How far the spark has got.
-    stage: (self: ShinesparkState) -> "winding_up" | "flying" | "crashed",
-    -- Sets it: how far the spark has got.
-    --   stage: How far the spark has got.
-    set_stage: (self: ShinesparkState, stage: "winding_up" | "flying" | "crashed") -> (),
-    -- What the crash's echoes are doing, once it has crashed.
-    crash: (self: ShinesparkState) -> "expanding" | "circling" | "contracting" | "holding",
-    -- Sets it: what the crash's echoes are doing, once it has crashed.
-    --   crash: What the crash's echoes are doing, once it has crashed.
-    set_crash: (self: ShinesparkState, crash: "expanding" | "circling" | "contracting" | "holding") -> (),
+    -- How far the spark has got, each stage of it a state of its own.
+    stage: (self: ShinesparkState) -> string,
+    -- Samus, as the step of its stage is given her this update.
+    sparking: (self: ShinesparkState) -> Player,
+    -- Sets it: samus, as the step of its stage is given her this update.
+    --   sparking: Samus, as the step of its stage is given her this update.
+    set_sparking: (self: ShinesparkState, sparking: Player) -> (),
+    -- The state the step of its stage answered this update; none where the shinespark goes on.
+    next: (self: ShinesparkState) -> PlayerState?,
+    -- Sets it: the state the step of its stage answered this update; none where the shinespark goes on.
+    --   next: The state the step of its stage answered this update; none where the shinespark goes on.
+    set_next: (self: ShinesparkState, next: PlayerState?) -> (),
+    -- What the crash's echoes are doing, once it has crashed, each stage of it a state of its own.
+    crash: (self: ShinesparkState) -> string,
+    -- Samus, as the step of the crash's stage is given her this update.
+    crashing: (self: ShinesparkState) -> Samus,
+    -- Sets it: samus, as the step of the crash's stage is given her this update.
+    --   crashing: Samus, as the step of the crash's stage is given her this update.
+    set_crashing: (self: ShinesparkState, crashing: Samus) -> (),
+    -- Whether the step of the crash's stage said the crash is over.
+    crash_over: (self: ShinesparkState) -> boolean,
+    -- Sets it: whether the step of the crash's stage said the crash is over.
+    --   crash_over: Whether the step of the crash's stage said the crash is over.
+    set_crash_over: (self: ShinesparkState, crash_over: boolean) -> (),
     -- How far the echoes lie from her in the crash, in pixels.
     crash_radius: (self: ShinesparkState) -> number,
     -- Sets it: how far the echoes lie from her in the crash, in pixels.
@@ -28045,11 +28369,18 @@ export type ShinesparkStateCode = PlayerStateCode & {
 export type ShovedState = PlayerState & {
     -- The look the player is shown in, by its name.
     look: (self: ShovedState) -> string,
-    -- How far the shove has got.
-    stage: (self: ShovedState) -> "starting" | "pushing" | "setting_down",
-    -- Sets it: how far the shove has got.
-    --   stage: How far the shove has got.
-    set_stage: (self: ShovedState, stage: "starting" | "pushing" | "setting_down") -> (),
+    -- How far the shove has got, each stage of it a state of its own.
+    stage: (self: ShovedState) -> string,
+    -- Samus, as the step of its stage is given her this update.
+    shoved: (self: ShovedState) -> Player,
+    -- Sets it: samus, as the step of its stage is given her this update.
+    --   shoved: Samus, as the step of its stage is given her this update.
+    set_shoved: (self: ShovedState, shoved: Player) -> (),
+    -- The state the step of its stage answered this update; none where she stays shoved.
+    next: (self: ShovedState) -> PlayerState?,
+    -- Sets it: the state the step of its stage answered this update; none where she stays shoved.
+    --   next: The state the step of its stage answered this update; none where she stays shoved.
+    set_next: (self: ShovedState, next: PlayerState?) -> (),
     -- The side of the screen she is carried toward, chosen on the first update; the way she faces is not changed.
     toward: (self: ShovedState) -> "left" | "right",
     -- Sets it: the side of the screen she is carried toward, chosen on the first update; the way she faces is not changed.
@@ -28082,16 +28413,37 @@ export type ShovedStateCode = PlayerStateCode & {
 
 -- A shot of the Spacetime Beam (Ice, Spazer and Plasma switched on together): as it is launched, on the press, it asks for the beam's travel (spacetime travel), whose gathering tears space about Samus (spacetime fold, #4623).
 export type SpacetimeShot = Shot & {
+    -- The session's travel through spacetime, handed as this is made.
+    travel_field: (self: SpacetimeShot) -> any,
+    -- Sets it: the session's travel through spacetime, handed as this is made.
+    --   travel_field: The session's travel through spacetime, handed as this is made.
+    set_travel_field: (self: SpacetimeShot, travel_field: any) -> (),
     [string]: any,
 }
 
--- One of the four lights of a special attack: what a full charge lets loose when power bombs are selected and Samus carries just one of the wave, ice, spazer and plasma beams. Each kind moves its lights its own way about her: the ice ones circle her and then fly outward; the plasma ones swell out, draw in and burst away; the spazer ones wheel overhead, meet and rain down; the wave ones swing to and fro through her like weights on springs. While any is out she can neither fire nor charge.
+-- A light of the spazer beam's special attack: the four wheel half-way round her, meet overhead, wheel out and rain down; one that comes near the view's top falls at once.
+export type SpazerSpecialAttack = SpecialAttack & {
+    -- Has it fall from where it is, the leading pair stepping right and the trailing pair left, as the shot it falls as.
+    begin_fall: (self: SpazerSpecialAttack) -> (),
+    -- The other light that wheels the same way, which goes with this one.
+    partner: (self: SpazerSpecialAttack) -> SpazerSpecialAttack?,
+    -- Sets it: the other light that wheels the same way, which goes with this one.
+    --   partner: The other light that wheels the same way, which goes with this one.
+    set_partner: (self: SpazerSpecialAttack, partner: SpazerSpecialAttack?) -> (),
+    -- How far it has got: wheeling round her, in toward the point overhead, out from it, or falling, each a state of its own.
+    stage: (self: SpazerSpecialAttack) -> string,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "spazer_special_attack"; each left out does as the game does.
+export type SpazerSpecialAttackCode = SpecialAttackCode & {
+    -- Has it fall from where it is, the leading pair stepping right and the trailing pair left, as the shot it falls as.
+    begin_fall: ((self: SpazerSpecialAttack) -> ())?,
+    [string]: any,
+}
+
+-- One of the four lights of a special attack: what a full charge lets loose when power bombs are selected and Samus carries just one of the wave, ice, spazer and plasma beams. Each kind is a class of its own, which moves its lights its own way about her (wave special attack, ice special attack, spazer special attack, plasma special attack); what all four share is here. While any is out she can neither fire nor charge.
 export type SpecialAttack = Shot & {
-    -- Which kind this light belongs to.
-    kind: (self: SpecialAttack) -> "wave" | "ice" | "spazer" | "plasma",
-    -- Sets it: which kind this light belongs to.
-    --   kind: Which kind this light belongs to.
-    set_kind: (self: SpecialAttack, kind: "wave" | "ice" | "spazer" | "plasma") -> (),
     -- Whether an attack of this light's kind is refused while `first`, the light holding the first place of her shots, lives: the ice and plasma attacks start nothing while a light of their own kind is there, as the cartridge's routines for them look at that place's step. The wave and spazer attacks take the places over.
     --   first: The light that holds that place; null where a shot of another sort holds it, or nothing.
     --   Gives: True where it is refused.
@@ -28101,60 +28453,6 @@ export type SpecialAttack = Shot & {
     -- Sets it: the sound of the attack coming to its end, by name: the ice lights flying out, the spazer lights meeting, the wave lights going.
     --   end_sound: The sound of the attack coming to its end, by name: the ice lights flying out, the spazer lights meeting, the wave lights going.
     set_end_sound: (self: SpecialAttack, end_sound: string) -> (),
-    -- The sound of the wave lights swinging back through her.
-    pulse_sound: (self: SpecialAttack) -> string,
-    -- Sets it: the sound of the wave lights swinging back through her.
-    --   pulse_sound: The sound of the wave lights swinging back through her.
-    set_pulse_sound: (self: SpecialAttack, pulse_sound: string) -> (),
-    -- Sets the light going as the `part`th of its four, turning the way Samus faces. A spazer light is paired with the other of `lights` that wheels its way. An ice light circles her as far and holds her as long as her `values` give.
-    --   part: Which of the four it is, from 0 to 3.
-    --   facing_right: Whether Samus faces right, when the ice and plasma lights turn clockwise.
-    --   lights: The attack's four lights, this one among them, in order.
-    --   values: Her values, for the ice attack's circle.
-    begin: (self: SpecialAttack, part: number, facing_right: boolean, lights: {SpecialAttack}, values: any) -> (),
-    -- Plays one update of an ice light: it circles her for its lifetime, then flies outward until it leaves the view.
-    --   room: The room, whose view it leaves.
-    --   samus: Samus, whom it stays about wherever she goes.
-    step_ice: (self: SpecialAttack, room: Room, samus: Player) -> (),
-    -- Plays one update of a plasma light, turning about her: its ring swells, draws in, and bursts away out of the view.
-    --   room: The room, whose view it leaves.
-    --   samus: Samus, whom it stays about wherever she goes.
-    step_plasma: (self: SpecialAttack, room: Room, samus: Player) -> (),
-    -- Widens an ice or plasma ring. The cartridge holds a ring's reach in one byte, so a ring still on screen as its reach passes 255 falls back onto Samus and grows outward again from what lies past it.
-    --   step: How many pixels wider it grows each way.
-    grow_ring: (self: SpecialAttack, step: number) -> (),
-    -- Plays one update of a spazer light: it wheels half-way round her, meets the others overhead, wheels out and falls; one that comes near the view's top falls at once.
-    --   room: The room, by whose view it falls and is gone.
-    --   samus: Samus, whom it stays about until it falls.
-    step_spazer: (self: SpecialAttack, room: Room, samus: Player) -> (),
-    -- The shot a leading light becomes as it starts to fall: the trailing pair's, an uncharged shot with its own harm and pictures. Null for a light that falls as it is.
-    falls_as: (self: SpecialAttack) -> any?,
-    -- Sets it: the shot a leading light becomes as it starts to fall: the trailing pair's, an uncharged shot with its own harm and pictures. Null for a light that falls as it is.
-    --   falls_as: The shot a leading light becomes as it starts to fall: the trailing pair's, an uncharged shot with its own harm and pictures. Null for a light that falls as it is.
-    set_falls_as: (self: SpecialAttack, falls_as: any?) -> (),
-    -- Has a spazer light fall from where it is, the leading pair stepping right and the trailing pair left, as the shot it falls as.
-    begin_fall: (self: SpecialAttack) -> (),
-    -- Plays one update of a wave light, which swings through her and back for its lifetime. The last of the four is heard each time its swing across turns about.
-    --   room: The room it is heard in and leaves.
-    --   samus: Samus, toward whose whole pixel it is drawn.
-    step_wave: (self: SpecialAttack, room: Room, samus: Player) -> (),
-    -- A speed drawn a little further toward where she is, up to its limit.
-    --   speed: The speed along one axis, less than nothing for left or up.
-    --   toward: How far she is along it, in whole pixels: less than nothing for left or up of it.
-    --   Gives: The speed after the pull.
-    drawn: (self: SpecialAttack, speed: number, toward: number) -> number,
-    -- Puts the light at its angle and distance from her, or from a point above her.
-    --   samus: Samus, by the whole pixel she is at.
-    --   above: How many pixels above her the point is; none for her own place.
-    place: (self: SpecialAttack, samus: Player, above: number) -> (),
-    -- Whether it lies past the view: more than 32 pixels beyond either side, or above its sixteenth row or below its last.
-    --   room: The room, by where the game's view of it is.
-    --   Gives: True once it is past it.
-    has_left_view: (self: SpecialAttack, room: Room) -> boolean,
-    -- Asks for one of the attack's sounds, on the weapons' channel.
-    --   room: The room whose game it is heard in.
-    --   sound: The sound's name; empty for none.
-    sound: (self: SpecialAttack, room: Room, sound: string) -> (),
     -- Which of the attack's four lights it is, from 0, which is also the place it holds among her shots.
     part: (self: SpecialAttack) -> number,
     -- Sets it: which of the attack's four lights it is, from 0, which is also the place it holds among her shots.
@@ -28176,80 +28474,114 @@ export type SpecialAttack = Shot & {
     --   radius: How far from her, or from the point above her, it lies, in pixels.
     set_radius: (self: SpecialAttack, radius: number) -> (),
     -- How many updates it has been out.
-    age_field: (self: SpecialAttack) -> number,
+    out_for: (self: SpecialAttack) -> number,
     -- Sets it: how many updates it has been out.
-    --   age_field: How many updates it has been out.
-    set_age_field: (self: SpecialAttack, age_field: number) -> (),
-    -- How long an ice light holds her from firing on each update it circles.
-    circle_hold: (self: SpecialAttack) -> number,
-    -- Sets it: how long an ice light holds her from firing on each update it circles.
-    --   circle_hold: How long an ice light holds her from firing on each update it circles.
-    set_circle_hold: (self: SpecialAttack, circle_hold: number) -> (),
-    -- How far the light has got.
-    stage: (self: SpecialAttack) -> "first" | "second" | "third" | "last",
-    -- Sets it: how far the light has got.
-    --   stage: How far the light has got.
-    set_stage: (self: SpecialAttack, stage: "first" | "second" | "third" | "last") -> (),
-    -- The speed a wave light swings at, which it moves by itself; nothing for any other.
-    swing: (self: SpecialAttack) -> (number, number),
-    -- Sets it: the speed a wave light swings at, which it moves by itself; nothing for any other.
-    --   x: The speed a wave light swings at, which it moves by itself; nothing for any other. Across.
-    --   y: The speed a wave light swings at, which it moves by itself; nothing for any other. Down.
-    set_swing: (self: SpecialAttack, x: number, y: number) -> (),
-    -- The other spazer light that wheels the same way, which goes with this one; null for another kind.
-    partner: (self: SpecialAttack) -> SpecialAttack?,
-    -- Sets it: the other spazer light that wheels the same way, which goes with this one; null for another kind.
-    --   partner: The other spazer light that wheels the same way, which goes with this one; null for another kind.
-    set_partner: (self: SpecialAttack, partner: SpecialAttack?) -> (),
+    --   out_for: How many updates it has been out.
+    set_out_for: (self: SpecialAttack, out_for: number) -> (),
+    -- The ability of the one beam its attack is of, whose shot it becomes when it is turned away.
+    beam_shots: (self: SpecialAttack) -> string,
+    -- Whether the shot it becomes when turned away is a charged one, as the attack was.
+    turns_charged: (self: SpecialAttack) -> boolean,
+    -- How long it holds her from firing on this update, asked before its step.
+    hold_now: (self: SpecialAttack) -> number,
+    -- Whether a light that goes on this update still holds her weapons and drops her charge.
+    holds_as_it_goes: (self: SpecialAttack) -> boolean,
+    -- Sets the light going as the `part`th of its four, turning the way Samus faces. A spazer light is paired with the other of `lights` that wheels its way. An ice light circles her as far and holds her as long as her `values` give.
+    --   part: Which of the four it is, from 0 to 3.
+    --   facing_right: Whether Samus faces right, when the ice and plasma lights turn clockwise.
+    --   lights: The attack's four lights, this one among them, in order.
+    --   values: Her values, for the ice attack's circle.
+    begin: (self: SpecialAttack, part: number, facing_right: boolean, lights: {SpecialAttack}, values: any) -> (),
+    -- Sets the light going as its kind does, its part known.
+    --   facing_right: Whether Samus faces right.
+    --   lights: The attack's four lights, this one among them, in order.
+    --   values: Her values.
+    begin_own: (self: SpecialAttack, facing_right: boolean, lights: {SpecialAttack}, values: any) -> (),
+    -- What it does before its first step is counted; nothing but for a wave light, which takes its place.
+    --   samus: Samus.
+    before_first_step: (self: SpecialAttack, samus: Player) -> (),
+    -- Plays one update of the light, as its kind moves.
+    --   room: The room, whose view it leaves.
+    --   samus: Samus, whom it stays about.
+    step_light: (self: SpecialAttack, room: Room, samus: Player) -> (),
+    -- Widens an ice or plasma ring. The cartridge holds a ring's reach in one byte, so a ring still on screen as its reach passes 255 falls back onto Samus and grows outward again from what lies past it.
+    --   step: How many pixels wider it grows each way.
+    grow_ring: (self: SpecialAttack, step: number) -> (),
+    -- The shot a leading light becomes as it starts to fall: the trailing pair's, an uncharged shot with its own harm and pictures. Null for a light that falls as it is.
+    falls_as: (self: SpecialAttack) -> any?,
+    -- Sets it: the shot a leading light becomes as it starts to fall: the trailing pair's, an uncharged shot with its own harm and pictures. Null for a light that falls as it is.
+    --   falls_as: The shot a leading light becomes as it starts to fall: the trailing pair's, an uncharged shot with its own harm and pictures. Null for a light that falls as it is.
+    set_falls_as: (self: SpecialAttack, falls_as: any?) -> (),
+    -- Says which shot it falls as once the attack lets it go.
+    --   shot: The shot; null for none.
+    fall_as: (self: SpecialAttack, shot: any?) -> (),
+    -- Puts the light at its angle and distance from her, or from a point above her.
+    --   samus: Samus, by the whole pixel she is at.
+    --   above: How many pixels above her the point is; none for her own place.
+    place: (self: SpecialAttack, samus: Player, above: number) -> (),
+    -- Whether it lies past the view: more than 32 pixels beyond either side, or above its sixteenth row or below its last.
+    --   room: The room, by where the game's view of it is.
+    --   Gives: True once it is past it.
+    has_left_view: (self: SpecialAttack, room: Room) -> boolean,
+    -- Asks for one of the attack's sounds, on the weapons' channel.
+    --   room: The room whose game it is heard in.
+    --   sound: The sound's name; empty for none.
+    sound: (self: SpecialAttack, room: Room, sound: string) -> (),
     [string]: any,
 }
 
 -- What code may give for a thing of the kind "special_attack"; each left out does as the game does.
 export type SpecialAttackCode = ShotCode & {
-    -- Which kind this light belongs to.
-    kind: ((self: SpecialAttack) -> "wave" | "ice" | "spazer" | "plasma")?,
     -- Whether an attack of this light's kind is refused while `first`, the light holding the first place of her shots, lives: the ice and plasma attacks start nothing while a light of their own kind is there, as the cartridge's routines for them look at that place's step. The wave and spazer attacks take the places over.
     --   first: The light that holds that place; null where a shot of another sort holds it, or nothing.
     --   Gives: True where it is refused.
     refused_by: ((self: SpecialAttack, first: SpecialAttack?) -> boolean)?,
     -- The sound of the attack coming to its end, by name: the ice lights flying out, the spazer lights meeting, the wave lights going.
     end_sound: ((self: SpecialAttack) -> string)?,
-    -- The sound of the wave lights swinging back through her.
-    pulse_sound: ((self: SpecialAttack) -> string)?,
+    -- Which of the attack's four lights it is, from 0, which is also the place it holds among her shots.
+    part: ((self: SpecialAttack) -> number)?,
+    -- The way it lies from her, clockwise from straight up in 256ths of a turn; not used by a wave light.
+    angle: ((self: SpecialAttack) -> number)?,
+    -- How far that angle turns each update, less than nothing for anticlockwise.
+    turn: ((self: SpecialAttack) -> number)?,
+    -- How far from her, or from the point above her, it lies, in pixels.
+    radius: ((self: SpecialAttack) -> number)?,
+    -- How many updates it has been out.
+    out_for: ((self: SpecialAttack) -> number)?,
+    -- The ability of the one beam its attack is of, whose shot it becomes when it is turned away.
+    beam_shots: ((self: SpecialAttack) -> string)?,
+    -- Whether the shot it becomes when turned away is a charged one, as the attack was.
+    turns_charged: ((self: SpecialAttack) -> boolean)?,
+    -- How long it holds her from firing on this update, asked before its step.
+    hold_now: ((self: SpecialAttack) -> number)?,
+    -- Whether a light that goes on this update still holds her weapons and drops her charge.
+    holds_as_it_goes: ((self: SpecialAttack) -> boolean)?,
     -- Sets the light going as the `part`th of its four, turning the way Samus faces. A spazer light is paired with the other of `lights` that wheels its way. An ice light circles her as far and holds her as long as her `values` give.
     --   part: Which of the four it is, from 0 to 3.
     --   facing_right: Whether Samus faces right, when the ice and plasma lights turn clockwise.
     --   lights: The attack's four lights, this one among them, in order.
     --   values: Her values, for the ice attack's circle.
     begin: ((self: SpecialAttack, part: number, facing_right: boolean, lights: {SpecialAttack}, values: any) -> ())?,
-    -- Plays one update of an ice light: it circles her for its lifetime, then flies outward until it leaves the view.
+    -- Sets the light going as its kind does, its part known.
+    --   facing_right: Whether Samus faces right.
+    --   lights: The attack's four lights, this one among them, in order.
+    --   values: Her values.
+    begin_own: ((self: SpecialAttack, facing_right: boolean, lights: {SpecialAttack}, values: any) -> ())?,
+    -- What it does before its first step is counted; nothing but for a wave light, which takes its place.
+    --   samus: Samus.
+    before_first_step: ((self: SpecialAttack, samus: Player) -> ())?,
+    -- Plays one update of the light, as its kind moves.
     --   room: The room, whose view it leaves.
-    --   samus: Samus, whom it stays about wherever she goes.
-    step_ice: ((self: SpecialAttack, room: Room, samus: Player) -> ())?,
-    -- Plays one update of a plasma light, turning about her: its ring swells, draws in, and bursts away out of the view.
-    --   room: The room, whose view it leaves.
-    --   samus: Samus, whom it stays about wherever she goes.
-    step_plasma: ((self: SpecialAttack, room: Room, samus: Player) -> ())?,
+    --   samus: Samus, whom it stays about.
+    step_light: ((self: SpecialAttack, room: Room, samus: Player) -> ())?,
     -- Widens an ice or plasma ring. The cartridge holds a ring's reach in one byte, so a ring still on screen as its reach passes 255 falls back onto Samus and grows outward again from what lies past it.
     --   step: How many pixels wider it grows each way.
     grow_ring: ((self: SpecialAttack, step: number) -> ())?,
-    -- Plays one update of a spazer light: it wheels half-way round her, meets the others overhead, wheels out and falls; one that comes near the view's top falls at once.
-    --   room: The room, by whose view it falls and is gone.
-    --   samus: Samus, whom it stays about until it falls.
-    step_spazer: ((self: SpecialAttack, room: Room, samus: Player) -> ())?,
     -- The shot a leading light becomes as it starts to fall: the trailing pair's, an uncharged shot with its own harm and pictures. Null for a light that falls as it is.
     falls_as: ((self: SpecialAttack) -> any?)?,
-    -- Has a spazer light fall from where it is, the leading pair stepping right and the trailing pair left, as the shot it falls as.
-    begin_fall: ((self: SpecialAttack) -> ())?,
-    -- Plays one update of a wave light, which swings through her and back for its lifetime. The last of the four is heard each time its swing across turns about.
-    --   room: The room it is heard in and leaves.
-    --   samus: Samus, toward whose whole pixel it is drawn.
-    step_wave: ((self: SpecialAttack, room: Room, samus: Player) -> ())?,
-    -- A speed drawn a little further toward where she is, up to its limit.
-    --   speed: The speed along one axis, less than nothing for left or up.
-    --   toward: How far she is along it, in whole pixels: less than nothing for left or up of it.
-    --   Gives: The speed after the pull.
-    drawn: ((self: SpecialAttack, speed: number, toward: number) -> number)?,
+    -- Says which shot it falls as once the attack lets it go.
+    --   shot: The shot; null for none.
+    fall_as: ((self: SpecialAttack, shot: any?) -> ())?,
     -- Puts the light at its angle and distance from her, or from a point above her.
     --   samus: Samus, by the whole pixel she is at.
     --   above: How many pixels above her the point is; none for her own place.
@@ -28511,7 +28843,7 @@ export type WallStoppedStateCode = PlayerStateCode & {
     [string]: any,
 }
 
--- A shot of the beams that pass through walls and strike what they pass, the Wave Beam's and the Hyper Beam's. It moves and strikes as any such shot does, but the blocks it strikes as it moves up or down are the ones the cartridge's Wave scan reads (its $94:A3E4): those its leading strip spans, taken in the room's reading order from the strip's first block. A strip past the room's right edge runs on into the next row's first blocks; one starting left of the room starts at the last column of the cartridge's count of columns, rows below. So a shot by a side edge strikes blocks along the far side of the room that it never comes near, and what stands on them, as a door's cap: the cartridge's scan reaches a door cap's block as it reaches any other (Classic #409).
+-- A shot of the beams that pass through walls and strike what they pass, the Wave Beam's and the Hyper Beam's. It moves and strikes as any such shot does, but the blocks it strikes as it moves up or down are the ones the cartridge's Wave scan reads (its $94:A3E4): those its leading strip spans, taken in the room's reading order from the strip's first block. A strip past the room's right edge runs on into the next row's first blocks; one starting left of the room starts at the last column of the cartridge's count of columns, rows below. So a shot by a side edge strikes blocks along the far side of the room that it never comes near, and what stands on them, as a door's cap: the cartridge's scan reaches a door cap's block as it reaches any other.
 export type WaveShot = Shot & {
     -- Strikes, moving across with the leading strip `edge` reaching above the room's ceiling, what the cartridge's horizontal scan reads: a block itself where its place falls on the block's first half, and halfway through it where it falls on the second.
     --   room: The room whose blocks, and things standing on them, are struck.
@@ -28548,6 +28880,39 @@ export type WaveShotCode = ShotCode & {
     --   pixels: The room's width or height; a part of a screen counts as one.
     --   Gives: How many screens, a whole number.
     screens: ((self: WaveShot, pixels: number) -> number)?,
+    [string]: any,
+}
+
+-- A light of the wave beam's special attack: the four swing to and fro through her like weights on springs, for their lifetime.
+export type WaveSpecialAttack = SpecialAttack & {
+    -- The sound of the wave lights swinging back through her.
+    pulse_sound: (self: WaveSpecialAttack) -> string,
+    -- Sets it: the sound of the wave lights swinging back through her.
+    --   pulse_sound: The sound of the wave lights swinging back through her.
+    set_pulse_sound: (self: WaveSpecialAttack, pulse_sound: string) -> (),
+    -- A speed drawn a little further toward where she is, up to its limit.
+    --   speed: The speed along one axis, less than nothing for left or up.
+    --   toward: How far she is along it, in whole pixels: less than nothing for left or up of it.
+    --   Gives: The speed after the pull.
+    drawn: (self: WaveSpecialAttack, speed: number, toward: number) -> number,
+    -- The speed it swings at, which it moves by itself.
+    swing: (self: WaveSpecialAttack) -> (number, number),
+    -- Sets it: the speed it swings at, which it moves by itself.
+    --   x: The speed it swings at, which it moves by itself. Across.
+    --   y: The speed it swings at, which it moves by itself. Down.
+    set_swing: (self: WaveSpecialAttack, x: number, y: number) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "wave_special_attack"; each left out does as the game does.
+export type WaveSpecialAttackCode = SpecialAttackCode & {
+    -- The sound of the wave lights swinging back through her.
+    pulse_sound: ((self: WaveSpecialAttack) -> string)?,
+    -- A speed drawn a little further toward where she is, up to its limit.
+    --   speed: The speed along one axis, less than nothing for left or up.
+    --   toward: How far she is along it, in whole pixels: less than nothing for left or up of it.
+    --   Gives: The speed after the pull.
+    drawn: ((self: WaveSpecialAttack, speed: number, toward: number) -> number)?,
     [string]: any,
 }
 

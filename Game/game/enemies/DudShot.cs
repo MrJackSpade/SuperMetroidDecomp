@@ -35,7 +35,7 @@ public partial class DudShot : ValuedProjectile<DudShotValues>
         if (!hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]))
             return HitResult.Ignored;
         if (Values.DudSound.Length > 0)
-            Room.Session.Sounds.Request(Values.DudSound, channel: "enemies", from: this);
+            Room.Sounds.Request(Values.DudSound, channel: "enemies", from: this);
         return hit.Carries(new HitKind(HitKinds.Plasma)) ? HitResult.Ignored : base.TakeHit(hit, part);
     }
 }

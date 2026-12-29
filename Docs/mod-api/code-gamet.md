@@ -105,17 +105,9 @@ Sets it: whether the others of its five have been made: by it, by the leader tha
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "in_pipe", "waiting_for_samus", "rising", "spreading", "waiting_to_fly", "flying".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "in_pipe", "waiting_for_samus", "rising", "spreading", "waiting_to_fly", "flying" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:pipe()`
 

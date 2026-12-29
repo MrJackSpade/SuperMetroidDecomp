@@ -15,31 +15,9 @@ A mod's code may take the place of any of what is under "what your code may give
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "waiting", "swooping", "drifting", "climbing", "landing".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting", "swooping", "drifting", "climbing", "landing" | What it is doing. |
-
-#### `self:saved_across()`
-
-The speed across it swooped with, kept while it drifts and taken back as it climbs.
-
-**Gives** number.
-
-#### `self:set_saved_across(saved_across)`
-
-Sets it: the speed across it swooped with, kept while it drifts and taken back as it climbs.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `saved_across` | number | The speed across it swooped with, kept while it drifts and taken back as it climbs. |
+**Gives** the name of the state it is in.
 
 #### `self:finished()`
 

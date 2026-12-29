@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -30,33 +31,11 @@ public partial class Alcoon : Enemy
     /// <summary>How a stride across is tried: as its other moves, and such sloped ground is no part of it.</summary>
     private static readonly MoveOptions StridesAcross = Compatibility.CartridgeMoves.Enemy with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It hides below the floor until Samus comes near.</summary>
-        Hidden,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Alcoon> _doing;
 
-        /// <summary>It leaps up out of its hiding place, through whatever is there, to the top of its leap.</summary>
-        LeapingOut,
-
-        /// <summary>It falls from there until it lands on the floor.</summary>
-        ComingDown,
-
-        /// <summary>It paces back and forth.</summary>
-        Pacing,
-
-        /// <summary>It stands and breathes its fireballs, until its timeline sets it pacing again.</summary>
-        Breathing,
-
-        /// <summary>Far enough from where it hides, it hops up, to the top of its hop.</summary>
-        HoppingBack,
-
-        /// <summary>It drops through the floor to where it hides.</summary>
-        DroppingBack,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>An Alcoon, hidden.</summary>
+    public Alcoon() => _doing = new StateMachine<Alcoon>(this, new Hiding());
 
     /// <summary>Where it hides across the room, in pixels.</summary>
     private int _hideX;
@@ -113,7 +92,7 @@ public partial class Alcoon : Enemy
                 TakeStride();
                 break;
             case "start_walking":
-                _doing = Doing.Pacing;
+                _doing.ChangeTo(new Pacing());
                 // How many cycles it paces before its next volley is picked by the number last drawn.
                 _cyclesLeft = Random.Last.Part(0, 2) switch { 0 => 2, 1 => 1, 2 => 2, _ => 3 };
                 Play(Facing == Facing.Left ? "walking_left" : "walking_right", restart: true);
@@ -132,92 +111,133 @@ public partial class Alcoon : Enemy
         }
     }
 
+    /// <summary>The speed down it gains each update in the air, in pixels an update.</summary>
+    protected virtual Pixels Gravity => Pixels.FromNumber(Values.Gravity);
+
+    /// <summary>The name of one of its timelines for the way it faces.</summary>
+    /// <param name="timeline">The timeline's name without the way, as "walking".</param>
+    /// <returns>The name with the way it faces.</returns>
+    protected virtual string FacingNamed(string timeline) => Facing == Facing.Left ? timeline + "_left" : timeline + "_right";
+
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It hides below the floor until Samus comes near.</summary>
+    private sealed class Hiding : State<Alcoon>
     {
-        Pixels gravity = Pixels.FromNumber(Values.Gravity);
-        switch (_doing)
+        /// <inheritdoc/>
+        public override string Name => "Hidden";
+
+        /// <inheritdoc/>
+        public override State<Alcoon> Step(Alcoon alcoon)
         {
-            case Doing.Hidden:
-                if (Math.Abs(_landsAt - Target.Y.Whole) >= Values.EmergeDownDistance)
-                    return;
-                int across = Target.X.Whole - Position.X.Whole;
-                if (Math.Abs(across) >= Values.EmergeAcrossDistance)
-                    return;
-                Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(Values.EmergeJumpSpeed));
-                Facing = TowardPlayer;
-                _walks = false;
-                Play(Facing == Facing.Left ? "leap_left" : "leap_right", restart: true);
-                _doing = Doing.LeapingOut;
-                Sound(Values.EmergeSound);
-                return;
+            if (Math.Abs(alcoon._landsAt - alcoon.Target.Y.Whole) >= alcoon.Values.EmergeDownDistance)
+                return this;
+            int across = alcoon.Target.X.Whole - alcoon.Position.X.Whole;
+            if (Math.Abs(across) >= alcoon.Values.EmergeAcrossDistance)
+                return this;
+            alcoon.Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(alcoon.Values.EmergeJumpSpeed));
+            alcoon.Facing = alcoon.TowardPlayer;
+            alcoon._walks = false;
+            alcoon.Play(alcoon.FacingNamed("leap"), restart: true);
+            alcoon.Sound(alcoon.Values.EmergeSound);
+            return new LeapingOut();
+        }
+    }
 
-            case Doing.LeapingOut:
-                Position += new PixelOffset(Pixels.Zero, Velocity.Y);
-                Velocity = Velocity.WithY(Velocity.Y + gravity);
-                if (Velocity.Y.IsNegative)
-                    return;
-                _doing = Doing.ComingDown;
-                Play(Facing == Facing.Left ? "airborne_left" : "airborne_right", restart: true);
-                return;
+    /// <summary>It leaps up out of its hiding place, through whatever is there, to the top of its leap.</summary>
+    private sealed class LeapingOut : State<Alcoon>
+    {
+        /// <inheritdoc/>
+        public override State<Alcoon> Step(Alcoon alcoon)
+        {
+            alcoon.Position += new PixelOffset(Pixels.Zero, alcoon.Velocity.Y);
+            alcoon.Velocity = alcoon.Velocity.WithY(alcoon.Velocity.Y + alcoon.Gravity);
+            if (alcoon.Velocity.Y.IsNegative)
+                return this;
+            alcoon.Play(alcoon.FacingNamed("airborne"), restart: true);
+            return new ComingDown();
+        }
+    }
 
-            case Doing.ComingDown:
-                if (!MoveDownBy(Velocity.Y).Blocked)
-                {
-                    Velocity = Velocity.WithY(Velocity.Y + gravity);
-                    return;
-                }
+    /// <summary>It falls from there until it lands on the floor.</summary>
+    private sealed class ComingDown : State<Alcoon>
+    {
+        /// <inheritdoc/>
+        public override State<Alcoon> Step(Alcoon alcoon)
+        {
+            if (!alcoon.MoveDownBy(alcoon.Velocity.Y).Blocked)
+            {
+                alcoon.Velocity = alcoon.Velocity.WithY(alcoon.Velocity.Y + alcoon.Gravity);
+                return this;
+            }
 
-                Facing = TowardPlayer;
-                _walks = true;
-                Play(Facing == Facing.Left ? "walking_left" : "walking_right", restart: true);
-                _doing = Doing.Pacing;
-                _cyclesLeft = 1;
-                return;
+            alcoon.Facing = alcoon.TowardPlayer;
+            alcoon._walks = true;
+            alcoon.Play(alcoon.FacingNamed("walking"), restart: true);
+            alcoon._cyclesLeft = 1;
+            return new Pacing();
+        }
+    }
 
-            case Doing.Pacing:
-                MoveDownBy(Pixels.FromWhole(2));
-                if (Math.Abs(_hideX - Position.X.Whole) >= Values.HideDistance)
-                {
-                    _doing = Doing.HoppingBack;
-                    _walks = false;
-                    Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(Values.HideJumpSpeed));
-                    Play(Facing == Facing.Left ? "airborne_left" : "airborne_right", restart: true);
-                    return;
-                }
+    /// <summary>It paces back and forth.</summary>
+    private sealed class Pacing : State<Alcoon>
+    {
+        /// <inheritdoc/>
+        public override State<Alcoon> Step(Alcoon alcoon)
+        {
+            alcoon.MoveDownBy(Pixels.FromWhole(2));
+            if (Math.Abs(alcoon._hideX - alcoon.Position.X.Whole) >= alcoon.Values.HideDistance)
+            {
+                alcoon._walks = false;
+                alcoon.Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(alcoon.Values.HideJumpSpeed));
+                alcoon.Play(alcoon.FacingNamed("airborne"), restart: true);
+                return new HoppingBack();
+            }
 
-                // It breathes fire only once its cycles are paced out and Samus is on the side it faces.
-                if (_cyclesLeft > 0 || TowardPlayer != Facing)
-                    return;
-                Play(Facing == Facing.Left ? "fire_left" : "fire_right", restart: true);
-                _doing = Doing.Breathing;
-                return;
+            // It breathes fire only once its cycles are paced out and Samus is on the side it faces.
+            if (alcoon._cyclesLeft > 0 || alcoon.TowardPlayer != alcoon.Facing)
+                return this;
+            alcoon.Play(alcoon.FacingNamed("fire"), restart: true);
+            return new Breathing();
+        }
+    }
 
-            case Doing.Breathing:
-                return;
+    /// <summary>It stands and breathes its fireballs, until its timeline sets it pacing again.</summary>
+    private sealed class Breathing : State<Alcoon>
+    {
+        /// <inheritdoc/>
+        public override State<Alcoon> Step(Alcoon alcoon) => this;
+    }
 
-            case Doing.HoppingBack:
-                Position += new PixelOffset(Pixels.Zero, Velocity.Y);
-                Velocity = Velocity.WithY(Velocity.Y + gravity);
-                if (!Velocity.Y.IsNegative)
-                    _doing = Doing.DroppingBack;
-                return;
+    /// <summary>Far enough from where it hides, it hops up, to the top of its hop.</summary>
+    private sealed class HoppingBack : State<Alcoon>
+    {
+        /// <inheritdoc/>
+        public override State<Alcoon> Step(Alcoon alcoon)
+        {
+            alcoon.Position += new PixelOffset(Pixels.Zero, alcoon.Velocity.Y);
+            alcoon.Velocity = alcoon.Velocity.WithY(alcoon.Velocity.Y + alcoon.Gravity);
+            return alcoon.Velocity.Y.IsNegative ? this : new DroppingBack();
+        }
+    }
 
-            case Doing.DroppingBack:
-                Position += new PixelOffset(Pixels.Zero, Velocity.Y);
-                if (Position.Y.Whole < _hideY)
-                {
-                    Velocity = Velocity.WithY(Velocity.Y + gravity);
-                    return;
-                }
+    /// <summary>It drops through the floor to where it hides.</summary>
+    private sealed class DroppingBack : State<Alcoon>
+    {
+        /// <inheritdoc/>
+        public override State<Alcoon> Step(Alcoon alcoon)
+        {
+            alcoon.Position += new PixelOffset(Pixels.Zero, alcoon.Velocity.Y);
+            if (alcoon.Position.Y.Whole < alcoon._hideY)
+            {
+                alcoon.Velocity = alcoon.Velocity.WithY(alcoon.Velocity.Y + alcoon.Gravity);
+                return this;
+            }
 
-                // Its whole pixels go back to where it hides; the part of a pixel it is at stays.
-                Position = new PixelPosition(Position.X.WithWhole(_hideX), Position.Y.WithWhole(_hideY));
-                _doing = Doing.Hidden;
-                return;
-
-            default:
-                throw new InvalidOperationException($"Undefined Alcoon stage {_doing}.");
+            // Its whole pixels go back to where it hides; the part of a pixel it is at stays.
+            alcoon.Position = new PixelPosition(alcoon.Position.X.WithWhole(alcoon._hideX), alcoon.Position.Y.WithWhole(alcoon._hideY));
+            return new Hiding();
         }
     }
 

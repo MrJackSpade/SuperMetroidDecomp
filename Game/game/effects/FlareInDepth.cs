@@ -290,7 +290,7 @@ public sealed class FlareInDepth
         }
 
         // Once an update: rings begun again give their motes, and every mote moves.
-        long update = room.Session.PlayedUpdates;
+        long update = room.PlayedUpdates;
         if (update != _movedOn)
         {
             _movedOn = update;

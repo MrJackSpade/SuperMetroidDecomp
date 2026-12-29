@@ -35,8 +35,38 @@ namespace Game.Menus;
 /// tester's debug page, shown alone, is drawn as a list in the look of the game's own menus (<see cref="ListedOptionsLook"/>).
 /// Nothing of it is the cartridge's.
 /// </summary>
-public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
+public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, Engine.Core.ITakes<TesterAssists>, Engine.Core.ITakes<SamusSchemes>, Engine.Core.ITakes<ShownSettings>, Engine.Core.ITakes<HudStyles>, Engine.Core.ITakes<ReleaseCheck>, Engine.Core.ITakes<MenusCarried>
 {
+    /// <summary>The session's styles of the HUD, handed as this is made.</summary>
+    private HudStyles _hudStyles = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<HudStyles>.Take(HudStyles service) => _hudStyles = service;
+
+    /// <summary>The session's check for a newer release, handed as this is made.</summary>
+    private ReleaseCheck _release = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<ReleaseCheck>.Take(ReleaseCheck service) => _release = service;
+
+    /// <summary>The session's tester's assists, handed as this is made.</summary>
+    private TesterAssists _assists = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<TesterAssists>.Take(TesterAssists service) => _assists = service;
+
+    /// <summary>The session's control schemes, handed as this is made.</summary>
+    private SamusSchemes _schemes = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<SamusSchemes>.Take(SamusSchemes service) => _schemes = service;
+
+    /// <summary>The session's looks shown as the player's settings have them, handed as this is made.</summary>
+    private ShownSettings _shownSettings = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<ShownSettings>.Take(ShownSettings service) => _shownSettings = service;
+
     // Every word the menu shows is the game's, in its text, asked for by name (#4834); a page is known by the name of
     // its heading's words, which is the same in every language.
 
@@ -75,9 +105,6 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
 
     /// <summary>The pages grouped in a tab now: in the modern look the display's is a tab of its own, so that GRAPHICS has less to scroll.</summary>
     private string[] GroupedNow => Drawn ? [LightingPage, HudPage, GamepadPage] : GroupedPages;
-
-    /// <summary>The tab the CONFIGURATION page was last left on in each game played, which it comes back to, the cursor on the row of tabs.</summary>
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, System.Runtime.CompilerServices.StrongBox<int>> LastTabs = [];
 
     /// <summary>Where a list of the Mapping page's rows stands its buttons across, clear of its longest row.</summary>
     private const int MappingValueX = 200;
@@ -392,7 +419,7 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
     {
         OptionsMenuData data = _data = Session.Content.Data<OptionsMenuData>(OptionsMenuLook.DataFile);
         _mapping = new CartridgeMapping(Session, () => Session.Schemes.Play, keepsMenuDirections: false);
-        _grantedAtEntry = Session.Service<TesterAssists>().Settings.GrantsAllEquipment;
+        _grantedAtEntry = _assists.Settings.GrantsAllEquipment;
 
         // Over the pause screen and its fade, and covering both; at home, a screen of its own.
         int depth = AtHomeScreen ? 10 : 30;
@@ -405,7 +432,7 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
         }
 
         _look = Drawn
-            ? _tabsLook = new ModernSettingsLook(this, Session, depth, paused: _sheeted) { FilterOf = PresetAt }
+            ? _tabsLook = new ModernSettingsLook(this, Session, _hudStyles, _release, depth, paused: _sheeted) { FilterOf = PresetAt }
             : Tabbed
             ? _tabsLook = new PauseOptionsLook(this, Session, Ring?.OptionsDress ?? PauseScreen.OptionsDressOf(Session.Content), Ring is { } ring ? ring.OptionsBar : null, depth)
             : new ListedOptionsLook(this, Session, data, depth);
@@ -430,7 +457,7 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
         _book.Make();
         // The CONFIGURATION page opens on the tab it was last left on, the cursor on the row of tabs.
         _onTabs = Tabbed;
-        Book.Show(Tabbed ? Math.Min(LastTab.Value, _tabCount - 1) : 0);
+        Book.Show(Tabbed ? Math.Min(_carried.LastTab, _tabCount - 1) : 0);
         if (IsInsideTree())
             _tabsLook?.Corner.Show(CornerShown());
 
@@ -541,7 +568,7 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
     /// <summary>The style of the HUD shown now, by what the player knows it by.</summary>
     private string HudStyleNow()
     {
-        HudStyles styles = HudStyles.Of(Session);
+        HudStyles styles = _hudStyles;
         string chosen = styles.Chosen(Session);
         return styles.All(Session).First(style => style.Name == chosen).Words.ToUpperInvariant();
     }
@@ -556,7 +583,7 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
     /// </summary>
     private OptionsPage[] MakePages()
     {
-        AssistSettings assists = Session.Service<TesterAssists>().Settings;
+        AssistSettings assists = _assists.Settings;
         return
         [
             // The graphics' settings are kept on pages of their own, each opened from GRAPHICS: the lighting's, the HUD's
@@ -905,12 +932,12 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
             [
                 Make.Toggle("menu_touch_controls", () => TouchOverlay.ShownWith(TouchControls),
                     on => TouchControls = on),
-                SchemeRow("menu_scheme", SchemeFor.Touch, () => Session.Service<SamusSchemes>().Touch(Session).Name) with { About = Make.About("menu_scheme") },
+                SchemeRow("menu_scheme", SchemeFor.Touch, () => _schemes.Touch(Session).Name) with { About = Make.About("menu_scheme") },
                 new(Words("menu_touch_layout"), () => "", OnConfirm: () => _opening = new TouchLayoutMode(this), About: Make.About("menu_touch_layout")),
                 Make.Of("Touch:TouchOpacity"),
                 Make.Opener(TouchMappingPage, MappingPage) with
                 {
-                    Locked = () => !Session.Service<SamusSchemes>().Touch(Session).IsMapped, HeldWhy = Make.WordsIfHad("menu_held_unmapped"),
+                    Locked = () => !_schemes.Touch(Session).IsMapped, HeldWhy = Make.WordsIfHad("menu_held_unmapped"),
                 },
             ], within: ControlsPage, values: ControlsValueX),
             .. TouchMappingPages(),
@@ -1004,7 +1031,7 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
     }
 
     /// <summary>Whether the picture is drawn through the preset chosen: ON, or CAN'T USE when it cannot be.</summary>
-    private string FilterStatus() => Words(Session.Service<ShownSettings>().Chosen(Session) is not null ? "menu_on" : "menu_cant_use");
+    private string FilterStatus() => Words(_shownSettings.Chosen(Session) is not null ? "menu_on" : "menu_cant_use");
 
     /// <summary>As much of a name as fits on the Filter page.</summary>
     /// <param name="name">A preset's name, or what is searched for, cut at <see cref="FilterNameLetters"/> characters.</param>
@@ -1132,7 +1159,7 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
     }
 
     /// <summary>The row of the HUD's style, which steps through the game's own and the mods'.</summary>
-    private OptionsRow HudStyleRow() => new(Words(Drawn ? "menu_hud_style" : "menu_style"), HudStyleNow, by => HudStyles.Of(Session).Step(Session, by), About: Make.About("menu_hud_style"))
+    private OptionsRow HudStyleRow() => new(Words(Drawn ? "menu_hud_style" : "menu_style"), HudStyleNow, by => _hudStyles.Step(Session, by), About: Make.About("menu_hud_style"))
     {
         Differs = () => HudStyleSet != HudStyles.Floating,
         Restores = () => HudStyleSet = HudStyles.Floating,
@@ -1168,8 +1195,8 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
     /// <param name="what">Whether they are the schemes of keys and controllers, or of the touch screen.</param>
     /// <param name="played">Asked for the scheme's name each time the row is shown.</param>
     private OptionsRow SchemeRow(string name, SchemeFor what, Func<string> played) =>
-        new(Words(name), () => Session.Service<SamusSchemes>().For(Session, what).First(scheme => scheme.Name == played()).Words.ToUpperInvariant(),
-            by => Session.Service<SamusSchemes>().Step(Session, what, by));
+        new(Words(name), () => _schemes.For(Session, what).First(scheme => scheme.Name == played()).Words.ToUpperInvariant(),
+            by => _schemes.Step(Session, what, by));
 
     /// <summary>Whether play is held to the cartridge's now, TAS SYNC setting aside the options that change it.</summary>
     private bool HeldToCartridge() => CartridgePlay.Holds(Session);
@@ -1237,12 +1264,15 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
         if (Book.Pages[page].Rows.Any(each => each.Binds is not null))
             Mapping().BeginTaking();
         if (IsTab(page))
-            LastTab.Value = page;
+            _carried.LastTab = page;
         _tabsLook?.ShowTabs(TabsShown(), lay: false);
     }
 
-    /// <summary>The tab the CONFIGURATION page was last on in this game, kept in the box it gives; the first before it was ever on one.</summary>
-    private System.Runtime.CompilerServices.StrongBox<int> LastTab => LastTabs.GetOrCreateValue(Session);
+    /// <summary>What the session's menus leave one another, handed as this is made: the tab the CONFIGURATION page was last on among it.</summary>
+    private MenusCarried _carried = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<MenusCarried>.Take(MenusCarried service) => _carried = service;
 
     /// <summary>Whether <paramref name="page"/> is one of the CONFIGURATION page's tabs.</summary>
     /// <param name="page">A place among the pages, the tabs being the first of them there.</param>
@@ -1518,7 +1548,7 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
             }
 
             if (_afterFade is null && IsTab(Book.Page) && _binding is null && _setup is null
-                && (_top ??= new MenuTop(Session, screen, _sheeted ? null : MainMenuItem.Settings, () => Sound(menu => menu.MoveSound), () => Sound(menu => menu.SelectSound))).Step(input, first: _onTabs))
+                && (_top ??= new MenuTop(Session, _release, screen, _sheeted ? null : MainMenuItem.Settings, () => Sound(menu => menu.MoveSound), () => Sound(menu => menu.SelectSound))).Step(input, first: _onTabs))
             {
                 if (_top.Goes is not { } goes)
                     return this;
@@ -1780,7 +1810,7 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered
     /// </summary>
     private void Keep()
     {
-        TesterAssists assists = Session.Service<TesterAssists>();
+        TesterAssists assists = _assists;
         assists.Save();
 
         // What is set over play is the options', one set shared by every game (#4647), kept as the menu is left.

@@ -278,11 +278,8 @@ public partial class SaveMapMode : GameMode
     /// <summary>How many levels dark the screen is, black at the data's whole number of them.</summary>
     private int _dark;
 
-    /// <summary>Which of the highlight's looks the arrows are in.</summary>
-    private int _look;
-
-    /// <summary>How many updates of that look are left.</summary>
-    private int _lookLeft;
+    /// <summary>The highlight the arrows go through while the map is in use; null until the room is shown.</summary>
+    private MapHighlight? _highlight;
 
     /// <summary>Whether the marker's backing shows, which turns over each time the pulse comes round.</summary>
     private bool _showsBacking = true;
@@ -341,7 +338,8 @@ public partial class SaveMapMode : GameMode
     /// play is held to the cartridge's, or where the page has no place for the area.
     /// </summary>
     /// <param name="session">The game, whose save slot is read; nothing of it is changed.</param>
-    public static GameMode? Of(GameSession session)
+    /// <param name="styles">The styles of the HUD, one of which may draw the map.</param>
+    public static GameMode? Of(GameSession session, HudStyles styles)
     {
         ArgumentNullException.ThrowIfNull(session);
         if (!session.Saves.Has(session.Slot))
@@ -350,7 +348,7 @@ public partial class SaveMapMode : GameMode
         SaveMapData data = SaveMapFile.Read(session.Content);
         if (!data.Stations.ContainsKey(save.EntryPoint))
             return null;
-        return !CartridgePlay.Holds(session) && VisorSaveMap.Places(session, save) && HudStyles.Of(session).StageOf(session, HudPages.SaveMap) is { } stage
+        return !CartridgePlay.Holds(session) && VisorSaveMap.Places(session, save) && styles.StageOf(session, HudPages.SaveMap) is { } stage
             ? new VisorSaveMapMode(save, data, stage) : new SaveMapMode(save, data, session.WorldIndex);
     }
 
@@ -515,7 +513,7 @@ public partial class SaveMapMode : GameMode
         ShowSaveMarker();
         _pulse.Step();
         _showsBacking = true;
-        (_look, _lookLeft) = (0, room.Highlight.FirstUpdates);
+        _highlight = new MapHighlight(room.Highlight);
         ShowHighlight();
     }
 
@@ -720,17 +718,10 @@ public partial class SaveMapMode : GameMode
     /// <summary>Moves the highlight on by an update: each look lasts its own while, and it sounds as it comes round to the first.</summary>
     private void StepHighlight()
     {
-        if (--_lookLeft > 0)
+        if (!(_highlight ?? throw NotShown()).Step(out bool cameRound))
             return;
-        List<int> updates = _data.Room.Highlight.Updates;
-        _look++;
-        if (_look == updates.Count)
-        {
-            _look = 0;
+        if (cameRound)
             Sound(sounds => sounds.Highlight);
-        }
-
-        _lookLeft = updates[_look];
         ShowHighlight();
     }
 
@@ -739,7 +730,7 @@ public partial class SaveMapMode : GameMode
     {
         Dictionary<string, PlacedPicturesData> arrows = _data.Room.Arrows;
         foreach ((string way, Sprite2D arrow) in _arrows)
-            arrow.Texture = Session.Content.LoadTexture(arrows[way].Pictures[_look]);
+            arrow.Texture = Session.Content.LoadTexture(arrows[way].Pictures[(_highlight ?? throw NotShown()).Look]);
     }
 
     /// <summary>

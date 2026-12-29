@@ -65,17 +65,9 @@ Moves it to a height, and gives Samus the whole pixels it went to move by, if sh
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "waiting_to_fall", "falling", "waiting_to_rise", "rising".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "waiting_to_fall", "falling", "waiting_to_rise", "rising" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:wait()`
 
@@ -90,34 +82,6 @@ Sets it: the updates left of its wait at the top, counted within sixteen bits, s
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `wait` | whole number | The updates left of its wait at the top, counted within sixteen bits, so that one of none goes round to the longest. |
-
-#### `self:rest()`
-
-The updates left of its rest at the bottom.
-
-**Gives** whole number of updates left.
-
-#### `self:set_rest(rest)`
-
-Sets it: the updates left of its rest at the bottom.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `rest` | whole number of updates left | The updates left of its rest at the bottom. |
-
-#### `self:speed()`
-
-How fast it drops now, in pixels an update; set to its first speed again before each drop.
-
-**Gives** number.
-
-#### `self:set_speed(speed)`
-
-Sets it: how fast it drops now, in pixels an update; set to its first speed again before each drop.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `speed` | number | How fast it drops now, in pixels an update; set to its first speed again before each drop. |
 
 #### `self:top()`
 

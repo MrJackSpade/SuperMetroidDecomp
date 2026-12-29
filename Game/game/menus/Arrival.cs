@@ -9,8 +9,14 @@ namespace Game.Menus;
 /// Then play goes on beneath it while the screen comes up from black, a level every other update, and when it is
 /// full play is its own. The HUD comes with play's first update: it is drawn over the screen's darkness, and would show over the black.
 /// </summary>
-public partial class Arrival : ArrivalMode
+public partial class Arrival : ArrivalMode, Engine.Core.ITakes<Compatibility.KeptExploredMaps>
 {
+    /// <summary>The session's explored maps the cartridge keeps, handed as this is made.</summary>
+    private Compatibility.KeptExploredMaps _keptMaps = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Compatibility.KeptExploredMaps>.Take(Compatibility.KeptExploredMaps service) => _keptMaps = service;
+
     /// <summary>
     /// How many updates the black is held after a load: sixty for the music, and seven more, or sixteen more for
     /// the landing on Zebes after Ceres.
@@ -41,7 +47,7 @@ public partial class Arrival : ArrivalMode
     /// </summary>
     protected override void BeforeSaving()
     {
-        Compatibility.KeptExploredMaps maps = Session.Service<Compatibility.KeptExploredMaps>();
+        Compatibility.KeptExploredMaps maps = _keptMaps;
         maps.MarkWhereSamusIs(Session);
         maps.Store(Playing.Room.Place.Area);
     }

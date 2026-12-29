@@ -10,7 +10,7 @@ public static class RoomKinds
     public static IReadOnlyList<PlacedKind> All { get; } =
     [
         .. Engine.World.Effects.SurroundingKinds.All,
-        Of<Effects.FirefleaDarkness>(),
+        Of<Rooms.Norfair.FirefleaDarkness>(),
         Of<Rooms.Display.ScreenClosedToDisplay>(),
         Of<Rooms.Display.ScreenShownFromTop>(),
         Of<Rooms.Display.ScreenShownToDisplay>(),

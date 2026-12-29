@@ -25,8 +25,14 @@ namespace Game.Enemies;
 /// nought. Its data names the terrain patches that close and open its room.
 /// </remarks>
 [ModOverridable]
-public partial class BabyMetroid : Enemy
+public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
 {
+    /// <summary>The session's count of steps the gradual fades share, handed as this is made.</summary>
+    private SharedFadeCount _fadeCount = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<SharedFadeCount>.Take(SharedFadeCount service) => _fadeCount = service;
+
     /// <inheritdoc/>
     public override BabyMetroidValues Values => (BabyMetroidValues)base.Values;
 
@@ -42,7 +48,10 @@ public partial class BabyMetroid : Enemy
     [Export]
     public virtual NodePath Victim { get; set; } = new();
 
-    /// <summary>What is told "close" as its room closes and "open" as it opens again.</summary>
+    /// <summary>
+    /// What is told "close" as its room closes and "open" as it opens again, in this order: the screens shut to the
+    /// view, and what walls its arena in.
+    /// </summary>
     [Export]
     public virtual Godot.Collections.Array<NodePath> ToldOfRoom { get; set; } = [];
 
@@ -61,80 +70,6 @@ public partial class BabyMetroid : Enemy
     [Export]
     public virtual int ArenaLeft { get; set; } = 512;
 
-    /// <summary>The steps of its scene, in order but for the last two, which come before it exits.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>
-        /// It has fed already: brought in with the view lying before the room's left edge, as it is when Samus comes
-        /// back through the left door after its scene, it takes itself and its prey out of the room on its first
-        /// update, as the cartridge sets it up dormant and unseen and deletes the Sidehopper it fed on.
-        /// </summary>
-        Dormant,
-
-        /// <summary>It waits for the view to come to its arena, then closes the room.</summary>
-        WaitForView,
-
-        /// <summary>The wait before it comes in is set.</summary>
-        BeginEntranceDelay,
-
-        /// <summary>It waits, and its attack's music is asked for as it ends.</summary>
-        EntranceDelay,
-
-        /// <summary>It flies in to a place above the Sidehopper.</summary>
-        FlyToSidehopper,
-
-        /// <summary>It flies after the Sidehopper until it is over it.</summary>
-        ChaseSidehopper,
-
-        /// <summary>It closes the last of the way and clamps on.</summary>
-        AttachToSidehopper,
-
-        /// <summary>It drains the Sidehopper, shaking.</summary>
-        DrainSidehopper,
-
-        /// <summary>Done, it has the Sidehopper turn to a husk.</summary>
-        ActivateSidehopperCorpse,
-
-        /// <summary>It rises, and the room opens again.</summary>
-        RiseAfterFeeding,
-
-        /// <summary>It hovers about Samus, growing surer of her.</summary>
-        HoverNearSamus,
-
-        /// <summary>It chases her, and clamps on once it reaches her.</summary>
-        ChaseSamus,
-
-        /// <summary>Clamped on, it has her begin to flash.</summary>
-        BeginDrainingSamus,
-
-        /// <summary>It drains her until she has almost no energy.</summary>
-        DrainSamus,
-
-        /// <summary>The pause after it lets go is set.</summary>
-        BeginPostDrainPause,
-
-        /// <summary>It stays where it let her go.</summary>
-        PostDrainPause,
-
-        /// <summary>It rises above her.</summary>
-        RiseAfterDrainingSamus,
-
-        /// <summary>It flies to her left shoulder for a while, and then to her right.</summary>
-        FlyBesideSamus,
-
-        /// <summary>It cries, about to leave.</summary>
-        BeginExit,
-
-        /// <summary>It flies off past the room's left edge, and is gone.</summary>
-        Exit,
-
-        /// <summary>It stays over her as she lies, and as this ends she gets up.</summary>
-        HoldSamusBeforeRelease,
-
-        /// <summary>It stays by her once she is free, until it has been over her long enough or she sends it off.</summary>
-        ReleasedFollow,
-    }
-
     /// <summary>Where it shakes to from what it is clamped on, each for two updates, round and round.</summary>
     private static readonly PixelOffset[] ShakeOffsets = [PixelOffset.FromWhole(0, 0), PixelOffset.FromWhole(-1, 1), PixelOffset.FromWhole(0, -1), PixelOffset.FromWhole(1, 1)];
 
@@ -144,8 +79,17 @@ public partial class BabyMetroid : Enemy
     /// <summary>What more turns it about, in pixels an update, when it is out of view and flying away across.</summary>
     private static readonly Pixels Kick = Pixels.FromWhole(4);
 
-    /// <summary>The step of its scene it is at.</summary>
-    private Doing _doing;
+    /// <summary>The step of its scene it is at, each stage of it a state of its own.</summary>
+    private readonly StateMachine<BabyMetroid> _doing;
+
+    /// <summary>Whether the step of its stage asked for the next to be played on this update too.</summary>
+    private bool _again;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public BabyMetroid()
+    {
+        _doing = new StateMachine<BabyMetroid>(this, new Dormant());
+    }
 
     /// <summary>How many more updates the step lasts, for those that last a set time.</summary>
     private int _timer;
@@ -200,24 +144,24 @@ public partial class BabyMetroid : Enemy
             return;
         Player samus = Room.Player;
         StopFollowing();
-        if (samus.State is SpinJumpingState && samus.Position.X.Whole >= ArenaLeft)
+        if (((ISpinJumps)samus).IsSpinJumping && samus.Position.X.Whole >= ArenaLeft)
         {
             PushAwayFrom(samus.Position, Pixels.FromNumber(0.25));
             return;
         }
 
-        if (_doing == Doing.ChaseSamus)
+        if (_doing.Current is ChaseSamus)
         {
             if (!CloseOn(samus.Position + OnItsPrey))
                 return;
             Play("latched_on", restart: true);
             (_feeding, _reactsToSamus) = (true, false);
             Velocity = PixelVelocity.Zero;
-            _doing = Doing.BeginDrainingSamus;
+            _doing.ChangeTo(new BeginDrainingSamus());
         }
-        else if (_doing == Doing.HoverNearSamus)
+        else if (_doing.Current is HoverNearSamus)
         {
-            _doing = Doing.ChaseSamus;
+            _doing.ChangeTo(new ChaseSamus());
         }
     }
 
@@ -226,8 +170,8 @@ public partial class BabyMetroid : Enemy
     {
         AlwaysActive = true;
         Velocity = PixelVelocity.Zero;
-        Doing first = Room.Session.Camera.View.Left < 0 ? Doing.Dormant : Doing.WaitForView;
-        (_doing, _reactsToSamus, _cries, _feeding) = (first, false, false, false);
+        _doing.ChangeTo(Room.Camera.View.Left < 0 ? new Dormant() : new WaitForView());
+        (_reactsToSamus, _cries, _feeding) = (false, false, false);
         (_pulseWait, _pulseBeat, _criesWait, _lock, _hover) = (1, 0, Values.BeatsACry, 0, 0);
         Play("normal");
     }
@@ -266,178 +210,406 @@ public partial class BabyMetroid : Enemy
     [ModName("step_doing")]
     protected virtual bool Step(Player samus)
     {
-        PixelOffset shake = ShakeOffsets[Updates / 2 % 4];
-        switch (_doing)
+        _doing.Step();
+        return _again;
+    }
+
+    /// <summary>
+    /// It has fed already: brought in with the view lying before the room's left edge, as it is when Samus comes
+    /// back through the left door after its scene, it takes itself and its prey out of the room on its first
+    /// update, as the cartridge sets it up dormant and unseen and deletes the Sidehopper it fed on.
+    /// </summary>
+    private sealed class Dormant : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
         {
-            case Doing.Dormant:
-                Prey().GoAsFedOn();
-                Vanish();
-                return false;
+            babyMetroid.Prey().GoAsFedOn();
+            babyMetroid.Vanish();
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.WaitForView:
-                if (Room.Session.Camera.View.Left > ArenaLeft)
-                    return false;
-                // The old one writes the view's left edge to its arena's edge as it wakes, keeping its fraction.
-                Room.Session.Camera.MoveLeftEdgeTo(ArenaLeft);
-                TellRoom("close");
-                Room.Terrain.ApplyPatch(Values.WallsUpPatch);
-                (_doing, _cries) = (Doing.BeginEntranceDelay, true);
-                return false;
+    /// <summary>It waits for the view to come to its arena, then closes the room.</summary>
+    private sealed class WaitForView : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            if (babyMetroid.Room.Camera.View.Left > babyMetroid.ArenaLeft)
+            {
+                babyMetroid._again = false;
+                return babyMetroid._doing.Current;
+            }
+            // The cartridge's writes the view's left edge to its arena's edge as it wakes, keeping its fraction.
+            babyMetroid.Room.Camera.MoveLeftEdgeTo(babyMetroid.ArenaLeft);
+            babyMetroid.TellRoom("close");
+            babyMetroid._cries = true;
+            babyMetroid._doing.ChangeTo(new BeginEntranceDelay());
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.BeginEntranceDelay:
-                (_doing, _timer) = (Doing.EntranceDelay, 465);
-                return true;
+    /// <summary>The wait before it comes in is set.</summary>
+    private sealed class BeginEntranceDelay : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            babyMetroid._timer = 465;
+            babyMetroid._doing.ChangeTo(new EntranceDelay());
+            babyMetroid._again = true;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.EntranceDelay:
-                if (--_timer > 0)
-                    return false;
-                if (AttackMusic.Length > 0)
-                    Room.Session.Sounds.RequestMusic(AttackMusic);
-                _doing = Doing.FlyToSidehopper;
-                return true;
+    /// <summary>It waits, and its attack's music is asked for as it ends.</summary>
+    private sealed class EntranceDelay : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            if (--babyMetroid._timer > 0)
+            {
+                babyMetroid._again = false;
+                return babyMetroid._doing.Current;
+            }
+            if (babyMetroid.AttackMusic.Length > 0)
+                babyMetroid.Room.Sounds.RequestMusic(babyMetroid.AttackMusic);
+            babyMetroid._doing.ChangeTo(new FlyToSidehopper());
+            babyMetroid._again = true;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.FlyToSidehopper:
-                var rendezvous = PixelPosition.FromWhole(584, 74);
-                FlyToward(rendezvous, 1);
-                if (IsOver(rendezvous, 1, 1))
-                    _doing = Doing.ChaseSidehopper;
-                return false;
+    /// <summary>It flies in to a place above the Sidehopper.</summary>
+    private sealed class FlyToSidehopper : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            var rendezvous = PixelPosition.FromWhole(584, 74);
+            babyMetroid.FlyToward(rendezvous, 1);
+            if (babyMetroid.IsOver(rendezvous, 1, 1))
+                babyMetroid._doing.ChangeTo(new ChaseSidehopper());
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.ChaseSidehopper:
-                DeadSidehopper prey = Prey();
-                FlyToward(prey.Position + OnItsPrey, 1);
-                PixelRect preyBody = BodyOf(prey);
-                if (IsOver(prey.Position, preyBody.Width / 2, preyBody.Height / 2))
-                    _doing = Doing.AttachToSidehopper;
-                return false;
+    /// <summary>It flies after the Sidehopper until it is over it.</summary>
+    private sealed class ChaseSidehopper : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            DeadSidehopper prey = babyMetroid.Prey();
+            babyMetroid.FlyToward(prey.Position + OnItsPrey, 1);
+            PixelRect preyBody = babyMetroid.BodyOf(prey);
+            if (babyMetroid.IsOver(prey.Position, preyBody.Width / 2, preyBody.Height / 2))
+                babyMetroid._doing.ChangeTo(new AttachToSidehopper());
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.AttachToSidehopper:
-                PixelPosition latch = Prey().Position + OnItsPrey;
-                if (!CloseOn(latch))
-                    return false;
-                Velocity = PixelVelocity.Zero;
-                StandOver(latch);
-                Play("latched_on", restart: true);
-                (_doing, _feeding, _reactsToSamus, _sidehopperDrain) = (Doing.DrainSidehopper, true, false, 320);
-                return false;
+    /// <summary>It closes the last of the way and clamps on.</summary>
+    private sealed class AttachToSidehopper : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            PixelPosition latch = babyMetroid.Prey().Position + OnItsPrey;
+            if (!babyMetroid.CloseOn(latch))
+            {
+                babyMetroid._again = false;
+                return babyMetroid._doing.Current;
+            }
+            babyMetroid.Velocity = PixelVelocity.Zero;
+            babyMetroid.StandOver(latch);
+            babyMetroid.Play("latched_on", restart: true);
+            (babyMetroid._feeding, babyMetroid._reactsToSamus, babyMetroid._sidehopperDrain) = (true, false, 320);
+            babyMetroid._doing.ChangeTo(new DrainSidehopper());
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.DrainSidehopper:
-                StandOver(Prey().Position + shake + OnItsPrey);
-                if (--_sidehopperDrain > 0)
-                    return false;
-                _doing = Doing.ActivateSidehopperCorpse;
-                Play("finish_draining", restart: true);
-                _feeding = false;
-                return false;
+    /// <summary>It drains the Sidehopper, shaking.</summary>
+    private sealed class DrainSidehopper : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            PixelOffset shake = ShakeOffsets[babyMetroid.Updates / 2 % 4];
+            babyMetroid.StandOver(babyMetroid.Prey().Position + shake + OnItsPrey);
+            if (--babyMetroid._sidehopperDrain > 0)
+            {
+                babyMetroid._again = false;
+                return babyMetroid._doing.Current;
+            }
+            babyMetroid._doing.ChangeTo(new ActivateSidehopperCorpse());
+            babyMetroid.Play("finish_draining", restart: true);
+            babyMetroid._feeding = false;
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.ActivateSidehopperCorpse:
-                Prey().BeginDraining();
-                (_doing, _timer) = (Doing.RiseAfterFeeding, 193);
-                return true;
+    /// <summary>Done, it has the Sidehopper turn to a husk.</summary>
+    private sealed class ActivateSidehopperCorpse : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            babyMetroid.Prey().BeginDraining();
+            babyMetroid._timer = 193;
+            babyMetroid._doing.ChangeTo(new RiseAfterFeeding());
+            babyMetroid._again = true;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.RiseAfterFeeding:
-                FlyToward(PixelPosition.FromWhole(Position.X.Whole, 104), 16);
-                if (--_timer > 0)
-                    return false;
-                (_doing, _reactsToSamus) = (Doing.HoverNearSamus, true);
-                TellRoom("open");
-                Room.Terrain.ApplyPatch(Values.WallsDownPatch);
-                return false;
+    /// <summary>It rises, and the room opens again.</summary>
+    private sealed class RiseAfterFeeding : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            babyMetroid.FlyToward(PixelPosition.FromWhole(babyMetroid.Position.X.Whole, 104), 16);
+            if (--babyMetroid._timer > 0)
+            {
+                babyMetroid._again = false;
+                return babyMetroid._doing.Current;
+            }
+            babyMetroid._reactsToSamus = true;
+            babyMetroid._doing.ChangeTo(new HoverNearSamus());
+            babyMetroid.TellRoom("open");
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.HoverNearSamus:
-                BuildLock(samus, 8);
-                if (_lock >= 256 || samus.Position.X.Whole < ArenaLeft)
-                {
-                    _doing = Doing.ChaseSamus;
-                    return false;
-                }
+    /// <summary>It hovers about Samus, growing surer of her.</summary>
+    private sealed class HoverNearSamus : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            Player samus = babyMetroid.Room.Player;
+            babyMetroid.BuildLock(samus, 8);
+            if (babyMetroid._lock >= 256 || samus.Position.X.Whole < babyMetroid.ArenaLeft)
+            {
+                babyMetroid._doing.ChangeTo(new ChaseSamus());
+                babyMetroid._again = false;
+                return babyMetroid._doing.Current;
+            }
 
-                FlyToward(HoverTarget(samus.Position), 6);
-                return false;
+            babyMetroid.FlyToward(babyMetroid.HoverTarget(samus.Position), 6);
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.ChaseSamus:
-                FlyToward(samus.Position + OnItsPrey, 1);
-                return false;
+    /// <summary>It chases her, and clamps on once it reaches her.</summary>
+    private sealed class ChaseSamus : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            Player samus = babyMetroid.Room.Player;
+            babyMetroid.FlyToward(samus.Position + OnItsPrey, 1);
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.BeginDrainingSamus:
-                // Clamped on, it has her flash for as long as it drains her.
-                ((IDrained)samus).SetDrainFlash(true);
-                ((IDrained)samus).ScopeWithheld = true;
-                _doing = Doing.DrainSamus;
-                return true;
+    /// <summary>Clamped on, it has her begin to flash.</summary>
+    private sealed class BeginDrainingSamus : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            Player samus = babyMetroid.Room.Player;
+            // Clamped on, it has her flash for as long as it drains her.
+            ((IDrained)samus).SetDrainFlash(true);
+            ((IDrained)samus).ScopeWithheld = true;
+            babyMetroid._doing.ChangeTo(new DrainSamusStage());
+            babyMetroid._again = true;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.DrainSamus:
-                DrainSamus(samus, shake);
-                return false;
+    /// <summary>It drains her until she has almost no energy.</summary>
+    private sealed class DrainSamusStage : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override string Name => "DrainSamus";
 
-            case Doing.BeginPostDrainPause:
-                (_doing, _timer) = (Doing.PostDrainPause, 121);
-                return true;
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            Player samus = babyMetroid.Room.Player;
+            PixelOffset shake = ShakeOffsets[babyMetroid.Updates / 2 % 4];
+            babyMetroid.DrainSamus(samus, shake);
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.PostDrainPause:
-                if (--_timer > 0)
-                    return false;
-                (_doing, _timer) = (Doing.RiseAfterDrainingSamus, 193);
-                return true;
+    /// <summary>The pause after it lets go is set.</summary>
+    private sealed class BeginPostDrainPause : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            babyMetroid._timer = 121;
+            babyMetroid._doing.ChangeTo(new PostDrainPause());
+            babyMetroid._again = true;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.RiseAfterDrainingSamus:
-                FlyToward(PixelPosition.FromWhole(samus.Position.X.Whole, 104), 16);
-                if (--_timer > 0)
-                    return false;
-                Sound(Values.FlyAwayCrySound);
-                (_doing, _besideLeft, _timer) = (Doing.FlyBesideSamus, true, 89);
-                Play("latched_on", restart: true);
-                return true;
+    /// <summary>It stays where it let her go.</summary>
+    private sealed class PostDrainPause : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            if (--babyMetroid._timer > 0)
+            {
+                babyMetroid._again = false;
+                return babyMetroid._doing.Current;
+            }
+            babyMetroid._timer = 193;
+            babyMetroid._doing.ChangeTo(new RiseAfterDrainingSamus());
+            babyMetroid._again = true;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.FlyBesideSamus:
-                FlyToward(_besideLeft
-                    ? PixelPosition.FromWhole(samus.Position.X.Whole - 64, 100)
-                    : PixelPosition.FromWhole(samus.Position.X.Whole + 96, 104), 16);
-                if (--_timer > 0)
-                    return false;
-                if (_besideLeft)
-                {
-                    (_besideLeft, _timer) = (false, 89);
-                    return true;
-                }
+    /// <summary>It rises above her.</summary>
+    private sealed class RiseAfterDrainingSamus : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            Player samus = babyMetroid.Room.Player;
+            babyMetroid.FlyToward(PixelPosition.FromWhole(samus.Position.X.Whole, 104), 16);
+            if (--babyMetroid._timer > 0)
+            {
+                babyMetroid._again = false;
+                return babyMetroid._doing.Current;
+            }
+            babyMetroid.Sound(babyMetroid.Values.FlyAwayCrySound);
+            (babyMetroid._besideLeft, babyMetroid._timer) = (true, 89);
+            babyMetroid._doing.ChangeTo(new FlyBesideSamus());
+            babyMetroid.Play("latched_on", restart: true);
+            babyMetroid._again = true;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-                (_doing, _timer) = (Doing.HoldSamusBeforeRelease, 257);
-                Play("remorse", restart: true);
-                return false;
+    /// <summary>It flies to her left shoulder for a while, and then to her right.</summary>
+    private sealed class FlyBesideSamus : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            Player samus = babyMetroid.Room.Player;
+            babyMetroid.FlyToward(babyMetroid._besideLeft
+                ? PixelPosition.FromWhole(samus.Position.X.Whole - 64, 100)
+                : PixelPosition.FromWhole(samus.Position.X.Whole + 96, 104), 16);
+            if (--babyMetroid._timer > 0)
+            {
+                babyMetroid._again = false;
+                return babyMetroid._doing.Current;
+            }
+            if (babyMetroid._besideLeft)
+            {
+                (babyMetroid._besideLeft, babyMetroid._timer) = (false, 89);
+                babyMetroid._again = true;
+                return babyMetroid._doing.Current;
+            }
 
-            case Doing.BeginExit:
-                Sound(Values.RemorseCrySound);
-                _doing = Doing.Exit;
-                return true;
+            babyMetroid._timer = 257;
+            babyMetroid._doing.ChangeTo(new HoldSamusBeforeRelease());
+            babyMetroid.Play("remorse", restart: true);
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.Exit:
-                var exit = PixelPosition.FromWhole(-128, 64);
-                FlyToward(exit, 16);
-                if (!IsOver(exit, 8, 8))
-                    return false;
-                Vanish();
-                return false;
+    /// <summary>It cries, about to leave.</summary>
+    private sealed class BeginExit : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            babyMetroid.Sound(babyMetroid.Values.RemorseCrySound);
+            babyMetroid._doing.ChangeTo(new ExitStage());
+            babyMetroid._again = true;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.HoldSamusBeforeRelease:
-                if (--_timer <= 0)
-                {
-                    // She is released, as from the rainbow beam: she shows the release's place in the crouch she lies
-                    // in, gets to her feet and is her own again.
-                    if (samus.State is DrainedState drained)
-                        drained.Put(DrainedState.Pose.Released);
-                    (_reactsToSamus, _doing) = (true, Doing.ReleasedFollow);
-                }
+    /// <summary>It flies off past the room's left edge, and is gone.</summary>
+    private sealed class ExitStage : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Exit";
 
-                FollowSamus(samus);
-                return false;
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            var exit = PixelPosition.FromWhole(-128, 64);
+            babyMetroid.FlyToward(exit, 16);
+            if (!babyMetroid.IsOver(exit, 8, 8))
+            {
+                babyMetroid._again = false;
+                return babyMetroid._doing.Current;
+            }
+            babyMetroid.Vanish();
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
 
-            case Doing.ReleasedFollow:
-                if (FollowSamus(samus))
-                    _doing = Doing.BeginExit;
-                return false;
+    /// <summary>It stays over her as she lies, and as this ends she gets up.</summary>
+    private sealed class HoldSamusBeforeRelease : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            Player samus = babyMetroid.Room.Player;
+            if (--babyMetroid._timer <= 0)
+            {
+                // She is released, as from the rainbow beam: she shows the release's place in the crouch she lies
+                // in, gets to her feet and is her own again.
+                ((IDrained)samus).PoseDrained(DrainedState.Pose.Released);
+                babyMetroid._reactsToSamus = true;
+                babyMetroid._doing.ChangeTo(new ReleasedFollow());
+            }
 
-            default:
-                throw new InvalidOperationException($"The giant Metroid has no step {_doing}.");
+            babyMetroid.FollowSamus(samus);
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
+        }
+    }
+
+    /// <summary>It stays by her once she is free, until it has been over her long enough or she sends it off.</summary>
+    private sealed class ReleasedFollow : State<BabyMetroid>
+    {
+        /// <inheritdoc/>
+        public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
+        {
+            Player samus = babyMetroid.Room.Player;
+            if (babyMetroid.FollowSamus(samus))
+                babyMetroid._doing.ChangeTo(new BeginExit());
+            babyMetroid._again = false;
+            return babyMetroid._doing.Current;
         }
     }
 
@@ -450,8 +622,8 @@ public partial class BabyMetroid : Enemy
         int energy = inventory.Amount(Inventory.Energy);
         if (energy < 2)
         {
-            samus.SpeedHalvings = 0;
-            _doing = Doing.BeginPostDrainPause;
+            samus.BeSlowed(0);
+            _doing.ChangeTo(new BeginPostDrainPause());
             Velocity = PixelVelocity.Zero;
             Play("finish_draining", restart: true);
             (_feeding, _cries) = (false, false);
@@ -461,13 +633,13 @@ public partial class BabyMetroid : Enemy
             drained.SetDrainFlash(false);
             drained.ScopeWithheld = false;
             drained.LetFallDrained(canStand: false);
-            Room.Session.Sounds.RequestMusic(AfterwardMusic);
+            Room.Sounds.RequestMusic(AfterwardMusic);
             Room.Happens(StoryMoments.BabyMetroidLetGo, Name, DataFile);
             return;
         }
 
         samus.Weapons.WaitAtLeast(8);
-        samus.SpeedHalvings = 2;
+        samus.BeSlowed(2);
         // Rising or falling, a speed of four pixels or more an update is cut to two, and for that update it sits a
         // pixel to the right.
         // The cut goes by the cartridge's reading of her speed, which reads one worn past rest, at the top of a rise or
@@ -475,14 +647,11 @@ public partial class BabyMetroid : Enemy
         // such a speed, held at the top of its range, is far above.
         bool right = Game.Compatibility.CartridgeSpeedReadings.WholeAsCount(samus.HeldSpeedUpOrDown) >= 4;
         if (samus.MovesUpOrDownAtLeast(4))
-        {
-            Pixels speed = samus.Velocity.Y.Abs();
-            samus.Velocity = samus.Velocity.WithY(samus.Velocity.Y.IsNegative ? -speed.WithWhole(2) : speed.WithWhole(2));
-        }
+            samus.BeSlowedUpOrDownTo(2);
 
         StandOver(samus.Position + shake + PixelOffset.FromWhole(right ? 1 : 0, -20));
         int taken = inventory.Can(Abilities.DrainProtection) ? 2 : 4;
-        inventory.Lose(Inventory.Energy, taken >= energy ? energy - 1 : taken);
+        samus.Drain(taken >= energy ? energy - 1 : taken);
     }
 
     /// <summary>
@@ -494,7 +663,7 @@ public partial class BabyMetroid : Enemy
     protected virtual bool FollowSamus(Player samus)
     {
         BuildLock(samus, 2);
-        Velocity = GradualFlight.Toward(Position, Velocity, HoverTarget(samus.Position + PixelOffset.FromWhole(0, -18)), 8, Kick, Room.Session.Camera.View);
+        Velocity = GradualFlight.Toward(Position, Velocity, HoverTarget(samus.Position + PixelOffset.FromWhole(0, -18)), 8, Kick, Room.Camera.View);
         return _lock >= 1024 || samus.Position.X.Whole < 128;
     }
 
@@ -523,15 +692,15 @@ public partial class BabyMetroid : Enemy
     /// <summary>Once it has let Samus go, anything she does to it sends it on its way.</summary>
     protected virtual void StopFollowing()
     {
-        if (_doing == Doing.ReleasedFollow)
-            _doing = Doing.BeginExit;
+        if (_doing.Current is ReleasedFollow)
+            _doing.ChangeTo(new BeginExit());
     }
 
     /// <summary>Its membrane beats, slowly or fast; every few beats it cries.</summary>
     protected virtual void StepMembrane()
     {
         // The membrane waits while a fade's count runs, as through a door's fade, when its turns go on.
-        if (Room.Session.Service<SharedFadeCount>().IsPastStart)
+        if (_fadeCount.IsPastStart)
             return;
         if (--_pulseWait > 0)
             return;
@@ -567,7 +736,7 @@ public partial class BabyMetroid : Enemy
     /// <param name="target">Where in the room it is drawn: its prey, Samus, a place beside her, or its way out.</param>
     /// <param name="divisor">How gently it is drawn: 1 the hardest, 16 the gentlest.</param>
     protected virtual void FlyToward(PixelPosition target, int divisor) =>
-        Velocity = GradualFlight.Toward(Position, Velocity, target, divisor, Kick, Room.Session.Camera.View);
+        Velocity = GradualFlight.Toward(Position, Velocity, target, divisor, Kick, Room.Camera.View);
 
     /// <summary>Whether it is over something at <paramref name="place"/> reaching that far from its middle.</summary>
     /// <param name="place">The middle of the thing.</param>
@@ -591,10 +760,8 @@ public partial class BabyMetroid : Enemy
     protected virtual void PushAwayFrom(PixelPosition source, Pixels speed)
     {
         int away = Turns.Wrap(-CartridgeAngles.AngleClockwiseFromUp(source.X.Whole - Position.X.Whole, source.Y.Whole - Position.Y.Whole));
-        int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
-        Velocity = new PixelVelocity(
-            Velocity.X + CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, away)),
-            Velocity.Y + CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, away + Turns.PerTurn / 4)));
+        PixelVelocity push = CartridgeAngles.AlongHeadingFromDown(CartridgeAngles.In256ths(speed), away);
+        Velocity = new PixelVelocity(Velocity.X + push.X, Velocity.Y + push.Y);
     }
 
     /// <summary>

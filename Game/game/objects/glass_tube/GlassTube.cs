@@ -21,7 +21,7 @@ namespace Game.Objects;
 /// its own, and it stays until the last of them is gone: a shard flies out and then sinks, swaying along an arc; a
 /// bubble rises, and sways as it goes. Each draws a random number for where its sway starts as it begins to sway.
 /// A shard is shown on every update, and one the cartridge shows by turns at its own column and mirrored across the
-/// tube is shown at both at once: the owner's ruling, as Classic draws them after #2639 (#3743). A shard is taken
+/// tube is shown at both at once (#3743). A shard is taken
 /// away once it is far enough below the view.
 /// </summary>
 /// <remarks>
@@ -53,25 +53,6 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
 
     /// <inheritdoc/>
     protected override GlassTubeValues NewValues() => new();
-
-    /// <summary>What becomes of it, in order.</summary>
-    protected internal enum Phase
-    {
-        /// <summary>Whole, until a power bomb's blast reaches it.</summary>
-        Intact,
-
-        /// <summary>Hit, and waiting for the next thing Samus does.</summary>
-        WaitingForSamus,
-
-        /// <summary>The crack spreads while she is held.</summary>
-        Cracking,
-
-        /// <summary>Burst, its pieces flying, until it is broken for good and she is let go.</summary>
-        Shattered,
-
-        /// <summary>Done, but for the last of its pieces.</summary>
-        Settling,
-    }
 
     /// <summary>How a piece moves: not yet, flying straight, or swaying as it goes.</summary>
     protected internal enum Motion
@@ -183,8 +164,14 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
     /// <summary>Its shards and bubbles still there, in the order they were let out; none before it bursts.</summary>
     private readonly List<Piece> _pieces = [];
 
-    /// <summary>What has become of it so far.</summary>
-    private Phase _phase;
+    /// <summary>What has become of it so far, each stage of it a state of its own.</summary>
+    private readonly StateMachine<GlassTube> _phase;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public GlassTube()
+    {
+        _phase = new StateMachine<GlassTube>(this, new Intact());
+    }
     /// <summary>The hold it has on Samus while it breaks.</summary>
     private readonly Hold _hold = new();
 
@@ -241,7 +228,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        if (Room.Session.Progress.Has(StoryEvents.MaridiaTubeBroken))
+        if (Room.Progress.Has(StoryEvents.MaridiaTubeBroken))
         {
             // It was broken before: it is open, and the water is in.
             Water.LetIn();
@@ -250,7 +237,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
             return;
         }
 
-        _phase = Phase.Intact;
+        _phase.ChangeTo(new Intact());
         Show(Values.IntactPicture);
     }
 
@@ -267,7 +254,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
     /// <summary>Whether hits of a side can land on it now: not the enemies', and only while it is whole.</summary>
     /// <param name="side">Whose hit it is: the player's, the enemies' or the room's.</param>
     /// <returns>True where one can.</returns>
-    public virtual bool IsHitBy(HitSide side) => side != HitSide.Enemies && _phase == Phase.Intact;
+    public virtual bool IsHitBy(HitSide side) => side != HitSide.Enemies && _phase.Current is Intact;
 
     /// <summary>Its glass is a wall of the room, and what is solid of it the room's blocks.</summary>
     public virtual bool IsOfTheRoom => true;
@@ -278,7 +265,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
     /// <returns>What became of the hit.</returns>
     public virtual HitResult TakeHit(Hit hit, Collider part)
     {
-        if (_phase != Phase.Intact)
+        if (_phase.Current is not Intact)
             return HitResult.Ignored;
         if (!hit.Carries(new HitKind(HitKinds.PowerBomb)))
         {
@@ -286,78 +273,111 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
             return HitResult.Absorbed;
         }
 
-        _phase = Phase.WaitingForSamus;
+        _phase.ChangeTo(new WaitingForSamus());
         return HitResult.Hurt;
     }
 
     /// <inheritdoc/>
     protected override void OnStep()
     {
-        Player samus = Room.Player;
-        switch (_phase)
+        _phase.Step();
+    }
+
+    /// <summary>Whole, until a power bomb's blast reaches it.</summary>
+    private sealed class Intact : State<GlassTube>
+    {
+        /// <inheritdoc/>
+        public override State<GlassTube> Step(GlassTube glassTube)
         {
-            case Phase.Intact:
-                break;
+            return glassTube._phase.Current;
+        }
+    }
 
-            case Phase.WaitingForSamus:
-                GameInput input = samus.Input;
-                bool acted = input.WasPressed(Actions.Run) || input.WasPressed(Actions.ItemCancel) || input.WasPressed(GameAction.Left)
-                    || input.WasPressed(GameAction.Right) || input.WasPressed(GameAction.Jump) || samus.IsShotPressed(input);
-                if (!acted)
-                    break;
+    /// <summary>Hit, and waiting for the next thing Samus does.</summary>
+    private sealed class WaitingForSamus : State<GlassTube>
+    {
+        /// <inheritdoc/>
+        public override State<GlassTube> Step(GlassTube glassTube)
+        {
+            Player samus = glassTube.Room.Player;
+            GameInput input = samus.Input;
+            bool acted = input.WasPressed(Actions.Run) || input.WasPressed(Actions.ItemCancel) || input.WasPressed(GameAction.Left)
+                || input.WasPressed(GameAction.Right) || input.WasPressed(GameAction.Jump) || samus.IsShotPressed(input);
+            if (!acted)
+                return glassTube._phase.Current;
 
-                // She is stopped as she is while it breaks, and goes on from there with the speed she had.
-                _hold.TakeAsTheyAre(samus, shownStill: true);
-                // The shards the crack flies apart in stay about it until their own timelines have them fall.
-                Leave(Values.CrackEffect, mirrored: false);
-                foreach (string shard in Values.FlyingShards)
-                    Leave(shard, mirrored: false);
-                foreach (string shard in Values.MirroredFlyingShards)
-                    Leave(shard, mirrored: true);
-                Show(Values.CrackingPicture);
-                (_phase, _timer) = (Phase.Cracking, 50);
-                break;
+            // She is stopped as she is while it breaks, and goes on from there with the speed she had.
+            glassTube._hold.TakeAsTheyAre(samus, shownStill: true);
+            // The shards the crack flies apart in stay about it until their own timelines have them fall.
+            glassTube.Leave(glassTube.Values.CrackEffect, mirrored: false);
+            foreach (string shard in glassTube.Values.FlyingShards)
+                glassTube.Leave(shard, mirrored: false);
+            foreach (string shard in glassTube.Values.MirroredFlyingShards)
+                glassTube.Leave(shard, mirrored: true);
+            glassTube.Show(glassTube.Values.CrackingPicture);
+            glassTube._timer = 50;
+            glassTube._phase.ChangeTo(new Cracking());
+            return glassTube._phase.Current;
+        }
+    }
 
-            case Phase.Cracking:
-                if (--_timer > 0)
-                    break;
-                Sound(Values.BreakSound);
-                // Its own picture is shown before its pieces are let out, whose visuals are theirs.
-                Show(Values.ShatteredPicture);
-                _pieces.Clear();
-                for (int shard = 0; shard < Shards.Length; shard++)
-                    LetOut(true, _shardTimelines[shard], CrackAt + Shards[shard].From, Shards[shard].Speed, Shards[shard].MirrorSpan);
-                foreach (PixelOffset bubble in Bubbles)
-                    LetOut(false, Values.BubbleTimeline, bubble, BubbleSpeed, mirrorSpan: null);
+    /// <summary>The crack spreads while she is held.</summary>
+    private sealed class Cracking : State<GlassTube>
+    {
+        /// <inheritdoc/>
+        public override State<GlassTube> Step(GlassTube glassTube)
+        {
+            if (--glassTube._timer > 0)
+                return glassTube._phase.Current;
+            glassTube.Sound(glassTube.Values.BreakSound);
+            // Its own picture is shown before its pieces are let out, whose visuals are theirs.
+            glassTube.Show(glassTube.Values.ShatteredPicture);
+            glassTube._pieces.Clear();
+            for (int shard = 0; shard < Shards.Length; shard++)
+                glassTube.LetOut(true, glassTube._shardTimelines[shard], CrackAt + Shards[shard].From, Shards[shard].Speed, Shards[shard].MirrorSpan);
+            foreach (PixelOffset bubble in Bubbles)
+                glassTube.LetOut(false, glassTube.Values.BubbleTimeline, bubble, BubbleSpeed, mirrorSpan: null);
 
-                Room.Shake(1, 64, ShakeWay.Both, ShakeReach.TilesAndBackdrops);
-                Room.Terrain.ApplyPatch(Values.OpenPatch);
-                if (Room.TellsLooks)
-                    Room.Shows(ShatteredCue, Position + CrackAt);
-                (_phase, _timer) = (Phase.Shattered, ShatteredUpdates);
-                break;
+            glassTube.Room.Shake(1, 64, ShakeWay.Both, ShakeReach.TilesAndBackdrops);
+            glassTube.Room.Terrain.ApplyPatch(glassTube.Values.OpenPatch);
+            if (glassTube.Room.TellsLooks)
+                glassTube.Room.Shows(ShatteredCue, glassTube.Position + CrackAt);
+            glassTube._timer = ShatteredUpdates;
+            glassTube._phase.ChangeTo(new Shattered());
+            return glassTube._phase.Current;
+        }
+    }
 
-            case Phase.Shattered:
-                StepPieces();
-                if (--_timer > 0)
-                    break;
-                Room.Session.Progress.Record(StoryEvents.MaridiaTubeBroken);
-                Water.LetIn();
-                _hold.LetGo();
-                _phase = Phase.Settling;
-                if (_pieces.Count == 0)
-                    Room.Remove(this);
-                break;
+    /// <summary>Burst, its pieces flying, until it is broken for good and she is let go.</summary>
+    private sealed class Shattered : State<GlassTube>
+    {
+        /// <inheritdoc/>
+        public override State<GlassTube> Step(GlassTube glassTube)
+        {
+            glassTube.StepPieces();
+            if (--glassTube._timer > 0)
+                return glassTube._phase.Current;
+            glassTube.Room.Progress.Record(StoryEvents.MaridiaTubeBroken);
+            glassTube.Water.LetIn();
+            glassTube._hold.LetGo();
+            glassTube._phase.ChangeTo(new Settling());
+            if (glassTube._pieces.Count == 0)
+                glassTube.Room.Remove(glassTube);
+            return glassTube._phase.Current;
+        }
+    }
 
-            case Phase.Settling:
-                // It is done once the last of its pieces is gone.
-                StepPieces();
-                if (_pieces.Count == 0)
-                    Room.Remove(this);
-                break;
-
-            default:
-                throw new InvalidOperationException($"The glass tube has no phase {_phase}.");
+    /// <summary>Done, but for the last of its pieces.</summary>
+    private sealed class Settling : State<GlassTube>
+    {
+        /// <inheritdoc/>
+        public override State<GlassTube> Step(GlassTube glassTube)
+        {
+            // It is done once the last of its pieces is gone.
+            glassTube.StepPieces();
+            if (glassTube._pieces.Count == 0)
+                glassTube.Room.Remove(glassTube);
+            return glassTube._phase.Current;
         }
     }
 
@@ -418,7 +438,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
     protected virtual bool StepPiece(Piece piece)
     {
         Move(piece);
-        if (piece.IsShard && piece.Y.Whole - Room.Session.Camera.Top >= ShardGoneBelowView)
+        if (piece.IsShard && piece.Y.Whole - Room.Camera.Top >= ShardGoneBelowView)
             return false;
 
         foreach (string cue in piece.Timeline.Step())
@@ -437,7 +457,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
                 case "sway":
                     // The sway starts at the step of the first half turn the top seven bits of the number name; a
                     // shard sinks from then on.
-                    piece.Sway = Room.Session.Random.Draw().Part(9, 7);
+                    piece.Sway = Room.Random.Draw().Part(9, 7);
                     if (piece.IsShard)
                         piece.Speed = piece.Speed.WithY(ShardSinkSpeed);
                     break;

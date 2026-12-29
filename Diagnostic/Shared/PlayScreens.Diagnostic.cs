@@ -26,9 +26,10 @@ namespace Game.Menus
     public partial class GameLoad
     {
         /// <summary>Throws: a new game's map is come to only by saving one.</summary>
+        /// <param name="load">The load.</param>
         /// <param name="session">The run's session.</param>
         /// <exception cref="InvalidOperationException">Always.</exception>
-        private static partial GameMode SavedGameMap(GameSession session) =>
+        private static partial GameMode SavedGameMap(GameLoad load, GameSession session) =>
             throw new InvalidOperationException("A diagnostic run never saves a new game: it plays the title's demos.");
     }
 

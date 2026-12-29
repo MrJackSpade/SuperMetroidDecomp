@@ -75,38 +75,6 @@ public partial class MorphBallEye : RoomObject
     [Export]
     public virtual Vector2I StaysOpenWithin { get; set; } = new(176, 128);
 
-    /// <summary>What the eye is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>Shut, until she comes near.</summary>
-        WaitingForSamus,
-
-        /// <summary>Its lid is lifting, as she has come near.</summary>
-        Opening,
-
-        /// <summary>Open, turned toward her, until she goes.</summary>
-        Open,
-
-        /// <summary>Its lid is coming down, as she has gone; shut, it waits for her again.</summary>
-        Closing,
-    }
-
-    /// <summary>What its light is doing.</summary>
-    protected internal enum Beam
-    {
-        /// <summary>Nothing: there is none.</summary>
-        Off,
-
-        /// <summary>Widening from no width.</summary>
-        Widening,
-
-        /// <summary>At its widest, wavering, while the eye is open.</summary>
-        Full,
-
-        /// <summary>Fading where it was last turned.</summary>
-        Fading,
-    }
-
     /// <summary>How wide the beam is to each side at its fullest, and how much faster it widens each update, in 256ths of a step of angle.</summary>
     private const int FullHalfWidth = 4 * 256, WidthGrowth = 64;
 
@@ -128,8 +96,8 @@ public partial class MorphBallEye : RoomObject
     /// <summary>The pictures of it looking to its left, clockwise from straight down to straight up, evenly apart.</summary>
     private readonly List<string> _aims = [];
 
-    /// <summary>What the eye is doing now.</summary>
-    private Doing _doing;
+    /// <summary>What the eye is doing now, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MorphBallEye> _doing;
 
     /// <summary>How many updates of its opening or closing are left.</summary>
     private int _timer;
@@ -137,8 +105,15 @@ public partial class MorphBallEye : RoomObject
     /// <summary>The way it looks and its light points, in 256ths of a turn clockwise from the right; kept as it was once she goes.</summary>
     private int _angle;
 
-    /// <summary>What its light is doing now.</summary>
-    private Beam _beam;
+    /// <summary>What its light is doing now, each stage of it a state of its own.</summary>
+    private readonly StateMachine<MorphBallEye> _beam;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public MorphBallEye()
+    {
+        _doing = new StateMachine<MorphBallEye>(this, new WaitingForSamus());
+        _beam = new StateMachine<MorphBallEye>(this, new Off());
+    }
 
     /// <summary>How wide the light is to each side now, in 256ths of a step of angle.</summary>
     private int _halfWidth;
@@ -192,7 +167,9 @@ public partial class MorphBallEye : RoomObject
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        (_doing, _beam, _halfWidth, _widthGrowth, _shade, _light) = (Doing.WaitingForSamus, Beam.Off, 0, 0, 0, 0f);
+        (_halfWidth, _widthGrowth, _shade, _light) = (0, 0, 0, 0f);
+        _doing.ChangeTo(new WaitingForSamus());
+        _beam.ChangeTo(new Off());
         _glow = ColourSteps.Round(_glowLevels, Values.GlowUpdates, GlowColours);
         Play("closed");
         // Where the socket's own right and down point, turned from below the eye to the side it is on: whole quarter
@@ -234,50 +211,80 @@ public partial class MorphBallEye : RoomObject
 
         Glow();
 
-        PixelOffset to = samus.Position - Position;
-        switch (_doing)
-        {
-            case Doing.WaitingForSamus:
-                StepLook();
-                if (Math.Abs(to.Y.Whole) >= OpensWithin.Y || Math.Abs(to.X.Whole) >= OpensWithin.X)
-                    break;
-                (_doing, _timer) = (Doing.Opening, Values.TransitionUpdates);
-                Play("opening");
-                break;
-
-            case Doing.Opening:
-                StepLook();
-                if (--_timer > 0)
-                    break;
-                Sound(Values.ActivationSound);
-                (_beam, _halfWidth, _widthGrowth, _shade, _light) = (Beam.Widening, 0, 0, 0, 1f);
-                _doing = Doing.Open;
-                LookAt();
-                break;
-
-            case Doing.Open:
-                if (Math.Abs(to.Y.Whole) >= StaysOpenWithin.Y || Math.Abs(to.X.Whole) >= StaysOpenWithin.X)
-                {
-                    Sound(Values.BeamStopSound);
-                    (_doing, _timer) = (Doing.Closing, Values.TransitionUpdates);
-                    Play("closing");
-                    break;
-                }
-
-                LookAt();
-                break;
-
-            case Doing.Closing:
-                StepLook();
-                if (--_timer <= 0)
-                    _doing = Doing.WaitingForSamus;
-                break;
-
-            default:
-                throw new InvalidOperationException($"The Morph Ball eye has no step {_doing}.");
-        }
+        _doing.Step();
 
         ShowBeam();
+    }
+
+    /// <summary>Shut, until she comes near.</summary>
+    private sealed class WaitingForSamus : State<MorphBallEye>
+    {
+        /// <inheritdoc/>
+        public override State<MorphBallEye> Step(MorphBallEye eye)
+        {
+            Player samus = eye.Room.Player;
+            PixelOffset to = samus.Position - eye.Position;
+            eye.StepLook();
+            if (Math.Abs(to.Y.Whole) >= eye.OpensWithin.Y || Math.Abs(to.X.Whole) >= eye.OpensWithin.X)
+                return eye._doing.Current;
+            eye._timer = eye.Values.TransitionUpdates;
+            eye._doing.ChangeTo(new Opening());
+            eye.Play("opening");
+            return eye._doing.Current;
+        }
+    }
+
+    /// <summary>Its lid is lifting, as she has come near.</summary>
+    private sealed class Opening : State<MorphBallEye>
+    {
+        /// <inheritdoc/>
+        public override State<MorphBallEye> Step(MorphBallEye eye)
+        {
+            eye.StepLook();
+            if (--eye._timer > 0)
+                return eye._doing.Current;
+            eye.Sound(eye.Values.ActivationSound);
+            (eye._halfWidth, eye._widthGrowth, eye._shade, eye._light) = (0, 0, 0, 1f);
+            eye._beam.ChangeTo(new Widening());
+            eye._doing.ChangeTo(new Open());
+            eye.LookAt();
+            return eye._doing.Current;
+        }
+    }
+
+    /// <summary>Open, turned toward her, until she goes.</summary>
+    private sealed class Open : State<MorphBallEye>
+    {
+        /// <inheritdoc/>
+        public override State<MorphBallEye> Step(MorphBallEye eye)
+        {
+            Player samus = eye.Room.Player;
+            PixelOffset to = samus.Position - eye.Position;
+            if (Math.Abs(to.Y.Whole) >= eye.StaysOpenWithin.Y || Math.Abs(to.X.Whole) >= eye.StaysOpenWithin.X)
+            {
+                eye.Sound(eye.Values.BeamStopSound);
+                eye._timer = eye.Values.TransitionUpdates;
+                eye._doing.ChangeTo(new Closing());
+                eye.Play("closing");
+                return eye._doing.Current;
+            }
+
+            eye.LookAt();
+            return eye._doing.Current;
+        }
+    }
+
+    /// <summary>Its lid is coming down, as she has gone; shut, it waits for her again.</summary>
+    private sealed class Closing : State<MorphBallEye>
+    {
+        /// <inheritdoc/>
+        public override State<MorphBallEye> Step(MorphBallEye eye)
+        {
+            eye.StepLook();
+            if (--eye._timer <= 0)
+                eye._doing.ChangeTo(new WaitingForSamus());
+            return eye._doing.Current;
+        }
     }
 
     /// <summary>
@@ -302,39 +309,70 @@ public partial class MorphBallEye : RoomObject
     /// </summary>
     protected virtual void StepBeam()
     {
-        switch (_beam)
+        _beam.Step();
+    }
+
+    /// <summary>Nothing: there is none.</summary>
+    private sealed class Off : State<MorphBallEye>
+    {
+        /// <inheritdoc/>
+        public override State<MorphBallEye> Step(MorphBallEye eye)
         {
-            case Beam.Off:
-                break;
+            return eye._beam.Current;
+        }
+    }
 
-            case Beam.Widening:
-                _widthGrowth += WidthGrowth;
-                _halfWidth += _widthGrowth;
-                if (_halfWidth >= FullHalfWidth)
-                    (_halfWidth, _beam) = (FullHalfWidth, Beam.Full);
-                break;
+    /// <summary>Widening from no width.</summary>
+    private sealed class Widening : State<MorphBallEye>
+    {
+        /// <inheritdoc/>
+        public override State<MorphBallEye> Step(MorphBallEye eye)
+        {
+            eye._widthGrowth += WidthGrowth;
+            eye._halfWidth += eye._widthGrowth;
+            if (eye._halfWidth >= FullHalfWidth)
+            {
+                eye._halfWidth = FullHalfWidth;
+                eye._beam.ChangeTo(new Full());
+            }
+            return eye._beam.Current;
+        }
+    }
 
-            case Beam.Full:
-                if (_doing != Doing.Open)
-                {
-                    _beam = Beam.Fading;
-                    break;
-                }
+    /// <summary>At its widest, wavering, while the eye is open.</summary>
+    private sealed class Full : State<MorphBallEye>
+    {
+        /// <inheritdoc/>
+        public override State<MorphBallEye> Step(MorphBallEye eye)
+        {
+            if (eye._doing.Current is not Open)
+            {
+                eye._beam.ChangeTo(new Fading());
+                return eye._beam.Current;
+            }
 
-                // It dims by steps to half and brightens again.
-                int along = _shade % LightShades;
-                _light = (LightShades - (along <= LightShades / 2 ? along : LightShades - along)) / (float)LightShades;
-                _shade++;
-                break;
+            // It dims by steps to half and brightens again.
+            int along = eye._shade % LightShades;
+            eye._light = (LightShades - (along <= LightShades / 2 ? along : LightShades - along)) / (float)LightShades;
+            eye._shade++;
+            return eye._beam.Current;
+        }
+    }
 
-            case Beam.Fading:
-                _light -= 1f / LightShades;
-                if (_light <= 0f)
-                    (_light, _beam, _halfWidth) = (0f, Beam.Off, 0);
-                break;
+    /// <summary>Fading where it was last turned.</summary>
+    private sealed class Fading : State<MorphBallEye>
+    {
+        /// <inheritdoc/>
+        public override State<MorphBallEye> Step(MorphBallEye eye)
+        {
+            eye._light -= 1f / LightShades;
+            if (eye._light <= 0f)
+            {
+                (eye._light, eye._halfWidth) = (0f, 0);
+                eye._beam.ChangeTo(new Off());
+            }
 
-            default:
-                throw new InvalidOperationException($"The Morph Ball eye's light has no step {_beam}.");
+            return eye._beam.Current;
         }
     }
 
@@ -347,7 +385,7 @@ public partial class MorphBallEye : RoomObject
     /// </summary>
     protected virtual void ShowBeam()
     {
-        bool on = _beam != Beam.Off && _halfWidth > 0, lit = Room.Session.Light.Shows(Engine.World.Look.Lighting);
+        bool on = _beam.Current is not Off && _halfWidth > 0, lit = Room.Light.Shows(Engine.World.Look.Lighting);
         ShowLight(on && lit);
         ShowAdded(on && !lit);
     }
@@ -396,7 +434,7 @@ public partial class MorphBallEye : RoomObject
         LightPictures.Cast(beam, LightPictures.Wedge(Math.Max(1, _halfWidth >> 8) * 2 * 360f / Turns.PerTurn), 2f);
         beam.Color = new Color(1f, 1f, 0f);
         // At the share every light is given (#4673).
-        beam.Energy = _light * FullLight * LightStrength * Room.Session.Light.Given;
+        beam.Energy = _light * FullLight * LightStrength * Room.Light.Given;
         beam.Height = 160;
         beam.ShadowEnabled = true;
         beam.ShadowItemCullMask = 1 | BlocksLight.Mask;

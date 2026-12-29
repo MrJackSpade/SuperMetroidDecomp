@@ -268,7 +268,6 @@ public sealed partial class EngineAssetWriter
             MinutesAt = TimerAt(EscapeTimerAnchor.Minutes, nought),
             SecondsAt = TimerAt(EscapeTimerAnchor.Seconds, nought),
             HundredthsAt = TimerAt(EscapeTimerAnchor.Centiseconds, nought),
-            DigitSpacing = timer.DigitSpacing,
         };
         _tree.WriteData("hud/hud.json", data.Serialize());
 

@@ -34,8 +34,14 @@ namespace Game.Rooms.Crateria;
 /// Once the hall
 /// has settled as the room is entered, the sequence is gone from the room, which is what the hall's door waits for.
 /// </remarks>
-public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithBlocks
+public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithBlocks, Engine.Core.ITakes<Assists.TesterAssists>
 {
+    /// <summary>The session's tester's assists, handed as this is made.</summary>
+    private Assists.TesterAssists _assists = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Assists.TesterAssists>.Take(Assists.TesterAssists service) => _assists = service;
+
     /// <summary>The data file of its pictures and effects.</summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
@@ -90,25 +96,6 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
 
         /// <summary>All four have been let go, and none is part-way through it.</summary>
         All,
-    }
-
-    /// <summary>How far the statue's sinking has got.</summary>
-    private enum Descent
-    {
-        /// <summary>It stands until all four guardians are grey.</summary>
-        AwaitingReleases,
-
-        /// <summary>All four are grey: the room shakes for a while before it moves.</summary>
-        Holding,
-
-        /// <summary>It sinks, shaking the room and raising dust.</summary>
-        Lowering,
-
-        /// <summary>Sunk, and the way down unlocked: its screens open on the next update.</summary>
-        Unlocked,
-
-        /// <summary>The way down is open, now or since the room was entered, and there is nothing more to play.</summary>
-        Open,
     }
 
     /// <summary>One guardian of the statue.</summary>
@@ -248,8 +235,17 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     /// <summary>How the letting go of the guardians stands.</summary>
     private Releases _releases;
 
-    /// <summary>How far the statue's sinking has got.</summary>
-    private Descent _descent;
+    /// <summary>How far the statue's sinking has got, each stage of it a state of its own.</summary>
+    private readonly StateMachine<TourianStatueHall> _descent;
+
+    /// <summary>The hall, as the step of the sinking's stage is given it this update.</summary>
+    private Room _hall = null!;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public TourianStatueHall()
+    {
+        _descent = new StateMachine<TourianStatueHall>(this, new AwaitingReleases());
+    }
 
     /// <summary>How far down the statue has sunk, from nothing to the whole of <see cref="DescentDistance"/>.</summary>
     private Pixels _sunk;
@@ -362,7 +358,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
                 Visual(decoration + "Grey").SetShown(there);
         }
 
-        if (room.Session.Progress.Has(StoryEvents.TourianUnlocked) || room.Session.Service<Assists.TesterAssists>().Now(room.Session).TourianOpen)
+        if (room.Progress.Has(StoryEvents.TourianUnlocked) || _assists.Now(room.Session).TourianOpen)
         {
             // The way down was opened before, or the tester's assists hold it open: the statue is already sunk and
             // the floor already gone.
@@ -373,7 +369,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         }
         else
         {
-            _descent = Descent.AwaitingReleases;
+            _descent.ChangeTo(new AwaitingReleases());
         }
     }
 
@@ -419,7 +415,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
                 if (guardian.Frame < 0)
                 {
                     _firstGlow.Add(guardian);
-                    if (room.Session.Progress.Has(guardian.GreyFact))
+                    if (room.Progress.Has(guardian.GreyFact))
                     {
                         // It was let go before: it is grey, and has nothing more to do.
                         FinishRelease(guardian);
@@ -446,7 +442,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
 
                 // At the end of each round of its glow, one whose boss has been beaten is let go, unless another is
                 // part-way through being let go, in which case it glows another round and asks again.
-                if (!room.Session.Progress.Has(Bosses.Defeated(guardian.Boss)))
+                if (!room.Progress.Has(Bosses.Defeated(guardian.Boss)))
                 {
                     _firstGlow.Remove(guardian);
                     StartGlowing(guardian);
@@ -482,7 +478,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
                         guardian.GreyingFor = 0;
                         break;
                     case 4:
-                        room.Session.Progress.Record(guardian.GreyFact);
+                        room.Progress.Record(guardian.GreyFact);
                         FinishRelease(guardian);
                         guardian.Stage = Stage.Done;
                         return;
@@ -537,7 +533,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
 
             // The light bursts: the room shakes, and its sparks fly up and out.
             _glows.RemoveAt(index);
-            room.Session.Sounds.Request(Data().ReleaseSound, channel: "room");
+            room.Sounds.Request(Data().ReleaseSound, channel: "room");
             room.SustainShake(1, ShakeUpdates, ShakeWay.Down, ShakeReach.Tiles);
             for (int spark = 0; spark < Sparks; spark++)
             {
@@ -545,7 +541,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
                 if (Leave(room, of, statue => statue.Particle, at) is not { } made)
                     continue;
                 // Across a pixel and up four at the peak, each by the cartridge's sine in 256ths with nothing dropped.
-                int angle = room.Session.Random.Draw().Part(0, 6) - 32;
+                int angle = room.Random.Draw().Part(0, 6) - 32;
                 var speed = new PixelVelocity(CartridgeAngles.From256ths(CartridgeAngles.SignedSine(angle)),
                     CartridgeAngles.From256ths(4 * CartridgeAngles.SignedSine(angle - Turns.PerTurn / 4)));
                 _sparks.Add((made, speed, 0, of));
@@ -606,53 +602,103 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     /// <param name="room">The hall, which shakes as it sinks and whose game records that the way down is unlocked.</param>
     private void StepDescent(Room room)
     {
-        switch (_descent)
+        _hall = room;
+        _descent.Step();
+    }
+
+    /// <summary>It stands until all four guardians are grey.</summary>
+    private sealed class AwaitingReleases : State<TourianStatueHall>
+    {
+        /// <inheritdoc/>
+        public override State<TourianStatueHall> Step(TourianStatueHall hall)
         {
-            case Descent.Open:
-                return;
-
-            case Descent.Unlocked:
-                // The cartridge's sequence opens the screens on its next update, finding the way unlocked.
-                Open(room);
-                return;
-
-            case Descent.AwaitingReleases:
-                if (!_guardians.All(guardian => room.Session.Progress.Has(guardian.GreyFact)))
-                    return;
-                _releases = _releases is Releases.One or Releases.AllButTheOneUnderWay ? Releases.AllButTheOneUnderWay : Releases.All;
-                if (_releases == Releases.AllButTheOneUnderWay)
-                    return;
-                (_descent, _wait) = (Descent.Holding, DescentDelay);
-                return;
+            Room room = hall._hall;
+            if (!hall._guardians.All(guardian => room.Progress.Has(guardian.GreyFact)))
+                return hall._descent.Current;
+            hall._releases = hall._releases is Releases.One or Releases.AllButTheOneUnderWay ? Releases.AllButTheOneUnderWay : Releases.All;
+            if (hall._releases == Releases.AllButTheOneUnderWay)
+                return hall._descent.Current;
+            hall._wait = DescentDelay;
+            hall._descent.ChangeTo(new Holding());
+            return hall._descent.Current;
         }
+    }
 
-        room.SustainShake(2, ShakeUpdates, ShakeWay.Down, ShakeReach.TilesAndBackdrops);
-        _rumble.Step(room, Data().QuakeSound, chanceAt: 0);
-
-        if (_descent == Descent.Holding)
+    /// <summary>All four are grey: the room shakes for a while before it moves.</summary>
+    private sealed class Holding : State<TourianStatueHall>
+    {
+        /// <inheritdoc/>
+        public override State<TourianStatueHall> Step(TourianStatueHall hall)
         {
-            if (--_wait > 0)
-                return;
-            (_dustRoundsLeft, _dustWait) = (Data().DustRounds, 0);
+            Room room = hall._hall;
+            hall.Rumble(room);
+            if (--hall._wait > 0)
+                return hall._descent.Current;
+            (hall._dustRoundsLeft, hall._dustWait) = (hall.Data().DustRounds, 0);
 
             // The puffs of dust take their places once, for every round they are raised.
-            for (int puff = 0; puff < Data().DustPuffs; puff++)
+            for (int puff = 0; puff < hall.Data().DustPuffs; puff++)
             {
                 Effect hold = Effect.HoldingPlace(DustAt);
                 if (room.Spawn(hold))
-                    _dustHolds.Add(hold);
+                    hall._dustHolds.Add(hold);
             }
 
-            _descent = Descent.Lowering;
-            return;
+            hall._descent.ChangeTo(new Lowering());
+            return hall._descent.Current;
         }
+    }
 
-        _sunk += DescentStep;
-        if (SunkBy < DescentDistance)
-            return;
-        room.Play((_floorCrumble ?? throw new InvalidOperationException("The statue hall has not begun.")).FromStart());
-        room.Session.Progress.Record(StoryEvents.TourianUnlocked);
-        _descent = Descent.Unlocked;
+    /// <summary>It sinks, shaking the room and raising dust.</summary>
+    private sealed class Lowering : State<TourianStatueHall>
+    {
+        /// <inheritdoc/>
+        public override State<TourianStatueHall> Step(TourianStatueHall hall)
+        {
+            Room room = hall._hall;
+            hall.Rumble(room);
+            hall._sunk += DescentStep;
+            if (hall.SunkBy < DescentDistance)
+                return hall._descent.Current;
+            room.Play((hall._floorCrumble ?? throw new InvalidOperationException("The statue hall has not begun.")).FromStart());
+            room.Progress.Record(StoryEvents.TourianUnlocked);
+            hall._descent.ChangeTo(new Unlocked());
+            return hall._descent.Current;
+        }
+    }
+
+    /// <summary>Sunk, and the way down unlocked: its screens open on the next update.</summary>
+    private sealed class Unlocked : State<TourianStatueHall>
+    {
+        /// <inheritdoc/>
+        public override State<TourianStatueHall> Step(TourianStatueHall hall)
+        {
+            Room room = hall._hall;
+            // The cartridge's sequence opens the screens on its next update, finding the way unlocked.
+            hall.Open(room);
+            return hall._descent.Current;
+        }
+    }
+
+    /// <summary>The way down is open, now or since the room was entered, and there is nothing more to play.</summary>
+    private sealed class OpenStage : State<TourianStatueHall>
+    {
+        /// <inheritdoc/>
+        public override string Name => "Open";
+
+        /// <inheritdoc/>
+        public override State<TourianStatueHall> Step(TourianStatueHall hall)
+        {
+            return hall._descent.Current;
+        }
+    }
+
+    /// <summary>The hall shakes and rumbles, each update the statue is held before it sinks and each it sinks on.</summary>
+    /// <param name="room">The hall.</param>
+    private void Rumble(Room room)
+    {
+        room.SustainShake(2, ShakeUpdates, ShakeWay.Down, ShakeReach.TilesAndBackdrops);
+        _rumble.Step(room, Data().QuakeSound, chanceAt: 0);
     }
 
     /// <summary>
@@ -662,7 +708,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     /// <param name="room">The hall, in which this sequence is marked as gone.</param>
     private void Open(Room room)
     {
-        _descent = Descent.Open;
+        _descent.ChangeTo(new OpenStage());
         foreach (NodePath view in new[] { UpperView, LowerView })
         {
             (GetNode(view) as CameraZone
@@ -722,7 +768,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         FrameTimeline dust = FrameTimeline.Read(room.Content, Data().Dust);
         for (int puff = 0; puff < _dustHolds.Count; puff++)
         {
-            PixelOffset thrown = room.Session.Random.Scatter(scatter.Width, scatter.Height, scatter.MiddleX, scatter.MiddleY);
+            PixelOffset thrown = room.Random.Scatter(scatter.Width, scatter.Height, scatter.MiddleX, scatter.MiddleY);
             room.Spawn(Effect.Of(dust, DustAt + thrown));
         }
     }

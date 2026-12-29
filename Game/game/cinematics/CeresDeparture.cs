@@ -12,8 +12,14 @@ namespace Game.Cinematics;
 /// The dark is the screen's own darkness, which the departure shows at its own fade's level on each of its updates:
 /// from fully lit, whatever it stood at before, to black, which it is left at.
 /// </remarks>
-public partial class CeresDeparture : GameMode
+public partial class CeresDeparture : GameMode, Engine.Core.ITakes<Escape>
 {
+    /// <summary>The session's escape's countdown, handed as this is made.</summary>
+    private Escape _escape = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Escape>.Take(Escape service) => _escape = service;
+
     /// <summary>How many updates she stands on the elevator before the screen begins to darken, a level each update.</summary>
     private const int HoldUpdates = 60;
 
@@ -65,7 +71,7 @@ public partial class CeresDeparture : GameMode
             return this;
 
         // Black: the countdown is over, the music stops and every library is told to stop.
-        Session.Service<Escape>().Stop();
+        _escape.Stop();
         Session.Sounds.RequestMusic("");
         Session.Sounds.StopAll(SoundPriority.Essential);
         return new CeresDestruction { LandingRoom = LandingRoom, LandingEntry = LandingEntry };

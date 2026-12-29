@@ -62,17 +62,17 @@ public partial class BodyGlow : Node2D
 
         // Shining, her body is shown at its own colours: the room's dark undone for it, and no other light on it. With
         // glows switched off, it neither shines nor gives off light.
-        bool glows = room.Session.Light.Shows(Look.Lighting);
+        bool glows = room.Light.Shows(Look.Lighting);
         bool shines = samus.BodyShines && samus.Visible && glows;
         var figure = samus.GetNode<Node2D>("Visual");
-        float shining = room.Session.Light.Shining.R;
+        float shining = room.Light.Shining.R;
         figure.Modulate = shines ? new Color(shining, shining, shining) : Colors.White;
         samus.GetNode<Engine.Actors.Components.ActorVisual>("Visual/Picture").GivesOwnLightBy(this, shines);
 
         // A step of her glow that shows her suit as it is gives off nothing: the pulse's light comes and goes with it, at
         // once, or with SOFT FLASHES by a fifth of its strength an update, fading from where it stood.
-        WorldLight world = room.Session.Light;
-        long update = room.Session.PlayedUpdates;
+        WorldLight world = room.Light;
+        long update = room.PlayedUpdates;
         if (!glows || !samus.Visible || samus.BodyGlowShade is not { } shade || samus.Colours.Tint(shade) is not { } tint)
         {
             float fading = _light.Enabled ? _steady.Energy(world, update, 0, _peak) : 0;
@@ -93,7 +93,7 @@ public partial class BodyGlow : Node2D
         // only grey on the dark rock about her (the owner's, 2026-11-30: it did not look to throw light).
         _light.Color = _steady.Colour(world, update, flash ? new Color(tint.R, tint.G, tint.B).Lerp(FlashPink, 0.85f) : tint);
         // At the share every light is given (#4673).
-        _peak = (flash ? FlashStrength : shines ? ShiningStrength : Strength) * room.Session.Light.Given;
+        _peak = (flash ? FlashStrength : shines ? ShiningStrength : Strength) * room.Light.Given;
         _light.Energy = _steady.Energy(world, update, _peak, _peak);
         _light.TextureScale = flash ? FlashReach : shines ? ShiningReach : Reach;
         _light.Enabled = true;

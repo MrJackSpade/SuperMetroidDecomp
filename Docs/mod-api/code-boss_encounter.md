@@ -44,13 +44,13 @@ Sets it: the width and height of the region that starts the fight, in pixels; it
 
 #### `self:has_started()`
 
-Whether the fight has started.
+Whether the fight has started: the player has come into the region since the room was set up, and so woken the boss.
 
 **Gives** boolean.
 
 #### `self:is_finished()`
 
-Whether the fight is over.
+Whether the fight is over: the boss is destroyed, now or in an earlier visit that progress remembers.
 
 **Gives** boolean.
 
@@ -74,33 +74,11 @@ Sets it: the boss's name in the room, by which the room says it is gone; empty w
 | --- | --- | --- |
 | `boss_name` | text | The boss's name in the room, by which the room says it is gone; empty where the fight was won before. |
 
-#### `self:started()`
+#### `self:stage()`
 
-Whether the player has come into the region since the room was set up, and so woken the boss.
+How far the fight has come; none before the encounter is in a room.
 
-**Gives** boolean.
-
-#### `self:set_started(started)`
-
-Sets it: whether the player has come into the region since the room was set up, and so woken the boss.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `started` | boolean | Whether the player has come into the region since the room was set up, and so woken the boss. |
-
-#### `self:finished()`
-
-Whether the boss is destroyed: now, or in an earlier visit that progress remembers.
-
-**Gives** boolean.
-
-#### `self:set_finished(finished)`
-
-Sets it: whether the boss is destroyed: now, or in an earlier visit that progress remembers.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `finished` | boolean | Whether the boss is destroyed: now, or in an earlier visit that progress remembers. |
+**Gives** the name of the state it is in or nil.
 
 ### boss_encounter: what your code may give
 
@@ -118,13 +96,13 @@ The width and height of the region that starts the fight, in pixels; its top-lef
 
 #### `has_started(self)`
 
-Whether the fight has started.
+Whether the fight has started: the player has come into the region since the room was set up, and so woken the boss.
 
 **Gives** boolean.
 
 #### `is_finished(self)`
 
-Whether the fight is over.
+Whether the fight is over: the boss is destroyed, now or in an earlier visit that progress remembers.
 
 **Gives** boolean.
 

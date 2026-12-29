@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -28,7 +29,11 @@ public partial class Rinka : Enemy, IReachedByBlast
     private const int QuarterTurn = 64, HalfTurn = 128;
 
     /// <summary>The source that made it, as those in Mother Brain's room are made; none for one placed in its room.</summary>
-    public virtual RinkaSpawner? Source { get; set; }
+    public virtual RinkaSpawner? Source { get; private set; }
+
+    /// <summary>Says which spawner it came from.</summary>
+    /// <param name="source">The spawner.</param>
+    public virtual void ComeFrom(RinkaSpawner source) => Source = source;
 
     /// <summary>
     /// Whether it is one of Mother Brain's, which a source made: killed, it leaves only a puff, and forms again in its
@@ -45,24 +50,11 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <summary>What is left of its wait to form again, killed.</summary>
     private int _respawnIn;
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It forms, unseen, until its life's cue "fire".</summary>
-        Forming,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Rinka> _doing;
 
-        /// <summary>It is out, and hangs where it formed before it takes aim.</summary>
-        Aiming,
-
-        /// <summary>It flies straight on until it is out of its window.</summary>
-        Flying,
-
-        /// <summary>One of Mother Brain's, killed: it waits, hidden, to form again.</summary>
-        Respawning,
-    }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>A Rinka, forming.</summary>
+    public Rinka() => _doing = new StateMachine<Rinka>(this, new Forming());
 
     /// <summary>The updates left before it takes aim and flies.</summary>
     private int _aim;
@@ -119,7 +111,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     protected virtual void LeavePuff()
     {
         if (!_hidden && Values.PuffEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.PuffEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Compatibility.EnemyEffects.Leave(Room, Values.PuffEffect, Position);
     }
 
     /// <inheritdoc/>
@@ -137,7 +129,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <summary>Starts its life over where it stands: hidden, forming.</summary>
     protected virtual void BeginForming()
     {
-        _doing = Doing.Forming;
+        _doing.ChangeTo(new Forming());
         Hide(true);
         _inHiding = false;
         Play("life", restart: true);
@@ -159,7 +151,8 @@ public partial class Rinka : Enemy, IReachedByBlast
         Hide(true);
         DropFrozenSolid();
         _inHiding = true;
-        (_doing, _respawnIn) = (Doing.Respawning, RespawnUpdates);
+        _respawnIn = RespawnUpdates;
+        _doing.ChangeTo(new Respawning());
         Source!.GiveUpPlace();
         return false;
     }
@@ -183,7 +176,8 @@ public partial class Rinka : Enemy, IReachedByBlast
             case "fire":
                 Hide(false);
                 _inHiding = false;
-                (_doing, _aim) = (Doing.Aiming, Values.AimUpdates);
+                _aim = Values.AimUpdates;
+                _doing.ChangeTo(new Aiming());
                 break;
             default:
                 throw new InvalidOperationException($"A Rinka's timeline gives it the cue \"{cue}\", which it does not know.");
@@ -193,51 +187,75 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <inheritdoc/>
     protected override void Behave()
     {
-        if (DiesForEnding())
-            return;
-        switch (_doing)
+        if (!DiesForEnding())
+            _doing.Step();
+    }
+
+    /// <summary>It forms, unseen, until its life's cue "fire".</summary>
+    private sealed class Forming : State<Rinka>
+    {
+        /// <inheritdoc/>
+        public override State<Rinka> Step(Rinka rinka)
         {
-            case Doing.Forming:
-                break;
-
-            case Doing.Aiming:
-                if (--_aim > 0)
-                    return;
-                // As the cartridge aims: between whole pixels, the angle counting up from right, and the speed in
-                // 256ths of a pixel split along it with what is finer dropped.
-                int aim = CartridgeAngles.AimAngle(
-                    Room.Player.Position.X.Whole - Position.X.Whole, Room.Player.Position.Y.Whole - Position.Y.Whole);
-                Pixels speed = Pixels.FromNumber(Values.Speed);
-                int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
-                Velocity = new PixelVelocity(
-                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + QuarterTurn)),
-                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + HalfTurn)));
-                _doing = Doing.Flying;
-
-                // Flying, it takes its turns however far from the view it is, as it goes on doing through its returns
-                // home until it is made afresh.
-                AlwaysActive = true;
-                return;
-
-            case Doing.Flying:
-                Position += Velocity.OverOneUpdate;
-                break;
-
-            case Doing.Respawning:
-                if (--_respawnIn > 0)
-                    return;
-                Health.Restore(Health.Maximum);
-                Vector2I spot = Source!.HoldPlaceAgain();
-                Position = new PixelPosition(Position.X.WithWhole(spot.X), Position.Y.WithWhole(spot.Y));
-                BeginForming();
-                return;
-
-            default:
-                throw new InvalidOperationException($"A Rinka has nothing to do called {_doing}.");
+            if (!rinka.IsInFlightWindow())
+                rinka.LeaveFlight();
+            return rinka._doing.Current;
         }
+    }
 
-        if (!IsInFlightWindow())
-            LeaveFlight();
+    /// <summary>It is out, and hangs where it formed before it takes aim.</summary>
+    private sealed class Aiming : State<Rinka>
+    {
+        /// <inheritdoc/>
+        public override State<Rinka> Step(Rinka rinka)
+        {
+            if (--rinka._aim > 0)
+                return this;
+
+            // As the cartridge aims: between whole pixels, the angle counting up from right, and the speed in
+            // 256ths of a pixel split along it with what is finer dropped.
+            int aim = CartridgeAngles.AimAngle(
+                rinka.Room.Player.Position.X.Whole - rinka.Position.X.Whole, rinka.Room.Player.Position.Y.Whole - rinka.Position.Y.Whole);
+            Pixels speed = Pixels.FromNumber(rinka.Values.Speed);
+            int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
+            rinka.Velocity = new PixelVelocity(
+                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + QuarterTurn)),
+                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + HalfTurn)));
+
+            // Flying, it takes its turns however far from the view it is, as it goes on doing through its returns
+            // home until it is made afresh.
+            rinka.AlwaysActive = true;
+            return new Flying();
+        }
+    }
+
+    /// <summary>It flies straight on until it is out of its window.</summary>
+    private sealed class Flying : State<Rinka>
+    {
+        /// <inheritdoc/>
+        public override State<Rinka> Step(Rinka rinka)
+        {
+            rinka.Position += rinka.Velocity.OverOneUpdate;
+            if (!rinka.IsInFlightWindow())
+                rinka.LeaveFlight();
+            return rinka._doing.Current;
+        }
+    }
+
+    /// <summary>One of Mother Brain's, killed: it waits, hidden, to form again.</summary>
+    private sealed class Respawning : State<Rinka>
+    {
+        /// <inheritdoc/>
+        public override State<Rinka> Step(Rinka rinka)
+        {
+            if (--rinka._respawnIn > 0)
+                return this;
+            rinka.Health.Restore(rinka.Health.Maximum);
+            Vector2I spot = rinka.Source!.HoldPlaceAgain();
+            rinka.Position = new PixelPosition(rinka.Position.X.WithWhole(spot.X), rinka.Position.Y.WithWhole(spot.Y));
+            rinka.BeginForming();
+            return rinka._doing.Current;
+        }
     }
 
     /// <summary>Where it forms: where it was placed in the room.</summary>
@@ -273,7 +291,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <returns>True while it is inside.</returns>
     protected virtual bool IsInFlightWindow()
     {
-        PixelRect screen = Room.Session.PlayView;
+        PixelRect screen = Room.PlayView;
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x >= 0 && y >= 0 &&
             x >= screen.Left - Values.ViewMargin && x < screen.Right + Values.ViewMargin &&

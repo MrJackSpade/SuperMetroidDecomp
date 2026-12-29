@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -21,44 +22,14 @@ namespace Game.Enemies;
 [ModOverridable]
 public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
 {
-    protected internal enum Doing
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<PhantoonFlame> _doing;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public PhantoonFlame()
     {
-        /// <summary>It has been told nothing yet, or was shot down and dies where it is.</summary>
-        Nothing,
-
-        /// <summary>It hangs in the opening ring until Phantoon closes it.</summary>
-        RingWaiting,
-
-        /// <summary>It turns with the opening ring, which draws in once its hold is over.</summary>
-        RingClosing,
-
-        /// <summary>It falls from Phantoon's mouth, harmless.</summary>
-        Falling,
-
-        /// <summary>It lies where it fell for a moment.</summary>
-        Landed,
-
-        /// <summary>It bounces along, lower each time.</summary>
-        Bouncing,
-
-        /// <summary>It flies out from Phantoon in its rage.</summary>
-        Raging,
-
-        /// <summary>It spirals out from Phantoon, more slowly.</summary>
-        Spiralling,
-
-        /// <summary>It hangs in the row of a rain, waiting its turn to fall.</summary>
-        Hanging,
-
-        /// <summary>It falls in a rain.</summary>
-        Raining,
-
-        /// <summary>It has come to rest and burns out.</summary>
-        Still,
+        _doing = new StateMachine<PhantoonFlame>(this, new Nothing());
     }
-
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
 
     /// <summary>The Phantoon it circles; null for one that falls or rains.</summary>
     private Phantoon? _phantoon;
@@ -83,43 +54,56 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
     /// <param name="angle">Where on the ring it is, in 256ths of a turn clockwise from straight up.</param>
     public virtual void OrbitAtStart(Phantoon phantoon, int angle)
     {
-        (_phantoon, _angle, _radius, _doing) = (phantoon, angle, Values.RingRadius, Doing.RingWaiting);
+        (_phantoon, _angle, _radius) = (phantoon, angle, Values.RingRadius);
+        _doing.ChangeTo(new RingWaiting());
         PlaceOnRing();
     }
 
     /// <summary>Sets it spiralling out from Phantoon, starting at an angle round it.</summary>
     /// <param name="phantoon">The Phantoon it spirals about, going with him as he moves.</param>
     /// <param name="angle">The way it sets off, in 256ths of a turn clockwise from straight up.</param>
-    public virtual void Spiral(Phantoon phantoon, int angle) => (_phantoon, _angle, _turn, _radius, _doing) = (phantoon, angle, 2, 0, Doing.Spiralling);
+    public virtual void Spiral(Phantoon phantoon, int angle)
+    {
+        (_phantoon, _angle, _turn, _radius) = (phantoon, angle, 2, 0);
+        _doing.ChangeTo(new Spiralling());
+    }
 
     /// <summary>Sets it flying out from Phantoon in its rage, starting at an angle and turning as it goes.</summary>
     /// <param name="phantoon">The Phantoon it flies out from.</param>
     /// <param name="angle">The way it sets off, in 256ths of a turn clockwise from straight up.</param>
     /// <param name="turn">How far round it goes each update, in 256ths of a turn clockwise; the other way, where less than nothing.</param>
-    public virtual void Rage(Phantoon phantoon, int angle, int turn) => (_phantoon, _angle, _turn, _radius, _doing) = (phantoon, angle, turn, 0, Doing.Raging);
+    public virtual void Rage(Phantoon phantoon, int angle, int turn)
+    {
+        (_phantoon, _angle, _turn, _radius) = (phantoon, angle, turn, 0);
+        _doing.ChangeTo(new Raging());
+    }
 
     /// <summary>Lets it fall from Phantoon's mouth; it cannot hurt until it has landed.</summary>
     public virtual void Fall()
     {
-        _doing = Doing.Falling;
+        _doing.ChangeTo(new Falling());
         PlayTimeline(Values.FallingTimeline);
     }
 
     /// <summary>Hangs it in the air for some updates, and then lets it fall.</summary>
     /// <param name="hangUpdates">How many updates it hangs.</param>
-    public virtual void Rain(int hangUpdates) => (_wait, _doing) = (hangUpdates, Doing.Hanging);
+    public virtual void Rain(int hangUpdates)
+    {
+        _wait = hangUpdates;
+        _doing.ChangeTo(new Hanging());
+    }
 
     /// <inheritdoc/>
-    public override bool IsHitBy(HitSide side) => _doing != Doing.Falling && base.IsHitBy(side);
+    public override bool IsHitBy(HitSide side) => _doing.Current is not Falling && base.IsHitBy(side);
 
     /// <inheritdoc/>
-    protected override bool DeliversHitNow => _doing != Doing.Falling && base.DeliversHitNow;
+    protected override bool DeliversHitNow => _doing.Current is not Falling && base.DeliversHitNow;
 
     /// <summary>
     /// Falling, bouncing and raining it moves itself against the room, as the cartridge's flame is moved and tried
     /// against the blocks in one: stopped, it rests on what stopped it.
     /// </summary>
-    protected override bool MovesItself => _doing is Doing.Falling or Doing.Bouncing or Doing.Raining;
+    protected override bool MovesItself => _doing.Current is Falling or Bouncing or Raining;
 
     /// <summary>
     /// Shot down, it does nothing more of its own: it dies down where it was shot, whatever it was doing, as the
@@ -131,7 +115,7 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
     {
         HitResult result = base.TakeHit(hit, part);
         if (result == HitResult.Destroyed)
-            _doing = Doing.Nothing;
+            _doing.ChangeTo(new Nothing());
         return result;
     }
 
@@ -147,105 +131,205 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
-        Pixels gravity = Pixels.FromNumber(Values.Gravity);
-        switch (_doing)
+        _doing.Step();
+    }
+
+    /// <summary>It has been told nothing yet, or was shot down and dies where it is.</summary>
+    private sealed class Nothing : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
         {
-            case Doing.RingWaiting:
-                if (_phantoon is { StartingFlamesClose: true })
-                {
-                    _doing = Doing.RingClosing;
-                    _wait = Values.RingHoldUpdates;
-                }
+            return this;
+        }
+    }
 
-                break;
+    /// <summary>It hangs in the opening ring until Phantoon closes it.</summary>
+    private sealed class RingWaiting : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
+        {
+            if (flame._phantoon is { StartingFlamesClose: true })
+            {
+                flame._doing.ChangeTo(new RingClosing());
+                flame._wait = flame.Values.RingHoldUpdates;
+            }
 
-            case Doing.RingClosing:
-                // Once its hold is over the ring draws in a pixel every other update, and at nothing the flame is gone.
-                if (_wait > 0)
-                    _wait--;
-                if (_wait == 0 && room.Session.Clock.Updates % 2 == 1 && --_radius <= 0)
-                {
-                    Leave(room);
-                    return;
-                }
+            return flame._doing.Current;
+        }
+    }
 
-                _angle++;
-                PlaceOnRing();
-                break;
+    /// <summary>It turns with the opening ring, which draws in once its hold is over.</summary>
+    private sealed class RingClosing : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
+        {
+            Room room = flame.Room;
+            // Once its hold is over the ring draws in a pixel every other update, and at nothing the flame is gone.
+            if (flame._wait > 0)
+                flame._wait--;
+            if (flame._wait == 0 && room.Clock.Updates % 2 == 1 && --flame._radius <= 0)
+            {
+                flame.Leave(room);
+                return flame._doing.Current;
+            }
 
-            case Doing.Spiralling or Doing.Raging:
-                _radius += _doing == Doing.Raging ? 4 : 2;
-                _angle += _turn;
-                PlaceOnRing();
-                if (Position.X.Whole is < 0 or >= 256 || Position.Y.Whole is < 0 or >= 256)
-                    Leave(room);
-                break;
+            flame._angle++;
+            flame.PlaceOnRing();
+            return flame._doing.Current;
+        }
+    }
 
-            case Doing.Falling:
-                Velocity = Velocity.WithY(Velocity.Y + gravity);
-                if (!MoveAgainstTerrain(room, Velocity.Y, across: false))
-                    break;
-                _doing = Doing.Landed;
-                _wait = Values.LandingPause;
-                Velocity = PixelVelocity.Zero;
-                Position += PixelOffset.FromWhole(0, Values.LandingDrop);
-                PlayTimeline(Values.LandingTimeline);
-                break;
+    /// <summary>It falls from Phantoon's mouth, harmless.</summary>
+    private sealed class Falling : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
+        {
+            Room room = flame.Room;
+            Pixels gravity = Pixels.FromNumber(flame.Values.Gravity);
+            flame.Velocity = flame.Velocity.WithY(flame.Velocity.Y + gravity);
+            if (!flame.MoveAgainstTerrain(room, flame.Velocity.Y, across: false))
+                return flame._doing.Current;
+            flame._doing.ChangeTo(new Landed());
+            flame._wait = flame.Values.LandingPause;
+            flame.Velocity = PixelVelocity.Zero;
+            flame.Position += PixelOffset.FromWhole(0, flame.Values.LandingDrop);
+            flame.PlayTimeline(flame.Values.LandingTimeline);
+            return flame._doing.Current;
+        }
+    }
 
-            case Doing.Landed:
-                if (--_wait > 0)
-                    break;
-                _doing = Doing.Bouncing;
-                PlayTimeline(Values.BurningTimeline);
-                Position -= PixelOffset.FromWhole(0, Values.LandingDrop);
-                Pixels drift = Pixels.FromNumber(Values.DriftSpeed);
-                Velocity = new PixelVelocity(room.Session.Clock.Updates % 2 == 1 ? -drift : drift, Pixels.FromWhole(-Values.LeapSpeed));
-                break;
+    /// <summary>It lies where it fell for a moment.</summary>
+    private sealed class Landed : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
+        {
+            Room room = flame.Room;
+            if (--flame._wait > 0)
+                return flame._doing.Current;
+            flame._doing.ChangeTo(new Bouncing());
+            flame.PlayTimeline(flame.Values.BurningTimeline);
+            flame.Position -= PixelOffset.FromWhole(0, flame.Values.LandingDrop);
+            Pixels drift = Pixels.FromNumber(flame.Values.DriftSpeed);
+            flame.Velocity = new PixelVelocity(room.Clock.Updates % 2 == 1 ? -drift : drift, Pixels.FromWhole(-flame.Values.LeapSpeed));
+            return flame._doing.Current;
+        }
+    }
 
-            case Doing.Bouncing:
-                Velocity = Velocity.WithY(Velocity.Y + gravity);
-                if (MoveAgainstTerrain(room, Velocity.Y, across: false))
-                {
-                    // Whatever stops it up or down is a bounce, and it goes no way across on that update. Each
-                    // bounce is lower than the last, and after the third it burns out where it lies.
-                    if (++_bounces < 3)
-                        Velocity = Velocity.WithY(Pixels.FromWhole(-(Values.LeapSpeed - _bounces)));
-                    else
-                        Rest();
-                }
-                else if (MoveAgainstTerrain(room, Velocity.X, across: true))
-                {
-                    Rest();
-                }
+    /// <summary>It bounces along, lower each time.</summary>
+    private sealed class Bouncing : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
+        {
+            Room room = flame.Room;
+            Pixels gravity = Pixels.FromNumber(flame.Values.Gravity);
+            flame.Velocity = flame.Velocity.WithY(flame.Velocity.Y + gravity);
+            if (flame.MoveAgainstTerrain(room, flame.Velocity.Y, across: false))
+            {
+                // Whatever stops it up or down is a bounce, and it goes no way across on that update. Each
+                // bounce is lower than the last, and after the third it burns out where it lies.
+                if (++flame._bounces < 3)
+                    flame.Velocity = flame.Velocity.WithY(Pixels.FromWhole(-(flame.Values.LeapSpeed - flame._bounces)));
+                else
+                    flame.Rest();
+            }
+            else if (flame.MoveAgainstTerrain(room, flame.Velocity.X, across: true))
+            {
+                flame.Rest();
+            }
 
-                break;
+            return flame._doing.Current;
+        }
+    }
 
-            case Doing.Hanging:
-                if (--_wait > 0)
-                    break;
+    /// <summary>It flies out from Phantoon in its rage.</summary>
+    private sealed class Raging : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
+        {
+            Room room = flame.Room;
+            flame._radius += flame._doing.Current is Raging ? 4 : 2;
+            flame._angle += flame._turn;
+            flame.PlaceOnRing();
+            if (flame.Position.X.Whole is < 0 or >= 256 || flame.Position.Y.Whole is < 0 or >= 256)
+                flame.Leave(room);
+            return flame._doing.Current;
+        }
+    }
 
-                // Its hang over, it is heard and takes the first step of its fall on this same update.
-                _doing = Doing.Raining;
-                room.Session.Sounds.Request(Values.RainSound, channel: "enemies", from: this);
-                goto case Doing.Raining;
+    /// <summary>It spirals out from Phantoon, more slowly.</summary>
+    private sealed class Spiralling : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
+        {
+            Room room = flame.Room;
+            flame._radius += flame._doing.Current is Raging ? 4 : 2;
+            flame._angle += flame._turn;
+            flame.PlaceOnRing();
+            if (flame.Position.X.Whole is < 0 or >= 256 || flame.Position.Y.Whole is < 0 or >= 256)
+                flame.Leave(room);
+            return flame._doing.Current;
+        }
+    }
 
-            case Doing.Raining:
-                Velocity = Velocity.WithY(Velocity.Y + gravity);
-                if (!MoveAgainstTerrain(room, Velocity.Y, across: false))
-                    break;
-                _doing = Doing.Still;
-                Velocity = PixelVelocity.Zero;
-                Position += PixelOffset.FromWhole(0, Values.LandingDrop);
-                PlayTimeline(Values.RainImpactTimeline);
-                room.Session.Sounds.Request(Values.RainSound, channel: "enemies", from: this);
-                break;
+    /// <summary>It hangs in the row of a rain, waiting its turn to fall.</summary>
+    private sealed class Hanging : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
+        {
+            Room room = flame.Room;
+            if (--flame._wait > 0)
+                return flame._doing.Current;
+
+            // Its hang over, it is heard and takes the first step of its fall on this same update.
+            flame._doing.ChangeTo(new Raining());
+            room.Sounds.Request(flame.Values.RainSound, channel: "enemies", from: flame);
+            return new Raining().Step(flame);
+        }
+    }
+
+    /// <summary>It falls in a rain.</summary>
+    private sealed class Raining : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
+        {
+            Room room = flame.Room;
+            Pixels gravity = Pixels.FromNumber(flame.Values.Gravity);
+            flame.Velocity = flame.Velocity.WithY(flame.Velocity.Y + gravity);
+            if (!flame.MoveAgainstTerrain(room, flame.Velocity.Y, across: false))
+                return flame._doing.Current;
+            flame._doing.ChangeTo(new Still());
+            flame.Velocity = PixelVelocity.Zero;
+            flame.Position += PixelOffset.FromWhole(0, flame.Values.LandingDrop);
+            flame.PlayTimeline(flame.Values.RainImpactTimeline);
+            room.Sounds.Request(flame.Values.RainSound, channel: "enemies", from: flame);
+            return flame._doing.Current;
+        }
+    }
+
+    /// <summary>It has come to rest and burns out.</summary>
+    private sealed class Still : State<PhantoonFlame>
+    {
+        /// <inheritdoc/>
+        public override State<PhantoonFlame> Step(PhantoonFlame flame)
+        {
+            return this;
         }
     }
 
     /// <summary>Leaves it burning out where it lies.</summary>
     protected virtual void Rest()
     {
-        _doing = Doing.Still;
+        _doing.ChangeTo(new Still());
         Velocity = PixelVelocity.Zero;
         PlayTimeline(Values.RestingTimeline);
     }

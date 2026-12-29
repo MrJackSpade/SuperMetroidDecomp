@@ -262,13 +262,9 @@ Takes note of a waiting hit, and returns whether there was one.
 
 **Gives** boolean: true where a hit was waiting.
 
-#### `self:step_back_if_hit(then)`
+#### `self:step_back_if_hit()`
 
-Steps back if a hit is waiting, going on to the given phase.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `then` | one of "dormant", "waiting_for_first_damage", "waiting_for_second_damage", "stepping_forward", "stepping_back", "projectile_attack", "near_spike_wall_charge", "backing_off_spike_wall", "power_bomb_charge" | The phase it is in once it has been hit. |
+Steps back if a hit is waiting; the stage that asked goes on to the next where it does.
 
 **Gives** text or nil: the timeline to change to, or null with no hit waiting.
 
@@ -541,31 +537,29 @@ Sets it: the height in the room the spike wall's pieces land at, in pixels.
 
 #### `self:phase()`
 
-What it is doing in the fight.
+What it is doing in the fight, each stage of it a state of its own.
 
-**Gives** one of "dormant", "waiting_for_first_damage", "waiting_for_second_damage", "stepping_forward", "stepping_back", "projectile_attack", "near_spike_wall_charge", "backing_off_spike_wall", "power_bomb_charge".
+**Gives** the name of the state it is in.
 
-#### `self:set_phase(phase)`
+#### `self:decided()`
 
-Sets it: what it is doing in the fight.
+The timeline the stage of its fight chose as it was last asked, or none where what it shows plays on.
+
+**Gives** text or nil.
+
+#### `self:set_decided(decided?)`
+
+Sets it: the timeline the stage of its fight chose as it was last asked, or none where what it shows plays on.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `phase` | one of "dormant", "waiting_for_first_damage", "waiting_for_second_damage", "stepping_forward", "stepping_back", "projectile_attack", "near_spike_wall_charge", "backing_off_spike_wall", "power_bomb_charge" | What it is doing in the fight. |
+| `decided` | text; may be left out | The timeline the stage of its fight chose as it was last asked, or none where what it shows plays on. |
 
 #### `self:dying()`
 
-How far its end has gone.
+How far its end has gone, each stage of it a state of its own.
 
-**Gives** one of "fighting", "in_acid", "flowing_down_river", "waiting_behind_wall", "rumbling", "baring_skeleton", "waiting_to_fall", "arcing", "collapsing", "settling", "corpse".
-
-#### `self:set_dying(dying)`
-
-Sets it: how far its end has gone.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `dying` | one of "fighting", "in_acid", "flowing_down_river", "waiting_behind_wall", "rumbling", "baring_skeleton", "waiting_to_fall", "arcing", "collapsing", "settling", "corpse" | How far its end has gone. |
+**Gives** the name of the state it is in.
 
 #### `self:steps()`
 
@@ -1067,13 +1061,9 @@ Takes note of a waiting hit, and returns whether there was one.
 
 **Gives** boolean: true where a hit was waiting.
 
-#### `step_back_if_hit(self, then)`
+#### `step_back_if_hit(self)`
 
-Steps back if a hit is waiting, going on to the given phase.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `then` | one of "dormant", "waiting_for_first_damage", "waiting_for_second_damage", "stepping_forward", "stepping_back", "projectile_attack", "near_spike_wall_charge", "backing_off_spike_wall", "power_bomb_charge" | The phase it is in once it has been hit. |
+Steps back if a hit is waiting; the stage that asked goes on to the next where it does.
 
 **Gives** text or nil: the timeline to change to, or null with no hit waiting.
 

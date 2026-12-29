@@ -51,6 +51,10 @@ Whether its breath bubbles up during what it is doing now.
 
 **Gives** boolean.
 
+#### `self:show_after_stage()`
+
+What follows the step of a stage that does not end the update: its eye, its parts and its body's place.
+
 #### `self:step_dancers()`
 
 Moves each of its brood that has set off one step along the dance; one that has finished is gone.
@@ -373,31 +377,23 @@ Sets it: whether its dying cry has put it out of reach of every hit and touch.
 
 #### `self:phase()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "intro_delay", "intro_dance", "swoop_setup_right", "swoop_setup_left", "swoop_down", "swoop_apex", "swoop_up", "goop_setup", "goop_approach", "goop_spit", "goop_recovery", "try_grab", "repel_grapple", "carry", "flail", "begin_tail_whip", "tail_whip", "final_whips", "final_whips_wait", "release", "fly_up", "dying", "dying_wait", "dying_sink".
+**Gives** the name of the state it is in.
 
-#### `self:set_phase(phase)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `phase` | one of "intro_delay", "intro_dance", "swoop_setup_right", "swoop_setup_left", "swoop_down", "swoop_apex", "swoop_up", "goop_setup", "goop_approach", "goop_spit", "goop_recovery", "try_grab", "repel_grapple", "carry", "flail", "begin_tail_whip", "tail_whip", "final_whips", "final_whips_wait", "release", "fly_up", "dying", "dying_wait", "dying_sink" | What it is doing. |
-
-#### `self:after_goop()`
+#### `self:swoops_right_after_goop()`
 
 The swoop it sets up once the pass of goop under way has left the chamber.
 
-**Gives** one of "intro_delay", "intro_dance", "swoop_setup_right", "swoop_setup_left", "swoop_down", "swoop_apex", "swoop_up", "goop_setup", "goop_approach", "goop_spit", "goop_recovery", "try_grab", "repel_grapple", "carry", "flail", "begin_tail_whip", "tail_whip", "final_whips", "final_whips_wait", "release", "fly_up", "dying", "dying_wait", "dying_sink".
+**Gives** boolean.
 
-#### `self:set_after_goop(after_goop)`
+#### `self:set_swoops_right_after_goop(swoops_right_after_goop)`
 
 Sets it: the swoop it sets up once the pass of goop under way has left the chamber.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `after_goop` | one of "intro_delay", "intro_dance", "swoop_setup_right", "swoop_setup_left", "swoop_down", "swoop_apex", "swoop_up", "goop_setup", "goop_approach", "goop_spit", "goop_recovery", "try_grab", "repel_grapple", "carry", "flail", "begin_tail_whip", "tail_whip", "final_whips", "final_whips_wait", "release", "fly_up", "dying", "dying_wait", "dying_sink" | The swoop it sets up once the pass of goop under way has left the chamber. |
+| `swoops_right_after_goop` | boolean | The swoop it sets up once the pass of goop under way has left the chamber. |
 
 #### `self:pass()`
 
@@ -705,6 +701,10 @@ Whether its wall cannons fire during what it is doing now.
 Whether its breath bubbles up during what it is doing now.
 
 **Gives** boolean.
+
+#### `show_after_stage(self)`
+
+What follows the step of a stage that does not end the update: its eye, its parts and its body's place.
 
 #### `step_dancers(self)`
 

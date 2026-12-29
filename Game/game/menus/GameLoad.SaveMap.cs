@@ -12,7 +12,7 @@ public partial class GameLoad
     /// <summary>The load of the game in the session's save slot, taken up from <paramref name="map"/>.</summary>
     /// <param name="map">The map, which the mode it was in has let go of.</param>
     private GameLoad(VisorSaveMap map)
-        : this(session => Loaded(session, appears: true, playing => new SaveMapArrival(playing, map))) =>
+        : this((load, session) => Loaded(load, session, appears: true, playing => new SaveMapArrival(playing, map))) =>
         _map = map;
 
     /// <summary>
@@ -40,16 +40,18 @@ public partial class GameLoad
     /// at no place the map marks, loaded; or, with nothing in the slot, a new game as this game's begin.
     /// </summary>
     /// <param name="session">The game, whose save slot is the one chosen.</param>
-    public static GameMode OfChosen(GameSession session)
+    /// <param name="styles">The styles of the HUD, one of which may draw the map.</param>
+    public static GameMode OfChosen(GameSession session, Game.Settings.HudStyles styles)
     {
         ArgumentNullException.ThrowIfNull(session);
-        if (SaveMapMode.Of(session) is { } map)
+        if (SaveMapMode.Of(session, styles) is { } map)
             return map;
         return session.Saves.Has(session.Slot) ? OfSlot(appears: false) : session.Definition.CreateModeForNewGame(session);
     }
 
     /// <summary>A new game just saved shows the map of where it was saved, which then loads it.</summary>
+    /// <param name="load">The load, for what it was handed.</param>
     /// <param name="session">The game, whose save slot has just been written; a place the map does not mark is an error.</param>
-    private static partial GameMode SavedGameMap(GameSession session) =>
-        SaveMapMode.Of(session) ?? throw new InvalidOperationException("The game just saved has no map of where it was saved.");
+    private static partial GameMode SavedGameMap(GameLoad load, GameSession session) =>
+        SaveMapMode.Of(session, load._hudStyles) ?? throw new InvalidOperationException("The game just saved has no map of where it was saved.");
 }

@@ -77,17 +77,9 @@ Whether Samus has opened the way out for the animals, in this visit or before it
 
 #### `self:doing()`
 
-What it is doing now.
+What it is doing now, each stage of it a state of its own.
 
-**Gives** one of "running", "waiting", "grateful", "escaping".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing now.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "running", "waiting", "grateful", "escaping" | What it is doing now. |
+**Gives** the name of the state it is in.
 
 #### `self:thanked()`
 

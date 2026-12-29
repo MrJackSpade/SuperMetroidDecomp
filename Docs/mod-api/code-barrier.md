@@ -125,6 +125,20 @@ Sets it: the fact that, once recorded, has it set up plain, as one opened and re
 | --- | --- | --- |
 | `plain_once` | text | The fact that, once recorded, has it set up plain, as one opened and remembered so (plain); empty for none. |
 
+#### `self:stand_as_head(data_file, remembered_as, plain_once)`
+
+Makes it what the world's layout says stands at its exit, before it is set up: of that kind, held shut and open by nothing, and remembered plainly.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `data_file` | text | The kind's data file. |
+| `remembered_as` | text | What its opening is remembered as; empty for nothing. |
+| `plain_once` | text | What, once so, leaves it plain; empty for nothing. |
+
+#### `self:be_there_always()`
+
+Has it be there whenever its room is, before it is set up, whatever it was there by.
+
 #### `self:tells_when_opened()`
 
 The things told when it opens.
@@ -300,7 +314,7 @@ For one that opens when the player is near: goes on from a look that has played 
 
 #### `self:let_through()`
 
-Stops standing in the way, having opened. One that takes its turns with the enemies was counted, as the update opened, among what the player can run into, which is listed once an update before any enemy takes its turn: its solid part stands out the update, stopping the player once more, and is taken away as its next turn begins. Nothing else of it is met from now on.
+Stops standing in the way, having opened. Where the game's rules say so (barrier among enemies stands out its update), one that takes its turns with the enemies is counted on, as it was when the update opened, among what the player can run into: its solid part stands out the update, stopping the player once more, and is taken away as its next turn begins. Nothing else of it is met from now on.
 
 #### `self:triggered(what)`
 
@@ -378,19 +392,11 @@ Turns the barrier's solid and its hurtboxes on or off together.
 | --- | --- | --- |
 | `solid` | boolean | Whether it stands in the way, and can be hit, from now on. |
 
-#### `self:unshown()`
+#### `self:stage()`
 
-Whether it is shut and has yet to show itself on its first turn (shown on first turn).
+What it is doing, which is what it shows; none before it is in a room.
 
-**Gives** boolean.
-
-#### `self:set_unshown(unshown)`
-
-Sets it: whether it is shut and has yet to show itself on its first turn (shown on first turn).
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `unshown` | boolean | Whether it is shut and has yet to show itself on its first turn (shown on first turn). |
+**Gives** the name of the state it is in or nil.
 
 #### `self:health()`
 
@@ -461,34 +467,6 @@ Sets it: what plays the look it shows now; null while it shows nothing.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `showing` | something of the game's own, to keep and to give back; may be left out | What plays the look it shows now; null while it shows nothing. |
-
-#### `self:showing_name()`
-
-The name of the look it shows now, as "closed", without the "plain_" of a plain one; its data may have no timeline for it.
-
-**Gives** text.
-
-#### `self:set_showing_name(showing_name)`
-
-Sets it: the name of the look it shows now, as "closed", without the "plain_" of a plain one; its data may have no timeline for it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `showing_name` | text | The name of the look it shows now, as "closed", without the "plain_" of a plain one; its data may have no timeline for it. |
-
-#### `self:opening()`
-
-Whether it is opening still: open, and in the way until that has played.
-
-**Gives** boolean.
-
-#### `self:set_opening(opening)`
-
-Sets it: whether it is opening still: open, and in the way until that has played.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `opening` | boolean | Whether it is opening still: open, and in the way until that has played. |
 
 #### `self:settling()`
 
@@ -647,6 +625,20 @@ The fact that, once recorded, has it set up plain, as one opened and remembered 
 
 **Gives** text.
 
+#### `stand_as_head(self, data_file, remembered_as, plain_once)`
+
+Makes it what the world's layout says stands at its exit, before it is set up: of that kind, held shut and open by nothing, and remembered plainly.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `data_file` | text | The kind's data file. |
+| `remembered_as` | text | What its opening is remembered as; empty for nothing. |
+| `plain_once` | text | What, once so, leaves it plain; empty for nothing. |
+
+#### `be_there_always(self)`
+
+Has it be there whenever its room is, before it is set up, whatever it was there by.
+
 #### `tells_when_opened(self)`
 
 The things told when it opens.
@@ -796,7 +788,7 @@ For one that opens when the player is near: goes on from a look that has played 
 
 #### `let_through(self)`
 
-Stops standing in the way, having opened. One that takes its turns with the enemies was counted, as the update opened, among what the player can run into, which is listed once an update before any enemy takes its turn: its solid part stands out the update, stopping the player once more, and is taken away as its next turn begins. Nothing else of it is met from now on.
+Stops standing in the way, having opened. Where the game's rules say so (barrier among enemies stands out its update), one that takes its turns with the enemies is counted on, as it was when the update opened, among what the player can run into: its solid part stands out the update, stopping the player once more, and is taken away as its next turn begins. Nothing else of it is met from now on.
 
 #### `triggered(self, what)`
 

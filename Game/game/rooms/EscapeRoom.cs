@@ -16,8 +16,14 @@ namespace Game.Rooms;
 /// run; out of doors the length is taken from it again on every update, and the room shakes on with that shake's look.
 /// Each blast is felt in the player's hands, heavy, for as long as it goes off.
 /// </summary>
-public partial class EscapeRoom : RoomSequence
+public partial class EscapeRoom : RoomSequence, Engine.Core.ITakes<Escape>
 {
+    /// <summary>The session's escape's countdown, handed as this is made.</summary>
+    private Escape _escape = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Escape>.Take(Escape service) => _escape = service;
+
     /// <summary>Whether the room is out of doors, where blasts come twice as often and go off only over scenery.</summary>
     [Export]
     public bool Outdoors { get; set; }
@@ -74,7 +80,7 @@ public partial class EscapeRoom : RoomSequence
     /// goes on and its chance is still drawn, as the cartridge's are; the blasts wait.
     /// </summary>
     /// <param name="room">The room being escaped through, whose shake it keeps.</param>
-    protected override void WhileRoomHeld(Room room) => KeepShaking(room, room.Session.Service<Escape>());
+    protected override void WhileRoomHeld(Room room) => KeepShaking(room, _escape);
 
     /// <summary>
     /// Now and then, by chance, the shaking is harder for a while: only its look changes, and however long it runs
@@ -89,16 +95,16 @@ public partial class EscapeRoom : RoomSequence
         {
             if (escape.HarderShakeLeft > 0)
             {
-                if (--escape.HarderShakeLeft == 0)
+                if (escape.CountHarderShake())
                     room.ChangeShake(ShakeStrength, ShakeWay.Across, Reach);
             }
             else
             {
-                uint chance = room.Session.Random.Draw().Number & 0xFFFF;
+                uint chance = room.Random.Draw().Number & 0xFFFF;
                 bool harder = ShakeStrength <= 1 ? chance >> 9 == 0 : chance >> 7 < 3;
                 if (harder)
                 {
-                    escape.HarderShakeLeft = HarderUpdates;
+                    escape.BeginHarderShake(HarderUpdates);
                     room.ChangeShake(ShakeStrength + 1, ShakeWay.Both, Reach);
                 }
             }
@@ -111,22 +117,22 @@ public partial class EscapeRoom : RoomSequence
     /// <inheritdoc/>
     protected override bool Play(Room room, int elapsed)
     {
-        Escape escape = room.Session.Service<Escape>();
+        Escape escape = _escape;
         if (elapsed == 0)
         {
             // As the room is set up it shakes its own way, with no length. A harder spell the room before left is
             // ended, or goes on being counted here: the room shakes its own way through what is left of it.
             if (StartsShakeAfresh)
-                escape.HarderShakeLeft = 0;
+                escape.EndHarderShake();
             room.ChangeShake(ShakeStrength, ShakeWay.Across, Reach);
             room.RunShakeOn();
         }
 
         KeepShaking(room, escape);
-        if (room.Session.Clock.Updates % (Outdoors ? 2 : 4) != 0)
+        if (room.Clock.Updates % (Outdoors ? 2 : 4) != 0)
             return false;
-        RandomDraw where = room.Session.Random.Draw();
-        PixelRect view = room.Session.Camera.View;
+        RandomDraw where = room.Random.Draw();
+        PixelRect view = room.Camera.View;
         var at = PixelPosition.FromWhole(view.Left + where.Part(0, 8), view.Top + where.Part(8, 8));
 
         // Out of doors a blast goes off only over a block that shows scenery: over open space there is none, and no
@@ -135,7 +141,7 @@ public partial class EscapeRoom : RoomSequence
         bool inRoom = at.X.Whole >= 0 && at.Y.Whole >= 0 && at.X.Whole < terrain.WidthInPixels && at.Y.Whole < terrain.HeightInPixels;
         if (Outdoors && inRoom && !terrain.ShowsTileAt(at.X.Whole, at.Y.Whole))
             return false;
-        int kind = room.Session.Random.Draw().Part(0, 4);
+        int kind = room.Random.Draw().Part(0, 4);
         (string effect, string sound) = kind switch
         {
             0 => (SmallExplosionEffect, SmallExplosionSound),
@@ -160,11 +166,11 @@ public partial class EscapeRoom : RoomSequence
             room.Spawn(Effect.Of(timeline, at));
             // A blast is felt, heavy, for as long as it goes off; dust and smoke are not felt.
             if (effect == SmallExplosionEffect)
-                room.Session.Sounds.RequestRumble(new Rumble(RumbleStrength.Heavy, timeline.Updates));
+                room.Sounds.RequestRumble(new Rumble(RumbleStrength.Heavy, timeline.Updates));
         }
 
         if (sound.Length > 0)
-            room.Session.Sounds.Request(sound, channel: "room");
+            room.Sounds.Request(sound, channel: "room");
         return false;
     }
 }

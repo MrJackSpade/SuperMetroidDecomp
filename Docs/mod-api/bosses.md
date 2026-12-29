@@ -937,11 +937,10 @@ Ridley's colours as he shows himself.
 
 ## RidleyFireballValues
 
-What the data file of a ridley fireball gives it.
+What the data file of Ridley's fire gives each piece of it: a fireball, a flare or a flame.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `is` | text | What it is: "fireball", "flare" or "flame". |
 | `flare_across` | text | The data file of the shot of a flare whose flames run across, left where a fireball strikes a floor. |
 | `flare_down` | text | The data file of the shot of a flare whose flames run up and down, left where a fireball strikes a wall. |
 | `flame` | text | The data file of the shot of a flame. |

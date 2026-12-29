@@ -128,7 +128,7 @@ public partial class DraygonCannon : Enemy, ILatchable, Rooms.IShownAtRest
     {
         AlwaysActive = true;
         if (Visual is { } visual)
-            SurfaceEmission.AddFaintTo(visual, Room.Session.Definition.EnemyGlow);
+            SurfaceEmission.AddFaintTo(visual, Room.Definition.EnemyGlow);
 
         _housing = GetNode<ActorVisual>(HousingPart);
         if (StartsBroken)

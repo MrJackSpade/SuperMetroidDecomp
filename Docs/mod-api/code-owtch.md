@@ -69,23 +69,27 @@ Sets it: how far to either side of where it is placed it walks, in pixels.
 | --- | --- | --- |
 | `travel_distance` | whole number | How far to either side of where it is placed it walks, in pixels. |
 
+#### `self:begin_sinking()`
+
+Has it burrow down from its next turn on.
+
+#### `self:walk_off(way)`
+
+Has it walk one way from its next turn on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `way` | one of "left", "right" | The way it walks. |
+
 #### `self:maybe_sink()`
 
 By chance, a fresh number each update of walking, starts it burrowing.
 
 #### `self:doing()`
 
-What it is doing.
+What it is doing, each stage of it a state of its own.
 
-**Gives** one of "moving_left", "moving_right", "underground", "sinking", "rising", "turning_at_left_end".
-
-#### `self:set_doing(doing)`
-
-Sets it: what it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `doing` | one of "moving_left", "moving_right", "underground", "sinking", "rising", "turning_at_left_end" | What it is doing. |
+**Gives** the name of the state it is in.
 
 #### `self:underground()`
 
@@ -168,6 +172,18 @@ How far it walks each update, as a number of pixels.
 How far to either side of where it is placed it walks, in pixels.
 
 **Gives** whole number.
+
+#### `begin_sinking(self)`
+
+Has it burrow down from its next turn on.
+
+#### `walk_off(self, way)`
+
+Has it walk one way from its next turn on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `way` | one of "left", "right" | The way it walks. |
 
 #### `maybe_sink(self)`
 

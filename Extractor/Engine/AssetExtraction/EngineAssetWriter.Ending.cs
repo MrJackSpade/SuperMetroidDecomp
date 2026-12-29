@@ -371,7 +371,6 @@ public sealed partial class EngineAssetWriter
             BurstGlow = Blast(EndingExplosionDisplayDefinitions.BurstGlow, "burst_glow"),
             FinaleExplosion = Blast(EndingExplosionDisplayDefinitions.FinaleExplosion, "finale_explosion"),
             FinaleGlow = Blast(EndingExplosionDisplayDefinitions.FinaleGlow, "finale_glow"),
-            BlastColours = ShadeChange(EndingShades.Loaded(EndingColourLoad.ExplosionBackgrounds).Key, SpriteFamily, blastPlaces),
             BlastSupernova = BlastSteps(EndingColourEffectDefinitions.Supernova),
             BlastWide = BlastSteps(EndingColourEffectDefinitions.WideExplosion),
             BlastSpace = BlastSteps(EndingColourEffectDefinitions.Explosion),

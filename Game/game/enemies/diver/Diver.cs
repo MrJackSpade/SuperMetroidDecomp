@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Mods;
@@ -26,21 +27,11 @@ public partial class Diver : Enemy
     /// <inheritdoc/>
     protected override DiverValues NewValues() => new();
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It hangs until Samus comes within reach to either side.</summary>
-        Hanging,
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Diver> _doing;
 
-        /// <summary>It winds up until its timeline says it is ready.</summary>
-        WindingUp,
-
-        /// <summary>It dives until the ground is under it.</summary>
-        Diving,
-
-        /// <summary>It sinks into the ground, and is then gone.</summary>
-        Burrowing,
-    }
+    /// <summary>A diver, hanging.</summary>
+    public Diver() => _doing = new StateMachine<Diver>(this, new Hanging());
 
     /// <summary>The kinds of a killing hit that throw the debris up: her shots and her bombs.</summary>
     private static readonly HitKind[] ThrowsDebris =
@@ -55,17 +46,8 @@ public partial class Diver : Enemy
     /// <summary>Whether the hit that killed it was one of her shots or bombs.</summary>
     private bool _killedByShotOrBomb;
 
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
-
     /// <summary>How far down it dives each update, in pixels, settled as it winds up.</summary>
     private int _diveStep;
-
-    /// <summary>The updates it goes on burrowing for.</summary>
-    private Countdown _burrowing;
-
-    /// <summary>Whether its timeline has said, since it began to wind up, that it is ready to dive.</summary>
-    private bool _ready;
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -82,57 +64,88 @@ public partial class Diver : Enemy
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        if (cue == "ready")
-            _ready = true;
-        else
+        if (cue != "ready")
             base.OnCue(cue);
+        else if (_doing.Current is WindingUp windingUp)
+            windingUp.BeReady();
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>It hangs until Samus comes within reach to either side.</summary>
+    private sealed class Hanging : State<Diver>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<Diver> Step(Diver diver)
         {
-            case Doing.Hanging:
-                if ((Target.X.Whole - Position.X.Whole) is var across && Math.Abs(across) >= Values.Reach)
-                    return;
-                // How fast it will dive is settled as it starts to wind up, from how far below it Samus is then. The
-                // cartridge counts that distance within 65536 and never asks which is lower, so a Samus above it reads
-                // as far below, and its first step of the dive would pass the room's bottom.
-                _diveStep = Values.DistancePerSpeed > 0 ? ((Target.Y.Whole - Position.Y.Whole) & 0xFFFF) / Values.DistancePerSpeed + Values.DiveSpeed : Values.DiveSpeed;
-                _ready = false;
-                Play("windup");
-                _doing = Doing.WindingUp;
-                return;
+            if (Math.Abs(diver.Target.X.Whole - diver.Position.X.Whole) >= diver.Values.Reach)
+                return this;
 
-            case Doing.WindingUp:
-                if (!_ready)
-                    return;
-                Play("dive");
-                Sound(Values.DiveSound);
-                AlwaysActive = true;
-                _doing = Doing.Diving;
-                return;
+            // How fast it will dive is settled as it starts to wind up, from how far below it Samus is then. The
+            // cartridge counts that distance within 65536 and never asks which is lower, so a Samus above it reads
+            // as far below, and its first step of the dive would pass the room's bottom.
+            diver._diveStep = diver.Values.DistancePerSpeed > 0
+                ? ((diver.Target.Y.Whole - diver.Position.Y.Whole) & 0xFFFF) / diver.Values.DistancePerSpeed + diver.Values.DiveSpeed
+                : diver.Values.DiveSpeed;
+            diver.Play("windup");
+            return new WindingUp();
+        }
+    }
 
-            case Doing.Diving:
-                Dive();
-                return;
+    /// <summary>It winds up until its timeline says it is ready.</summary>
+    private sealed class WindingUp : State<Diver>
+    {
+        /// <summary>Whether its timeline has said, since it began to wind up, that it is ready to dive.</summary>
+        private bool _ready;
 
-            case Doing.Burrowing:
-                _burrowing = _burrowing.Stepped();
-                if (_burrowing.IsOver)
-                {
-                    Vanish();
-                    return;
-                }
+        /// <summary>Takes its timeline's cue "ready".</summary>
+        public void BeReady() => _ready = true;
 
-                if (_burrowing.Remaining == Values.DebrisAt)
-                    ThrowDebris();
-                Position += PixelOffset.FromWhole(0, 1);
-                return;
+        /// <inheritdoc/>
+        public override State<Diver> Step(Diver diver)
+        {
+            if (!_ready)
+                return this;
+            diver.Play("dive");
+            diver.Sound(diver.Values.DiveSound);
+            diver.AlwaysActive = true;
+            return new Diving();
+        }
+    }
 
-            default:
-                throw new InvalidOperationException($"Undefined diver stage {_doing}.");
+    /// <summary>It dives until the ground is under it.</summary>
+    private sealed class Diving : State<Diver>
+    {
+        /// <inheritdoc/>
+        public override State<Diver> Step(Diver diver)
+        {
+            diver.Dive();
+            return diver._doing.Current;
+        }
+    }
+
+    /// <summary>It sinks into the ground, and is then gone.</summary>
+    /// <param name="left">The updates it goes on burrowing for.</param>
+    private sealed class Burrowing(Countdown left) : State<Diver>
+    {
+        /// <summary>The updates it goes on burrowing for.</summary>
+        private Countdown _left = left;
+
+        /// <inheritdoc/>
+        public override State<Diver> Step(Diver diver)
+        {
+            _left = _left.Stepped();
+            if (_left.IsOver)
+            {
+                diver.Vanish();
+                return this;
+            }
+
+            if (_left.Remaining == diver.Values.DebrisAt)
+                diver.ThrowDebris();
+            diver.Position += PixelOffset.FromWhole(0, 1);
+            return this;
         }
     }
 
@@ -156,15 +169,16 @@ public partial class Diver : Enemy
     protected virtual void Dive()
     {
         Collider body = Body ?? throw new InvalidOperationException($"The diver \"{Name}\" has no body collider.");
+
         // Like the cartridge's, it looks only at the row its bottom edge would end in, and a slope there is no ground
         // to it: it dives through slopes, and through anything that would stand between here and that row.
         PixelRect moved = body.RoomRect.MovedBy(0, _diveStep);
         var bottomEdge = new PixelRect(moved.Left, moved.Top + moved.Height - 1, moved.Width, 1);
+
         // Only the room itself is ground to it: its terrain, and what stands as terrain. Another enemy, frozen or not, is none.
         if (!Room.Mover.IsFree(bottomEdge, this, MoveOptions.Plain with { Slopes = SlopeTreatment.Ignore, StoppedBySolids = false }))
         {
-            _burrowing = Countdown.Of(Values.BurrowUpdates);
-            _doing = Doing.Burrowing;
+            _doing.ChangeTo(new Burrowing(Countdown.Of(Values.BurrowUpdates)));
             Sound(Values.BurrowSound);
             return;
         }

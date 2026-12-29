@@ -420,7 +420,7 @@ public sealed class SmarterPatternChecks
                 for (int update = 0; update < 700; update++)
                 {
                     Kept(play);
-                    if ((bug is PipeBug pipe ? pipe.Now.ToString() : Doing(bug)) is not ("Flying" or "FlyingOn" or "Dipping" or "Climbing"))
+                    if (Doing(bug) is not ("Flying" or "FlyingOn" or "Dipping" or "Climbing"))
                     {
                         (went, near) = (null, false);
                         continue;
@@ -448,7 +448,7 @@ public sealed class SmarterPatternChecks
     {
         using GlitchPlay play = Begun(true);
         Enemy zeb = Put(play, "zeb", Middle + 50, 216);
-        for (int update = 0; update < 200 && ((PipeBug)zeb).Now.ToString() != "Flying"; update++)
+        for (int update = 0; update < 200 && Doing(zeb) != "Flying"; update++)
             Kept(play);
         for (int update = 0; update < 260; update++)
         {

@@ -16,7 +16,7 @@ public partial class RisingLiquidQuake : LiquidQuake
     private const int StirredChanceAt = 8;
 
     /// <summary>The quake, of lava and of acid until a room says otherwise.</summary>
-    public RisingLiquidQuake() => Liquids = ["lava", "acid"];
+    public RisingLiquidQuake() => Liquids = [Game.Data.Liquids.Lava, Game.Data.Liquids.Acid];
 
     /// <inheritdoc/>
     protected override QuakeRumble NewRumble() => CartridgeRumble.New();

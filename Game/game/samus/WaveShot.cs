@@ -12,17 +12,17 @@ namespace Game;
 /// first block. A strip past the room's right edge runs on into the next row's first blocks; one starting left of the
 /// room starts at the last column of the cartridge's count of columns, rows below. So a shot by a side edge strikes
 /// blocks along the far side of the room that it never comes near, and what stands on them, as a door's cap: the
-/// cartridge's scan reaches a door cap's block as it reaches any other (Classic #409).
+/// cartridge's scan reaches a door cap's block as it reaches any other.
 /// </summary>
 /// <remarks>
 /// The cartridge counts a coordinate within 65,536 pixels, so one left of the room's edge is near the end of that
 /// count; takes the row within 256, multiplying it by the room's width with eight-bit operands; and steps the block's
 /// place within 32,768. It reacts to no block for a strip spanning more than fifteen blocks after its first, for a shot
 /// whose middle lies past the room's last screen across, or one whose leading edge lies past its last screen down.
-/// Blocks the reading order finds past the room's grid it leaves alone, as Classic's port does.
+/// Blocks the reading order finds past the room's grid it leaves alone.
 /// <para>
 /// Moving across, it strikes as any shot does but where its leading strip's top lies above the room's ceiling while its
-/// middle does not. Then it reads as the cartridge's horizontal scan does (its $94:A2CA; Classic's WaveScanRead): from
+/// middle does not. Then it reads as the cartridge's horizontal scan does (its $94:A2CA): from
 /// the strip's top row, taken within the 256 rows of the count, one row further for each step, its place counted in
 /// halves of a block within 65,536, the room's width added twice a step and once more a half when the first addition
 /// ran past the count. A place on a block's second half reads halfway through that block, and lands on what the room's layout gives as the

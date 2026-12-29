@@ -488,7 +488,7 @@ public sealed class ChozoScriptChecks
             using ModPlaying play = Begun(new ModPlaying(ModPlaying.NewGame, MadeHud.Install));
             new PlayerChoices(play.Session.Configuration).HudStyle = style;
             play.Run(2);
-            Expect.Equal(style, HudStyles.Of(play.Session).Chosen(play.Session));
+            Expect.Equal(style, play.Session.Service<HudStyles>().Chosen(play.Session));
             VisorBand band = Show(play);
             StepTo(play, band, 30);
             Expect.False(ShowsItsOwn(band));

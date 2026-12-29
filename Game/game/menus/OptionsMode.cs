@@ -44,8 +44,20 @@ namespace Game.Menus;
 /// page: the one pressed for it, or, of its standard key and controller's button, the one of the device the player
 /// is on.
 /// </remarks>
-public partial class OptionsMode : GameMode, Settings.IShownUnfiltered
+public partial class OptionsMode : GameMode, Settings.IShownUnfiltered, Engine.Core.ITakes<Schemes.SamusSchemes>, Engine.Core.ITakes<Game.Settings.HudStyles>
 {
+    /// <summary>The session's styles of the HUD, handed as this is made.</summary>
+    private Game.Settings.HudStyles _hudStyles = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Game.Settings.HudStyles>.Take(Game.Settings.HudStyles service) => _hudStyles = service;
+
+    /// <summary>The session's control schemes, handed as this is made.</summary>
+    private Schemes.SamusSchemes _schemes = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Schemes.SamusSchemes>.Take(Schemes.SamusSchemes service) => _schemes = service;
+
     /// <summary>The rows of the cartridge's first page, from the top.</summary>
     private static readonly string[] PrimaryRows = ["start_game", "english_text", "japanese_text", "controller_settings", "special_settings"];
 
@@ -138,12 +150,7 @@ public partial class OptionsMode : GameMode, Settings.IShownUnfiltered
         AddChild(layer);
         var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Backdrop) };
         layer.AddChild(backdrop);
-        // Space reaches on across the wide screen, the stars beside the planet mirrored beyond the standard one's sides (#4435).
-        layer.AddChild(new WidePicture
-        {
-            Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Background),
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.BackgroundStarsWidth,
-        });
+        layer.AddChild(StarsBackdrop.Of(Session.Content, _data.Background, _data.BackgroundStarsWidth));
         _pagePicture = new Sprite2D { Name = "Page", Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         layer.AddChild(_pagePicture);
         _laidOver = new Node2D { Name = "LaidOver" };
@@ -156,7 +163,7 @@ public partial class OptionsMode : GameMode, Settings.IShownUnfiltered
         layer.AddChild(_cursor);
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
-        _mapping = new CartridgeMapping(Session, () => Session.Service<Schemes.SamusSchemes>().Classic(Session), keepsMenuDirections: true);
+        _mapping = new CartridgeMapping(Session, () => _schemes.Classic(Session), keepsMenuDirections: true);
         Show(Page.Primary);
         // Its fades go a level of brightness an update, by the engine's own stepped fade.
         _levels = _data.FadeLevels;
@@ -204,7 +211,7 @@ public partial class OptionsMode : GameMode, Settings.IShownUnfiltered
             Session.Options.Save();
             // A game saved where the map marks nothing (at Ceres) is loaded with no map shown; with no game saved a
             // new one begins, its first update the next, as the cartridge's opening plays from the update after.
-            return GameLoad.OfChosen(Session);
+            return GameLoad.OfChosen(Session, _hudStyles);
         }
 
         if (_afterFade is { } then)

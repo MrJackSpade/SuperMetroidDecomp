@@ -27,9 +27,6 @@ public sealed class StepBubbles
     /// <summary>The pictures of her stride, counted from nought, on which a foot comes down ahead of her.</summary>
     private static readonly int[] Footfalls = [3, 8];
 
-    /// <summary>The liquid bubbles rise from.</summary>
-    private const string Water = "water";
-
     /// <summary>A bubble: a ring three pixels across, a little clearer at its middle.</summary>
     private static readonly Texture2D Bubble = MakeBubble();
 
@@ -47,7 +44,7 @@ public sealed class StepBubbles
         _stride = samus.State is RunningState ? samus.StridePicture : null;
         if (_stride is not { } stride || stride == was || System.Array.IndexOf(Footfalls, stride) < 0)
             return;
-        if (!samus.IsOnGround || !samus.FeetAreInLiquid || samus.Room.Liquid is not { } liquid || liquid.Type.Name != Water)
+        if (!samus.IsOnGround || !samus.FeetAreInLiquid || samus.Room.Liquid is not { } liquid || liquid.Type.Name != Game.Data.Liquids.Water)
             return;
         if (samus.GetNodeOrNull<ActorVisual>("Visual/Picture") is not { ShownPicture: { } picture } shown || !shown.IsVisibleInTree())
             return;
@@ -61,7 +58,7 @@ public sealed class StepBubbles
         // her node were last put at on the display. Its bubbles are drawn from the update it is made on (#4751), never
         // a seed of Godot's own, so the same play shows the same bubbles every time.
         Vector2 place = samus.Position.ToDisplay() + samus.ToLocal(shown.ToGlobal(at));
-        uint seed = unchecked((uint)samus.Room.Session.UpdateNumber);
+        uint seed = unchecked((uint)samus.Room.UpdateNumber);
         Engine.World.Room room = samus.Room;
         // A look of the burst is handed where it rises from, her toe.
         room.LoadLook(LookName, (Room: room, Samus: samus, Place: place, Seed: seed),

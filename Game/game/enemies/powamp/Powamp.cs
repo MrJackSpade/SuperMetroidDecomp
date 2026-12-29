@@ -37,51 +37,20 @@ public partial class Powamp : Enemy, ILatchable
     [Export]
     public virtual bool Untouchable { get; set; }
 
-    /// <summary>What it is doing.</summary>
-    protected internal enum Doing
-    {
-        /// <summary>It rests where it was placed, its balloon empty.</summary>
-        Resting,
-
-        /// <summary>It puffs its balloon up.</summary>
-        Inflating,
-
-        /// <summary>It drifts up, wobbling.</summary>
-        Rising,
-
-        /// <summary>It is as high as it goes, and drifts on until its wobble is back in the middle.</summary>
-        FinishingWiggle,
-
-        /// <summary>The grapple beam holds it, and it drifts up, wobbling, further than it would.</summary>
-        HeldRising,
-
-        /// <summary>Held, it is as high as it goes, and drifts on until its wobble is back in the middle.</summary>
-        HeldFinishingWiggle,
-
-        /// <summary>Held, it stays up until it is let go.</summary>
-        HeldResting,
-
-        /// <summary>It lets the air out of its balloon where it hangs.</summary>
-        Deflating,
-
-        /// <summary>It sinks back to where it rests.</summary>
-        Sinking,
-
-        /// <summary>A hit has emptied its health, and on its next turn its balloon begins to swell for the last time.</summary>
-        FatallyHit,
-
-        /// <summary>It waits out its last moments, and then bursts.</summary>
-        Dying,
-    }
-
     /// <summary>How high its balloon stands above it on each timeline, in pixels, by the timeline's name.</summary>
     private readonly Dictionary<string, int> _balloonHeights = new(StringComparer.Ordinal);
 
     /// <summary>The steps of its wobble, each how far across from where it rests, in pixels; gone through in order and round again.</summary>
     private readonly List<int> _wiggle = [];
 
-    /// <summary>What it is doing.</summary>
-    private Doing _doing;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Powamp> _doing;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Powamp()
+    {
+        _doing = new StateMachine<Powamp>(this, new Resting());
+    }
 
     /// <summary>The updates left of its rest, its puffing up, its letting the air out, or its last moments.</summary>
     private Countdown _wait;
@@ -171,7 +140,8 @@ public partial class Powamp : Enemy, ILatchable
         ArgumentOutOfRangeException.ThrowIfNegative(wiggleStep);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(wiggleStep, _wiggle.Count);
         ArgumentOutOfRangeException.ThrowIfLessThan(wiggleWait, 1);
-        (_doing, _downSpeed) = (Doing.Sinking, downSpeed);
+        _downSpeed = downSpeed;
+        _doing.ChangeTo(new Sinking());
         (_wiggleStep, _wiggleWait) = (wiggleStep, Countdown.Of(wiggleWait));
         Play("body_fast");
         StartBalloon("deflated", sinking: true, pose: "deflated");
@@ -189,7 +159,7 @@ public partial class Powamp : Enemy, ILatchable
             return true;
         }
 
-        _doing = Doing.FatallyHit;
+        _doing.ChangeTo(new FatallyHit());
         return false;
     }
 
@@ -213,121 +183,203 @@ public partial class Powamp : Enemy, ILatchable
     /// <inheritdoc/>
     protected override void Behave()
     {
-        switch (_doing)
+        _doing.Step();
+    }
+
+    /// <summary>It rests where it was placed, its balloon empty.</summary>
+    private sealed class Resting : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
         {
-            case Doing.Resting:
-                if (Countdown.EndsOnStep(ref _wait))
-                {
-                    StartBalloon("inflating", sinking: false, pose: "deflated");
-                    _doing = Doing.Inflating;
-                    _wait = Countdown.Of(Values.InflationUpdates);
-                }
+            if (Countdown.EndsOnStep(ref powamp._wait))
+            {
+                powamp.StartBalloon("inflating", sinking: false, pose: "deflated");
+                powamp._doing.ChangeTo(new Inflating());
+                powamp._wait = Countdown.Of(powamp.Values.InflationUpdates);
+            }
 
-                break;
-
-            case Doing.Inflating:
-                if (Countdown.EndsOnStep(ref _wait))
-                {
-                    _doing = Doing.Rising;
-                    _downSpeed = -Pixels.FromNumber(Values.RiseSpeed);
-                    Play("body_fast", restart: true);
-                }
-
-                break;
-
-            case Doing.Rising:
-                if (_latched)
-                {
-                    _doing = Doing.HeldRising;
-                    Rise(held: true);
-                }
-                else
-                {
-                    Rise(held: false);
-                }
-
-                break;
-
-            case Doing.HeldRising:
-                if (!_latched)
-                    _doing = Doing.FinishingWiggle;
-                else
-                    Rise(held: true);
-                break;
-
-            case Doing.FinishingWiggle:
-                FinishWiggle(held: false);
-                break;
-
-            case Doing.HeldFinishingWiggle:
-                if (!_latched)
-                    _doing = Doing.FinishingWiggle;
-                else
-                    FinishWiggle(held: true);
-                break;
-
-            case Doing.HeldResting:
-                if (!_latched)
-                    StartDeflating();
-                break;
-
-            case Doing.Deflating:
-                if (Countdown.EndsOnStep(ref _wait))
-                {
-                    _doing = Doing.Sinking;
-                    _downSpeed = Pixels.FromNumber(Values.SinkSpeed);
-                }
-
-                break;
-
-            case Doing.Sinking:
-                MoveDownBy(_downSpeed);
-                if (Position.Y.Whole >= _rest.Y.Whole)
-                {
-                    Position = new PixelPosition(Position.X, Position.Y.WithWhole(_rest.Y.Whole));
-                    _doing = Doing.Resting;
-                    _wait = Countdown.Of(Values.RestUpdates);
-                    Play("body_slow", restart: true);
-                }
-
-                break;
-
-            case Doing.FatallyHit:
-                // A balloon that was emptying swells again before the end.
-                if (_balloonSinking && _pose == "halfway")
-                    StartBalloon("inflating_from_halfway", sinking: false, pose: "deflated");
-                else if (_balloonSinking && _pose == "deflated")
-                    StartBalloon("inflating", sinking: false, pose: "deflated");
-                _doing = Doing.Dying;
-                _wait = Countdown.Of(Values.DeathDelay);
-                break;
-
-            case Doing.Dying:
-                if (Countdown.EndsOnStep(ref _wait))
-                {
-                    // It dies in the explosion the place its burst's last spike took names, as the cartridge reads
-                    // the number that spike's making left behind: the second and third places name two of their own,
-                    // and every other place, or a last spike the room had no place for, the first.
-                    Die(Burst() switch
-                    {
-                        1 => Values.BurstDeathSecondPlace,
-                        2 => Values.BurstDeathThirdPlace,
-                        _ => Values.BurstDeath,
-                    });
-                    return;
-                }
-
-                break;
-
-            default:
-                throw new InvalidOperationException($"Undefined Powamp stage {_doing}.");
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
         }
+    }
 
-        ShowBalloon();
+    /// <summary>It puffs its balloon up.</summary>
+    private sealed class Inflating : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
+        {
+            if (Countdown.EndsOnStep(ref powamp._wait))
+            {
+                powamp._doing.ChangeTo(new Rising());
+                powamp._downSpeed = -Pixels.FromNumber(powamp.Values.RiseSpeed);
+                powamp.Play("body_fast", restart: true);
+            }
+
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
+        }
+    }
+
+    /// <summary>It drifts up, wobbling.</summary>
+    private sealed class Rising : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
+        {
+            if (powamp._latched)
+            {
+                powamp._doing.ChangeTo(new HeldRising());
+                powamp.Rise(held: true);
+            }
+            else
+            {
+                powamp.Rise(held: false);
+            }
+
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
+        }
+    }
+
+    /// <summary>It is as high as it goes, and drifts on until its wobble is back in the middle.</summary>
+    private sealed class FinishingWiggle : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
+        {
+            powamp.FinishWiggle(held: false);
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
+        }
+    }
+
+    /// <summary>The grapple beam holds it, and it drifts up, wobbling, further than it would.</summary>
+    private sealed class HeldRising : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
+        {
+            if (!powamp._latched)
+                powamp._doing.ChangeTo(new FinishingWiggle());
+            else
+                powamp.Rise(held: true);
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
+        }
+    }
+
+    /// <summary>Held, it is as high as it goes, and drifts on until its wobble is back in the middle.</summary>
+    private sealed class HeldFinishingWiggle : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
+        {
+            if (!powamp._latched)
+                powamp._doing.ChangeTo(new FinishingWiggle());
+            else
+                powamp.FinishWiggle(held: true);
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
+        }
+    }
+
+    /// <summary>Held, it stays up until it is let go.</summary>
+    private sealed class HeldResting : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
+        {
+            if (!powamp._latched)
+                powamp.StartDeflating();
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
+        }
+    }
+
+    /// <summary>It lets the air out of its balloon where it hangs.</summary>
+    private sealed class Deflating : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
+        {
+            if (Countdown.EndsOnStep(ref powamp._wait))
+            {
+                powamp._doing.ChangeTo(new Sinking());
+                powamp._downSpeed = Pixels.FromNumber(powamp.Values.SinkSpeed);
+            }
+
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
+        }
+    }
+
+    /// <summary>It sinks back to where it rests.</summary>
+    private sealed class Sinking : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
+        {
+            powamp.MoveDownBy(powamp._downSpeed);
+            if (powamp.Position.Y.Whole >= powamp._rest.Y.Whole)
+            {
+                powamp.Position = new PixelPosition(powamp.Position.X, powamp.Position.Y.WithWhole(powamp._rest.Y.Whole));
+                powamp._doing.ChangeTo(new Resting());
+                powamp._wait = Countdown.Of(powamp.Values.RestUpdates);
+                powamp.Play("body_slow", restart: true);
+            }
+
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
+        }
+    }
+
+    /// <summary>A hit has emptied its health, and on its next turn its balloon begins to swell for the last time.</summary>
+    private sealed class FatallyHit : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
+        {
+            // A balloon that was emptying swells again before the end.
+            if (powamp._balloonSinking && powamp._pose == "halfway")
+                powamp.StartBalloon("inflating_from_halfway", sinking: false, pose: "deflated");
+            else if (powamp._balloonSinking && powamp._pose == "deflated")
+                powamp.StartBalloon("inflating", sinking: false, pose: "deflated");
+            powamp._doing.ChangeTo(new Dying());
+            powamp._wait = Countdown.Of(powamp.Values.DeathDelay);
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
+        }
+    }
+
+    /// <summary>It waits out its last moments, and then bursts.</summary>
+    private sealed class Dying : State<Powamp>
+    {
+        /// <inheritdoc/>
+        public override State<Powamp> Step(Powamp powamp)
+        {
+            if (Countdown.EndsOnStep(ref powamp._wait))
+            {
+                // It dies in the explosion the place its burst's last spike took names, as the cartridge reads
+                // the number that spike's making left behind: the second and third places name two of their own,
+                // and every other place, or a last spike the room had no place for, the first.
+                powamp.Die(powamp.Burst() switch
+                {
+                    1 => powamp.Values.BurstDeathSecondPlace,
+                    2 => powamp.Values.BurstDeathThirdPlace,
+                    _ => powamp.Values.BurstDeath,
+                });
+                return powamp._doing.Current;
+            }
+
+            powamp.ShowBalloon();
+            return powamp._doing.Current;
+        }
     }
 
     /// <summary>Whether a fatal hit has landed and it is on its way to bursting.</summary>
-    protected virtual bool IsDying => _doing is Doing.FatallyHit or Doing.Dying;
+    protected virtual bool IsDying => _doing.Current is FatallyHit or Dying;
 
     /// <summary>Climbs one update, wobbling, until it is as high as it goes or something stops it.</summary>
     /// <param name="held">Whether the grapple beam holds it, which has it climb the distance it is placed with and stay up after.</param>
@@ -339,9 +391,9 @@ public partial class Powamp : Enemy, ILatchable
         if (!stopped && !highEnough)
             return;
         if (_wiggle[_wiggleStep] != 0)
-            _doing = held ? Doing.HeldFinishingWiggle : Doing.FinishingWiggle;
+            _doing.ChangeTo(held ? new HeldFinishingWiggle() : new FinishingWiggle());
         else if (held)
-            _doing = Doing.HeldResting;
+            _doing.ChangeTo(new HeldResting());
         else
             StartDeflating();
     }
@@ -353,7 +405,7 @@ public partial class Powamp : Enemy, ILatchable
         if (!Wiggle(stopWhenCentred: true))
             MoveDownBy(_downSpeed);
         else if (held)
-            _doing = Doing.HeldResting;
+            _doing.ChangeTo(new HeldResting());
         else
             StartDeflating();
     }
@@ -382,7 +434,7 @@ public partial class Powamp : Enemy, ILatchable
     /// <summary>Starts letting the air out of its balloon.</summary>
     protected virtual void StartDeflating()
     {
-        _doing = Doing.Deflating;
+        _doing.ChangeTo(new Deflating());
         _wait = Countdown.Of(Values.InflationUpdates);
         StartBalloon("sinking", sinking: true, pose: "full");
     }

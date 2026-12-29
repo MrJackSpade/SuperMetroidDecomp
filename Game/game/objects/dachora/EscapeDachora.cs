@@ -30,7 +30,7 @@ public partial class EscapeDachora : Creature
     /// <remarks>Come into once the animals have escaped, its cell is empty: it has gone (the owner's, 2026-12-03, #4429).</remarks>
     protected override void OnEnterRoom()
     {
-        if (Room.Session.Progress.Has(StoryEvents.AnimalsEscaped))
+        if (Room.Progress.Has(StoryEvents.AnimalsEscaped))
         {
             Room.Remove(this);
             return;
@@ -50,7 +50,7 @@ public partial class EscapeDachora : Creature
                     Play($"high_tide_after_{parts[1]}_lap", restart: true);
                 break;
             case "lap_ends":
-                if (Room.Session.Progress.Has(StoryEvents.AnimalsEscaped))
+                if (Room.Progress.Has(StoryEvents.AnimalsEscaped))
                     Play($"escape_after_{parts[1]}_lap", restart: true);
                 break;
             case "move":

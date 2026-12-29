@@ -9,36 +9,6 @@ using Godot;
 namespace Game.Menus;
 
 /// <summary>
-/// The row of tabs of the pause screen's CONFIGURATION page, as the options menu shows it: the tabs' names, a kind of
-/// setting each, and QUIT TO TITLE at the row's end where the page has it (null where it has none, as at home, where
-/// B BACK leaves); the tab shown, and whether QUIT TO TITLE is chosen; whether the cursor is on the row, rather than on
-/// a setting; and whether the row turns, as it does on a tab and not on a page a tab opens.
-/// </summary>
-/// <param name="Names">The tabs' names, in order, in the player's language.</param>
-/// <param name="Quit">The words of QUIT TO TITLE; null where the row has none.</param>
-/// <param name="Shown">Which tab is shown, the first being 0; the one a page a tab opens is under.</param>
-/// <param name="QuitChosen">Whether the cursor is on QUIT TO TITLE where it is on the row at all.</param>
-/// <param name="OnRow">Whether the cursor is on the row.</param>
-/// <param name="Turns">False on a page a tab opens, where the row is not gone to.</param>
-public sealed record OptionsTabs(IReadOnlyList<string> Names, string? Quit, int Shown, bool QuitChosen, bool OnRow, bool Turns);
-
-/// <summary>A look of the options menu that has a row of tabs over its pages, and its buttons in a corner.</summary>
-public interface ITabbedOptionsLook : IOptionsLook
-{
-    /// <summary>The buttons that do something on the page, in its corner.</summary>
-    CornerButtons Corner { get; }
-
-    /// <summary>Shows the row of tabs over the page.</summary>
-    /// <param name="tabs">The tabs, which is shown and where the cursor is.</param>
-    /// <param name="lay">Whether to lay the page out at once; false where it is about to be shown anew, which lays it.</param>
-    void ShowTabs(OptionsTabs tabs, bool lay = true);
-
-    /// <summary>Which tab the pointer is on, from nought, QUIT TO TITLE coming after the last; null for none.</summary>
-    /// <param name="pointer">Where it is on the display.</param>
-    int? TabAt(Pointer pointer);
-}
-
-/// <summary>
 /// The options menu's pages as a page of the pause screen (#4692), and from the title as the same page, drawn with the
 /// pieces the pause screen's own pictures are cut into and written in its own letterings, the equipment page's
 /// (<see cref="OptionsDress"/>): the pause screen's frame and grid, as wide as the display lets it be and down to the bar

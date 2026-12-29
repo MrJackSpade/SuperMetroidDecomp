@@ -21,7 +21,7 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
 {
     /// <summary>Which of the places is this source's own.</summary>
     [Export]
-    public virtual int OwnPlace { get; set; }
+    public virtual int OwnPlace { get; private set; }
 
     /// <summary>The Rinka it made last, which it puts out when it is stopped; null before its first.</summary>
     private Rinka? _rinka;
@@ -38,7 +38,7 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
         // What its first Rinka's place is chosen by is taken before the spawner makes it, as the room is set up.
         // The place it looks at first is its own as placed, then the last it took.
         LastPlace = OwnPlace;
-        _viewAtSetUp = Room.Session.PlayView;
+        _viewAtSetUp = Room.PlayView;
         base.OnEnterRoom();
     }
 
@@ -73,13 +73,13 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     /// <inheritdoc/>
     protected override Enemy CreateEnemy()
     {
-        PixelRect view = _viewAtSetUp ?? Room.Session.PlayView;
+        PixelRect view = _viewAtSetUp ?? Room.PlayView;
         _viewAtSetUp = null;
         Vector2I place = TakePlace(view) ?? throw new InvalidOperationException($"The Rinka source \"{Name}\" took no place.");
         Position = PixelPosition.FromWhole(place.X, place.Y);
         var rinka = base.CreateEnemy() as Rinka
             ?? throw new InvalidOperationException($"The Rinka source \"{Name}\" makes something that is not a Rinka.");
-        rinka.Source = this;
+        rinka.ComeFrom(this);
         _rinka = rinka;
         return rinka;
     }
@@ -106,7 +106,7 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     public virtual Vector2I PlaceAnew()
     {
         HeldPlace = -1;
-        return TakePlace(Room.Session.PlayView) ?? throw new InvalidOperationException($"The Rinka source \"{Name}\" took no place.");
+        return TakePlace(Room.PlayView) ?? throw new InvalidOperationException($"The Rinka source \"{Name}\" took no place.");
     }
 
     /// <summary>

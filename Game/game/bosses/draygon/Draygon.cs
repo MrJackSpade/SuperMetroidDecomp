@@ -55,81 +55,6 @@ public partial class Draygon : Boss
     /// <inheritdoc/>
     protected override DraygonValues NewValues() => new();
 
-    protected internal enum Phase
-    {
-        /// <summary>It waits out of sight, its brood waiting to dance.</summary>
-        IntroDelay,
-
-        /// <summary>Its brood dances.</summary>
-        IntroDance,
-
-        /// <summary>It works out a swoop from the left to the right.</summary>
-        SwoopSetupRight,
-
-        /// <summary>It works out a swoop from the right back to the left.</summary>
-        SwoopSetupLeft,
-
-        /// <summary>It swoops down to the swim line, across toward where Samus was as the swoop began.</summary>
-        SwoopDown,
-
-        /// <summary>It is at the bottom of its swoop, where its speed across is set anew for the way up.</summary>
-        SwoopApex,
-
-        /// <summary>It swoops up to the far side, at the end of which it swoops back or swims through spitting.</summary>
-        SwoopUp,
-
-        /// <summary>It is put beyond the chamber's side on the swim line, for a pass of goop.</summary>
-        GoopSetup,
-
-        /// <summary>It swims in until Samus is near enough to spit at.</summary>
-        GoopApproach,
-
-        /// <summary>It swims on, spitting goop now and then.</summary>
-        GoopSpit,
-
-        /// <summary>It has done spitting and swims on out of the chamber.</summary>
-        GoopRecovery,
-
-        /// <summary>It chases a Samus slowed by goop, to close its claws on her.</summary>
-        TryGrab,
-
-        /// <summary>Her grapple beam was out as its claws closed, and wards it off.</summary>
-        RepelGrapple,
-
-        /// <summary>It carries her to the middle of the chamber.</summary>
-        Carry,
-
-        /// <summary>It winds upward with her in a widening spiral.</summary>
-        Flail,
-
-        /// <summary>It begins a lash of its tail in the midst of the spiral.</summary>
-        BeginTailWhip,
-
-        /// <summary>It hangs where it is while its tail lashes her.</summary>
-        TailWhip,
-
-        /// <summary>The spiral is over, and it begins its last lashes.</summary>
-        FinalWhips,
-
-        /// <summary>It lashes her until its tail's timeline says to let her go.</summary>
-        FinalWhipsWait,
-
-        /// <summary>It lets her go.</summary>
-        Release,
-
-        /// <summary>It flies up out of the chamber, to begin its swoops again from the left.</summary>
-        FlyUp,
-
-        /// <summary>Dead, it drifts to where it will lie.</summary>
-        Dying,
-
-        /// <summary>It lies on the floor while its brood gathers over it.</summary>
-        DyingWait,
-
-        /// <summary>It sinks away into the floor, and is gone once it has.</summary>
-        DyingSink,
-    }
-
     /// <summary>One of its brood that comes to bury it.</summary>
     /// <param name="X">How far across the room it starts, in pixels.</param>
     /// <param name="Y">How far down the room it starts, in pixels.</param>
@@ -180,11 +105,17 @@ public partial class Draygon : Boss
     /// <summary>Whether its dying cry has put it out of reach of every hit and touch.</summary>
     private bool _intangible;
 
-    /// <summary>What it is doing.</summary>
-    private Phase _phase;
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
+    private readonly StateMachine<Draygon> _phase;
+
+    /// <summary>Makes it, in the first of its stages.</summary>
+    public Draygon()
+    {
+        _phase = new StateMachine<Draygon>(this, new IntroDelay());
+    }
 
     /// <summary>The swoop it sets up once the pass of goop under way has left the chamber.</summary>
-    private Phase _afterGoop;
+    private bool _swoopsRightAfterGoop;
 
     /// <summary>The way its swoop or its pass of goop goes across the chamber.</summary>
     private Facing _pass = Facing.Right;
@@ -420,27 +351,26 @@ public partial class Draygon : Boss
     }
 
     /// <summary>Whether its wall cannons fire during what it is doing now.</summary>
-    protected virtual bool CannonsFire => _phase switch
+    protected virtual bool CannonsFire => _phase.Current switch
     {
-        Phase.IntroDelay or Phase.IntroDance or Phase.SwoopSetupRight or Phase.SwoopSetupLeft or Phase.SwoopDown or
-            Phase.SwoopApex or Phase.SwoopUp or Phase.GoopApproach or Phase.TryGrab or Phase.FlyUp => true,
-        Phase.GoopSetup or Phase.GoopSpit => _pass == Facing.Right,
+        IntroDelay or IntroDance or SwoopSetupRight or SwoopSetupLeft or SwoopDown or
+            SwoopApex or SwoopUp or GoopApproach or TryGrab or FlyUp => true,
+        GoopSetup or GoopSpit => _pass == Facing.Right,
         _ => false,
     };
 
     /// <summary>Whether its breath bubbles up during what it is doing now.</summary>
-    protected virtual bool Breathes => _phase switch
+    protected virtual bool Breathes => _phase.Current switch
     {
-        Phase.SwoopDown or Phase.GoopApproach or Phase.GoopRecovery => true,
-        Phase.SwoopUp => _pass == Facing.Left,
+        SwoopDown or GoopApproach or GoopRecovery => true,
+        SwoopUp => _pass == Facing.Left,
         _ => false,
     };
 
     /// <inheritdoc/>
     protected override void Behave()
     {
-        long clock = Room.Session.Clock.Updates;
-        Player samus = Room.Player;
+        long clock = Room.Clock.Updates;
         if (CannonsFire && clock % 64 == 0)
         {
             // One of its cannons, or none, picked by chance, fires at Samus if it is still whole.
@@ -452,344 +382,582 @@ public partial class Draygon : Boss
         if (Breathes && Updates % 128 == 0 && Values.BubbleEffect.Length > 0)
             LeaveEffect(Values.BubbleEffect, Position + PixelOffset.FromWhole(-16, -16));
 
-        switch (_phase)
+        _phase.Step();
+    }
+
+    /// <summary>It waits out of sight, its brood waiting to dance.</summary>
+    private sealed class IntroDelay : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
         {
-            case Phase.IntroDelay:
-                if (_wait == Values.IntroUpdates)
+            if (draygon._wait == draygon.Values.IntroUpdates)
+            {
+                // Its brood waits at the left of the swim line until each sets off. They are creatures, and glow
+                // faintly as every enemy does (#4601).
+                foreach (int delay in draygon._dancerDelays)
                 {
-                    // Its brood waits at the left of the swim line until each sets off. They are creatures, and glow
-                    // faintly as every enemy does (#4601).
-                    foreach (int delay in _dancerDelays)
-                    {
-                        Effect dancer = LeaveEffect(Values.DancerEffect, PixelPosition.FromWhole(16, Values.SwimLineY));
-                        dancer.GlowFaintly(Room.Session.Definition.EnemyGlow);
-                        _dancers.Add((dancer, delay, 0));
-                    }
+                    Effect dancer = draygon.LeaveEffect(draygon.Values.DancerEffect, PixelPosition.FromWhole(16, draygon.Values.SwimLineY));
+                    dancer.GlowFaintly(draygon.Room.Definition.EnemyGlow);
+                    draygon._dancers.Add((dancer, delay, 0));
                 }
+            }
 
-                // The delay is counted out over its updates, and the dance begins on the one after.
-                if (_wait > 0)
-                {
-                    _wait--;
-                    break;
-                }
+            // The delay is counted out over its updates, and the dance begins on the one after.
+            if (draygon._wait > 0)
+            {
+                draygon._wait--;
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
 
-                _phase = Phase.IntroDance;
-                _danced = 0;
-                break;
-
-            case Phase.IntroDance:
-                if (_danced >= Values.IntroDanceUpdates)
-                {
-                    _phase = Phase.SwoopSetupRight;
-                    _pass = Facing.Right;
-                    break;
-                }
-
-                StepDancers();
-                _danced++;
-                break;
-
-            case Phase.SwoopSetupRight:
-                BuildSwoop();
-                SetSwoopSpeed(Math.Abs(samus.Position.X.Whole - _leftStart.X.Whole), Facing.Right);
-                _swoopLeft = _swoopHeights.Count;
-                _phase = Phase.SwoopDown;
-                Face(Facing.Right);
-                break;
-
-            case Phase.SwoopSetupLeft:
-                SetSwoopSpeed(Math.Abs(_leftStart.X.Whole + Values.RightSideDistance - samus.Position.X.Whole), Facing.Left);
-                _swoopLeft = _swoopHeights.Count;
-                _phase = Phase.SwoopDown;
-                Face(Facing.Left);
-                break;
-
-            case Phase.SwoopDown:
-                if (_swoopLeft == 26)
-                    PlayPart("Arms", _pass == Facing.Right ? "arms_reach_right" : "arms_reach_left");
-                Position = new PixelPosition(Position.X, Position.Y.WithWhole(HeightAt(_swoopLeft)));
-                if (--_swoopLeft == 0)
-                    _phase = Phase.SwoopApex;
-                else
-                    Position += new PixelOffset(_acrossSpeed, Pixels.Zero);
-                break;
-
-            case Phase.SwoopApex:
-                SetSwoopSpeed(_pass == Facing.Right ? Values.RightSideDistance - Position.X.Whole : Math.Abs(Position.X.Whole - _leftStart.X.Whole), _pass);
-                _swoopLeft = 0;
-                _phase = Phase.SwoopUp;
-                break;
-
-            case Phase.SwoopUp:
-                if (_swoopLeft == 26)
-                    PlayPart("Arms", _pass == Facing.Right ? "arms_right" : "arms_left");
-                Position = new PixelPosition(Position.X, Position.Y.WithWhole(HeightAt(_swoopLeft)));
-                if (++_swoopLeft < _swoopHeights.Count)
-                {
-                    Position += new PixelOffset(_acrossSpeed, Pixels.Zero);
-                    break;
-                }
-
-                // At the end of a pass it swoops back, or as likely swims through spitting goop.
-                bool swoops = Random.Last.Part(0, 1) == 1;
-                if (_pass == Facing.Right)
-                {
-                    _pass = Facing.Left;
-                    _phase = swoops ? Phase.SwoopSetupLeft : Phase.GoopSetup;
-                    _afterGoop = Phase.SwoopSetupRight;
-                }
-                else
-                {
-                    PutAt(_leftStart.X.Whole, swoops ? _leftStart.Y.Whole : Position.Y.Whole);
-                    _pass = Facing.Right;
-                    _phase = swoops ? Phase.SwoopSetupRight : Phase.GoopSetup;
-                    _afterGoop = Phase.SwoopSetupLeft;
-                }
-
-                break;
-
-            case Phase.GoopSetup:
-                PutAt(_pass == Facing.Right ? -80 : _leftStart.X.Whole + Values.RightSideDistance, Values.SwimLineY);
-                _acrossSpeed = _pass.Toward(Pixels.FromWhole(1));
-                _goopAngle = 0;
-                _phase = Phase.GoopApproach;
-                Face(_pass);
-                break;
-
-            case Phase.GoopApproach:
-                if (Math.Abs(Position.X.Whole - samus.Position.X.Whole) < Values.GoopRange)
-                {
-                    _phase = Phase.GoopSpit;
-                    _goopsLeft = Values.GoopsPerPass;
-                    break;
-                }
-
-                SwimAlong();
-                break;
-
-            case Phase.GoopSpit:
-                if (samus.SpeedHalvings != 0)
-                {
-                    _phase = Phase.TryGrab;
-                    break;
-                }
-
-                if (Random.Last.Part(0, 4) == 0)
-                {
-                    if (--_goopsLeft <= 0)
-                    {
-                        EndGoopSpitting();
-                        break;
-                    }
-
-                    Play(_pass == Facing.Right ? "fire_goop_right" : "fire_goop_left", restart: true);
-                }
-
-                SwimAlong();
-                if (HasLeftArena())
-                    EndGoopSpitting();
-                break;
-
-            case Phase.GoopRecovery:
-                if (_pass == Facing.Left && samus.SpeedHalvings != 0)
-                {
-                    _phase = Phase.TryGrab;
-                    break;
-                }
-
-                SwimAlong();
-                if (!HasLeftArena())
-                    break;
-                _phase = _afterGoop;
-                PutAt(_pass == Facing.Right ? 592 : -80, -80);
-                _pass = _pass.Opposite();
-                break;
-
-            case Phase.TryGrab:
-                if (samus.SpeedHalvings == 0)
-                {
-                    _phase = Phase.FlyUp;
-                    break;
-                }
-
-                _passesThroughSamus = true;
-                int claw = Position.X.Whole + (Facing == Facing.Right ? 8 : -8);
-                if (Math.Abs(claw - samus.Position.X.Whole) >= 8 || Math.Abs(Position.Y.Whole - samus.Position.Y.Whole) >= 8)
-                {
-                    MoveToward(samus.Position, Values.ChaseSpeed);
-                    break;
-                }
-
-                PlayPart("Arms", Facing == Facing.Right ? "arms_grab_right" : "arms_grab_left");
-                if (samus is IGrapples { LineIsOut: true })
-                {
-                    // Her grapple beam, out as its claws close, wards it off.
-                    _phase = Phase.RepelGrapple;
-                    break;
-                }
-
-                samus.Facing = Facing;
-                _grip = new Grip(Values.EscapePresses);
-                ((ICanBeSeized)samus).Seize(_grip);
-                _holds = true;
-                // A grab sets the whole pixels of the height its spiral winds about and leaves the part of a pixel the
-                // fight's last spiral lifted it to, so that part decides on which updates this one rises a pixel.
-                (_spiralRadius, _spiralAngle, _spiralTurn, _spiralY) = (Pixels.Zero, 3 * Turns.PerTurn / 4, 8 * 256, _spiralY.WithWhole(384));
-                _phase = Phase.Carry;
-                break;
-
-            case Phase.RepelGrapple:
-                // Her line drops her: on her next update it ends and stands her where she is, as the cartridge sets
-                // the line to its dropped step as her line repels it.
-                (samus as IGrapples)?.DropFromLine();
-                _phase = Phase.Release;
-                break;
-
-            case Phase.Carry:
-                if (TakesCurrent(samus))
-                    break;
-                if (Math.Abs(Position.X.Whole - 256) < 2 && Math.Abs(Position.Y.Whole - 384) < 2)
-                {
-                    _phase = Phase.Flail;
-                    Play(Facing == Facing.Right ? "roar_right" : "roar_left", restart: true);
-                    break;
-                }
-
-                MoveToward(PixelPosition.FromWhole(256, 384), Values.ChaseSpeed);
-                CarrySamus(samus);
-                break;
-
-            case Phase.Flail:
-                if (TakesCurrent(samus))
-                    break;
-                if (Random.Last.Part(0, 8) == 0)
-                {
-                    _phase = Phase.BeginTailWhip;
-                    break;
-                }
-
-                // It winds upward in a widening spiral, four times as wide as it is tall.
-                PutAt(
-                    256 + CartridgeAngles.CircleCosine(_spiralAngle, _spiralRadius.Whole).Whole,
-                    _spiralY.Whole + CartridgeAngles.CircleSine(_spiralAngle + Turns.PerTurn / 2, _spiralRadius.Whole / 4).Whole);
-                if (Updates % 8 == 0 && Values.FoamEffect.Length > 0)
-                    LeaveEffect(Values.FoamEffect, Mouth);
-                _spiralRadius += Pixels.FromNumber(0.125);
-                if (_spiralRadius.Whole >= 160)
-                {
-                    _phase = Phase.FinalWhips;
-                    break;
-                }
-
-                // Its turning slows by a little each update; only whole steps of it count.
-                _spiralTurn--;
-                _spiralAngle = Turns.Wrap(_spiralAngle + (_spiralTurn >> 8));
-                _spiralY -= Pixels.FromNumber(0.25);
-                if (_spiralY.Whole < 64)
-                {
-                    _phase = Phase.FinalWhips;
-                    break;
-                }
-
-                CarrySamus(samus);
-                break;
-
-            case Phase.BeginTailWhip:
-                _wait = 64;
-                _phase = Phase.TailWhip;
-                StepTailWhip(samus);
-                PlayPart("Tail", Facing == Facing.Right ? "tail_whip_right" : "tail_whip_left", restart: true);
-                break;
-
-            case Phase.TailWhip:
-                StepTailWhip(samus);
-                break;
-
-            case Phase.FinalWhips:
-                PlayPart("Tail", Facing == Facing.Right ? "tail_final_whips_right" : "tail_final_whips_left", restart: true);
-                _phase = Phase.FinalWhipsWait;
-                CarrySamus(samus);
-                break;
-
-            case Phase.FinalWhipsWait:
-                CarrySamus(samus);
-                break;
-
-            case Phase.Release:
-                LetSamusGo();
-                _phase = Phase.FlyUp;
-                _passesThroughSamus = false;
-                PlayPart("Tail", Facing == Facing.Right ? "tail_right" : "tail_left");
-                break;
-
-            case Phase.FlyUp:
-                Position -= PixelOffset.FromWhole(0, 4);
-                if (Position.Y.Whole >= 0)
-                    break;
-                _passesThroughSamus = false;
-                _phase = Phase.SwoopSetupRight;
-                _pass = Facing.Right;
-                PutAt(_leftStart.X.Whole, _leftStart.Y.Whole);
-                break;
-
-            case Phase.Dying:
-                if (Updates % 16 == 0 && Values.FoamEffect.Length > 0)
-                    LeaveEffect(Values.FoamEffect, Mouth);
-                // It drifts toward where it will lie, aiming by quarters of a block.
-                Drift(CartridgeAngles.AimAngle(256 / 4 - Position.X.Whole / 4, 480 / 4 - Position.Y.Whole / 4), 1);
-                if (Math.Abs(Position.X.Whole - 256) >= 4 || Math.Abs(Position.Y.Whole - 480) >= 4)
-                    break;
-                foreach (Burier one in _buriers)
-                {
-                    // Its heading is the way it drifts, from the right through down; the cartridge drifts it back along
-                    // the opposite heading, counted from the right through up.
-                    PixelOffset drift = -CartridgeAngles.VelocityAlong(Turns.PerTurn / 2 - one.Heading, 1).OverOneUpdate;
-                    _burying.Add((LeaveEffect(one.Effect, PixelPosition.FromWhole(one.X, one.Y)), drift));
-                }
-
-                _phase = Phase.DyingWait;
-                AskVictoryMusic();
-                _wait = 416;
-                Play("rest", restart: true);
-                foreach (string part in new[] { "Tail", "Arms" })
-                {
-                    StopPart(part);
-                    GetNodeOrNull<ActorVisual>(part)?.SetShown(false);
-                }
-
-                PlayPart("Eye", Facing == Facing.Right ? "eye_dead_right" : "eye_dead_left");
-                break;
-
-            case Phase.DyingWait:
-                Smoke(clock);
-                if (--_wait <= 0)
-                    _phase = Phase.DyingSink;
-                else
-                    MoveBurialBrood();
-                break;
-
-            case Phase.DyingSink:
-                Smoke(clock);
-                MoveBurialBrood();
-                Position += PixelOffset.FromWhole(0, 1);
-                if (Position.Y.Whole < 576)
-                    break;
-                for (int drop = 0; drop < Values.DeathDrops; drop++)
-                    Drop(_scatteredDrops, PixelPosition.Origin + Scattered(_dropScatter));
-
-                foreach ((Effect sprite, _) in _burying)
-                    Room.Remove(sprite);
-                _burying.Clear();
-                Die();
-                return;
-
-            default:
-                throw new InvalidOperationException($"Draygon has no phase {_phase}.");
+            draygon._phase.ChangeTo(new IntroDance());
+            draygon._danced = 0;
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
         }
+    }
 
+    /// <summary>Its brood dances.</summary>
+    private sealed class IntroDance : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            if (draygon._danced >= draygon.Values.IntroDanceUpdates)
+            {
+                draygon._phase.ChangeTo(new SwoopSetupRight());
+                draygon._pass = Facing.Right;
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            draygon.StepDancers();
+            draygon._danced++;
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It works out a swoop from the left to the right.</summary>
+    private sealed class SwoopSetupRight : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            draygon.BuildSwoop();
+            draygon.SetSwoopSpeed(Math.Abs(samus.Position.X.Whole - draygon._leftStart.X.Whole), Facing.Right);
+            draygon._swoopLeft = draygon._swoopHeights.Count;
+            draygon._phase.ChangeTo(new SwoopDown());
+            draygon.Face(Facing.Right);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It works out a swoop from the right back to the left.</summary>
+    private sealed class SwoopSetupLeft : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            draygon.SetSwoopSpeed(Math.Abs(draygon._leftStart.X.Whole + draygon.Values.RightSideDistance - samus.Position.X.Whole), Facing.Left);
+            draygon._swoopLeft = draygon._swoopHeights.Count;
+            draygon._phase.ChangeTo(new SwoopDown());
+            draygon.Face(Facing.Left);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It swoops down to the swim line, across toward where Samus was as the swoop began.</summary>
+    private sealed class SwoopDown : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            if (draygon._swoopLeft == 26)
+                draygon.PlayPart("Arms", draygon._pass == Facing.Right ? "arms_reach_right" : "arms_reach_left");
+            draygon.Position = new PixelPosition(draygon.Position.X, draygon.Position.Y.WithWhole(draygon.HeightAt(draygon._swoopLeft)));
+            if (--draygon._swoopLeft == 0)
+                draygon._phase.ChangeTo(new SwoopApex());
+            else
+                draygon.Position += new PixelOffset(draygon._acrossSpeed, Pixels.Zero);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It is at the bottom of its swoop, where its speed across is set anew for the way up.</summary>
+    private sealed class SwoopApex : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            draygon.SetSwoopSpeed(draygon._pass == Facing.Right ? draygon.Values.RightSideDistance - draygon.Position.X.Whole : Math.Abs(draygon.Position.X.Whole - draygon._leftStart.X.Whole), draygon._pass);
+            draygon._swoopLeft = 0;
+            draygon._phase.ChangeTo(new SwoopUp());
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It swoops up to the far side, at the end of which it swoops back or swims through spitting.</summary>
+    private sealed class SwoopUp : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            if (draygon._swoopLeft == 26)
+                draygon.PlayPart("Arms", draygon._pass == Facing.Right ? "arms_right" : "arms_left");
+            draygon.Position = new PixelPosition(draygon.Position.X, draygon.Position.Y.WithWhole(draygon.HeightAt(draygon._swoopLeft)));
+            if (++draygon._swoopLeft < draygon._swoopHeights.Count)
+            {
+                draygon.Position += new PixelOffset(draygon._acrossSpeed, Pixels.Zero);
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            // At the end of a pass it swoops back, or as likely swims through spitting goop.
+            bool swoops = draygon.Random.Last.Part(0, 1) == 1;
+            if (draygon._pass == Facing.Right)
+            {
+                draygon._pass = Facing.Left;
+                draygon._phase.ChangeTo(swoops ? new SwoopSetupLeft() : new GoopSetup());
+                draygon._swoopsRightAfterGoop = true;
+            }
+            else
+            {
+                draygon.PutAt(draygon._leftStart.X.Whole, swoops ? draygon._leftStart.Y.Whole : draygon.Position.Y.Whole);
+                draygon._pass = Facing.Right;
+                draygon._phase.ChangeTo(swoops ? new SwoopSetupRight() : new GoopSetup());
+                draygon._swoopsRightAfterGoop = false;
+            }
+
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It is put beyond the chamber's side on the swim line, for a pass of goop.</summary>
+    private sealed class GoopSetup : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            draygon.PutAt(draygon._pass == Facing.Right ? -80 : draygon._leftStart.X.Whole + draygon.Values.RightSideDistance, draygon.Values.SwimLineY);
+            draygon._acrossSpeed = draygon._pass.Toward(Pixels.FromWhole(1));
+            draygon._goopAngle = 0;
+            draygon._phase.ChangeTo(new GoopApproach());
+            draygon.Face(draygon._pass);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It swims in until Samus is near enough to spit at.</summary>
+    private sealed class GoopApproach : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            if (Math.Abs(draygon.Position.X.Whole - samus.Position.X.Whole) < draygon.Values.GoopRange)
+            {
+                draygon._phase.ChangeTo(new GoopSpit());
+                draygon._goopsLeft = draygon.Values.GoopsPerPass;
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            draygon.SwimAlong();
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It swims on, spitting goop now and then.</summary>
+    private sealed class GoopSpit : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            if (samus.SpeedHalvings != 0)
+            {
+                draygon._phase.ChangeTo(new TryGrab());
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            if (draygon.Random.Last.Part(0, 4) == 0)
+            {
+                if (--draygon._goopsLeft <= 0)
+                {
+                    draygon.EndGoopSpitting();
+                    draygon.ShowAfterStage();
+                    return draygon._phase.Current;
+                }
+
+                draygon.Play(draygon._pass == Facing.Right ? "fire_goop_right" : "fire_goop_left", restart: true);
+            }
+
+            draygon.SwimAlong();
+            if (draygon.HasLeftArena())
+                draygon.EndGoopSpitting();
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It has done spitting and swims on out of the chamber.</summary>
+    private sealed class GoopRecovery : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            if (draygon._pass == Facing.Left && samus.SpeedHalvings != 0)
+            {
+                draygon._phase.ChangeTo(new TryGrab());
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            draygon.SwimAlong();
+            if (!draygon.HasLeftArena())
+            {
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+            draygon._phase.ChangeTo(draygon._swoopsRightAfterGoop ? new SwoopSetupRight() : new SwoopSetupLeft());
+            draygon.PutAt(draygon._pass == Facing.Right ? 592 : -80, -80);
+            draygon._pass = draygon._pass.Opposite();
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It chases a Samus slowed by goop, to close its claws on her.</summary>
+    private sealed class TryGrab : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            if (samus.SpeedHalvings == 0)
+            {
+                draygon._phase.ChangeTo(new FlyUp());
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            draygon._passesThroughSamus = true;
+            int claw = draygon.Position.X.Whole + (draygon.Facing == Facing.Right ? 8 : -8);
+            if (Math.Abs(claw - samus.Position.X.Whole) >= 8 || Math.Abs(draygon.Position.Y.Whole - samus.Position.Y.Whole) >= 8)
+            {
+                draygon.MoveToward(samus.Position, draygon.Values.ChaseSpeed);
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            draygon.PlayPart("Arms", draygon.Facing == Facing.Right ? "arms_grab_right" : "arms_grab_left");
+            if (samus is IGrapples { LineIsOut: true })
+            {
+                // Her grapple beam, out as its claws close, wards it off.
+                draygon._phase.ChangeTo(new RepelGrapple());
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            samus.BeTurnedToFace(draygon.Facing);
+            draygon._grip = new Grip(draygon.Values.EscapePresses);
+            ((ICanBeSeized)samus).Seize(draygon._grip);
+            draygon._holds = true;
+            // A grab sets the whole pixels of the height its spiral winds about and leaves the part of a pixel the
+            // fight's last spiral lifted it to, so that part decides on which updates this one rises a pixel.
+            (draygon._spiralRadius, draygon._spiralAngle, draygon._spiralTurn, draygon._spiralY) = (Pixels.Zero, 3 * Turns.PerTurn / 4, 8 * 256, draygon._spiralY.WithWhole(384));
+            draygon._phase.ChangeTo(new Carry());
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>Her grapple beam was out as its claws closed, and wards it off.</summary>
+    private sealed class RepelGrapple : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            // Her line drops her: on her next update it ends and stands her where she is, as the cartridge sets
+            // the line to its dropped step as her line repels it.
+            ((IGrapples)samus).DropFromLine();
+            draygon._phase.ChangeTo(new Release());
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It carries her to the middle of the chamber.</summary>
+    private sealed class Carry : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            if (draygon.TakesCurrent(samus))
+            {
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+            if (Math.Abs(draygon.Position.X.Whole - 256) < 2 && Math.Abs(draygon.Position.Y.Whole - 384) < 2)
+            {
+                draygon._phase.ChangeTo(new Flail());
+                draygon.Play(draygon.Facing == Facing.Right ? "roar_right" : "roar_left", restart: true);
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            draygon.MoveToward(PixelPosition.FromWhole(256, 384), draygon.Values.ChaseSpeed);
+            draygon.CarrySamus(samus);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It winds upward with her in a widening spiral.</summary>
+    private sealed class Flail : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            if (draygon.TakesCurrent(samus))
+            {
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+            if (draygon.Random.Last.Part(0, 8) == 0)
+            {
+                draygon._phase.ChangeTo(new BeginTailWhip());
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            // It winds upward in a widening spiral, four times as wide as it is tall.
+            draygon.PutAt(
+                256 + CartridgeAngles.CircleCosine(draygon._spiralAngle, draygon._spiralRadius.Whole).Whole,
+                draygon._spiralY.Whole + CartridgeAngles.CircleSine(draygon._spiralAngle + Turns.PerTurn / 2, draygon._spiralRadius.Whole / 4).Whole);
+            if (draygon.Updates % 8 == 0 && draygon.Values.FoamEffect.Length > 0)
+                draygon.LeaveEffect(draygon.Values.FoamEffect, draygon.Mouth);
+            draygon._spiralRadius += Pixels.FromNumber(0.125);
+            if (draygon._spiralRadius.Whole >= 160)
+            {
+                draygon._phase.ChangeTo(new FinalWhips());
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            // Its turning slows by a little each update; only whole steps of it count.
+            draygon._spiralTurn--;
+            draygon._spiralAngle = Turns.Wrap(draygon._spiralAngle + (draygon._spiralTurn >> 8));
+            draygon._spiralY -= Pixels.FromNumber(0.25);
+            if (draygon._spiralY.Whole < 64)
+            {
+                draygon._phase.ChangeTo(new FinalWhips());
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+
+            draygon.CarrySamus(samus);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It begins a lash of its tail in the midst of the spiral.</summary>
+    private sealed class BeginTailWhip : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            draygon._wait = 64;
+            draygon._phase.ChangeTo(new TailWhip());
+            draygon.StepTailWhip(samus);
+            draygon.PlayPart("Tail", draygon.Facing == Facing.Right ? "tail_whip_right" : "tail_whip_left", restart: true);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It hangs where it is while its tail lashes her.</summary>
+    private sealed class TailWhip : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            draygon.StepTailWhip(samus);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>The spiral is over, and it begins its last lashes.</summary>
+    private sealed class FinalWhips : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            draygon.PlayPart("Tail", draygon.Facing == Facing.Right ? "tail_final_whips_right" : "tail_final_whips_left", restart: true);
+            draygon._phase.ChangeTo(new FinalWhipsWait());
+            draygon.CarrySamus(samus);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It lashes her until its tail's timeline says to let her go.</summary>
+    private sealed class FinalWhipsWait : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            Player samus = draygon.Room.Player;
+            draygon.CarrySamus(samus);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It lets her go.</summary>
+    private sealed class Release : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            draygon.LetSamusGo();
+            draygon._phase.ChangeTo(new FlyUp());
+            draygon._passesThroughSamus = false;
+            draygon.PlayPart("Tail", draygon.Facing == Facing.Right ? "tail_right" : "tail_left");
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It flies up out of the chamber, to begin its swoops again from the left.</summary>
+    private sealed class FlyUp : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            draygon.Position -= PixelOffset.FromWhole(0, 4);
+            if (draygon.Position.Y.Whole >= 0)
+            {
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+            draygon._passesThroughSamus = false;
+            draygon._phase.ChangeTo(new SwoopSetupRight());
+            draygon._pass = Facing.Right;
+            draygon.PutAt(draygon._leftStart.X.Whole, draygon._leftStart.Y.Whole);
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>Dead, it drifts to where it will lie.</summary>
+    private sealed class Dying : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            if (draygon.Updates % 16 == 0 && draygon.Values.FoamEffect.Length > 0)
+                draygon.LeaveEffect(draygon.Values.FoamEffect, draygon.Mouth);
+            // It drifts toward where it will lie, aiming by quarters of a block.
+            draygon.Drift(CartridgeAngles.AimAngle(256 / 4 - draygon.Position.X.Whole / 4, 480 / 4 - draygon.Position.Y.Whole / 4), 1);
+            if (Math.Abs(draygon.Position.X.Whole - 256) >= 4 || Math.Abs(draygon.Position.Y.Whole - 480) >= 4)
+            {
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+            foreach (Burier one in draygon._buriers)
+            {
+                // Its heading is the way it drifts, from the right through down; the cartridge drifts it back along
+                // the opposite heading, counted from the right through up.
+                PixelOffset drift = -CartridgeAngles.VelocityAlong(Turns.PerTurn / 2 - one.Heading, 1).OverOneUpdate;
+                draygon._burying.Add((draygon.LeaveEffect(one.Effect, PixelPosition.FromWhole(one.X, one.Y)), drift));
+            }
+
+            draygon._phase.ChangeTo(new DyingWait());
+            draygon.AskVictoryMusic();
+            draygon._wait = 416;
+            draygon.Play("rest", restart: true);
+            foreach (string part in new[] { "Tail", "Arms" })
+            {
+                draygon.StopPart(part);
+                draygon.GetNodeOrNull<ActorVisual>(part)?.SetShown(false);
+            }
+
+            draygon.PlayPart("Eye", draygon.Facing == Facing.Right ? "eye_dead_right" : "eye_dead_left");
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It lies on the floor while its brood gathers over it.</summary>
+    private sealed class DyingWait : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            long clock = draygon.Room.Clock.Updates;
+            draygon.Smoke(clock);
+            if (--draygon._wait <= 0)
+                draygon._phase.ChangeTo(new DyingSink());
+            else
+                draygon.MoveBurialBrood();
+            draygon.ShowAfterStage();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>It sinks away into the floor, and is gone once it has.</summary>
+    private sealed class DyingSink : State<Draygon>
+    {
+        /// <inheritdoc/>
+        public override State<Draygon> Step(Draygon draygon)
+        {
+            long clock = draygon.Room.Clock.Updates;
+            draygon.Smoke(clock);
+            draygon.MoveBurialBrood();
+            draygon.Position += PixelOffset.FromWhole(0, 1);
+            if (draygon.Position.Y.Whole < 576)
+            {
+                draygon.ShowAfterStage();
+                return draygon._phase.Current;
+            }
+            for (int drop = 0; drop < draygon.Values.DeathDrops; drop++)
+                draygon.Drop(draygon._scatteredDrops, PixelPosition.Origin + draygon.Scattered(draygon._dropScatter));
+
+            foreach ((Effect sprite, _) in draygon._burying)
+                draygon.Room.Remove(sprite);
+            draygon._burying.Clear();
+            draygon.Die();
+            return draygon._phase.Current;
+        }
+    }
+
+    /// <summary>What follows the step of a stage that does not end the update: its eye, its parts and its body's place.</summary>
+    protected virtual void ShowAfterStage()
+    {
         if (_eyeFollows is { } side)
-            LookAt(samus, side);
+            LookAt(Room.Player, side);
         StepParts();
         ShiftBody();
     }
@@ -872,7 +1040,7 @@ public partial class Draygon : Boss
     protected virtual void EndGoopSpitting()
     {
         PlayPart("Arms", _pass == Facing.Right ? "arms_right" : "arms_left");
-        _phase = Phase.GoopRecovery;
+        _phase.ChangeTo(new GoopRecovery());
     }
 
     /// <summary>Whether its pass has carried it out of the chamber.</summary>
@@ -922,16 +1090,16 @@ public partial class Draygon : Boss
             return;
 
         // She is put there by whole pixels, and keeps the part of a pixel she lay at.
-        samus.Position = new PixelPosition(
-            samus.Position.X.WithWhole(Position.X.Whole + (Facing == Facing.Right ? 8 : -8)), samus.Position.Y.WithWhole(Position.Y.Whole + 40));
+        samus.BeMovedTo(new PixelPosition(
+            samus.Position.X.WithWhole(Position.X.Whole + (Facing == Facing.Right ? 8 : -8)), samus.Position.Y.WithWhole(Position.Y.Whole + 40)));
 
         // The view follows where he carries her by twelve pixels and one more at most. Whatever she does in his grip, a
         // crystal flash too, he carries her until she has broken free of it.
-        ((Samus)samus).CapViewAsHeld();
+        ((ICanBeSeized)samus).CapViewAsHeld();
         if (_grip is not { IsBroken: true })
             return;
         (_holds, _grip) = (false, null);
-        _phase = Phase.FlyUp;
+        _phase.ChangeTo(new FlyUp());
     }
 
     /// <summary>Holds Samus through one update of a lash of its tail, and goes back to its spiral when the lash is over.</summary>
@@ -939,8 +1107,8 @@ public partial class Draygon : Boss
     protected virtual void StepTailWhip(Player samus)
     {
         CarrySamus(samus);
-        if (_phase == Phase.TailWhip && --_wait <= 0)
-            _phase = Phase.Flail;
+        if (_phase.Current is TailWhip && --_wait <= 0)
+            _phase.ChangeTo(new Flail());
     }
 
     /// <summary>Lets Samus go, if it holds her: she stands, on the ground or not, as the cartridge lets her go.</summary>
@@ -991,7 +1159,7 @@ public partial class Draygon : Boss
         _holds = false;
         Player samus = Room.Player;
         samus.ComeToRest();
-        samus.Velocity = PixelVelocity.Zero;
+        samus.BeStopped();
 
         // The cartridge's release only sets her standing pose and its size, with no room felt for and no move: balled
         // under a low ceiling, she stands into it.
@@ -1000,7 +1168,7 @@ public partial class Draygon : Boss
         ((ICanBeSeized)samus).BeReleased();
 
         // It stands her in the plain standing pose: whatever she aimed at is let go.
-        samus.Aim = Aim.Forward;
+        samus.LetAimGo();
     }
 
     /// <summary>
@@ -1012,11 +1180,11 @@ public partial class Draygon : Boss
     protected virtual void BeginDeath()
     {
         StandSamusUp();
-        (Room.Player as IGrapples)?.DropFromLine();
+        ((IGrapples)Room.Player).DropFromLine();
         Play(Facing == Facing.Right ? "dying_right" : "dying_left", restart: true);
         PlayPart("Eye", Facing == Facing.Right ? "eye_dying_right" : "eye_dying_left", restart: true);
         _eyeFollows = null;
-        _phase = Phase.Dying;
+        _phase.ChangeTo(new Dying());
     }
 
     /// <summary>Leaves smoke over where it lies, at random places, every eighth update.</summary>
@@ -1046,8 +1214,7 @@ public partial class Draygon : Boss
         // while the eye is off the screen's edge holds its place for no time at all.
         if (Updates % 128 == 0 && Values.EyeBubbleEffect.Length > 0)
         {
-            Room.Spawn(Effect.Of(
-                FrameTimeline.Read(Room.Content, Values.EyeBubbleEffect), gaze, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Compatibility.EnemyEffects.Leave(Room, Values.EyeBubbleEffect, gaze);
         }
         int aim = CartridgeAngles.AimAngle(samus.Position.X.Whole - gaze.X.Whole, samus.Position.Y.Whole - gaze.Y.Whole);
         if (aim == _eyeAim)
@@ -1129,7 +1296,7 @@ public partial class Draygon : Boss
         }
         else if (cue == "release")
         {
-            _phase = Phase.Release;
+            _phase.ChangeTo(new Release());
         }
         else if (cue.StartsWith("shift:", StringComparison.Ordinal))
         {

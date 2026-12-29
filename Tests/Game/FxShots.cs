@@ -973,7 +973,7 @@ public partial class FxShots : Node
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_leftfrom([0-9]+)") is { Success: true } leftFrom ? new TapsInput(Enumerable.Range(int.Parse(leftFrom.Groups[1].Value), 60).ToDictionary(update => update, _ => GameAction.Left))
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_menutaps-([dulrcwsbqexy]+)") is { Success: true } menuTaps ? new TapsInput(MenuTaps(menuTaps.Groups[1].Value))
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_confirmat([0-9]+)") is { Success: true } confirmAt ? new TapsInput(new() { [int.Parse(confirmAt.Groups[1].Value)] = GameAction.Confirm })
-            : room.Name.StartsWith("titlemods", StringComparison.Ordinal) ? new TapsInput(ModsTaps(room.Name), new() { [room.Name.EndsWith("_then_dcy", StringComparison.Ordinal) ? 380 : 100000] = Game.Data.Actions.StandardBindings[Game.Data.Controls.Y][0] })
+            : room.Name.StartsWith("titlemods", StringComparison.Ordinal) ? new TapsInput(ModsTaps(room.Name))
             // From the title to saved games and back, to the settings and back, and to the mods and back.
             : room.Name.StartsWith("titlewalk", StringComparison.Ordinal) ? new TapsInput(
                 new() { [90] = GameAction.Confirm, [250] = GameAction.MenuDown, [290] = GameAction.MenuDown, [350] = GameAction.Cancel, [600] = GameAction.MenuRight, [660] = GameAction.MenuRight, [720] = GameAction.MenuDown, [790] = GameAction.Cancel, [830] = GameAction.Cancel, [1060] = GameAction.Cancel },
@@ -2535,8 +2535,8 @@ public partial class FxShots : Node
 
     /// <summary>
     /// The taps of a row "titlemods": the title's one press, L from the saved games round to the mods, and once their page is
-    /// shown, for a row "_then_&lt;taps&gt;", each letter in turn, 30 updates apart: 'd' down, 'r' right, 'c' confirm, and 'w' a
-    /// wait of 120 more, while a repository is read.
+    /// shown, for a row "_then_&lt;taps&gt;", each letter in turn, 30 updates apart: 'd' down, 'u' up, 'r' right, 'c' confirm,
+    /// 'b' back, 'y' the Y button, and 'w' a wait of 120 more, while a repository is read.
     /// </summary>
     /// <param name="row">The row's whole name.</param>
     /// <returns>The action pressed on each update that has one.</returns>
@@ -2544,7 +2544,7 @@ public partial class FxShots : Node
     {
         var taps = new Dictionary<int, GameAction> { [60] = GameAction.Confirm, [200] = Game.Data.Actions.MenuPageLeft };
         int at = 320;
-        foreach (char tap in System.Text.RegularExpressions.Regex.Match(row, "_then_([dcwry]+)") is { Success: true } then ? then.Groups[1].Value : "")
+        foreach (char tap in System.Text.RegularExpressions.Regex.Match(row, "_then_([dcwryub]+)") is { Success: true } then ? then.Groups[1].Value : "")
         {
             if (tap == 'w')
             {
@@ -2552,8 +2552,7 @@ public partial class FxShots : Node
                 continue;
             }
 
-            if (tap != 'y')
-                taps[at] = tap == 'd' ? GameAction.MenuDown : tap == 'r' ? GameAction.MenuRight : GameAction.Confirm;
+            taps[at] = tap switch { 'd' => GameAction.MenuDown, 'u' => GameAction.MenuUp, 'r' => GameAction.MenuRight, 'b' => GameAction.Cancel, 'y' => Game.Data.Actions.MenuFourth, _ => GameAction.Confirm };
             at += 30;
         }
 

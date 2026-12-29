@@ -24,10 +24,10 @@ namespace Game.Menus;
 /// where the frame is wide, the picture of the mod the page is of, or the cursor is on, stands at the right of the rows
 /// with what its manifest says, and where it is narrow, under a mod's name on its own pages.
 /// <list type="bullet">
-/// <item>INSTALLED lists the mods installed (<see cref="InstalledMods"/>) A to Z by name, each switched ON or OFF, X
-/// switching the one the cursor is on, marked where an update of it is offered; the order they are laid in
-/// is the one they were installed in. A mod chosen shows its rows: to switch it, to switch each of its options (#4859),
-/// named as the mod names them, what each does said beneath while the cursor is on it; X updates it from the repository it
+/// <item>INSTALLED lists the mods installed (<see cref="InstalledMods"/>) in the order they are laid in, the top one over the
+/// rest, each switched ON or OFF, X switching the one the cursor is on, marked where an update of it is offered, and Y MOVE
+/// carrying it to another place in the list (ModsMode.Carrying.cs). A mod chosen shows its rows: to switch it, to switch
+/// each of its options (#4859), named as the mod names them, what each does said beneath while the cursor is on it; X updates it from the repository it
 /// came from and Y uninstalls it, asking first.</item>
 /// <item>BROWSE lists every mod the repositories offer the running game (<see cref="ModRepository"/>), A to Z: the project's own,
 /// always, and those the player added, under TAG, which narrows them to the mods with one tag, and FIND, to those whose
@@ -134,6 +134,9 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
 
         /// <summary>Takes the mod shown off the player's.</summary>
         Uninstall,
+
+        /// <summary>Picks up the mod the cursor is on in INSTALLED, to carry it to another place in the order.</summary>
+        Carry,
 
         /// <summary>Asks for the words to search the mods offered for.</summary>
         Search,
@@ -424,6 +427,12 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
             return this;
         }
 
+        if (_carrying is { } carrying)
+        {
+            StepCarrying(carrying, input);
+            return this;
+        }
+
         if (input.AsksBack)
             return GoBack();
         if (_page == Page.Preview)
@@ -559,6 +568,12 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
                 Changed(null);
                 return;
             case Act.Switch or Act.SwitchOption or Act.OfferedOption:
+                return;
+            case Act.Carry when _page == Page.Installed && _shown[_row] is { Act: Act.OpenInstalled } picked:
+                _carrying = (Key(picked), _row);
+                ShowRows(_row);
+                return;
+            case Act.Carry:
                 return;
             case Act.Update when _page == Page.InstalledMod:
                 InstalledMod updated = Mods.Find(KeyShown());
@@ -1143,7 +1158,7 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     {
         Page.Top => [new(Act.Installed), new(Act.Browse), new(Act.Repositories)],
         Page.Installed => Mods.All.Count == 0 ? [new(Act.Nothing)]
-            : [.. Mods.All.OrderBy(mod => mod.Manifest.Name, StringComparer.OrdinalIgnoreCase).ThenBy(mod => mod.Id, StringComparer.Ordinal).Select(mod => new Row(Act.OpenInstalled, mod.Id))],
+            : [.. Mods.All.Select(mod => new Row(Act.OpenInstalled, mod.Id))],
         Page.InstalledMod => key is { } id && Mods.Find(id) is var mod
             ? mod.Unread is not null ? [new(Act.Switch)]
             : [new(Act.Switch), .. mod.Options.Select(option => new Row(Act.SwitchOption, option.Id)), .. PagesOf(mod).Select(page => new Row(Act.OpenPage, page)), .. NeedsRows(mod.Manifest), .. AboutRows(mod.Manifest)]
@@ -1211,7 +1226,8 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
 
     /// <summary>
     /// The corner's buttons on the page shown, each with what it does, and B BACK on every one: on the first, A OPEN and
-    /// SEL IMPORT; on INSTALLED, SEL IMPORT, and A OPEN and X SWITCH on a mod; on BROWSE, A OPEN on a mod and ◀▶ CHANGE on TAG; on REPOSITORIES, A REMOVE on one the
+    /// SEL IMPORT; on INSTALLED, SEL IMPORT, and A OPEN, X SWITCH and, among two or more, Y MOVE on a mod, and while one is
+    /// carried A PLACE and B CANCEL alone; on BROWSE, A OPEN on a mod and ◀▶ CHANGE on TAG; on REPOSITORIES, A REMOVE on one the
     /// player added (which asks YES or NO first) and A ADD on ADD; on a mod installed's page, X UPDATE, lit, for a mod from a repository where an update is offered, or X RELOAD for
     /// one from a file, and Y UNINSTALL; on a mod offered's, X INSTALL where none of its id is installed or the one
     /// installed cannot be read (#5113), X UPDATE, lit, where it is an update of the one installed, and Y UNINSTALL where one is
@@ -1240,6 +1256,14 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
             return buttons;
         }
 
+        // A mod carried is put down or put back; StepCarrying takes these itself.
+        if (_carrying is not null)
+        {
+            Add(Data.Controls.B, "mods_cancel", Act.Nothing);
+            Add(Data.Controls.A, "mods_place", Act.Nothing);
+            return buttons;
+        }
+
         Add(Data.Controls.B, _page == Page.Ask ? "mods_cancel" : "menu_back", Act.Back);
         if (_onTabs)
         {
@@ -1262,6 +1286,8 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
                     break;
                 if (!IsHeldOff(Mods.Find(Key(row))))
                     Add(Data.Controls.X, "mods_on_off", Act.SwitchListed);
+                if (Mods.All.Count > 1)
+                    Add(Data.Controls.Y, "mods_move", Act.Carry);
                 Add(Data.Controls.A, "mods_open", Act.Open);
                 break;
             case Page.Browse when row.Act == Act.OpenOffered:
@@ -1921,6 +1947,8 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
                 bool updates = UpdateOf(mod) is not null;
                 if (IsSetAside(mod))
                     return new(NameOf(mod.Manifest), Words("mods_set_aside"), pieces.Lit);
+                if (_carrying?.Id == mod.Id)
+                    return new(NameOf(mod.Manifest), OnOff(mod.On), OnColour(mod.On), Words("mods_moving"), true);
                 return new(NameOf(mod.Manifest), OnOff(mod.On), OnColour(mod.On),
                     updates ? UpdateOffered() : null, updates);
             case Act.OpenOffered:

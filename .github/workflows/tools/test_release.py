@@ -520,6 +520,13 @@ class ReleaseTests(unittest.TestCase):
         with patch.dict("os.environ", {"GH_REPO": "a/b"}), patch.object(release, "gh", side_effect=lambda _, path: json.dumps(answers[path])):
             self.assertEqual(release.release_notes("v1.0.0"), "## Added\n- A thing.")
 
+    def test_a_test_releases_notes_begin_with_the_unstable_warning(self):
+        for tag in ("v1.1.0-unstable.2", "lb-unstable"):
+            answers = {f"repos/a/b/git/ref/tags/{tag}": {"object": {"type": "tag", "sha": "abc"}},
+                       "repos/a/b/git/tags/abc": {"message": "## Added\n- A thing.\n"}}
+            with patch.dict("os.environ", {"GH_REPO": "a/b"}), patch.object(release, "gh", side_effect=lambda _, path: json.dumps(answers[path])):
+                self.assertEqual(release.release_notes(tag), release.UNSTABLE_WARNING + "\n\n## Added\n- A thing.")
+
     def test_a_tag_without_a_message_is_refused(self):
         bare = json.dumps({"object": {"type": "commit", "sha": "abc"}})
         with patch.dict("os.environ", {"GH_REPO": "a/b"}), patch.object(release, "gh", return_value=bare):

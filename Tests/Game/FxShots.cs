@@ -530,6 +530,8 @@ public partial class FxShots : Node
         // Ceres's shaft tilting with its steam (#5748), and an item's message decoding (#5749).
         ("steam_ceresturns_every10", "rooms/ceres/ceres_elevator.room", "ToFallingTile", 128, 470, Facing.Left, false, 400),
         ("chozo_every6_msg-speed_booster", "rooms/brinstar/skree_boost.room", "ToRedTower", -1, -1, Facing.Left, false, 176),
+        // Mother Brain's colours as each of her great beams starts and ends (#5891, #5892).
+        ("mb_mblate_mbbeams", "rooms/tourian/mother_brain.room", "ToRinkaShaft", -1, -1, Facing.Left, false, 3520),
     ];
 
     /// <summary>
@@ -571,6 +573,10 @@ public partial class FxShots : Node
 
     /// <summary>The frame a row that saves shots of a moment saw it begin on, a fireball of Ridley's or Phantoon's death; -1 until then.</summary>
     private int _burstAt = -1;
+
+    /// <summary>For a "_mbbeams" row: Mother Brain's beam stage on the update before, the beams begun, and the frame the last ended on; -1 until then.</summary>
+    private string _beamStage = "";
+    private int _beamsBegun, _beamEndedAt = -1;
 
     /// <summary>When the thirty frames a "_perf" row is timing began, in microseconds since the engine started.</summary>
     private ulong _perfFrom;
@@ -663,6 +669,7 @@ public partial class FxShots : Node
         _frames = 0;
         _ridleyHits = 0;
         _burstAt = -1;
+        (_beamStage, _beamsBegun, _beamEndedAt) = ("", 0, -1);
         if (_index >= Rooms.Length)
         {
             GetTree().Quit(0);
@@ -1968,6 +1975,29 @@ public partial class FxShots : Node
                     typeof(Game.Enemies.MotherBrain).GetProperty("HeadHealth", flags)!.SetValue(mb, 0);
                 if (_frames % 30 == 0)
                     GD.Print($"[mblate] f{_frames} stage {stage} late {typeof(Game.Enemies.MotherBrain).GetProperty("LateStage", flags)?.GetValue(mb)} rainbow {typeof(Game.Enemies.MotherBrain).GetProperty("RainbowStage", flags)?.GetValue(mb)} energy {_loop.Session.Player.Inventory.Amount(Game.Data.Amounts.Energy)}");
+            }
+
+            // A row "_mbbeams", with "_mblate", keeps Samus's energy full, so that Mother Brain fires her great beam again and
+            // again, stands Samus 200 pixels across as each is charged, and saves a shot on the first three updates of each
+            // beam's hold on Samus, and on the update each ends and 30 updates after (#5891, #5892).
+            if (name.Contains("_mbbeams", StringComparison.Ordinal))
+            {
+                var mb = Everything(_loop).OfType<Game.Enemies.MotherBrain>().First();
+                if (_frames == 2)
+                    _loop.Session.Player.Inventory.SetCapacity(Game.Data.Amounts.Energy, 1499);
+                _loop.Session.Player.Inventory.Fill(Game.Data.Amounts.Energy);
+                string beamStage = mb.LateStage == Game.Enemies.MotherBrain.Late.RainbowBeam ? mb.RainbowStage.ToString() : "";
+                if (beamStage == "MoveSamusTowardWall" && _beamStage != beamStage)
+                    (_beamsBegun, _burstAt) = (_beamsBegun + 1, _frames);
+                if (beamStage == "LetSamusFall" && _beamStage != beamStage)
+                    _beamEndedAt = _frames;
+                if (beamStage == "WaitForCharge" && _beamStage != beamStage)
+                    _loop.Session.Player.Position = new Engine.Shared.PixelPosition(Pixels.FromWhole(200), _loop.Session.Player.Position.Y);
+                _beamStage = beamStage;
+                if (_burstAt >= 0 && _frames - _burstAt is >= 0 and <= 2)
+                    SaveShot($"{name}_beam{_beamsBegun}_start{_frames - _burstAt}");
+                if (_beamEndedAt >= 0 && _frames - _beamEndedAt is 0 or 30)
+                    SaveShot($"{name}_beam{_beamsBegun}_end{_frames - _beamEndedAt:00}");
             }
 
             // A row "_mbfake" starts, on its second update, Mother Brain's seeming death, and logs her stage each update.

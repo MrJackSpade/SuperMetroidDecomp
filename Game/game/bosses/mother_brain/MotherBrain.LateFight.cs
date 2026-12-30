@@ -519,6 +519,9 @@ public partial class MotherBrain
                 }
 
                 StopBeamSound();
+                // Her colours are restored last, after this update's step of the rainbow, as the cartridge writes
+                // them after its own ($A9:BA9F), so no step of the rainbow is left over them (#5891).
+                _rainbowColours = false;
                 Colours.ShowRestored();
                 Room.RunShake(0);
                 samus.Weapons.WaitAtLeast(8);
@@ -569,6 +572,8 @@ public partial class MotherBrain
     protected virtual void StartActiveBeam(Player samus)
     {
         PlayHead("firing_rainbow_beam");
+        // Every beam starts her colours from the rainbow's first, as the cartridge's does ($A9:B98B, #5892).
+        _rainbowColour = 0;
         _beamWidth = BeamNarrowest;
         _beamBlasts.Begin();
         _beamSounding = false;

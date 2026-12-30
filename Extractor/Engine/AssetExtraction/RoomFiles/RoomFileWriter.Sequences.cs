@@ -62,6 +62,26 @@ internal sealed partial class RoomFileWriter
         /// <summary>The light a picture gives off of its own (SurfaceEmission).</summary>
         private const string EmissionKind = "surface_emission";
 
+        /// <summary>
+        /// The Dachora's room's shaft: the view's top must lie above the first and its left edge left of the second, in the
+        /// room's pixels, for the view to be drawn toward the shaft, and how far right it is moved on each update it is, in pixels.
+        /// </summary>
+        private const int ShaftViewAbove = 1280;
+        private const int ShaftViewLeftOf = 896;
+        private const int ShaftStepPixels = 3;
+
+        /// <summary>
+        /// Maridia's tube's rides: the fastest a ride goes either way, as a number of pixels; the line across the room Samus
+        /// is held on, in pixels; and the sound asked for a while into a ride, with the update of the ride it is asked for on.
+        /// </summary>
+        private const double TubeRideTopSpeed = 14.125;
+        private const int TubeRideHoldsAtX = 128;
+        private const string TubeRideLateSound = "enemy_stop_elevatube";
+        private const int TubeRideLateSoundOnUpdate = 16;
+
+        /// <summary>The point Ceres's elevator shaft tilts about, in the room's pixels.</summary>
+        private static readonly (int X, int Y) CeresShaftCentre = (128, 1008);
+
         /// <summary>The size of a screen of a room, in pixels.</summary>
         internal const int Screen = 256;
 
@@ -488,7 +508,9 @@ internal sealed partial class RoomFileWriter
             if (main == "DachoraShaftCamera")
             {
                 // While the screen over the top of the shaft is open to the view, the view is drawn toward the shaft.
-                Placed shaft = Sequence("dachora_shaft_camera", "ShaftCamera", [("starts_when", RoomJson.Always())]);
+                Placed shaft = Sequence("dachora_shaft_camera", "ShaftCamera", [
+                    ("view_above", ShaftViewAbove), ("view_left_of", ShaftViewLeftOf), ("step_pixels", ShaftStepPixels), ("starts_when", RoomJson.Always()),
+                ]);
                 Things.Add(shaft);
                 Link(shaft, "shaft_top", named["Screen4x1"]);
             }
@@ -500,6 +522,8 @@ internal sealed partial class RoomFileWriter
                 {
                     Things.Add(Sequence("tube_ride", name, [
                         ("starts_at_entry", entry), ("start_speed", speed != 0 ? speed : (object?)null), ("gain", gain != 0 ? gain : (object?)null),
+                        ("top_speed", TubeRideTopSpeed), ("holds_at_x", TubeRideHoldsAtX),
+                        ("late_sound", TubeRideLateSound), ("late_sound_on_update", TubeRideLateSoundOnUpdate),
                     ]));
                 }
             }
@@ -602,6 +626,8 @@ internal sealed partial class RoomFileWriter
                     // What each of those pictures leaves where Samus's stride reads the pace the cartridge never wrote.
                     ("wing_leftovers_file", "objects/ceres_getaway_wings.json"),
                     ("heading_words", "text/emergency.json"), ("message", "ceres_self_destruct_warning"),
+                    // The folder of the files that say how each warning is laid out, and the music of the escape.
+                    ("layout_folder", "text/typed"), ("escape_music", "escape"),
                     ("subtitle", "ceres_self_destruct_subtitle"),
                     // The old getaway asks for his departure's sound on its first update, at the ordinary priority.
                     ("getaway_sound", "enemy_ceres_ridley_getaway"),
@@ -637,7 +663,7 @@ internal sealed partial class RoomFileWriter
                 if (ridleyGone)
                 {
                     Placed shaft = Sequence("ceres_shaft", "Shaft",
-                        [("starts_when", RoomJson.Always()), ("landing_room", landing.Room), ("landing_entry", landing.Entry)]);
+                        [("centre", RoomJson.Numbers(CeresShaftCentre.X, CeresShaftCentre.Y)), ("starts_when", RoomJson.Always()), ("landing_room", landing.Room), ("landing_entry", landing.Entry)]);
                     Things.Add(shaft);
                     Link(shaft, "floor", floor);
                     // The steam tilts with Samus; the room's doors do not.

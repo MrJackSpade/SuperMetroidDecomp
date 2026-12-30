@@ -80,7 +80,7 @@ public sealed class InstalledAssets
     /// <param name="words">The setup's words, in the player's language.</param>
     /// <exception cref="WrongSourceException">
     /// <paramref name="chosen"/> is a zip that cannot be read, holds no file to make the assets from (an empty one is none)
-    /// or more than one, or holds one too large to be one; said in <paramref name="words"/>.
+    /// or more than one, or holds one too large to be one or not of the size the zip gives it; said in <paramref name="words"/>.
     /// </exception>
     public byte[] SourceIn(byte[] chosen, GameText words)
     {
@@ -107,7 +107,7 @@ public sealed class InstalledAssets
             using Stream stream = file.Open();
             stream.ReadExactly(unzipped);
             if (stream.ReadByte() != -1)
-                throw new InvalidDataException($"{file.FullName} holds more than the {file.Length:N0} bytes the zip's directory gives it.");
+                throw new WrongSourceException(words.Get(SetupWords.ZipWrongSize, ("file", file.FullName)));
             return unzipped;
         }
         catch (InvalidDataException broken)

@@ -4,6 +4,7 @@ using Engine.Tests;
 using Engine.World;
 using Game.Menus;
 using Engine.Scripting;
+using Game.WaysToPlay;
 
 namespace Game.Tests.Mods.Randomizer;
 
@@ -107,16 +108,16 @@ internal static class RandomizerMod
     public static IReadOnlyList<LayoutObjective> Objectives(string? choice = null, int seed = 1)
     {
         ModValue laid = choice is null ? Call("tests/layouts.luau", "objectives") : Call("tests/layouts.luau", "objectivesOf", ModValue.Of(choice), ModValue.Of(seed));
-        return [.. ModValues.ListOf(laid, ModRecords.FromGameMenusModeObjective).Select(objective =>
+        return [.. ModValues.ListOf(laid, ModRecords.FromGameWaysToPlayModeObjective).Select(objective =>
             new LayoutObjective(objective.Done, objective.Words, objective.Kind, objective.Room, [.. objective.Cells.Select(cell => cell.ToCell())]))];
     }
 
     /// <summary>The escape of a randomizer game not of MAP, as the layout holds it.</summary>
-    public static LaidEscape Escape() => ModRecords.FromGameMenusModeEscape(Call("tests/layouts.luau", "escape")).Laid();
+    public static LaidEscape Escape() => ModRecords.FromGameWaysToPlayModeEscape(Call("tests/layouts.luau", "escape")).Laid();
 
     /// <summary>The sand entries a world of MAP holds Samus across, by the exit.</summary>
     public static Dictionary<ExitRef, ArrivalClamp> SandClamps() =>
-        ModValues.ListOf(Call("tests/layouts.luau", "sandClamps"), ModRecords.FromGameMenusModeClamp)
+        ModValues.ListOf(Call("tests/layouts.luau", "sandClamps"), ModRecords.FromGameWaysToPlayModeClamp)
             .ToDictionary(clamp => new ExitRef(clamp.Room, clamp.Exit), clamp => new ArrivalClamp(clamp.Least, clamp.Most));
 
     /// <summary>The world of <paramref name="index"/> as the pool's map numbered <paramref name="map"/> (from 1) lays it, its items as authored, each area on a map of its own or, <paramref name="joined"/>, all on one.</summary>
@@ -124,7 +125,7 @@ internal static class RandomizerMod
     /// <param name="map">Which of the pool's maps, counted from 1.</param>
     /// <param name="joined">Whether every area is drawn on one map, and not each on its own.</param>
     public static WorldLayout Map(WorldIndex index, int map, bool joined = false) =>
-        ModRecords.FromGameMenusModeLayout(Call("tests/layouts.luau", "map", ModValue.Of(map), ModValue.Of(joined))).LaidIn(index);
+        ModRecords.FromGameWaysToPlayModeLayout(Call("tests/layouts.luau", "map", ModValue.Of(map), ModValue.Of(joined))).LaidIn(index);
 
     /// <summary>The places of the items the mod's logic takes only past a lock.</summary>
     public static IReadOnlyList<string> LockedItems() => ModValues.ListOf(Call("tests/layouts.luau", "lockedItems"), static place => place.Text);

@@ -457,8 +457,8 @@ public partial class Powamp : Enemy, ILatchable
             return;
         foreach (string cue in _balloon.Step())
         {
-            if (cue.StartsWith("pose:", StringComparison.Ordinal))
-                _pose = cue["pose:".Length..];
+            if (Cue.Of(cue) is { Name: "pose" } posed)
+                _pose = posed[1];
             else
                 throw Cue.Unknown(cue, $"The Powamp \"{Name}\"'s balloon");
         }

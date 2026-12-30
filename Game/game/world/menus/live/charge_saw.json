@@ -1,0 +1,15 @@
+{
+ "room": "rooms/brinstar/green_hill_zone.room",
+ "entry_point": "",
+ "inputs": [
+  { "held": [], "updates": 20 },
+  { "held": ["attack"], "updates": 260 },
+  { "held": [], "updates": 40 }
+ ],
+ "start": { "x": 1378, "y": 939, "facing": "right", "as": "standing" },
+ "view": { "x": 1250, "y": 789 },
+ "lasts_updates": 320,
+ "equipment": ["charge_beam"],
+ "capacities": { "energy": 199 },
+ "amounts": { "energy": 199 }
+}

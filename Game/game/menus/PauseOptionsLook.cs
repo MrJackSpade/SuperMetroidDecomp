@@ -18,7 +18,8 @@ namespace Game.Menus;
 /// under its heading with room above it. The row chosen is lit across its column on a band, as the mods' lists are; a
 /// setting on or off shows ON in green and OFF dim, a level a slider, any other its words; a row held is dim. Under the
 /// rows, what the row chosen does; the buttons, saying what they do on it, stand in the display's bottom right corner
-/// (<see cref="CornerButtons"/>). Nothing of it is the cartridge's.
+/// (<see cref="CornerButtons"/>). Nothing of it is the cartridge's. Its layout is data
+/// (<see cref="PauseOptionsLookData"/>, of <see cref="OptionsPieces.DataFile"/>).
 /// </summary>
 public sealed class PauseOptionsLook : ITabbedOptionsLook
 {
@@ -28,11 +29,14 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
     /// <summary>The middle of the standard screen across, which the frame and its name stand about.</summary>
     private const int Middle = OptionsMenuLook.ScreenWidth / 2;
 
+    /// <summary>The page's layout, as the data has it.</summary>
+    private readonly PauseOptionsLookData _look;
+
     /// <summary>How tall the frame is, in cells, from the screen's top: its last row lies under the bar.</summary>
-    private const int FrameCells = 25;
+    private int FrameCells => _look.FrameCells;
 
     /// <summary>The room between the frame's inside and the tabs and box.</summary>
-    private const int Gap = 4;
+    private int Gap => _look.Gap;
 
     /// <summary>The room between the frame's name and the ends of its gap, as an area's name has.</summary>
     private const int TitleRoom = Cell;
@@ -41,40 +45,70 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
     /// A box's edge, as its picture draws it, to where its black begins; and the room inside that to the rows. A tab is
     /// a box as tall as its name and edges, its name the edge in from its sides, and reaches into the box below it.
     /// </summary>
-    private const int Edge = 6, Inside = 3;
+    private int Edge => _look.Edge;
+
+    /// <inheritdoc cref="Edge"/>
+    private int Inside => _look.Inside;
 
     /// <summary>
     /// How far in from the box's sides the row of tabs stands, clear of its corners; how tall a tab is, its foot hidden behind the box's edge; how far down it the box's top lies; the room between
     /// tabs; and how far down a tab its name is written.
     /// </summary>
-    private const int TabInset = Edge + 2, TabHeight = TabJoin + Edge, TabJoin = 13, TabGap = 3, TabWords = 5;
+    private int TabInset => Edge + 2;
+
+    /// <inheritdoc cref="TabInset"/>
+    private int TabHeight => TabJoin + Edge;
+
+    /// <inheritdoc cref="TabInset"/>
+    private int TabJoin => _look.TabJoin;
+
+    /// <inheritdoc cref="TabInset"/>
+    private int TabGap => _look.TabGap;
+
+    /// <inheritdoc cref="TabInset"/>
+    private int TabWords => _look.TabWords;
 
     /// <summary>
     /// The room a tab's two sides take beside its name: a pixel past its edge either side; and the least, where tabs are
     /// short of room, the name against the black inside each edge's lines.
     /// </summary>
-    private const int TabSides = 2 * (Edge + 1), TightSides = 2 * (Edge - 1);
+    private int TabSides => 2 * (Edge + 1);
+
+    /// <inheritdoc cref="TabSides"/>
+    private int TightSides => 2 * (Edge - 1);
 
     /// <summary>How far tabs short of room may overlap, by their edges' lines and no further.</summary>
-    private const int TabOverlap = Edge - 2;
+    private int TabOverlap => Edge - 2;
 
     /// <summary>How far apart rows lie, and the room a group's heading has above it, but at the top of a column.</summary>
-    private const int Pitch = 11, GroupRoom = 6;
+    private int Pitch => _look.Pitch;
+
+    /// <inheritdoc cref="Pitch"/>
+    private int GroupRoom => _look.GroupRoom;
 
     /// <summary>How far apart the lines about the row chosen lie, closer than rows, and how far under their rule the first stands.</summary>
-    private const int AboutPitch = 9, AboutRoom = 4;
+    private int AboutPitch => _look.AboutPitch;
+
+    /// <inheritdoc cref="AboutPitch"/>
+    private int AboutRoom => _look.AboutRoom;
 
     /// <summary>The room around a page's notice within its band, in pixels.</summary>
-    private const int NoticeInset = 3;
+    private int NoticeInset => _look.NoticeInset;
 
     /// <summary>The room between the two columns of rows, and where a row's name starts within its band.</summary>
-    private const int Gutter = 10, NameIndent = 6;
+    private int Gutter => _look.Gutter;
+
+    /// <inheritdoc cref="Gutter"/>
+    private int NameIndent => _look.NameIndent;
 
     /// <summary>With no bar, the room between the frame's foot and the corner's words.</summary>
-    private const int FootRoom = 3;
+    private int FootRoom => _look.FootRoom;
 
     /// <summary>The least room between a row's name and its setting; and how long a slider is.</summary>
-    private const int SettingRoom = 8, SliderLength = 40;
+    private int SettingRoom => _look.SettingRoom;
+
+    /// <inheritdoc cref="SettingRoom"/>
+    private int SliderLength => _look.SliderLength;
 
     /// <summary>How wide a level's figure may be, as 100 is: the column a slider's figure is written in, at its right.</summary>
     private int FigureWidth => OptionsPieces.WidthOf(_rowsFont, "100");
@@ -83,20 +117,19 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
     /// What a column split within a group, rather than between groups, counts for, in pixels of height, when the rows
     /// are split between the columns: a split between groups is taken unless it leaves a column this much taller.
     /// </summary>
-    private const int SplitInGroup = 2 * Pitch;
+    private int SplitInGroup => 2 * Pitch;
 
     /// <summary>
     /// Small pictures as rows of pixels, 1 their colour: the arrows either side of a choice chosen, and the lock before
     /// why a row is held.
     /// </summary>
-    private static readonly string[] ChoiceBack = ["001", "011", "111", "011", "001"], ChoiceNext = ["100", "110", "111", "110", "100"],
-        Lock = ["01110", "10001", "10001", "11111", "11011", "11111"];
+    private readonly string[] _choiceBack, _choiceNext, _lock;
 
     /// <summary>How many updates each bob of the scroll marks holds.</summary>
-    private const int BobUpdates = 30;
+    private int BobUpdates => _look.BobUpdates;
 
     /// <summary>The room between a chosen choice's words and its arrows.</summary>
-    private const int ChoiceRoom = 3;
+    private int ChoiceRoom => _look.ChoiceRoom;
 
     /// <summary>The game, whose content the pictures are loaded from.</summary>
     private readonly GameSession _session;
@@ -204,6 +237,10 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(dress);
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _look = session.Content.Data<MenuRowsData>(OptionsPieces.DataFile).Options;
+        _choiceBack = [.. _look.ChoiceBack];
+        _choiceNext = [.. _look.ChoiceNext];
+        _lock = [.. _look.Lock];
         _bar = bar;
         _pieces = new OptionsPieces(session, dress);
         _pictures = _pieces.Pictures;
@@ -390,7 +427,7 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
         if (_aboutLines > 0)
         {
             bottom -= _aboutLines * AboutPitch + AboutRoom;
-            view.AddChild(OptionsPieces.Rect("AboutRule", new Rect2I(inner, bottom + 1, innerWidth, 1), OptionsPieces.GroupLine));
+            view.AddChild(OptionsPieces.Rect("AboutRule", new Rect2I(inner, bottom + 1, innerWidth, 1), _pieces.GroupLine));
             _hint = new Control { Name = "Hint", Position = new Vector2(inner + NameIndent, bottom + 1 + AboutRoom), MouseFilter = Control.MouseFilterEnum.Ignore };
             view.AddChild(_hint);
         }
@@ -416,11 +453,11 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
             int noticeHeight = (notice.Count - 1) * (Pitch + 2) + Cell + 2 * NoticeInset;
             bottom -= noticeHeight + 2 * Inside;
             int noticeTop = bottom + Inside;
-            view.AddChild(OptionsPieces.Rect("NoticeBand", new Rect2I(inner, noticeTop, innerWidth, noticeHeight), OptionsPieces.Band));
-            view.AddChild(OptionsPieces.Rect("NoticeOver", new Rect2I(inner, noticeTop, innerWidth, 1), OptionsPieces.GroupLine));
-            view.AddChild(OptionsPieces.Rect("NoticeUnder", new Rect2I(inner, noticeTop + noticeHeight - 1, innerWidth, 1), OptionsPieces.GroupLine));
+            view.AddChild(OptionsPieces.Rect("NoticeBand", new Rect2I(inner, noticeTop, innerWidth, noticeHeight), _pieces.Band));
+            view.AddChild(OptionsPieces.Rect("NoticeOver", new Rect2I(inner, noticeTop, innerWidth, 1), _pieces.GroupLine));
+            view.AddChild(OptionsPieces.Rect("NoticeUnder", new Rect2I(inner, noticeTop + noticeHeight - 1, innerWidth, 1), _pieces.GroupLine));
             for (int line = 0; line < notice.Count; line++)
-                view.AddChild(_pieces.Written($"Notice{line}", notice[line], _rowsFont, OptionsPieces.GroupWords, inner + NoticeInset, noticeTop + NoticeInset + line * (Pitch + 2)));
+                view.AddChild(_pieces.Written($"Notice{line}", notice[line], _rowsFont, _pieces.GroupWords, inner + NoticeInset, noticeTop + NoticeInset + line * (Pitch + 2)));
         }
 
         var clip = new Control
@@ -469,11 +506,11 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
         (_upMark, _downMark) = (null, null);
         if (!Scrolls)
             return;
-        view.AddChild(OptionsPieces.Rect("ScrollRule", new Rect2I(inner, top - 2, innerWidth, 1), OptionsPieces.GroupLine));
-        int middle = inner + innerWidth / 2 - OptionsPieces.ScrollUp[0].Length / 2;
+        view.AddChild(OptionsPieces.Rect("ScrollRule", new Rect2I(inner, top - 2, innerWidth, 1), _pieces.GroupLine));
+        int middle = inner + innerWidth / 2 - _pieces.ScrollUp[0].Length / 2;
         (_upTop, _downTop) = (top - 3, (hasRule ? bottom + 1 : bottom) - 1);
-        _upMark = ScrollMark("ScrollUp", OptionsPieces.ScrollUp, middle, _upTop);
-        _downMark = ScrollMark("ScrollDown", OptionsPieces.ScrollDown, middle, _downTop);
+        _upMark = ScrollMark("ScrollUp", _pieces.ScrollUp, middle, _upTop);
+        _downMark = ScrollMark("ScrollDown", _pieces.ScrollDown, middle, _downTop);
         view.AddChild(_upMark);
         view.AddChild(_downMark);
     }
@@ -609,7 +646,7 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
                 }
                 bool focused = tabs.OnRow && !tabs.QuitChosen;
                 if (focused)
-                    view.AddChild(OptionsPieces.Rect("Band", new Rect2I(x + Edge - 1, place.Position.Y + Edge - 1, width - 2 * (Edge - 1), TabJoin - Edge + 3), OptionsPieces.Band));
+                    view.AddChild(OptionsPieces.Rect("Band", new Rect2I(x + Edge - 1, place.Position.Y + Edge - 1, width - 2 * (Edge - 1), TabJoin - Edge + 3), _pieces.Band));
                 view.AddChild(_pieces.Written($"TabWords{tab}", name, _rowsFont, focused ? _lit : _white, nameX, place.Position.Y + TabWords));
             }
             else if (!shown && behind)
@@ -640,7 +677,7 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
         bool chosen = tabs.OnRow && tabs.QuitChosen;
         int x = end - width;
         if (chosen)
-            view.AddChild(OptionsPieces.Rect("QuitBand", new Rect2I(x - NameIndent - 1, y - 1, width + NameIndent + 2, Cell + 2), OptionsPieces.Band));
+            view.AddChild(OptionsPieces.Rect("QuitBand", new Rect2I(x - NameIndent - 1, y - 1, width + NameIndent + 2, Cell + 2), _pieces.Band));
 
         view.AddChild(_pieces.Written("Quit", quit, _rowsFont, chosen ? _lit : tabs.Turns ? _white : _dim, x, y));
         return new Rect2I(x - NameIndent, y - TabWords, width + NameIndent, TabJoin);
@@ -746,7 +783,7 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
     /// <param name="from">The first line of the column.</param>
     /// <param name="to">The first line past it.</param>
     /// <returns>In pixels, with no room above a heading at the column's top.</returns>
-    private static int Height(List<int> lines, int from, int to)
+    private int Height(List<int> lines, int from, int to)
     {
         int height = 0;
         for (int at = from; at < to; at++)
@@ -789,7 +826,7 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
         bool held = row.Locked?.Invoke() == true || row.Reports;
         Color ink = held ? _dim : chosen ? _lit : _white;
         if (chosen)
-            holder.AddChild(OptionsPieces.Rect("Band", new Rect2I(0, -1, width, Cell + 2), OptionsPieces.Band));
+            holder.AddChild(OptionsPieces.Rect("Band", new Rect2I(0, -1, width, Cell + 2), _pieces.Band));
 
         holder.AddChild(_pieces.Written("Name", row.ShownName, _rowsFont, ink, NameIndent, 0));
         // Every setting ends short of the right edge by a choice's next arrow, which hangs in that gutter when shown, so
@@ -815,12 +852,12 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
         string setting = row.Shows();
         if (setting.Length == 0)
             return;
-        Color colour = held ? _dim : row.IsOn is { } isOn ? isOn() ? OptionsPieces.On : _dim : ink;
+        Color colour = held ? _dim : row.IsOn is { } isOn ? isOn() ? _pieces.On : _dim : ink;
 
         // A choice from a list, chosen, stands between arrows, which say that left and right turn through the list.
         bool between = chosen && !held && IsChoice(row);
         if (between)
-            holder.AddChild(_pieces.Dots("Next", ChoiceNext, end + ChoiceRoom, 2, _lit));
+            holder.AddChild(_pieces.Dots("Next", _choiceNext, end + ChoiceRoom, 2, _lit));
 
         // A flag after the words, as a language's, is no letter of the font: it stands apart from them by a space, as a
         // letter would, its middle level with the middle of the words' letters, where the font it falls back on would set
@@ -837,7 +874,7 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
         }
 
         if (between)
-            holder.AddChild(_pieces.Dots("Back", ChoiceBack, x - ChoiceRoom - ChoiceBack[0].Length, 2, _lit));
+            holder.AddChild(_pieces.Dots("Back", _choiceBack, x - ChoiceRoom - _choiceBack[0].Length, 2, _lit));
     }
 
     /// <summary>A setting's words and the flag after them, a run of characters past the font's own (as Unicode's regional indicators are); null for none.</summary>
@@ -905,10 +942,10 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
     private static bool IsChoice(OptionsRow row) => row.Steps && row.IsOn is null && row.Level is null;
 
     /// <summary>The gutter right of every setting, where a chosen choice's next arrow hangs.</summary>
-    private static int Trailing => ChoiceNext[0].Length + ChoiceRoom;
+    private int Trailing => _choiceNext[0].Length + ChoiceRoom;
 
     /// <summary>What a chosen choice's back arrow takes before its words, kept for every choice so its name never crowds it.</summary>
-    private static int ChoiceArrows => ChoiceBack[0].Length + ChoiceRoom;
+    private int ChoiceArrows => _choiceBack[0].Length + ChoiceRoom;
 
     /// <summary>
     /// Shows what the lines at the box's foot say: why the row chosen is held, where it is and its words say, else what
@@ -927,7 +964,7 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
         OptionsRow? chosen = !OnRow && _row < _shown.Count ? _shown[_row] : null;
         if (chosen is { HeldWhy: { } why } && chosen.Locked?.Invoke() == true)
         {
-            line.AddChild(_pieces.Dots("Lock", Lock, 0, 1, _white));
+            line.AddChild(_pieces.Dots("Lock", _lock, 0, 1, _white));
             IReadOnlyList<string> held = AboutLines(why, LockRoom);
             for (int at = 0; at < held.Count; at++)
                 line.AddChild(_pieces.Written($"Held{at}", held[at], _rowsFont, _dim, LockRoom, at * AboutPitch));
@@ -951,7 +988,7 @@ public sealed class PauseOptionsLook : ITabbedOptionsLook
     }
 
     /// <summary>What the lock before held words takes.</summary>
-    private static int LockRoom => Lock[0].Length + 4;
+    private int LockRoom => _lock[0].Length + 4;
 
     /// <summary><paramref name="words"/> broken between words into lines that fit the foot's width, in by the rows' names' indent on either side, after <paramref name="indent"/>; none where there are no words.</summary>
     /// <param name="words">What is said of a row; null for nothing.</param>

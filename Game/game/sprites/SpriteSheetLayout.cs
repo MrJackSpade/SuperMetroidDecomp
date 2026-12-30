@@ -5,12 +5,12 @@ namespace Game.Sprites;
 /// its images lies, and which of the cartridge's poses and animation frames draw it. The sheet is cut into its images
 /// as SpriteSomething cuts it: row by row from the top, each row as tall as its tallest image and a border, its images
 /// side by side in the middle of the sheet's width, each in a border. The layout is SpriteSomething's own file, shipped
-/// with the game beside its licence.
+/// with the game among the project's own data, its licence in <c>game/sprites/spritesomething/</c>.
 /// </summary>
 public sealed class SpriteSheetLayout
 {
-    /// <summary>The layout's file, within the game.</summary>
-    public const string File = "res://game/sprites/spritesomething/layout.json";
+    /// <summary>The layout's file, among the project's own data.</summary>
+    public const string File = "sprites/spritesomething/layout.json";
 
     /// <summary>The image the sheet's colours are drawn in, a block of each, row by row.</summary>
     public const string PaletteBlock = "palette_block";
@@ -48,23 +48,13 @@ public sealed class SpriteSheetLayout
         }
     }
 
-    /// <summary>The layout the game ships.</summary>
-    public static SpriteSheetLayout Read()
+    /// <summary>The layout the game ships, read through <paramref name="content"/> as its other data is.</summary>
+    /// <param name="content">The game's content, which holds the project's own data.</param>
+    /// <exception cref="Engine.Content.ContentException">The content has no such file, or it is no layout.</exception>
+    public static SpriteSheetLayout Read(Engine.Content.ContentLibrary content)
     {
-        string text = Godot.FileAccess.GetFileAsString(File);
-        if (text.Length == 0)
-            throw new IOException($"The sprite sheet layout {File} could not be read: {Godot.FileAccess.GetOpenError()}.");
-        var layout = new SpriteSheetLayoutData();
-        try
-        {
-            layout.Deserialize(text);
-        }
-        catch (Engine.Json.JsonReadException exception)
-        {
-            throw new InvalidDataException($"The sprite sheet layout {File} cannot be read: {exception.Message}", exception);
-        }
-
-        return new SpriteSheetLayout(layout);
+        ArgumentNullException.ThrowIfNull(content);
+        return new SpriteSheetLayout(content.Data<SpriteSheetLayoutData>(File));
     }
 
     /// <summary>

@@ -3,6 +3,7 @@ using Engine.Core;
 using Engine.Input;
 using Engine.Tests;
 using Game.Compatibility;
+using Game.Demos;
 
 namespace Game.Tests.Glitches;
 

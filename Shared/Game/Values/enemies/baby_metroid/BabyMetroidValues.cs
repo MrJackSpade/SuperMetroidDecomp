@@ -30,4 +30,10 @@ public sealed partial class BabyMetroidValues : EnemyValues
 
     /// <summary>How many times its membrane comes to that beat for each cry.</summary>
     public int BeatsACry { get; set; } = 4;
+
+    /// <summary>Where its middle is from its prey's as it clamps on.</summary>
+    public Point OnItsPrey { get; set; } = new();
+
+    /// <summary>What more turns it about, in pixels an update, when it is out of view and flying away across.</summary>
+    public Pixels Kick { get; set; }
 }

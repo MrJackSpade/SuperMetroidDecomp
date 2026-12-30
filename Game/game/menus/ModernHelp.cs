@@ -30,7 +30,7 @@ internal sealed record ModernHelp(string What, (string Choice, string Says)[] Ch
         ArgumentNullException.ThrowIfNull(text);
         if (s_read is { } read && read.Text == text)
             return read.Help;
-        var fills = new Dictionary<string, string> { ["on"] = ModernWords.Cased(text.Get("menu_on")), ["off"] = ModernWords.Cased(text.Get("menu_off")) };
+        var fills = new Dictionary<string, string> { ["on"] = ModernWords.Cased(text, text.Get("menu_on")), ["off"] = ModernWords.Cased(text, text.Get("menu_off")) };
         var named = new Dictionary<string, ModernHelp>();
         foreach (string name in text.Names.Where(name => name.StartsWith("menu_", StringComparison.Ordinal) || name.StartsWith("mapping_", StringComparison.Ordinal) || name.StartsWith("glitch_", StringComparison.Ordinal)))
         {

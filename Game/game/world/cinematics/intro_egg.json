@@ -1,3 +1,31 @@
 {
- "scene": "res://game/cinematics/intro_egg.tscn"
+ "scene": "res://game/cinematics/intro_egg.tscn",
+ "motion": {
+  "hatch_x": 169,
+  "slime_shed_y": 145,
+  "landing_y": 168,
+  "rise_above_samus": 32,
+  "dance_above_samus": 8,
+  "hang_updates": 128,
+  "crying_updates": 128,
+  "gain": 0.125,
+  "most_down": 2.125,
+  "most_across": 2.5,
+  "low_throw": [-2, -1.25, -1.375, -1.5, -1.625, -1.75, -1.875, -1, -0.25, -0.375, -0.5, -0.625, -0.75, -0.875],
+  "high_throw_start": [-3, -2.25, -2.375, -2.5, -2.625, -2.75, -2.875],
+  "shell_pieces": [
+   { "x": 108, "y": 147, "drift": -0.75 },
+   { "x": 115, "y": 147, "drift": 0.25 },
+   { "x": 105, "y": 152, "drift": -0.5 },
+   { "x": 112, "y": 150, "drift": -0.875 },
+   { "x": 118, "y": 153, "drift": 0.5 },
+   { "x": 115, "y": 155, "drift": 0.125 }
+  ],
+  "slime_drops": [
+   { "drift": -1, "high": true },
+   { "drift": -0.5, "high": false },
+   { "drift": 1, "high": true },
+   { "drift": 0.5, "high": false }
+  ]
+ }
 }

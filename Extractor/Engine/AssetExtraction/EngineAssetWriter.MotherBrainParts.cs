@@ -34,6 +34,28 @@ public sealed partial class EngineAssetWriter
     /// <param name="draw">What the glass draws: how much of it is broken.</param>
     private static string GlassPatch(MotherBrainGlassDraw draw) => "glass_" + EngineSheets.FileName(draw.ToString());
 
+    /// <summary>The stages of her tank's glass, in the order it breaks through them.</summary>
+    private static IEnumerable<MotherBrainGlassStage> GlassStages()
+    {
+        for (MotherBrainGlassStage? stage = MotherBrainGlassStageDefinitions.First; stage is not null;)
+        {
+            yield return stage;
+            stage = stage switch
+            {
+                MotherBrainGlassStage.Cracks cracks => cracks.Next,
+                MotherBrainGlassStage.Bursts.Into into => into.Next,
+                MotherBrainGlassStage.Bursts.Last => null,
+                _ => throw new InvalidDataException("The glass of Mother Brain's tank has a stage this does not know."),
+            };
+        }
+    }
+
+    /// <summary>The patch of each stage of her tank's glass, in the order it breaks through them, by name.</summary>
+    internal static IReadOnlyList<string> MotherBrainGlassStagePatches() => [.. GlassStages().Select(stage => GlassPatch(stage.Image))];
+
+    /// <summary>The patch that is her tank with its glass gone, by name.</summary>
+    internal static string MotherBrainGlassShatteredPatch() => GlassPatch(MotherBrainGlassStageDefinitions.ShatteredImage);
+
     /// <summary>Writes the turrets of Mother Brain's room.</summary>
     private void WriteMotherBrainTurret()
     {
@@ -115,22 +137,6 @@ public sealed partial class EngineAssetWriter
     /// <param name="states">Every state of her room, each layout of which is given the patches.</param>
     private void WriteMotherBrainGlass(IReadOnlyList<(RoomDefinition Room, RoomStateSettings State)> states)
     {
-        // The glass's stages, in the order it breaks through them.
-        static IEnumerable<MotherBrainGlassStage> Stages()
-        {
-            for (MotherBrainGlassStage? stage = MotherBrainGlassStageDefinitions.First; stage is not null;)
-            {
-                yield return stage;
-                stage = stage switch
-                {
-                    MotherBrainGlassStage.Cracks cracks => cracks.Next,
-                    MotherBrainGlassStage.Bursts.Into into => into.Next,
-                    MotherBrainGlassStage.Bursts.Last => null,
-                    _ => throw new InvalidDataException("The glass of Mother Brain's tank has a stage this does not know."),
-                };
-            }
-        }
-
         var glass = PartOf<MotherBrainGlassValues>("bosses/mother_brain_glass.json", EnemyDefinitionId.MotherBrainBody);
 
         // What it draws into the room. The block it stands at and the blocks that carry on from it, beside or below,
@@ -143,7 +149,7 @@ public sealed partial class EngineAssetWriter
         const string directory = AssetFamilyNames.RoomObjectMotherBrainGlassVisualDirectoryName;
         MotherBrainGlassDraw[][] drawOrders =
         [
-            [.. Stages().Select(stage => stage.Image), MotherBrainGlassStageDefinitions.ShatteredImage],
+            [.. GlassStages().Select(stage => stage.Image), MotherBrainGlassStageDefinitions.ShatteredImage],
             [MotherBrainGlassStageDefinitions.ClearedImage],
         ];
         if (drawOrders.SelectMany(order => order).Order().SequenceEqual(Enum.GetValues<MotherBrainGlassDraw>()) is false)
@@ -180,7 +186,7 @@ public sealed partial class EngineAssetWriter
             }
         }
 
-        WriteMotherBrainTankFiles(Stages().Select(stage => stage.Image));
+        WriteMotherBrainTankFiles(GlassStages().Select(stage => stage.Image));
 
         // Its stages, each with the count of hits it gives way at, the cells of the glass it then is, in blocks from
         // the one it stands at, and the shards it throws as it gives way. Each picture draws only the cells it covers,
@@ -195,7 +201,7 @@ public sealed partial class EngineAssetWriter
         }
 
         var stages = new List<GlassStageData>();
-        foreach (MotherBrainGlassStage stage in Stages())
+        foreach (MotherBrainGlassStage stage in GlassStages())
         {
             var listed = new GlassStageData { Patch = GlassPatch(stage.Image), Hits = stage.BreaksAtHits, Cells = GlassCells(stage.Image) };
             if (stage is MotherBrainGlassStage.Bursts bursts)
@@ -259,9 +265,12 @@ public sealed partial class EngineAssetWriter
             .With(v => v.ShatterSound = EngineNames.Sound(RoomSound.MotherBrainGlassShatter, MotherBrainGlassObjects.ShatterSoundPriority))
             .With(v => v.BurstUpdates = MotherBrainGlassStageDefinitions.BurstFrameDuration)
             .With(v => v.ShatterUpdates = MotherBrainGlassStageDefinitions.FinalShatterDuration)
-            .With(v => v.ShatteredPatch = GlassPatch(MotherBrainGlassStageDefinitions.ShatteredImage))
             .With(v => v.ShardArcs = arcs)
             .With(v => v.Stages = stages)
+            // How a shard is thrown: a pixel an update across at most and four up or down, from as much as eight pixels left of and above its place.
+            .With(v => v.ShardAcrossSpeed = 256)
+            .With(v => v.ShardDownSpeed = 4 * 256)
+            .With(v => v.ShardScatter = 8)
             .Write();
     }
 }

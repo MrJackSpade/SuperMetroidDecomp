@@ -163,17 +163,17 @@ Sets it: how far it has come out of his belly, in pixels.
 
 #### `self:placed_at()`
 
-Kraid's count of his spikes' settings back (lints placed) as it last took its height from him; -1 before the first.
+Kraid's count of his spikes' settings back (lints placed) as it last took its height from him. Until he first sets them it lies where its room places it, as the cartridge's does.
 
 **Gives** whole number.
 
 #### `self:set_placed_at(placed_at)`
 
-Sets it: kraid's count of his spikes' settings back (lints placed) as it last took its height from him; -1 before the first.
+Sets it: kraid's count of his spikes' settings back (lints placed) as it last took its height from him. Until he first sets them it lies where its room places it, as the cartridge's does.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `placed_at` | whole number | Kraid's count of his spikes' settings back (lints placed) as it last took its height from him; -1 before the first. |
+| `placed_at` | whole number | Kraid's count of his spikes' settings back (lints placed) as it last took its height from him. Until he first sets them it lies where its room places it, as the cartridge's does. |
 
 #### `self:harmless()`
 

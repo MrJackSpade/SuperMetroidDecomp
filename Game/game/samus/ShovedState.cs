@@ -13,9 +13,6 @@ namespace Game;
 [ModOverridable]
 public partial class ShovedState : PlayerState, IPlayerLook
 {
-    /// <summary>How fast she falls, in pixels each update.</summary>
-    private const int FallSpeed = 5;
-
     /// <summary>How far the shove has got, each stage of it a state of its own.</summary>
     private readonly StateMachine<ShovedState> _stage;
 
@@ -93,7 +90,7 @@ public partial class ShovedState : PlayerState, IPlayerLook
         owner.Position += PixelOffset.FromWhole(0, -shove._lift);
         int onScreen = owner.Position.X.Whole - owner.Room.Camera.Left;
         shove._toward = onScreen < owner.Room.Camera.View.Width / 2 ? Facing.Left : Facing.Right;
-        owner.Velocity = new PixelVelocity(owner.Velocity.X, Pixels.FromWhole(FallSpeed));
+        owner.BeGivenSpeed(new PixelVelocity(owner.Velocity.X, Pixels.FromWhole(((Samus)owner).Values.ShoveFallSpeed)));
         shove._firstPush = true;
         shove._stage.ChangeTo(new Pushing());
         shove._next = null;
@@ -124,13 +121,13 @@ public partial class ShovedState : PlayerState, IPlayerLook
                 owner.Room.Camera.ShiftWherePlayerStoodDown(-shove._lift);
             }
 
-            owner.Velocity = owner.Velocity.WithY(Pixels.Zero);
+            owner.BeGivenSpeed(owner.Velocity.WithY(Pixels.Zero));
             shove._stage.ChangeTo(new SettingDown());
             shove._next = null;
             return shove._stage.Current;
         }
 
-        owner.Velocity = owner.Velocity.WithY(Pixels.FromWhole(FallSpeed));
+        owner.BeGivenSpeed(owner.Velocity.WithY(Pixels.FromWhole(((Samus)owner).Values.ShoveFallSpeed)));
         owner.MoveDown();
         shove._next = null;
         return shove._stage.Current;

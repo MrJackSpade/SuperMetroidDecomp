@@ -49,7 +49,7 @@ public partial class MotherBrainRing : ValuedProjectile<MotherBrainRingValues>
         }
 
         Position += _speed.OverOneUpdate;
-        if (room.Enemies.OfType<MotherBrainBaby>().FirstOrDefault(baby => !baby.IsDead && !room.IsLeaving(baby)) is { } shield)
+        if (_owner is { } brain && IsInstanceValid(brain) && brain.BabyThere is { } shield)
         {
             // With the Metroid spent, her rings are spent too.
             if (shield.IsSpent)
@@ -84,7 +84,7 @@ public partial class MotherBrainRing : ValuedProjectile<MotherBrainRingValues>
         PixelRect span = room.AboutPlay(new PixelRect(view.Left, view.Top, Values.ViewRight, view.Height));
         if (down < Values.Top || down >= Values.Floor || across < 0 || across < span.Left || across >= span.Right)
         {
-            room.Shake(2, 10, ShakeWay.Both, ShakeReach.Tiles);
+            room.Shake(Values.BurstShakeStrength, Values.BurstShakeUpdates, ShakeWay.Both, ShakeReach.Tiles);
             End(room);
         }
     }

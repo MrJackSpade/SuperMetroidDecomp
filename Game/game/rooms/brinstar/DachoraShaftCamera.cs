@@ -17,15 +17,15 @@ public partial class DachoraShaftCamera : RoomSequence
 
     /// <summary>The view's top must lie above this, in the room's pixels, for it to be moved.</summary>
     [Export]
-    public int ViewAbove { get; set; } = 1280;
+    public int ViewAbove { get; set; }
 
     /// <summary>The view's left edge must lie left of this for it to be moved.</summary>
     [Export]
-    public int ViewLeftOf { get; set; } = 896;
+    public int ViewLeftOf { get; set; }
 
     /// <summary>How far right the view is moved on each update it is moved, in pixels.</summary>
     [Export]
-    public int StepPixels { get; set; } = 3;
+    public int StepPixels { get; set; }
 
     /// <summary>It goes on for as long as the room is played.</summary>
     /// <param name="room">The room, whose game's view is moved, by how its screens stand open.</param>

@@ -166,7 +166,7 @@ public sealed class XModeChecks
         // The probe's run at full boost, set as the first update begins, the scope open over it.
         samus.Position = new PixelPosition(Pixels.FromWhole(512), Pixels.FromParts(427, 0xFFFF));
         samus.ChangeState(new RunningState());
-        samus.Velocity = new PixelVelocity(Pixels.FromWhole(2), Pixels.Zero);
+        samus.BeGivenSpeed(new PixelVelocity(Pixels.FromWhole(2), Pixels.Zero));
         samus.BeGivenDash(Pixels.FromWhole(7));
         samus.HasMomentum = true;
         samus.BoostFully();

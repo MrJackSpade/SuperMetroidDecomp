@@ -413,7 +413,7 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
             return OffWall.No;
         if (answered != body)
             return OffWall.NoRoom;
-        from?.ShakeFor(LaunchShakeUpdates);
+        from?.ShakeFor(((Samus)owner).Values.WallJumpShakeUpdates);
         return OffWall.Launched;
     }
 
@@ -482,9 +482,6 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
         /// <summary>The wall jump's body has no room above or below: she is put in the crouch.</summary>
         NoRoom,
     }
-
-    /// <summary>For how many updates an enemy she launches a wall jump from is shown shaken.</summary>
-    private const int LaunchShakeUpdates = 64;
 
     /// <summary>The side away from the direction held, which the cartridge feels for a wall on: right when left is held, and otherwise left when right is; none with neither.</summary>
     /// <param name="owner">Samus, by the directions she holds, whichever way she faces.</param>

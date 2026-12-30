@@ -124,7 +124,7 @@ public partial class MamaTurtle : Enemy
         else if (cue is "rise:left" or "rise:right")
         {
             _doing.ChangeTo(new RisingToHover());
-            Velocity = Velocity.WithX(Velocity.X.WithWhole(cue == "rise:left" ? -1 : 1));
+            Velocity = Velocity.WithX(Velocity.X.WithWhole(cue == "rise:left" ? -Values.RiseDriftSpeed : Values.RiseDriftSpeed));
             _wait = Countdown.Of(Values.RiseUpdates);
             Play("spinning", restart: true);
         }
@@ -213,17 +213,17 @@ public partial class MamaTurtle : Enemy
         public override State<MamaTurtle> Step(MamaTurtle mama)
         {
             // Every other update of the short count, which a door's scroll starts over.
-            if (mama.Room.Clock.ShortUpdates % 2 != 0)
+            if (mama.Room.Clock.ShortUpdates % mama.Values.ShudderEvery != 0)
                 return this;
 
             // She shudders up out of the ground a pixel at a time, taking no rider with her: the cartridge moves one
             // standing on her only a pixel to the left, and leaves them a pixel inside her shell, which their own
             // moves then pass through.
             bool ridden = mama.IsRiddenByPlayer(Riding.FeetAbove);
-            int shudder = mama.Position.Y.Whole % 2 == 0 ? -1 : 1;
-            mama.Position += PixelOffset.FromWhole(shudder, -1);
+            int shudder = mama.Position.Y.Whole % 2 == 0 ? -mama.Values.ShudderAcross : mama.Values.ShudderAcross;
+            mama.Position += PixelOffset.FromWhole(shudder, -mama.Values.ShudderRise);
             if (ridden)
-                mama.ShiftPlayer(PixelOffset.FromWhole(-1, 0));
+                mama.ShiftPlayer(PixelOffset.FromWhole(-mama.Values.ShudderRiderShift, 0));
             mama.SetShellHeight(mama.Values.AwakeHalfHeight);
             if (mama.Room.Mover.MoveAcross(mama.Shell(), Pixels.FromWhole(1), ShellMovesAcross).Blocked)
                 return this;
@@ -254,12 +254,12 @@ public partial class MamaTurtle : Enemy
         {
             // She rises alone, as the cartridge moves her past whoever is there, and Samus on her is given the rise
             // to move by; stopped, she is put against what stopped her, and Samus is given nothing.
-            bool risen = !mama.Room.Mover.TryDown(mama.Shell(), Pixels.FromWhole(-1), MovesDown, out PixelPosition rise).Blocked;
+            bool risen = !mama.Room.Mover.TryDown(mama.Shell(), Pixels.FromWhole(-mama.Values.HoverRiseSpeed), MovesDown, out PixelPosition rise).Blocked;
             mama.Position = rise;
             if (!risen)
                 return this;
             if (mama.IsRiddenByPlayer(Riding.FeetAbove))
-                mama.ShiftPlayer(PixelOffset.FromWhole(0, -1));
+                mama.ShiftPlayer(PixelOffset.FromWhole(0, -mama.Values.HoverRiseSpeed));
             if (mama._wait.IsOver)
                 return this;
             mama._wait = mama._wait.Stepped();

@@ -2,6 +2,7 @@ using Engine.Core;
 using Engine.Input;
 using Engine.Shared;
 using Engine.Ui;
+using Game.Loading;
 
 namespace Game.Menus;
 
@@ -39,11 +40,11 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
     /// <summary>The data file of the choice of saved game, whose sounds it is heard by.</summary>
     private const string DataFile = "menus/file_select.json";
 
-    /// <summary>How many updates the bar is pressed for before what was chosen is gone to.</summary>
-    private const int PressShown = 7;
-
-    /// <summary>The updates a saved game cleared can be brought back for: eight seconds, long enough to read what was done and answer.</summary>
-    private const int UndoStays = 480;
+    /// <summary>
+    /// How long the bar is pressed for and how long a saved game cleared can be brought back for, as the data has them
+    /// (<see cref="ModernSavedGamesData"/>, of <see cref="ModernPage.DataFile"/>); null until the page is shown.
+    /// </summary>
+    private ModernSavedGamesData? _times;
 
     /// <summary>What the page asks.</summary>
     private enum Asking
@@ -64,8 +65,13 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
         ClearConfirm,
     }
 
-    /// <summary>A take a tap asked for, waiting out its flash (#4838).</summary>
-    private readonly TapTake _tapTake = new();
+    /// <summary>
+    /// How the rows of its pages are worked (<see cref="RowsAsk"/>), which share the take a tap asked for, waiting out its
+    /// flash (#4838): the first page's, which go round; those a copy may replace, which stop at the first and at the last;
+    /// and the two answers of a page that asks whether, side by side. On the first two the row moved to may be taken on the
+    /// same update; on the third a move ends it.
+    /// </summary>
+    private readonly RowsAsk _listedRows, _replacedRows, _answerRows;
 
     /// <summary>The saved games as the page speaks of them, each read again only once it has been saved again.</summary>
     private readonly Dictionary<int, (DateTime At, SavedGame Game)> _saved = [];
@@ -148,10 +154,20 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
     /// <summary>Whether X brings back the saved game cleared, rather than copying the one the cursor is on.</summary>
     private bool Undoes => _cleared is not null && _asking == Asking.Main;
 
+    /// <summary>The choice of saved game, not yet shown.</summary>
+    public SavedGamesMode()
+    {
+        var tap = new TapTake();
+        _listedRows = new RowsAsk { Tap = tap, Mark = RowsAsk.PointerMark.ForButtonsWhereItMoves, MoveEnds = false };
+        _replacedRows = new RowsAsk { Tap = tap, Mark = RowsAsk.PointerMark.ForButtonsWhereItMoves, MoveEnds = false, StopsAtEnds = true };
+        _answerRows = new RowsAsk { Tap = tap, Mark = RowsAsk.PointerMark.ForButtons, MarkEnds = true, SideBySide = true };
+    }
+
     /// <inheritdoc/>
     protected override void Enter()
     {
         _data = Session.Content.Data<FileSelectData>(DataFile);
+        _times = Session.Content.Data<ModernMenuData>(ModernPage.DataFile).SavedGames;
         AskSaves();
         _row = Latest ?? Listed[0];
         _modern = new ModernScreen(this, Session, depth: 10);
@@ -251,12 +267,12 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
             return;
         }
 
+        // Up or down moves the cursor though there is one row alone, back onto it, with the sound of a move.
         int[] rows = Listed;
-        (int? pointed, bool taken) = Pointed(input, rows);
-        if (pointed is { } row && row != _row)
-            MoveTo(row);
-        else if (!taken && (input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown)))
-            MoveTo(rows[(Array.IndexOf(rows, _row) + (input.WasAsked(GameAction.MenuUp) ? rows.Length - 1 : 1)) % rows.Length]);
+        RowsAsk.Asked asked = _listedRows.Step(Modern, input, () => Array.IndexOf(rows, _row), rows.Length, at => MoveTo(rows[at]),
+            moveAsked: () => input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown)
+                ? (Array.IndexOf(rows, _row) + (input.WasAsked(GameAction.MenuUp) ? rows.Length - 1 : 1)) % rows.Length
+                : null);
 
         if (input.AsksBack || corner.Pressed(input, Data.Controls.B))
         {
@@ -265,7 +281,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
             return;
         }
 
-        if (!taken && !Confirms(input) && !corner.Pressed(input, Data.Controls.A))
+        if (asked is not (RowsAsk.Asked.Taken or RowsAsk.Asked.TakenByPointer))
             return;
         if (_row == ImportRow)
         {
@@ -277,11 +293,11 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
         Session.Slot = _row + 1;
         FileSelectMode.TakeSlotMaps(Session, _keptMaps);
         // A tap has pressed the bar already, and waited for it to be seen.
-        bool tapped = taken && !input.Pointer.Pressed;
+        bool tapped = asked == RowsAsk.Asked.TakenByPointer && !input.Pointer.Pressed;
         if (!tapped)
             Modern.Page.Flash(Array.IndexOf(rows, _row));
         Sound(screen => screen.SelectSound);
-        _pressLeft = tapped ? 0 : PressShown;
+        _pressLeft = tapped ? 0 : (_times ?? throw NotShown()).PressShown;
         _asking = Asking.Chosen;
     }
 
@@ -306,13 +322,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
     private void StepCopyTo(GameInput input)
     {
         int[] rows = CopyTargets;
-        int at = Array.IndexOf(rows, _target);
-        (int? pointed, bool taken) = Pointed(input, rows);
-        int next = input.WasAsked(GameAction.MenuUp) ? Math.Max(0, at - 1) : input.WasAsked(GameAction.MenuDown) ? Math.Min(rows.Length - 1, at + 1) : at;
-        if (pointed is { } marked && marked != _target)
-            MoveTo(marked);
-        else if (next != at && !taken)
-            MoveTo(rows[next]);
+        RowsAsk.Asked asked = _replacedRows.Step(Modern, input, () => Array.IndexOf(rows, _target), rows.Length, at => MoveTo(rows[at]));
 
         CornerButtons corner = Modern.Corner;
         if (input.AsksBack || corner.Pressed(input, Data.Controls.B))
@@ -322,7 +332,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
             return;
         }
 
-        if (!taken && !Confirms(input) && !corner.Pressed(input, Data.Controls.A))
+        if (asked is not (RowsAsk.Asked.Taken or RowsAsk.Asked.TakenByPointer))
             return;
         MoveSound();
         (_to, _yes) = (_target, false);
@@ -332,16 +342,14 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
     /// <summary>Moves on a page that asks whether: its answers stand side by side, and going back is no. No goes back to what was asked before.</summary>
     private void StepConfirm(GameInput input)
     {
-        (int? pointed, bool taken) = Pointed(input, [0, 1]);
-        bool yes = pointed is { } answer ? answer == 0 : !taken && MenuQuestion.Turned(input) is { } turned ? turned : _yes;
-        if (yes != _yes)
+        RowsAsk.Asked asked = _answerRows.Step(Modern, input, () => _yes ? 0 : 1, 2, answer =>
         {
-            _yes = yes;
+            _yes = answer == 0;
             MoveSound();
             ShowPage();
-            if (!taken)
-                return;
-        }
+        });
+        if (asked is RowsAsk.Asked.Marked or RowsAsk.Asked.Moved)
+            return;
 
         CornerButtons corner = Modern.Corner;
         bool declined;
@@ -350,7 +358,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
             BackSound();
             declined = true;
         }
-        else if (taken || Confirms(input) || corner.Pressed(input, Data.Controls.A))
+        else if (asked is RowsAsk.Asked.Taken or RowsAsk.Asked.TakenByPointer)
         {
             Sound(screen => screen.ConfirmSound);
             declined = !_yes;
@@ -383,7 +391,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
     /// <summary>Clears the saved game asked about, keeping what it held to be brought back, and goes back to the first page.</summary>
     private void Clear()
     {
-        _cleared = (_from, Session.Saves.Read(_from + 1), Session.Saves.SavedAt(_from + 1), Saved(_from).Named, UndoStays);
+        _cleared = (_from, Session.Saves.Read(_from + 1), Session.Saves.SavedAt(_from + 1), Saved(_from).Named, (_times ?? throw NotShown()).UndoStays);
         Session.Saves.Clear(_from + 1);
         if (_copied == _from)
             _copied = null;
@@ -432,7 +440,7 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
         ImportSaveMode.Reading reading = ImportSaveMode.Read(file, Session.Content);
         if (reading.Refused != ImportSaveMode.Refusal.None || !ImportSaveMode.TakesAtOnce(Session, slot, reading))
         {
-            LeaveTo(() => new ImportSaveMode(slot, reading));
+            LeaveTo(() => ImportSaveMode.For(Session, slot, reading));
             return;
         }
 
@@ -440,20 +448,6 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
         ImportSaveMode.Take(Session, reading, reading.Offered.Keys.First(), slot);
         AskSaves();
         ShowMain(slot);
-    }
-
-    /// <summary>
-    /// The row the pointer asks for on the page shown, of <paramref name="rows"/>, those the cursor can be on: the row it
-    /// marks, as it moves onto it or presses it, and whether it takes it (<see cref="Pointer.Asks"/>), for a tap only once its
-    /// flash has played (#4838).
-    /// </summary>
-    private (int? Marks, bool Takes) Pointed(GameInput input, int[] rows)
-    {
-        ModernPage page = Modern.Page;
-        int? over = Modern.Corner.On(input.Pointer) || page.RowAt(input.Pointer) is not { } at ? null : rows[at];
-        (int? marks, bool takes) = input.Pointer.Asks(over);
-        return (marks, _tapTake.Taken(takes, input.Pointer.Tapped,
-            () => page.Flash(Array.IndexOf(rows, marks ?? throw new InvalidOperationException("A tap took no row.")))));
     }
 
     /// <summary>Moves the cursor onto <paramref name="row"/> of the page shown, with the sound of it moving.</summary>
@@ -583,9 +577,6 @@ public partial class SavedGamesMode : GameMode, Settings.IShownUnfiltered, Engin
         : new ModernRow(Words("menus_new_game"), Value: Words("menus_new_game"), About: Words("menus_new_game_about"));
 
     private string Words(string name, params (string, string)[] fills) => Session.Text.Get(name, fills);
-
-    /// <summary>Whether a choice is confirmed: by confirm or by the pause button.</summary>
-    private static bool Confirms(GameInput input) => input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause);
 
     private void MoveSound() => Sound(screen => screen.MoveSound);
 

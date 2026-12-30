@@ -5,6 +5,7 @@ using Engine.Input;
 using Engine.Shared;
 using Game.Settings;
 using Godot;
+using Game.Demos;
 
 namespace Game.Menus;
 
@@ -31,11 +32,11 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
     /// <inheritdoc/>
     void Engine.Core.ITakes<SceneLibrary>.Take(SceneLibrary service) => _scenes = service;
 
-    /// <summary>The updates the cursor rests before the scene is begun, those it takes to show or go, and those it is kept unseen.</summary>
-    private const int Rests = 10, Shows = 12, Kept = 600;
-
-    /// <summary>The updates a message of it is up for before it is put away.</summary>
-    private const int MessageStays = 150;
+    /// <summary>
+    /// How long the cursor rests before the scene is begun, how long it takes to show and is kept, and how its words of a
+    /// failure stand, as the data has them (<see cref="ModernLiveRoomData"/>, of <see cref="ModernPage.DataFile"/>).
+    /// </summary>
+    private readonly ModernLiveRoomData _numbers;
 
     private readonly GameSession _session;
     private readonly ShaderMaterial _drawn;
@@ -58,9 +59,6 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
     /// <summary>Whether it is played behind a page's words, over the whole display and darkened for them, and not in a frame on it.</summary>
     private readonly bool _behind;
 
-    /// <summary>How long the cursor rests first behind a page, where it may be only passing.</summary>
-    private const int RestsBehind = 20;
-
     /// <summary>For one played behind a page: how far across the display Samus is shown, as a share of its width.</summary>
     public float StandsAt { get; set; } = 0.5f;
 
@@ -71,7 +69,7 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
     public bool Tells => _told.Visible;
 
     /// <summary>How far it has come up: 0 not at all, 1 wholly.</summary>
-    public float Shown => _shown / (float)Shows;
+    public float Shown => _shown / (float)_numbers.Shows;
 
     /// <summary>How far to the right of its place on the display the picture is drawn, for Samus to be where she is to stand.</summary>
     private float _aside;
@@ -115,23 +113,21 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
         _behind = behind;
         Name = "LiveRoom";
         _session = session;
+        _numbers = session.Content.Data<ModernMenuData>(ModernPage.DataFile).LiveRoom;
         session.Hand(this);
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = behind;
         _drawn = new ShaderMaterial { Shader = KeptShaders.Of(behind ? Darkened : Framed) };
         Material = _drawn;
-        ModernTheme theme = ModernTheme.Now;
+        ModernTheme theme = ModernTheme.Of(session.Content);
         _told = new Label
         {
             Name = "Told", Visible = false, MouseFilter = MouseFilterEnum.Ignore, ClipText = true, AutowrapMode = TextServer.AutowrapMode.WordSmart,
             VerticalAlignment = VerticalAlignment.Center, TextureFilter = TextureFilterEnum.Linear,
-            LabelSettings = new LabelSettings { Font = theme.Regular, FontSize = ToldSize, FontColor = theme.Warning, LineSpacing = -3 },
+            LabelSettings = new LabelSettings { Font = theme.Regular, FontSize = _numbers.ToldSize, FontColor = theme.Warning, LineSpacing = -3 },
         };
         AddChild(_told);
     }
-
-    /// <summary>The size of the words that tell of a failure, and how far they stand in from the frame's edge.</summary>
-    private const int ToldSize = 7, ToldInset = 5;
 
     /// <summary>The scene it plays. Another is begun in its place once the cursor has rested again.</summary>
     public LiveScene? Scene
@@ -164,9 +160,6 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
     /// <summary>For how many updates that filter has been asked for, up to when it is made: one passed on the way down a list is not.</summary>
     private int _filterRested;
 
-    /// <summary>How long that is.</summary>
-    private const int FilterRests = 20;
-
     /// <summary>What draws the picture through the filter, once it is made, with what the filter was last fitted to; none until then, and for one that cannot be used.</summary>
     private SubViewport? _filtered;
     private Engine.Filters.RetroArchFilter? _drawnThrough;
@@ -188,7 +181,7 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
     /// <summary>Makes the filter asked for, once it has been for long enough, and fits it to the picture, <paramref name="size"/> of the game's pixels at <paramref name="scale"/>.</summary>
     private void DrawThroughFilter(GamePicture picture, Vector2I size, int scale)
     {
-        if (_filter is not { } preset || _unusable || (_drawnThrough is null && ++_filterRested < FilterRests))
+        if (_filter is not { } preset || _unusable || (_drawnThrough is null && ++_filterRested < _numbers.FilterRests))
             return;
         if (_drawnThrough is null)
         {
@@ -274,7 +267,7 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
         {
             (_rested, _mayFlash) = (0, false);
             // With nothing chosen that is played, what was is kept a while too, as the cursor may come straight back.
-            if ((_scene is not null && !plays) || ++_unseen > Kept)
+            if ((_scene is not null && !plays) || ++_unseen > _numbers.Kept)
                 End();
             else if (_picture is not null)
                 _picture.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
@@ -282,7 +275,7 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
         }
 
         _unseen = 0;
-        if (!ReferenceEquals(_game?.Scene, scene) && ++_rested < (_behind ? RestsBehind : Rests))
+        if (!ReferenceEquals(_game?.Scene, scene) && ++_rested < (_behind ? _numbers.RestsBehind : _numbers.Rests))
             return;
         try
         {
@@ -320,14 +313,14 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
             return;
         _told.Text = string.Join('\n', ModFailureMode.Wrong(_session.Text, failure, static words => words, "menus_mod_failed_line"));
         Rect2 place = _behind ? new Rect2(Size.X * (WordsEnd + 0.08f), Size.Y * 0.3f, Size.X * (0.92f - WordsEnd), Size.Y * 0.4f) : new Rect2(Vector2.Zero, Size);
-        (_told.Position, _told.Size) = (place.Position + new Vector2(ToldInset, ToldInset), place.Size - 2 * new Vector2(ToldInset, ToldInset));
+        (_told.Position, _told.Size) = (place.Position + new Vector2(_numbers.ToldInset, _numbers.ToldInset), place.Size - 2 * new Vector2(_numbers.ToldInset, _numbers.ToldInset));
     }
 
     /// <summary>Says in the scene's place that the filter cannot be used, as the Filter page says it of the one chosen.</summary>
     private void TellUnusable()
     {
-        (_told.Visible, _told.Text) = (true, ModernWords.Cased(_session.Text.Get("menu_cant_use")));
-        (_told.Position, _told.Size) = (new Vector2(ToldInset, ToldInset), Size - 2 * new Vector2(ToldInset, ToldInset));
+        (_told.Visible, _told.Text) = (true, ModernWords.Cased(_session.Text, _session.Text.Get("menu_cant_use")));
+        (_told.Position, _told.Size) = (new Vector2(_numbers.ToldInset, _numbers.ToldInset), Size - 2 * new Vector2(_numbers.ToldInset, _numbers.ToldInset));
     }
 
     /// <summary>
@@ -352,7 +345,7 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
     {
         if (!IsVisibleInTree())
             return;
-        _drawn.SetShaderParameter("shown", _unusable ? 0 : _shown / (float)Shows);
+        _drawn.SetShaderParameter("shown", _unusable ? 0 : _shown / (float)_numbers.Shows);
         if (_behind)
         {
             _drawn.SetShaderParameter("cleared", Cleared);
@@ -440,7 +433,7 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
         if ((_mayFlash && Allowed) || _shown == 0 || demo is not { Shows: true })
         {
             _message = played.Mode is MessageBoxMode ? _message + 1 : 0;
-            played.Step(_message > MessageStays ? new GameInput([GameAction.Confirm], []) : GameInput.None);
+            played.Step((_message > _numbers.MessageStays ? new GameInput([GameAction.Confirm], []) : GameInput.None).With(_session.Devices));
         }
 
         ShownSettings.Apply(played);
@@ -463,7 +456,7 @@ internal sealed partial class ModernLiveRoom : Control, Engine.Core.ITakes<Shown
         }
         if (!_behind && !scene.ShowsHud)
             Follow(scene, played, picture);
-        _shown = Math.Clamp(_shown + (demo.IsLeftFor(Shows) ? -1 : 1), 1, Shows);
+        _shown = Math.Clamp(_shown + (demo.IsLeftFor(_numbers.Shows) ? -1 : 1), 1, _numbers.Shows);
     }
 
     /// <summary>The pixels of the display its picture is shown in.</summary>

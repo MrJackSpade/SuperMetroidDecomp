@@ -20,7 +20,7 @@ namespace Game.Enemies;
 /// whatever else shares them, written place by place as any change of colours is. "glow_updates" is how long each
 /// level lasts.
 /// <para>
-/// Glowing (the experiment of #3999), what of its picture the glow recolours (its eyes) shines on its surface: a mask of
+/// Glowing (#3999), what of its picture the glow recolours (its eyes) shines on its surface: a mask of
 /// those pixels, picture by picture, each as bright as it is against the brightest of them, squared (its darker reds
 /// dimmer), drawn again over the block, added on and unshaded and the world's dark undone, so they glow as a space
 /// pirate's eyes do whatever the dark;
@@ -59,15 +59,6 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     /// <summary>Whether it has turned its eyes to Samus, which it does once and for as long as she is in the room.</summary>
     private bool _looked;
 
-    /// <summary>How strongly its light falls about it at the glow's brightest level.</summary>
-    private const float LightStrength = 2.4f;
-
-    /// <summary>
-    /// How strongly its glowing pixels shine on its surface at the glow's brightest level, the world's dark undone, as a
-    /// space pirate's eyes shine.
-    /// </summary>
-    private const float ShineStrength = 1.1f;
-
     /// <summary>Its glowing pixels shining over it: the mask of the picture shown now, drawn where the picture lies.</summary>
     private readonly Node2D _shine = new()
     {
@@ -78,14 +69,8 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     /// <summary>The mask the shine draws now; none while it does not glow.</summary>
     private ImageTexture? _shining;
 
-    /// <summary>How far its light's softened shape is spread past its own size.</summary>
-    private const float LightReach = 2;
-
     /// <summary>Its light, made once.</summary>
     private readonly PointLight2D _light = new() { Name = "GlowLight", Enabled = false, ShadowEnabled = false, Height = 60 };
-
-    /// <summary>For each picture, the mask of what of it the glow recolours, made once.</summary>
-    private static readonly PerPicture<ImageTexture> GlowMasks = new();
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -178,15 +163,15 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
         // Its glowing pixels shine on its surface, at its picture's own depth, over it.
         (_shine.ZIndex, _shine.ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
         float given = Room.Light.Given;
-        float shine = ShineStrength * Room.Light.Shining.R * now / brightest * given;
+        float shine = Values.ShineStrength * Room.Light.Shining.R * now / brightest * given;
         _shining = mask;
         _shine.QueueRedraw();
-        _light.TextureScale = LightReach;
+        _light.TextureScale = Values.LightReach;
         float strongest = Math.Max(colour.R, Math.Max(colour.G, colour.B));
         _light.Color = new Color(colour.R / strongest, colour.G / strongest, colour.B / strongest);
         // Its glowing pixels shine in the red the level shows, at its full brightness.
         _shine.SelfModulate = new Color(_light.Color.R * shine, _light.Color.G * shine, _light.Color.B * shine);
-        _light.Energy = LightStrength * now / brightest * given;
+        _light.Energy = Values.LightStrength * now / brightest * given;
         _light.Position = visual.Position + visual.ShownMiddle;
         _light.Enabled = true;
     }
@@ -213,46 +198,8 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     /// <param name="picture">The picture shown, with its colours and, where it has one, its map of regions; one without colours is an error.</param>
     /// <param name="visual">The visual that shows it, which the glow's changes are turned into colour swaps for.</param>
     /// <returns>The mask, as large as the picture.</returns>
-    protected virtual ImageTexture MaskOf(Texture2D picture, ActorVisual visual)
-    {
-        if (GlowMasks.TryGetValue(picture, out ImageTexture? made))
-            return made;
-        if (picture is not CanvasTexture { DiffuseTexture: { } diffuse } canvas)
-            throw new InvalidOperationException($"The face block's picture has no colours of its own to find its glow in.");
-        Image image = ContentLibrary.PixelsOf(diffuse);
-        image.Convert(Image.Format.Rgba8);
-        Image? regions = canvas.SpecularTexture is { } specular ? ContentLibrary.PixelsOf(specular) : null;
-        regions?.Convert(Image.Format.Rgba8);
-        ColourSwap[] swaps = [.. _glowLevels.SelectMany(each => each.On(visual))];
-        int width = image.GetWidth(), height = image.GetHeight();
-        Image mask = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
-        var glowing = new List<(int X, int Y, Color Colour)>();
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                Color shown = image.GetPixel(x, y);
-                if (shown.A <= 0)
-                    continue;
-                int region = regions is null ? 0 : (int)Math.Round((1 - regions.GetPixel(x, y).R) * 255);
-                if (swaps.Any(swap => (swap.Region == ColourSwap.Everywhere || swap.Region == region)
-                    && Math.Abs(swap.From.R8 - shown.R8) + Math.Abs(swap.From.G8 - shown.G8) + Math.Abs(swap.From.B8 - shown.B8) == 0))
-                    glowing.Add((x, y, shown));
-            }
-        }
-
-        // How strongly each glows, white, its colour given by the glow's level as it shines (its picture's own colours
-        // are those the glow recolours, not the red it shows): as bright as it is against the brightest of them,
-        // squared, as a space pirate's eye does, its darker pixels dimmer, so it keeps its shading.
-        float brightest = glowing.Count == 0 ? 0 : glowing.Max(each => each.Colour.Luminance);
-        foreach ((int x, int y, Color colour) in glowing)
-        {
-            float by = brightest > 0 ? MathF.Pow(colour.Luminance / brightest, 2) : 0;
-            mask.SetPixel(x, y, new Color(by, by, by, colour.A));
-        }
-
-        return GlowMasks[picture] = ImageTexture.CreateFromImage(mask);
-    }
+    protected virtual ImageTexture MaskOf(Texture2D picture, ActorVisual visual) =>
+        FaceBlockGlowMask.Of(picture, () => [.. _glowLevels.SelectMany(each => each.On(visual))]);
 
     /// <summary>Whether the world has given Samus what wakes it.</summary>
     protected virtual bool IsAwake => Room.Player.Inventory.Collected(Values.WakesWith);

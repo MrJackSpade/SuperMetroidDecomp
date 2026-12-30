@@ -24,19 +24,19 @@ public partial class TubeRide : RoomSequence
 
     /// <summary>The fastest the ride goes either way: a gain that would pass it is not made.</summary>
     [Export]
-    public double TopSpeed { get; set; } = 14.125;
+    public double TopSpeed { get; set; }
 
     /// <summary>The line across the room she is held on, in pixels.</summary>
     [Export]
-    public int HoldsAtX { get; set; } = 128;
+    public int HoldsAtX { get; set; }
 
     /// <summary>The sound asked for a while into the ride, by name; empty for none.</summary>
     [Export]
-    public string LateSound { get; set; } = "enemy_stop_elevatube";
+    public string LateSound { get; set; } = "";
 
     /// <summary>The update of the ride on which that sound is asked for.</summary>
     [Export]
-    public int LateSoundOnUpdate { get; set; } = 16;
+    public int LateSoundOnUpdate { get; set; }
 
     /// <summary>How fast the ride carries her down on its next update; less than nothing for up.</summary>
     private Pixels _speed;

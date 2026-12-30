@@ -59,6 +59,6 @@ public partial class MotherBrainGlassShard : ValuedProjectile<MotherBrainGlassSh
         int bits = BitOperations.Log2((uint)Values.SparkleSpread);
         int across = random.Draw().Part(0, bits) - Values.SparkleCentre, down = random.Draw().Part(0, bits) - Values.SparkleCentre;
         // The sparkle holds one of those places while it plays, as the cartridge's does.
-        room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.SparkleEffect), Position + PixelOffset.FromWhole(across, down), holdsPlace: true));
+        Compatibility.EnemyEffects.LeaveWhereverSeen(room, Values.SparkleEffect, Position + PixelOffset.FromWhole(across, down));
     }
 }

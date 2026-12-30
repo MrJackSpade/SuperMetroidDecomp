@@ -15,4 +15,7 @@ public sealed partial class MotherBrainDroolValues
 
     /// <summary>The timeline of its splash, by its data file.</summary>
     public string SplashTimeline { get; set; } = "";
+
+    /// <summary>The speed down it gains each update as it falls.</summary>
+    public Pixels Gravity { get; set; }
 }

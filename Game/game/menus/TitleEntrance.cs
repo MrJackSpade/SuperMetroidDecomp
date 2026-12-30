@@ -14,8 +14,24 @@ namespace Game.Menus;
 /// (<see cref="TitleScreenLight"/>), which the screens' light here is multiplied by.
 /// </para>
 /// </summary>
-public static class TitleEntrance
+/// <remarks>Its numbers are data (<see cref="TitleEntranceData"/>).</remarks>
+public sealed class TitleEntrance
 {
+    /// <summary>The data file of its numbers.</summary>
+    public const string DataFile = "menus/title_entrance.json";
+
+    /// <summary>Its numbers.</summary>
+    private readonly TitleEntranceData _data;
+
+    /// <summary>The entrance <paramref name="data"/> gives the numbers of.</summary>
+    /// <param name="data">What <see cref="DataFile"/> holds.</param>
+    public TitleEntrance(TitleEntranceData data)
+    {
+        _data = data;
+        _strikeShake = [.. data.StrikeShake.Select(each => new Godot.Vector2I(each.X, each.Y))];
+        LarvaRim = new Godot.Color(data.LarvaRim.Red, data.LarvaRim.Green, data.LarvaRim.Blue, data.LarvaRim.Shown);
+    }
+
     /// <summary>How many updates there are to a second of it.</summary>
     public const int UpdatesPerSecond = 60;
 
@@ -23,7 +39,7 @@ public static class TitleEntrance
     public const int Updates = 570;
 
     /// <summary>When REBIRTH strikes in, in seconds: well after the logo has opened, burned and cooled.</summary>
-    public const double RebirthAt = 7.4;
+    public double RebirthAt => _data.RebirthAt;
 
     /// <summary>
     /// When REBIRTH strikes in under the entrance's theme (<see cref="ThemeMusic"/>): on the theme's second bar, as the
@@ -35,13 +51,13 @@ public static class TitleEntrance
     /// How long the logo takes to open under the theme, in seconds: one beat of it, from its first bar's hit to the
     /// beat after, where without the theme it opens slowly through a second.
     /// </summary>
-    public const double LogoOpensOnTheBeat = 0.51;
+    public double LogoOpensOnTheBeat => _data.LogoOpensOnTheBeat;
 
     /// <summary>
     /// How long the logo burns under the theme before it has cooled, in seconds: as long as the first bar's chord
     /// rings, so it cools as the theme falls quiet for REBIRTH's bar.
     /// </summary>
-    public const double LogoCoolsOnTheBeat = 1.8;
+    public double LogoCoolsOnTheBeat => _data.LogoCoolsOnTheBeat;
 
     /// <summary>
     /// The entrance's theme: the cartridge's music for the title's opening, its quiet first part under the opening's
@@ -55,7 +71,7 @@ public static class TitleEntrance
     /// The update of the opening the theme starts on (<see cref="ThemeMusic"/>), its first: the opening's scenes
     /// last as long as it takes for the entrance to begin on the theme's 19.59th second (<see cref="TitleCloseUps"/>).
     /// </summary>
-    public const int OpeningThemeStart = 1;
+    public int OpeningThemeStart => _data.OpeningThemeStart;
 
     /// <summary>
     /// The folder of the title's own sounds in the assets, the project's and not the cartridge's: kept with the extractor,
@@ -77,7 +93,7 @@ public static class TitleEntrance
     public const string LeftDiesPath = Sounds + "title_monitor_dies_left.ogg";
 
     /// <summary>The update of the entrance the screens' buzz starts on.</summary>
-    public const int BuzzUpdate = 4 * UpdatesPerSecond;
+    public int BuzzUpdate => _data.BuzzUpdate;
 
     /// <summary>The capsule's lamps' relays clunking and the rise of their power as they stutter on, under the theme.</summary>
     public const string LampsPath = Sounds + "title_entrance_lamps.ogg";
@@ -98,16 +114,34 @@ public static class TitleEntrance
     public const int LogoSoundUpdate = (int)((ThemeFirstBar - ThemeEntranceCut - 0.6) * UpdatesPerSecond);
 
     /// <summary>How much louder than its file the theme plays: the cartridge's mix sits low, and its loudest stays under full with this.</summary>
-    public const float ThemeGain = 1.4f;
+    public float ThemeGain => _data.ThemeGain;
+
+    /// <summary>How dark the larva's unlit shape is drawn.</summary>
+    public float LarvaShapeShade => _data.LarvaShapeShade;
+
+    /// <summary>How much of the larva's unlit shape shows, the rest being what lies behind it showing through.</summary>
+    public float LarvaShapeShown => _data.LarvaShapeShown;
+
+    /// <summary>The larva's rim's colour, the tank's cold light, and how much of it shows while the larva is unlit.</summary>
+    public Godot.Color LarvaRim { get; }
+
+    /// <summary>Where the logo opens from, in pixels across the standard screen: its middle.</summary>
+    public float LogoMiddle => _data.LogoMiddle;
+
+    /// <summary>How far to each side of its middle the logo has opened once it is all but open, in pixels: half the width of a display 320 wide.</summary>
+    public float LogoHalfWidest => _data.LogoHalfWidest;
+
+    /// <summary>How far to each side the logo is open once it is open, in pixels: past the widest display.</summary>
+    public float LogoFar => _data.LogoFar;
 
     /// <summary>The larva's heartbeat, heard as it heaves hard at rest (<see cref="RestEventAt"/>).</summary>
     public const string HeavePath = Sounds + "title_entrance_heave.ogg";
 
     /// <summary>The larva's cry as it comes up in the tank by its own glow: the game's own, the baby's cry on Ceres.</summary>
-    public const string CrySound = "room_ceres_baby_metroid_cry";
+    public string CrySound => _data.CrySound;
 
     /// <summary>How much louder than the game plays it the larva's cry is heard, to be heard over the theme; its loudest stays well under full.</summary>
-    public const float CryGain = 10f;
+    public float CryGain => _data.CryGain;
 
     /// <summary>The update of the entrance the larva cries on: 0.45 seconds after the boom it shows on (<see cref="RevealHitUpdate"/>), clear of it.</summary>
     public const int CryUpdate = RevealHitUpdate + 27;
@@ -134,9 +168,9 @@ public static class TitleEntrance
     /// seconds past its boom, after its cry, then back over 0.4.
     /// </summary>
     /// <param name="update">Counted from the entrance's first, which is 0.</param>
-    public static float ThemeGainAt(int update)
+    public float ThemeGainAt(int update)
     {
-        const int down = 18, up = 24, back = RevealHitUpdate + 96;
+        int down = _data.ThemeDipDown, up = _data.ThemeDipUp, back = RevealHitUpdate + _data.ThemeDipBackAfter;
         float dip = update < RevealSwellUpdate ? 0
             : update < RevealSwellUpdate + down ? (update - RevealSwellUpdate) / (float)down
             : update < back ? 1
@@ -146,14 +180,14 @@ public static class TitleEntrance
     }
 
     /// <summary>The update of the entrance the lamps' sound starts on: as they first light, 3.2 seconds in.</summary>
-    public const int LampsUpdate = 192;
+    public int LampsUpdate => _data.LampsUpdate;
 
     /// <summary>
     /// How far either side of the column the wall's blue strips are lit once they are all on, in pixels: past the edges
     /// of the widest display the title is shown on, so that the room reads lit out to its sides, not only within a
     /// display 320 wide.
     /// </summary>
-    public const float NeonReachWhole = 440;
+    public float NeonReachWhole => _data.NeonReachWhole;
 
     /// <summary>How the title shows its lab, begun as <paramref name="beginning"/> says, with the lighting on or not and play held to the cartridge's or not.</summary>
     /// <param name="beginning">Where the title begins: come back to at its rest, it is lit from the first.</param>
@@ -168,25 +202,25 @@ public static class TitleEntrance
     /// How long the capsule's cold has been pouring as the entrance begins, in seconds (<see cref="TitleFog"/>): it lies
     /// there already, settled, and is seen as the lights come up, not poured in.
     /// </summary>
-    public const double FogLyingFor = 20;
+    public double FogLyingFor => _data.FogLyingFor;
 
     /// <summary>How much the capsule's cold moves in the entrance, once it lies: little, so the logo holds the eye.</summary>
-    public const float EntranceFogStir = 0.3f;
+    public float EntranceFogStir => _data.EntranceFogStir;
 
     /// <summary>How thick the cold lies under the logo, as a share of the opening's.</summary>
-    public const float EntranceFogThick = 0.45f;
+    public float EntranceFogThick => _data.EntranceFogThick;
 
     /// <summary>How far round the capsule its light catches the cold under the logo, in pixels.</summary>
-    public const float EntranceFogNear = 45f;
+    public float EntranceFogNear => _data.EntranceFogNear;
 
     /// <summary>When the larva starts to come up in its tank, in seconds into the entrance: the tank stands empty till then.</summary>
-    public const double LarvaRises = 2.2;
+    public double LarvaRises => _data.LarvaRises;
 
     /// <summary>
     /// How strongly the tank is picked out while it stands alone in the dark, the same in the entrance and in each of the
     /// opening's scenes (<see cref="TitleCloseUps"/>), so it is lit alike in all of them.
     /// </summary>
-    public const double TankAlone = 1.4;
+    public double TankAlone => _data.TankAlone;
 
     /// <summary>
     /// What shows on <paramref name="update"/>, counted from the first of it, timed to its theme's beat if
@@ -196,7 +230,7 @@ public static class TitleEntrance
     /// <param name="onTheme">Whether the theme plays, on whose bars the logo opens and REBIRTH strikes.</param>
     /// <param name="music">How far into the theme its music is, in seconds, by which the larva breathes and swells; null for it to go by its own time.</param>
     /// <param name="still">Whether motion is reduced: the screens then do not glitch at rest.</param>
-    public static TitleEntranceLook At(int update, bool onTheme = false, double? music = null, bool still = false)
+    public TitleEntranceLook At(int update, bool onTheme = false, double? music = null, bool still = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(update);
         double rebirthAt = onTheme ? RebirthOnTheBeat : RebirthAt;
@@ -275,7 +309,7 @@ public static class TitleEntrance
     /// <param name="t">Before it strikes, it stands at its biggest and nothing is knocked.</param>
     /// <param name="onTheme">Whether it strikes at <see cref="RebirthOnTheBeat"/>, and not at <see cref="RebirthAt"/>.</param>
     /// <param name="still">Whether motion is reduced: it is then at its own size throughout, and nothing is knocked.</param>
-    public static (float Scale, Godot.Vector2I Knock) RebirthStrikeAt(double t, bool onTheme, bool still = false)
+    public (float Scale, Godot.Vector2I Knock) RebirthStrikeAt(double t, bool onTheme, bool still = false)
     {
         // With motion reduced, REBIRTH only fades in, at its own size, and nothing is knocked.
         if (still)
@@ -284,35 +318,41 @@ public static class TitleEntrance
         double drop = Math.Clamp(since / StrikeDrop, 0, 1);
         float scale = (float)(1 + StrikeGrowth * (1 - drop * drop));
         int shaking = (int)Math.Floor((since - StrikeDrop) * UpdatesPerSecond / 2);
-        return (scale, shaking >= 0 && shaking < StrikeShake.Length ? StrikeShake[shaking] : default);
+        return (scale, shaking >= 0 && shaking < _strikeShake.Length ? _strikeShake[shaking] : default);
     }
 
-    /// <summary>How long REBIRTH takes to drop onto the logo, in seconds, and how much bigger than itself it starts.</summary>
-    private const double StrikeDrop = 0.12, StrikeGrowth = 0.2;
+    /// <summary>How long REBIRTH takes to drop onto the logo, in seconds.</summary>
+    private double StrikeDrop => _data.StrikeDrop;
+
+    /// <summary>How much bigger than itself REBIRTH starts as it drops onto the logo.</summary>
+    private double StrikeGrowth => _data.StrikeGrowth;
 
     /// <summary>How far REBIRTH and the logo are knocked as it lands, two updates each: down, then shaking out.</summary>
-    private static readonly Godot.Vector2I[] StrikeShake = [new(0, 1), new(0, 1), new(1, 0), new(0, -1), new(-1, 0)];
+    private readonly Godot.Vector2I[] _strikeShake;
 
     /// <summary>Where the entrance's own cut of the theme begins in it, in seconds (<see cref="ThemeMusic"/>): 5.59 seconds before its first bar's hit, as the logo opens.</summary>
     public const double ThemeEntranceCut = 19.59;
 
     /// <summary>
-    /// The theme's loop, in seconds of it: it plays to its end and goes on from its first bar's hit, the frame its
-    /// file's loop starts on, 1208569 at 48000 a second.
+    /// Where the theme's loop begins, in seconds of it: it plays to its end and goes on from its first bar's hit, the
+    /// frame its file's loop starts on, 1208569 at 48000 a second.
     /// </summary>
-    public const double ThemeLoopBegin = 25.178521, ThemeLoopEnd = 57.905625;
+    public double ThemeLoopBegin => _data.ThemeLoopBegin;
+
+    /// <summary>Where the theme's loop ends, in seconds of it: its own end.</summary>
+    public double ThemeLoopEnd => _data.ThemeLoopEnd;
 
     /// <summary>The theme's first bar's hit, in seconds of it, and how long a bar of it lasts.</summary>
     public const double ThemeFirstBar = 25.18, ThemeBar = 2.04;
 
     /// <summary>The theme <paramref name="seconds"/> in, an update later, gone round its loop where it ends.</summary>
     /// <param name="seconds">How far into the theme its music is, from its first note.</param>
-    public static double ThemeAfterUpdate(double seconds) => ThemeAfter(seconds, 1.0 / UpdatesPerSecond);
+    public double ThemeAfterUpdate(double seconds) => ThemeAfter(seconds, 1.0 / UpdatesPerSecond);
 
     /// <summary>How far into the theme its music is <paramref name="by"/> seconds after <paramref name="seconds"/> into it, its loop gone round as often as it has.</summary>
     /// <param name="seconds">How far into the theme its music is, from its first note.</param>
     /// <param name="by">How much later is asked about, in seconds.</param>
-    public static double ThemeAfter(double seconds, double by)
+    public double ThemeAfter(double seconds, double by)
     {
         double next = seconds + by;
         if (next < ThemeLoopEnd)
@@ -341,7 +381,7 @@ public static class TitleEntrance
     /// </summary>
     /// <param name="t">Any moment of the entrance or the rest.</param>
     /// <returns>What is happening then, for as long as the longest happening lasts; null for nothing.</returns>
-    public static RestEvent? RestEventAt(double t)
+    public RestEvent? RestEventAt(double t)
     {
         double start = RestEventsFrom + FirstEventAfter + FirstEventWithin * Noise(0, 1);
         for (int k = 0; start <= t; k++)
@@ -356,15 +396,18 @@ public static class TitleEntrance
 
     /// <summary>What starts of itself at rest on <paramref name="update"/> of the entrance, if anything does.</summary>
     /// <param name="update">Counted from the entrance's first, which is 0, on through the rest.</param>
-    public static RestEventKind? RestEventStartingOn(int update) =>
+    public RestEventKind? RestEventStartingOn(int update) =>
         RestEventAt((double)update / UpdatesPerSecond) is { } happening && (int)Math.Ceiling(happening.Start * UpdatesPerSecond) == update ? happening.Kind : null;
 
     /// <summary>How long after the happening before it one starts, in seconds: 20 to 40.</summary>
     /// <param name="k">Which happening, the first of the rest being 0.</param>
     private static double Gap(int k) => 20 + 20 * Noise(k, 1);
 
-    /// <summary>How soon into the rest the first happening may come, in seconds, and within how long after that.</summary>
-    public const double FirstEventAfter = 5, FirstEventWithin = 6;
+    /// <summary>How soon into the rest the first happening may come, in seconds.</summary>
+    public double FirstEventAfter => _data.FirstEventAfter;
+
+    /// <summary>Within how long after <see cref="FirstEventAfter"/> the first happening comes, in seconds.</summary>
+    public double FirstEventWithin => _data.FirstEventWithin;
 
     /// <summary>What a happening is: the larva's heave half the time, and otherwise either screen's glitch as often.</summary>
     /// <param name="k">Which happening, the first of the rest being 0.</param>
@@ -382,11 +425,14 @@ public static class TitleEntrance
         return h / (double)uint.MaxValue;
     }
 
-    /// <summary>How long the lab takes to power down as the title is left, in updates, and the update the screen starts to fade on.</summary>
-    public const int PowerDownUpdates = 96, PowerDownFadeFrom = 66;
+    /// <summary>How long the lab takes to power down as the title is left, in updates.</summary>
+    public int PowerDownUpdates => _data.PowerDownUpdates;
+
+    /// <summary>The update of the power-down the screen starts to fade on.</summary>
+    public int PowerDownFadeFrom => _data.PowerDownFadeFrom;
 
     /// <summary>The update of the power-down PRESS START and the corner go out on, with the screens' last stutter.</summary>
-    public const int PowerDownPromptOut = 20;
+    public int PowerDownPromptOut => _data.PowerDownPromptOut;
 
     /// <summary>
     /// The lab <paramref name="look"/> powering down <paramref name="update"/> updates after the title is left: the

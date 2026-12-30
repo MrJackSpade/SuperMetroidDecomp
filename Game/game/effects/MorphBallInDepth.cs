@@ -8,7 +8,7 @@ using Godot;
 namespace Game.Effects;
 
 /// <summary>
-/// The Morph Ball lying in the room as a 3D model (the experiment of #3999), in place of its item's pictures, which are
+/// The Morph Ball lying in the room as a 3D model (#3999), in place of its item's pictures, which are
 /// made clear and go on being read by everything of play as before. Its pictures show a ball within a ball: a shell,
 /// its rim white (or yellow) about a dark blue band and a black ring, round a core of pink (or yellow) with a bright
 /// glint, the two looks taking turns as the item's timeline steps. Here the shell is a sphere seen through, its edge
@@ -49,11 +49,15 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
     /// <param name="Core">The core's colour, and that of the light it throws.</param>
     private sealed record Look(Color Rim, Color Band, Color Core);
 
-    /// <summary>The look of the picture whose name ends "primary": the rim white, the core pink.</summary>
-    private static readonly Look Primary = new(Color.Color8(255, 255, 255), Color.Color8(41, 57, 140), Color.Color8(222, 57, 148));
+    /// <summary>
+    /// The item's looks, each by the name a form shows it by (<see cref="InDepthFormData.BallLook"/>), as the data has them
+    /// (<see cref="InDepthMorphBallData.Looks"/>): of "primary" the rim white and the core pink, of "alternate" the rim and
+    /// the core yellow. Read as the model is first asked for.
+    /// </summary>
+    private Dictionary<string, Look> _looks = [];
 
-    /// <summary>The look of the picture whose name ends "alternate": the rim and the core yellow.</summary>
-    private static readonly Look Alternate = new(Color.Color8(255, 181, 0), Color.Color8(41, 57, 140), Color.Color8(255, 181, 0));
+    /// <summary>What the data says is drawn for each form a timeline's step names (<see cref="InDepthData.Forms"/>), read with the looks.</summary>
+    private Dictionary<string, InDepthFormData> _forms = [];
 
     /// <summary>The shell's radius, and the core's, in pixels of the game, as the pictures draw them.</summary>
     private const float ShellRadius = 7.5f, CoreRadius = 4.6f;
@@ -80,8 +84,9 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
         """;
 
     /// <summary>
-    /// The core for a card that cannot be given Godot's lighting: the same look as its material's, its light worked out
-    /// here, from where and as strong as the scene's is (the key light and the light about it, below).
+    /// The core: shaded as Godot shades a standard material of roughness 0.2 and full specular, its light worked out here,
+    /// from where and as strong as the scene's is (the key light and the light about it, below), never by Godot's lighting,
+    /// whose shader the drivers of some cards crash compiling (#4960, #5886).
     /// </summary>
     private const string CoreUnlitCode = """
         shader_type spatial;
@@ -126,7 +131,10 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
         };
 
-        /// <summary>What sees the ball straight on, with no perspective, and the light all about it.</summary>
+        /// <summary>
+        /// What sees the ball straight on, with no perspective, and the light all about it, which lights nothing, every look
+        /// of the scene being unshaded: it is the light <see cref="CoreUnlitCode"/> works out.
+        /// </summary>
         public readonly Camera3D Camera = new()
         {
             Name = "Camera", Projection = Camera3D.ProjectionType.Orthogonal, Size = 16, Near = 1, Far = 100, Position = new Vector3(0, 0, 50),
@@ -140,10 +148,8 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
         /// <summary>The shell's look.</summary>
         public readonly ShaderMaterial Shell = new() { Shader = KeptShaders.Of(ShellShader) };
 
-        /// <summary>The core's look: lit by Godot, or working its light out where the card cannot be given Godot's.</summary>
-        public readonly Material Core = CardFault.LightingIn3D.IsHere
-            ? new ShaderMaterial { Shader = KeptShaders.Of(CoreUnlitCode) }
-            : new StandardMaterial3D { Roughness = 0.2f, MetallicSpecular = 1 };
+        /// <summary>The core's look.</summary>
+        public readonly ShaderMaterial Core = new() { Shader = KeptShaders.Of(CoreUnlitCode) };
 
         /// <summary>The ball as the scene draws it, shown where the item's picture lies.</summary>
         public readonly Sprite2D Shown = new() { Name = "Shown" };
@@ -166,7 +172,10 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
         public Model(Node2D owner)
         {
             Scene.AddChild(Camera);
-            // A light from above and to the left, so the core shows its roundness and its glint.
+            // A light from above and to the left, which lights nothing, every look of the scene being unshaded: it is the light
+            // CoreUnlitCode works out, so the core shows its roundness and its glint. It stays, as the scene the shaders are
+            // drawn in before play has one (ShaderSetup): without a directional light the renderer compiles every shader
+            // again, unshaded ones too, and play would compile what the setup did not (#5886).
             Scene.AddChild(new DirectionalLight3D { Name = "Key", Rotation = new Vector3(Mathf.DegToRad(-35), Mathf.DegToRad(-40), 0), LightEnergy = 1.1f });
             Scene.AddChild(new MeshInstance3D
             {
@@ -249,6 +258,10 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
         if (_isGames is null)
         {
             _isGames = false;
+            InDepthData told = room.Content.Data<InDepthData>(ShotsInDepth.DataFile);
+            _forms = told.Forms;
+            _looks = told.MorphBall.Looks.ToDictionary(static look => look.Key,
+                static look => new Look(Color.FromHtml(look.Value.Rim), Color.FromHtml(look.Value.Band), Color.FromHtml(look.Value.Core)));
             room.LoadLook(LookName, this, static ball => new Engine.Looks.SeenObject(ball.GetParent<Item>()), static ball => (ball._isGames, ball._model) = (true, new Model(ball)));
             if (_isGames is false)
                 visual.Modulate = Colors.White;
@@ -267,9 +280,9 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
             return;
         }
 
-        Look look = Path.GetFileNameWithoutExtension(visual.Picture).EndsWith("alternate", StringComparison.Ordinal) ? Alternate
-            : Path.GetFileNameWithoutExtension(visual.Picture).EndsWith("primary", StringComparison.Ordinal) ? Primary
-            : throw new InvalidOperationException($"The Morph Ball's picture \"{visual.Picture}\" is neither of its two looks.");
+        // Which of its two looks it shows is what the step its item's timeline shows names, by its form.
+        if (_forms.GetValueOrDefault(visual.Form)?.BallLook is not { } shownAs || !_looks.TryGetValue(shownAs, out Look? look))
+            throw new InvalidOperationException($"The Morph Ball's picture \"{visual.Picture}\", of the form \"{visual.Form}\", is neither of its two looks.");
         if (!inDepth)
         {
             model.Shown.Visible = false;
@@ -280,10 +293,7 @@ public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
 
         model.Shell.SetShaderParameter(BandUniform, look.Band);
         model.Shell.SetShaderParameter(RimUniform, look.Rim);
-        if (model.Core is ShaderMaterial unlit)
-            unlit.SetShaderParameter(ColourUniform, look.Core);
-        else
-            ((StandardMaterial3D)model.Core).AlbedoColor = look.Core;
+        model.Core.SetShaderParameter(ColourUniform, look.Core);
 
         // Drawn at the window's size: as many of the window's pixels to each of the game's as the display shows.
         PixelRect view = room.Shown.RectOf(room.Camera);

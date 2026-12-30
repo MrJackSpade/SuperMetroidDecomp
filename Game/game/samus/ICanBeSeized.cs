@@ -16,6 +16,12 @@ public interface ICanBeSeized
     /// <summary>Lets them go standing, or thrown back where they are let go so.</summary>
     void BeReleased();
 
+    /// <summary>
+    /// Whether a claw that carries its catch off can take hold of them now: not while they spin, are on the grapple
+    /// beam (swinging, held in place by it or against a wall by it), are thrown back by a hurt, or are seized already.
+    /// </summary>
+    bool CanBeCarriedOff { get; }
+
     /// <summary>Holds the view to following them by the cap of one placed by what holds them.</summary>
     void CapViewAsHeld();
 }

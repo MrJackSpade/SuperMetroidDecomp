@@ -19,6 +19,9 @@ internal sealed partial class EngineLayouts
     internal IEnumerable<string> PicturesOf(string layout) =>
         _layouts[layout].Legend.Values.Select(tile => tile.Picture).OfType<string>();
 
+    /// <summary>The names of the patches a layout has been given.</summary>
+    internal IEnumerable<string> PatchesOf(string layout) => _layouts[layout].Patches.Keys;
+
     /// <summary>Whether a layout has drips, and so a file of them beside it.</summary>
     internal bool HasDrips(string layout) => _layouts[layout].Drips.Count > 0;
 

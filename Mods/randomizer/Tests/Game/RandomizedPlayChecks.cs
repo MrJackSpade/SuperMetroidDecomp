@@ -22,7 +22,7 @@ public sealed class RandomizedPlayChecks
     {
         ContentLibrary content = RandomizerMod.Content();
         Expect.True(Menus.WaysToPlayMode.AreIn(content));
-        Expect.Equal("Randomizer", Menus.ScriptedScreen.Read(content, "modes/randomizer.json").Name);
+        Expect.Equal("Randomizer", WaysToPlay.ScriptedScreen.Read(content, "modes/randomizer.json").Name);
     }
 
     /// <summary>

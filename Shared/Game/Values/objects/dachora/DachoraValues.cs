@@ -10,6 +10,21 @@ public sealed partial class DachoraValues : RoomObjectValues
     /// <summary>How many updates apart it leaves its echoes as it shoots up.</summary>
     public int EchoSpacing { get; set; } = 2;
 
+    /// <summary>The fastest it runs, in pixels an update, at which it is heard and glows.</summary>
+    public Pixels TopSpeed { get; set; }
+
+    /// <summary>The speed at which its legs are first shown going faster, in pixels an update.</summary>
+    public Pixels FastSpeed { get; set; }
+
+    /// <summary>How much faster it runs each update until it is at its fastest, in pixels an update.</summary>
+    public Pixels Acceleration { get; set; }
+
+    /// <summary>The fastest it falls, in pixels an update.</summary>
+    public Pixels FastestFall { get; set; }
+
+    /// <summary>The updates each frame of the speed glow shows before the next; it stays on its last, brightest frame.</summary>
+    public int SpeedGlowFrameUpdates { get; set; } = 16;
+
     /// <summary>The sound of it noticing Samus, by name.</summary>
     public string ActivationSound { get; set; } = "";
 

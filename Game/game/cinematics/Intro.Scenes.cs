@@ -22,7 +22,7 @@ namespace Game.Cinematics;
 public partial class Intro
 {
     /// <summary>How near the egg Samus runs before she stops to look.</summary>
-    private const int DiscoveryStopX = 178;
+    private int DiscoveryStopX => Staging().DiscoveryStopX;
 
     /// <summary>The room of the flashback that is up; null with none.</summary>
     private Room? _room;

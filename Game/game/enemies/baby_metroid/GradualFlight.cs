@@ -1,5 +1,4 @@
 using Engine.Shared;
-using Game.Compatibility;
 
 namespace Game.Enemies;
 
@@ -36,6 +35,58 @@ public static class GradualFlight
             Seek(speed.X, at.X.Whole, target.X.Whole, gentleness, TopSpeedAcross, () => IsOutOfView(at, view), wrongWayKick),
             Seek(speed.Y, at.Y.Whole, target.Y.Whole, gentleness, TopSpeedDown, static () => false, Pixels.Zero));
     }
+
+    /// <summary>
+    /// The last of a flier's way to a place: across and down apart, it gains speed toward the place, up to five pixels an
+    /// update, and stops dead the update its whole pixels reach or pass the place's.
+    /// </summary>
+    /// <param name="at">Where it is.</param>
+    /// <param name="speed">Its speed.</param>
+    /// <param name="target">The place, whose whole pixels are gone by.</param>
+    /// <param name="gain">How much speed it gains toward the place each update.</param>
+    /// <param name="stopsAcrossOnIt">
+    /// Whether one already level with the place across keeps its speed across and counts as there, as it does down:
+    /// Tourian's does, and Mother Brain's gains speed across all the same, as the cartridge's each do.
+    /// </param>
+    /// <returns>Whether it is there both ways, and its speed now.</returns>
+    public static (bool There, PixelVelocity Speed) Closing(PixelPosition at, PixelVelocity speed, PixelPosition target, Pixels gain, bool stopsAcrossOnIt)
+    {
+        (bool thereAcross, Pixels across) = Close(at.X.Whole, target.X.Whole, speed.X, gain, stopsAcrossOnIt);
+        (bool thereDown, Pixels down) = Close(at.Y.Whole, target.Y.Whole, speed.Y, gain, stopsOnIt: true);
+        return (thereAcross && thereDown, new PixelVelocity(across, down));
+
+        static (bool There, Pixels Speed) Close(int at, int target, Pixels speed, Pixels gain, bool stopsOnIt)
+        {
+            Pixels most = Pixels.FromWhole(5);
+            int apart = at - target;
+            if (apart == 0 && stopsOnIt)
+                return (true, speed);
+            if (apart < 0)
+            {
+                speed = speed + gain > most ? most : speed + gain;
+                if (at + speed.Whole < target)
+                    return (false, speed);
+            }
+            else
+            {
+                speed = speed - gain < -most ? -most : speed - gain;
+                if (at + speed.Whole - target > 0)
+                    return (false, speed);
+            }
+
+            return (true, Pixels.Zero);
+        }
+    }
+
+    /// <summary>
+    /// Whether a flier is over a place: no farther from it than a reach, across and down each by itself, in whole pixels.
+    /// </summary>
+    /// <param name="at">Where it is.</param>
+    /// <param name="place">The place.</param>
+    /// <param name="reachAcross">How far off the place it may be across and still be over it, in pixels.</param>
+    /// <param name="reachDown">How far off it may be up or down.</param>
+    public static bool IsOver(PixelPosition at, PixelPosition place, int reachAcross, int reachDown) =>
+        Math.Abs(place.X.Whole - at.X.Whole) <= reachAcross && Math.Abs(place.Y.Whole - at.Y.Whole) <= reachDown;
 
     /// <summary>Whether a flier at <paramref name="at"/> has strayed well out of view, or out of the room's top or left.</summary>
     /// <param name="at">Where it is in the room.</param>

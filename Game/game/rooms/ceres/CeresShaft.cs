@@ -31,7 +31,7 @@ public partial class CeresShaft : RoomSequence, Engine.Core.ITakes<CeresDebrisCo
 
     /// <summary>The point the shaft tilts about, in the room.</summary>
     [Export]
-    public Vector2I Centre { get; set; } = new(128, 1008);
+    public Vector2I Centre { get; set; }
 
     /// <summary>
     /// The room's vents of steam, which are shown tilted with Samus. The cartridge tilts nothing else that stands in

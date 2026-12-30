@@ -21,4 +21,13 @@ public sealed partial class BangValues : EnemyValues
 
     /// <summary>The timeline it bursts in while as many of Samus's shots are out as may be, in place of its death's own.</summary>
     public string DeathWithShotsFull { get; set; } = "";
+
+    /// <summary>The last of its stages, counted from 0: growing at its largest size, after which it bursts.</summary>
+    public int LastStage { get; set; } = 9;
+
+    /// <summary>The first stage it has electricity about it as it grows.</summary>
+    public int FirstElectricStage { get; set; } = 7;
+
+    /// <summary>How near Samus must be along one axis, in pixels, for its shot to fly straight along the other.</summary>
+    public int StraightWithin { get; set; } = 32;
 }

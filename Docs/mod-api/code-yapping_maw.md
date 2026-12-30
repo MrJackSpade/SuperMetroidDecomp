@@ -149,15 +149,31 @@ Where it holds Samus from its mouth, by the way's name, read from its data.
 
 #### `self:link_at()`
 
-Where the far end of each of its links is from its root, as last bent, the last being its mouth.
+Where the far end of each of its links is from its root, as last bent, the last being its mouth. Made as its values are read, a place for each link they give; nothing reads it before.
 
 **Gives** table, a list of table of `x`, `y`.
 
+#### `self:set_link_at(link_at)`
+
+Sets it: where the far end of each of its links is from its root, as last bent, the last being its mouth. Made as its values are read, a place for each link they give; nothing reads it before.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `link_at` | table, a list of table of `x`, `y` | Where the far end of each of its links is from its root, as last bent, the last being its mouth. Made as its values are read, a place for each link they give; nothing reads it before. |
+
 #### `self:link_places()`
 
-What holds each link's place among the room's places for what enemies launch: on the cartridge each link of its neck is a shot of its own. Null for a link the room had no place for, which shows nothing.
+What holds each link's place among the room's places for what enemies launch: on the cartridge each link of its neck is a shot of its own. Null for a link the room had no place for, which shows nothing. Made as its values are read.
 
 **Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:set_link_places(link_places)`
+
+Sets it: what holds each link's place among the room's places for what enemies launch: on the cartridge each link of its neck is a shot of its own. Null for a link the room had no place for, which shows nothing. Made as its values are read.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `link_places` | table, a list of something of the game's own, to keep and to give back | What holds each link's place among the room's places for what enemies launch: on the cartridge each link of its neck is a shot of its own. Null for a link the room had no place for, which shows nothing. Made as its values are read. |
 
 #### `self:curve()`
 

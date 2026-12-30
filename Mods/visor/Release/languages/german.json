@@ -1,0 +1,11 @@
+{
+  "hud_style_visor": "VISIER",
+  "station_downloading": "LADE HERUNTER",
+  "station_energy_full": "ENERGIE VOLL",
+  "station_map_updated": "KARTE AKTUELL",
+  "station_missiles_full": "RAKETEN VOLL",
+  "station_recharging": "LÄDT AUF",
+  "station_reloading": "FÜLLT AUF",
+  "station_save_complete": "GESPEICHERT",
+  "station_saving": "SPEICHERT"
+}

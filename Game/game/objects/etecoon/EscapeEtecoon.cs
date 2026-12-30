@@ -38,7 +38,7 @@ public partial class EscapeEtecoon : Creature
 
     /// <summary>The acid counts as low while its surface is at least this far down the room, in pixels.</summary>
     [Export]
-    public virtual int LowTideSurface { get; set; } = 206;
+    public virtual int LowTideSurface { get; set; }
 
     /// <summary>What it is doing now, each stage of it a state of its own.</summary>
     private readonly StateMachine<EscapeEtecoon> _doing;

@@ -38,6 +38,20 @@ A speed drawn a little further toward where she is, up to its limit.
 
 **Gives** number: the speed after the pull.
 
+#### `self:starts()`
+
+Where each wave light starts, from her, as her values gave them when it was set going.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:set_starts(starts)`
+
+Sets it: where each wave light starts, from her, as her values gave them when it was set going.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `starts` | table, a list of something of the game's own, to keep and to give back | Where each wave light starts, from her, as her values gave them when it was set going. |
+
 #### `self:swing()`
 
 The speed it swings at, which it moves by itself.

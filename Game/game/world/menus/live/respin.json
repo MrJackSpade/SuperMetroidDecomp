@@ -1,0 +1,15 @@
+{
+ "room": "rooms/crateria/statues_hallway.room",
+ "entry_point": "",
+ "inputs": [
+  { "held": [], "updates": 40 },
+  { "held": ["jump"], "updates": 14 },
+  { "held": [], "updates": 4 },
+  { "held": ["right"], "updates": 20 },
+  { "held": ["jump", "right"], "updates": 30 },
+  { "held": [], "updates": 40 }
+ ],
+ "start": { "x": 100, "y": 171, "facing": "right", "as": "standing" },
+ "view": { "x": 0, "y": 21 },
+ "lasts_updates": 148
+}

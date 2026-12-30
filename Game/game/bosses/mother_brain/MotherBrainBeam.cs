@@ -12,27 +12,27 @@ namespace Game.Enemies;
 public partial class MotherBrainBeam : Polygon2D
 {
     /// <summary>How far along the beam from her mouth its lamps stand, in pixels.</summary>
-    private static readonly float[] LampsAt = [40f, 110f, 190f];
+    private float[] _lampsAt = [];
 
     /// <summary>How strong each of its lamps is, at the full share of light given.</summary>
-    private const float LampEnergy = 2.4f;
+    private float _lampEnergy;
 
     /// <summary>
     /// How much of what lies behind it its colour covers: a colour added onto the room was paled by the room's own grey,
     /// and the owner wanted it deeper ("MORE SATURATION", 2026-12-07), but the room still shows through it.
     /// </summary>
-    private const float Covers = 0.7f;
+    private float _covers;
 
     /// <summary>The narrowest a lamp's light is spread, in pixels across, where the beam is no wider than a line.</summary>
-    private const float NarrowestLamp = 24f;
+    private float _narrowestLamp;
 
     /// <summary>How far past the beam's own width its light is thrown, as a share of that width.</summary>
-    private const float Throw = 6f;
+    private float _throw;
 
-    /// <summary>The lamps that throw its light on the room, one for each place of <see cref="LampsAt"/>, made as it is ready.</summary>
-    private readonly PointLight2D[] _lamps = new PointLight2D[LampsAt.Length];
+    /// <summary>The lamps that throw its light on the room, one for each place of <see cref="_lampsAt"/>, made as it is given its numbers.</summary>
+    private PointLight2D[] _lamps = [];
 
-    /// <summary>Hides it until it is first shown, has nothing light it, and makes its lamps, off.</summary>
+    /// <summary>Hides it until it is first shown, and has nothing light it.</summary>
     public override void _Ready()
     {
         Visible = false;
@@ -40,6 +40,19 @@ public partial class MotherBrainBeam : Polygon2D
         {
             LightMode = CanvasItemMaterial.LightModeEnum.Unshaded,
         };
+    }
+
+    /// <summary>
+    /// Takes its numbers of Mother Brain's values, as she reads them, and makes its lamps, off: it has no data file of
+    /// its own. Nothing shows it or stops it before then.
+    /// </summary>
+    /// <param name="values">Her values, which say where its lamps stand, how strong and how wide they are, and how much it covers.</param>
+    public void Take(MotherBrainValues values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        (_lampsAt, _lampEnergy, _covers, _narrowestLamp, _throw) =
+            (values.BeamLampsAt, values.BeamLampEnergy, values.BeamCovers, values.BeamNarrowestLamp, values.BeamLightThrow);
+        _lamps = new PointLight2D[_lampsAt.Length];
         for (int at = 0; at < _lamps.Length; at++)
         {
             var lamp = new PointLight2D { Name = $"Lamp{at}", Texture = LightPictures.Round, Enabled = false };
@@ -63,7 +76,7 @@ public partial class MotherBrainBeam : Polygon2D
         ArgumentNullException.ThrowIfNull(light);
         Visible = true;
         Polygon = [mouth, left, right];
-        Color = colour with { A = Covers };
+        Color = colour with { A = _covers };
         Vector2 far = (left + right) / 2;
         float reach = (far - mouth).Length();
         Vector2 along = (far - mouth) / reach;
@@ -71,11 +84,11 @@ public partial class MotherBrainBeam : Polygon2D
         for (int at = 0; at < _lamps.Length; at++)
         {
             PointLight2D lamp = _lamps[at];
-            lamp.Position = mouth + along * LampsAt[at];
-            float across = Math.Max(widening * LampsAt[at], NarrowestLamp) * Throw;
+            lamp.Position = mouth + along * _lampsAt[at];
+            float across = Math.Max(widening * _lampsAt[at], _narrowestLamp) * _throw;
             lamp.TextureScale = across / LightPictures.Round.GetWidth();
             lamp.Color = colour;
-            lamp.Energy = LampEnergy * light.Given;
+            lamp.Energy = _lampEnergy * light.Given;
             lamp.Enabled = true;
         }
     }

@@ -18,9 +18,18 @@ namespace Game
         /// <param name="session">The run's session.</param>
         private static partial HudPause? PauseSeen(GameSession session) => null;
     }
+
+    /// <summary>A diagnostic run plays the title's demos: Samus never dies in them.</summary>
+    public partial class DeathBlackOut
+    {
+        /// <summary>Throws: there is no death to go on from.</summary>
+        /// <exception cref="InvalidOperationException">Always.</exception>
+        private partial GameMode AfterBlackOut() =>
+            throw new InvalidOperationException("Samus never dies in the title's demos, which a diagnostic run plays.");
+    }
 }
 
-namespace Game.Menus
+namespace Game.Loading
 {
     /// <summary>A diagnostic run plays the title's demos: no game is begun or saved in it.</summary>
     public partial class GameLoad
@@ -31,15 +40,6 @@ namespace Game.Menus
         /// <exception cref="InvalidOperationException">Always.</exception>
         private static partial GameMode SavedGameMap(GameLoad load, GameSession session) =>
             throw new InvalidOperationException("A diagnostic run never saves a new game: it plays the title's demos.");
-    }
-
-    /// <summary>A diagnostic run plays the title's demos: Samus never dies in them.</summary>
-    public partial class DeathBlackOut
-    {
-        /// <summary>Throws: there is no death to go on from.</summary>
-        /// <exception cref="InvalidOperationException">Always.</exception>
-        private partial GameMode AfterBlackOut() =>
-            throw new InvalidOperationException("Samus never dies in the title's demos, which a diagnostic run plays.");
     }
 }
 

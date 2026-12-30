@@ -43,6 +43,9 @@ public sealed class WeaponReadoutChecks
     /// <summary>The readouts' look, read afresh from the game's own assets.</summary>
     private static ReadoutLook Look() => ReadoutLook.Read(Engine.Content.ContentLibrary.ForProject());
 
+    /// <summary>The readout's column as the game's own assets have it: its sizes, its meter's sections and its times.</summary>
+    private static ReadoutColumnData Column() => Look().Data.Column;
+
     /// <summary>Whether the last rectangle drawn over a pixel, pictures and words left out, is of a colour.</summary>
     /// <param name="drawn">Everything drawn, in order.</param>
     /// <param name="x">The pixel's place across the readout.</param>
@@ -59,10 +62,10 @@ public sealed class WeaponReadoutChecks
     public void WithReducedMotionACountNeitherKicksNorShakes()
     {
         ReadoutLook look = Look();
-        var calm = new WeaponReadout();
+        var calm = new WeaponReadout(Column());
         calm.Step(Input(Amounts.Missiles, 0));
         calm.Step(Input(Amounts.Missiles, 0));
-        var emptied = new WeaponReadout();
+        var emptied = new WeaponReadout(Column());
         emptied.Step(Input(Amounts.Missiles, 1));
         emptied.Step(Input(Amounts.Missiles, 0, firings: 1));
         Expect.Equal(Places(calm, moves: false), Places(emptied, moves: false), "drawn where it rests");
@@ -79,17 +82,17 @@ public sealed class WeaponReadoutChecks
         ReadoutLook look = Look();
         Expect.Equal(ReadoutMeterData.Left, look.MeterOf(Equipment.GrappleBeam)?.From, "the grapple beam's meter lights from the left");
         Expect.Equal(ReadoutMeterData.Middle, look.MeterOf(Equipment.XrayScope)?.From, "the X-ray scope's meter lights from the middle");
-        foreach ((string item, int lit) in new[] { (Equipment.GrappleBeam, 0), (Equipment.XrayScope, WeaponReadoutRules.Column / 2) })
+        foreach ((string item, int lit) in new[] { (Equipment.GrappleBeam, 0), (Equipment.XrayScope, look.Data.Column.Wide / 2) })
         {
-            var readout = new WeaponReadout();
+            var readout = new WeaponReadout(Column());
             ReadoutInput resting = Input(item, 10) with { InUse = false };
             readout.Step(resting);
             readout.Step(resting with { InUse = true });
             readout.Step(resting with { InUse = true });
             List<HudDrawing.Drawn> drawn = DrawnBy((on, _) => readout.Draw(on, look, Vector2I.Zero, 1, _ => false, moves: true));
-            int top = WeaponReadoutRules.Height - 8;
+            int top = look.Data.Column.Tall - 8;
             Expect.True(Fills(drawn, lit, top, WeaponReadoutRules.Mix(look.ColourOf(item, _ => false), Colors.White, 0.45f)), $"{item}'s meter is lit from where its data says");
-            Expect.False(Fills(drawn, WeaponReadoutRules.Column - 1, top, WeaponReadoutRules.Mix(look.ColourOf(item, _ => false), Colors.White, 0.45f)), $"{item}'s meter is not yet lit to its right edge");
+            Expect.False(Fills(drawn, look.Data.Column.Wide - 1, top, WeaponReadoutRules.Mix(look.ColourOf(item, _ => false), Colors.White, 0.45f)), $"{item}'s meter is not yet lit to its right edge");
         }
     }
 
@@ -97,30 +100,32 @@ public sealed class WeaponReadoutChecks
     [Check]
     public void EveryCountCentresInTheColumn()
     {
+        ReadoutColumnData column = Column();
         for (int slots = 1; slots <= 3; slots++)
-            Expect.Equal(WeaponReadoutRules.Column, 2 * WeaponReadoutRules.FiguresFrom(slots) + slots * WeaponReadoutRules.FigurePitch - 1);
-        Expect.Equal(3, WeaponReadoutRules.Slots(7, 230));
-        Expect.Equal(2, WeaponReadoutRules.Slots(7, 50));
-        Expect.Equal(3, WeaponReadoutRules.Slots(1500, 5000));
+            Expect.Equal(column.Wide, 2 * WeaponReadoutRules.FiguresFrom(column, slots) + slots * column.FigurePitch - 1);
+        Expect.Equal(3, WeaponReadoutRules.Slots(column, 7, 230));
+        Expect.Equal(2, WeaponReadoutRules.Slots(column, 7, 50));
+        Expect.Equal(3, WeaponReadoutRules.Slots(column, 1500, 5000));
     }
 
     /// <summary>For capacities from 5 to 5000 the meter's sections run from one edge of the column to the other a pixel apart, and stand for 5, 10 or 50 shots each at 40, 45 and 230.</summary>
     [Check]
     public void TheMeterHasAtMostEightSectionsAndFillsTheColumn()
     {
+        ReadoutColumnData column = Column();
         foreach (int capacity in new[] { 5, 10, 40, 45, 100, 230, 400, 401, 999, 5000 })
         {
-            (int From, int Width)[] sections = WeaponReadoutRules.Sections(capacity);
-            Expect.True(sections.Length is >= 1 and <= WeaponReadoutRules.MostSections);
+            (int From, int Width)[] sections = WeaponReadoutRules.Sections(column, capacity);
+            Expect.True(sections.Length >= 1 && sections.Length <= column.MostSections);
             Expect.True(sections.All(section => section.Width > 0));
             Expect.Equal(0, sections[0].From);
-            Expect.Equal(WeaponReadoutRules.Column, sections[^1].From + sections[^1].Width);
+            Expect.Equal(column.Wide, sections[^1].From + sections[^1].Width);
             for (int index = 1; index < sections.Length; index++)
                 Expect.Equal(sections[index - 1].From + sections[index - 1].Width + 1, sections[index].From);
         }
-        Expect.Equal(5, WeaponReadoutRules.PerSection(40));
-        Expect.Equal(10, WeaponReadoutRules.PerSection(45));
-        Expect.Equal(50, WeaponReadoutRules.PerSection(230));
+        Expect.Equal(5, WeaponReadoutRules.PerSection(column, 40));
+        Expect.Equal(10, WeaponReadoutRules.PerSection(column, 45));
+        Expect.Equal(50, WeaponReadoutRules.PerSection(column, 230));
     }
 
     /// <summary>Of fifty, 13 counts as full, 12 as low and 0 as empty.</summary>
@@ -144,7 +149,7 @@ public sealed class WeaponReadoutChecks
     [Check]
     public void APickupClimbsToTheNewCount()
     {
-        var readout = new WeaponReadout();
+        var readout = new WeaponReadout(Column());
         readout.Step(Input(Amounts.Missiles, 10));
         readout.Step(Input(Amounts.Missiles, 15, 55));
         var shown = new List<int>();
@@ -162,12 +167,12 @@ public sealed class WeaponReadoutChecks
     [Check]
     public void TheLastShotsNoughtShowsBeforeTheBeam()
     {
-        var readout = new WeaponReadout();
+        var readout = new WeaponReadout(Column());
         readout.Step(Input(Amounts.Missiles, 1));
         // The last missile fires and the game puts missiles away at once.
         readout.Step(Input("", 0, firings: 1));
         Expect.Equal(Amounts.Missiles, readout.Shown);
-        for (int update = 1; update < WeaponReadout.PutAwayUpdates; update++)
+        for (int update = 1; update < Column().PutAwayUpdates; update++)
             readout.Step(Input("", 0, firings: 1));
         Expect.Equal(Amounts.Missiles, readout.Shown);
         readout.Step(Input("", 0, firings: 1));
@@ -178,7 +183,7 @@ public sealed class WeaponReadoutChecks
     [Check]
     public void ASelectWhileTheNoughtShowsIsShownAtOnce()
     {
-        var readout = new WeaponReadout();
+        var readout = new WeaponReadout(Column());
         readout.Step(Input(Amounts.Missiles, 1));
         readout.Step(Input("", 0, firings: 1));
         readout.Step(Input("", 0, firings: 1));
@@ -191,11 +196,11 @@ public sealed class WeaponReadoutChecks
     [Check]
     public void AnEmptyItemsDotIsHollowAndTheShownOneLit()
     {
-        var readout = new WeaponReadout();
+        var readout = new WeaponReadout(Column());
         readout.Step(Input(Amounts.Missiles, 20));
         ReadoutLook look = Look();
         List<HudDrawing.Drawn> drawn = DrawnBy((on, _) => readout.Draw(on, look, Vector2I.Zero, 1, _ => false, moves: true));
-        int left = WeaponReadoutRules.DotsFrom(Ring.Length), bottom = WeaponReadoutRules.Height;
+        int left = WeaponReadoutRules.DotsFrom(look.Data.Column, Ring.Length), bottom = look.Data.Column.Tall;
         Expect.True(Fills(drawn, left + 3, bottom - 1, look.ColourOf(Amounts.Missiles, _ => false)), "the missiles' dot is lit");
         // Power bombs, the fourth, have none: their dot is hollow at its bottom right.
         Expect.True(Fills(drawn, left + 9, bottom - 2, new Color(look.Data.EmptyDot)), "the power bombs' dot is an empty one's");
@@ -206,7 +211,7 @@ public sealed class WeaponReadoutChecks
     [Check]
     public void LargeIsDrawnTwiceTheSizeOfSmall()
     {
-        var readout = new WeaponReadout();
+        var readout = new WeaponReadout(Column());
         readout.Step(Input(Amounts.Missiles, 20));
         List<HudDrawing.Drawn> Sized(ReadoutSize weapon) => DrawnBy((on, look) => readout.Draw(on, look, Vector2I.Zero, weapon == ReadoutSize.Large ? 2 : 1, _ => false, moves: true));
         List<HudDrawing.Drawn> small = Sized(ReadoutSize.Small), large = Sized(ReadoutSize.Large);
@@ -240,7 +245,7 @@ public sealed class WeaponReadoutChecks
 
         (bool Readout, Vector2 Size, bool Items) small = Shown(HudStyles.Floating, ReadoutSize.Small);
         Expect.True(small.Readout && !small.Items, "SMALL shows the readout and not the strip's items");
-        Expect.Equal(new Vector2(WeaponReadoutRules.Column, WeaponReadoutRules.Height), small.Size);
+        Expect.Equal(new Vector2(Column().Wide, Column().Tall), small.Size);
         (bool Readout, Vector2 Size, bool Items) large = Shown(HudStyles.Floating, ReadoutSize.Large);
         Expect.True(large.Readout && !large.Items, "LARGE shows the readout and not the strip's items");
         Expect.Equal(small.Size * 2, large.Size);

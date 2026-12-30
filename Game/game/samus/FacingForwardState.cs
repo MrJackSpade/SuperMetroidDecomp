@@ -50,7 +50,7 @@ public partial class FacingForwardState : PlayerState, IPlayerLook
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
         // Her charge is kept as it stands, as the cartridge keeps it: she cannot attack here to count it on or let it go.
         owner.LoseMomentum();
         if (_turned)
@@ -60,7 +60,7 @@ public partial class FacingForwardState : PlayerState, IPlayerLook
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
         return null;
     }
 }

@@ -1,0 +1,14 @@
+{
+ "room": "rooms/crateria/landing_site.room",
+ "entry_point": "",
+ "inputs": [
+  { "held": [], "updates": 8 },
+  { "held": ["down", "right"], "updates": 12 },
+  { "held": ["down"], "updates": 12 },
+  { "held": ["down", "left"], "updates": 55 },
+  { "held": [], "updates": 60 }
+ ],
+ "start": { "x": 1580, "y": 330, "facing": "right", "as": "falling" },
+ "view": { "x": 1452, "y": 180 },
+ "lasts_updates": 147
+}

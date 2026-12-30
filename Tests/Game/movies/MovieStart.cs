@@ -540,6 +540,17 @@ public static class MovieStart
         mother.WalkCredit = word(Cartridge.MotherBrainWalk);
         mother.BrainShake = word(Cartridge.MotherBrainBrainShake);
 
+        // What her pipes left in the first place free after her own, which the giant Metroid takes and arrives with.
+        for (int place = 0; place < Cartridge.EnemyPlaces; place++)
+        {
+            int free = Cartridge.Enemies + place * Cartridge.EnemyStride;
+            if (word(free + Cartridge.EnemyKind) == 0)
+            {
+                mother.PartOfAPixelLeftInFirstPlace = word(free + Cartridge.EnemyYPart);
+                break;
+            }
+        }
+
         static MotherBrain.NeckMove NeckMoveOf(int index) => index switch
         {
             0 => MotherBrain.NeckMove.None,

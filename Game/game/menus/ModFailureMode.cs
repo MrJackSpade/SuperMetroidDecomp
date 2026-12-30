@@ -1,10 +1,8 @@
-using System.Threading.Tasks;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
 using Engine.Ui;
 using Game.Cinematics;
-using Game.Data;
 using Godot;
 
 namespace Game.Menus;
@@ -13,16 +11,14 @@ namespace Game.Menus;
 /// The screen play stops on at a failure of a mod (#4974), in the look of the Godot game's own menus
 /// (<see cref="OptionsMenuLook"/>): which mod, the file and the line where there is one, and what is wrong, over two rows:
 /// TITLE, and MODS, which opens the mod's own page, or the mods' where it is not installed. As it opens it asks the
-/// repository the mod came from, beside the page, for an update of it (<see cref="ModRepository.UpdateOf"/>); where there is
-/// one, UPDATE stands above the two, and installs it and opens the mod's own page. Nothing of the game it stopped
+/// repository the mod came from, beside the page, for an update of it; where there is one, UPDATE stands above the two,
+/// and installs it and opens the mod's own page (<see cref="ModFailureWork"/>). Nothing of the game it stopped
 /// goes on: every row leaves it. The whole of the failure is in the log (<see cref="GameSession.Step(Engine.Input.InputSample)"/>).
+/// The menus' modern look has a screen of its own for it (<see cref="ModernModFailureMode"/>).
 /// </summary>
 /// <param name="failure">What went wrong, in which mod.</param>
-public partial class ModFailureMode(ModFailure failure) : RowsScreen, Settings.IShownUnfiltered
+public partial class ModFailureMode(ModFailure failure) : RowsScreen, IModFailureScreen, Settings.IShownUnfiltered
 {
-    /// <summary>The rows, each by the name of its words.</summary>
-    private const string Title = "mod_failure_title", Mods = "mods_heading", Update = "mods_update";
-
     /// <summary>Where the lines of what is wrong stand, how far apart, how many of them there is room for, and how many letters fit in one.</summary>
     private const int LinesX = 8, LinesY = 36, LineStep = 9, LinesMost = 13, LineLetters = (OptionsMenuLook.ScreenWidth - 2 * LinesX) / OptionsMenuLook.CellWidth;
 
@@ -32,11 +28,20 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen, Settings.I
     /// <summary>Where the bar of the update's download stands, in the place of the rows, and how tall it is.</summary>
     private const int MeasureX = 48, MeasureY = TitleY + OptionsMenuLook.RowStep, MeasureHeight = 6;
 
+    /// <summary>The screen that tells of <paramref name="failure"/> in <paramref name="session"/>: the modern menus' where they are drawn, else this one.</summary>
+    /// <param name="session">The game that was stopped.</param>
+    /// <param name="failure">What went wrong, in which mod.</param>
+    public static GameMode Of(GameSession session, ModFailure failure) =>
+        MainMenu.Drawn(session) ? new ModernModFailureMode(failure) : new ModFailureMode(failure);
+
+    /// <inheritdoc/>
+    public ModFailure Failure => failure;
+
     /// <summary>The mod that failed may be the one the controls go by.</summary>
     public override bool IsOnGameControls => true;
 
-    /// <summary>The look and the sounds of the options' menus, which the screen shares; null until it is shown.</summary>
-    private OptionsMenuData? _data;
+    /// <summary>What the screen does; null until it is shown.</summary>
+    private ModFailureWork? _work;
 
     /// <summary>What points at the row it is on; null until the screen is shown.</summary>
     private CinematicSprite? _cursor;
@@ -46,27 +51,6 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen, Settings.I
 
     /// <summary>What is said under the rows of the update; null while nothing is.</summary>
     private Label? _said;
-
-    /// <summary>The page in the modern look, over its own, which it hides; null elsewhere.</summary>
-    private ModernScreen? _modern;
-
-    /// <summary>What the modern page says of the update under its heading; null while nothing is.</summary>
-    private string? _told;
-
-    /// <summary>A take a tap asked for, waiting out its flash.</summary>
-    private readonly TapTake _tapTake = new();
-
-    /// <summary>The rows shown, top to bottom, and the one the cursor is on.</summary>
-    private string[] _choices = [Title, Mods];
-
-    /// <summary>The asking for an update of the mod, run beside the page; null once it has ended, or where there is nowhere to ask.</summary>
-    private Task<RepositoryMod?>? _asking;
-
-    /// <summary>The update offered; null while none is.</summary>
-    private RepositoryMod? _update;
-
-    /// <summary>The installing of the update, which the page waits for; null while none is under way.</summary>
-    private Task<InstalledMod>? _installing;
 
     /// <summary>How far the update's download has come; hidden while there is none.</summary>
     private readonly ProgressBar _measure = new()
@@ -84,33 +68,26 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen, Settings.I
     /// <inheritdoc/>
     protected override Laid Lay()
     {
-        OptionsMenuData data = _data = Session.Content.Data<OptionsMenuData>(OptionsMenuLook.DataFile);
+        OptionsMenuData data = Session.Content.Data<OptionsMenuData>(OptionsMenuLook.DataFile);
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
         (_layer, _cursor) = (layer, cursor);
         layer.AddChild(OptionsMenuLook.Heading(Session, data, Session.Text.Get("mod_failure_heading"), 0, OptionsMenuLook.ScreenWidth));
         IReadOnlyList<string> lines = Lines();
         for (int at = 0; at < Math.Min(lines.Count, LinesMost); at++)
-            layer.AddChild(OptionsMenuLook.Words($"Line{at}", lines[at], OptionsMenuLook.Lettering.Small, LinesX, LinesY + at * LineStep));
-        if (MainMenu.Drawn(Session))
-        {
-            layer.Visible = false;
-            _modern = new ModernScreen(this, Session, depth: 10);
-            ModernPage.Dress(_measure);
-        }
-
-        ((Node?)_modern?.Layer ?? layer).AddChild(_measure);
+            layer.AddChild(OptionsMenuLook.Words(Session.Content, $"Line{at}", lines[at], OptionsMenuLook.Lettering.Small, LinesX, LinesY + at * LineStep));
+        layer.AddChild(_measure);
+        _work = new ModFailureWork(Session, failure, GetTree());
         MenuRows rows = MakeRows();
-        if (Session.Mods.Has(failure.Mod) && Session.Mods.Find(failure.Mod) is { Manifest.Source: not null } mod)
-            _asking = ModRepository.UpdateOf(mod, NuGetVersion.Running(), GitHub.Of(Session.Definition, GetTree()));
+        _work.Ask();
         return new Laid(rows, cursor, Fade: null, data.MoveSound);
     }
 
     /// <summary>Lays out the rows now offered: UPDATE above the others once an update of the mod is known, TITLE standing where it stood.</summary>
     private MenuRows MakeRows()
     {
-        _choices = _update is null ? [Title, Mods] : [Update, Title, Mods];
-        MenuRows rows = OptionsMenuLook.Rows([.. _choices.Select(choice => new MenuRows.Row(Session.Text.Get(choice)))], OptionsMenuLook.NameX, values: null,
-            firstRowY: TitleY - Array.IndexOf(_choices, Title) * OptionsMenuLook.RowStep);
+        string[] choices = Work.Choices;
+        MenuRows rows = OptionsMenuLook.Rows(Session.Content, [.. choices.Select(choice => new MenuRows.Row(Session.Text.Get(choice)))], OptionsMenuLook.NameX, values: null,
+            firstRowY: TitleY - Array.IndexOf(choices, ModFailureWork.Title) * OptionsMenuLook.RowStep);
         (_layer ?? throw NotShown()).AddChild(rows);
         return rows;
     }
@@ -119,49 +96,9 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen, Settings.I
     /// <param name="name">What the game's text has the words under, one short line of them.</param>
     private void Say(string name)
     {
-        if (_modern is not null)
-        {
-            _told = ModernWords.Cased(Session.Text.Get(name));
-            ShowModern();
-            return;
-        }
-
         _said?.QueueFree();
-        _said = OptionsMenuLook.Words("Said", Session.Text.Get(name), OptionsMenuLook.Lettering.Small, LinesX, SaidY);
+        _said = OptionsMenuLook.Words(Session.Content, "Said", Session.Text.Get(name), OptionsMenuLook.Lettering.Small, LinesX, SaidY);
         (_layer ?? throw NotShown()).AddChild(_said);
-    }
-
-    /// <summary>Offers the update the asking found, if any; one that failed is said, and written to the log in full.</summary>
-    /// <param name="asking">The asking, over: its result is null where the mod has no update.</param>
-    private void AskingEnded(Task<RepositoryMod?> asking)
-    {
-        _asking = null;
-        if (asking.Exception is { } failed)
-        {
-            GD.PushError($"No update of the mod \"{failure.Mod}\" could be asked for: {failed.InnerException ?? failed}");
-            Say("mod_failure_unasked");
-            return;
-        }
-
-        _update = asking.Result;
-        if (_update is null)
-            return;
-
-        // The cursor stays on the row it was on, which UPDATE has moved down.
-        string on = _choices[Row];
-        Rows.QueueFree();
-        ShowRows(MakeRows(), Array.IndexOf(_choices, on));
-    }
-
-    /// <summary>Begins installing <paramref name="update"/>, the rows put away for the bar of its download until it ends.</summary>
-    /// <param name="update">The mod as its repository now has it, installed over the one that failed.</param>
-    private void BeginUpdate(RepositoryMod update)
-    {
-        Sound(Data.SelectSound);
-        ShowInstalling(true);
-        Say("mods_working");
-        _measure.Value = 0;
-        _installing = ModRepository.Install(Session.Mods, update, GitHub.Of(Session.Definition, GetTree()), new Progress<double>(done => _measure.Value = done));
     }
 
     /// <summary>Shows the bar of the update's download in place of the rows and the cursor, or them in place of it.</summary>
@@ -169,28 +106,8 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen, Settings.I
     private void ShowInstalling(bool installing)
     {
         _measure.Visible = installing;
-        if (_modern is not null && !installing)
-            _told = null;
         Rows.Visible = !installing;
         (_cursor ?? throw NotShown()).Visible = !installing;
-    }
-
-    /// <summary>Opens the updated mod's page, the mods laid again with it; an update that failed is said, and written to the log in full.</summary>
-    /// <param name="installing">The installing, over; one that failed leaves this screen up with its rows.</param>
-    private GameMode InstallingEnded(Task<InstalledMod> installing)
-    {
-        _installing = null;
-        if (installing.Exception is { } failed)
-        {
-            GD.PushError($"The mod \"{failure.Mod}\" could not be updated: {failed.InnerException ?? failed}");
-            ShowInstalling(false);
-            Say("mod_failure_not_updated");
-            return this;
-        }
-
-        GameMode next = Leave(Mods);
-        Session.LayModsAgain();
-        return next;
     }
 
     /// <summary>The lines that say what is wrong, each no longer than fits.</summary>
@@ -213,84 +130,51 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen, Settings.I
     /// <inheritdoc/>
     protected override GameMode? BeforeRows(GameInput input)
     {
-        // While the update is fetched the screen waits for it; the answer of whether there is one is taken as it comes.
-        if (_installing is { } installing)
-            return installing.IsCompleted ? InstallingEnded(installing) : this;
-        if (_asking is { IsCompleted: true } asking)
-            AskingEnded(asking);
-        return _modern is { } modern ? StepModern(modern, input) : null;
-    }
-
-    /// <summary>Plays one update of the page in the modern look.</summary>
-    private GameMode StepModern(ModernScreen modern, GameInput input)
-    {
-        modern.Step();
-        CornerButtons corner = modern.Corner;
-        corner.Show([new CornerButtons.Button(Controls.B, "menus_quit_to_title"), new CornerButtons.Button(Controls.A, "menus_select")]);
-        modern.Page.Hover(input.Touches.Count == 0 ? input.Pointer : null);
-        if (input.AsksBack || corner.Pressed(input, Controls.B))
-            return Back();
-
-        (int? pointed, bool taken) = input.Pointer.Asks(corner.On(input.Pointer) ? null : modern.Page.RowAt(input.Pointer));
-        if (pointed is { } row && row != Row)
-            MoveTo(row);
-        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => modern.Page.Flash(Row));
-        int move = input.WasAsked(GameAction.MenuUp) ? _choices.Length - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
-        if (move != 0 && !taken)
+        ModFailureWork work = Work;
+        string on = work.Choices[Row];
+        switch (work.Step())
         {
-            MoveTo((Row + move) % _choices.Length);
-            return this;
+            // While the update is fetched the screen waits for it.
+            case ModFailureWork.Turn.Waits:
+                _measure.Value = work.Done;
+                return this;
+            case ModFailureWork.Turn.UpdateFailed:
+                ShowInstalling(false);
+                Say("mod_failure_not_updated");
+                return this;
+            case ModFailureWork.Turn.Updated:
+                return work.LeaveUpdated();
+            case ModFailureWork.Turn.AskingFailed:
+                Say("mod_failure_unasked");
+                break;
+            case ModFailureWork.Turn.UpdateOffered:
+                // The cursor stays on the row it was on, which UPDATE has moved down.
+                Rows.QueueFree();
+                ShowRows(MakeRows(), Array.IndexOf(work.Choices, on));
+                break;
         }
 
-        return taken || input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause) || corner.Pressed(input, Controls.A) ? Take(Row) : this;
-    }
-
-    /// <inheritdoc/>
-    protected override void OnRowChosen(int row) => ShowModern();
-
-    /// <summary>Shows the page as it now stands: what can be done about it, and under that the mod and what is wrong with it.</summary>
-    private void ShowModern()
-    {
-        if (_modern is not { } modern)
-            return;
-        modern.Page.Show(new ModernSheet(Session.Text.Get("menus_mod_failed"),
-            [.. _choices.Select(choice => new ModernRow(Session.Text.Get(choice switch { Update => "menus_update", Title => "menus_quit_to_title", _ => "menus_mod_page" }), ModernMark.Opens))], Row)
-        {
-            Notice = _told, Words = string.Join('\n', Wrong(Session.Text, failure, static words => words, "menus_mod_failed_line")), Seen = (int)MainMenuItem.Mods,
-        });
-        if (modern.Layer.IsInsideTree())
-        {
-            Rect2 display = ScreenLayer.WholeDisplayAround(modern.Page);
-            (_measure.Position, _measure.Size) = (new Vector2(display.Position.X + 14, display.End.Y - 24), new Vector2(80, 2));
-        }
+        return null;
     }
 
     /// <inheritdoc/>
     protected override GameMode Take(int row)
     {
-        if (_choices[row] != Update)
-            return Leave(_choices[row]);
-        BeginUpdate(_update ?? throw new InvalidOperationException("UPDATE is shown with no update offered."));
+        ModFailureWork work = Work;
+        if (work.Choices[row] != ModFailureWork.Update)
+            return work.Leave(work.Choices[row]);
+        work.BeginUpdate();
+        ShowInstalling(true);
+        Say("mods_working");
+        _measure.Value = 0;
         return this;
     }
 
     /// <inheritdoc/>
-    protected override GameMode Back() => Leave(Title);
+    protected override GameMode Back() => Work.Leave(ModFailureWork.Title);
 
-    /// <summary>Leaves the game that was stopped for good, with the sound of a choice, and gives what follows.</summary>
-    /// <param name="choice"><see cref="Title"/> for the title from its beginning; any other for the page of mods, at the one that failed.</param>
-    private GameMode Leave(string choice)
-    {
-        Sound(Data.SelectSound);
-
-        // The game it stopped is left for good: either page is come to with no game.
-        Session.BeginAgain();
-        Settings.ShownSettings.Apply(Session);
-        return choice == Title ? new TitleMode(TitleMode.Beginning.Afresh) : new ModsMode(failure.Mod);
-    }
-
-    /// <summary>The look and the sounds of the options' menus, as read when the page was laid out.</summary>
-    private OptionsMenuData Data => _data ?? throw NotShown();
+    /// <summary>What the screen does, once it is shown.</summary>
+    private ModFailureWork Work => _work ?? throw NotShown();
 
     /// <summary>The error of using the screen before it has been entered.</summary>
     private static InvalidOperationException NotShown() => new("The screen of a mod's failure has not been shown.");

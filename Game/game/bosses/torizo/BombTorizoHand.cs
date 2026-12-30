@@ -23,7 +23,7 @@ namespace Game.Enemies;
 /// stopped as by a wall, and reaches what lies beside them, the Bombs above the palm among it.
 /// </remarks>
 [ModOverridable]
-public partial class BombTorizoHand : RoomObject
+public partial class BombTorizoHand : RoomObject, ICrumblingHand
 {
     /// <inheritdoc/>
     public override BombTorizoHandValues Values => (BombTorizoHandValues)base.Values;
@@ -34,6 +34,9 @@ public partial class BombTorizoHand : RoomObject
     /// <summary>What has it crumble: that Samus has the Bombs, or in a randomizer game that she has taken what it holds (#5007).</summary>
     [Export]
     public virtual Condition? CrumblesWhen { get; set; }
+
+    /// <summary>The look its statue takes once it has begun to crumble, by name; null while it rests whole.</summary>
+    public virtual string? LookForItsStatue => _stage.Current is Resting ? null : Values.DebrisLook;
 
     /// <summary>One step of its crumbling.</summary>
     /// <param name="Picture">The picture it shows; empty once the hand is cleared away.</param>
@@ -96,8 +99,6 @@ public partial class BombTorizoHand : RoomObject
         Condition crumbles = CrumblesWhen ?? throw new InvalidOperationException($"The Torizo's hand \"{Name}\" is not told when to crumble.");
         if (_stage.Current is Resting && crumbles.IsTrue(Room))
         {
-            foreach (Torizo torizo in Room.Enemies.OfType<Torizo>())
-                torizo.ShowLook(Values.DebrisLook);
             _stage.ChangeTo(new Crumbling());
             _hold = 1;
         }
@@ -182,7 +183,7 @@ public partial class BombTorizoHand : RoomObject
             throw new InvalidOperationException($"The Torizo's hand has no fragment named \"{name}\".");
         ShotType shot = ShotType.Read(Room.Content, fragment.Shot);
         PixelPosition at = Position + PixelOffset.FromWhole(fragment.X, fragment.Y);
-        Room.Spawn(shot.Launch(at, new PixelVelocity(Pixels.Zero, Pixels.FromWhole(1)), HitSide.Enemies, this, this));
+        Room.Spawn(shot.Launch(at, new PixelVelocity(Pixels.Zero, Pixels.FromWhole(Values.FragmentFallSpeed)), HitSide.Enemies, this, this));
     }
 
     /// <summary>Shows a picture on every visual it has.</summary>

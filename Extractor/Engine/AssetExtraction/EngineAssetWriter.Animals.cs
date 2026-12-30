@@ -83,6 +83,11 @@ public sealed partial class EngineAssetWriter
             // updates apart it leaves them (it waits so many updates between one and the next).
             .With(v => v.EchoUpdates = DachoraTimingDefinitions.EchoLifetime)
             .With(v => v.EchoSpacing = DachoraTimingDefinitions.EchoPlacementInterval + 1)
+            .With(v => v.TopSpeed = Pixels.FromWhole(8))
+            .With(v => v.FastSpeed = Pixels.FromWhole(4))
+            .With(v => v.Acceleration = Pixels.FromNumber(1 / 16.0))
+            .With(v => v.FastestFall = Pixels.FromWhole(10))
+            .With(v => v.SpeedGlowFrameUpdates = 16)
             .With(v => v.ActivationSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraActivationSound))
             .With(v => v.SpeedSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraSpeedBoosterSound))
             .With(v => v.SpeedStopSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraSpeedBoosterSoundStop))
@@ -133,6 +138,12 @@ public sealed partial class EngineAssetWriter
             .Timeline("wall_jump_right", Look(EtecoonSegment.WallJumpRight))
             // Nothing turns its wake away.
             .With(v => v.WakeSound = EngineNames.Sound(EnemySoundEffectDefinitions.EtecoonWakeSound, SoundRequestPriority.Essential))
+            .With(v => v.Hop = Pixels.FromWhole(-3))
+            .With(v => v.RunRight = Pixels.FromWhole(2))
+            .With(v => v.RunLeft = Pixels.FromWhole(-2))
+            .With(v => v.FastestFall = Pixels.FromWhole(5))
+            .With(v => v.HopCrouch = 11)
+            .With(v => v.Near = 64)
             .With(v => v.JumpSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EtecoonJumpSound))
             .With(v => v.WallSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EtecoonWallSound))
             .Write();

@@ -13,6 +13,79 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### mother_brain_baby: what you can call
 
+#### `self:fade_to_black()`
+
+Once it has sunk far enough it fades to black. Returns whether it has gone.
+
+**Gives** boolean: true once it is black and gone.
+
+#### `self:show_own_colours()`
+
+Shows it in the colours it arrives in, with its fade to black over them once that has begun, as soon as it shows a picture to work them out by.
+
+#### `self:fly_toward(target_x, target_y, divisor, wrong_way_kick)`
+
+Draws it toward a place.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `target_x` | number | The place in the room. Across. |
+| `target_y` | number | The place in the room. Down. |
+| `divisor` | whole number | How gently it is drawn, from 1, the hardest, to 16: its pull is its distance from the place over this. |
+| `wrong_way_kick` | number | What more turns it about each update it flies away from the place across, out of view. |
+
+#### `self:is_at(place_x, place_y, reach)`
+
+Whether it is over a place, give or take `reach` pixels beyond its own.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `place_x` | number | The place in the room. Across. |
+| `place_y` | number | The place in the room. Down. |
+| `reach` | whole number | How far past its own size the place may lie, across and down, in pixels. |
+
+**Gives** boolean: true while it is over the place.
+
+#### `self:close_on(target_x, target_y, gain)`
+
+Closes the last of the way to a place, gaining speed toward it and stopping dead as it gets there. Returns whether it is there, across and down.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `target_x` | number | The place in the room, whose whole pixels are asked. Across. |
+| `target_y` | number | The place in the room, whose whole pixels are asked. Down. |
+| `gain` | number | How much speed it gains toward the place each update, across and down apart, up to five pixels. |
+
+**Gives** boolean: true once it is there.
+
+#### `self:swoop(turn, target, speed)`
+
+Flies it along a heading that turns toward a heading and stops there, at a speed that moves toward a speed. Headings are in 256ths of a 256th of a turn, from straight down toward the right.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `turn` | whole number | How much is taken off its heading this update, which turns it back toward straight down. |
+| `target` | whole number | The heading it turns no further than. |
+| `speed` | number | The speed it moves toward, by an eighth of a pixel an update. |
+
+#### `self:rise_to_ceiling(samus, head_x, head_y)`
+
+It rises from her head to the ceiling, and from there sets off for Samus, who sinks to her knees.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player, put on her knees once it is there. |
+| `head_x` | number | Where Mother Brain's head is, straight above which it rises. Across. |
+| `head_y` | number | Where Mother Brain's head is, straight above which it rises. Down. |
+
+#### `self:step_samus_glow(samus)`
+
+Samus begins to glow once it has fallen nearly to her, and the glow slows as it goes on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player; one no longer drained has no glow from it. |
+
 #### `self:samus_theme_music()`
 
 The music that plays once it is dead, by name.
@@ -99,34 +172,6 @@ Plays one step of what it is doing. Returns whether the next step is to be playe
 
 **Gives** boolean: true where the next step is played on this update too.
 
-#### `self:rise_to_ceiling(samus, head_x, head_y)`
-
-It rises from her head to the ceiling, and from there sets off for Samus, who sinks to her knees.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player, put on her knees once it is there. |
-| `head_x` | number | Where Mother Brain's head is, straight above which it rises. Across. |
-| `head_y` | number | Where Mother Brain's head is, straight above which it rises. Down. |
-
-#### `self:step_samus_glow(samus)`
-
-Samus begins to glow once it has fallen nearly to her, and the glow slows as it goes on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player; one no longer drained has no glow from it. |
-
-#### `self:fade_to_black()`
-
-Once it has sunk far enough it fades to black. Returns whether it has gone.
-
-**Gives** boolean: true once it is black and gone.
-
-#### `self:show_own_colours()`
-
-Shows it in the colours it arrives in, with its fade to black over them once that has begun, as soon as it shows a picture to work them out by.
-
 #### `self:put_samus(samus, pose)`
 
 Puts a drained Samus in a pose; one who had got up is drained again, the cartridge setting only her pose: what she was doing goes on moving her beneath it.
@@ -135,29 +180,6 @@ Puts a drained Samus in a pose; one who had got up is drained again, the cartrid
 | --- | --- | --- |
 | `samus` | player | Samus, drained already or up again, who is left drained. |
 | `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose of a drained Samus they are put in. |
-
-#### `self:fly_toward(target_x, target_y, divisor, wrong_way_kick)`
-
-Draws it toward a place.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `target_x` | number | The place in the room. Across. |
-| `target_y` | number | The place in the room. Down. |
-| `divisor` | whole number | How gently it is drawn, from 1, the hardest, to 16: its pull is its distance from the place over this. |
-| `wrong_way_kick` | number | What more turns it about each update it flies away from the place across, out of view. |
-
-#### `self:is_at(place_x, place_y, reach)`
-
-Whether it is over a place, give or take `reach` pixels beyond its own.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `place_x` | number | The place in the room. Across. |
-| `place_y` | number | The place in the room. Down. |
-| `reach` | whole number | How far past its own size the place may lie, across and down, in pixels. |
-
-**Gives** boolean: true while it is over the place.
 
 #### `self:touches(samus)`
 
@@ -169,28 +191,6 @@ Whether it touches Samus. One who has just been hurt it cannot touch.
 
 **Gives** boolean: true while it touches her.
 
-#### `self:close_on(target_x, target_y, gain)`
-
-Closes the last of the way to a place, gaining speed toward it and stopping dead as it gets there. Returns whether it is there, across and down.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `target_x` | number | The place in the room, whose whole pixels are asked. Across. |
-| `target_y` | number | The place in the room, whose whole pixels are asked. Down. |
-| `gain` | number | How much speed it gains toward the place each update, across and down apart, up to five pixels. |
-
-**Gives** boolean: true once it is there.
-
-#### `self:swoop(turn, target, speed)`
-
-Flies it along a heading that turns toward a heading and stops there, at a speed that moves toward a speed. Headings are in 256ths of a 256th of a turn, from straight down toward the right.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `turn` | whole number | How much is taken off its heading this update, which turns it back toward straight down. |
-| `target` | whole number | The heading it turns no further than. |
-| `speed` | number | The speed it moves toward, by an eighth of a pixel an update. |
-
 #### `self:leave(effect, at_x, at_y)`
 
 Leaves an effect, if it is named: its dust and its blasts, each one of the enemies' shots on the cartridge, which holds one of the room's places while it plays and is not made with none free. It is gone on an update of its own that finds it outside the view, as the cartridge's dust and blasts are.
@@ -200,6 +200,90 @@ Leaves an effect, if it is named: its dust and its blasts, each one of the enemi
 | `effect` | text | The data file of the effect's timeline; empty for nothing to be left. |
 | `at_x` | number | Where in the room it is left. Across. |
 | `at_y` | number | Where in the room it is left. Down. |
+
+#### `self:arrived()`
+
+Its colours as it arrives, and each step of its fade to black ("colours": "arrived" and "fade").
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_arrived(arrived)`
+
+Sets it: its colours as it arrives, and each step of its fade to black ("colours": "arrived" and "fade").
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `arrived` | something of the game's own, to keep and to give back | Its colours as it arrives, and each step of its fade to black ("colours": "arrived" and "fade"). |
+
+#### `self:fade()`
+
+The changes of its colours that fade it to black, a step each, laid over those it arrived in.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:fade_shown()`
+
+The step of its fade it shows, or none before its fade.
+
+**Gives** whole number or nil.
+
+#### `self:set_fade_shown(fade_shown?)`
+
+Sets it: the step of its fade it shows, or none before its fade.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `fade_shown` | whole number; may be left out | The step of its fade it shows, or none before its fade. |
+
+#### `self:colours_changed()`
+
+Whether its colours have changed since it was last shown them.
+
+**Gives** boolean.
+
+#### `self:set_colours_changed(colours_changed)`
+
+Sets it: whether its colours have changed since it was last shown them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `colours_changed` | boolean | Whether its colours have changed since it was last shown them. |
+
+#### `self:death_scatter()`
+
+Where it bursts as it dies, from its own place, taken in turn (death scatter); none until its data is read.
+
+**Gives** table, a list of table of `x`, `y`.
+
+#### `self:on_her_head()`
+
+Where it sits on Mother Brain's head, from the head's place (on her head).
+
+**Gives** x: number, y: number.
+
+#### `self:set_on_her_head(x, y)`
+
+Sets it: where it sits on Mother Brain's head, from the head's place (on her head).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | number | Where it sits on Mother Brain's head, from the head's place (on her head). Across. |
+| `y` | number | Where it sits on Mother Brain's head, from the head's place (on her head). Down. |
+
+#### `self:on_samus()`
+
+Where it sits on Samus, from her place (on samus).
+
+**Gives** x: number, y: number.
+
+#### `self:set_on_samus(x, y)`
+
+Sets it: where it sits on Samus, from her place (on samus).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | number | Where it sits on Samus, from her place (on samus). Across. |
+| `y` | number | Where it sits on Samus, from her place (on samus). Down. |
 
 #### `self:mother()`
 
@@ -393,9 +477,17 @@ Sets it: how many more updates until that step.
 
 #### `self:blasts()`
 
-What sets off the blasts of its death, one every five updates at each place about it in turn.
+What sets off the blasts of its death, one every few updates at each place about it in turn.
 
 **Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_blasts(blasts)`
+
+Sets it: what sets off the blasts of its death, one every few updates at each place about it in turn.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `blasts` | something of the game's own, to keep and to give back | What sets off the blasts of its death, one every few updates at each place about it in turn. |
 
 #### `self:lights_shown()`
 
@@ -431,55 +523,80 @@ Sets it: how far on the glow is toward holding each colour an update longer, in 
 | --- | --- | --- |
 | `glow_part` | whole number | How far on the glow is toward holding each colour an update longer, in 256ths. |
 
-#### `self:arrived()`
-
-Its colours as it arrives, and each step of its fade to black ("colours": "arrived" and "fade").
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:set_arrived(arrived)`
-
-Sets it: its colours as it arrives, and each step of its fade to black ("colours": "arrived" and "fade").
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `arrived` | something of the game's own, to keep and to give back | Its colours as it arrives, and each step of its fade to black ("colours": "arrived" and "fade"). |
-
-#### `self:fade()`
-
-The changes of its colours that fade it to black, a step each, laid over those it arrived in.
-
-**Gives** table, a list of something of the game's own, to keep and to give back.
-
-#### `self:fade_shown()`
-
-The step of its fade it shows, or none before its fade.
-
-**Gives** whole number or nil.
-
-#### `self:set_fade_shown(fade_shown?)`
-
-Sets it: the step of its fade it shows, or none before its fade.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `fade_shown` | whole number; may be left out | The step of its fade it shows, or none before its fade. |
-
-#### `self:colours_changed()`
-
-Whether its colours have changed since it was last shown them.
-
-**Gives** boolean.
-
-#### `self:set_colours_changed(colours_changed)`
-
-Sets it: whether its colours have changed since it was last shown them.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `colours_changed` | boolean | Whether its colours have changed since it was last shown them. |
-
 ### mother_brain_baby: what your code may give
+
+#### `fade_to_black(self)`
+
+Once it has sunk far enough it fades to black. Returns whether it has gone.
+
+**Gives** boolean: true once it is black and gone.
+
+#### `show_own_colours(self)`
+
+Shows it in the colours it arrives in, with its fade to black over them once that has begun, as soon as it shows a picture to work them out by.
+
+#### `fly_toward(self, target_x, target_y, divisor, wrong_way_kick)`
+
+Draws it toward a place.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `target_x` | number | The place in the room. Across. |
+| `target_y` | number | The place in the room. Down. |
+| `divisor` | whole number | How gently it is drawn, from 1, the hardest, to 16: its pull is its distance from the place over this. |
+| `wrong_way_kick` | number | What more turns it about each update it flies away from the place across, out of view. |
+
+#### `is_at(self, place_x, place_y, reach)`
+
+Whether it is over a place, give or take `reach` pixels beyond its own.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `place_x` | number | The place in the room. Across. |
+| `place_y` | number | The place in the room. Down. |
+| `reach` | whole number | How far past its own size the place may lie, across and down, in pixels. |
+
+**Gives** boolean: true while it is over the place.
+
+#### `close_on(self, target_x, target_y, gain)`
+
+Closes the last of the way to a place, gaining speed toward it and stopping dead as it gets there. Returns whether it is there, across and down.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `target_x` | number | The place in the room, whose whole pixels are asked. Across. |
+| `target_y` | number | The place in the room, whose whole pixels are asked. Down. |
+| `gain` | number | How much speed it gains toward the place each update, across and down apart, up to five pixels. |
+
+**Gives** boolean: true once it is there.
+
+#### `swoop(self, turn, target, speed)`
+
+Flies it along a heading that turns toward a heading and stops there, at a speed that moves toward a speed. Headings are in 256ths of a 256th of a turn, from straight down toward the right.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `turn` | whole number | How much is taken off its heading this update, which turns it back toward straight down. |
+| `target` | whole number | The heading it turns no further than. |
+| `speed` | number | The speed it moves toward, by an eighth of a pixel an update. |
+
+#### `rise_to_ceiling(self, samus, head_x, head_y)`
+
+It rises from her head to the ceiling, and from there sets off for Samus, who sinks to her knees.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player, put on her knees once it is there. |
+| `head_x` | number | Where Mother Brain's head is, straight above which it rises. Across. |
+| `head_y` | number | Where Mother Brain's head is, straight above which it rises. Down. |
+
+#### `step_samus_glow(self, samus)`
+
+Samus begins to glow once it has fallen nearly to her, and the glow slows as it goes on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player; one no longer drained has no glow from it. |
 
 #### `samus_theme_music(self)`
 
@@ -550,34 +667,6 @@ Plays one step of what it is doing. Returns whether the next step is to be playe
 
 **Gives** boolean: true where the next step is played on this update too.
 
-#### `rise_to_ceiling(self, samus, head_x, head_y)`
-
-It rises from her head to the ceiling, and from there sets off for Samus, who sinks to her knees.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player, put on her knees once it is there. |
-| `head_x` | number | Where Mother Brain's head is, straight above which it rises. Across. |
-| `head_y` | number | Where Mother Brain's head is, straight above which it rises. Down. |
-
-#### `step_samus_glow(self, samus)`
-
-Samus begins to glow once it has fallen nearly to her, and the glow slows as it goes on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player; one no longer drained has no glow from it. |
-
-#### `fade_to_black(self)`
-
-Once it has sunk far enough it fades to black. Returns whether it has gone.
-
-**Gives** boolean: true once it is black and gone.
-
-#### `show_own_colours(self)`
-
-Shows it in the colours it arrives in, with its fade to black over them once that has begun, as soon as it shows a picture to work them out by.
-
 #### `put_samus(self, samus, pose)`
 
 Puts a drained Samus in a pose; one who had got up is drained again, the cartridge setting only her pose: what she was doing goes on moving her beneath it.
@@ -586,29 +675,6 @@ Puts a drained Samus in a pose; one who had got up is drained again, the cartrid
 | --- | --- | --- |
 | `samus` | player | Samus, drained already or up again, who is left drained. |
 | `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose of a drained Samus they are put in. |
-
-#### `fly_toward(self, target_x, target_y, divisor, wrong_way_kick)`
-
-Draws it toward a place.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `target_x` | number | The place in the room. Across. |
-| `target_y` | number | The place in the room. Down. |
-| `divisor` | whole number | How gently it is drawn, from 1, the hardest, to 16: its pull is its distance from the place over this. |
-| `wrong_way_kick` | number | What more turns it about each update it flies away from the place across, out of view. |
-
-#### `is_at(self, place_x, place_y, reach)`
-
-Whether it is over a place, give or take `reach` pixels beyond its own.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `place_x` | number | The place in the room. Across. |
-| `place_y` | number | The place in the room. Down. |
-| `reach` | whole number | How far past its own size the place may lie, across and down, in pixels. |
-
-**Gives** boolean: true while it is over the place.
 
 #### `touches(self, samus)`
 
@@ -619,28 +685,6 @@ Whether it touches Samus. One who has just been hurt it cannot touch.
 | `samus` | player | Samus, whose body's rectangle is measured from her middle against its reach. |
 
 **Gives** boolean: true while it touches her.
-
-#### `close_on(self, target_x, target_y, gain)`
-
-Closes the last of the way to a place, gaining speed toward it and stopping dead as it gets there. Returns whether it is there, across and down.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `target_x` | number | The place in the room, whose whole pixels are asked. Across. |
-| `target_y` | number | The place in the room, whose whole pixels are asked. Down. |
-| `gain` | number | How much speed it gains toward the place each update, across and down apart, up to five pixels. |
-
-**Gives** boolean: true once it is there.
-
-#### `swoop(self, turn, target, speed)`
-
-Flies it along a heading that turns toward a heading and stops there, at a speed that moves toward a speed. Headings are in 256ths of a 256th of a turn, from straight down toward the right.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `turn` | whole number | How much is taken off its heading this update, which turns it back toward straight down. |
-| `target` | whole number | The heading it turns no further than. |
-| `speed` | number | The speed it moves toward, by an eighth of a pixel an update. |
 
 #### `leave(self, effect, at_x, at_y)`
 

@@ -12,4 +12,7 @@ public sealed partial class TorizoDroolValues : CuedProjectileValues
 
     /// <summary>The speed across it is left with once the drag has carried it past rest.</summary>
     public double Drift { get; set; } = 0.01171875;
+
+    /// <summary>How far it is lifted as it lands on a floor, in pixels.</summary>
+    public int FloorImpactRise { get; set; } = 3;
 }

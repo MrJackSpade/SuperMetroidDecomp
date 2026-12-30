@@ -97,7 +97,7 @@ public sealed class DoorwayChecks
         }
 
         Expect.Equal("", string.Join("\n", wrong));
-        Expect.Equal(533, doorways);
+        Expect.Equal(531, doorways);
 
         static bool IsLeft(TileDefinition[][] tiles, Vector2I cell) =>
             cell.Y < tiles.Length && cell.X < tiles[cell.Y].Length && tiles[cell.Y][cell.X] is { Kind: TileKind.Empty, Picture: "tiles/clear.png" };

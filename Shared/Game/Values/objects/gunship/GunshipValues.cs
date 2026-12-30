@@ -30,6 +30,27 @@ public sealed partial class GunshipValues : RoomObjectValues
     /// </summary>
     public int DescentSlowsAbove { get; set; } = 351;
 
+    /// <summary>How far down each update of its settling moves it as it lands, in pixels, one after another.</summary>
+    public int[] LandingBrakes { get; set; } = [];
+
+    /// <summary>How far down each beat of its bobbing moves it, in pixels, over and over.</summary>
+    public int[] Bobs { get; set; } = [];
+
+    /// <summary>How far across from Samus the clouds of dust rise to each side, in pixels, in the order of its dust effects.</summary>
+    public int[] DustAcross { get; set; } = [];
+
+    /// <summary>How many updates its hatch takes to open or close.</summary>
+    public int HatchUpdates { get; set; }
+
+    /// <summary>How many updates each beat of its bobbing lasts.</summary>
+    public int BobUpdates { get; set; }
+
+    /// <summary>How far above her middle its place sits while she is aboard, in pixels.</summary>
+    public int TopAboveSamus { get; set; }
+
+    /// <summary>How much of each thing she carries the ship gives her each update she is aboard.</summary>
+    public int RefillEach { get; set; }
+
     /// <summary>The sound of it hovering, by name.</summary>
     public string HoverSound { get; set; } = "";
 

@@ -9,6 +9,7 @@
 script = ExtResource("1")
 DataFile = "bosses/mother_brain_baby.json"
 SamusThemeMusic = "samus_theme"
+ArrivalPlace = Vector2i(320, 96)
 
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("3")

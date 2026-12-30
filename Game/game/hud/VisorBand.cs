@@ -35,6 +35,9 @@ public sealed partial class VisorBand : ShownMessage, IStepsWhileShown
     /// <summary>The measures it is laid out by, from its data: its padding, gaps and how far its glow reaches.</summary>
     private readonly VisorBandLayoutData _layout;
 
+    /// <summary>How its glass opens, closes and lives once open, from its data.</summary>
+    private readonly VisorGlassData _glass;
+
     /// <summary>What an answer not chosen is drawn in.</summary>
     private readonly Color _unchosen;
 
@@ -121,6 +124,7 @@ public sealed partial class VisorBand : ShownMessage, IStepsWhileShown
         (Name, Size, MouseFilter, TextureFilter) = ("VisorBand", GameSession.StandardScreen, MouseFilterEnum.Ignore, TextureFilterEnum.Nearest);
         VisorMessagesData data = DataOf(session.Content);
         _layout = data.Layout;
+        _glass = data.Glass;
         VisorBandLayoutData at = data.Layout;
         // The colours the words are drawn in, which the glass turns to the visor's: the pause screen's lit labels' amber, the
         // brightest; white; its panels' grey, dim; and an answer not chosen.
@@ -178,7 +182,7 @@ public sealed partial class VisorBand : ShownMessage, IStepsWhileShown
         (column.Position, _wordsCorner) = (columnAt, columnAt);
         if (!message.IsNotice)
         {
-            _script = new ChozoScript(_laid);
+            _script = new ChozoScript(session.Content, _laid, data.Script);
             column.AddChild(_script);
         }
 
@@ -321,7 +325,7 @@ public sealed partial class VisorBand : ShownMessage, IStepsWhileShown
     internal bool IsClosing => _closedAt >= 0;
 
     /// <summary>How the glass stands now.</summary>
-    internal GlassState State => VisorBandGlass.At(_updates / 60f, _closedAt < 0 ? null : (_updates - _closedAt) / 60f, _rows, VisorOptics.Moves(_session.Configuration));
+    internal GlassState State => VisorBandGlass.At(_glass, _updates / 60f, _closedAt < 0 ? null : (_updates - _closedAt) / 60f, _rows, VisorOptics.Moves(_session.Configuration));
 
     /// <inheritdoc/>
     public override Rect2? AnswerArea(bool yes)
@@ -465,8 +469,8 @@ public sealed partial class VisorBand : ShownMessage, IStepsWhileShown
                      ("open_y", state.Open), ("across", state.Across), ("gain", state.Gain), ("blur", state.Blur),
                      ("pull", state.Scale), ("picture", state.Picture), ("ghost", state.Ghost), ("dot_glow", state.Dot), ("shown", state.Shown ? 1f : 0f),
                      ("jolt", state.Jolt), ("breath", state.Breath), ("rim", state.Rim), ("roll", state.Roll), ("words_box", Span(DarkUnder)),
-                     ("spark", state.Letters.Turn), ("spark_glow", state.Letters.Glow), ("spark_share", VisorBandGlass.SparkShare),
-                     ("flare", state.Letters.Flare), ("flare_glow", state.Letters.FlareGlow), ("flare_fading", state.Letters.Fading), ("flare_share", VisorBandGlass.FlareShare),
+                     ("spark", state.Letters.Turn), ("spark_glow", state.Letters.Glow), ("spark_share", _glass.SparkShare),
+                     ("flare", state.Letters.Flare), ("flare_glow", state.Letters.FlareGlow), ("flare_fading", state.Letters.Fading), ("flare_share", _glass.FlareShare),
                      ("pixel", pixel), ("centre_y", At(new Vector2(0, middle)).Y), ("half_height", half * pixel.Y),
                      ("picture_rect", _frame is { } frame ? Span(frame) : new Vector4(-1, -1, -1, -1)),
                      ("rows", rows), ("typed", typed), ("row_count", count),

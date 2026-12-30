@@ -40,17 +40,8 @@ public partial class YappingMaw : Enemy
     [Export]
     public virtual bool StrikesDown { get; set; }
 
-    /// <summary>The steps of curl at which its neck is stretched as far as it goes.</summary>
-    private const int FullStretch = 128;
-
-    /// <summary>How many links its neck has.</summary>
-    private const int Links = 4;
-
     /// <summary>A quarter and a half of a turn, in 256ths of a turn.</summary>
     private const int QuarterTurn = 64, HalfTurn = 128;
-
-    /// <summary>The steps of curl for each step a link bends by.</summary>
-    private const int CurlPerBendStep = 4;
 
     /// <summary>The distance on one axis, in pixels, from which it measures by that axis alone.</summary>
     private const int ShortProductReach = 255;
@@ -58,14 +49,18 @@ public partial class YappingMaw : Enemy
     /// <summary>Where it holds Samus from its mouth, by the way's name, read from its data.</summary>
     private readonly Dictionary<string, PixelOffset> _heldOffsets = new(StringComparer.Ordinal);
 
-    /// <summary>Where the far end of each of its links is from its root, as last bent, the last being its mouth.</summary>
-    private readonly PixelOffset[] _linkAt = new PixelOffset[Links];
+    /// <summary>
+    /// Where the far end of each of its links is from its root, as last bent, the last being its mouth. Made as its
+    /// values are read, a place for each link they give; nothing reads it before.
+    /// </summary>
+    private PixelOffset[] _linkAt = [];
 
     /// <summary>
     /// What holds each link's place among the room's places for what enemies launch: on the cartridge each link of
-    /// its neck is a shot of its own. Null for a link the room had no place for, which shows nothing.
+    /// its neck is a shot of its own. Null for a link the room had no place for, which shows nothing. Made as its
+    /// values are read.
     /// </summary>
-    private readonly Effect?[] _linkPlaces = new Effect?[Links];
+    private Effect?[] _linkPlaces = [];
 
     /// <summary>The curve it darts out and back by, read as it enters its room; null until then.</summary>
     private SpeedCurve? _curve;
@@ -132,6 +127,7 @@ public partial class YappingMaw : Enemy
     protected override void ReadValues(ContentLibrary content)
     {
         base.ReadValues(content);
+        (_linkAt, _linkPlaces) = (new PixelOffset[Values.Links], new Effect?[Values.Links]);
         _heldOffsets.Clear();
         foreach ((string way, Point offset) in Values.HeldOffsets)
             _heldOffsets[way] = PixelOffset.FromWhole(offset.X, offset.Y);
@@ -147,7 +143,7 @@ public partial class YappingMaw : Enemy
         _root = new TimelinePlayer(Timelines.Get(Oriented("root")));
 
         // Its links take their places as it is set up, the one at its mouth first.
-        for (int link = Links - 1; link >= 0; link--)
+        for (int link = Values.Links - 1; link >= 0; link--)
         {
             Effect place = Effect.HoldingPlace(Position);
             _linkPlaces[link] = Room.Spawn(place) ? place : null;
@@ -165,9 +161,9 @@ public partial class YappingMaw : Enemy
             if (_inViewAsTurnBegan)
                 Sound(Values.BiteSound);
         }
-        else if (cue.StartsWith("hold:", StringComparison.Ordinal))
+        else if (Cue.Of(cue) is { Name: "hold" } hold)
         {
-            _heldAt = HeldOffset(cue["hold:".Length..]);
+            _heldAt = HeldOffset(hold[1]);
         }
         else
             base.OnCue(cue);
@@ -207,7 +203,7 @@ public partial class YappingMaw : Enemy
     protected override void OnDied()
     {
         // Its links go with it, and their places are free again.
-        for (int link = 0; link < Links; link++)
+        for (int link = 0; link < Values.Links; link++)
         {
             if (_linkPlaces[link] is { } place)
                 Room.Remove(place);
@@ -302,15 +298,15 @@ public partial class YappingMaw : Enemy
     {
         SpeedCurve curve = _curve ?? throw new InvalidOperationException($"The Yapping Maw \"{Name}\" is not in a room.");
         Bend();
-        Position = Along(Links);
+        Position = Along(Values.Links);
         Pixels speed = curve.SpeedAt(Math.Min(_place, (curve.Marks - 1) * SpeedCurve.PartsPerMark));
         _stretch += _drawingBack ? -speed : speed;
         _place += SpeedCurve.PartsPerMark;
         if (!_stretch.IsNegative)
         {
-            if (_stretch.Whole >= FullStretch)
+            if (_stretch.Whole >= Values.FullStretch)
             {
-                _stretch = Pixels.FromWhole(FullStretch);
+                _stretch = Pixels.FromWhole(Values.FullStretch);
                 if (_drawingBack)
                     _place += SpeedCurve.PartsPerMark;
                 _drawingBack = !_drawingBack;
@@ -363,14 +359,14 @@ public partial class YappingMaw : Enemy
     protected virtual void Bend()
     {
         int curl = _stretch.Whole;
-        if (curl < 0 || curl > FullStretch)
-            throw new InvalidOperationException($"The Yapping Maw \"{Name}\" bends with a curl of {curl}, outside 0 through {FullStretch}.");
-        int bendStep = curl / CurlPerBendStep;
+        if (curl < 0 || curl > Values.FullStretch)
+            throw new InvalidOperationException($"The Yapping Maw \"{Name}\" bends with a curl of {curl}, outside 0 through {Values.FullStretch}.");
+        int bendStep = curl / Values.CurlPerBendStep;
         int radius = _reach / 2;
         int baselineAcross = AcrossOf(HalfTurn, radius), baselineDown = DownOf(HalfTurn, radius / 2);
         bool mirrored = _bearing >= HalfTurn;
         bool passedEnd = false;
-        for (int link = 0; link < Links; link++)
+        for (int link = 0; link < Values.Links; link++)
         {
             int multiple = bendStep * (link + 1);
             int linkAngle = mirrored ? HalfTurn + multiple : HalfTurn - multiple;
@@ -469,7 +465,7 @@ public partial class YappingMaw : Enemy
             root.Show(_root.Shown);
         }
 
-        for (int link = 0; link < Links; link++)
+        for (int link = 0; link < Values.Links; link++)
         {
             if (_link is null || GetNodeOrNull<ActorVisual>($"Link{link + 1}") is not { } visual)
                 continue;

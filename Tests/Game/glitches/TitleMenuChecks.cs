@@ -21,7 +21,7 @@ public sealed class TitleMenuChecks
     public void TheTitleOffersModsAndSettingsWithTasSyncOn()
     {
         Expect.Equal(typeof(OptionsMenuMode), LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: Actions.MenuThird));
-        Expect.Equal(typeof(ModsMode), LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: Actions.MenuPageLeft));
+        Expect.True(typeof(ModsMode).IsAssignableFrom(LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: Actions.MenuPageLeft)), "L leads to the mods");
         Expect.Equal(typeof(FileSelectMode), LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: null));
     }
 

@@ -9,6 +9,7 @@ using Game.Menus;
 using Game.Settings;
 using Game.Tests;
 using Godot;
+using Game.Demos;
 
 namespace Game.Tools;
 
@@ -88,7 +89,7 @@ public partial class ClipMaker : Node
     {
         string folder = Path.Combine(Path.GetTempPath(), "clip-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
-        ModdedGame game = ModdedGame.Of(OptionsMenuMode.AtHome);
+        ModdedGame game = ModdedGame.Of(ModernSettingsMode.AtHome);
         var loop = new GameLoop { Name = "Clips" };
         try
         {

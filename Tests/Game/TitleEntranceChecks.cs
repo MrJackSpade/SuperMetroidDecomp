@@ -9,6 +9,12 @@ namespace Game.Tests;
 /// <summary>The title's lit entrance: what shows on each of its updates, its sounds, and what of the lab it lights and shuts out.</summary>
 public sealed class TitleEntranceChecks
 {
+    /// <summary>The entrance, by its numbers as the game's data has them.</summary>
+    private static readonly TitleEntrance Entrance = new(Engine.Content.ContentLibrary.ForProject().Data<Rebirth.Values.Game.TitleEntranceData>(TitleEntrance.DataFile));
+
+    /// <summary>The opening's scenes, by their numbers as the game's data has them.</summary>
+    private static readonly TitleCloseUps CloseUps = new(Engine.Content.ContentLibrary.ForProject().Data<Rebirth.Values.Game.TitleCloseUpsData>(TitleCloseUps.DataFile), Entrance);
+
     /// <summary>The update a second of the entrance falls on.</summary>
     /// <param name="seconds">How long after the entrance begins.</param>
     private static int At(double seconds) => (int)Math.Round(seconds * TitleEntrance.UpdatesPerSecond);
@@ -17,7 +23,7 @@ public sealed class TitleEntranceChecks
     [Check]
     public void ItBeginsInTheDarkWithNothingShown()
     {
-        TitleEntranceLook first = TitleEntrance.At(0);
+        TitleEntranceLook first = Entrance.At(0);
         Expect.Equal(0f, first.Larva);
         Expect.Equal(0f, first.Glow);
         Expect.Equal(0f, first.Ambient);
@@ -32,27 +38,27 @@ public sealed class TitleEntranceChecks
     [Check]
     public void TheLarvaComesUpFirstThenTheLampsThenTheScreens()
     {
-        Expect.Equal(0f, TitleEntrance.At(At(TitleEntrance.LarvaRises)).Larva);
-        Expect.True(TitleEntrance.At(At(1)).Tank > 0.5f);
-        Expect.True(TitleEntrance.At(At(TitleEntrance.LarvaRises + 1.2)).Larva > 0.5f);
-        Expect.True(TitleEntrance.At(At(TitleEntrance.LarvaRises + 1.2)).Glow > 0);
-        Expect.Equal(0f, TitleEntrance.At(At(3.1)).Lamp);
-        Expect.True(TitleEntrance.At(At(3.6)).Lamp > 0);
-        Expect.Equal(0f, TitleEntrance.At(At(3.9)).Screen0);
-        Expect.True(TitleEntrance.At(At(4.6)).Screen0 > 0);
-        Expect.True(TitleEntrance.At(At(4.6)).Screen1 > 0);
+        Expect.Equal(0f, Entrance.At(At(Entrance.LarvaRises)).Larva);
+        Expect.True(Entrance.At(At(1)).Tank > 0.5f);
+        Expect.True(Entrance.At(At(Entrance.LarvaRises + 1.2)).Larva > 0.5f);
+        Expect.True(Entrance.At(At(Entrance.LarvaRises + 1.2)).Glow > 0);
+        Expect.Equal(0f, Entrance.At(At(3.1)).Lamp);
+        Expect.True(Entrance.At(At(3.6)).Lamp > 0);
+        Expect.Equal(0f, Entrance.At(At(3.9)).Screen0);
+        Expect.True(Entrance.At(At(4.6)).Screen0 > 0);
+        Expect.True(Entrance.At(At(4.6)).Screen1 > 0);
     }
 
     /// <summary>Without the theme, the logo first shows after 5.55 seconds, part open and brighter than its own colours, and REBIRTH between 7.35 and 7.5.</summary>
     [Check]
     public void TheLogoOpensAtFiveAndAHalfSecondsAndRebirthStrikesAtSevenAndAHalf()
     {
-        Expect.Equal(0f, TitleEntrance.At(At(5.55)).LogoShown);
-        Expect.True(TitleEntrance.At(At(5.7)).LogoShown > 0);
-        Expect.True(TitleEntrance.At(At(5.8)).LogoOpen is > 0 and < 1);
-        Expect.True(TitleEntrance.At(At(5.9)).LogoBright > 1);
-        Expect.Equal(0f, TitleEntrance.At(At(7.35)).RebirthShown);
-        Expect.True(TitleEntrance.At(At(7.5)).RebirthShown > 0);
+        Expect.Equal(0f, Entrance.At(At(5.55)).LogoShown);
+        Expect.True(Entrance.At(At(5.7)).LogoShown > 0);
+        Expect.True(Entrance.At(At(5.8)).LogoOpen is > 0 and < 1);
+        Expect.True(Entrance.At(At(5.9)).LogoBright > 1);
+        Expect.Equal(0f, Entrance.At(At(7.35)).RebirthShown);
+        Expect.True(Entrance.At(At(7.5)).RebirthShown > 0);
     }
 
     /// <summary>With the theme, REBIRTH shows from the beat set for it and the prompt just under a second later, while the logo shows when it does without the theme.</summary>
@@ -60,13 +66,13 @@ public sealed class TitleEntranceChecks
     public void UnderTheThemeRebirthAndWhatFollowsItComeInOnTheThemesBeat()
     {
         const double Beat = TitleEntrance.RebirthOnTheBeat;
-        Expect.Equal(0f, TitleEntrance.At(At(Beat - 0.05), onTheme: true).RebirthShown);
-        Expect.True(TitleEntrance.At(At(Beat + 0.1), onTheme: true).RebirthShown > 0);
-        Expect.Equal(0f, TitleEntrance.At(At(Beat + 0.85), onTheme: true).Prompt);
-        Expect.True(TitleEntrance.At(At(Beat + 1.0), onTheme: true).Prompt > 0);
+        Expect.Equal(0f, Entrance.At(At(Beat - 0.05), onTheme: true).RebirthShown);
+        Expect.True(Entrance.At(At(Beat + 0.1), onTheme: true).RebirthShown > 0);
+        Expect.Equal(0f, Entrance.At(At(Beat + 0.85), onTheme: true).Prompt);
+        Expect.True(Entrance.At(At(Beat + 1.0), onTheme: true).Prompt > 0);
 
         // The logo comes in when it does without the theme, on the theme's first bar.
-        Expect.Equal(TitleEntrance.At(At(5.7)).LogoShown, TitleEntrance.At(At(5.7), onTheme: true).LogoShown);
+        Expect.Equal(Entrance.At(At(5.7)).LogoShown, Entrance.At(At(5.7), onTheme: true).LogoShown);
     }
 
     /// <summary>With the theme, the logo is wholly open a beat after it begins, where without it it is not, most of the way in the beat's first third, and back at its own brightness as REBIRTH strikes.</summary>
@@ -74,35 +80,35 @@ public sealed class TitleEntranceChecks
     public void UnderTheThemeTheLogoOpensInABeatAndHasCooledBeforeRebirth()
     {
         // Open in a beat, where without the theme it is still opening.
-        Expect.True(TitleEntrance.At(At(5.6 + TitleEntrance.LogoOpensOnTheBeat), onTheme: true).LogoOpen >= 0.999f);
-        Expect.True(TitleEntrance.At(At(5.6 + TitleEntrance.LogoOpensOnTheBeat)).LogoOpen < 0.9f);
+        Expect.True(Entrance.At(At(5.6 + Entrance.LogoOpensOnTheBeat), onTheme: true).LogoOpen >= 0.999f);
+        Expect.True(Entrance.At(At(5.6 + Entrance.LogoOpensOnTheBeat)).LogoOpen < 0.9f);
         // Half open a third of the way into the beat: it bursts rather than eases.
-        Expect.True(TitleEntrance.At(At(5.6 + TitleEntrance.LogoOpensOnTheBeat / 3), onTheme: true).LogoOpen > 0.6f);
+        Expect.True(Entrance.At(At(5.6 + Entrance.LogoOpensOnTheBeat / 3), onTheme: true).LogoOpen > 0.6f);
         // Cooled to its own colours as REBIRTH strikes.
-        Expect.True(TitleEntrance.At(At(TitleEntrance.RebirthOnTheBeat), onTheme: true).LogoBright < 1.01f);
+        Expect.True(Entrance.At(At(TitleEntrance.RebirthOnTheBeat), onTheme: true).LogoBright < 1.01f);
     }
 
     /// <summary>After REBIRTH the prompt shows within a second, rising from below its place, the copyright within 1.2, the corner within 1.3 and UPDATE within 1.4, none before the one it follows.</summary>
     [Check]
     public void ThePromptThenTheCopyrightThenTheCornerThenUpdateComeInAfterRebirth()
     {
-        Expect.Equal(0f, TitleEntrance.At(At(TitleEntrance.RebirthAt + 0.85)).Prompt);
-        TitleEntranceLook prompt = TitleEntrance.At(At(TitleEntrance.RebirthAt + 1.0));
+        Expect.Equal(0f, Entrance.At(At(Entrance.RebirthAt + 0.85)).Prompt);
+        TitleEntranceLook prompt = Entrance.At(At(Entrance.RebirthAt + 1.0));
         Expect.True(prompt.Prompt > 0);
         Expect.True(prompt.PromptDown > 0);
         Expect.Equal(0f, prompt.Copyright);
-        Expect.True(TitleEntrance.At(At(TitleEntrance.RebirthAt + 1.2)).Copyright > 0);
-        Expect.Equal(0f, TitleEntrance.At(At(TitleEntrance.RebirthAt + 1.2)).Corners);
-        Expect.True(TitleEntrance.At(At(TitleEntrance.RebirthAt + 1.3)).Corners > 0);
-        Expect.Equal(0f, TitleEntrance.At(At(TitleEntrance.RebirthAt + 1.28)).Update);
-        Expect.True(TitleEntrance.At(At(TitleEntrance.RebirthAt + 1.4)).Update > 0);
+        Expect.True(Entrance.At(At(Entrance.RebirthAt + 1.2)).Copyright > 0);
+        Expect.Equal(0f, Entrance.At(At(Entrance.RebirthAt + 1.2)).Corners);
+        Expect.True(Entrance.At(At(Entrance.RebirthAt + 1.3)).Corners > 0);
+        Expect.Equal(0f, Entrance.At(At(Entrance.RebirthAt + 1.28)).Update);
+        Expect.True(Entrance.At(At(Entrance.RebirthAt + 1.4)).Update > 0);
     }
 
     /// <summary>On its last update the logo and every word are whole, in place and at their own brightness, in a dim lab; twenty updates later the glow has moved on and the prompt has not.</summary>
     [Check]
     public void AtItsEndEverythingShowsWholeAtItsOwnColoursAndItsLightsGoOnMoving()
     {
-        TitleEntranceLook end = TitleEntrance.At(TitleEntrance.Updates);
+        TitleEntranceLook end = Entrance.At(TitleEntrance.Updates);
         Expect.Equal(1f, end.LogoShown);
         Expect.Equal(1f, end.LogoOpen);
         Expect.Equal(1f, end.LogoBright);
@@ -114,7 +120,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal(1f, end.Corners);
         Expect.Equal(1f, end.Update);
         Expect.True(end.Ambient is > 0 and <= 0.3f);
-        TitleEntranceLook later = TitleEntrance.At(TitleEntrance.Updates + 20);
+        TitleEntranceLook later = Entrance.At(TitleEntrance.Updates + 20);
         Expect.True(later.Time > end.Time);
         Expect.True(later.Glow != end.Glow);
         Expect.Equal(end.Prompt, later.Prompt);
@@ -124,8 +130,8 @@ public sealed class TitleEntranceChecks
     [Check]
     public void ItGoesByTheUpdateAloneTheSameLookEachTime()
     {
-        Expect.Equal(TitleEntrance.At(321), TitleEntrance.At(321));
-        Expect.Throws<ArgumentOutOfRangeException>(() => TitleEntrance.At(-1));
+        Expect.Equal(Entrance.At(321), Entrance.At(321));
+        Expect.Throws<ArgumentOutOfRangeException>(() => Entrance.At(-1));
     }
 
     /// <summary>A dark picture of the lab 320 by 224, its corner at the lab's own, with what <paramref name="paint"/> puts in it.</summary>
@@ -205,12 +211,12 @@ public sealed class TitleEntranceChecks
     public void TheWallsStripsAreLitOutPastTheWidestDisplaysEdges()
     {
         // They fade in all at once, not swept out from the column: dark before, whole and lit before the logo opens.
-        Expect.True(TitleEntrance.At(At(4.9)).Neon == 0);
-        Expect.True(TitleEntrance.At(At(5.1)).NeonReach >= 427);
-        Expect.True(TitleEntrance.At(At(5.1)).Neon < TitleEntrance.At(At(5.4)).Neon);
-        Expect.True(TitleEntrance.At(At(5.4)).Neon >= 0.55f * 0.99f);
+        Expect.True(Entrance.At(At(4.9)).Neon == 0);
+        Expect.True(Entrance.At(At(5.1)).NeonReach >= 427);
+        Expect.True(Entrance.At(At(5.1)).Neon < Entrance.At(At(5.4)).Neon);
+        Expect.True(Entrance.At(At(5.4)).Neon >= 0.55f * 0.99f);
         // A display 32 by 9 at its smallest whole scale shows 853 pixels across, 427 either side of the column.
-        Expect.True(TitleEntrance.At(TitleEntrance.Updates).NeonReach >= 427);
+        Expect.True(Entrance.At(TitleEntrance.Updates).NeonReach >= 427);
     }
 
     /// <summary>With the lighting on, the title begun at its rest is lit at once, and begun afresh or after the demos it is lit by the entrance.</summary>
@@ -238,24 +244,24 @@ public sealed class TitleEntranceChecks
     public void TheOpeningsScenesLastUntilTheEntranceBeginsWhereTheThemesCutOfItDoes()
     {
         const int Cards = 400;
-        int scenes = Enumerable.Range(0, TitleCloseUps.Count).Sum(scene => TitleCloseUps.LastingOf(scene, Cards));
-        Expect.Equal(TitleCloseUps.EntranceOnTheTheme, Cards + scenes);
-        Expect.True(Math.Abs(TitleCloseUps.EntranceOnTheTheme / (double)TitleEntrance.UpdatesPerSecond - 19.59) < 0.02);
+        int scenes = Enumerable.Range(0, TitleCloseUps.Count).Sum(scene => CloseUps.LastingOf(scene, Cards));
+        Expect.Equal(CloseUps.EntranceOnTheTheme, Cards + scenes);
+        Expect.True(Math.Abs(CloseUps.EntranceOnTheTheme / (double)TitleEntrance.UpdatesPerSecond - 19.59) < 0.02);
         // Cards long enough to leave the last scene too little still give it its shortest.
-        Expect.Equal(TitleCloseUps.ShortestLast, TitleCloseUps.LastingOf(TitleCloseUps.Count - 1, 1100));
+        Expect.Equal(CloseUps.ShortestLast, CloseUps.LastingOf(TitleCloseUps.Count - 1, 1100));
     }
 
     /// <summary>Half way through the opening's first scene the tank and the shape in it show with hardly any glow, the glow comes up once in its last hundred updates, and in the entrance the tank's light does not fall as the larva rises.</summary>
     [Check]
     public void TheTankComesFirstAShapeInItThatStirsOnceNearItsEnd()
     {
-        int first = TitleCloseUps.LastingOf(0, 400);
-        TitleEntranceLook tank = TitleCloseUps.At(0, first / 2, first, 0).Look;
+        int first = CloseUps.LastingOf(0, 400);
+        TitleEntranceLook tank = CloseUps.At(0, first / 2, first, 0).Look;
         Expect.True(tank.Tank > 0.5f && tank.Shape > 0.5f);
         Expect.True(tank.Glow < 0.05f);
-        Expect.True(Enumerable.Range(first - 100, 60).Any(update => TitleCloseUps.At(0, update, first, 0).Look.Glow > 0.3f));
+        Expect.True(Enumerable.Range(first - 100, 60).Any(update => CloseUps.At(0, update, first, 0).Look.Glow > 0.3f));
         // The tank's own light is not taken away as the larva comes up, only once the lamps are lit.
-        Expect.True(TitleEntrance.At(At(TitleEntrance.LarvaRises + 1.0)).Tank >= TitleEntrance.At(At(1)).Tank);
+        Expect.True(Entrance.At(At(Entrance.LarvaRises + 1.0)).Tank >= Entrance.At(At(1)).Tank);
     }
 
     /// <summary>
@@ -284,52 +290,52 @@ public sealed class TitleEntranceChecks
         Expect.True(Gas(ends, 244, 200) < 0.2 * Gas(9, 244, 200));
         Expect.True(Gas(ends, 300, 182) > 0.25 && Gas(ends, 185, 182) > 0.1);
         // It lies a little thicker in the monitors' scene.
-        int monitors = TitleCloseUps.LastingOf(1, 400);
-        Expect.True(TitleCloseUps.At(1, monitors / 2, monitors, 300).Look.FogThick > 1.1f);
-        Expect.Equal(1f, TitleCloseUps.At(0, 10, 300, 10).Look.FogThick);
+        int monitors = CloseUps.LastingOf(1, 400);
+        Expect.True(CloseUps.At(1, monitors / 2, monitors, 300).Look.FogThick > 1.1f);
+        Expect.Equal(1f, CloseUps.At(0, 10, 300, 10).Look.FogThick);
         // The larva cries as it comes up, while it is still coming into sight.
-        Expect.True(TitleEntrance.At(TitleEntrance.CryUpdate).Larva is > 0 and < 1);
-        Expect.True(TitleEntrance.At(100).FogThick < 0.6f);
+        Expect.True(Entrance.At(TitleEntrance.CryUpdate).Larva is > 0 and < 1);
+        Expect.True(Entrance.At(100).FogThick < 0.6f);
         // The capsule lights only the cold about its foot, in the entrance and the opening alike.
-        Expect.True(TitleEntrance.At(0).FogNear is > 0 and < 80);
-        Expect.Equal(TitleEntrance.EntranceFogNear, TitleCloseUps.At(0, 10, 300, 10).Look.FogNear);
+        Expect.True(Entrance.At(0).FogNear is > 0 and < 80);
+        Expect.Equal(Entrance.EntranceFogNear, CloseUps.At(0, 10, 300, 10).Look.FogNear);
         // The capsule's inside is held to the same faint light in every scene and in the entrance until the larva
         // comes up, gone dark as each scene fades out with its shape.
         for (int scene = 0; scene < TitleCloseUps.Count; scene++)
         {
-            int lasting = TitleCloseUps.LastingOf(scene, 400);
-            Expect.Equal(1f, TitleCloseUps.At(scene, lasting / 2, lasting, 300).Look.JarDark);
-            Expect.True(TitleCloseUps.At(scene, lasting - 1, lasting, 300).Look.Shape < 0.05f);
+            int lasting = CloseUps.LastingOf(scene, 400);
+            Expect.Equal(1f, CloseUps.At(scene, lasting / 2, lasting, 300).Look.JarDark);
+            Expect.True(CloseUps.At(scene, lasting - 1, lasting, 300).Look.Shape < 0.05f);
         }
-        Expect.Equal(1f, TitleEntrance.At(60).JarDark);
+        Expect.Equal(1f, Entrance.At(60).JarDark);
         // The tank is lit alike in every scene and the entrance before the lab lights.
         for (int scene = 0; scene < TitleCloseUps.Count; scene++)
         {
-            int lasting = TitleCloseUps.LastingOf(scene, 400);
-            Expect.True(Math.Abs(TitleEntrance.At(60).Tank - TitleCloseUps.At(scene, lasting / 2, lasting, 300).Look.Tank) < 1e-4);
+            int lasting = CloseUps.LastingOf(scene, 400);
+            Expect.True(Math.Abs(Entrance.At(60).Tank - CloseUps.At(scene, lasting / 2, lasting, 300).Look.Tank) < 1e-4);
         }
-        Expect.Equal(0f, TitleEntrance.At((int)((TitleEntrance.LarvaRises + 1.3) * TitleEntrance.UpdatesPerSecond)).JarDark);
+        Expect.Equal(0f, Entrance.At((int)((Entrance.LarvaRises + 1.3) * TitleEntrance.UpdatesPerSecond)).JarDark);
         // The scenes and the entrance keep its clock: the opening's from its first scene, the cards between too.
-        int dead = TitleCloseUps.LastingOf(2, 400);
-        Expect.True(Math.Abs(700.0 / TitleEntrance.UpdatesPerSecond - TitleCloseUps.VentsAt - TitleCloseUps.At(2, 0, dead, 700).Look.FogSince) < 1e-4);
+        int dead = CloseUps.LastingOf(2, 400);
+        Expect.True(Math.Abs(700.0 / TitleEntrance.UpdatesPerSecond - CloseUps.VentsAt - CloseUps.At(2, 0, dead, 700).Look.FogSince) < 1e-4);
         // The entrance's lies there already as it begins, settled, seen as the lights come up.
-        Expect.True(TitleEntrance.At(0).FogSince > TitleFog.Lasts);
-        Expect.True(Math.Abs(TitleEntrance.At(At(1)).FogSince - TitleEntrance.At(0).FogSince - 1) < 1e-3);
+        Expect.True(Entrance.At(0).FogSince > TitleFog.Lasts);
+        Expect.True(Math.Abs(Entrance.At(At(1)).FogSince - Entrance.At(0).FogSince - 1) < 1e-3);
         Expect.True(Puffs(1000, double.PositiveInfinity).Count is > 0 and <= TitleFog.Most);
         // Under the logo it lies still: it churns less, and rises less off the floor.
-        Expect.True(TitleEntrance.At(TitleEntrance.Updates).FogStir < 0.5f);
-        Expect.Equal(1f, TitleCloseUps.At(2, 0, dead, 700).Look.FogStir);
+        Expect.True(Entrance.At(TitleEntrance.Updates).FogStir < 0.5f);
+        Expect.Equal(1f, CloseUps.At(2, 0, dead, 700).Look.FogStir);
         var still = new Vector4[TitleFog.Most];
         var stirred = new Vector4[TitleFog.Most];
         var thick = new float[TitleFog.Most];
-        int stillCount = TitleFog.Puffs(30, double.PositiveInfinity, still, thick, TitleEntrance.EntranceFogStir);
+        int stillCount = TitleFog.Puffs(30, double.PositiveInfinity, still, thick, Entrance.EntranceFogStir);
         int stirredCount = TitleFog.Puffs(30, double.PositiveInfinity, stirred, thick);
         Expect.True(still.Take(stillCount).Average(puff => puff.Y) > stirred.Take(stirredCount).Average(puff => puff.Y) + 5);
 
         // The dead's scene finds it low, as the monitors' left it and as the entrance finds it, and it lifts only as they
         // are shown.
-        TitleEntranceLook deadBegins = TitleCloseUps.At(2, 0, dead, 700).Look, deadEnds = TitleCloseUps.At(2, dead, dead, 700).Look;
-        Expect.True(TitleCloseUps.At(1, 0, 190, 400).Look.FogLift < 0.4f);
+        TitleEntranceLook deadBegins = CloseUps.At(2, 0, dead, 700).Look, deadEnds = CloseUps.At(2, dead, dead, 700).Look;
+        Expect.True(CloseUps.At(1, 0, 190, 400).Look.FogLift < 0.4f);
         Expect.True(deadBegins.FogLift < 0.4f);
         Expect.True(deadEnds.FogLift > deadBegins.FogLift + 0.2f && deadEnds.FogLift < 1);
         // Not as one: halfway through its lift, some puffs have lifted far more of their share than others.
@@ -374,17 +380,17 @@ public sealed class TitleEntranceChecks
     {
         for (int scene = 0; scene < TitleCloseUps.Count; scene++)
         {
-            int lasting = TitleCloseUps.LastingOf(scene, 400);
-            TitleEntranceLook first = TitleCloseUps.At(scene, 0, lasting, 0).Look, last = TitleCloseUps.At(scene, lasting - 1, lasting, 0).Look;
+            int lasting = CloseUps.LastingOf(scene, 400);
+            TitleEntranceLook first = CloseUps.At(scene, 0, lasting, 0).Look, last = CloseUps.At(scene, lasting - 1, lasting, 0).Look;
             // A scene may open under fog already lying (the dead do), but nothing lights it yet.
             Expect.True(first.Glow + first.FogLight + first.Tank + first.Ambient < 0.05f);
             Expect.True(last.Glow + last.FogLight + last.Tank + last.Ambient < 0.05f);
-            TitleEntranceLook middle = TitleCloseUps.At(scene, lasting / 2, lasting, 0).Look;
+            TitleEntranceLook middle = CloseUps.At(scene, lasting / 2, lasting, 0).Look;
             Expect.True(middle.Glow + middle.Screen1 + middle.Tank + middle.Ambient > 0.1f);
             Expect.True(last.Screen0 + last.Screen1 < 0.05f);
             // No lamp nor strip is lit before the entrance, and the larva is kept for it: at most its dark shape is seen.
             Expect.Equal(0f, middle.Lamp + middle.Neon);
-            Expect.True(Enumerable.Range(0, lasting).All(update => TitleCloseUps.At(scene, update, lasting, 0).Look.Larva == 0));
+            Expect.True(Enumerable.Range(0, lasting).All(update => CloseUps.At(scene, update, lasting, 0).Look.Larva == 0));
         }
     }
 
@@ -398,33 +404,33 @@ public sealed class TitleEntranceChecks
     {
         // The boom lands on the theme's beat, 2.53 s in, the larva just showing; the swell and dark tones lead into it.
         Expect.Equal(153, TitleEntrance.RevealHitUpdate);
-        Expect.True(TitleEntrance.At(TitleEntrance.RevealHitUpdate).Larva is > 0 and < 0.75f);
+        Expect.True(Entrance.At(TitleEntrance.RevealHitUpdate).Larva is > 0 and < 0.75f);
         Expect.True(TitleEntrance.RevealDarkUpdate < TitleEntrance.RevealSwellUpdate && TitleEntrance.RevealSwellUpdate < TitleEntrance.RevealHitUpdate);
         Expect.True(TitleEntrance.CryUpdate > TitleEntrance.RevealHitUpdate + 20);
         // The theme plays at its gain, dips to half from the swell through the cry, and comes back after.
-        Expect.Equal(TitleEntrance.ThemeGain, TitleEntrance.ThemeGainAt(1));
-        Expect.Equal(TitleEntrance.ThemeGain, TitleEntrance.ThemeGainAt(TitleEntrance.RevealSwellUpdate));
-        Expect.Equal(TitleEntrance.ThemeGain / 2, TitleEntrance.ThemeGainAt(TitleEntrance.RevealHitUpdate));
-        Expect.Equal(TitleEntrance.ThemeGain / 2, TitleEntrance.ThemeGainAt(TitleEntrance.CryUpdate + 40));
-        Expect.Equal(TitleEntrance.ThemeGain, TitleEntrance.ThemeGainAt(TitleEntrance.LogoSoundUpdate));
+        Expect.Equal(Entrance.ThemeGain, Entrance.ThemeGainAt(1));
+        Expect.Equal(Entrance.ThemeGain, Entrance.ThemeGainAt(TitleEntrance.RevealSwellUpdate));
+        Expect.Equal(Entrance.ThemeGain / 2, Entrance.ThemeGainAt(TitleEntrance.RevealHitUpdate));
+        Expect.Equal(Entrance.ThemeGain / 2, Entrance.ThemeGainAt(TitleEntrance.CryUpdate + 40));
+        Expect.Equal(Entrance.ThemeGain, Entrance.ThemeGainAt(TitleEntrance.LogoSoundUpdate));
         for (int update = 1; update < TitleEntrance.Updates; update++)
-            Expect.True(Math.Abs(TitleEntrance.ThemeGainAt(update) - TitleEntrance.ThemeGainAt(update - 1)) <= 0.05f);
+            Expect.True(Math.Abs(Entrance.ThemeGainAt(update) - Entrance.ThemeGainAt(update - 1)) <= 0.05f);
     }
 
     /// <summary>The updates each monitor's buzz and its dying are heard on are the first it is lit on and the first it is dark on again.</summary>
     [Check]
     public void EachMonitorIsHeardAsItFirstStuttersOnAndAsItDies()
     {
-        int lasting = TitleCloseUps.LastingOf(1, 400);
-        Expect.Equal(0f, TitleCloseUps.At(1, TitleCloseUps.MonitorsBuzzUpdate - 1, lasting, 0).Look.Screen1);
-        Expect.True(TitleCloseUps.At(1, TitleCloseUps.MonitorsBuzzUpdate, lasting, 0).Look.Screen1 > 0);
-        Expect.Equal(0f, TitleCloseUps.At(1, TitleCloseUps.LeftMonitorBuzzUpdate - 1, lasting, 0).Look.Screen0);
-        Expect.True(TitleCloseUps.At(1, TitleCloseUps.LeftMonitorBuzzUpdate, lasting, 0).Look.Screen0 > 0);
+        int lasting = CloseUps.LastingOf(1, 400);
+        Expect.Equal(0f, CloseUps.At(1, TitleCloseUps.MonitorsBuzzUpdate - 1, lasting, 0).Look.Screen1);
+        Expect.True(CloseUps.At(1, TitleCloseUps.MonitorsBuzzUpdate, lasting, 0).Look.Screen1 > 0);
+        Expect.Equal(0f, CloseUps.At(1, TitleCloseUps.LeftMonitorBuzzUpdate - 1, lasting, 0).Look.Screen0);
+        Expect.True(CloseUps.At(1, TitleCloseUps.LeftMonitorBuzzUpdate, lasting, 0).Look.Screen0 > 0);
         // And each is heard dying as it first goes dark at the scene's end.
-        Expect.True(TitleCloseUps.At(1, TitleCloseUps.LeftMonitorDiesUpdate - 1, lasting, 0).Look.Screen0 > 0);
-        Expect.Equal(0f, TitleCloseUps.At(1, TitleCloseUps.LeftMonitorDiesUpdate, lasting, 0).Look.Screen0);
-        Expect.True(TitleCloseUps.At(1, TitleCloseUps.RightMonitorDiesUpdate - 1, lasting, 0).Look.Screen1 > 0);
-        Expect.Equal(0f, TitleCloseUps.At(1, TitleCloseUps.RightMonitorDiesUpdate, lasting, 0).Look.Screen1);
+        Expect.True(CloseUps.At(1, TitleCloseUps.LeftMonitorDiesUpdate - 1, lasting, 0).Look.Screen0 > 0);
+        Expect.Equal(0f, CloseUps.At(1, TitleCloseUps.LeftMonitorDiesUpdate, lasting, 0).Look.Screen0);
+        Expect.True(CloseUps.At(1, TitleCloseUps.RightMonitorDiesUpdate - 1, lasting, 0).Look.Screen1 > 0);
+        Expect.Equal(0f, CloseUps.At(1, TitleCloseUps.RightMonitorDiesUpdate, lasting, 0).Look.Screen1);
     }
 
     /// <summary>Under the theme the larva's glow is stronger on a bar's first beat than half way through the bar.</summary>
@@ -433,7 +439,7 @@ public sealed class TitleEntranceChecks
     {
         // Ten seconds in, past the heave's fade in, on a bar's first beat and half way to the next.
         double onBar = TitleEntrance.ThemeFirstBar + 4 * TitleEntrance.ThemeBar, between = onBar + TitleEntrance.ThemeBar / 2;
-        float GlowAt(double music) => TitleEntrance.At(600, onTheme: true, music: music).Glow;
+        float GlowAt(double music) => Entrance.At(600, onTheme: true, music: music).Glow;
         Expect.True(GlowAt(onBar) > GlowAt(between) + 0.05f);
     }
 
@@ -441,9 +447,9 @@ public sealed class TitleEntranceChecks
     [Check]
     public void TheThemesClockGoesRoundItsLoop()
     {
-        Expect.True(Math.Abs(TitleEntrance.ThemeAfterUpdate(1) - (1 + 1.0 / 60)) < 1e-9);
-        double wrapped = TitleEntrance.ThemeAfterUpdate(TitleEntrance.ThemeLoopEnd - 0.001);
-        Expect.True(wrapped >= TitleEntrance.ThemeLoopBegin && wrapped < TitleEntrance.ThemeLoopBegin + 0.02);
+        Expect.True(Math.Abs(Entrance.ThemeAfterUpdate(1) - (1 + 1.0 / 60)) < 1e-9);
+        double wrapped = Entrance.ThemeAfterUpdate(Entrance.ThemeLoopEnd - 0.001);
+        Expect.True(wrapped >= Entrance.ThemeLoopBegin && wrapped < Entrance.ThemeLoopBegin + 0.02);
         Expect.True(Math.Abs(TitleEntrance.BarsAt(TitleEntrance.ThemeFirstBar + 3 * TitleEntrance.ThemeBar) - 3) < 1e-9);
     }
 
@@ -455,7 +461,7 @@ public sealed class TitleEntranceChecks
         var kinds = new HashSet<RestEventKind>();
         for (int update = 0; update < 60 * 60 * 10; update++)
         {
-            if (TitleEntrance.RestEventStartingOn(update) is { } kind)
+            if (Entrance.RestEventStartingOn(update) is { } kind)
             {
                 starts.Add(update);
                 kinds.Add(kind);
@@ -478,8 +484,8 @@ public sealed class TitleEntranceChecks
     [Check]
     public void LeavingTheTitlePowersTheLabDownToDark()
     {
-        TitleEntranceLook lit = TitleEntrance.At(900, onTheme: true, music: 40);
-        TitleEntranceLook start = TitleEntrance.PoweredDown(lit, 0), end = TitleEntrance.PoweredDown(lit, TitleEntrance.PowerDownUpdates);
+        TitleEntranceLook lit = Entrance.At(900, onTheme: true, music: 40);
+        TitleEntranceLook start = TitleEntrance.PoweredDown(lit, 0), end = TitleEntrance.PoweredDown(lit, Entrance.PowerDownUpdates);
         Expect.True(start.Screen0 + start.Lamp > 0.5f);
         Expect.Equal(0f, end.Screen0 + end.Screen1 + end.Lamp + end.Glow + end.Neon);
         // The larva is last to go out.
@@ -513,15 +519,15 @@ public sealed class TitleEntranceChecks
     {
         foreach (bool onTheme in new[] { false, true })
         {
-            double at = onTheme ? TitleEntrance.RebirthOnTheBeat : TitleEntrance.RebirthAt;
+            double at = onTheme ? TitleEntrance.RebirthOnTheBeat : Entrance.RebirthAt;
             // It starts bigger than itself and drops to its own size, nothing knocked yet.
-            Expect.True(TitleEntrance.RebirthStrikeAt(at, onTheme).Scale > 1.15f);
-            Expect.Equal(default(Godot.Vector2I), TitleEntrance.RebirthStrikeAt(at + 0.06, onTheme).Knock);
+            Expect.True(Entrance.RebirthStrikeAt(at, onTheme).Scale > 1.15f);
+            Expect.Equal(default(Godot.Vector2I), Entrance.RebirthStrikeAt(at + 0.06, onTheme).Knock);
             // Landing knocks it down, then it shakes out and is still within half a second.
-            Expect.Equal(1f, TitleEntrance.RebirthStrikeAt(at + 0.13, onTheme).Scale);
-            Expect.True(TitleEntrance.RebirthStrikeAt(at + 0.13, onTheme).Knock.Y > 0);
-            Expect.Equal(default(Godot.Vector2I), TitleEntrance.RebirthStrikeAt(at + 0.5, onTheme).Knock);
-            Expect.Equal(1f, TitleEntrance.RebirthStrikeAt(at + 0.5, onTheme).Scale);
+            Expect.Equal(1f, Entrance.RebirthStrikeAt(at + 0.13, onTheme).Scale);
+            Expect.True(Entrance.RebirthStrikeAt(at + 0.13, onTheme).Knock.Y > 0);
+            Expect.Equal(default(Godot.Vector2I), Entrance.RebirthStrikeAt(at + 0.5, onTheme).Knock);
+            Expect.Equal(1f, Entrance.RebirthStrikeAt(at + 0.5, onTheme).Scale);
         }
     }
 
@@ -529,14 +535,14 @@ public sealed class TitleEntranceChecks
     [Check]
     public void WithMotionReducedRebirthLandsStillAndNoScreenGlitches()
     {
-        for (double t = TitleEntrance.RebirthAt - 0.1; t < TitleEntrance.RebirthOnTheBeat + 0.6; t += 1.0 / 60)
-            Expect.Equal((1f, default(Godot.Vector2I)), TitleEntrance.RebirthStrikeAt(t, onTheme: false, still: true));
+        for (double t = Entrance.RebirthAt - 0.1; t < TitleEntrance.RebirthOnTheBeat + 0.6; t += 1.0 / 60)
+            Expect.Equal((1f, default(Godot.Vector2I)), Entrance.RebirthStrikeAt(t, onTheme: false, still: true));
 
         // Across the first rest events, a screen lit before stays lit, steady, where without it one glitches.
         bool glitched = false;
         for (int update = TitleEntrance.Updates; update < TitleEntrance.Updates + 60 * 1200; update++)
         {
-            TitleEntranceLook moving = TitleEntrance.At(update), still = TitleEntrance.At(update, still: true);
+            TitleEntranceLook moving = Entrance.At(update), still = Entrance.At(update, still: true);
             glitched |= moving.Screen0 == 0 || moving.Screen1 == 0;
             Expect.True(still.Screen0 > 0 && still.Screen1 > 0);
         }

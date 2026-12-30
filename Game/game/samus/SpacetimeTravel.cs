@@ -3,6 +3,7 @@ using Engine.Core;
 using Engine.Shared;
 using Engine.World;
 using Game.Menus;
+using Game.Loading;
 
 namespace Game;
 

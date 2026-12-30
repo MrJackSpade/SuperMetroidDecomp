@@ -36,6 +36,7 @@ public sealed partial class EngineAssetWriter
         ["assets_zip_holds_none"] = "The chosen ZIP holds no Super Metroid ROM (.smc or .sfc).",
         ["assets_zip_holds_many"] = "The chosen ZIP holds more than one ROM: {files}. Choose a ZIP that holds only one, or the ROM itself.",
         ["assets_zip_too_large"] = "{file}, in the chosen ZIP, is too large to be a Super Metroid ROM.",
+        ["assets_zip_wrong_size"] = "{file}, in the chosen ZIP, is not the size the ZIP says it is.",
         ["assets_no_file_at"] = "There is no file at {path}.",
         ["assets_empty_file"] = "The file at {path} is empty.",
         ["assets_nothing_kept"] = "No file was given to make the game's assets from, and none is kept.",

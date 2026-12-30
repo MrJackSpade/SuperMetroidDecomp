@@ -10,7 +10,7 @@ namespace Game.Menus;
 /// she has and what is pressed, written as one of the title's demos is.
 /// </summary>
 /// <param name="Name">What it is known by, which a failure of it names.</param>
-/// <param name="Data">The scene; null for one of the title's own demos, whose file <paramref name="Name"/> then is.</param>
+/// <param name="Data">The scene; null for one that is a file of the game's, one of the title's own demos or a scene a setting is shown by, whose file <paramref name="Name"/> then is.</param>
 internal sealed record LiveScene(string Name, AttractDemoData? Data = null)
 {
     /// <summary>How tall it is shown on the page at the most, and the least it is still worth showing at, where more is said over it.</summary>

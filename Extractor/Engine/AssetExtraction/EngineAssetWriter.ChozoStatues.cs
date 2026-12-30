@@ -18,16 +18,16 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The patch that is the plug below the Lower Norfair statue gone.</summary>
-    private const string ChozoPlugGonePatch = "chozo_plug_gone";
+    internal const string ChozoPlugGonePatch = "chozo_plug_gone";
 
     /// <summary>The patch that opens the Wrecked Ship statue's way down through the spikes.</summary>
-    private const string ChozoWayOpenPatch = "chozo_way_open";
+    internal const string ChozoWayOpenPatch = "chozo_way_open";
 
     /// <summary>The patch that shuts the Wrecked Ship statue's way, as the old game sets the room up.</summary>
-    private const string ChozoWayShutPatch = "chozo_way_shut";
+    internal const string ChozoWayShutPatch = "chozo_way_shut";
 
     /// <summary>What the patches of the blocks the Wrecked Ship statue's feet break through are named with, before each block's column and row.</summary>
-    private const string ChozoPlugPatches = "chozo_plug";
+    internal const string ChozoPlugPatches = "chozo_plug";
 
     /// <summary>Writes each statue's data file and gives its room's layouts the patches it names.</summary>
     private void WriteChozoStatues()
@@ -200,9 +200,7 @@ public sealed partial class EngineAssetWriter
                         static (EnemyProjectileCommonCue cue) => cue is EnemyProjectileCommonCue.Scatter or EnemyProjectileCommonCue.Signal { Kind: EnemyProjectileCommonCueKind.Delete }
                             ? null
                             : throw new InvalidDataException($"The dust of a Chozo statue's footstep raises {cue}, which this does not know.")).Serialize());
-                    statue.With(v => v.WayPatch = ChozoWayOpenPatch)
-                        .With(v => v.ShutPatch = ChozoWayShutPatch)
-                        .With(v => v.PlugPatches = ChozoPlugPatches)
+                    statue.With(v => v.PlugPatches = ChozoPlugPatches)
                         .With(v => v.FootstepEffect = dustFile)
                         .With(v => v.FootstepScatter = new()
                         {

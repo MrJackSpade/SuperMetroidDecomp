@@ -18,7 +18,8 @@ namespace Game.Enemies;
 /// lists "fake_death_explosions", "ascent_dust" and "sealed_wall_dust", the places of the blasts of her fall, the
 /// dust of her rising and the dust of the wall shut behind Samus, and "sealed_wall_patches", "ceiling_patch" and
 /// "mural_patches", which it names. What is listed in <see cref="ToldWhenLocked"/> is told "close" as Samus is held
-/// still, after the pause that follows the wall's shutting.
+/// still, after the pause that follows the wall's shutting. What changes her room for her is listed in
+/// <see cref="ToldOfRoom"/>, and is told a word as each thing happens to her.
 /// </remarks>
 public partial class MotherBrain
 {
@@ -29,21 +30,39 @@ public partial class MotherBrain
     [Export]
     public virtual Godot.Collections.Array<NodePath> ToldWhenLocked { get; set; } = [];
 
+    /// <summary>What is told "stop" as she seems to die: her Rinkas' sources.</summary>
+    [Export]
+    public virtual Godot.Collections.Array<NodePath> StoppedAsSheFalls { get; set; } = [];
+
+    /// <summary>
+    /// What changes her room for her. It is told "set_up" as her room is set up: the acid is sent on its rise. It is
+    /// told "wall_off" as her seeming death begins: the way back is
+    /// walled off, and her way out too where it stands open. It is told "flash_begins" as her room begins to flash: the
+    /// ceiling's patch is laid and the acid drains. It is told "pipe_falls_" and a pipe's number, counted from none in
+    /// the order they let go, the update after that pipe lets go: where it stood is cleared. It is told "brain_lands"
+    /// as her brain comes to rest on the floor: the acid lies still. It is told "mural_shows_" and a row's number,
+    /// counted from none, as that row of the wall behind her shows through. It is told "escape_begins" as the dust
+    /// at her way out ends, after her death: the escape is recorded as started. It is told "way_out_opens" as she
+    /// blows her way out open: the way out's patch is laid. It is told "flash_" and an image's number, counted from none,
+    /// each update her room flashes: the room is shown in that image's colours, and "brain_lands" has it keep its steady
+    /// grey. It is told "lights_out" as the giant Metroid is struck its last, and "lights_back_" and a step's number,
+    /// counted from none, as the room's lights come back a step at a time.
+    /// </summary>
+    [Export]
+    public virtual Godot.Collections.Array<NodePath> ToldOfRoom { get; set; } = [];
+
     /// <summary>One of the pipes of her tank that let go, as her data gives it.</summary>
     /// <param name="Effect">The effect that shows it falling, by the data file of its timeline; null for a pipe from the top.</param>
     /// <param name="Shot">The name of the shot a pipe from the top is launched as; null for one that falls as an enemy.</param>
     /// <param name="X">How far across the room it starts, in pixels.</param>
     /// <param name="Y">How far down the room it starts, in pixels.</param>
     /// <param name="Floor">How far down the room it bursts, in pixels; nothing for the main one and for one from the top, which go by other rules.</param>
-    /// <param name="Patch">The terrain patch that clears where it stood.</param>
+    /// <param name="Patch">The terrain patch that clears where it stood, which what she tells lays (<see cref="ToldOfRoom"/>).</param>
     /// <param name="Wait">How many updates pass before the next lets go.</param>
     /// <param name="Main">Whether it is the one that carries her brain down.</param>
     /// <param name="Delay">How many updates it hangs before it falls, once it has let go.</param>
     /// <param name="HalfSize">Half its width and height, by which it is solid to Samus, in pixels; null for one that is not.</param>
     protected internal sealed record TubeDrop(string? Effect, string? Shot, int X, int Y, int Floor, string Patch, int Wait, bool Main, int Delay, Vector2I? HalfSize);
-
-    /// <summary>How far below a pipe from the top its dust shows as it starts to fall, in pixels.</summary>
-    private const int TopTubeDustBelow = 8;
 
     /// <summary>A pipe on its way down, of those that fall as the cartridge's enemies do.</summary>
     /// <param name="sprite">The effect that shows it.</param>
@@ -74,12 +93,9 @@ public partial class MotherBrain
         /// <summary>How many more updates until it next trails dust.</summary>
         public int SmokeWait { get; set; }
 
-        /// <summary>The number in <see cref="TubeSmokeAcross"/> of the place its last dust was left at.</summary>
+        /// <summary>The number in <see cref="MotherBrainValues.TubeSmokeAcross"/> of the place its last dust was left at.</summary>
         public int SmokePuff { get; set; }
     }
-
-    /// <summary>How far from a falling pipe's middle each puff of its dust is left, in pixels right, the places taken in turn.</summary>
-    private static readonly int[] TubeSmokeAcross = [-8, 2, -4, 6];
 
     /// <summary>The pipes of her tank that let go, in order.</summary>
     private readonly List<TubeDrop> _tubeDrops = [];
@@ -109,13 +125,22 @@ public partial class MotherBrain
     /// The part of a pixel, down, left in the first of those places, which the giant Metroid takes last of all and
     /// arrives with: none where no pipe has held it since her fall began.
     /// </summary>
-    internal virtual int PartOfAPixelLeftInFirstPlace => _pipePlaces.Count == 0 ? 0 : _pipePlaces[0].PartLeft;
+    internal virtual int PartOfAPixelLeftInFirstPlace
+    {
+        get => _pipePlaces.Count == 0 ? 0 : _pipePlaces[0].PartLeft;
+        set
+        {
+            if (_pipePlaces.Count == 0)
+                _pipePlaces.Add(new PipePlace());
+            _pipePlaces[0].PartLeft = value;
+        }
+    }
 
     /// <summary>Where the blasts of her seeming death go off in the room, taken in turn over and over.</summary>
     private readonly List<PixelPosition> _fakeDeathExplosions = [];
     /// <summary>What sets off the blasts of her fake death, one every few updates at each of its places in turn.</summary>
-    private Emitter<PixelPosition> _fakeDeathBlasts = new(FakeDeathBlastEvery, []);
-    private const int FakeDeathBlastEvery = 9;
+    /// <remarks>Until her values are read it is one with no places, which sets nothing off; the one her values give takes its place.</remarks>
+    private Emitter<PixelPosition> _fakeDeathBlasts = new(1, []);
 
     /// <summary>Where the dust of her rising is left in the room, taken in turn over and over.</summary>
     private readonly List<PixelPosition> _ascentDust = [];
@@ -123,13 +148,16 @@ public partial class MotherBrain
     /// <summary>Where the wall shut behind Samus raises dust, all at once.</summary>
     private readonly List<PixelPosition> _sealedWallDust = [];
 
-    /// <summary>The terrain patches that shut the wall behind Samus.</summary>
+    /// <summary>The terrain patches that shut the wall behind Samus, which what she tells lays (<see cref="ToldOfRoom"/>).</summary>
     private readonly List<string> _sealedWallPatches = [];
 
-    /// <summary>The terrain patches that have the wall behind her show through, a row each, in order.</summary>
+    /// <summary>
+    /// The terrain patches that have the wall behind her show through, a row each, in order, which what she tells lays
+    /// (<see cref="ToldOfRoom"/>): she goes through as many rows as there are of them.
+    /// </summary>
     private readonly List<string> _muralPatches = [];
 
-    /// <summary>The terrain patch of the ceiling, laid as the room begins to flash.</summary>
+    /// <summary>The terrain patch of the ceiling, which what she tells lays as the room begins to flash (<see cref="ToldOfRoom"/>).</summary>
     private string _ceilingPatch = "";
 
     /// <summary>The step of her seeming death she is at, each stage of it a state of its own.</summary>
@@ -199,17 +227,18 @@ public partial class MotherBrain
     /// <summary>How many updates her room has flashed.</summary>
     private int _roomFlashed;
 
-    /// <summary>The name her room's flash, and the grey it leaves, are shown under.</summary>
-    private const string RoomFlash = "MotherBrainRoomFlash";
+    /// <summary>The word that has her room shown in each image of its flash, by the image's number (<see cref="ToldOfRoom"/>).</summary>
+    private string[] _roomFlashWords = [];
 
     /// <summary>
-    /// Shows her room's flash one update further on. Its images are counted from the update it starts, which shows
-    /// none, so the first is seen one update less than the rest.
+    /// Shows her room's flash one update further on, by telling what changes her room the image it has come to
+    /// (<see cref="ToldOfRoom"/>). Its images are counted from the update it starts, which shows none, so the first is
+    /// seen one update less than the rest.
     /// </summary>
     protected virtual void StepRoomFlash()
     {
         _roomFlashed++;
-        Room.Recolour(RoomFlash, _roomFlash[_roomFlashed / _roomFlashImageUpdates % _roomFlash.Count]);
+        this.Tell(ToldOfRoom, _roomFlashWords[_roomFlashed / _roomFlashImageUpdates % _roomFlashWords.Length]);
     }
 
     /// <summary>Takes what her values give of her seeming death and her rising, and then of the fights after them.</summary>
@@ -231,7 +260,7 @@ public partial class MotherBrain
             places.AddRange(given.Select(place => PixelPosition.FromWhole(place.X, place.Y)));
         }
 
-        _fakeDeathBlasts = new Emitter<PixelPosition>(FakeDeathBlastEvery, _fakeDeathExplosions);
+        _fakeDeathBlasts = new Emitter<PixelPosition>(Values.FakeDeathBlastEvery, _fakeDeathExplosions);
 
         foreach ((List<string> patches, List<string> given) in new[] { (_sealedWallPatches, Values.SealedWallPatches), (_muralPatches, Values.MuralPatches) })
         {
@@ -243,6 +272,7 @@ public partial class MotherBrain
         MotherBrainFlashData flash = Values.RoomFlash;
         _roomFlash.Clear();
         _roomFlash.AddRange(flash.Images.Select(Engine.Ui.ColourChange.From));
+        _roomFlashWords = [.. Enumerable.Range(0, flash.Images.Count).Select(image => $"flash_{image}")];
         _roomFlashImageUpdates = flash.ImageUpdates;
         _roomGrey = Engine.Ui.ColourChange.From(flash.Grey);
         ReadLateFightValues();
@@ -254,12 +284,10 @@ public partial class MotherBrain
     /// </summary>
     protected virtual void BeginDescent()
     {
-        foreach (string opened in Values.EscapeDoorChange.Steps.Select(step => step.Patch).OfType<string>().Where(Room.Terrain.IsPatchApplied))
-            Room.Play(PatchSequence.Reverting(opened));
+        // What she tells takes her way out back where it stands open, and then lays the wall, each at the terrain's own turn.
+        this.Tell(ToldOfRoom, "wall_off");
         foreach (PixelPosition dust in _sealedWallDust)
             Leave(Values.DustEffect, dust);
-        foreach (string patch in _sealedWallPatches)
-            Room.Play(PatchSequence.Applying(patch));
         CurrentStage = Stage.Descent;
         _descent.ChangeTo(new InitialPause());
     }
@@ -281,7 +309,7 @@ public partial class MotherBrain
         /// <inheritdoc/>
         public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            motherBrain.PhaseTimer = 65;
+            motherBrain.PhaseTimer = motherBrain.Values.SealedPauseUpdates;
             motherBrain._descent.ChangeTo(new PauseBeforeLock());
             return new PauseBeforeLock().Step(motherBrain);
         }
@@ -301,7 +329,7 @@ public partial class MotherBrain
             motherBrain._lock.TakeAsTheyAre(samus, shownStill: true);
             // The view is shut in with the hold.
             motherBrain.Tell(motherBrain.ToldWhenLocked, "close");
-            motherBrain.PhaseTimer = 33;
+            motherBrain.PhaseTimer = motherBrain.Values.LockedPauseUpdates;
             motherBrain._descent.ChangeTo(new PauseBeforeMusic());
             return new PauseBeforeMusic().Step(motherBrain);
         }
@@ -317,7 +345,7 @@ public partial class MotherBrain
                 return motherBrain._descent.Current;
             motherBrain.Room.Sounds.RequestMusic("");
             Compatibility.CartridgeSounds.Of(motherBrain.Room.Session).AskMusicSet(Game.Data.MusicSets.MotherBrain);
-            motherBrain.PhaseTimer = 13;
+            motherBrain.PhaseTimer = motherBrain.Values.MusicPauseUpdates;
             motherBrain._descent.ChangeTo(new PauseBeforeUnlock());
             return new PauseBeforeUnlock().Step(motherBrain);
         }
@@ -332,7 +360,7 @@ public partial class MotherBrain
             if (--motherBrain.PhaseTimer > 0)
                 return motherBrain._descent.Current;
             motherBrain._lock.LetGo();
-            motherBrain.PhaseTimer = 9;
+            motherBrain.PhaseTimer = motherBrain.Values.UnlockedPauseUpdates;
             motherBrain._descent.ChangeTo(new PauseBeforeFlash());
             return new PauseBeforeFlash().Step(motherBrain);
         }
@@ -347,11 +375,11 @@ public partial class MotherBrain
             if (--motherBrain.PhaseTimer > 0)
                 return motherBrain._descent.Current;
             (motherBrain._flashing, motherBrain._roomFlashed) = (true, 0);
-            motherBrain.Room.Liquid?.HeadFor(motherBrain._liquidDrain.Height, motherBrain._liquidDrain.Speed, motherBrain._liquidDrain.Delay);
+            // What she tells sets the acid draining, and lays the ceiling's patch at the terrain's own turn.
+            motherBrain.Tell(motherBrain.ToldOfRoom, "flash_begins");
             (motherBrain._nextTube, motherBrain._tubeFallen, motherBrain._tubeWait) = (0, false, 1);
             motherBrain._pipePlaces.Clear();
             (motherBrain._greyStep, motherBrain._greyWait) = (0, 1);
-            motherBrain.Room.Play(PatchSequence.Applying(motherBrain._ceilingPatch));
             motherBrain._descent.ChangeTo(new DescentFadeToGrey());
             return motherBrain._descent.Current;
         }
@@ -398,7 +426,7 @@ public partial class MotherBrain
     {
         if (_fakeDeathBlasts.Step() is not { } at)
             return;
-        Leave((Random.Last.Number & 0xFFFF) < 16384 ? Values.SmokeEffect : Values.ExplosionEffect, at);
+        Leave((Random.Last.Number & 0xFFFF) < Values.FakeDeathSmokeChance ? Values.SmokeEffect : Values.ExplosionEffect, at);
         Sound(Values.ExplosionSound);
     }
 
@@ -422,7 +450,7 @@ public partial class MotherBrain
                 if (!Room.HasFreePlace)
                     return;
                 Fire(shot, from, PixelVelocity.Zero);
-                Leave(Values.DustEffect, PixelPosition.FromWhole(drop.X, drop.Y + TopTubeDustBelow));
+                Leave(Values.DustEffect, PixelPosition.FromWhole(drop.X, drop.Y + Values.TopTubeDustBelow));
                 return;
             }
 
@@ -442,7 +470,8 @@ public partial class MotherBrain
             return;
         }
 
-        Room.Play(PatchSequence.Applying(drop.Patch));
+        // What she tells clears where the pipe stood, at the terrain's own turn.
+        this.Tell(ToldOfRoom, $"pipe_falls_{_nextTube}");
         _tubeWait = drop.Wait;
         _tubeFallen = false;
         _nextTube++;
@@ -454,7 +483,7 @@ public partial class MotherBrain
     /// </summary>
     protected virtual void StepFallingTubes()
     {
-        Pixels gravity = Pixels.FromNumber(0.0234375);
+        Pixels gravity = Values.TubeGravity;
         foreach (FallingTube tube in _fallingTubes.ToList())
         {
             if (tube.WaitsForNextUpdate)
@@ -472,9 +501,9 @@ public partial class MotherBrain
             bool landed;
             if (tube.Drop.Main)
             {
-                tube.Sprite.Visible = y < 244;
-                HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(y - 56));
-                landed = HeadPosition.Y.Whole >= 196;
+                tube.Sprite.Visible = y < Values.MainTubeHiddenBelow;
+                HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(y - Values.BrainAboveMainTube));
+                landed = HeadPosition.Y.Whole >= Values.BrainFloor;
             }
             else
             {
@@ -486,9 +515,9 @@ public partial class MotherBrain
                 // Only the pipes that stood about the tank trail dust as they fall.
                 if (tube.SmokeWait > 0 && --tube.SmokeWait > 0)
                     continue;
-                tube.SmokeWait = 9;
-                tube.SmokePuff = (tube.SmokePuff + 1) % TubeSmokeAcross.Length;
-                Leave(Values.DustEffect, PixelPosition.FromWhole(tube.Sprite.Position.X.Whole + TubeSmokeAcross[tube.SmokePuff], 208));
+                tube.SmokeWait = Values.TubeSmokeEvery;
+                tube.SmokePuff = (tube.SmokePuff + 1) % Values.TubeSmokeAcross.Length;
+                Leave(Values.DustEffect, PixelPosition.FromWhole(tube.Sprite.Position.X.Whole + Values.TubeSmokeAcross[tube.SmokePuff], Values.TubeSmokeY));
                 continue;
             }
 
@@ -541,14 +570,14 @@ public partial class MotherBrain
     /// <summary>Her brain comes to rest on the floor, and the room is still.</summary>
     protected virtual void LandBrain()
     {
-        // The room's flash stops, and it keeps its steady grey; the acid lies still from the next update on.
+        // The room's flash stops, and it keeps its steady grey; the acid lies still from the next update on. What she
+        // tells does both, the acid first.
         _flashing = false;
-        Room.Liquid?.Still();
-        Room.Recolour(RoomFlash, _roomGrey);
-        Room.Shake(3, 32, ShakeWay.Down, ShakeReach.Everything);
-        HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(196));
+        this.Tell(ToldOfRoom, "brain_lands");
+        Room.Shake(Values.BrainLandsShakeStrength, Values.BrainLandsShakeUpdates, ShakeWay.Down, ShakeReach.Everything);
+        HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(Values.BrainFloor));
         Position = PixelPosition.FromWhole(StandingPlace.X, StandingPlace.Y);
-        (LowerNeck, UpperNeck, NeckTurn) = (72 * 256, 80 * 256, NeckSteady);
+        (LowerNeck, UpperNeck, NeckTurn) = (Values.LandedLowerNeck * 256, Values.LandedUpperNeck * 256, Values.NeckSteady);
         CurrentStage = Stage.Ascent;
         _ascent.ChangeTo(new DrawMural());
         _nextMural = 0;
@@ -567,9 +596,10 @@ public partial class MotherBrain
         public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
             // The wall behind her shows through, two rows an update. Each is a room object of hers on the
-            // cartridge, which changes the room once Samus has moved: here, at the terrain's own turn.
-            for (int row = 0; row < 2 && motherBrain._nextMural < motherBrain._muralPatches.Count; row++)
-                motherBrain.Room.Play(PatchSequence.Applying(motherBrain._muralPatches[motherBrain._nextMural++]));
+            // cartridge, which changes the room once Samus has moved: here what she tells lays it, at the terrain's
+            // own turn.
+            for (int row = 0; row < motherBrain.Values.MuralRowsAnUpdate && motherBrain._nextMural < motherBrain._muralPatches.Count; row++)
+                motherBrain.Tell(motherBrain.ToldOfRoom, $"mural_shows_{motherBrain._nextMural++}");
             if (motherBrain._nextMural >= motherBrain._muralPatches.Count)
                 motherBrain._ascent.ChangeTo(new SetUpBody());
             return motherBrain._ascent.Current;
@@ -598,7 +628,7 @@ public partial class MotherBrain
             motherBrain.BrainOnNeck = true;
             motherBrain.BodyTouches = false;
             motherBrain.HeadHealth = motherBrain.Values.SecondPhaseHealth;
-            motherBrain.PhaseTimer = 129;
+            motherBrain.PhaseTimer = motherBrain.Values.SuspenseUpdates;
             motherBrain._ascent.ChangeTo(new PauseForSuspense());
             return new PauseForSuspense().Step(motherBrain);
         }
@@ -612,7 +642,7 @@ public partial class MotherBrain
         {
             if (--motherBrain.PhaseTimer > 0)
                 return motherBrain._ascent.Current;
-            motherBrain.PhaseTimer = 33;
+            motherBrain.PhaseTimer = motherBrain.Values.BeforeHeadShowsUpdates;
             motherBrain._ascent.ChangeTo(new PrepareForRising());
             return new PrepareForRising().Step(motherBrain);
         }
@@ -627,7 +657,7 @@ public partial class MotherBrain
             if (--motherBrain.PhaseTimer > 0)
                 return motherBrain._ascent.Current;
             motherBrain.PlayHead("whole_head_mouth_closed");
-            motherBrain.PhaseTimer = 12;
+            motherBrain.PhaseTimer = motherBrain.Values.HeadShownUpdates;
             motherBrain._ascent.ChangeTo(new WaitBeforePause());
             return new WaitBeforePause().Step(motherBrain);
         }
@@ -641,7 +671,7 @@ public partial class MotherBrain
         {
             if (--motherBrain.PhaseTimer > 0)
                 return motherBrain._ascent.Current;
-            motherBrain.PhaseTimer = 257;
+            motherBrain.PhaseTimer = motherBrain.Values.BeforeRisingUpdates;
             motherBrain._ascent.ChangeTo(new ContinuePausing());
             return new ContinuePausing().Step(motherBrain);
         }
@@ -672,8 +702,8 @@ public partial class MotherBrain
             motherBrain.Visual?.SetShown(true);
             motherBrain.Position = PixelPosition.FromWhole(motherBrain.StandingPlace.X, motherBrain.StandingPlace.Y);
             motherBrain.AskFightMusic();
-            motherBrain.Room.Shake(1, 256, ShakeWay.Both, ShakeReach.Tiles);
-            (motherBrain.NeckTurn, motherBrain.NeckMoves, motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckRising, true, NeckMove.Raise, NeckMove.Lower);
+            motherBrain.Room.Shake(motherBrain.Values.RisingShakeStrength, motherBrain.Values.RisingShakeUpdates, ShakeWay.Both, ShakeReach.Tiles);
+            (motherBrain.NeckTurn, motherBrain.NeckMoves, motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (motherBrain.Values.NeckRising, true, NeckMove.Raise, NeckMove.Lower);
             motherBrain._ascent.ChangeTo(new Rise());
             return motherBrain._ascent.Current;
         }
@@ -685,7 +715,7 @@ public partial class MotherBrain
         /// <inheritdoc/>
         public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            if (motherBrain.Room.Clock.Updates % 4 != 0)
+            if (motherBrain.Room.Clock.Updates % motherBrain.Values.RiseEvery != 0)
                 return motherBrain._ascent.Current;
             if (motherBrain._ascentDust.Count > 0)
             {
@@ -694,7 +724,7 @@ public partial class MotherBrain
                 motherBrain.Sound(motherBrain.Values.AscentDustSound);
             }
 
-            motherBrain.Position -= PixelOffset.FromWhole(0, 2);
+            motherBrain.Position -= PixelOffset.FromWhole(0, motherBrain.Values.RiseStep);
             if (motherBrain.Position.Y.Whole > motherBrain.RisenY)
                 return motherBrain._ascent.Current;
             motherBrain.Position = new PixelPosition(motherBrain.Position.X, Pixels.FromWhole(motherBrain.RisenY));
@@ -738,9 +768,9 @@ public partial class MotherBrain
 
             motherBrain.CurrentForm = Form.SecondPhase;
             motherBrain.Drools = true;
-            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove, motherBrain.NeckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
+            (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove, motherBrain.NeckTurn) = (NeckMove.Lower, NeckMove.Lower, motherBrain.Values.NeckFast);
             motherBrain.CurrentStage = Stage.SecondPhase;
-            motherBrain.PhaseTimer = 24;
+            motherBrain.PhaseTimer = motherBrain.Values.RisenPauseUpdates;
             motherBrain._fight.ChangeTo(new StretchingShakeHead());
             return motherBrain._ascent.Current;
         }

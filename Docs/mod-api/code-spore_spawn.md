@@ -27,19 +27,19 @@ Sets it: whether this is the husk left after the fight: solid, still and harmles
 | --- | --- | --- |
 | `husk` | boolean | Whether this is the husk left after the fight: solid, still and harmless. |
 
-#### `self:arena_view()`
+#### `self:told_of_room()`
 
-The floor the view's top is kept at or below until it dies, so that the view does not rise above its chamber; empty for none. It is not in the room in a randomizer game, where Samus may come in above the chamber.
+What changes its room for it. It is told "dying" on the update of the shot that kills it: the floor that keeps the view from rising above its chamber lets go, if it is in the room (it is not in a randomizer game, where Samus may come in above the chamber, #5004), and the ceiling above it starts to come down. It is told "hardening_" and a step's number, counted from none in the order its data lists them, as it shows that step of its hardening: the room's own pictures are shown in the step's colours.
 
 **Gives** something of the game's own, to keep and to give back.
 
-#### `self:set_arena_view(arena_view)`
+#### `self:set_told_of_room(told_of_room)`
 
-Sets it: the floor the view's top is kept at or below until it dies, so that the view does not rise above its chamber; empty for none. It is not in the room in a randomizer game, where Samus may come in above the chamber.
+Sets it: what changes its room for it. It is told "dying" on the update of the shot that kills it: the floor that keeps the view from rising above its chamber lets go, if it is in the room (it is not in a randomizer game, where Samus may come in above the chamber, #5004), and the ceiling above it starts to come down. It is told "hardening_" and a step's number, counted from none in the order its data lists them, as it shows that step of its hardening: the room's own pictures are shown in the step's colours.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `arena_view` | something of the game's own, to keep and to give back | The floor the view's top is kept at or below until it dies, so that the view does not rise above its chamber; empty for none. It is not in the room in a randomizer game, where Samus may come in above the chamber. |
+| `told_of_room` | something of the game's own, to keep and to give back | What changes its room for it. It is told "dying" on the update of the shot that kills it: the floor that keeps the view from rising above its chamber lets go, if it is in the room (it is not in a randomizer game, where Samus may come in above the chamber, #5004), and the ceiling above it starts to come down. It is told "hardening_" and a step's number, counted from none in the order its data lists them, as it shows that step of its hardening: the room's own pictures are shown in the step's colours. |
 
 #### `self:hold_place()`
 
@@ -53,7 +53,7 @@ What a hit on its core does while it flashes hurt: it swings, faster once weak, 
 
 #### `self:show_hardening(shade)`
 
-Shows it, its stalk and the room's own pictures, its level and its background, in the colours of a step of its hardening, at once.
+Shows it, its stalk and the room's own pictures, its level and its background, in the colours of a step of its hardening, at once: its own it shows itself, and the room's by telling what changes its room the step's number (told of room).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -91,15 +91,31 @@ Puts its stalk and its emitters where they are, and lets go the spore of any emi
 
 #### `self:emitter_wait()`
 
-How many updates each emitter waits before it lets out another spore; at none it opens.
+How many updates each emitter waits before it lets out another spore; at none it opens. Made as its values are read, a place for each emitter they give.
 
 **Gives** table, a list of whole number.
 
+#### `self:set_emitter_wait(emitter_wait)`
+
+Sets it: how many updates each emitter waits before it lets out another spore; at none it opens. Made as its values are read, a place for each emitter they give.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `emitter_wait` | table, a list of whole number | How many updates each emitter waits before it lets out another spore; at none it opens. Made as its values are read, a place for each emitter they give. |
+
 #### `self:emitter_players()`
 
-What each emitter plays; null for one that is not there.
+What each emitter plays; null for one that is not there. Made as its values are read.
 
 **Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:set_emitter_players(emitter_players)`
+
+Sets it: what each emitter plays; null for one that is not there. Made as its values are read.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `emitter_players` | table, a list of something of the game's own, to keep and to give back | What each emitter plays; null for one that is not there. Made as its values are read. |
 
 #### `self:emitters()`
 
@@ -138,6 +154,20 @@ The colours of its body and its stalk as hurt as it may be, most health first, b
 Each step of its hardening, in turn: the step's name, and its body, its stalk and the room's own pictures in its colours.
 
 **Gives** table, a list of table of `shade`, `body`, `stalk`, `room`.
+
+#### `self:hardening_words()`
+
+The word that has its room shown in the colours of each step of its hardening, by the step's number (told of room).
+
+**Gives** table, a list of text.
+
+#### `self:set_hardening_words(hardening_words)`
+
+Sets it: the word that has its room shown in the colours of each step of its hardening, by the step's number (told of room).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hardening_words` | table, a list of text | The word that has its room shown in the colours of each step of its hardening, by the step's number (told of room). |
 
 #### `self:moving()`
 
@@ -288,15 +318,31 @@ Sets it: what every link of its stalk plays; null until it is in its room.
 
 #### `self:stalk_holds()`
 
-What holds each link of its stalk's place among the room's places for what enemies launch, for good: on the cartridge each is a shot of its own. Null for a link the room had no place for, which is not there.
+What holds each link of its stalk's place among the room's places for what enemies launch, for good: on the cartridge each is a shot of its own. Null for a link the room had no place for, which is not there. Made as its values are read, a place for each link they give.
 
 **Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:set_stalk_holds(stalk_holds)`
+
+Sets it: what holds each link of its stalk's place among the room's places for what enemies launch, for good: on the cartridge each is a shot of its own. Null for a link the room had no place for, which is not there. Made as its values are read, a place for each link they give.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `stalk_holds` | table, a list of something of the game's own, to keep and to give back | What holds each link of its stalk's place among the room's places for what enemies launch, for good: on the cartridge each is a shot of its own. Null for a link the room had no place for, which is not there. Made as its values are read, a place for each link they give. |
 
 #### `self:emitter_holds()`
 
-What holds each emitter's place among the room's places for what enemies launch, until it dies: on the cartridge each is a shot of its own. Null for an emitter the room had no place for, which is not there and lets out nothing.
+What holds each emitter's place among the room's places for what enemies launch, until it dies: on the cartridge each is a shot of its own. Null for an emitter the room had no place for, which is not there and lets out nothing. Made as its values are read.
 
 **Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:set_emitter_holds(emitter_holds)`
+
+Sets it: what holds each emitter's place among the room's places for what enemies launch, until it dies: on the cartridge each is a shot of its own. Null for an emitter the room had no place for, which is not there and lets out nothing. Made as its values are read.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `emitter_holds` | table, a list of something of the game's own, to keep and to give back | What holds each emitter's place among the room's places for what enemies launch, until it dies: on the cartridge each is a shot of its own. Null for an emitter the room had no place for, which is not there and lets out nothing. Made as its values are read. |
 
 ### spore_spawn: what your code may give
 
@@ -306,9 +352,9 @@ Whether this is the husk left after the fight: solid, still and harmless.
 
 **Gives** boolean.
 
-#### `arena_view(self)`
+#### `told_of_room(self)`
 
-The floor the view's top is kept at or below until it dies, so that the view does not rise above its chamber; empty for none. It is not in the room in a randomizer game, where Samus may come in above the chamber.
+What changes its room for it. It is told "dying" on the update of the shot that kills it: the floor that keeps the view from rising above its chamber lets go, if it is in the room (it is not in a randomizer game, where Samus may come in above the chamber, #5004), and the ceiling above it starts to come down. It is told "hardening_" and a step's number, counted from none in the order its data lists them, as it shows that step of its hardening: the room's own pictures are shown in the step's colours.
 
 **Gives** something of the game's own, to keep and to give back.
 
@@ -324,7 +370,7 @@ What a hit on its core does while it flashes hurt: it swings, faster once weak, 
 
 #### `show_hardening(self, shade)`
 
-Shows it, its stalk and the room's own pictures, its level and its background, in the colours of a step of its hardening, at once.
+Shows it, its stalk and the room's own pictures, its level and its background, in the colours of a step of its hardening, at once: its own it shows itself, and the room's by telling what changes its room the step's number (told of room).
 
 | Given | Written as | What it is |
 | --- | --- | --- |

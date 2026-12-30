@@ -27,6 +27,12 @@ Sets it: what has it crumble: that Samus has the Bombs, or in a randomizer game 
 | --- | --- | --- |
 | `crumbles_when` | something of the game's own, to keep and to give back; may be left out | What has it crumble: that Samus has the Bombs, or in a randomizer game that she has taken what it holds. |
 
+#### `self:look_for_its_statue()`
+
+The look its statue takes once it has begun to crumble, by name; null while it rests whole.
+
+**Gives** text or nil.
+
 #### `self:throw(name)`
 
 Breaks a piece off and lets it fall.
@@ -96,6 +102,12 @@ Sets it: how many more updates that lasts.
 What has it crumble: that Samus has the Bombs, or in a randomizer game that she has taken what it holds.
 
 **Gives** something of the game's own, to keep and to give back or nil.
+
+#### `look_for_its_statue(self)`
+
+The look its statue takes once it has begun to crumble, by name; null while it rests whole.
+
+**Gives** text or nil.
 
 #### `throw(self, name)`
 

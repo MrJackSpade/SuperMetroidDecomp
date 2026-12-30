@@ -2,6 +2,7 @@ using Engine.Core;
 using Engine.Input;
 using Engine.Ui;
 using Game.Settings;
+using Game.Loading;
 
 namespace Game.Menus;
 
@@ -18,7 +19,7 @@ public partial class NewGameMode : GameMode, Settings.IShownUnfiltered
     /// <summary>The rows: NORMAL, and HARD under it.</summary>
     private const int Rows = 2;
 
-    private readonly TapTake _tapTake = new();
+    private readonly RowsAsk _rowsAsk = new();
     private OptionsMenuData? _data;
     private ModernScreen? _modern;
     private ScreenFade? _fade;
@@ -51,26 +52,25 @@ public partial class NewGameMode : GameMode, Settings.IShownUnfiltered
         ShowPage();
     }
 
-    /// <summary>How many of the mods the game would begin with are named.</summary>
-    private const int ModsNamed = 2;
-
     /// <summary>The mods the game would begin with, as a line at the page's foot; null with none on.</summary>
     private string? ModsOn()
     {
+        // How many of them are named, as the data has it.
+        int modsNamed = Session.Content.Data<ModernMenuData>(ModernPage.DataFile).NewGame.ModsNamed;
         string[] names = [.. Session.Mods.All.Where(Session.Mods.IsPlayedWith).Select(mod => mod.Manifest.Name)];
         if (names.Length == 0)
             return null;
         // One more is named rather than counted.
-        bool all = names.Length <= ModsNamed + 1;
-        string named = string.Join(", ", all ? names : names.Take(ModsNamed));
-        return Session.Text.Get("menus_mods_on", ("mods", all ? named : Session.Text.Get("menus_mods_more", ("mods", named), ("count", $"{names.Length - ModsNamed}"))));
+        bool all = names.Length <= modsNamed + 1;
+        string named = string.Join(", ", all ? names : names.Take(modsNamed));
+        return Session.Text.Get("menus_mods_on", ("mods", all ? named : Session.Text.Get("menus_mods_more", ("mods", named), ("count", $"{names.Length - modsNamed}"))));
     }
 
     /// <summary>Shows the page as it now stands.</summary>
     private void ShowPage()
     {
         // Each difficulty is a row of its own, which begins the game: one press, with what each does there to be read.
-        string Words(string name) => string.Join('\n', Session.Text.Get(name).Split('\n').Select(ModernWords.Cased));
+        string Words(string name) => string.Join('\n', Session.Text.Get(name).Split('\n').Select(line => ModernWords.Cased(Session.Text, line)));
         Modern.Page.Show(new ModernSheet(Session.Text.Get("menus_new_game"),
             [new ModernRow(Words("difficulty_normal")) { Under = Words("difficulty_normal_description") }, new ModernRow(Words("difficulty_hard")) { Under = Words("difficulty_hard_description") }], _row)
         {
@@ -105,35 +105,21 @@ public partial class NewGameMode : GameMode, Settings.IShownUnfiltered
             return TurnTo(static () => new SavedGamesMode());
         }
 
-        // The pointer marks the row it is on as it moves onto it, and a press there chooses it too.
-        (int? pointed, bool taken) = input.Pointer.Asks(corner.On(input.Pointer) ? null : modern.Page.RowAt(input.Pointer));
-        if (pointed is { } row && row != _row)
-        {
-            MoveTo(row);
-            if (!taken)
-                return this;
-        }
-
-        // A tap flashes what it takes, and takes it once the flash has played (#4838).
-        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => modern.Page.Flash(_row));
-
-        // Up wins when both are pressed, as in the options.
-        int move = input.WasAsked(GameAction.MenuUp) ? Rows - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
-        if (move != 0 && !taken)
-        {
-            MoveTo((_row + move) % Rows);
+        // A row the pointer only marks is all that update does.
+        int was = _row;
+        RowsAsk.Asked asked = _rowsAsk.Step(modern, input, () => _row, Rows, MoveTo, aside: taken => _row != was && !taken);
+        if (asked is RowsAsk.Asked.Moved or RowsAsk.Asked.Aside)
             return this;
-        }
 
         int left = _row;
         // All the mods on are seen in their own list, which comes back here with the row as it was.
-        if (!taken && corner.Pressed(input, Data.Controls.X))
+        if (asked != RowsAsk.Asked.TakenByPointer && corner.Pressed(input, Data.Controls.X))
         {
             Sound(_data!.SelectSound);
-            return TurnTo(() => new ModsMode(back: () => new NewGameMode(left)));
+            return TurnTo(() => ModsMode.For(Session, back: () => new NewGameMode(left)));
         }
 
-        if (!taken && !input.WasPressed(GameAction.Pause) && !input.WasPressed(GameAction.Confirm) && !corner.Pressed(input, Data.Controls.A))
+        if (asked == RowsAsk.Asked.Nothing)
             return this;
         Sound(_data!.SelectSound);
         IReadOnlyList<string> facts = _row == 1 ? [HardModeRules.Fact] : [];

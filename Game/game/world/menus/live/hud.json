@@ -1,0 +1,27 @@
+{
+ "room": "rooms/brinstar/morph_ball.room",
+ "entry_point": "",
+ "inputs": [
+  { "held": [], "updates": 50 },
+  { "held": ["item_select"], "updates": 3 },
+  { "held": [], "updates": 35 },
+  { "held": ["attack"], "updates": 3 },
+  { "held": [], "updates": 40 },
+  { "held": ["item_select"], "updates": 3 },
+  { "held": [], "updates": 35 },
+  { "held": ["attack"], "updates": 3 },
+  { "held": [], "updates": 50 },
+  { "held": ["item_select"], "updates": 3 },
+  { "held": [], "updates": 60 },
+  { "held": ["item_select"], "updates": 3 },
+  { "held": [], "updates": 60 },
+  { "held": ["item_cancel"], "updates": 3 },
+  { "held": [], "updates": 40 }
+ ],
+ "start": { "x": 1600, "y": 699, "facing": "right", "as": "standing" },
+ "view": { "x": 1472, "y": 549 },
+ "lasts_updates": 391,
+ "equipment": ["grapple_beam", "xray_scope"],
+ "capacities": { "energy": 299, "missiles": 30, "super_missiles": 10, "power_bombs": 10 },
+ "amounts": { "energy": 299, "missiles": 30, "super_missiles": 10, "power_bombs": 10 }
+}

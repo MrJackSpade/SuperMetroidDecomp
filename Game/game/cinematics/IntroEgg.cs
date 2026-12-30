@@ -18,7 +18,8 @@ namespace Game.Cinematics;
 /// "burst" and "next_page") and "baby"; the six pictures of its "shell" pieces and where a piece's picture lies from
 /// the piece's place ("shell_offset"); how many updates a piece of shell's curve covers ("shell_curve_updates"), after
 /// which a piece still in the air is gone; its effects "slime" (which loops)
-/// and "slime_splash" by the data files of their timelines; and its "hatch_sound" and "cry_sound".
+/// and "slime_splash" by the data files of their timelines; its "hatch_sound" and "cry_sound"; and how it hatches and
+/// its larva moves ("motion", <see cref="IntroEggMotionData"/>).
 /// </remarks>
 [ModOverridable]
 public partial class IntroEgg : RoomObject
@@ -45,32 +46,14 @@ public partial class IntroEgg : RoomObject
         Dancing,
     }
 
-    /// <summary>How near Samus comes, across the room, before it hatches.</summary>
-    private const int HatchX = 169;
-
-    /// <summary>Where the larva sheds its slime, where slime and shell land, and how far above Samus it rises and then keeps.</summary>
-    private const int SlimeShedY = 145, LandingY = 168, RiseAboveSamus = 32, DanceAboveSamus = 8;
-
-    /// <summary>How long the larva hangs at the top of its rise, and for how long after it cries as it follows her.</summary>
-    private const int HangUpdates = 128, CryingUpdates = 128;
-
-    /// <summary>What the larva's speed changes by each update, and the most it comes to up or down and across, in pixels an update.</summary>
-    private static readonly Pixels Gain = Pixels.FromNumber(0.125), MostDown = Pixels.FromNumber(2.125), MostAcross = Pixels.FromNumber(2.5);
+    /// <summary>How it hatches and its larva moves, as its data says; nothing until its values are read.</summary>
+    private IntroEggMotionData _motion = new();
 
     /// <summary>How fast a thrown thing rises on each of its first updates; after them it falls an eighth of a pixel faster each update.</summary>
-    private static readonly double[] LowThrow = [-2, -1.25, -1.375, -1.5, -1.625, -1.75, -1.875, -1, -0.25, -0.375, -0.5, -0.625, -0.75, -0.875];
+    private double[] _lowThrow = [];
 
-    /// <summary>The same for a thing thrown high: seven faster updates, and then those of the low throw.</summary>
-    private static readonly double[] HighThrow = [-3, -2.25, -2.375, -2.5, -2.625, -2.75, -2.875, .. LowThrow];
-
-    /// <summary>The shell's pieces: where each starts and how far across it flies each update.</summary>
-    private static readonly (int X, int Y, double Drift)[] ShellPieces =
-    [
-        (108, 147, -0.75), (115, 147, 0.25), (105, 152, -0.5), (112, 150, -0.875), (118, 153, 0.5), (115, 155, 0.125),
-    ];
-
-    /// <summary>The drops of slime: how far across each flies each update, and whether it is thrown high.</summary>
-    private static readonly (double Drift, bool High)[] SlimeDrops = [(-1, true), (-0.5, false), (1, true), (0.5, false)];
+    /// <summary>The same for a thing thrown high: its faster updates, and then those of the low throw.</summary>
+    private double[] _highThrow = [];
 
     /// <summary>
     /// How many updates a piece of shell's curve covers. A piece still in the air after them is gone: the cartridge
@@ -78,7 +61,7 @@ public partial class IntroEgg : RoomObject
     /// </summary>
     private int _shellCurveUpdates;
 
-    /// <summary>The pictures of the shell's pieces, in the order of <see cref="ShellPieces"/>.</summary>
+    /// <summary>The pictures of the shell's pieces, in the order of the data's.</summary>
     private readonly List<string> _shellPictures = [];
 
     /// <summary>Where a piece's picture is drawn from the piece's place, in pixels.</summary>
@@ -137,10 +120,13 @@ public partial class IntroEgg : RoomObject
     {
         base.ReadValues(content);
         _timelines = TimelineSet.From(DataFile, Values.Timelines);
+        _motion = Values.Motion ?? throw new InvalidDataException("The egg must be given how it hatches and its larva moves.");
+        _lowThrow = [.. _motion.LowThrow];
+        _highThrow = [.. _motion.HighThrowStart, .. _motion.LowThrow];
         _shellPictures.Clear();
         _shellPictures.AddRange(Values.Shell);
-        if (_shellPictures.Count != ShellPieces.Length)
-            throw new InvalidDataException($"The egg must name {ShellPieces.Length} pieces of shell.");
+        if (_shellPictures.Count != _motion.ShellPieces.Count)
+            throw new InvalidDataException($"The egg must name {_motion.ShellPieces.Count} pieces of shell.");
         _shellOffset = (Values.ShellOffset.X, Values.ShellOffset.Y);
         _shellCurveUpdates = Values.ShellCurveUpdates;
     }
@@ -161,7 +147,7 @@ public partial class IntroEgg : RoomObject
     protected override void OnStep()
     {
         Player samus = Room.Player;
-        if (!_hatching && samus.Position.X.Whole < HatchX)
+        if (!_hatching && samus.Position.X.Whole < _motion.HatchX)
         {
             _hatching = true;
             _egg = new TimelinePlayer(_timelines.Get("hatching"));
@@ -201,9 +187,9 @@ public partial class IntroEgg : RoomObject
     protected virtual void Burst()
     {
         _burst = true;
-        for (int piece = 0; piece < ShellPieces.Length; piece++)
+        for (int piece = 0; piece < _motion.ShellPieces.Count; piece++)
         {
-            (int x, int y, double drift) = ShellPieces[piece];
+            (int x, int y, double drift) = (_motion.ShellPieces[piece].X, _motion.ShellPieces[piece].Y, _motion.ShellPieces[piece].Drift);
             var still = new FrameTimeline([new TimelineStep(_shellPictures[piece], 1, []) { Offset = _shellOffset }], 0);
             Effect shell = Effect.Of(still, PixelPosition.FromWhole(x, y));
             Room.Spawn(shell);
@@ -226,11 +212,12 @@ public partial class IntroEgg : RoomObject
                 break;
 
             case Baby.Rising:
-                if (_babyAt.Y.Whole == SlimeShedY && !_shedSlime)
+                if (_babyAt.Y.Whole == _motion.SlimeShedY && !_shedSlime)
                 {
                     _shedSlime = true;
-                    foreach ((double drift, bool high) in SlimeDrops)
+                    foreach (IntroEggSlimeDropData slime in _motion.SlimeDrops)
                     {
+                        (double drift, bool high) = (slime.Drift, slime.High);
                         if (Values.SlimeEffect.Length == 0)
                             continue;
                         Effect drop = Effect.Of(FrameTimeline.Read(Room.Content, Values.SlimeEffect), _babyAt);
@@ -241,12 +228,12 @@ public partial class IntroEgg : RoomObject
                     Cry();
                 }
 
-                _babySpeed = _babySpeed.WithY(Toward(_babyAt.Y.Whole, samus.Position.Y.Whole - RiseAboveSamus, _babySpeed.Y, MostDown));
+                _babySpeed = _babySpeed.WithY(Toward(_babyAt.Y.Whole, samus.Position.Y.Whole - _motion.RiseAboveSamus, _babySpeed.Y, Pixels.FromNumber(_motion.MostDown)));
                 _babyAt = new PixelPosition(_babyAt.X, _babyAt.Y + _babySpeed.Y);
 
                 // It has passed the height it was making for and stopped: it hangs there.
                 if (!_babySpeed.Y.IsNegative)
-                    (_baby, _wait) = (Baby.Idling, HangUpdates);
+                    (_baby, _wait) = (Baby.Idling, _motion.HangUpdates);
                 break;
 
             case Baby.Idling:
@@ -257,13 +244,13 @@ public partial class IntroEgg : RoomObject
                 break;
 
             case Baby.Dancing:
-                if (_crying < CryingUpdates && ++_crying % 64 == 0)
+                if (_crying < _motion.CryingUpdates && ++_crying % 64 == 0)
                     Cry();
                 _babySpeed = new PixelVelocity(
-                    Toward(_babyAt.X.Whole, samus.Position.X.Whole, _babySpeed.X, MostAcross), _babySpeed.Y);
+                    Toward(_babyAt.X.Whole, samus.Position.X.Whole, _babySpeed.X, Pixels.FromNumber(_motion.MostAcross)), _babySpeed.Y);
                 BabyIsInFront = _babySpeed.X.IsNegative;
                 _babyAt = new PixelPosition(_babyAt.X + _babySpeed.X, _babyAt.Y);
-                _babySpeed = _babySpeed.WithY(Toward(_babyAt.Y.Whole, samus.Position.Y.Whole - DanceAboveSamus, _babySpeed.Y, MostDown));
+                _babySpeed = _babySpeed.WithY(Toward(_babyAt.Y.Whole, samus.Position.Y.Whole - _motion.DanceAboveSamus, _babySpeed.Y, Pixels.FromNumber(_motion.MostDown)));
                 _babyAt = new PixelPosition(_babyAt.X, _babyAt.Y + _babySpeed.Y);
                 break;
 
@@ -293,8 +280,8 @@ public partial class IntroEgg : RoomObject
     protected virtual Pixels Toward(int from, int to, Pixels speed, Pixels limit)
     {
         if (to >= from)
-            return speed + Gain > limit ? limit : speed + Gain;
-        return speed - Gain < -limit ? -limit : speed - Gain;
+            return speed + Pixels.FromNumber(_motion.Gain) > limit ? limit : speed + Pixels.FromNumber(_motion.Gain);
+        return speed - Pixels.FromNumber(_motion.Gain) < -limit ? -limit : speed - Pixels.FromNumber(_motion.Gain);
     }
 
     /// <summary>Flies the shell's pieces and the slime: up at first, then falling, until they land.</summary>
@@ -311,10 +298,10 @@ public partial class IntroEgg : RoomObject
                 continue;
             }
 
-            double[] rise = high ? HighThrow : LowThrow;
+            double[] rise = high ? _highThrow : _lowThrow;
             Pixels down = age < rise.Length ? Pixels.FromNumber(rise[age]) : Pixels.FromNumber(0.125 * (age - rise.Length));
             thing.Position += new PixelOffset(Pixels.FromNumber(drift), down);
-            if (thing.Position.Y.Whole < LandingY)
+            if (thing.Position.Y.Whole < _motion.LandingY)
             {
                 _thrown[index] = (thing, drift, high, age + 1, isSlime);
                 continue;

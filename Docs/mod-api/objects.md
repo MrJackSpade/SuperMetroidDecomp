@@ -59,6 +59,11 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | --- | --- | --- |
 | `echo_updates` | a whole number | How many updates each echo it leaves as it shoots up lasts. |
 | `echo_spacing` | a whole number | How many updates apart it leaves its echoes as it shoots up. |
+| `top_speed` | a [Pixels](shared.md#pixels) | The fastest it runs, in pixels an update, at which it is heard and glows. |
+| `fast_speed` | a [Pixels](shared.md#pixels) | The speed at which its legs are first shown going faster, in pixels an update. |
+| `acceleration` | a [Pixels](shared.md#pixels) | How much faster it runs each update until it is at its fastest, in pixels an update. |
+| `fastest_fall` | a [Pixels](shared.md#pixels) | The fastest it falls, in pixels an update. |
+| `speed_glow_frame_updates` | a whole number | The updates each frame of the speed glow shows before the next; it stays on its last, brightest frame. |
 | `activation_sound` | text | The sound of it noticing Samus, by name. |
 | `speed_sound` | text | The sound of it running at full speed. |
 | `speed_stop_sound` | text | The sound that takes the place of that one when it stops. |
@@ -86,6 +91,12 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | `wake_sound` | text | Its cry as it wakes, by name. |
 | `jump_sound` | text | The sound of it hopping. |
 | `wall_sound` | text | The sound of it kicking off a wall. |
+| `hop` | a [Pixels](shared.md#pixels) | The speed a hop or a kick off a wall sends it up at, in pixels an update, as a number below nothing. |
+| `run_right` | a [Pixels](shared.md#pixels) | How fast it goes to the right, on the ground or in the air, in pixels an update. |
+| `run_left` | a [Pixels](shared.md#pixels) | How fast it goes to the left, in pixels an update, as a number below nothing. |
+| `fastest_fall` | a [Pixels](shared.md#pixels) | The speed past which its fall gathers no more, in pixels an update. |
+| `hop_crouch` | a whole number | How long it crouches before a hop, in updates. |
+| `near` | a whole number | How near Samus counts as near, in pixels. |
 
 ## GateSwitchColourData
 
@@ -107,6 +118,16 @@ It has all a [BarrierValues](#barriervalues) has, and:
 | --- | --- | --- |
 | `colours` | an object, each name with a [GateSwitchColourData](#gateswitchcolourdata) | What sets off a switch of each colour, and what is heard as it turns a hit away, by the colour's name ("blue"). |
 
+## GlassTubeShardData
+
+How one shard of the glass tube flies as the tube bursts.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `from` | a [Point](shared.md#point) | Where it starts, from the crack, in pixels. |
+| `speed` | a [FinePoint](shared.md#finepoint) | How it flies, in pixels an update. |
+| `mirror_span` | a whole number; may be left out | Twice the column of the room it is mirrored across, counted along the edges between the room's pixels; left out for one shown at its own column alone. |
+
 ## GlassTubeValues
 
 What the data file of a glass tube gives it.
@@ -126,6 +147,15 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | `break_sound` | text | The sound of it bursting, by name. |
 | `dud_sound` | text | The sound of a shot that does nothing to it. |
 | `shards` | a list, each text | The timelines of its shards, one for each. |
+| `crack_at` | a [Point](shared.md#point) | Where the crack starts, from where the tube stands, in pixels. |
+| `shard_flights` | a list, each a [GlassTubeShardData](#glasstubesharddata) | How each of its shards flies from the crack, in the order of their timelines. |
+| `bubbles` | a list, each a [Point](shared.md#point) | Where each bubble starts, from where the tube stands. |
+| `bubble_speed` | a [FinePoint](shared.md#finepoint) | How fast a bubble rises, the whole of its life, in pixels an update. |
+| `shard_sink_speed` | a [Pixels](shared.md#pixels) | How fast a shard sinks once it sways, in pixels an update. |
+| `shard_sway_steps` | a whole number | How many steps of a turn a shard's sway goes round each update. |
+| `bubble_sway_steps` | a whole number | How many steps of a turn a bubble's sway goes round each update. |
+| `shattered_updates` | a whole number | How long the burst tube stays before it is done and the water is in, in updates. |
+| `shard_gone_below_view` | a whole number | How far below the top of the view a shard is taken away, in pixels. |
 
 ## GunshipValues
 
@@ -142,6 +172,13 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | `glow` | text | The steps of its lights' glow, by their data file. |
 | `pad_above_top` | a whole number | How far its hatch lies above its hull, in pixels. |
 | `descent_slows_above` | a whole number | How far above where it rests it slows, coming down to land with her aboard, from 4.5 pixels an update to 2.5, in pixels. |
+| `landing_brakes` | a list, each a whole number | How far down each update of its settling moves it as it lands, in pixels, one after another. |
+| `bobs` | a list, each a whole number | How far down each beat of its bobbing moves it, in pixels, over and over. |
+| `dust_across` | a list, each a whole number | How far across from Samus the clouds of dust rise to each side, in pixels, in the order of its dust effects. |
+| `hatch_updates` | a whole number | How many updates its hatch takes to open or close. |
+| `bob_updates` | a whole number | How many updates each beat of its bobbing lasts. |
+| `top_above_samus` | a whole number | How far above her middle its place sits while she is aboard, in pixels. |
+| `refill_each` | a whole number | How much of each thing she carries the ship gives her each update she is aboard. |
 | `hover_sound` | text | The sound of it hovering, by name. |
 | `pad_opening_sound` | text | The sound of its hatch opening. |
 | `pad_closing_sound` | text | The sound of its hatch closing. |
@@ -181,6 +218,9 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | --- | --- | --- |
 | `glow_updates` | a whole number | How many updates each level of its glow lasts. |
 | `transition_updates` | a whole number | How many updates it takes to open or close. |
+| `beam_full_half_width` | a whole number | How wide its beam is to each side at its fullest, in 256ths of a step of angle. |
+| `beam_width_growth` | a whole number | How much faster its beam widens each update, in 256ths of a step of angle. |
+| `light_shades` | a whole number | How many shades its light goes through, down and back up, and how bright the dimmest is. |
 | `activation_sound` | text | The sound of it opening and its beam coming on, by name. |
 | `beam_stop_sound` | text | The sound that takes the place of its beam's when the beam goes off. |
 | `mount_picture` | text | The picture of its mount, as it is below the eye; on another side it is turned to that side. |
@@ -227,15 +267,6 @@ The plants that eat Samus: the floor's and the ceiling's, and what their chewing
 | `held_invincible_updates` | a whole number | How long she cannot be hurt while held. |
 | `released_invincible_updates` | a whole number | How long she cannot be hurt once let go. |
 
-## SaveRefillData
-
-One amount a save station fills before it asks to save, and by how much an update.
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `amount` | text | The amount it fills, by its name in the inventory: "energy", "reserve_energy", "missiles" and so on. |
-| `each_update` | a whole number | How much of it is filled on each update, no further than full; more than none. |
-
 ## SaveStationValues
 
 What the data file of a save station gives it.
@@ -244,7 +275,7 @@ It has all a [StationValues](#stationvalues) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `fills_before_asking` | a list, each a [SaveRefillData](#saverefilldata) | What it fills of the player's amounts before it asks to save, holding them while it does, each by its own step an update: the cartridge's station fills nothing and asks at once ($84:AFEE). With any given it asks on the first update that finds them all full, and the save written on a yes keeps them full. |
+| `fills_before_asking` | a list, each a [SaveRefillData](shared.md#saverefilldata) | What it fills of the player's amounts before it asks to save, holding them while it does, each by its own step an update: the cartridge's station fills nothing and asks at once ($84:AFEE). With any given it asks on the first update that finds them all full, and the save written on a yes keeps them full. |
 
 ## StationValues
 

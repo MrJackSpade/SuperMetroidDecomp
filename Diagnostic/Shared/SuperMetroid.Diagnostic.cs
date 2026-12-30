@@ -11,18 +11,18 @@ namespace Game;
 public partial class SuperMetroid
 {
     /// <summary>It begins on the first demo.</summary>
-    public override GameMode CreateFirstMode() => new Menus.DemoReel();
+    public override GameMode CreateFirstMode() => new Demos.DemoReel();
 
     /// <summary>A diagnostic run is over once the last of the title's demos has played out.</summary>
     /// <param name="session">The run's session, whose schedule of demos says how far it has come.</param>
     public override bool HasDiagnosed(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return session.Service<Engine.Core.DemoSchedule>().HasShownAll;
+        return _demos.HasShownAll;
     }
 
     /// <inheritdoc/>
-    public override GameMode CreateModFailureMode(Engine.Content.ModFailure failure) =>
+    public override GameMode CreateModFailureMode(GameSession session, Engine.Content.ModFailure failure) =>
         throw new InvalidOperationException($"A mod failed in the diagnostic run: {failure}");
 
     /// <inheritdoc/>
@@ -38,5 +38,8 @@ public partial class SuperMetroid
         throw new InvalidOperationException("Samus never dies in the title's demos, which a diagnostic run plays.");
 
     /// <summary>Its demos go straight through.</summary>
-    private partial void AddServicesAroundPlay(SessionServices services) => services.Add(Engine.Core.DemoSchedule.StraightThrough());
+    private partial void AddServicesAroundPlay(SessionServices services) => services.Add(_demos);
+
+    /// <summary>The schedule of the run's demos: every one once, straight through.</summary>
+    private readonly Engine.Core.DemoSchedule _demos = Engine.Core.DemoSchedule.StraightThrough();
 }

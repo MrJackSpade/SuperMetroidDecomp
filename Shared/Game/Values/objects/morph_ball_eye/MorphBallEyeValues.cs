@@ -10,6 +10,15 @@ public sealed partial class MorphBallEyeValues : RoomObjectValues
     /// <summary>How many updates it takes to open or close.</summary>
     public int TransitionUpdates { get; set; } = 32;
 
+    /// <summary>How wide its beam is to each side at its fullest, in 256ths of a step of angle.</summary>
+    public int BeamFullHalfWidth { get; set; } = 1024;
+
+    /// <summary>How much faster its beam widens each update, in 256ths of a step of angle.</summary>
+    public int BeamWidthGrowth { get; set; } = 64;
+
+    /// <summary>How many shades its light goes through, down and back up, and how bright the dimmest is.</summary>
+    public int LightShades { get; set; } = 16;
+
     /// <summary>The sound of it opening and its beam coming on, by name.</summary>
     public string ActivationSound { get; set; } = "";
 

@@ -1,0 +1,5 @@
+{
+ "flags": "fonts/noto-color-emoji-flags/noto-color-emoji-flags.ttf",
+ "large": { "font": "fonts/super-metroid-large-snes/super-metroid-large-snes.ttf", "size": 16, "shadow": "#29398c", "shadow_across": 1, "shadow_down": 1 },
+ "small": { "font": "fonts/super-metroid-snes/super-metroid-snes.ttf", "size": 8, "shadow": "#29398c", "shadow_across": 1, "shadow_down": 1 }
+}

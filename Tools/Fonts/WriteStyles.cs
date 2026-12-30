@@ -9,7 +9,7 @@ namespace Fonts;
 /// <para>Each font of Patrick H. Lauke's FontStruct collection of Super Metroid's letterings is built of square bricks, one
 /// a pixel of the cartridge's: this reads each font's outlines and writes each character as the pixels its bricks cover,
 /// one text file a style, into the extractor's Styles folder, which it carries in itself. The fonts are the two the Godot
-/// game draws its own menus in (Game/game/fonts) and those of the collection the cartridge's other letterings are drawn in
+/// game draws its own menus in (Extractor/Engine/AssetExtraction/Own/fonts) and those of the collection the cartridge's other letterings are drawn in
 /// (Tools/Fonts/collection), each with its licence beside it.</para>
 /// <code>dotnet run --project Tools/Fonts -- write-styles</code>
 /// <para>A style's file gives "rows", how many pixels high its characters are from the top of its tallest to the bottom of
@@ -22,8 +22,8 @@ internal static class WriteStyles
     /// <summary>Each style: its name in the extractor, its font and the page it was published on.</summary>
     private static readonly (string Name, string Path, string Title, string Page)[] Fonts =
     [
-        ("snes", "Game/game/fonts/super-metroid-snes/super-metroid-snes.ttf", "Super Metroid (SNES)", "https://fontstruct.com/fontstructions/show/2384941"),
-        ("large", "Game/game/fonts/super-metroid-large-snes/super-metroid-large-snes.ttf", "Super Metroid (Large) (SNES)", "https://fontstruct.com/fontstructions/show/2384938"),
+        ("snes", "Extractor/Engine/AssetExtraction/Own/fonts/super-metroid-snes/super-metroid-snes.ttf", "Super Metroid (SNES)", "https://fontstruct.com/fontstructions/show/2384941"),
+        ("large", "Extractor/Engine/AssetExtraction/Own/fonts/super-metroid-large-snes/super-metroid-large-snes.ttf", "Super Metroid (Large) (SNES)", "https://fontstruct.com/fontstructions/show/2384938"),
         ("intro", "Tools/Fonts/collection/super-metroid-intro-snes/super-metroid-intro-snes.ttf", "Super Metroid (Intro) (SNES)", "https://fontstruct.com/fontstructions/show/2381702"),
         ("large_alt", "Tools/Fonts/collection/super-metroid-large-alt-snes/super-metroid-large-alt-snes.ttf", "Super Metroid (Large Alt) (SNES)", "https://fontstruct.com/fontstructions/show/2383815"),
         ("small", "Tools/Fonts/collection/super-metroid-small-snes/super-metroid-small-snes.ttf", "Super Metroid (Small) (SNES)", "https://fontstruct.com/fontstructions/show/2387216"),

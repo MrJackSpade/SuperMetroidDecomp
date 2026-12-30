@@ -138,7 +138,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The patches of Phantoon's room that are applied while his door is drawn for the fight, and while its top block is held solid until the door changes.</summary>
-    private const string FightDoorPatch = "fight_door", FightDoorHeldPatch = "fight_door_held";
+    internal const string FightDoorPatch = "fight_door", FightDoorHeldPatch = "fight_door_held";
 
     /// <summary>The name of the folder a set of graphics' pictures are kept in, which a room's content puts for the set's place in a path.</summary>
     /// <param name="state">A room's state, of which only the set of graphics is read.</param>
@@ -207,6 +207,11 @@ public sealed partial class EngineAssetWriter
     {
         ScrollStep = 4,
         FadeParts = 12,
+        CartridgeViewStep = 4,
+        ElevatorDownWaitUpdates = 48,
+        SetupWaitUpdates = 2,
+        ScrollDown = 224,
+        UpwardViewSnap = 32,
     }.Serialize());
 
     /// <summary>The file of the bands a scrolling sky drifts in, which every room with such a sky shares.</summary>

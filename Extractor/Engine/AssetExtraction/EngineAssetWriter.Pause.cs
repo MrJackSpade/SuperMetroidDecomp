@@ -219,7 +219,6 @@ public sealed partial class EngineAssetWriter
             // A tank by how many steps full it is, from none.
             Fills = [.. PauseReserveTankDefinitions.FillLevels.Select(level => Bar(level))],
             Places = barPlaces,
-            EnergyPerTank = SamusEnergyDefinitions.EnergyPerTank,
             EnergyPerStep = PauseReserveEnergyDefinitions.EnergyPerFillStep,
             FlickerBelowSteps = PauseReserveEnergyDefinitions.FlickerFillStepLimit,
             FlickerUpdates = PauseCadenceDefinitions.ReserveFlickerStepHidden.CountsEachWay,

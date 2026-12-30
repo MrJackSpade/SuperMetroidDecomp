@@ -195,6 +195,31 @@ public sealed partial class EngineAssetWriter
                 return ColouredPicture("items", $"{name}_{look}", itemPlaces, ColouringsOf(kind, look), set => RoomObjects.NamedDrawing(set, picture, itemPlaces));
             }
 
+            // The sound each plays where items are announced with no fanfare, by the table of VARIA's NO ITEM FANFARE
+            // (#3026; Sadiztyk Fish's itemsounds.asm): the same for an item in the open, in a shell and hidden in
+            // scenery. The Varia Suit and the Morph Ball play the sound that stops Samus's sounds, on her channel,
+            // which is what the patch's "none" asks for (library 1's sound 2).
+            (string Sound, bool OnSamusChannel) brief = kind switch
+            {
+                InWorldCollectibleKind.EnergyTank or InWorldCollectibleKind.ReserveTank => ("enemy_small_energy_pickup", false),
+                InWorldCollectibleKind.MissileTank or InWorldCollectibleKind.SuperMissileTank or InWorldCollectibleKind.PowerBombTank
+                    or InWorldCollectibleKind.XrayScope or InWorldCollectibleKind.GrappleBeam => ("samus_menu_cursor", false),
+                InWorldCollectibleKind.Bombs => ("enemy_weapon_explosion", false),
+                InWorldCollectibleKind.ChargeBeam => ("samus_charged_power_beam", false),
+                InWorldCollectibleKind.IceBeam => ("room_enemy_frozen", false),
+                InWorldCollectibleKind.HiJumpBoots => ("samus_file_selected", false),
+                InWorldCollectibleKind.SpeedBooster => ("room_shinespark", false),
+                InWorldCollectibleKind.WaveBeam => ("samus_uncharged_wave_beam", false),
+                InWorldCollectibleKind.SpazerBeam => ("samus_uncharged_spazer", false),
+                InWorldCollectibleKind.PlasmaBeam => ("samus_uncharged_plasma", false),
+                InWorldCollectibleKind.SpringBall => ("room_hard_landing", false),
+                InWorldCollectibleKind.GravitySuit => ("enemy_low_bubbles", false),
+                InWorldCollectibleKind.SpaceJump => ("samus_space_jump", false),
+                InWorldCollectibleKind.ScrewAttack => ("enemy_contact_kill", false),
+                InWorldCollectibleKind.VariaSuit or InWorldCollectibleKind.MorphBall => ("samus_stop", true),
+                _ => throw new InvalidDataException($"The item {kind} has no sound for being announced with no fanfare."),
+            };
+
             string looks = $"items/{name}_looks.json";
             _tree.WriteData(looks, EngineTimelines.Of(
                 CollectibleSequenceAnimations.Segments, CollectibleSequenceAnimations.Exposed, Look, static (CollectiblePhase _) => null).Serialize());
@@ -206,11 +231,14 @@ public sealed partial class EngineAssetWriter
                 MessageHoldUpdates = GameplayMessageBoxDefinitions.Messages[item.Message].MinimumDisplayFrames
                     ?? throw new InvalidDataException($"The message of the item {kind} has no time it stays up."),
                 Fanfare = MusicName(AudioQueueDefinitions.PermanentItemTrack),
+                BriefSound = brief.Sound,
                 Timeline = looks,
 
                 // A bomb's or a Power Bomb's strike on the block an item lies in raises a room object (#4108).
                 StruckBy = ["bomb", "power_bomb"],
             };
+            if (brief.OnSamusChannel)
+                type.BriefSoundChannel = "samus";
             if (grant.Equipment.Length > 0)
                 type.GrantsEquipment = grant.Equipment;
             if (grant.Expands.Length > 0)

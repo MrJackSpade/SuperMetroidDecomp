@@ -18,7 +18,7 @@ public sealed class MenuPictureChecks
         ReserveBarData bar = ContentLibrary.ForProject().Data<PauseData>("pause/pause.json").Equipment.Reserve.Bar;
         Expect.Equal(bar.Full, bar.Fills[^1]);
         Expect.Equal(bar.Fills.Count, bar.Fills.Distinct().Count());
-        Expect.Equal(bar.EnergyPerTank / bar.EnergyPerStep + 1, bar.Fills.Count);
+        Expect.Equal(Game.Data.Tank.Energy / bar.EnergyPerStep + 1, bar.Fills.Count);
     }
 
     /// <summary>

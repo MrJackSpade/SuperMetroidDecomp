@@ -10,6 +10,9 @@ public sealed partial class WeaponReadoutData
     /// <summary>How far the readout's column lies from the display's right edge and its foot.</summary>
     public int Inset { get; set; }
 
+    /// <summary>Where the item's picture stands in the readout's column, and how long each thing the column plays out lasts.</summary>
+    public ReadoutColumnData Column { get; set; } = new();
+
     /// <summary>Where her energy lies.</summary>
     public ReadoutEnergyData Energy { get; set; } = new();
 
@@ -60,6 +63,9 @@ public sealed partial class WeaponReadoutData
 
     /// <summary>The colour her energy turns as she is hit.</summary>
     public string Hurt { get; set; } = "";
+
+    /// <summary>How many updates her energy's figures take to come back to white after a hit.</summary>
+    public int HurtUpdates { get; set; }
 
     /// <summary>The colour of what the reserve tanks hold.</summary>
     public string Reserve { get; set; } = "";

@@ -50,5 +50,32 @@ internal static class CartridgeRules
 
         // An earthquake kept going has its length joined to what is asked bit by bit.
         ShakeSustainedInRounds = true,
+
+        // The view's bottom comes to rest a pixel short of a screen's.
+        ViewRestsShortBy = 1,
+
+        // The view drifts two pixels more than its speed out of, and back from, a screen closed to it.
+        ClosedScreenDrift = 2,
+
+        // The clock's counts are sixteen bits and eight.
+        ClockPeriod = 65536,
+        ShortClockPeriod = 256,
+
+        // An enemy's hurt lets go of its behaviour with eight updates of its flash still to come.
+        EnemyHurtEndsAtFlashLeft = 8,
+
+        // Her shots and the enemies' meet by squares of thirty-two pixels.
+        ShotMeetingSquare = 32,
+
+        // A spent drop holds its place for sixty-four updates.
+        SpentDropUpdates = 64,
+
+        // A hurt enemy flashes two updates in every four; a frozen one blinks so for its last ninety.
+        EnemyFlashUpdatesEachWay = 2,
+        FrozenLookSteadyUpdates = 90,
+        FrozenLookBlinkUpdatesEachWay = 2,
+
+        // A shake that throws what enemies launched shows each enemy shaken for two updates.
+        ShakenEnemyShows = 2,
     };
 }

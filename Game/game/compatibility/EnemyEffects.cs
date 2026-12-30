@@ -21,4 +21,20 @@ public static class EnemyEffects
         ArgumentNullException.ThrowIfNull(room);
         return room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, file), at, holdsPlace: true, staysWithin: EnemyView.Extent));
     }
+
+    /// <summary>
+    /// Leaves one that plays on wherever the view is, as those the cartridge does not take away outside it: it holds one of
+    /// the room's places all the same, and with none free it is not left.
+    /// </summary>
+    /// <param name="room">The room it is left in.</param>
+    /// <param name="file">The timeline's data file.</param>
+    /// <param name="at">Where in the room it is left.</param>
+    /// <param name="standing">Where it stands against the player; null for where what is launched and left lies.</param>
+    /// <returns>The effect; null where the room had no place for it.</returns>
+    public static Effect? LeaveWhereverSeen(Room room, string file, PixelPosition at, Standing? standing = null)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        Effect effect = Effect.Of(FrameTimeline.Read(room.Content, file), at, holdsPlace: true, standing: standing);
+        return room.Spawn(effect) ? effect : null;
+    }
 }

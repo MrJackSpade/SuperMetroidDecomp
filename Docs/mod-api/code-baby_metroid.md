@@ -69,19 +69,39 @@ Sets it: the music once it has let Samus go, by name.
 | --- | --- | --- |
 | `afterward_music` | text | The music once it has let Samus go, by name. |
 
+#### `self:told_of_view()`
+
+What is told "arena_reached" as it wakes, before its room is told to close: what puts the view's left edge at its arena's.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_of_view(told_of_view)`
+
+Sets it: what is told "arena_reached" as it wakes, before its room is told to close: what puts the view's left edge at its arena's.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_of_view` | something of the game's own, to keep and to give back | What is told "arena_reached" as it wakes, before its room is told to close: what puts the view's left edge at its arena's. |
+
 #### `self:arena_left()`
 
-How far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this, and puts the view's left edge there as it does.
+How far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this, and what it tells of the view (told of view) puts the view's left edge there as it does.
 
 **Gives** whole number.
 
 #### `self:set_arena_left(arena_left)`
 
-Sets it: how far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this, and puts the view's left edge there as it does.
+Sets it: how far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this, and what it tells of the view (told of view) puts the view's left edge there as it does.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `arena_left` | whole number | How far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this, and puts the view's left edge there as it does. |
+| `arena_left` | whole number | How far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this, and what it tells of the view (told of view) puts the view's left edge there as it does. |
+
+#### `self:on_its_prey()`
+
+Where its middle is from its prey's as it clamps on (on its prey).
+
+**Gives** x: number, y: number.
 
 #### `self:step_doing(samus)`
 
@@ -432,11 +452,23 @@ The music once it has let Samus go, by name.
 
 **Gives** text.
 
+#### `told_of_view(self)`
+
+What is told "arena_reached" as it wakes, before its room is told to close: what puts the view's left edge at its arena's.
+
+**Gives** something of the game's own, to keep and to give back.
+
 #### `arena_left(self)`
 
-How far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this, and puts the view's left edge there as it does.
+How far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this, and what it tells of the view (told of view) puts the view's left edge there as it does.
 
 **Gives** whole number.
+
+#### `on_its_prey(self)`
+
+Where its middle is from its prey's as it clamps on (on its prey).
+
+**Gives** x: number, y: number.
 
 #### `step_doing(self, samus)`
 

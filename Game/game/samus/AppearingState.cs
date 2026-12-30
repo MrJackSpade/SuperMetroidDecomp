@@ -52,12 +52,12 @@ public partial class AppearingState : PlayerState, IPlayerLook
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Samus.FacingForward, Unfitted: true);
 
     /// <inheritdoc/>
-    public override void Enter(Player owner) => owner.Velocity = PixelVelocity.Zero;
+    public override void Enter(Player owner) => owner.BeGivenSpeed(PixelVelocity.Zero);
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
         _updatesLeft--;
         return _updatesLeft == 0 ? StandingForwardState.Of(owner, Appearance) : null;
     }

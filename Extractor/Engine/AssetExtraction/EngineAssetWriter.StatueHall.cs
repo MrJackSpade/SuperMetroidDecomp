@@ -305,6 +305,14 @@ public sealed partial class EngineAssetWriter
             FloorCrumble = floorCrumble,
             QuakeSound = EngineNames.Sound(EnemySound.Lavaquake),
             ReleaseSound = EngineNames.Sound(EnemySound.TourianStatueParticle),
+            EyeGlowUpdates = 111,
+            Sparks = 4,
+            DescentDelay = 301,
+            DescentDistance = 240,
+            // The statue sinks a quarter of a pixel an update.
+            DescentStep = Pixels.FromNumber(0.25),
+            ShakeUpdates = 32,
+            SettleUpdates = 128,
         }.Serialize());
     }
 

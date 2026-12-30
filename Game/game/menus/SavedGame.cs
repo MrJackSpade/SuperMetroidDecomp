@@ -27,7 +27,7 @@ internal sealed record SavedGame(ModernSave Card)
     private static string KindOf(GameText text, SaveData save)
     {
         string? world = save.Layout is null ? null : text.Get("menus_changed_world");
-        return string.Join(", ", new[] { world, HardModeRules.IsOn(save) ? ModernWords.Cased(text.Get("difficulty_hard")) : null }.OfType<string>());
+        return string.Join(", ", new[] { world, HardModeRules.IsOn(save) ? ModernWords.Cased(text, text.Get("difficulty_hard")) : null }.OfType<string>());
     }
 
     /// <summary><paramref name="save"/>, with what is said beside how long it has been played.</summary>
@@ -42,8 +42,8 @@ internal sealed record SavedGame(ModernSave Card)
         long minutes = save.PlayUpdates / 3600;
         string played = session.Text.Get("menus_played", ("hours", $"{minutes / 60}"), ("minutes", (minutes % 60).ToString("00", CultureInfo.InvariantCulture)));
         return new SavedGame(new ModernSave(
-            area, CultureInfo.InvariantCulture.TextInfo.ToTitleCase(place.ToLowerInvariant()), KindOf(session.Text, save), beside, played, $"{Cinematics.Ending.CountItems(Most, save.Owned.Contains)}%",
-            Has(Data.Amounts.Energy) % Hud.EnergyPerTank, Most(Data.Amounts.Energy) / Hud.EnergyPerTank, Has(Data.Amounts.Energy) / Hud.EnergyPerTank)) { Scene = CanBeTakenUp(save, world) ? LiveScene.Of(save) : null };
+            area, CultureInfo.InvariantCulture.TextInfo.ToTitleCase(place.ToLowerInvariant()), KindOf(session.Text, save), beside, played, $"{Data.ItemsFound.In(Most, save.Owned.Contains)}%",
+            Has(Data.Amounts.Energy) % Data.Tank.Energy, Most(Data.Amounts.Energy) / Data.Tank.Energy, Has(Data.Amounts.Energy) / Data.Tank.Energy)) { Scene = CanBeTakenUp(save, world) ? LiveScene.Of(save) : null };
     }
 
     /// <summary>Whether the world has the place <paramref name="save"/> was saved at, and is still the one it was laid out for, as it may not be with a mod switched since.</summary>

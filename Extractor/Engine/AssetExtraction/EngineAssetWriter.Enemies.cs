@@ -180,6 +180,10 @@ public sealed partial class EngineAssetWriter
 
         Enemy<PuyoValues>("enemies/puyo.json", EnemyDefinitionId.Puyo).BodyColliders(Ordinary)
             .With(v => v.Hops = hops)
+            // A hop moves no faster than the curve's 64th mark gives, and one on its way down that reaches the 128th
+            // starts the curve over.
+            .With(v => v.FastestMark = 64)
+            .With(v => v.FallStartsOverAtMark = 128)
             .Looks(PuyoAnimations.Segments, PuyoAnimations.StartingWith,
                 ("grounded_slow", PuyoSegment.GroundedSlow), ("grounded_medium", PuyoSegment.GroundedMedium),
                 ("grounded_fast", PuyoSegment.GroundedFast), ("upright", PuyoSegment.Upright),
@@ -192,6 +196,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.SandRows = DeadTorizoCorpseDefinitions.SandRowCount)
             .With(v => v.SandLines = DeadTorizoCorpseDefinitions.SandLines)
             .With(v => v.SandLineUpdates = DeadTorizoCorpseDefinitions.RotUpdatesPerSandLine)
+            .With(v => v.SinkGain = Pixels.FromNumber(1 / 256.0))
             .With(v => v.DustEffect = DustFile(DustExplosionAnimation.CorpseDustCloud))
             .With(v => v.DustSound = EngineNames.Sound(EnemySound.LiquidDamage))
             .With(v => v.TouchAreas = EngineNames.List(DeadTorizoTouchDefinitions.TouchHitboxes.ToArray().Select(area => new DeadTorizoAreaData
@@ -241,6 +246,13 @@ public sealed partial class EngineAssetWriter
             .Write();
         Enemy<GametValues>("enemies/gamet.json", EnemyDefinitionId.Gamet).BodyColliders("Hurtbox")
             .With(v => v.RiseSpeed = Whole(PipeBugDefinitions.NorfairRiseSpeed))
+            // The places of the five: how far below where it stops rising each spreads out to, and the wait before it flies off.
+            .With(v => v.Formation =
+            [
+                new GametPlaceData { SpreadDown = 0, DepartureWait = 104 }, new GametPlaceData { SpreadDown = -16, DepartureWait = 96 },
+                new GametPlaceData { SpreadDown = -32, DepartureWait = 88 }, new GametPlaceData { SpreadDown = 16, DepartureWait = 112 },
+                new GametPlaceData { SpreadDown = 32, DepartureWait = 120 },
+            ])
             .Looks(PipeBugAnimations.Segments, PipeBugAnimations.StartingWith,
                 ("rising_left", PipeBugSegment.GametRisingLeft), ("rising_right", PipeBugSegment.GametRisingRight),
                 ("flying_left", PipeBugSegment.GametFlyingLeft), ("flying_right", PipeBugSegment.GametFlyingRight))
@@ -288,6 +300,13 @@ public sealed partial class EngineAssetWriter
 
         Slab<GrowingShutterValues>("enemies/shutter_growing.json", EnemyDefinitionId.ShutterGrowing).BodyColliders("Body", "Hurtbox", "Solid")
             .With(v => v.ActivationSound = EngineNames.Sound(ShutterMovingSound))
+            // Its four sections: how long each is, how far each starts from the one before, how far back one sits while
+            // the next is still to come, and how far above and below its place it reaches for each one out, in pixels.
+            .With(v => v.Sections = 4)
+            .With(v => v.SectionLength = 16)
+            .With(v => v.SectionSpacing = 8)
+            .With(v => v.Inset = 7)
+            .With(v => v.SectionReach = 8)
             .Looks(ShutterAnimations.Segments, ShutterAnimations.StartingWith, ("idle", ShutterSegment.FullyGrown))
             .Write();
     }

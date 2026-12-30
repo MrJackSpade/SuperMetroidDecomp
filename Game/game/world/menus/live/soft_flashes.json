@@ -1,0 +1,25 @@
+{
+ "room": "rooms/brinstar/green_hill_zone.room",
+ "entry_point": "",
+ "inputs": [
+  { "held": [], "updates": 40 },
+  { "held": ["attack"], "updates": 3 },
+  { "held": [], "updates": 37 },
+  { "held": ["attack"], "updates": 3 },
+  { "held": [], "updates": 37 },
+  { "held": ["choose_power_bomb"], "updates": 2 },
+  { "held": [], "updates": 10 },
+  { "held": ["down"], "updates": 3 },
+  { "held": [], "updates": 8 },
+  { "held": ["down"], "updates": 3 },
+  { "held": [], "updates": 20 },
+  { "held": ["attack"], "updates": 3 },
+  { "held": [], "updates": 150 }
+ ],
+ "start": { "x": 1378, "y": 939, "facing": "right", "as": "standing" },
+ "view": { "x": 1250, "y": 789 },
+ "lasts_updates": 319,
+ "equipment": ["morph_ball", "bombs"],
+ "capacities": { "energy": 199, "power_bombs": 20 },
+ "amounts": { "energy": 199, "power_bombs": 20 }
+}

@@ -88,7 +88,7 @@ internal sealed class OfferedClips : ISessionService
         });
         LiveScene scene = mod.Unread is { } unread ? Failed(offered, unread)
             : _previews.Of(mod) is { } read ? read with { Among = mods }
-            : Failed(offered, new ModFailure(mod.Id, mod.Manifest.Name, ModPreviews.File, 0, "The clip has none."));
+            : Failed(offered, new ModFailure(mod.Id, mod.Manifest.Name, ModPreviews.File, 0, null, ("mod_clip_none", [])));
         _read[KeyOf(offered)] = scene;
         return scene;
     }

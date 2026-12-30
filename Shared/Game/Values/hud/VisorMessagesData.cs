@@ -22,6 +22,12 @@ public sealed partial class VisorMessagesData
     /// <summary>Its colours.</summary>
     public VisorBandColoursData Colours { get; set; } = new();
 
+    /// <summary>How its glass opens, closes and lives once open.</summary>
+    public VisorGlassData Glass { get; set; } = new();
+
+    /// <summary>When an item's words are read out of the Chozo's script.</summary>
+    public VisorScriptData Script { get; set; } = new();
+
     /// <summary>The messages that are a station's or the gunship's notices, laid from the left on orange glass.</summary>
     public List<string> Notices { get; set; } = [];
 }

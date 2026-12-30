@@ -60,7 +60,7 @@ public static partial class CartridgePlay
         ArgumentNullException.ThrowIfNull(session);
         for (GameMode? mode = session.Mode; mode is not null; mode = mode.Keeps)
         {
-            if (mode is Menus.AttractDemoMode { IsPreview: false } or Cinematics.Intro)
+            if (mode is Demos.AttractDemoMode { IsPreview: false } or Cinematics.Intro)
                 return true;
         }
 

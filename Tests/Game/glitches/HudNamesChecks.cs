@@ -48,14 +48,15 @@ public sealed class HudNamesChecks
     [Check]
     public void ANamesLettersSettleFromTheLeft()
     {
+        HudNamesData names = Hud.StylesOf(Engine.Content.ContentLibrary.ForProject()).Names;
         foreach ((int update, string shown) in new[] { (-1, "     "), (0, "A    "), (3, "ZA   "), (4, "KZ   "), (7, "KR"), (15, "KRAI"), (16, "KRAID") })
         {
-            string now = HudNames.Settling("KRAID", update, "ABCDEFXZ");
+            string now = HudNames.Settling("KRAID", update, "ABCDEFXZ", names);
             Expect.True(now.Length == 5 && now.StartsWith(shown, StringComparison.Ordinal), $"update {update}: \"{now}\"");
         }
 
-        Expect.True(HudNames.Settling("KRAID", 15, "ABCDEFXZ") != "KRAID", "the last letter is yet to settle");
-        Expect.Equal("  \n ", HudNames.Settling("AB\nC", -5, "X"));
+        Expect.True(HudNames.Settling("KRAID", 15, "ABCDEFXZ", names) != "KRAID", "the last letter is yet to settle");
+        Expect.Equal("  \n ", HudNames.Settling("AB\nC", -5, "X", names));
     }
 
     [Check]
@@ -333,7 +334,7 @@ public sealed class HudNamesChecks
         LetterFont letters = LetterFont.Read(content, data.Lettering), under = LetterFont.Read(content, data.UnderLettering);
         Expect.True(data.Scrambled.All(letters.Has) && data.UnderScrambled.All(under.Has), "the letters they are scrambled in are theirs");
         var wrong = new List<string>();
-        foreach (string language in new[] { "english", "japanese", "french", "italian", "spanish", "brazilian_portuguese" })
+        foreach (string language in new[] { "english", "japanese", "french", "italian", "spanish", "brazilian_portuguese", "german" })
         {
             GameText text = GameText.Read(content, $"{ProjectDefinition.Loaded.LanguagesFolder}/{language}.json");
             string[] areas = [.. data.Areas.Values.Select(text.Get)];

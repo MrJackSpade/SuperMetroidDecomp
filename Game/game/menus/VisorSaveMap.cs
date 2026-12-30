@@ -9,6 +9,7 @@ using Engine.World;
 using Game.Data;
 using Game.Settings;
 using Godot;
+using Game.Messages;
 
 namespace Game.Menus;
 
@@ -52,15 +53,6 @@ void fragment() {
 	COLOR = vec4(shown + line.rgb * 0.7 * clamp(1.0 - since / 64.0, 0.0, 1.0), here.a * step(0.0, since)) * tint;
 }
 """;
-
-    /// <summary>How bright the ground and the other areas' maps are on the planet, and once the view has closed in on the area.</summary>
-    private const float GroundFar = 1, GroundNear = 0.35f, OthersFar = 1, OthersNear = 0.3f;
-
-    /// <summary>How far past each line of a page a look's light may reach, in pixels, which the words about the map are laid clear of it by.</summary>
-    private const int LightMargin = 6;
-
-    /// <summary>How many updates before the page began a line of it is said to have come on that is there from its first, with nothing of its coming on seen.</summary>
-    private const int LongLit = 600;
 
     /// <summary>The session the game is chosen in, which is not that game's until it is loaded.</summary>
     private readonly GameSession _session;
@@ -135,7 +127,7 @@ void fragment() {
     private readonly Vector2 _farAt, _nameAt;
 
     /// <summary>The updates it has been shown for, and the one the view began to close in on the area on.</summary>
-    private int _updates, _closesInFrom = VisorSaveMapMotion.ClosesInFrom;
+    private int _updates, _closesInFrom;
 
     /// <summary>The updates since its words, or all of it, began to go, less than nought before; and since it began to close onto the HUD's map.</summary>
     private int _wordsOff = -1, _allOff = -1, _closing;
@@ -153,7 +145,7 @@ void fragment() {
     private readonly Vector2I _display;
 
     /// <inheritdoc cref="_display"/>
-    private int? _played;
+    private ControllerUsed? _played;
 
     /// <summary>The look the arrows' highlight has, and how many updates more.</summary>
     private int _arrowLook, _arrowLookLeft;
@@ -173,6 +165,7 @@ void fragment() {
         session.Hand(this);
         HudStylesData styles = Hud.StylesOf(session.Content);
         _look = styles.SaveMap;
+        _closesInFrom = _look.Motion.ClosesInFrom;
         _letters = LetterFont.Read(session.Content, _look.Letters);
         _moves = VisorOptics.Moves(session.Configuration);
         _progress = save.Remembered();
@@ -197,7 +190,7 @@ void fragment() {
         int cell = room.Map.Cell, beside = Math.Clamp((session.Shown.Margin.X - 2 * cell) / cell, 0, _look.BesideCells);
         (HudCanvas energy, Rect2I energyLies) = Energy(save, styles);
         // As far under it as leaves what stands there as far from the display's foot as the words over it are from its top.
-        int under = _look.Gap + LightMargin, letters = _letters.Cell.Y;
+        int under = _look.Gap + _look.LightMargin, letters = _letters.Cell.Y;
         int foot = frame.Y + room.Map.Opening.Y + room.Map.Opening.Height, top = frame.Y + room.Map.Opening.Y - under - letters;
         int below = Math.Clamp((room.Map.ScreenHeight - top - (foot + under + Math.Max(letters, energyLies.End.Y))) / cell, 0, _look.BelowCells);
         _map.Widen(beside, below);
@@ -245,7 +238,7 @@ void fragment() {
         _nameAt = (_farAt + (Vector2)NamePlace(layout, places, cell) * _far - new Vector2(length / 2f, 0)).Round();
         _above = Above(time, lines);
         _named = new Rect2I(_above.Position, length, _above.Size.Y);
-        _above = new Rect2I(_named.End.X + 4 * LightMargin, _above.Position.Y, _above.Size.X - length - 4 * LightMargin, _above.Size.Y);
+        _above = new Rect2I(_named.End.X + 4 * _look.LightMargin, _above.Position.Y, _above.Size.X - length - 4 * _look.LightMargin, _above.Size.Y);
         _page.AddChild(_name);
         _below = LayAnswers(lines);
         energy.Position = _below.Position;
@@ -274,11 +267,14 @@ void fragment() {
         Show();
     }
 
+    /// <summary>When it moves, as its data has it.</summary>
+    internal HudSaveMapMotionData Motion => _look.Motion;
+
     /// <summary>Whether the area's map is up and an answer given to it is taken.</summary>
-    public bool TakesAnswer => _updates >= _closesInFrom + (_moves ? VisorSaveMapMotion.AnswersAfter : 2 * VisorSaveMapMotion.FadesFor);
+    public bool TakesAnswer => _updates >= _closesInFrom + (_moves ? VisorSaveMapMotion.AnswersAfter(_look.Motion) : 2 * _look.Motion.FadesFor);
 
     /// <summary>The updates since the areas' maps began to light up across the planet, less than nought before.</summary>
-    private int Lighting => _updates - Math.Min(VisorSaveMapMotion.MapsFrom, _closesInFrom);
+    private int Lighting => _updates - Math.Min(_look.Motion.MapsFrom, _closesInFrom);
 
     /// <summary>Whether <paramref name="pointer"/> stands on the words that go back, once they are up.</summary>
     /// <param name="pointer">The pointer of the update.</param>
@@ -326,7 +322,7 @@ void fragment() {
     public void Step(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (_played != Controllers.Played)
+        if (_played != _session.Devices.Played)
             LayAnswers(new Color(_look.Lines));
         // As it is left it stays as it is while it goes.
         if (_allOff < 0)
@@ -361,9 +357,9 @@ void fragment() {
             Sound(_data.Sounds.Expand);
         if (!_moves)
             return;
-        if (VisorSaveMapMotion.WordsHeard(_updates, into))
+        if (VisorSaveMapMotion.WordsHeard(_look.Motion, _updates, into))
             Cue("save_map_words", _look.Sounds.Words);
-        if (VisorSaveMapMotion.LightsHeard(Lighting))
+        if (VisorSaveMapMotion.LightsHeard(_look.Motion, Lighting))
             Cue("save_map_lights", _look.Sounds.Lights);
     }
 
@@ -403,7 +399,7 @@ void fragment() {
         if (!_moves || hud?.MapWindow is not { } onto)
         {
             _allOff = Math.Max(_allOff, 0) + 1;
-            (_over, Visible) = (_allOff >= VisorSaveMapMotion.AllOffFor, _allOff < VisorSaveMapMotion.AllOffFor);
+            (_over, Visible) = (_allOff >= _look.Motion.AllOffFor, _allOff < _look.Motion.AllOffFor);
             if (hud is not null)
                 hud.Visible = _over;
             if (!_over)
@@ -411,7 +407,7 @@ void fragment() {
             return;
         }
 
-        if (_closing > VisorSaveMapMotion.ClosesOntoFor)
+        if (_closing > _look.Motion.ClosesOntoFor)
         {
             (_over, Visible, hud.Visible) = (true, false, true);
             Cue("save_map_lands", _look.Sounds.Lands);
@@ -424,9 +420,9 @@ void fragment() {
         int size = _areaShown.TileSize;
         Vector2I cell = room.Place.MapCell + new Vector2I(at.X.Whole / room.MapCellSize.X, at.Y.Whole / room.MapCellSize.Y);
         _closingMap ??= BeginClosing(hud, room, cell, onto);
-        (Rect2I window, Vector2I lies) = VisorSaveMapMotion.Closing(_closing, _window, onto, _cellFrom, onto.Position + onto.Size / size / 2 * size, size);
-        Rect2I about = _closingMap.Lay(_closing, window, lies, Hud.MarksHere(_session));
-        ShowPage([Line(about, -LongLit)]);
+        (Rect2I window, Vector2I lies) = VisorSaveMapMotion.Closing(_look.Motion, _closing, _window, onto, _cellFrom, onto.Position + onto.Size / size / 2 * size, size);
+        Rect2I about = _closingMap.Lay(_look.Motion, _closing, window, lies, HudMinimap.MarksHere(_session));
+        ShowPage([Line(about, -_look.LongLit)]);
     }
 
     /// <summary>Puts the area's cells, as many about <paramref name="cell"/> as show on the way to <paramref name="onto"/>, in place of all it shows, where its map had them, with the HUD's map to turn into.</summary>
@@ -457,10 +453,10 @@ void fragment() {
         if (!IsInsideTree())
             return;
         int into = _updates - _closesInFrom;
-        bool mapUp = into >= (_moves ? 0 : VisorSaveMapMotion.FadesFor);
+        bool mapUp = into >= (_moves ? 0 : _look.Motion.FadesFor);
         // Left, its words power off with the rest of it; the game taken up, they fade by themselves.
         bool leaves = _allOff >= 0 && _closing == 0;
-        float closed = _moves ? VisorSaveMapMotion.ClosedIn(into) : mapUp ? 1 : 0, words = _moves && _wordsOff >= 0 && !leaves ? 1 - Math.Min(1, _wordsOff / (float)VisorSaveMapMotion.WordsOffFor) : 1;
+        float closed = _moves ? VisorSaveMapMotion.ClosedIn(_look.Motion, into) : mapUp ? 1 : 0, words = _moves && _wordsOff >= 0 && !leaves ? 1 - Math.Min(1, _wordsOff / (float)_look.Motion.WordsOffFor) : 1;
 
         // The planet and the area's map are one picture, so they are seen from as near: the view only closes in on it.
         ShownView display = _session.Shown;
@@ -471,23 +467,23 @@ void fragment() {
         _sight.Size = ((Vector2)display.Size).Lerp(_window.Size, closed);
         (_planet.Scale, _planet.Position) = (new Vector2(near, near), corner - _sight.Position);
         // What is not the area's own map is gone by when that closes onto the HUD's.
-        _ground.Modulate = new Color(1, 1, 1, Mathf.Lerp(GroundFar, GroundNear, closed) * words);
-        _others.Modulate = new Color(1, 1, 1, Mathf.Lerp(OthersFar, OthersNear, closed) * words);
+        _ground.Modulate = new Color(1, 1, 1, Mathf.Lerp(_look.GroundFar, _look.GroundNear, closed) * words);
+        _others.Modulate = new Color(1, 1, 1, Mathf.Lerp(_look.OthersFar, _look.OthersNear, closed) * words);
 
         // The planet is its land in colour, until the maps light up across it.
         int lighting = Lighting;
-        float reach = _moves ? VisorSaveMapMotion.MapsLit(lighting) * _ground.Furthest : mapUp ? _ground.Furthest : -1;
+        float reach = _moves ? VisorSaveMapMotion.MapsLit(_look.Motion, lighting) * _ground.Furthest : mapUp ? _ground.Furthest : -1;
         if (lighting < 0 || reach <= 0)
             reach = -1;
         _ground.Light(reach);
         foreach (ShaderMaterial lit in _lit)
             lit.SetShaderParameter("reach", reach);
         // The area's map lies over the same one on the planet, and comes up once all of that is there.
-        _areaMap.Modulate = new Color(1, 1, 1, _moves ? VisorSaveMapMotion.AreaMapLit(lighting) : closed);
-        _name.Visible = !_moves || _updates >= VisorSaveMapMotion.NamesOn || into >= 0;
+        _areaMap.Modulate = new Color(1, 1, 1, _moves ? VisorSaveMapMotion.AreaMapLit(_look.Motion, lighting) : closed);
+        _name.Visible = !_moves || _updates >= _look.Motion.NamesOn || into >= 0;
         _name.Position = _nameAt.Lerp(_named.Position, closed);
 
-        _map.LabelsLit = _moves ? VisorSaveMapMotion.LabelsLit(into) * words : closed;
+        _map.LabelsLit = _moves ? VisorSaveMapMotion.LabelsLit(_look.Motion, into) * words : closed;
         foreach ((string way, Sprite2D arrow) in _arrows)
             arrow.Visible = _wordsOff < 0 && TakesAnswer && _map.CanScroll(way);
         Vector2I at = _map.OnScreen(_savedAt);
@@ -498,23 +494,23 @@ void fragment() {
         // The page is the whole display. A line of words lies over it as a line of its own, which shows nothing else there while
         // it comes on, so it is one only once its words do, and they are not drawn before. The title, and the words as the game
         // is taken up, go while the rest stays: a page's lines go together, so those fade.
-        bool titled = _moves ? _updates >= VisorSaveMapMotion.TitleOn && _closesInFrom > VisorSaveMapMotion.TitleOn && into < VisorSaveMapMotion.TitleOffFor : !mapUp;
-        bool worded = (_moves ? into >= VisorSaveMapMotion.WordsAfter : mapUp) && words > 0;
-        bool answered = worded && (!_moves || into >= VisorSaveMapMotion.AnswersOn);
+        bool titled = _moves ? _updates >= _look.Motion.TitleOn && _closesInFrom > _look.Motion.TitleOn && into < _look.Motion.TitleOffFor : !mapUp;
+        bool worded = (_moves ? into >= VisorSaveMapMotion.WordsAfter(_look.Motion) : mapUp) && words > 0;
+        bool answered = worded && (!_moves || into >= VisorSaveMapMotion.AnswersOn(_look.Motion));
         (_titleWords.Visible, _words.Visible, _under.Visible) = (titled, worded, answered);
-        _titleWords.Modulate = Faded(_moves ? 1 - Math.Clamp(into / (float)VisorSaveMapMotion.TitleOffFor, 0, 1) : 1);
+        _titleWords.Modulate = Faded(_moves ? 1 - Math.Clamp(into / (float)_look.Motion.TitleOffFor, 0, 1) : 1);
         (_words.Modulate, _name.Modulate) = (Faded(words), new Color(new Color(_look.Lines), words));
-        _page.Modulate = Faded(_moves ? 1 : VisorSaveMapMotion.Faded(_updates, into) * (_allOff < 0 ? 1 : 1 - Math.Min(1, _allOff / (float)VisorSaveMapMotion.WordsOffFor)));
+        _page.Modulate = Faded(_moves ? 1 : VisorSaveMapMotion.Faded(_look.Motion, _updates, into) * (_allOff < 0 ? 1 : 1 - Math.Min(1, _allOff / (float)_look.Motion.WordsOffFor)));
         List<HudLine> lines = [Line(new Rect2I(-display.Margin, display.Size), 0)];
         if (titled)
-            lines.Add(Line(_title, VisorSaveMapMotion.TitleOn));
+            lines.Add(Line(_title, _look.Motion.TitleOn));
         if (worded)
         {
             // Its name was lit already, on the planet. The words under the map come on a little after those over it.
-            lines.Add(Line(_named, -LongLit));
-            lines.Add(Line(_above, _closesInFrom + VisorSaveMapMotion.WordsAfter));
+            lines.Add(Line(_named, -_look.LongLit));
+            lines.Add(Line(_above, _closesInFrom + VisorSaveMapMotion.WordsAfter(_look.Motion)));
             if (answered)
-                lines.Add(Line(_below, _closesInFrom + VisorSaveMapMotion.AnswersOn));
+                lines.Add(Line(_below, _closesInFrom + VisorSaveMapMotion.AnswersOn(_look.Motion)));
         }
 
         ShowPage(lines);
@@ -618,8 +614,8 @@ void fragment() {
     private Rect2I LayAnswers(Color colour)
     {
         const int between = 16, beside = 4;
-        bool keys = TitleRest.MarkOf(Controllers.Played is not null, OS.HasFeature("mobile")) == TitleMark.Glyph;
-        _played = Controllers.Played;
+        _played = _session.Devices.Played;
+        bool keys = TitleRest.MarkOf(_played is not null, OS.HasFeature("mobile")) == TitleMark.Glyph;
         if (_under.GetNodeOrNull("Answers") is { } before)
         {
             _under.RemoveChild(before);
@@ -627,7 +623,7 @@ void fragment() {
         }
 
         var laid = new Node2D { Name = "Answers" };
-        int x = _window.End.X, y = _window.End.Y + _look.Gap + LightMargin;
+        int x = _window.End.X, y = _window.End.Y + _look.Gap + _look.LightMargin;
         foreach ((GameAction action, string named) in new[] { (GameAction.Cancel, "save_map_cancel"), (GameAction.Confirm, "menu_continue") })
         {
             string words = _session.Text.Get(named);
@@ -656,7 +652,7 @@ void fragment() {
     /// <param name="colour">Their colour.</param>
     private Rect2I Above(string words, Color colour)
     {
-        int y = _window.Position.Y - _look.Gap - LightMargin - _letters.Cell.Y;
+        int y = _window.Position.Y - _look.Gap - _look.LightMargin - _letters.Cell.Y;
         _words.AddChild(new PixelText { Name = "Above", Font = _letters, Text = words, Modulate = colour, Position = new Vector2(_window.End.X - _letters.WidthOf(words), y) });
         return new Rect2I(_window.Position.X, y, _window.Size.X, _letters.Cell.Y);
     }
@@ -668,11 +664,11 @@ void fragment() {
     {
         ReadoutLook look = ReadoutLook.Read(_session.Content);
         ReadoutEnergyData at = look.Data.Energy;
-        int tanks = Math.Min(save.Capacities.GetValueOrDefault(Amounts.Energy) / Hud.EnergyPerTank, Hud.MostTanks);
+        int tanks = Math.Min(save.Capacities.GetValueOrDefault(Amounts.Energy) / Data.Tank.Energy, Hud.MostTanks);
         int top = tanks > at.TanksInARow ? at.MoreTanksY : tanks > 0 ? at.TanksY : at.FiguresY;
         var drawing = new HudDrawing { Edge = new Color(styles.Edge) };
         new EnergyReadout().Draw(drawing, look, -new Vector2I(at.Left, top), save.Amounts.GetValueOrDefault(Amounts.Energy), tanks,
-            save.Amounts.GetValueOrDefault(Amounts.ReserveEnergy), save.Capacities.GetValueOrDefault(Amounts.ReserveEnergy) / Hud.EnergyPerTank,
+            save.Amounts.GetValueOrDefault(Amounts.ReserveEnergy), save.Capacities.GetValueOrDefault(Amounts.ReserveEnergy) / Data.Tank.Energy,
             save.SwitchedOn.Any(equipment => _session.Player.Inventory.Grants(equipment, Abilities.AutoReserves)) ? _session.Text.Get("hud_auto") : null);
         var canvas = new HudCanvas { Name = "Energy" };
         canvas.Show(drawing);
@@ -741,13 +737,14 @@ void fragment() {
         }
 
         /// <summary>Lays it <paramref name="updates"/> after it began to close, seen through <paramref name="window"/>, her cell's corner at <paramref name="lies"/>, which the HUD's map marks or not; and returns all it covers.</summary>
+        /// <param name="motion">When the map moves, as its data has it.</param>
         /// <param name="updates">The updates since it began to close.</param>
         /// <param name="window">What of the screen the cells show through.</param>
         /// <param name="lies">Where the corner of the cell she is in lies on the screen.</param>
         /// <param name="marks">Whether the HUD's map marks her cell on this update.</param>
-        public Rect2I Lay(int updates, Rect2I window, Vector2I lies, bool marks)
+        public Rect2I Lay(HudSaveMapMotionData motion, int updates, Rect2I window, Vector2I lies, bool marks)
         {
-            (float marker, float hudCells, float ownCells, float under, _bordered) = VisorSaveMapMotion.Becoming(updates);
+            (float marker, float hudCells, float ownCells, float under, _bordered) = VisorSaveMapMotion.Becoming(motion, updates);
             (_window.Position, _window.Size) = (window.Position, window.Size);
             _plane.Position = lies - window.Position - _own.Window / 2 * _size;
             _hud.Cells.Here = marks ? _hud.Cells.Centre : null;

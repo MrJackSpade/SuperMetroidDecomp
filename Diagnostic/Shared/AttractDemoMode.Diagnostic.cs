@@ -1,4 +1,4 @@
-namespace Game.Menus;
+namespace Game.Demos;
 
 /// <summary>A diagnostic run has no title: its demos are its reel's (<see cref="DemoReel"/>).</summary>
 public partial class AttractDemoMode

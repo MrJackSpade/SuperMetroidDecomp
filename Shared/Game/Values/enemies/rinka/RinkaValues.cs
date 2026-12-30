@@ -15,4 +15,10 @@ public sealed partial class RinkaValues : EnemyValues
 
     /// <summary>The effect of a quiet one going out, by the data file of its timeline.</summary>
     public string PuffEffect { get; set; } = "";
+
+    /// <summary>
+    /// The updates one of Mother Brain's, killed, waits once its hurt is over before it forms again, as the cartridge's
+    /// waits out its death's respawn delay.
+    /// </summary>
+    public int RespawnUpdates { get; set; } = 2;
 }

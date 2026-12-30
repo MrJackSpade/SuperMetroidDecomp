@@ -100,7 +100,7 @@ public partial class TimeUpMode : GameMode, Engine.Core.ITakes<Escape>, Engine.C
         escape.Stop();
         Session.Sounds.StopAll(SoundPriority.Essential);
         return Session.Progress.Has(StoryEvents.EscapeStarted)
-            ? new Menus.DeathBlackOut()
+            ? new DeathBlackOut()
             : new CeresDestruction { SamusAboard = true };
     }
 }

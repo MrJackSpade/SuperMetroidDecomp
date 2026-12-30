@@ -1,0 +1,210 @@
+{
+ "theme": {
+  "capitals": 0.7,
+  "light": { "file": "saira/saira.ttf", "weight": 600 },
+  "regular": { "file": "saira/saira.ttf", "weight": 450 },
+  "strong": { "file": "saira/saira.ttf", "weight": 600 },
+  "ink": "#f8f5f1",
+  "muted": "#cac1b9",
+  "dim": "#9d928a",
+  "track": "#ffffff",
+  "track_shown": 0.18,
+  "accent": "#ffce6b",
+  "key": "#17100b",
+  "warning": "#ff9a7a",
+  "edge": "#7a665c"
+ },
+ "map": {
+  "box": { "left": 16, "top": 24, "right": 232, "bottom": 208 },
+  "paints": {
+   "yellow": { "top": "#dece00", "left": "#b5a500", "front": "#847b00", "right": "#5a5200", "unlit": 1.18 },
+   "orange": { "top": "#de7300", "left": "#b56300", "front": "#845200", "right": "#5a3900", "unlit": 1 },
+   "green": { "top": "#8cef10", "left": "#6bc610", "front": "#4a9c08", "right": "#216b08", "unlit": 1 },
+   "red": { "top": "#c81408", "left": "#8c0c08", "front": "#5a0400", "right": "#360000", "unlit": 1 },
+   "blue": { "top": "#1c35e0", "left": "#1020a8", "front": "#0a1478", "right": "#060a48", "unlit": 1 },
+   "cyan": { "top": "#00e4ec", "left": "#00a8f0", "front": "#0056f0", "right": "#0418d0", "unlit": 1 },
+   "teal": { "top": "#00a5a5", "left": "#008c8c", "front": "#007272", "right": "#005050", "unlit": 1.18 },
+   "purple": { "top": "#bd00ce", "left": "#94009c", "front": "#6b0073", "right": "#390042", "unlit": 1 },
+   "dark": { "top": "#57505c", "left": "#443e48", "front": "#302b34", "right": "#221e26", "unlit": 1 },
+   "bone": { "top": "#f8f5f1", "left": "#cac1b9", "front": "#9d928a", "right": "#6b625c", "unlit": 1 }
+  },
+  "unlit_mark": "dark",
+  "nowhere_mark": "bone",
+  "spread": 0.55,
+  "areas": [
+   {
+    "area": "crateria",
+    "paint": "yellow",
+    "light": 0.42,
+    "cells": [
+     { "paint": "yellow", "x": 60, "y": 32, "deep": 8 },
+     { "paint": "yellow", "x": 44, "y": 40, "deep": 8 },
+     { "paint": "yellow", "x": 140, "y": 40, "deep": 8 },
+     { "paint": "yellow", "x": 140, "y": 56, "deep": 8 },
+     { "paint": "yellow", "x": 124, "y": 64, "deep": 8 },
+     { "paint": "yellow", "x": 108, "y": 72, "deep": 8 },
+     { "paint": "yellow", "x": 92, "y": 64, "deep": 8 },
+     { "paint": "yellow", "x": 92, "y": 72, "deep": 24 },
+     { "paint": "yellow", "x": 76, "y": 72, "deep": 16 },
+     { "paint": "orange", "x": 60, "y": 56, "deep": 8 },
+     { "paint": "orange", "x": 44, "y": 64, "deep": 8 },
+     { "paint": "orange", "x": 60, "y": 72, "deep": 8 },
+     { "paint": "orange", "x": 76, "y": 64, "deep": 8 },
+     { "paint": "orange", "x": 92, "y": 56, "deep": 8 },
+     { "paint": "orange", "x": 108, "y": 64, "deep": 8 },
+     { "paint": "orange", "x": 124, "y": 56, "deep": 8 },
+     { "paint": "orange", "x": 156, "y": 40, "deep": 8 },
+     { "paint": "orange", "x": 156, "y": 56, "deep": 8 },
+     { "paint": "orange", "x": 156, "y": 72, "deep": 8 },
+     { "paint": "orange", "x": 140, "y": 80, "deep": 8 },
+     { "paint": "orange", "x": 124, "y": 88, "deep": 8 },
+     { "paint": "orange", "x": 108, "y": 96, "deep": 8 },
+     { "paint": "orange", "x": 156, "y": 88, "deep": 8 }
+    ]
+   },
+   {
+    "area": "wrecked_ship",
+    "paint": "cyan",
+    "light": 0.38,
+    "cells": [
+     { "paint": "cyan", "x": 188, "y": 48, "deep": 8 },
+     { "paint": "cyan", "x": 172, "y": 56, "deep": 8 },
+     { "paint": "cyan", "x": 188, "y": 64, "deep": 8 },
+     { "paint": "cyan", "x": 172, "y": 72, "deep": 8 },
+     { "paint": "cyan", "x": 188, "y": 80, "deep": 8 },
+     { "paint": "cyan", "x": 172, "y": 88, "deep": 8 },
+     { "paint": "cyan", "x": 188, "y": 96, "deep": 8 },
+     { "paint": "cyan", "x": 172, "y": 104, "deep": 8 },
+     { "paint": "cyan", "x": 204, "y": 88, "deep": 8 },
+     { "paint": "cyan", "x": 220, "y": 64, "deep": 8 },
+     { "paint": "cyan", "x": 220, "y": 80, "deep": 8 },
+     { "paint": "teal", "x": 204, "y": 56, "deep": 16 }
+    ]
+   },
+   {
+    "area": "brinstar",
+    "paint": "green",
+    "light": 0.38,
+    "cells": [
+     { "paint": "green", "x": 28, "y": 96, "deep": 8 },
+     { "paint": "green", "x": 44, "y": 104, "deep": 8 },
+     { "paint": "green", "x": 44, "y": 120, "deep": 8 },
+     { "paint": "green", "x": 60, "y": 128, "deep": 8 },
+     { "paint": "green", "x": 76, "y": 120, "deep": 8 },
+     { "paint": "green", "x": 92, "y": 128, "deep": 8 },
+     { "paint": "green", "x": 44, "y": 136, "deep": 8 },
+     { "paint": "green", "x": 76, "y": 136, "deep": 16 },
+     { "paint": "green", "x": 108, "y": 144, "deep": 8 }
+    ]
+   },
+   {
+    "area": "tourian",
+    "paint": "purple",
+    "light": 0.38,
+    "cells": [
+     { "paint": "purple", "x": 132, "y": 120, "deep": 8 }
+    ]
+   },
+   {
+    "area": "norfair",
+    "paint": "red",
+    "light": 0.33,
+    "cells": [
+     { "paint": "red", "x": 92, "y": 168, "deep": 8 },
+     { "paint": "red", "x": 124, "y": 168, "deep": 8 },
+     { "paint": "red", "x": 76, "y": 176, "deep": 8 },
+     { "paint": "red", "x": 108, "y": 176, "deep": 8 },
+     { "paint": "red", "x": 60, "y": 184, "deep": 8 },
+     { "paint": "red", "x": 92, "y": 184, "deep": 8 },
+     { "paint": "red", "x": 124, "y": 184, "deep": 8 },
+     { "paint": "red", "x": 76, "y": 192, "deep": 8 },
+     { "paint": "red", "x": 108, "y": 192, "deep": 8 },
+     { "paint": "red", "x": 140, "y": 192, "deep": 8 }
+    ]
+   },
+   {
+    "area": "maridia",
+    "paint": "blue",
+    "light": 0.33,
+    "cells": [
+     { "paint": "blue", "x": 196, "y": 128, "deep": 8 },
+     { "paint": "blue", "x": 180, "y": 136, "deep": 8 },
+     { "paint": "blue", "x": 212, "y": 136, "deep": 8 },
+     { "paint": "blue", "x": 196, "y": 144, "deep": 8 },
+     { "paint": "blue", "x": 180, "y": 152, "deep": 8 },
+     { "paint": "blue", "x": 212, "y": 152, "deep": 24 },
+     { "paint": "blue", "x": 148, "y": 152, "deep": 8 },
+     { "paint": "blue", "x": 164, "y": 160, "deep": 8 },
+     { "paint": "blue", "x": 196, "y": 160, "deep": 8 },
+     { "paint": "blue", "x": 180, "y": 168, "deep": 8 },
+     { "paint": "blue", "x": 164, "y": 176, "deep": 16 }
+    ]
+   }
+  ]
+ },
+ "scene": {
+  "views": [
+   { "place": [-62, 46, 36], "sun": [0.12, -0.86, 0.36], "lean": 0.9 },
+   { "place": [12, 51, 36], "sun": [0.12, -0.86, 0.36], "lean": 0.5 },
+   { "place": [22, 60, 46], "sun": [0.34, -0.9, -0.2], "lean": 0.2 },
+   { "place": [0, 43, 37], "sun": [0.3, -0.8, -0.4], "lean": 0.5 },
+   { "place": [0, 43, 36], "sun": [0.42, -0.62, -0.86], "lean": 0.5 },
+   { "place": [0, 43, 35], "sun": [0.06, -0.08, -1.0], "lean": 0.5 }
+  ],
+  "low": { "place": [96, 152, 70], "sun": [0.12, -0.86, 0.36], "lean": 0.3 },
+  "low_night": 0.97,
+  "dusk": { "place": [0, 43, 39], "sun": [0.12, -0.86, 0.36], "lean": 0.35 },
+  "near_down": 66,
+  "near_large": 112
+ },
+ "screen": {
+  "updates": 7,
+  "end_updates": 32,
+  "land_updates": 50,
+  "drop_updates": 16,
+  "rise_updates": 11,
+  "sheet_side": 2,
+  "sheet_foot": 8
+ },
+ "saved_games": {
+  "press_shown": 7,
+  "undo_stays": 480
+ },
+ "new_game": {
+  "mods_named": 2
+ },
+ "live_room": {
+  "rests": 10,
+  "rests_behind": 20,
+  "shows": 12,
+  "kept": 600,
+  "message_stays": 150,
+  "filter_rests": 20,
+  "told_size": 7,
+  "told_inset": 5
+ },
+ "corner": {
+  "prompt_size": 13,
+  "prompt_letter_size": 9,
+  "prompt_ring": 14,
+  "prompt_gap": 5,
+  "copyright_size": 8,
+  "shade": "#000000",
+  "shade_shown": 0.08,
+  "shade_reach": 5
+ },
+ "mods": {
+  "rests_to_bring": 20
+ },
+ "turn": {
+  "updates": 12,
+  "go_updates": 4,
+  "come_after": 3,
+  "go_far": 6,
+  "come_far": 12
+ },
+ "touch_button": {
+  "tall": 26,
+  "letters": 9
+ }
+}

@@ -17,48 +17,21 @@ namespace Game.Menus;
 /// and UPDATE in its top right once a newer full release is known, fading in with the prompt, each marked in white by the glyph of the game's own button it is taken by, as the game's
 /// messages mark them (<see cref="TitleRest.MarkOf"/>); and the box that asks whether to quit, in the cartridge's
 /// heading frame, YES or NO marked by the settings' red bullet, which hides the rest while it asks. Its words are laid a
-/// letter at a time, each as wide as it is drawn (<see cref="Tight(string, string, OptionsMenuLook.Lettering, int, int)"/>), and outlined in black so that they read over
-/// the lab. It says which of these the pointer stands over.
+/// letter at a time, each as wide as it is drawn (<see cref="Tight(ContentLibrary, string, string, OptionsMenuLook.Lettering, int, int)"/>), and outlined in black so that they read over
+/// the lab. It says which of these the pointer stands over. That is <see cref="PlainTitleRestLook"/>; with the menus drawn
+/// in a modern look the title says which button goes on and no more, the menus having the rest
+/// (<see cref="ModernTitleRestLook"/>).
 /// </summary>
-public partial class TitleRestLook : Node2D
+public abstract partial class TitleRestLook : Node2D
 {
-    /// <summary>
-    /// Where PRESS START stands down: in the quiet dark band between the lab's consoles and its floor, where the
-    /// cartridge's copyright stood, its letters three pixels clear of each.
-    /// </summary>
-    private const int PromptY = 191;
-
-    /// <summary>
-    /// How far down the modern prompt's middle stands, clear of the foot of the Metroid's capsule.
-    /// </summary>
-    private const float PressY = 199.5f;
-
-    /// <summary>How far up from the display's foot the middle of the modern copyright stands.</summary>
-    private const float CopyrightUp = 7.5f;
+    /// <summary>The data file of where the title at rest stands what it shows, and when its prompt shows.</summary>
+    public const string DataFile = "menus/title_rest.json";
 
     /// <summary>
     /// How far the corner's buttons stand in from the display's edges, the room between two of them and between a
     /// button's glyph and its words, and how far round one it is taken.
     /// </summary>
-    private const int CornerInset = CornerButtons.Inset, CornerGap = CornerButtons.Gap, Reach = CornerButtons.Reach;
-
-    /// <summary>How far round the corner's buttons a press takes none of them and does not begin either: a near miss.</summary>
-    private const int NearMiss = 6;
-
-    /// <summary>
-    /// How long PRESS START (and the corner with it) waits unseen as the title comes to rest, how long it then takes to
-    /// fade in, and how long it shows and is hidden as it blinks after that.
-    /// </summary>
-    public const int PromptWait = 20, PromptFadeIn = 40, PromptShown = 48, PromptHidden = 16;
-
-    /// <summary>The box that asks whether to quit: its size, and where its question and its choices stand down within it.</summary>
-    private const int BoxWidth = 176, BoxHeight = 60, QuestionY = 11, ChoicesY = 32, FrameCorner = 8;
-
-    /// <summary>How far left of a choice's words the bullet that marks it chosen stands.</summary>
-    private const int CursorLeft = 10;
-
-    /// <summary>What the box is filled with: black, a little of the title showing through.</summary>
-    private static readonly Color BoxFill = new(0, 0, 0, 0.85f);
+    private protected const int CornerInset = CornerButtons.Inset, CornerGap = CornerButtons.Gap, Reach = CornerButtons.Reach;
 
     /// <summary>The eight ways a pixel lies about another, by which words are outlined.</summary>
     private static readonly Vector2[] Around = [new(-1, -1), new(0, -1), new(1, -1), new(-1, 0), new(1, 0), new(-1, 1), new(0, 1), new(1, 1)];
@@ -67,10 +40,16 @@ public partial class TitleRestLook : Node2D
     private static readonly int SmallHeight = OptionsMenuLook.CellHeight(OptionsMenuLook.Lettering.Small);
 
     /// <summary>The game, whose words, pictures and bindings are shown.</summary>
-    private readonly GameSession _session;
+    private protected readonly GameSession _session;
 
     /// <summary>The options' data, which names the picture of the box's frame.</summary>
-    private readonly OptionsMenuData _data;
+    private protected readonly OptionsMenuData _data;
+
+    /// <summary>
+    /// Where the prompt and the box that asks whether to quit stand, and when the prompt shows, as the data has them
+    /// (<see cref="TitleRestData"/>, of <see cref="DataFile"/>).
+    /// </summary>
+    private protected readonly TitleRestData _rest;
 
     /// <summary>The lettering of the game's messages, whose glyphs of its buttons mark the corner; none for a game that names no message style.</summary>
     private readonly MessageLettering? _lettering;
@@ -85,13 +64,13 @@ public partial class TitleRestLook : Node2D
     private readonly PauseData _pause;
 
     /// <summary>What holds PRESS START, faded and blinking as a whole.</summary>
-    private readonly Node2D _prompt = new() { Name = "Prompt" };
+    private protected readonly Node2D _prompt = new() { Name = "Prompt" };
 
     /// <summary>What holds the corner's buttons and UPDATE, each under a node of its spot's name.</summary>
-    private readonly Node2D _corner = new() { Name = "Corner" };
+    private protected readonly Node2D _corner = new() { Name = "Corner" };
 
     /// <summary>The copyright as the modern menus say it, in place of the cartridge's picture of it.</summary>
-    private readonly Node2D _copyright = new() { Name = "Copyright" };
+    private protected readonly Node2D _copyright = new() { Name = "Copyright" };
     /// <summary>The box that asks whether to quit, seen only while it asks.</summary>
     private readonly Node2D _box = new() { Name = "QuitBox", Visible = false };
 
@@ -120,13 +99,13 @@ public partial class TitleRestLook : Node2D
     private string? _updateShown;
 
     /// <summary>The colour UPDATE's words are lit in, as a mod's update is on the MODS pages.</summary>
-    private readonly Color _lit;
+    private protected readonly Color _lit;
 
     /// <summary>Where the whole display lay about the standard screen as the corner was last laid.</summary>
-    private Rect2 _display;
+    private protected Rect2 _display;
 
     /// <summary>How many updates the title has rested, by which the prompt fades in and blinks.</summary>
-    private int _age;
+    private protected int _age;
 
     /// <summary>How far the lit entrance has brought PRESS START and the corner in, while it plays (<see cref="TitleEntrance"/>).</summary>
     private TitleEntranceLook? _entering;
@@ -134,10 +113,11 @@ public partial class TitleRestLook : Node2D
     /// <summary>The look of the title at rest, hidden until <see cref="Show"/>, with the options' data, whose heading frame its box has.</summary>
     /// <param name="session">The game, whose letterings and pause screen's pieces it is drawn with.</param>
     /// <param name="data">The options' data, already read.</param>
-    public TitleRestLook(GameSession session, OptionsMenuData data)
+    private protected TitleRestLook(GameSession session, OptionsMenuData data)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _data = data ?? throw new ArgumentNullException(nameof(data));
+        _rest = session.Content.Data<TitleRestData>(DataFile);
         _lettering = CornerButtons.LetteringOf(session);
         _pause = PauseFile.Read(session.Content);
         _cornerFont = CornerButtons.FontOf(session);
@@ -150,6 +130,28 @@ public partial class TitleRestLook : Node2D
         AddChild(_box);
         LayBox();
     }
+
+    /// <summary>The look of the title of <paramref name="session"/> at rest, over <paramref name="owner"/>, as its menus are drawn.</summary>
+    /// <param name="owner">The title, over which the look lays what it asks on a screen of its own.</param>
+    /// <param name="session">The game.</param>
+    /// <param name="data">The options' data, already read.</param>
+    public static TitleRestLook For(Node owner, GameSession session, OptionsMenuData data) =>
+        MainMenu.Drawn(session) ? new ModernTitleRestLook(owner, session, data) : new PlainTitleRestLook(session, data);
+
+    /// <summary>Whether the title offers the mods, the settings, quitting and a newer release by buttons of its own.</summary>
+    public abstract bool OffersCorner { get; }
+
+    /// <summary>Whether the look asks something over the title, which is then not being left alone.</summary>
+    public virtual bool AsksOver => false;
+
+    /// <summary>Plays an update of what the look asks over the title, begun by <paramref name="input"/> or going on; whether the update is its own.</summary>
+    public virtual bool StepOver(GameInput input) => false;
+
+    /// <summary>Fades the prompt and what stands with it as far as they have come at rest.</summary>
+    private protected abstract void FadeAtRest();
+
+    /// <summary>Lays the prompt and what stands with it, marked as <paramref name="mark"/> says, <paramref name="update"/> the newer release offered, if any.</summary>
+    private protected abstract void LayLook(TitleMark mark, string? update);
 
     /// <summary>Shows the title's rest as <paramref name="rest"/> has it, UPDATE and the version <paramref name="update"/> in the top right where a newer release is offered.</summary>
         /// <param name="rest">Whether the box asks, which hides the rest, and which answer is chosen in it.</param>
@@ -169,7 +171,7 @@ public partial class TitleRestLook : Node2D
         _box.Visible = rest.Asking;
         Sprite2D cursor = _cursor ?? throw NotLaid();
         Vector2 chosen = rest.YesChosen ? _yesAt : _noAt;
-        cursor.Position = new Vector2(chosen.X - CursorLeft, chosen.Y + _bulletDown);
+        cursor.Position = new Vector2(chosen.X - _rest.CursorLeft, chosen.Y + _bulletDown);
     }
 
     /// <summary>
@@ -204,7 +206,7 @@ public partial class TitleRestLook : Node2D
     public void Entered()
     {
         _entering = null;
-        _age = PromptWait + PromptFadeIn;
+        _age = _rest.PromptWait + _rest.PromptFadeIn;
         _prompt.Position = Vector2.Zero;
         foreach (Node child in _corner.GetChildren())
         {
@@ -236,7 +238,7 @@ public partial class TitleRestLook : Node2D
 
     /// <summary>Where the words of the corner's buttons at the foot of <paramref name="display"/> stand down: their cells' tops.</summary>
     /// <param name="display">Where the whole display lies about the standard screen, in its pixels.</param>
-    private static int CornerWordsY(Rect2 display) => Mathf.FloorToInt(display.End.Y) - CornerInset - SmallHeight;
+    private protected static int CornerWordsY(Rect2 display) => Mathf.FloorToInt(display.End.Y) - CornerInset - SmallHeight;
 
     /// <summary>
     /// The rows of the corner's words' cells their letters are drawn in, from the top: from the top of an H to the row
@@ -265,18 +267,25 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>How much PRESS START shows <paramref name="age"/> updates into the rest: none while it waits, rising as it fades in, then all or none as it blinks.</summary>
+    /// <param name="rest">The title's rest's data, which says how long it waits, fades in, shows and is hidden.</param>
     /// <param name="age">0 as the title comes to rest.</param>
-    public static float PromptAlpha(int age)
+    public static float PromptAlpha(TitleRestData rest, int age)
     {
-        int since = age - PromptWait;
-        if (since < PromptFadeIn)
-            return CornerAlpha(age);
-        return (since - PromptFadeIn) % (PromptShown + PromptHidden) < PromptShown ? 1 : 0;
+        ArgumentNullException.ThrowIfNull(rest);
+        int since = age - rest.PromptWait;
+        if (since < rest.PromptFadeIn)
+            return CornerAlpha(rest, age);
+        return (since - rest.PromptFadeIn) % (rest.PromptShown + rest.PromptHidden) < rest.PromptShown ? 1 : 0;
     }
 
     /// <summary>How much the corner shows <paramref name="age"/> updates into the rest: as PRESS START fades in, and all of it after.</summary>
+    /// <param name="rest">The title's rest's data, which says how long PRESS START waits and fades in.</param>
     /// <param name="age">0 as the title comes to rest.</param>
-    public static float CornerAlpha(int age) => Math.Clamp((float)(age - PromptWait) / PromptFadeIn, 0, 1);
+    public static float CornerAlpha(TitleRestData rest, int age)
+    {
+        ArgumentNullException.ThrowIfNull(rest);
+        return Math.Clamp((float)(age - rest.PromptWait) / rest.PromptFadeIn, 0, 1);
+    }
 
     /// <summary>
     /// The spot the pointer stands over: while the box asks, YES or NO, if either; otherwise a corner button, nothing
@@ -296,7 +305,7 @@ public partial class TitleRestLook : Node2D
                 return spot;
         }
 
-        if (asking || _buttons.Any(button => button.Grow(NearMiss).HasPoint(at)))
+        if (asking || _buttons.Any(button => button.Grow(_rest.NearMiss).HasPoint(at)))
             return null;
         return TitleSpot.Elsewhere;
     }
@@ -315,17 +324,18 @@ public partial class TitleRestLook : Node2D
     /// as wide as the font's widest letters take less of their cell, so that a narrow letter, as I is, leaves no gap
     /// about it. Says how wide they are.
     /// </summary>
+    /// <param name="content">Where the lettering's fonts are read from.</param>
     /// <param name="name">What the node that holds them is called.</param>
     /// <param name="words">In any case: they are shown in capitals, a letter the font has not as half a cell of room.</param>
     /// <param name="lettering">Which size of the menus' lettering.</param>
     /// <param name="x">How far across, in the pixels of what they are added to.</param>
     /// <param name="y">How far down.</param>
-    public static (Node2D Words, int Width) Tight(string name, string words, OptionsMenuLook.Lettering lettering, int x, int y)
+    public static (Node2D Words, int Width) Tight(ContentLibrary content, string name, string words, OptionsMenuLook.Lettering lettering, int x, int y)
     {
         ArgumentNullException.ThrowIfNull(words);
         var laid = new Node2D { Name = name, Position = new Vector2(x, y) };
         var letters = new Node2D { Name = "Letters" };
-        Font font = OptionsMenuLook.Words("Sample", "H", lettering, 0, 0).LabelSettings.Font;
+        Font font = OptionsMenuLook.Words(content, "Sample", "H", lettering, 0, 0).LabelSettings.Font;
         int size = OptionsMenuLook.CellHeight(lettering);
         (float wideLeft, float wideRight) = InkOf(font, size, 'H') ?? (0, OptionsMenuLook.CellWidth);
         float pen = 0;
@@ -337,7 +347,7 @@ public partial class TitleRestLook : Node2D
                 continue;
             }
 
-            Label drawn = OptionsMenuLook.Words("Letter", letter, lettering, 0, 0);
+            Label drawn = OptionsMenuLook.Words(content, "Letter", letter, lettering, 0, 0);
             drawn.Position += new Vector2(Mathf.Round(pen - ink.Left + wideLeft), 0);
             letters.AddChild(drawn);
             pen += OptionsMenuLook.CellWidth - ((wideRight - wideLeft) - (ink.Right - ink.Left));
@@ -437,17 +447,7 @@ public partial class TitleRestLook : Node2D
             return;
         }
 
-        // The modern prompt breathes, where the cartridge-styled one blinks.
-        if (MainMenu.Drawn(_session))
-        {
-            int since = _age - PromptWait - PromptFadeIn;
-            _copyright.Modulate = new Color(1, 1, 1, CornerAlpha(_age));
-            _prompt.Modulate = new Color(1, 1, 1, since < 0 ? CornerAlpha(_age) : 0.8f + 0.2f * Mathf.Cos(since * Mathf.Tau / 180));
-            return;
-        }
-
-        _prompt.Modulate = new Color(1, 1, 1, Bars is { } bars && _age - PromptWait >= PromptFadeIn ? PromptOnTheBeat(bars) : PromptAlpha(_age));
-        _corner.Modulate = new Color(1, 1, 1, CornerAlpha(_age));
+        FadeAtRest();
     }
 
     /// <summary>Fades PRESS START and the corner as far as the lit entrance has brought them in, <paramref name="look"/>.</summary>
@@ -489,30 +489,7 @@ public partial class TitleRestLook : Node2D
         _spots.Remove(TitleSpot.Quit);
         _spots.Remove(TitleSpot.Update);
 
-        // With the modern menus the title says which button goes on and no more; the menus have the rest.
-        if (MainMenu.Drawn(_session))
-        {
-            Control press = ModernCorner.Prompt(_session, ModernTheme.Now, mark);
-            press.Position = new Vector2(OptionsMenuLook.ScreenWidth / 2f, PressY);
-            _prompt.AddChild(press);
-            Control copyright = ModernCorner.Copyright(_session, ModernTheme.Now);
-            copyright.Position = new Vector2(OptionsMenuLook.ScreenWidth / 2f, _display.End.Y - CopyrightUp);
-            _copyright.AddChild(copyright);
-            return;
-        }
-
-        string start = _session.Text.Get(mark == TitleMark.None ? "title_menu_tap" : "title_menu_start");
-        (Node2D prompt, int width) = Tight("Words", start, OptionsMenuLook.Lettering.Large, 0, PromptY);
-        prompt.Position = prompt.Position with { X = (OptionsMenuLook.ScreenWidth - width) / 2 };
-        _prompt.AddChild(prompt);
-
-        int right = Mathf.FloorToInt(_display.End.X) - CornerInset;
-        int bottom = CornerWordsY(_display);
-        Rect2 quit = LayButton(TitleSpot.Quit, Controls.Select, _session.Text.Get("title_menu_quit"), mark, right, bottom);
-        Rect2 settings = LayButton(TitleSpot.Settings, Controls.X, _session.Text.Get("title_menu_options"), mark, (int)quit.Position.X - CornerGap, bottom);
-        LayButton(TitleSpot.Mods, Controls.L, _session.Text.Get("title_menu_mods"), mark, (int)settings.Position.X - CornerGap, bottom);
-        if (update is not null)
-            LayButton(TitleSpot.Update, Controls.Y, _session.Text.Get("title_menu_update", ("version", update)), mark, right, Mathf.CeilToInt(_display.Position.Y) + CornerInset, _lit);
+        LayLook(mark, update);
     }
 
     /// <summary>
@@ -526,7 +503,7 @@ public partial class TitleRestLook : Node2D
     /// <param name="edge">In the standard screen's pixels, where its words' right end stands.</param>
     /// <param name="y">Where the tops of its words' cells are.</param>
     /// <param name="colour">Its words' colour; white where none is given.</param>
-    private Rect2 LayButton(TitleSpot spot, string control, string words, TitleMark mark, int edge, int y, Color? colour = null)
+    private protected Rect2 LayButton(TitleSpot spot, string control, string words, TitleMark mark, int edge, int y, Color? colour = null)
     {
         (Node2D holder, Rect2 area, _) = CornerButtons.Lay(_session, _lettering, _cornerFont, control, words, mark, edge, y, WordsInk, colour: colour);
         holder.Name = spot.ToString();
@@ -553,23 +530,25 @@ public partial class TitleRestLook : Node2D
     /// </summary>
     private void LayBox()
     {
-        _box.Position = new Vector2((OptionsMenuLook.ScreenWidth - BoxWidth) / 2, (OptionsMenuLook.ScreenHeight - BoxHeight) / 2);
-        _box.AddChild(new ColorRect { Name = "Fill", Color = BoxFill, Position = new Vector2(2, 2), Size = new Vector2(BoxWidth - 4, BoxHeight - 4), MouseFilter = Control.MouseFilterEnum.Ignore });
+        int boxWidth = _rest.BoxWidth, boxHeight = _rest.BoxHeight, frameCorner = _rest.FrameCorner, choicesY = _rest.ChoicesY;
+        _box.Position = new Vector2((OptionsMenuLook.ScreenWidth - boxWidth) / 2, (OptionsMenuLook.ScreenHeight - boxHeight) / 2);
+        Color fill = new Color(_rest.BoxFill) with { A = _rest.BoxFillShown };
+        _box.AddChild(new ColorRect { Name = "Fill", Color = fill, Position = new Vector2(2, 2), Size = new Vector2(boxWidth - 4, boxHeight - 4), MouseFilter = Control.MouseFilterEnum.Ignore });
         _box.AddChild(new NinePatchRect
         {
             Name = "Frame", Texture = _session.Content.LoadTexture(_data.HeadingFrame), TextureFilter = TextureFilterEnum.Nearest,
-            MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(BoxWidth, BoxHeight),
-            PatchMarginLeft = FrameCorner, PatchMarginTop = FrameCorner, PatchMarginRight = FrameCorner, PatchMarginBottom = FrameCorner,
+            MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(boxWidth, boxHeight),
+            PatchMarginLeft = frameCorner, PatchMarginTop = frameCorner, PatchMarginRight = frameCorner, PatchMarginBottom = frameCorner,
         });
-        (Node2D question, int questionWidth) = Tight("Question", _session.Text.Get("title_menu_quit_ask"), OptionsMenuLook.Lettering.Large, 0, QuestionY);
-        question.Position = question.Position with { X = (BoxWidth - questionWidth) / 2 };
+        (Node2D question, int questionWidth) = Tight(_session.Content, "Question", _session.Text.Get("title_menu_quit_ask"), OptionsMenuLook.Lettering.Large, 0, _rest.QuestionY);
+        question.Position = question.Position with { X = (boxWidth - questionWidth) / 2 };
         _box.AddChild(question);
-        (Node2D yes, int yesWidth) = Tight("Yes", _session.Text.Get("title_menu_yes"), OptionsMenuLook.Lettering.Large, 0, ChoicesY);
-        (Node2D no, int noWidth) = Tight("No", _session.Text.Get("title_menu_no"), OptionsMenuLook.Lettering.Large, 0, ChoicesY);
+        (Node2D yes, int yesWidth) = Tight(_session.Content, "Yes", _session.Text.Get("title_menu_yes"), OptionsMenuLook.Lettering.Large, 0, choicesY);
+        (Node2D no, int noWidth) = Tight(_session.Content, "No", _session.Text.Get("title_menu_no"), OptionsMenuLook.Lettering.Large, 0, choicesY);
         int high = OptionsMenuLook.CellHeight(OptionsMenuLook.Lettering.Large);
-        int third = BoxWidth / 3;
-        _yesAt = new Vector2(third - yesWidth / 2, ChoicesY);
-        _noAt = new Vector2(2 * third - noWidth / 2, ChoicesY);
+        int third = boxWidth / 3;
+        _yesAt = new Vector2(third - yesWidth / 2, choicesY);
+        _noAt = new Vector2(2 * third - noWidth / 2, choicesY);
         yes.Position = _yesAt;
         no.Position = _noAt;
         _box.AddChild(yes);

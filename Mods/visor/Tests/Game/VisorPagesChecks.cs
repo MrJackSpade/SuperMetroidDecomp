@@ -9,6 +9,7 @@ using Game.Data;
 using Game.Menus;
 using Game.Settings;
 using Godot;
+using Game.Loading;
 
 namespace Game.Tests.Mods.Visor;
 
@@ -53,7 +54,7 @@ public sealed class VisorPagesChecks
             projectMods: [new ProjectMod("visor")], first: static () => new SavedThenMap(VisorModChecks.Visor));
         play.Step();
         play.Step(GameAction.Confirm);
-        play.Steps(VisorSaveMapMotion.AnswersOn + 2);
+        play.Steps(VisorSaveMapMotion.AnswersOn(Hud.StylesOf(play.Session.Content).SaveMap.Motion) + 2);
         play.Session.DrawLooks();
         Expect.Equal(4f, LinesLit(StageOf(play)));
         play.Step(GameAction.Confirm);

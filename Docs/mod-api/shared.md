@@ -340,6 +340,46 @@ One rule of how something answers a hit: the hits it is for, and what becomes of
 | `outcome` | text | What becomes of the hit: "passes" (it takes no notice), "swallowed" (it is spent with nothing shown), "turned" (it is turned back), "nothing" (it lands and does no harm), or "reactions" (as the reactions say). |
 | `unless_harmed` | true or false; may be left out | Whether a hit that would do harm is answered as the reactions say after all; no when not given. |
 
+## IntroEggMotionData
+
+How the intro egg hatches and its larva moves: where and when, how fast, and how its shell and slime are thrown.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `hatch_x` | a whole number | How near Samus comes, across the room, before it hatches. |
+| `slime_shed_y` | a whole number | The height at which the larva sheds its slime. |
+| `landing_y` | a whole number | The height at which slime and shell land. |
+| `rise_above_samus` | a whole number | How far above Samus the larva rises. |
+| `dance_above_samus` | a whole number | How far above Samus the larva keeps as it follows her. |
+| `hang_updates` | a whole number | How long the larva hangs at the top of its rise. |
+| `crying_updates` | a whole number | For how long it cries as it follows her. |
+| `gain` | a number | What the larva's speed changes by each update, in pixels an update. |
+| `most_down` | a number | The most its speed comes to up or down, in pixels an update. |
+| `most_across` | a number | The most its speed comes to across, in pixels an update. |
+| `low_throw` | a list, each a number | How fast a thrown thing rises on each of its first updates; after them it falls faster each update. |
+| `high_throw_start` | a list, each a number | The faster updates a thing thrown high begins with, before those of the low throw. |
+| `shell_pieces` | a list, each a [IntroEggShellPieceData](#introeggshellpiecedata) | The shell's pieces, in the order of their pictures. |
+| `slime_drops` | a list, each a [IntroEggSlimeDropData](#introeggslimedropdata) | The drops of slime. |
+
+## IntroEggShellPieceData
+
+A piece of the intro egg's shell: where it starts and how far across it flies each update.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `x` | a whole number | How far across the room it starts. |
+| `y` | a whole number | How far down the room it starts. |
+| `drift` | a number | How far across it flies each update, in pixels. |
+
+## IntroEggSlimeDropData
+
+A drop of the slime the intro egg's larva sheds: how far across it flies each update, and whether it is thrown high.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `drift` | a number | How far across it flies each update, in pixels. |
+| `high` | true or false | Whether it is thrown high. |
+
 ## IntroEggValues
 
 What the data file of an intro egg gives it.
@@ -355,6 +395,23 @@ It has all a [RoomObjectValues](#roomobjectvalues) has, and:
 | `shell` | a list, each text | The pictures of the pieces of its shell, one for each piece. |
 | `shell_offset` | a [Point](#point) | Where the pieces of its shell lie from its place. |
 | `shell_curve_updates` | a whole number | How many updates the pieces of its shell take to fly their curve. |
+| `motion` | a [IntroEggMotionData](#introeggmotiondata); may be left out | How it hatches and its larva moves, which the project's own file of it gives. |
+
+## IntroMotherBrainFightData
+
+How the intro mother brain's fight goes: her hits, her rings, and her blowing up.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `hits_to_explode` | a whole number | How many missiles it takes to set her blowing up. |
+| `flash_updates` | a whole number | How long she flashes at each missile. |
+| `exploding_updates` | a whole number | How long she blows up for before she asks for the next page. |
+| `ring_still_updates` | a whole number | How many updates a ring holds still, the one it appears on first. |
+| `ring_knockback_updates` | a whole number | How many updates the ring that strikes Samus throws her back for, and leaves her safe for. |
+| `waves` | a list, each a [IntroRingWaveData](#introringwavedata) | The waves of rings, in order. |
+| `small_blasts` | a list, each a [TimedBlastData](#timedblastdata) | The small blasts, each from her middle. |
+| `big_blasts` | a list, each a [TimedBlastData](#timedblastdata) | The big blasts, given as the small ones are, and waiting from the same update. |
+| `shake_pixels` | a whole number | How far the room's picture jumps as she blows up, in pixels. |
 
 ## IntroMotherBrainValues
 
@@ -367,6 +424,27 @@ It has all a [EnemyValues](#enemyvalues) has, and:
 | `ring` | text | The effect of a ring, by the data file of its timeline. |
 | `small_explosion` | text | The effect of a small blast. |
 | `big_explosion` | text | The effect of a big blast. |
+| `fight` | a [IntroMotherBrainFightData](#intromotherbrainfightdata); may be left out | How her fight goes, which the project's own file of her gives. |
+
+## IntroRingData
+
+One of the rings the intro mother brain sends at Samus.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `x` | a whole number | How far across the room it appears. |
+| `y` | a whole number | How far down the room it appears. |
+| `drift` | a number | How far across it drifts each update, in pixels. |
+| `strikes` | true or false | Whether it strikes Samus. |
+
+## IntroRingWaveData
+
+A wave of the rings the intro mother brain sends at Samus.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `wait` | a whole number | How long it waits after the wave before it. |
+| `rings` | a list, each a [IntroRingData](#introringdata) | Its rings. |
 
 ## LeftEffectData
 
@@ -636,6 +714,15 @@ How hard something is felt in the player's hands: a controller's weak motor or i
 | `light` | Light: the weak motor, as a small explosion is felt. |
 | `heavy` | Heavy: the strong motor, as a great blast's and an escape's explosions are felt. |
 
+## SaveRefillData
+
+One amount a save station fills before it asks to save, and by how much an update.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `amount` | text | The amount it fills, by its name in the inventory: "energy", "reserve_energy", "missiles" and so on. |
+| `each_update` | a whole number | How much of it is filled on each update, no further than full; more than none. |
+
 ## ScatterData
 
 A box things are scattered about in, at places drawn at random.
@@ -816,6 +903,16 @@ Where a small picture lies in a sheet of them.
 | `row` | a whole number | Its row. |
 | `turn` | a whole number; may be left out | How it is turned in itself from the way the sheet has it, as a number: 1 flipped left for right, 2 top for bottom, 4 rows made columns, added together and done in the order 4, 2, 1; not given, as the sheet has it. |
 
+## TimedBlastData
+
+A blast a cinematic sets off: where it goes off and how long it waits.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `x` | a whole number | How far right of the middle of what blows up it goes off, in pixels. |
+| `y` | a whole number | How far below that middle it goes off, in pixels. |
+| `delay` | a whole number | The update it goes off on, the one it is set on counted as the first. |
+
 ## TimelineData
 
 A timed sequence of pictures and cues, as a data file writes it.
@@ -853,3 +950,4 @@ One step of a timeline: the picture shown, for how long, and the cues it gives.
 | `turn` | a whole number; may be left out | How the step is shown turned about the place of the thing shown, as the number of a turn's flags (1 flipped left for right, 2 top for bottom, 4 its rows made its columns, done in the order 4, 2, 1); none, the timeline's. |
 | `pieces` | a list, each a [TimelinePieceData](#timelinepiecedata); may be left out | The pieces shown together in place of one picture, the first the furthest beneath: one sprite shown several times, or several. |
 | `pictures` | a list, each text; may be left out | The pictures of the parts of a thing drawn in parts, in place of one picture. |
+| `form` | text; may be left out | The name of the form what shows this step is given by whatever draws it otherwise than by its picture; none where it is shown as its picture. The engine carries it and reads nothing of it. |

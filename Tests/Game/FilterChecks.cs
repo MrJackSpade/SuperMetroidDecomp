@@ -675,7 +675,7 @@ public sealed class FilterChecks
         Expect.Equal(null, new PlayerChoices(session.Configuration).Filter, "the filter chosen");
         Expect.Equal(null, shown.Filter(session), "over the menu");
 
-        System.Reflection.FieldInfo lifted = typeof(Menus.OptionsMenuMode).GetField("_liftedByTap", Inside)!;
+        System.Reflection.FieldInfo lifted = typeof(Menus.ModernSettingsMode).GetField("_liftedByTap", Inside)!;
         lifted.SetValue(menu, true);
         play.Run(30);
         Expect.True(shown.Filter(session) is RetroArchFilter { Preset: var over } && over.EndsWith("stock.slangp", StringComparison.Ordinal), "over the room shown alone");

@@ -51,6 +51,34 @@
   "roll": [0.03, 0.1, 0.1],
   "orange": [1.0, 0.62, 0.2]
  },
+ "glass": {
+  "focus": 0.2,
+  "closing_seconds": 0.3,
+  "settled_seconds": 1.5,
+  "closing_pace": 1.25,
+  "long_line": 175.0,
+  "comes_in": 0.15,
+  "breath_seconds": 3.6,
+  "rim_every": 5.0,
+  "rim_seconds": 1.1,
+  "roll_seconds": 7.0,
+  "spark_rate": 5.0,
+  "spark_share": 0.007,
+  "spark_gain": 0.9,
+  "flare_rate": 1.5,
+  "flare_share": 0.018,
+  "flare_gain": 0.6,
+  "flare_fade": 1.8
+ },
+ "script": {
+  "begins": 45,
+  "title_updates": 48,
+  "rest_updates": 36,
+  "lag_per_line": 6,
+  "lag_most": 36,
+  "rim_across": 4,
+  "rim_down": 2
+ },
  "notices": [
   "save_confirmation",
   "gunship_save_confirmation",

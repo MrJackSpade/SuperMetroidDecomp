@@ -189,6 +189,140 @@ public sealed partial class SamusValues : PlayerValues
     /// <summary>How many updates she is held where a shinespark ended.</summary>
     public int ShinesparkCrashUpdates { get; set; } = 30;
 
+    /// <summary>How far the echoes of a shinespark's crash move out or in each update, in pixels.</summary>
+    public int ShinesparkCrashRadiusStep { get; set; } = 4;
+
+    /// <summary>How far out the echoes of a shinespark's crash circle from, in pixels.</summary>
+    public int ShinesparkCrashCirclingRadius { get; set; } = 12;
+
+    /// <summary>How far each echo of a shinespark's crash turns an update.</summary>
+    public int ShinesparkCrashTurn { get; set; } = 4;
+
+    /// <summary>How far behind her flight across, in whole pixels, the view takes her to have stood at most in a shinespark.</summary>
+    public int ShinesparkViewLagAcross { get; set; } = 15;
+
+    /// <summary>How far behind her flight upward, in whole pixels, the view takes her to have stood at most in a shinespark.</summary>
+    public int ShinesparkViewLagUp { get; set; } = 14;
+
+    /// <summary>How fast she falls as she is shoved aside, in pixels each update.</summary>
+    public int ShoveFallSpeed { get; set; } = 5;
+
+    /// <summary>
+    /// How many updates a fired beam keeps her own bombs from throwing her: the update it is fired on and those after
+    /// it.
+    /// </summary>
+    public int BeamHoldsBombsOffUpdates { get; set; } = 10;
+
+    /// <summary>How many updates a fired missile or super missile keeps her own bombs from throwing her.</summary>
+    public int MissileHoldsBombsOffUpdates { get; set; } = 20;
+
+    /// <summary>
+    /// How many pixels above where it is left a wall jump's dust is drawn: left where the cartridge leaves it, at the
+    /// bottom row of her body, it showed too far beneath her as she rose (#4383). Its place, which says when it leaves
+    /// the view, is the cartridge's; only its picture is raised.
+    /// </summary>
+    public int WallJumpEffectRaised { get; set; } = 8;
+
+    /// <summary>The wait between her shots that the X-ray scope holds her weapons at, on every update its time stands still.</summary>
+    public int ScopeShotWait { get; set; } = 32;
+
+    /// <summary>
+    /// The least half height of an upright body, in pixels. With no room above or below, a body shorter than this, the
+    /// ball's, stays as it is where an upright one is put in the crouch.
+    /// </summary>
+    public int SmallestUprightHalfHeight { get; set; } = 8;
+
+    /// <summary>
+    /// How much a body must grow, in pixels, for the blocks to be felt for in two goes: such a growth is first tried to
+    /// the middle of the block step it ends in, and stops there when that is blocked.
+    /// </summary>
+    public int TwoGoGrowth { get; set; } = 8;
+
+    /// <summary>The pictures of her stride on which a foot comes down, counted from nought.</summary>
+    public int[] FootContacts { get; set; } = [];
+
+    /// <summary>
+    /// The stage whose pace the stride takes after the boost's echo was turned away: the cartridge picks it by the
+    /// number the echo's sound has, which is what the request leaves where it would leave how many were waiting.
+    /// </summary>
+    public int PaceAfterEchoTurnedAway { get; set; } = 3;
+
+    /// <summary>How far the cartridge's turn to face the screen lifts her, out of a body of another height, in pixels.</summary>
+    public int FrontViewLift { get; set; } = 3;
+
+    /// <summary>
+    /// The damage, once her suit has lessened it, that the cartridge takes for none at all where a shot of her own
+    /// lands on her ($91:DF51).
+    /// </summary>
+    public int UnfeltDamage { get; set; } = 300;
+
+    /// <summary>How many updates longer a weapon's hit makes an enemy flash than a blow of her body does.</summary>
+    public int WeaponFlashUpdates { get; set; } = 8;
+
+    /// <summary>The longest wait between her shots a missile's explosion leaves.</summary>
+    public int MissileImpactWait { get; set; } = 20;
+
+    /// <summary>How many updates pass between one echo of hers being left and the next.</summary>
+    public int EchoEvery { get; set; } = 4;
+
+    /// <summary>How fast her echoes close on her when she slows, in pixels an update.</summary>
+    public int EchoDepartureSpeed { get; set; } = 8;
+
+    /// <summary>How fast her echoes draw level with her, in pixels an update.</summary>
+    public int EchoLevelling { get; set; } = 2;
+
+    /// <summary>
+    /// How many counts her landing on her knees, drained, holds for, the update she lands on counting the first: Up is
+    /// taken only once they have run out, as the cartridge's drained crouch takes it only from its held kneel, after its
+    /// landing.
+    /// </summary>
+    public int DrainedLandingCounts { get; set; } = 8;
+
+    /// <summary>For how many updates an enemy she launches a wall jump from is shown shaken.</summary>
+    public int WallJumpShakeUpdates { get; set; } = 64;
+
+    /// <summary>Where on the screen she is put as she collects a suit, in pixels from the view's corner.</summary>
+    public Point SuitCollectScreenPlace { get; set; } = new();
+
+    /// <summary>
+    /// The width and height of a beam's explosion that the burst of a bomb is sent on as, in pixels. The cartridge's
+    /// beam's explosion is its middle point alone; this is the least a projectile that meets anything may be.
+    /// </summary>
+    public int BombBurstBeamExplosionSize { get; set; } = 2;
+
+    /// <summary>The width and height of a missile's explosion that the burst of a bomb is sent on as, in pixels.</summary>
+    public int BombBurstMissileExplosionSize { get; set; } = 16;
+
+    /// <summary>How far below the top of her body a standing figure's visor is, in pixels, where her visor's light stands before any picture of hers has shown one.</summary>
+    public int VisorBelowBodyTop { get; set; } = 4;
+
+    /// <summary>How far toward the way she faces, from the middle of her body, a standing figure's visor is, in pixels.</summary>
+    public int VisorTowardFacing { get; set; } = 3;
+
+    /// <summary>How far the tear of the Spacetime Beam reaches about her as the beam is pressed, in pixels of the game.</summary>
+    public float SpacetimePinchReachLeast { get; set; } = 28f;
+
+    /// <summary>How far the tear of the Spacetime Beam reaches about her as the warp's second ends, in pixels of the game.</summary>
+    public float SpacetimePinchReachGathered { get; set; } = 64f;
+
+    /// <summary>How far the tear of the Spacetime Beam reaches about her at the reset, in pixels of the game.</summary>
+    public float SpacetimePinchReachCharged { get; set; } = 220f;
+
+    /// <summary>The pictures of her stride, counted from nought, on which a foot comes down ahead of her and bubbles rise from it under water.</summary>
+    public int[] StepBubbleFootfalls { get; set; } = [];
+
+    /// <summary>How strongly her body's light falls about her while her body shines.</summary>
+    public float BodyGlowShiningStrength { get; set; } = 3f;
+
+    /// <summary>How strongly her body's light falls about her through a crystal flash, the brightest of them.</summary>
+    public float BodyGlowFlashStrength { get; set; } = 12f;
+
+    /// <summary>How far her body's light reaches while her body shines, as a scale of its picture.</summary>
+    public float BodyGlowShiningReach { get; set; } = 1.8f;
+
+    /// <summary>How far her body's light reaches through a crystal flash, as a scale of its picture.</summary>
+    public float BodyGlowFlashReach { get; set; } = 3.2f;
+
     /// <summary>How much energy the reserve tanks give back each update while refilling her.</summary>
     public int ReserveRefillPerUpdate { get; set; } = 1;
 
@@ -203,6 +337,18 @@ public sealed partial class SamusValues : PlayerValues
 
     /// <summary>How many updates pass between one piece of ammunition and the next in a crystal flash.</summary>
     public int CrystalFlashDrainEvery { get; set; } = 8;
+
+    /// <summary>How many updates she rises for as a crystal flash begins.</summary>
+    public int CrystalFlashRiseUpdates { get; set; } = 10;
+
+    /// <summary>How far she rises in each of them, in pixels.</summary>
+    public int CrystalFlashRiseStep { get; set; } = 2;
+
+    /// <summary>
+    /// How many updates a crystal flash's finish goes on for after the one that takes the last of her ammunition: its
+    /// three pictures end on the eighth, which shows her standing, and the ninth lets her go.
+    /// </summary>
+    public int CrystalFlashFinishUpdates { get; set; } = 9;
 
     /// <summary>How many pixels a jump from a crouch with her arm level lifts her before it begins.</summary>
     public int CrouchJumpLift { get; set; } = 10;
@@ -233,6 +379,9 @@ public sealed partial class SamusValues : PlayerValues
     /// <summary>How long she is kept from firing each update the ice special attack's lights circle her.</summary>
     public int IceSpecialAttackCircleHoldUpdates { get; set; } = 2;
 
+    /// <summary>Where each of the wave special attack's four lights starts, from her, in pixels.</summary>
+    public List<Point> WaveSpecialAttackStarts { get; set; } = [];
+
     /// <summary>
     /// How much faster the X-ray scope's cone opens each update, in 256ths of a turn: it opens by nothing at first, and
     /// each update by this much more than the update before.
@@ -262,6 +411,15 @@ public sealed partial class SamusValues : PlayerValues
 
     /// <summary>How far the X-ray scope sees, in pixels.</summary>
     public int XrayReach { get; set; } = 256;
+
+    /// <summary>How far above her middle the scope looks from while she stands, in pixels.</summary>
+    public int XrayStandingEyeHeight { get; set; } = 16;
+
+    /// <summary>How far above her middle the scope looks from while she crouches, in pixels.</summary>
+    public int XrayCrouchingEyeHeight { get; set; } = 12;
+
+    /// <summary>How far ahead of her middle, the way she faces, the scope looks from, in pixels.</summary>
+    public int XrayEyeAhead { get; set; } = 3;
 
     /// <summary>The whole pixels an update a plain fall must reach for its fast-fall pictures to be shown.</summary>
     public int FastFallLookSpeed { get; set; } = 5;

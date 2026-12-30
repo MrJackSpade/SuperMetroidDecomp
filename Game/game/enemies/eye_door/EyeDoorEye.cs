@@ -369,7 +369,7 @@ public partial class EyeDoorEye : Enemy, Rooms.IShownAtRest
     /// <param name="at">Where in the room it is left.</param>
     /// <returns>True where the room had a place for it.</returns>
     protected virtual bool Leave(string effect, PixelPosition at) =>
-        effect.Length > 0 && Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, standing: Standing.Hindmost));
+        effect.Length > 0 && Compatibility.EnemyEffects.LeaveWhereverSeen(Room, effect, at, Standing.Hindmost) is not null;
 
     /// <summary>Whether Samus is within so many blocks of it, across and down.</summary>
     /// <param name="blocks">The most blocks there may be between her block and its own, across (X) and down (Y), either way.</param>

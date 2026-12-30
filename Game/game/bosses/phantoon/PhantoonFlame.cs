@@ -64,7 +64,7 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
     /// <param name="angle">The way it sets off, in 256ths of a turn clockwise from straight up.</param>
     public virtual void Spiral(Phantoon phantoon, int angle)
     {
-        (_phantoon, _angle, _turn, _radius) = (phantoon, angle, 2, 0);
+        (_phantoon, _angle, _turn, _radius) = (phantoon, angle, Values.SpiralTurn, 0);
         _doing.ChangeTo(new Spiralling());
     }
 
@@ -176,7 +176,7 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
                 return flame._doing.Current;
             }
 
-            flame._angle++;
+            flame._angle += flame.Values.RingTurn;
             flame.PlaceOnRing();
             return flame._doing.Current;
         }
@@ -233,7 +233,7 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
             {
                 // Whatever stops it up or down is a bounce, and it goes no way across on that update. Each
                 // bounce is lower than the last, and after the third it burns out where it lies.
-                if (++flame._bounces < 3)
+                if (++flame._bounces < flame.Values.Bounces)
                     flame.Velocity = flame.Velocity.WithY(Pixels.FromWhole(-(flame.Values.LeapSpeed - flame._bounces)));
                 else
                     flame.Rest();
@@ -254,7 +254,7 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
         public override State<PhantoonFlame> Step(PhantoonFlame flame)
         {
             Room room = flame.Room;
-            flame._radius += flame._doing.Current is Raging ? 4 : 2;
+            flame._radius += flame._doing.Current is Raging ? flame.Values.RageSpeed : flame.Values.SpiralSpeed;
             flame._angle += flame._turn;
             flame.PlaceOnRing();
             if (flame.Position.X.Whole is < 0 or >= 256 || flame.Position.Y.Whole is < 0 or >= 256)
@@ -270,7 +270,7 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
         public override State<PhantoonFlame> Step(PhantoonFlame flame)
         {
             Room room = flame.Room;
-            flame._radius += flame._doing.Current is Raging ? 4 : 2;
+            flame._radius += flame._doing.Current is Raging ? flame.Values.RageSpeed : flame.Values.SpiralSpeed;
             flame._angle += flame._turn;
             flame.PlaceOnRing();
             if (flame.Position.X.Whole is < 0 or >= 256 || flame.Position.Y.Whole is < 0 or >= 256)

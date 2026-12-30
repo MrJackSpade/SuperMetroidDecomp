@@ -10,24 +10,11 @@ namespace Game;
 /// <summary>
 /// The rules of the weapon readout (<see cref="WeaponReadout"/>): where its parts lie in its column, how a count is
 /// coloured and laid out, how its meter is cut into sections, and how its colours keep to what the console could show.
+/// The column's sizes and the meter's sections are the readout's data's (<see cref="ReadoutColumnData"/>), which each
+/// rule that goes by them is given.
 /// </summary>
 public static class WeaponReadoutRules
 {
-    /// <summary>How wide the column is: odd, as every part in it is, so each part centres on the same pixel.</summary>
-    public const int Column = 17;
-
-    /// <summary>How tall the column is, from the top of the item's picture to the dots' bottom.</summary>
-    public const int Height = 30;
-
-    /// <summary>How far the figures' pitch is: five pixels and a gap.</summary>
-    public const int FigurePitch = 6;
-
-    /// <summary>How much an expansion holds, the smallest section the meter has.</summary>
-    public const int Expansion = 5;
-
-    /// <summary>The most sections the meter has.</summary>
-    public const int MostSections = 8;
-
     /// <summary>How full a count is: full, low (a quarter of what she can carry or less), or empty.</summary>
     public enum Level
     {
@@ -48,27 +35,31 @@ public static class WeaponReadoutRules
         amount <= 0 ? Level.Empty : amount * 4 <= capacity ? Level.Low : Level.Full;
 
     /// <summary>How much each of the meter's sections holds: an expansion, or ten, twenty-five or fifty where there would be more than eight.</summary>
+    /// <param name="column">The readout's data, which lists what a section may hold and the most sections there are.</param>
     /// <param name="capacity">The most she can carry, which the sections together hold.</param>
-    public static int PerSection(int capacity)
+    public static int PerSection(ReadoutColumnData column, int capacity)
     {
-        foreach (int per in new[] { Expansion, 10, 25, 50, 100 })
+        ArgumentNullException.ThrowIfNull(column);
+        foreach (int per in column.SectionHolds)
         {
-            if (capacity <= per * MostSections)
+            if (capacity <= per * column.MostSections)
                 return per;
         }
-        return (capacity + MostSections - 1) / MostSections;
+        return (capacity + column.MostSections - 1) / column.MostSections;
     }
 
     /// <summary>
     /// The meter's sections, from the left of the column: each its left edge and width, a pixel apart, the last running
     /// to the column's right edge.
     /// </summary>
+    /// <param name="column">The readout's data, which says how wide the column is and how its sections are cut.</param>
     /// <param name="capacity">The most she can carry, which says how many sections there are; one at least.</param>
-    public static (int From, int Width)[] Sections(int capacity)
+    public static (int From, int Width)[] Sections(ReadoutColumnData column, int capacity)
     {
-        int per = PerSection(capacity);
+        ArgumentNullException.ThrowIfNull(column);
+        int per = PerSection(column, capacity);
         int count = Math.Max(1, (capacity + per - 1) / per);
-        double pitch = (double)Column / count;
+        double pitch = (double)column.Wide / count;
         var sections = new (int, int)[count];
         for (int index = 0; index < count; index++)
         {
@@ -78,21 +69,33 @@ public static class WeaponReadoutRules
         return sections;
     }
 
-    /// <summary>The most a count shows: three figures fill the column.</summary>
-    public const int MostShown = 999;
-
     /// <summary>How many figures a count is shown in: as many as what she can carry needs, or as the count needs where that is more, three at most.</summary>
+    /// <param name="column">The readout's data, which says the most a count shows.</param>
     /// <param name="amount">The count shown, which widens the row where it needs more figures than the most she can carry.</param>
     /// <param name="capacity">The most she can carry, by which a small count has noughts before it.</param>
-    public static int Slots(int amount, int capacity) => Math.Max(Figures(Math.Min(amount, MostShown)), Figures(Math.Min(capacity, MostShown)));
+    public static int Slots(ReadoutColumnData column, int amount, int capacity)
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        return Math.Max(Figures(Math.Min(amount, column.MostShown)), Figures(Math.Min(capacity, column.MostShown)));
+    }
 
     /// <summary>Where, from the column's left, a row of <paramref name="slots"/> figures starts so it centres.</summary>
+    /// <param name="column">The readout's data, which says how wide the column is and how far apart its figures stand.</param>
     /// <param name="slots">How many figures the row has, leading noughts among them, 1 to 3.</param>
-    public static int FiguresFrom(int slots) => (Column - (slots * FigurePitch - 1)) / 2;
+    public static int FiguresFrom(ReadoutColumnData column, int slots)
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        return (column.Wide - (slots * column.FigurePitch - 1)) / 2;
+    }
 
     /// <summary>Where, from the column's left, a row of <paramref name="count"/> two-pixel dots a pixel apart starts.</summary>
+    /// <param name="column">The readout's data, which says how wide the column is.</param>
     /// <param name="count">How many things Select steps through, a dot for each; more than six reach past the column.</param>
-    public static int DotsFrom(int count) => (Column - (count * 3 - 1)) / 2;
+    public static int DotsFrom(ReadoutColumnData column, int count)
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        return (column.Wide - (count * 3 - 1)) / 2;
+    }
 
     /// <summary>
     /// The count shown <paramref name="elapsed"/> updates into a climb from <paramref name="from"/> to

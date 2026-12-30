@@ -5,6 +5,8 @@ using Engine.Ui;
 using Game.Cinematics;
 using Game.Data;
 using Godot;
+using Game.Loading;
+using Game.WaysToPlay;
 
 namespace Game.Menus;
 
@@ -24,7 +26,7 @@ public partial class WaysToPlayMode(IReadOnlyList<string> newGameFacts, Func<Gam
     private OptionsMenuData? _data;
 
     /// <summary>A take a tap asked for, waiting out its flash.</summary>
-    private readonly TapTake _tapTake = new();
+    private readonly RowsAsk _rowsAsk = new();
 
     private ModernScreen? _modern;
     private Func<GameMode>? _afterwards;
@@ -65,18 +67,7 @@ public partial class WaysToPlayMode(IReadOnlyList<string> newGameFacts, Func<Gam
             return Leave(back, sceneToo: false);
         }
 
-        (int? pointed, bool taken) = input.Pointer.Asks(corner.On(input.Pointer) ? null : modern.Page.RowAt(input.Pointer));
-        if (pointed is { } row && row != _row)
-            MoveTo(row);
-        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => modern.Page.Flash(_row));
-        int rows = _ways.Length + 1, move = input.WasAsked(GameAction.MenuUp) ? rows - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
-        if (move != 0 && !taken)
-        {
-            MoveTo((_row + move) % rows);
-            return this;
-        }
-
-        if (!taken && !input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause) && !corner.Pressed(input, Controls.A))
+        if (_rowsAsk.Step(modern, input, () => _row, _ways.Length + 1, MoveTo) is RowsAsk.Asked.Nothing or RowsAsk.Asked.Moved)
             return this;
         Sound(_data!.SelectSound);
         int chosen = _row;
@@ -100,7 +91,7 @@ public partial class WaysToPlayMode(IReadOnlyList<string> newGameFacts, Func<Gam
 
     private void ShowModern()
     {
-        string Words(string words) => string.Join(' ', words.Split('\n')) is var line && line == line.ToUpperInvariant() ? ModernWords.Cased(line) : line;
+        string Words(string words) => string.Join(' ', words.Split('\n')) is var line && line == line.ToUpperInvariant() ? ModernWords.Cased(Session.Text, line) : line;
         _modern!.Page.Show(new ModernSheet(Session.Text.Get("menus_ways"),
             [
                 new ModernRow(Session.Text.Get("menus_ways_game")) { Under = Words(Session.Text.Get("modes_game_description")) },

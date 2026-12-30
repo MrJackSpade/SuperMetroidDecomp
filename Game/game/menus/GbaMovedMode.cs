@@ -55,8 +55,8 @@ public partial class GbaMovedMode : RowsScreen, Settings.IShownUnfiltered
         layer.AddChild(OptionsMenuLook.Heading(Session, data, Session.Text.Get("menu_controls"), 0, OptionsMenuLook.ScreenWidth));
         string[] lines = [.. Session.Text.Get("gba_moved").Split('\n').SelectMany(line => OptionsMenuLook.Wrapped(line, LineLetters))];
         for (int at = 0; at < lines.Length; at++)
-            layer.AddChild(OptionsMenuLook.Words($"Line{at}", lines[at], OptionsMenuLook.Lettering.Small, LinesX, LinesY + at * LineStep));
-        MenuRows rows = OptionsMenuLook.Rows([.. Choices.Select(choice => new MenuRows.Row(Session.Text.Get(choice)))], OptionsMenuLook.NameX, values: null, firstRowY: RowsY);
+            layer.AddChild(OptionsMenuLook.Words(Session.Content, $"Line{at}", lines[at], OptionsMenuLook.Lettering.Small, LinesX, LinesY + at * LineStep));
+        MenuRows rows = OptionsMenuLook.Rows(Session.Content, [.. Choices.Select(choice => new MenuRows.Row(Session.Text.Get(choice)))], OptionsMenuLook.NameX, values: null, firstRowY: RowsY);
         layer.AddChild(rows);
         return new Laid(rows, cursor, Fade: null, data.MoveSound);
     }
@@ -72,7 +72,7 @@ public partial class GbaMovedMode : RowsScreen, Settings.IShownUnfiltered
     private GameMode Leave(int row)
     {
         Sound((_data ?? throw NotShown()).SelectSound);
-        return row == 0 ? new TitleMode(TitleMode.Beginning.Afresh) : new ModsMode();
+        return row == 0 ? new TitleMode(TitleMode.Beginning.Afresh) : ModsMode.For(Session);
     }
 
     /// <summary>The error of using the screen before it has been entered.</summary>

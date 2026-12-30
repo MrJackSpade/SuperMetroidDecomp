@@ -168,7 +168,7 @@ public sealed class BoilingLiquidLookChecks
             end }
             """));
         Room room = LiquidRuns.Shown(play, AcidRoom, AcidEntry);
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
+        Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "play goes on with its looks");
         (BoilingLiquid hot, Node2D drawn, Liquid liquid) = HotOf(room);
         Expect.Equal("", LiquidRuns.LampsOf(hot));
         Expect.True(hot.Visible && drawn.Visible && !liquid.Visible, "the game's hot liquid is drawn in the liquid's place still");
@@ -210,7 +210,7 @@ public sealed class BoilingLiquidLookChecks
         Expect.Equal(2, LampsLit(hot));
         ShowIn3D(play, true);
         Expect.Equal(2, LampsLit(hot));
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
+        Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "play goes on with its looks");
     }
 
     /// <summary>Switches the 3D effects on or off, as the options menu does, and draws a frame.</summary>
@@ -239,7 +239,7 @@ public sealed class BoilingLiquidLookChecks
         play.Enter("rooms/brinstar/skree_boost.room", "ToRedTower");
         play.Session.Progress.Record(Game.Data.StoryEvents.LowerNorfairAcidLowered);
         Room room = LiquidRuns.Shown(play, AcidStatue, "ToMainHall");
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "no look is asked for the lamps of the acid that is gone");
+        Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "no look is asked for the lamps of the acid that is gone");
         Expect.Equal("BoilingLook3", string.Join(" ", room.GetChildren().OfType<BoilingLiquid>().Select(hot => hot.Name.ToString())));
         Expect.Equal(0, LampsLit(room.GetNode<BoilingLiquid>("BoilingLook3")), "the look is asked for the lowered acid's lamps and takes their place");
     }

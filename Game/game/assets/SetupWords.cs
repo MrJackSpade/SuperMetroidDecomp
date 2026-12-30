@@ -40,6 +40,9 @@ public static class SetupWords
     /// <summary>That the <c>{file}</c> in the zip chosen is too large to make the assets from.</summary>
     public const string ZipTooLarge = "assets_zip_too_large";
 
+    /// <summary>That the <c>{file}</c> in the zip chosen is not of the size the zip gives it.</summary>
+    public const string ZipWrongSize = "assets_zip_wrong_size";
+
     /// <summary>That there is no file at the <c>{path}</c> the launcher gave.</summary>
     public const string NoFileAt = "assets_no_file_at";
 

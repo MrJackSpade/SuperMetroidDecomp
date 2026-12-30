@@ -13,6 +13,121 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### crocomire: what you can call
 
+#### `self:whole256ths(quickening)`
+
+A quickening as a speed takes it: its whole 256ths of a pixel, with what is finer left out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `quickening` | number | The quickening, as finely as it is kept. |
+
+**Gives** number: the quickening in whole 256ths of a pixel.
+
+#### `self:step_in_acid()`
+
+Moves one update of what it does in the acid.
+
+#### `self:smoke_acid()`
+
+Each time its wait runs out the acid raises a cloud of smoke about it, by the number last drawn: up to 63 pixels to one side of it, and up to 31 above a line a little under the acid's surface.
+
+#### `self:show_melting()`
+
+Shows as much of its melting body as stands above the acid at the height it is at.
+
+#### `self:next_acid_step()`
+
+Goes on to the next thing it does in the acid, and returns whether there is one; after the last, its skeleton is carried off down the river.
+
+**Gives** boolean: true while there is another.
+
+#### `self:watch_bridge()`
+
+Crumbles the bridge as it steps onto it, and drops it into the acid once it is far enough out.
+
+#### `self:step_death()`
+
+Moves its long death on by one update.
+
+#### `self:decide()`
+
+Decides, at a pause in its timeline, what it does next; returns the timeline to change to, if any.
+
+**Gives** text or nil: the timeline's name; none to go on as it is.
+
+#### `self:take_pending_hit()`
+
+Takes note of a waiting hit, and returns whether there was one.
+
+**Gives** boolean: true where a hit was waiting.
+
+#### `self:step_back_if_hit()`
+
+Steps back if a hit is waiting; the stage that asked goes on to the next where it does.
+
+**Gives** text or nil: the timeline to change to, or null with no hit waiting.
+
+#### `self:spit(gradient)`
+
+Spits one ball of fire, aimed on a slant.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `gradient` | whole number | How far down it is aimed over the volley's reach to the left, in pixels; up, where less than nothing. |
+
+#### `self:aim_just_spat()`
+
+Gives the fire spat in the last update the speed it is aimed at.
+
+#### `self:stands_in_her_way()`
+
+Whether it stands in Samus's way: solid to her, and something her grapple's line takes hold of. It does from its room's setup until she has come back to the wall its skeleton waits behind; never as a corpse.
+
+**Gives** boolean.
+
+#### `self:can_be_latched()`
+
+Whether the grapple beam can take hold of it now: while it stands in her way, alive.
+
+**Gives** boolean.
+
+#### `self:latch_point()`
+
+Where the grapple beam holds it: at its middle.
+
+**Gives** x: number, y: number.
+
+#### `self:latched(at_x, at_y)`
+
+Her grapple's line taking hold of it makes it flash, as a hit that hurt it does, and no more.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_x` | number | Where the line took hold, which makes no difference to it. Across. |
+| `at_y` | number | Where the line took hold, which makes no difference to it. Down. |
+
+#### `self:unlatched()`
+
+Called as the grapple beam lets go of it.
+
+#### `self:shape_solid()`
+
+Puts its solid body as the fight has it: its whole size while it fights, as high as the acid leaves of it once the bridge has given way, and nothing once it no longer stands in her way.
+
+#### `self:block_samus()`
+
+Keeps Samus from ever getting past it: at its near edge she is hurt and thrown back, whether or not a hit a moment ago has made her safe, as the cartridge hurts her here without asking.
+
+#### `self:wall_rumble()`
+
+How far the wall it hides behind is rattled up or down this update, in pixels; zero when it is not.
+
+**Gives** whole number.
+
+#### `self:rumble()`
+
+Shakes the hidden wall up and down, harder and then easing, until its skeleton is ready to break out.
+
 #### `self:corpse()`
 
 Whether this is the skeleton a room where it has been beaten shows: dead and still.
@@ -54,6 +169,20 @@ Sets it: the things of its room told what becomes of its arena, which change the
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `told_of_arena` | something of the game's own, to keep and to give back | The things of its room told what becomes of its arena, which change the room's terrain for it: "bridge_crumbles_1" and so on as it steps onto the bridge, "bridge_fell", "reached_the_wall" as its skeleton comes to the hidden wall, "broke_through", "skeleton_fell", "way_on_opened" and "carried_off". |
+
+#### `self:told_of_view()`
+
+The things of its room told where Samus is to be kept in the view: "set_up" as its room is set up, where it is not its skeleton already, from when its fight keeps her where a boss's does; "reached_the_wall" as its skeleton comes to the hidden wall, from when she is kept toward the view's right edge, and "release" as the room's own place for her is given back (release samus in view).
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_of_view(told_of_view)`
+
+Sets it: the things of its room told where Samus is to be kept in the view: "set_up" as its room is set up, where it is not its skeleton already, from when its fight keeps her where a boss's does; "reached_the_wall" as its skeleton comes to the hidden wall, from when she is kept toward the view's right edge, and "release" as the room's own place for her is given back (release samus in view).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_of_view` | something of the game's own, to keep and to give back | The things of its room told where Samus is to be kept in the view: "set_up" as its room is set up, where it is not its skeleton already, from when its fight keeps her where a boss's does; "reached_the_wall" as its skeleton comes to the hidden wall, from when she is kept toward the view's right edge, and "release" as the room's own place for her is given back (release samus in view). |
 
 #### `self:behind_wall_screens()`
 
@@ -139,47 +268,6 @@ Sets it: the music while its skeleton comes down the river, and once it is over,
 | --- | --- | --- |
 | `tension_music` | text | The music while its skeleton comes down the river, and once it is over, by name. |
 
-#### `self:stands_in_her_way()`
-
-Whether it stands in Samus's way: solid to her, and something her grapple's line takes hold of. It does from its room's setup until she has come back to the wall its skeleton waits behind; never as a corpse.
-
-**Gives** boolean.
-
-#### `self:can_be_latched()`
-
-Whether the grapple beam can take hold of it now: while it stands in her way, alive.
-
-**Gives** boolean.
-
-#### `self:latch_point()`
-
-Where the grapple beam holds it: at its middle.
-
-**Gives** x: number, y: number.
-
-#### `self:latched(at_x, at_y)`
-
-Her grapple's line taking hold of it makes it flash, as a hit that hurt it does, and no more.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `at_x` | number | Where the line took hold, which makes no difference to it. Across. |
-| `at_y` | number | Where the line took hold, which makes no difference to it. Down. |
-
-#### `self:unlatched()`
-
-Called as the grapple beam lets go of it.
-
-#### `self:shape_solid()`
-
-Puts its solid body as the fight has it: its whole size while it fights, as high as the acid leaves of it once the bridge has given way, and nothing once it no longer stands in her way.
-
-#### `self:wall_rumble()`
-
-How far the wall it hides behind is rattled up or down this update, in pixels; zero when it is not.
-
-**Gives** whole number.
-
 #### `self:starts_on()`
 
 The timeline it shows as it enters its room: its skeleton's, or its sway as it waits.
@@ -198,7 +286,7 @@ What it shows as its room is entered, before anything in it has played: its skel
 
 #### `self:release_samus_in_view()`
 
-Gives the room back its own place for Samus in the view.
+Has the room given back its own place for Samus in the view, by telling what keeps her there (told of view) "release".
 
 #### `self:shot_of(part)`
 
@@ -250,46 +338,6 @@ Whether the number last drawn lies in the half of all numbers that begins at `fr
 
 **Gives** boolean: true where the number lies in that half.
 
-#### `self:decide()`
-
-Decides, at a pause in its timeline, what it does next; returns the timeline to change to, if any.
-
-**Gives** text or nil: the timeline's name; none to go on as it is.
-
-#### `self:take_pending_hit()`
-
-Takes note of a waiting hit, and returns whether there was one.
-
-**Gives** boolean: true where a hit was waiting.
-
-#### `self:step_back_if_hit()`
-
-Steps back if a hit is waiting; the stage that asked goes on to the next where it does.
-
-**Gives** text or nil: the timeline to change to, or null with no hit waiting.
-
-#### `self:spit(gradient)`
-
-Spits one ball of fire, aimed on a slant.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `gradient` | whole number | How far down it is aimed over the volley's reach to the left, in pixels; up, where less than nothing. |
-
-#### `self:whole256ths(quickening)`
-
-A quickening as a speed takes it: its whole 256ths of a pixel, with what is finer left out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `quickening` | number | The quickening, as finely as it is kept. |
-
-**Gives** number: the quickening in whole 256ths of a pixel.
-
-#### `self:aim_just_spat()`
-
-Gives the fire spat in the last update the speed it is aimed at.
-
 #### `self:raise_dust(across)`
 
 Raises a puff of dust at its feet, a way across from its middle and up to 7 pixels further right by the number last drawn.
@@ -297,40 +345,6 @@ Raises a puff of dust at its feet, a way across from its middle and up to 7 pixe
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `across` | whole number | How far right of its middle, in pixels; left, where less than nothing. |
-
-#### `self:block_samus()`
-
-Keeps Samus from ever getting past it: at its near edge she is hurt and thrown back, whether or not a hit a moment ago has made her safe, as the cartridge hurts her here without asking.
-
-#### `self:watch_bridge()`
-
-Crumbles the bridge as it steps onto it, and drops it into the acid once it is far enough out.
-
-#### `self:step_death()`
-
-Moves its long death on by one update.
-
-#### `self:step_in_acid()`
-
-Moves one update of what it does in the acid.
-
-#### `self:smoke_acid()`
-
-Each time its wait runs out the acid raises a cloud of smoke about it, by the number last drawn: up to 63 pixels to one side of it, and up to 31 above a line a little under the acid's surface.
-
-#### `self:show_melting()`
-
-Shows as much of its melting body as stands above the acid at the height it is at.
-
-#### `self:next_acid_step()`
-
-Goes on to the next thing it does in the acid, and returns whether there is one; after the last, its skeleton is carried off down the river.
-
-**Gives** boolean: true while there is another.
-
-#### `self:rumble()`
-
-Shakes the hidden wall up and down, harder and then easing, until its skeleton is ready to break out.
 
 #### `self:stride(pixels)`
 
@@ -341,41 +355,6 @@ Steps him `pixels` whole pixels across, rightward when more than nothing; return
 | `pixels` | whole number | How far, in whole pixels; left, where less than nothing. |
 
 **Gives** boolean: true where a wall stopped him.
-
-#### `self:solid_whole()`
-
-Its solid body as its data sizes it, before the bridge gives way.
-
-**Gives** left: whole number, top: whole number, width: whole number, height: whole number.
-
-#### `self:set_solid_whole(left, top, width, height)`
-
-Sets it: its solid body as its data sizes it, before the bridge gives way.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `left` | whole number | Its solid body as its data sizes it, before the bridge gives way. |
-| `top` | whole number | Its solid body as its data sizes it, before the bridge gives way. |
-| `width` | whole number | Its solid body as its data sizes it, before the bridge gives way. |
-| `height` | whole number | Its solid body as its data sizes it, before the bridge gives way. |
-
-#### `self:mouth_in()`
-
-How far its mouth is open in each of its poses, by the pose's name: "fully_open", "partially_open" or "not_open".
-
-**Gives** table of text by text.
-
-#### `self:volley()`
-
-How far down each ball of fire of a volley is aimed over volley reach, in pixels, in the order they are spat.
-
-**Gives** table, a list of whole number.
-
-#### `self:rumbles()`
-
-The rattles of the wall it hides behind, in order: the heights it goes between, in pixels from where it stands; how many times over; and how many pixels it moves each update.
-
-**Gives** table, a list of table of `return`, `extreme`, `repeats`, `speed`.
 
 #### `self:acid_script()`
 
@@ -389,31 +368,329 @@ For each melting body by name, the timeline it shows from each height in the roo
 
 **Gives** table of table, a list of table of `from_y`, `timeline` by text.
 
+#### `self:acid_step()`
+
+The number of the step of acid script it is on.
+
+**Gives** whole number.
+
+#### `self:set_acid_step(acid_step)`
+
+Sets it: the number of the step of acid script it is on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `acid_step` | whole number | The number of the step of acid script it is on. |
+
+#### `self:down_speed()`
+
+How fast it moves up or down in the acid, whichever it is doing.
+
+**Gives** number.
+
+#### `self:set_down_speed(down_speed)`
+
+Sets it: how fast it moves up or down in the acid, whichever it is doing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `down_speed` | number | How fast it moves up or down in the acid, whichever it is doing. |
+
+#### `self:down_quickening()`
+
+How much that speed changes by each update, which itself grows.
+
+**Gives** number.
+
+#### `self:set_down_quickening(down_quickening)`
+
+Sets it: how much that speed changes by each update, which itself grows.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `down_quickening` | number | How much that speed changes by each update, which itself grows. |
+
+#### `self:acid_sound_in()`
+
+How many updates until the acid is next heard burning it.
+
+**Gives** whole number.
+
+#### `self:set_acid_sound_in(acid_sound_in)`
+
+Sets it: how many updates until the acid is next heard burning it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `acid_sound_in` | whole number | How many updates until the acid is next heard burning it. |
+
+#### `self:acid_smoke_in()`
+
+How many updates until the acid next smokes about it.
+
+**Gives** whole number.
+
+#### `self:set_acid_smoke_in(acid_smoke_in)`
+
+Sets it: how many updates until the acid next smokes about it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `acid_smoke_in` | whole number | How many updates until the acid next smokes about it. |
+
+#### `self:acid_body()`
+
+The body it shows in the acid: "whole", or the name in melt looks of a melting one.
+
+**Gives** text.
+
+#### `self:set_acid_body(acid_body)`
+
+Sets it: the body it shows in the acid: "whole", or the name in melt looks of a melting one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `acid_body` | text | The body it shows in the acid: "whole", or the name in melt looks of a melting one. |
+
+#### `self:melt_base_x()`
+
+How far across the room it was as the melt under way began, in pixels, which its shake is about.
+
+**Gives** whole number.
+
+#### `self:set_melt_base_x(melt_base_x)`
+
+Sets it: how far across the room it was as the melt under way began, in pixels, which its shake is about.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `melt_base_x` | whole number | How far across the room it was as the melt under way began, in pixels, which its shake is about. |
+
+#### `self:melted_for()`
+
+How many updates it has spent melting, all its melts together: its shake goes on from one to the next.
+
+**Gives** whole number.
+
+#### `self:set_melted_for(melted_for)`
+
+Sets it: how many updates it has spent melting, all its melts together: its shake goes on from one to the next.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `melted_for` | whole number | How many updates it has spent melting, all its melts together: its shake goes on from one to the next. |
+
 #### `self:fragment_xs()`
 
 How far across the room each piece of the fallen bridge starts, in pixels, in the order they fall.
 
 **Gives** table, a list of whole number.
 
-#### `self:spike_pieces()`
+#### `self:fragment_y()`
 
-The pieces the spike wall breaks into, from its top down.
+The height in the room the pieces of the fallen bridge start at, in pixels.
 
-**Gives** table, a list of something of the game's own, to keep and to give back.
+**Gives** whole number.
+
+#### `self:set_fragment_y(fragment_y)`
+
+Sets it: the height in the room the pieces of the fallen bridge start at, in pixels.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `fragment_y` | whole number | The height in the room the pieces of the fallen bridge start at, in pixels. |
+
+#### `self:fragment_slowest_fall()`
+
+The least speed a piece of the fallen bridge falls at.
+
+**Gives** number.
+
+#### `self:set_fragment_slowest_fall(fragment_slowest_fall)`
+
+Sets it: the least speed a piece of the fallen bridge falls at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `fragment_slowest_fall` | number | The least speed a piece of the fallen bridge falls at. |
+
+#### `self:approach_stages()`
+
+How many places along the bridge have crumbled under it since it last stepped onto it; none again once it is off it.
+
+**Gives** whole number.
+
+#### `self:set_approach_stages(approach_stages)`
+
+Sets it: how many places along the bridge have crumbled under it since it last stepped onto it; none again once it is off it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `approach_stages` | whole number | How many places along the bridge have crumbled under it since it last stepped onto it; none again once it is off it. |
+
+#### `self:fragments_fallen()`
+
+How many pieces of the fallen bridge have been let fall.
+
+**Gives** whole number.
+
+#### `self:set_fragments_fallen(fragments_fallen)`
+
+Sets it: how many pieces of the fallen bridge have been let fall.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `fragments_fallen` | whole number | How many pieces of the fallen bridge have been let fall. |
+
+#### `self:mouth_in()`
+
+How far its mouth is open in each of its poses, by the pose's name: "fully_open", "partially_open" or "not_open".
+
+**Gives** table of text by text.
+
+#### `self:phase()`
+
+What it is doing in the fight, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
+#### `self:dying()`
+
+How far its end has gone, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
+#### `self:wait()`
+
+The updates left of whatever wait it is in: a step in the acid, or one between the parts of its end.
+
+**Gives** whole number.
+
+#### `self:set_wait(wait)`
+
+Sets it: the updates left of whatever wait it is in: a step in the acid, or one between the parts of its end.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `wait` | whole number | The updates left of whatever wait it is in: a step in the acid, or one between the parts of its end. |
+
+#### `self:hold()`
+
+How many more updates its timeline stands still for a shot in its mouth.
+
+**Gives** whole number.
+
+#### `self:set_hold(hold)`
+
+Sets it: how many more updates its timeline stands still for a shot in its mouth.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | whole number | How many more updates its timeline stands still for a shot in its mouth. |
+
+#### `self:mouth()`
+
+How far its mouth is open in the pose it is in, by which its answer to a power bomb is chosen.
+
+**Gives** text.
+
+#### `self:set_mouth(mouth)`
+
+Sets it: how far its mouth is open in the pose it is in, by which its answer to a power bomb is chosen.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `mouth` | text | How far its mouth is open in the pose it is in, by which its answer to a power bomb is chosen. |
+
+#### `self:tongue()`
+
+Its tongue's timeline, which runs on its own; null for a corpse, which has no tongue.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_tongue(tongue?)`
+
+Sets it: its tongue's timeline, which runs on its own; null for a corpse, which has no tongue.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tongue` | something of the game's own, to keep and to give back; may be left out | Its tongue's timeline, which runs on its own; null for a corpse, which has no tongue. |
+
+#### `self:skeleton_collapsed()`
+
+Whether its timeline has given the cue that its skeleton has fallen apart.
+
+**Gives** boolean.
+
+#### `self:set_skeleton_collapsed(skeleton_collapsed)`
+
+Sets it: whether its timeline has given the cue that its skeleton has fallen apart.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `skeleton_collapsed` | boolean | Whether its timeline has given the cue that its skeleton has fallen apart. |
+
+#### `self:decided()`
+
+The timeline the stage of its fight chose as it was last asked, or none where what it shows plays on.
+
+**Gives** text or nil.
+
+#### `self:set_decided(decided?)`
+
+Sets it: the timeline the stage of its fight chose as it was last asked, or none where what it shows plays on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `decided` | text; may be left out | The timeline the stage of its fight chose as it was last asked, or none where what it shows plays on. |
+
+#### `self:steps()`
+
+How many steps it has yet to be driven back, or, set off by a power bomb, to charge.
+
+**Gives** whole number.
+
+#### `self:set_steps(steps)`
+
+Sets it: how many steps it has yet to be driven back, or, set off by a power bomb, to charge.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `steps` | whole number | How many steps it has yet to be driven back, or, set off by a power bomb, to charge. |
+
+#### `self:hit_pending()`
+
+Whether a shot in its mouth has yet to be answered at the next "fight" cue.
+
+**Gives** boolean.
+
+#### `self:set_hit_pending(hit_pending)`
+
+Sets it: whether a shot in its mouth has yet to be answered at the next "fight" cue.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_pending` | boolean | Whether a shot in its mouth has yet to be answered at the next "fight" cue. |
+
+#### `self:volley()`
+
+How far down each ball of fire of a volley is aimed over volley reach, in pixels, in the order they are spat.
+
+**Gives** table, a list of whole number.
 
 #### `self:volley_reach()`
 
-How far left its fire is aimed at, in pixels, over which each ball falls or rises by its gradient.
+How far left its fire is aimed at, in pixels, over which each ball falls or rises by its gradient: its values', from when they are read.
 
 **Gives** whole number.
 
 #### `self:set_volley_reach(volley_reach)`
 
-Sets it: how far left its fire is aimed at, in pixels, over which each ball falls or rises by its gradient.
+Sets it: how far left its fire is aimed at, in pixels, over which each ball falls or rises by its gradient: its values', from when they are read.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `volley_reach` | whole number | How far left its fire is aimed at, in pixels, over which each ball falls or rises by its gradient. |
+| `volley_reach` | whole number | How far left its fire is aimed at, in pixels, over which each ball falls or rises by its gradient: its values', from when they are read. |
 
 #### `self:spit_from()`
 
@@ -450,33 +727,48 @@ The fire spat in the last update, with the speed each is aimed at from its secon
 
 **Gives** table, a list of table of `fire`, `aimed_x`, `aimed_y`.
 
-#### `self:fragment_y()`
+#### `self:shots_spat()`
 
-The height in the room the pieces of the fallen bridge start at, in pixels.
+How many balls of the volley under way it has spat.
 
 **Gives** whole number.
 
-#### `self:set_fragment_y(fragment_y)`
+#### `self:set_shots_spat(shots_spat)`
 
-Sets it: the height in the room the pieces of the fallen bridge start at, in pixels.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `fragment_y` | whole number | The height in the room the pieces of the fallen bridge start at, in pixels. |
-
-#### `self:fragment_slowest_fall()`
-
-The least speed a piece of the fallen bridge falls at.
-
-**Gives** number.
-
-#### `self:set_fragment_slowest_fall(fragment_slowest_fall)`
-
-Sets it: the least speed a piece of the fallen bridge falls at.
+Sets it: how many balls of the volley under way it has spat.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `fragment_slowest_fall` | number | The least speed a piece of the fallen bridge falls at. |
+| `shots_spat` | whole number | How many balls of the volley under way it has spat. |
+
+#### `self:solid_whole()`
+
+Its solid body as its data sizes it, before the bridge gives way.
+
+**Gives** left: whole number, top: whole number, width: whole number, height: whole number.
+
+#### `self:set_solid_whole(left, top, width, height)`
+
+Sets it: its solid body as its data sizes it, before the bridge gives way.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `left` | whole number | Its solid body as its data sizes it, before the bridge gives way. |
+| `top` | whole number | Its solid body as its data sizes it, before the bridge gives way. |
+| `width` | whole number | Its solid body as its data sizes it, before the bridge gives way. |
+| `height` | whole number | Its solid body as its data sizes it, before the bridge gives way. |
+
+#### `self:rumbles()`
+
+The rattles of the wall it hides behind, in order: the heights it goes between, in pixels from where it stands; how many times over; and how many pixels it moves each update.
+
+**Gives** table, a list of table of `return`, `extreme`, `repeats`, `speed`.
+
+#### `self:spike_pieces()`
+
+The pieces the spike wall breaks into, from its top down.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
 
 #### `self:spike_wall_top()`
 
@@ -535,186 +827,6 @@ Sets it: the height in the room the spike wall's pieces land at, in pixels.
 | --- | --- | --- |
 | `piece_landing_y` | whole number | The height in the room the spike wall's pieces land at, in pixels. |
 
-#### `self:phase()`
-
-What it is doing in the fight, each stage of it a state of its own.
-
-**Gives** the name of the state it is in.
-
-#### `self:decided()`
-
-The timeline the stage of its fight chose as it was last asked, or none where what it shows plays on.
-
-**Gives** text or nil.
-
-#### `self:set_decided(decided?)`
-
-Sets it: the timeline the stage of its fight chose as it was last asked, or none where what it shows plays on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `decided` | text; may be left out | The timeline the stage of its fight chose as it was last asked, or none where what it shows plays on. |
-
-#### `self:dying()`
-
-How far its end has gone, each stage of it a state of its own.
-
-**Gives** the name of the state it is in.
-
-#### `self:steps()`
-
-How many steps it has yet to be driven back, or, set off by a power bomb, to charge.
-
-**Gives** whole number.
-
-#### `self:set_steps(steps)`
-
-Sets it: how many steps it has yet to be driven back, or, set off by a power bomb, to charge.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `steps` | whole number | How many steps it has yet to be driven back, or, set off by a power bomb, to charge. |
-
-#### `self:hit_pending()`
-
-Whether a shot in its mouth has yet to be answered at the next "fight" cue.
-
-**Gives** boolean.
-
-#### `self:set_hit_pending(hit_pending)`
-
-Sets it: whether a shot in its mouth has yet to be answered at the next "fight" cue.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit_pending` | boolean | Whether a shot in its mouth has yet to be answered at the next "fight" cue. |
-
-#### `self:shots_spat()`
-
-How many balls of the volley under way it has spat.
-
-**Gives** whole number.
-
-#### `self:set_shots_spat(shots_spat)`
-
-Sets it: how many balls of the volley under way it has spat.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shots_spat` | whole number | How many balls of the volley under way it has spat. |
-
-#### `self:approach_stages()`
-
-How many places along the bridge have crumbled under it since it last stepped onto it; none again once it is off it.
-
-**Gives** whole number.
-
-#### `self:set_approach_stages(approach_stages)`
-
-Sets it: how many places along the bridge have crumbled under it since it last stepped onto it; none again once it is off it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `approach_stages` | whole number | How many places along the bridge have crumbled under it since it last stepped onto it; none again once it is off it. |
-
-#### `self:acid_step()`
-
-The number of the step of acid script it is on.
-
-**Gives** whole number.
-
-#### `self:set_acid_step(acid_step)`
-
-Sets it: the number of the step of acid script it is on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `acid_step` | whole number | The number of the step of acid script it is on. |
-
-#### `self:wait()`
-
-The updates left of whatever wait it is in: a step in the acid, or one between the parts of its end.
-
-**Gives** whole number.
-
-#### `self:set_wait(wait)`
-
-Sets it: the updates left of whatever wait it is in: a step in the acid, or one between the parts of its end.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `wait` | whole number | The updates left of whatever wait it is in: a step in the acid, or one between the parts of its end. |
-
-#### `self:hold()`
-
-How many more updates its timeline stands still for a shot in its mouth.
-
-**Gives** whole number.
-
-#### `self:set_hold(hold)`
-
-Sets it: how many more updates its timeline stands still for a shot in its mouth.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hold` | whole number | How many more updates its timeline stands still for a shot in its mouth. |
-
-#### `self:down_speed()`
-
-How fast it moves up or down in the acid, whichever it is doing.
-
-**Gives** number.
-
-#### `self:set_down_speed(down_speed)`
-
-Sets it: how fast it moves up or down in the acid, whichever it is doing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `down_speed` | number | How fast it moves up or down in the acid, whichever it is doing. |
-
-#### `self:down_quickening()`
-
-How much that speed changes by each update, which itself grows.
-
-**Gives** number.
-
-#### `self:set_down_quickening(down_quickening)`
-
-Sets it: how much that speed changes by each update, which itself grows.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `down_quickening` | number | How much that speed changes by each update, which itself grows. |
-
-#### `self:acid_sound_in()`
-
-How many updates until the acid is next heard burning it.
-
-**Gives** whole number.
-
-#### `self:set_acid_sound_in(acid_sound_in)`
-
-Sets it: how many updates until the acid is next heard burning it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `acid_sound_in` | whole number | How many updates until the acid is next heard burning it. |
-
-#### `self:acid_smoke_in()`
-
-How many updates until the acid next smokes about it.
-
-**Gives** whole number.
-
-#### `self:set_acid_smoke_in(acid_smoke_in)`
-
-Sets it: how many updates until the acid next smokes about it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `acid_smoke_in` | whole number | How many updates until the acid next smokes about it. |
-
 #### `self:rumble_field()`
 
 The number of the rattle of rumbles the wall is in.
@@ -771,105 +883,122 @@ Sets it: whether the wall is on its way to its rattle's extreme, or back.
 | --- | --- | --- |
 | `rumble_to_extreme` | boolean | Whether the wall is on its way to its rattle's extreme, or back. |
 
-#### `self:skeleton_collapsed()`
+### crocomire: what your code may give
 
-Whether its timeline has given the cue that its skeleton has fallen apart.
+#### `whole256ths(self, quickening)`
+
+A quickening as a speed takes it: its whole 256ths of a pixel, with what is finer left out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `quickening` | number | The quickening, as finely as it is kept. |
+
+**Gives** number: the quickening in whole 256ths of a pixel.
+
+#### `step_in_acid(self)`
+
+Moves one update of what it does in the acid.
+
+#### `smoke_acid(self)`
+
+Each time its wait runs out the acid raises a cloud of smoke about it, by the number last drawn: up to 63 pixels to one side of it, and up to 31 above a line a little under the acid's surface.
+
+#### `show_melting(self)`
+
+Shows as much of its melting body as stands above the acid at the height it is at.
+
+#### `next_acid_step(self)`
+
+Goes on to the next thing it does in the acid, and returns whether there is one; after the last, its skeleton is carried off down the river.
+
+**Gives** boolean: true while there is another.
+
+#### `watch_bridge(self)`
+
+Crumbles the bridge as it steps onto it, and drops it into the acid once it is far enough out.
+
+#### `step_death(self)`
+
+Moves its long death on by one update.
+
+#### `decide(self)`
+
+Decides, at a pause in its timeline, what it does next; returns the timeline to change to, if any.
+
+**Gives** text or nil: the timeline's name; none to go on as it is.
+
+#### `take_pending_hit(self)`
+
+Takes note of a waiting hit, and returns whether there was one.
+
+**Gives** boolean: true where a hit was waiting.
+
+#### `step_back_if_hit(self)`
+
+Steps back if a hit is waiting; the stage that asked goes on to the next where it does.
+
+**Gives** text or nil: the timeline to change to, or null with no hit waiting.
+
+#### `spit(self, gradient)`
+
+Spits one ball of fire, aimed on a slant.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `gradient` | whole number | How far down it is aimed over the volley's reach to the left, in pixels; up, where less than nothing. |
+
+#### `aim_just_spat(self)`
+
+Gives the fire spat in the last update the speed it is aimed at.
+
+#### `stands_in_her_way(self)`
+
+Whether it stands in Samus's way: solid to her, and something her grapple's line takes hold of. It does from its room's setup until she has come back to the wall its skeleton waits behind; never as a corpse.
 
 **Gives** boolean.
 
-#### `self:set_skeleton_collapsed(skeleton_collapsed)`
+#### `can_be_latched(self)`
 
-Sets it: whether its timeline has given the cue that its skeleton has fallen apart.
+Whether the grapple beam can take hold of it now: while it stands in her way, alive.
 
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `skeleton_collapsed` | boolean | Whether its timeline has given the cue that its skeleton has fallen apart. |
+**Gives** boolean.
 
-#### `self:mouth()`
+#### `latch_point(self)`
 
-How far its mouth is open in the pose it is in, by which its answer to a power bomb is chosen.
+Where the grapple beam holds it: at its middle.
 
-**Gives** text.
+**Gives** x: number, y: number.
 
-#### `self:set_mouth(mouth)`
+#### `latched(self, at_x, at_y)`
 
-Sets it: how far its mouth is open in the pose it is in, by which its answer to a power bomb is chosen.
+Her grapple's line taking hold of it makes it flash, as a hit that hurt it does, and no more.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `mouth` | text | How far its mouth is open in the pose it is in, by which its answer to a power bomb is chosen. |
+| `at_x` | number | Where the line took hold, which makes no difference to it. Across. |
+| `at_y` | number | Where the line took hold, which makes no difference to it. Down. |
 
-#### `self:acid_body()`
+#### `unlatched(self)`
 
-The body it shows in the acid: "whole", or the name in melt looks of a melting one.
+Called as the grapple beam lets go of it.
 
-**Gives** text.
+#### `shape_solid(self)`
 
-#### `self:set_acid_body(acid_body)`
+Puts its solid body as the fight has it: its whole size while it fights, as high as the acid leaves of it once the bridge has given way, and nothing once it no longer stands in her way.
 
-Sets it: the body it shows in the acid: "whole", or the name in melt looks of a melting one.
+#### `block_samus(self)`
 
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `acid_body` | text | The body it shows in the acid: "whole", or the name in melt looks of a melting one. |
+Keeps Samus from ever getting past it: at its near edge she is hurt and thrown back, whether or not a hit a moment ago has made her safe, as the cartridge hurts her here without asking.
 
-#### `self:melt_base_x()`
+#### `wall_rumble(self)`
 
-How far across the room it was as the melt under way began, in pixels, which its shake is about.
+How far the wall it hides behind is rattled up or down this update, in pixels; zero when it is not.
 
 **Gives** whole number.
 
-#### `self:set_melt_base_x(melt_base_x)`
+#### `rumble(self)`
 
-Sets it: how far across the room it was as the melt under way began, in pixels, which its shake is about.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `melt_base_x` | whole number | How far across the room it was as the melt under way began, in pixels, which its shake is about. |
-
-#### `self:melted_for()`
-
-How many updates it has spent melting, all its melts together: its shake goes on from one to the next.
-
-**Gives** whole number.
-
-#### `self:set_melted_for(melted_for)`
-
-Sets it: how many updates it has spent melting, all its melts together: its shake goes on from one to the next.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `melted_for` | whole number | How many updates it has spent melting, all its melts together: its shake goes on from one to the next. |
-
-#### `self:fragments_fallen()`
-
-How many pieces of the fallen bridge have been let fall.
-
-**Gives** whole number.
-
-#### `self:set_fragments_fallen(fragments_fallen)`
-
-Sets it: how many pieces of the fallen bridge have been let fall.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `fragments_fallen` | whole number | How many pieces of the fallen bridge have been let fall. |
-
-#### `self:tongue()`
-
-Its tongue's timeline, which runs on its own; null for a corpse, which has no tongue.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_tongue(tongue?)`
-
-Sets it: its tongue's timeline, which runs on its own; null for a corpse, which has no tongue.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `tongue` | something of the game's own, to keep and to give back; may be left out | Its tongue's timeline, which runs on its own; null for a corpse, which has no tongue. |
-
-### crocomire: what your code may give
+Shakes the hidden wall up and down, harder and then easing, until its skeleton is ready to break out.
 
 #### `corpse(self)`
 
@@ -886,6 +1015,12 @@ How many times the bridge crumbles under its steps before it falls.
 #### `told_of_arena(self)`
 
 The things of its room told what becomes of its arena, which change the room's terrain for it: "bridge_crumbles_1" and so on as it steps onto the bridge, "bridge_fell", "reached_the_wall" as its skeleton comes to the hidden wall, "broke_through", "skeleton_fell", "way_on_opened" and "carried_off".
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `told_of_view(self)`
+
+The things of its room told where Samus is to be kept in the view: "set_up" as its room is set up, where it is not its skeleton already, from when its fight keeps her where a boss's does; "reached_the_wall" as its skeleton comes to the hidden wall, from when she is kept toward the view's right edge, and "release" as the room's own place for her is given back (release samus in view).
 
 **Gives** something of the game's own, to keep and to give back.
 
@@ -925,47 +1060,6 @@ The music while its skeleton comes down the river, and once it is over, by name.
 
 **Gives** text.
 
-#### `stands_in_her_way(self)`
-
-Whether it stands in Samus's way: solid to her, and something her grapple's line takes hold of. It does from its room's setup until she has come back to the wall its skeleton waits behind; never as a corpse.
-
-**Gives** boolean.
-
-#### `can_be_latched(self)`
-
-Whether the grapple beam can take hold of it now: while it stands in her way, alive.
-
-**Gives** boolean.
-
-#### `latch_point(self)`
-
-Where the grapple beam holds it: at its middle.
-
-**Gives** x: number, y: number.
-
-#### `latched(self, at_x, at_y)`
-
-Her grapple's line taking hold of it makes it flash, as a hit that hurt it does, and no more.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `at_x` | number | Where the line took hold, which makes no difference to it. Across. |
-| `at_y` | number | Where the line took hold, which makes no difference to it. Down. |
-
-#### `unlatched(self)`
-
-Called as the grapple beam lets go of it.
-
-#### `shape_solid(self)`
-
-Puts its solid body as the fight has it: its whole size while it fights, as high as the acid leaves of it once the bridge has given way, and nothing once it no longer stands in her way.
-
-#### `wall_rumble(self)`
-
-How far the wall it hides behind is rattled up or down this update, in pixels; zero when it is not.
-
-**Gives** whole number.
-
 #### `starts_on(self)`
 
 The timeline it shows as it enters its room: its skeleton's, or its sway as it waits.
@@ -984,7 +1078,7 @@ What it shows as its room is entered, before anything in it has played: its skel
 
 #### `release_samus_in_view(self)`
 
-Gives the room back its own place for Samus in the view.
+Has the room given back its own place for Samus in the view, by telling what keeps her there (told of view) "release".
 
 #### `shot_of(self, part)`
 
@@ -1049,46 +1143,6 @@ Whether the number last drawn lies in the half of all numbers that begins at `fr
 
 **Gives** boolean: true where the number lies in that half.
 
-#### `decide(self)`
-
-Decides, at a pause in its timeline, what it does next; returns the timeline to change to, if any.
-
-**Gives** text or nil: the timeline's name; none to go on as it is.
-
-#### `take_pending_hit(self)`
-
-Takes note of a waiting hit, and returns whether there was one.
-
-**Gives** boolean: true where a hit was waiting.
-
-#### `step_back_if_hit(self)`
-
-Steps back if a hit is waiting; the stage that asked goes on to the next where it does.
-
-**Gives** text or nil: the timeline to change to, or null with no hit waiting.
-
-#### `spit(self, gradient)`
-
-Spits one ball of fire, aimed on a slant.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `gradient` | whole number | How far down it is aimed over the volley's reach to the left, in pixels; up, where less than nothing. |
-
-#### `whole256ths(self, quickening)`
-
-A quickening as a speed takes it: its whole 256ths of a pixel, with what is finer left out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `quickening` | number | The quickening, as finely as it is kept. |
-
-**Gives** number: the quickening in whole 256ths of a pixel.
-
-#### `aim_just_spat(self)`
-
-Gives the fire spat in the last update the speed it is aimed at.
-
 #### `raise_dust(self, across)`
 
 Raises a puff of dust at its feet, a way across from its middle and up to 7 pixels further right by the number last drawn.
@@ -1096,40 +1150,6 @@ Raises a puff of dust at its feet, a way across from its middle and up to 7 pixe
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `across` | whole number | How far right of its middle, in pixels; left, where less than nothing. |
-
-#### `block_samus(self)`
-
-Keeps Samus from ever getting past it: at its near edge she is hurt and thrown back, whether or not a hit a moment ago has made her safe, as the cartridge hurts her here without asking.
-
-#### `watch_bridge(self)`
-
-Crumbles the bridge as it steps onto it, and drops it into the acid once it is far enough out.
-
-#### `step_death(self)`
-
-Moves its long death on by one update.
-
-#### `step_in_acid(self)`
-
-Moves one update of what it does in the acid.
-
-#### `smoke_acid(self)`
-
-Each time its wait runs out the acid raises a cloud of smoke about it, by the number last drawn: up to 63 pixels to one side of it, and up to 31 above a line a little under the acid's surface.
-
-#### `show_melting(self)`
-
-Shows as much of its melting body as stands above the acid at the height it is at.
-
-#### `next_acid_step(self)`
-
-Goes on to the next thing it does in the acid, and returns whether there is one; after the last, its skeleton is carried off down the river.
-
-**Gives** boolean: true while there is another.
-
-#### `rumble(self)`
-
-Shakes the hidden wall up and down, harder and then easing, until its skeleton is ready to break out.
 
 #### `stride(self, pixels)`
 

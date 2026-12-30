@@ -67,7 +67,7 @@ public sealed class StepBubblesLookChecks
         for (int update = 0; update < Running; update++)
         {
             play.Session.Step(new GameInput([GameAction.Right], update == 0 ? [GameAction.Right] : []));
-            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
+            Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "play does not stop at a failure of the look");
         }
 
         return room.GetChildren().OfType<CpuParticles2D>().Count() - before;

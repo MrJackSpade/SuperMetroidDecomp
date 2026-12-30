@@ -6,7 +6,8 @@ namespace Game.Menus;
 
 /// <summary>
 /// What the modern menus stand over, drawn whole by a shader: Zebes and its
-/// stars, in the colours the cartridge paints them. Each menu along the top looks at it from its own side. It moves by the engine's own clock, slowly, so it goes on unbroken from one menu to
+/// stars, in the colours the cartridge paints them. Each menu along the top looks at it from its own side. It moves by the session's look clock
+/// (<see cref="GameSession.PlayedUpdates"/>), slowly, so it goes on unbroken from one menu to
 /// the next, each laying its own; it holds still where the player asked for less motion.
 /// </summary>
 internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
@@ -18,6 +19,15 @@ internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
     void ITakes<MenusCarried>.Take(MenusCarried service) => _carried = service;
 
     private readonly ShaderMaterial _drawn;
+
+    /// <summary>The session whose look clock it moves by.</summary>
+    private readonly GameSession _session;
+
+    /// <summary>The look clock's update it last moved on (<see cref="GameSession.PlayedUpdates"/>): as it was made, before it first has.</summary>
+    private long _movedOn;
+
+    /// <summary>How many updates of the look clock a scene not shown stays as it was last seen, for the menu that follows to go on from: 400 ms of them.</summary>
+    private const int SeenForUpdates = 24;
     private Vector2 _shown;
     private float _risen;
     private bool _waited;
@@ -30,18 +40,17 @@ internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
     internal readonly record struct View(Vector3 Place, Vector3 Sun, float Lean)
     {
         public View Toward(View to, float share) => new(Place.Lerp(to.Place, share), Sun.Lerp(to.Sun, share), Mathf.Lerp(Lean, to.Lean, share));
+
+        /// <summary>The one <paramref name="data"/> gives.</summary>
+        public static View Of(ModernSceneViewData data) => new(new((float)data.Place[0], (float)data.Place[1], (float)data.Place[2]),
+            new((float)data.Sun[0], (float)data.Sun[1], (float)data.Sun[2]), (float)data.Lean);
     }
 
     /// <summary>
     /// From each menu along the top: the saved games stand by their map with it out of sight past the display's right
     /// side, and the settings and mods beside it, the mods, of which there is more to read, on its night.
     /// </summary>
-    private static readonly View[] Views =
-    [
-        new(new(-62, 46, 36), new(0.12f, -0.86f, 0.36f), 0.9f), new(new(12, 51, 36), new(0.12f, -0.86f, 0.36f), 0.5f), new(new(22, 60, 46), new(0.34f, -0.90f, -0.20f), 0.2f),
-        new(new(0, 43, 37), new(0.30f, -0.80f, -0.40f), 0.5f), new(new(0, 43, 36), new(0.42f, -0.62f, -0.86f), 0.5f),
-        new(new(0, 43, 35), new(0.06f, -0.08f, -1), 0.5f),
-    ];
+    private readonly View[] _views;
 
     /// <summary>
     /// Where a question is asked: Zebes in the display's middle with its sun behind it, the words on its night. It darkens
@@ -50,13 +59,13 @@ internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
     public const int Asking = 3, Leaving = 4, Left = 5;
 
     /// <summary>What it is seen as from a menu on a narrow display.</summary>
-    private static readonly View Low = new(new(96, 152, 70), new(0.12f, -0.86f, 0.36f), 0.3f);
+    private readonly View _low;
 
-    /// <summary>How far down the display the night of <see cref="Low"/> begins.</summary>
-    private const float LowNight = 0.97f;
+    /// <summary>How far down the display the night of <see cref="_low"/> begins.</summary>
+    private readonly float _lowNight;
 
     /// <summary>What it is seen as where a question comes up over no menu, its sun then going down behind it.</summary>
-    private static readonly View Dusk = new(new(0, 43, 39), new(0.12f, -0.86f, 0.36f), 0.35f);
+    private readonly View _dusk;
 
     /// <summary>The menu along the top it is looked at from.</summary>
     public int Section { get; set; }
@@ -71,14 +80,21 @@ internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
     public float Near { get; set; }
 
     /// <summary>How far down it stands and how large it is, come near: its clouds fill the display.</summary>
-    private const float NearDown = 66, NearLarge = 112;
+    private readonly float _nearDown, _nearLarge;
 
     private float _night = 1.4f;
 
-    public ModernScene(bool still)
+    /// <summary>The scene, looked at as <paramref name="data"/> says, moving by the look clock of <paramref name="session"/>.</summary>
+    public ModernScene(GameSession session, bool still, ModernSceneData data)
     {
+        ArgumentNullException.ThrowIfNull(session);
         Name = "Scene";
+        _session = session;
+        _movedOn = session.PlayedUpdates;
         _still = still;
+        _views = [.. data.Views.Select(View.Of)];
+        (_low, _lowNight, _dusk) = (View.Of(data.Low), (float)data.LowNight, View.Of(data.Dusk));
+        (_nearDown, _nearLarge) = (data.NearDown, data.NearLarge);
         _drawn = new ShaderMaterial { Shader = KeptShaders.Of(Planet) };
         _drawn.SetShaderParameter("moves", still ? 0f : 1f);
         Material = _drawn;
@@ -99,11 +115,16 @@ internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
         if (Within is { } within)
             (Position, Size) = (within.Position, within.Size);
         Shape();
-        Look((float)delta);
+        // The look clock's seconds since the frame before, and its shader's clock given as it is now.
+        long played = _session.PlayedUpdates;
+        float passed = (played - _movedOn) * GameSession.LookClockStep;
+        _movedOn = played;
+        _session.GiveLookClock();
+        Look(passed, played);
         if (ZebesMap.Made is { } map && _risen < 1)
         {
             // It comes up as its map is made, or is there at once where it was made before this.
-            _risen = _waited ? Math.Min(1, _risen + (float)delta * 1.6f) : 1;
+            _risen = _waited ? Math.Min(1, _risen + passed * 1.6f) : 1;
             _drawn.SetShaderParameter("map", map);
             _drawn.SetShaderParameter("shown", _risen);
         }
@@ -111,7 +132,8 @@ internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
         _waited |= ZebesMap.Made is null;
     }
 
-    private void Look(float delta)
+    /// <summary>Looks at it from the menu shown, eased toward it over <paramref name="delta"/> seconds of the look clock, at its update <paramref name="now"/>.</summary>
+    private void Look(float delta, long now)
     {
         if (Size.Y <= 0)
             return;
@@ -119,21 +141,20 @@ internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
         bool asks = Section >= Asking;
         View Placed(View view) => asks ? view with { Place = view.Place with { X = 45 * Size.X / Size.Y } } : view;
         bool low = !asks && Section > 0 && Size.X < Size.Y * 1.5f;
-        View to = Placed(low ? Low : Views[Section]);
+        View to = Placed(low ? _low : _views[Section]);
         // On a sheet, a little narrower than the display, it keeps as far from the tabs.
         if (Within is not null && !asks)
             to = to with { Place = to.Place with { X = to.Place.X - 3 } };
-        ulong now = Time.GetTicksMsec();
         View seen = _carried.SceneView;
-        if (_still || seen == default || now - _carried.SceneViewedAt > 400)
-            seen = asks && !_still ? Placed(Dusk) : to;
+        if (_still || seen == default || now - _carried.SceneViewedAt > SeenForUpdates)
+            seen = asks && !_still ? Placed(_dusk) : to;
         seen = seen.Toward(to, 1 - MathF.Exp(-delta * 7));
         (_carried.SceneView, _carried.SceneViewedAt) = (seen, now);
         // Its night comes up as far as the words do.
         float night = Math.Min(1.4f, (ReadFrom - Position.Y) / Size.Y);
         // At the foot, the buttons are said on it.
         if (low)
-            night = Math.Min(night, LowNight);
+            night = Math.Min(night, _lowNight);
         _night = _still ? night : Mathf.Lerp(_night, night, 1 - MathF.Exp(-delta * 9));
         _drawn.SetShaderParameter("night", _night);
         _drawn.SetShaderParameter("view", _still || Near <= 0 ? seen.Place : Neared(seen.Place));
@@ -145,8 +166,8 @@ internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
     private Vector3 Neared(Vector3 place)
     {
         float across = 1 - (1 - Near) * (1 - Near);
-        return new Vector3(Mathf.Lerp(place.X, 45 * Size.X / Size.Y, across), Mathf.Lerp(place.Y, NearDown, across),
-            place.Z * MathF.Pow(NearLarge / place.Z, Near * Near));
+        return new Vector3(Mathf.Lerp(place.X, 45 * Size.X / Size.Y, across), Mathf.Lerp(place.Y, _nearDown, across),
+            place.Z * MathF.Pow(_nearLarge / place.Z, Near * Near));
     }
 
     private void Shape()
@@ -167,6 +188,8 @@ internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
         uniform vec3 sun_at = vec3(0.12, -0.86, 0.36);
         uniform float lean = 0.5;
         uniform float night = 1.4;
+        // The look clock, in seconds.
+        global uniform highp float game_time;
 
         """ + ZebesMap.Storms + """
 
@@ -190,7 +213,7 @@ internal sealed partial class ModernScene : ScreenCover, ITakes<MenusCarried>
 
         void fragment() {
             vec2 p = UV * vec2(90.0 * aspect, 90.0);
-            float t = TIME * moves;
+            float t = game_time * moves;
             vec3 col = mix(vec3(0.004, 0.002, 0.006), vec3(0.002, 0.001, 0.003), clamp((UV.x + UV.y) * 0.6, 0.0, 1.0));
 
             // Small stars, one at most to a cell, a few of them breathing.

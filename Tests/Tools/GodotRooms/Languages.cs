@@ -22,12 +22,12 @@ internal static class Languages
     /// <summary>The two fonts the game's own menus are drawn in, the small and the large, from the repository's root.</summary>
     private static readonly string[] MenuFonts =
     [
-        "Game/game/fonts/super-metroid-snes/super-metroid-snes.ttf",
-        "Game/game/fonts/super-metroid-large-snes/super-metroid-large-snes.ttf",
+        "Extractor/Engine/AssetExtraction/Own/fonts/super-metroid-snes/super-metroid-snes.ttf",
+        "Extractor/Engine/AssetExtraction/Own/fonts/super-metroid-large-snes/super-metroid-large-snes.ttf",
     ];
 
     /// <summary>The font both menu fonts fall back on: the flags beside the languages' names (#4870).</summary>
-    private static readonly string[] MenuFallbacks = ["Game/game/fonts/noto-color-emoji-flags/noto-color-emoji-flags.ttf"];
+    private static readonly string[] MenuFallbacks = ["Extractor/Engine/AssetExtraction/Own/fonts/noto-color-emoji-flags/noto-color-emoji-flags.ttf"];
 
     /// <summary>The letterings the words the game's code draws are drawn in, by what their names begin or end with.</summary>
     private static readonly (Regex Pattern, string[] Files)[] Kinds =

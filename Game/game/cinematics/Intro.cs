@@ -23,7 +23,9 @@ namespace Game.Cinematics;
 /// "words", the corner of a page's first letter), its "pages", and what each scene needs. A page gives the name of
 /// its words ("text"), the "scene" it turns to if it turns to one, and whether, in the "subtitled_languages", a
 /// second press is waited for before it may be turned ("awaits_second_press"). The words of a page are its lines,
-/// with a line feed for every row down from one line to the next.
+/// with a line feed for every row down from one line to the next. How it is staged is in a data file of its own
+/// (<see cref="IntroStagingData"/>): how long its fades, its holds and its crossfades last, and how its pages are typed
+/// and skipped.
 /// </remarks>
 public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.ITakes<Schemes.SamusSchemes>
 {
@@ -138,29 +140,53 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.
         Finished,
     }
 
-    /// <summary>How many updates a fade of the whole screen takes, and how many steps it goes in.</summary>
-    private const int FadeUpdates = 30, FadeLevels = 15;
+    /// <summary>The data file of how it is staged: how long its fades, its holds and its crossfades last, and how its pages are typed and skipped.</summary>
+    private const string StagingFile = "cinematics/intro_staging.json";
+
+    /// <summary>How many updates a fade of the whole screen takes.</summary>
+    private int FadeUpdates => Staging().FadeUpdates;
+
+    /// <summary>How many steps a fade of the whole screen goes in.</summary>
+    private int FadeLevels => Staging().FadeLevels;
 
     /// <summary>How many turns of the music's queue a scene's piece of music waits once at its front.</summary>
-    private const int SceneMusicWait = 14;
+    private int SceneMusicWait => Staging().SceneMusicWait;
 
-    /// <summary>How long the card is held before each of its two pieces of music, and after the second.</summary>
-    private const int FirstLineUpdates = 60, CaptivityUpdates = 200, PeaceUpdates = 240;
+    /// <summary>How long the card is held before its first piece of music.</summary>
+    private int FirstLineUpdates => Staging().FirstLineUpdates;
 
-    /// <summary>How long a crossfade lasts, how many steps it goes in, and how many updates each step lasts.</summary>
-    private const int CrossfadeUpdates = 128, CrossfadeLevels = 32, CrossfadeStepUpdates = 4;
+    /// <summary>How long the card is held before its second piece of music.</summary>
+    private int CaptivityUpdates => Staging().CaptivityUpdates;
+
+    /// <summary>How long the card is held after its second piece of music has come.</summary>
+    private int PeaceUpdates => Staging().PeaceUpdates;
+
+    /// <summary>How long a crossfade lasts.</summary>
+    private int CrossfadeUpdates => Staging().CrossfadeUpdates;
+
+    /// <summary>How many steps a crossfade goes in.</summary>
+    private int CrossfadeLevels => Staging().CrossfadeLevels;
+
+    /// <summary>How many updates each step of a crossfade lasts.</summary>
+    private int CrossfadeStepUpdates => Staging().CrossfadeStepUpdates;
 
     /// <summary>The brightest of the cartridge's steps of a colour's red, green or blue.</summary>
     private const int BrightestColourStep = 31;
 
-    /// <summary>How many updates pass between one letter and the next, and how long the last page is held.</summary>
-    private const int LetterUpdates = 5, FinalPageUpdates = 128;
+    /// <summary>How many updates pass between one letter and the next.</summary>
+    private int LetterUpdates => Staging().LetterUpdates;
+
+    /// <summary>How long the last page is held.</summary>
+    private int FinalPageUpdates => Staging().FinalPageUpdates;
 
     /// <summary>How long the page must wait, once the second press has come, before it may be turned.</summary>
-    private const int SecondPressHoldUpdates = 60;
+    private int SecondPressHoldUpdates => Staging().SecondPressHoldUpdates;
 
     /// <summary>What its data file gives it; null until it begins.</summary>
     private IntroData? _data;
+
+    /// <summary>How it is staged, as the data file of that says; null until it begins.</summary>
+    private IntroStagingData? _staging;
 
     /// <summary>The timelines of what it shows, by the names its data gives them.</summary>
     private TimelineSet _timelines = TimelineSet.None;
@@ -228,11 +254,8 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.
     /// <summary>The words of the page being typed.</summary>
     private string _text = "";
 
-    /// <summary>How many characters of them are shown.</summary>
-    private int _typed;
-
-    /// <summary>How many more updates until the next letter.</summary>
-    private int _letterWait;
+    /// <summary>The typing of them: how many of their characters are shown, and how many more updates until the next letter.</summary>
+    private readonly TypedLetters _letters = new();
 
     /// <summary>Whether the letter last typed is one that is heard, as every second one is.</summary>
     private bool _click;
@@ -256,12 +279,13 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.
     private HoldToSkip? _skip;
 
     /// <summary>How many updates in a row shoot or start is held to skip the opening: three seconds (#5176).</summary>
-    private const int SkipHeldUpdates = 180;
+    private int SkipHeldUpdates => Staging().SkipHeldUpdates;
 
     /// <inheritdoc/>
     protected override void Enter()
     {
         _data = Session.Content.Data<IntroData>(DataFile);
+        _staging = Session.Content.Data<IntroStagingData>(StagingFile);
         IntroData read = _data;
         _timelines = ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, read.Timelines));
 
@@ -307,6 +331,7 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.
         (_wordsAt, _cell) = (PixelPosition.FromWhole(wordsAt.X, wordsAt.Y), font.Cell.X);
         _words = new PixelText { Name = "Words", Font = font, Position = new Vector2(wordsAt.X, wordsAt.Y), VisibleCharacters = 0 };
         _narration.AddChild(_words);
+        _letters.Begin(_words);
         _glowFonts.Clear();
         _glowFonts.AddRange(_data.GlowFonts.Select(glow => LetterFont.Read(Session.Content, glow)));
         _glowStepUpdates = _data.GlowStepUpdates;
@@ -537,7 +562,7 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.
         // forgotten there, and the game begins with her as she starts. A flashback skipped part way lets go of the
         // cartridge's look it was shown in.
         Session.Light.HoldsLooksOff = false;
-        return Menus.GameLoad.OfNewGame(_newGameFacts);
+        return Loading.GameLoad.OfNewGame(_newGameFacts);
     }
 
     /// <summary>Starts a page: its words begin to be typed from the top.</summary>
@@ -548,11 +573,13 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.
         IntroPageData entry = Data().Pages[page];
         _page = page;
         _text = Session.Text.Get(entry.Text);
-        (_typed, _letterWait, _pageFinished, _finalHold, _awaitingSecondSubtitle, _subtitleHold) = (0, 2, false, 0, false, 0);
+        (_pageFinished, _finalHold, _awaitingSecondSubtitle, _subtitleHold) = (false, 0, false, 0);
         ClearGlows();
         PixelText words = _words ?? throw NotEntered();
         words.Text = _text;
         words.VisibleCharacters = 0;
+        _letters.Begin(words);
+        _letters.Wait = 2;
         _arrow?.QueueFree();
         _arrow = null;
         CinematicSprite caret = _caret ?? throw NotEntered();
@@ -625,32 +652,29 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.
             return;
 
         // Each letter is shown for its time before the next comes, the last as well: what follows the last waits for it.
-        if (_letterWait > 0 && --_letterWait > 0)
+        if (_letters.Waits())
             return;
-        if (_typed >= _text.Length)
+        if (_letters.IsWhole)
         {
             FinishTyping(caret);
             return;
         }
 
-        _letterWait = LetterUpdates;
-        char letter = _text[_typed];
+        _letters.Wait = LetterUpdates;
+        char letter = _text[_letters.Shown];
         if (!char.IsWhiteSpace(letter) && _glowFonts.Count > 0)
         {
             // The letter is laid over its place in the page's words, in its glow's colourings, until it settles.
-            PixelPosition cell = CellOf(_typed);
+            PixelPosition cell = CellOf(_letters.Shown);
             var glowing = new PixelText { Name = "Glow", Font = _glowFonts[0], Text = letter.ToString(), Position = new Vector2(cell.X.Whole, cell.Y.Whole) };
             (_narration ?? throw NotEntered()).AddChild(glowing);
             _glowing.Add((glowing, 0));
         }
 
-        _typed++;
-
         // Going on to the next line takes no time of its own.
-        while (_typed < _text.Length && char.IsControl(_text[_typed]))
-            _typed++;
-        (_words ?? throw NotEntered()).VisibleCharacters = _typed;
-        caret.Place = _typed < _text.Length ? CellOf(_typed) : PixelPosition.FromWhole(_wordsAt.X.Whole, CellOf(_typed - 1).Y.Whole + 2 * _cell);
+        _letters.TypeNext(TypedLetters.Along.LineEndsAfter);
+        int typed = _letters.Shown;
+        caret.Place = typed < _text.Length ? CellOf(typed) : PixelPosition.FromWhole(_wordsAt.X.Whole, CellOf(typed - 1).Y.Whole + 2 * _cell);
         caret.ShowPlace();
         _click = !_click;
         if (!char.IsWhiteSpace(letter) && _click)
@@ -732,13 +756,14 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.
     /// the level and rounds down, so a level at which even the brightest rounds to nothing shows only black.
     /// </summary>
     /// <param name="level">The level, from 0, nothing of it, to <see cref="CrossfadeLevels"/>, the whole.</param>
-    private static float CrossfadeShown(int level) => level * BrightestColourStep / CrossfadeLevels == 0 ? 0 : (float)level / CrossfadeLevels;
+    private float CrossfadeShown(int level) => level * BrightestColourStep / CrossfadeLevels == 0 ? 0 : (float)level / CrossfadeLevels;
 
     /// <summary>Takes away the page's words, and the glow of its letters with them.</summary>
     private void ClearWords()
     {
         PixelText words = _words ?? throw NotEntered();
-        (_text, _typed, words.Text, words.VisibleCharacters) = ("", 0, "", 0);
+        (_text, words.Text, words.VisibleCharacters) = ("", "", 0);
+        _letters.Begin(words);
         ClearGlows();
     }
 
@@ -798,6 +823,9 @@ public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt, Engine.Core.
 
     /// <summary>What its data file gives it, once it has begun.</summary>
     private IntroData Data() => _data ?? throw NotEntered();
+
+    /// <summary>How it is staged, once it has begun.</summary>
+    private IntroStagingData Staging() => _staging ?? throw NotEntered();
 
     /// <summary>The error of asking for any part of it before it has begun, or before that part is set up.</summary>
     private static InvalidOperationException NotEntered() => new("The opening has not begun.");

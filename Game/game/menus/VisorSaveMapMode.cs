@@ -3,6 +3,7 @@ using Engine.Input;
 using Engine.Looks;
 using Engine.Ui;
 using Godot;
+using Game.Loading;
 
 namespace Game.Menus;
 
@@ -59,7 +60,7 @@ public partial class VisorSaveMapMode : GameMode
         if (_leaving >= 0)
         {
             map.Step(input);
-            if (++_leaving < (_loads ? VisorSaveMapMotion.WordsOffFor : VisorSaveMapMotion.AllOffFor))
+            if (++_leaving < (_loads ? map.Motion.WordsOffFor : map.Motion.AllOffFor))
                 return this;
             if (!_loads)
                 return MainMenu.SavesOf(Session);

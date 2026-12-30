@@ -100,18 +100,18 @@ internal sealed class ModernSettingsLook : ITabbedOptionsLook
         if (_page is not { } page || _tabs is not { } tabs)
             return;
         bool within = !tabs.Turns;
-        var sheet = new ModernSheet(within ? ModernWords.Cased(page.Heading) : MainMenu.Named(_session, MainMenuItem.Settings), [.. _rows.Select((row, at) => Row(row) with { Help = FilterOf(at) is null ? ModernHelp.For(_session, _hudStyles, row.Name) : null, Filter = FilterOf(at), Scene = FilterOf(at) is null ? null : LiveScenes.Filtered })], _row)
+        var sheet = new ModernSheet(within ? ModernWords.Cased(_session.Text, page.Heading) : MainMenu.Named(_session, MainMenuItem.Settings), [.. _rows.Select((row, at) => Row(row) with { Help = FilterOf(at) is null ? ModernHelp.For(_session, _hudStyles, row.Name) : null, Filter = FilterOf(at), Scene = FilterOf(at) is null ? null : LiveScenes.Filtered })], _row)
         {
             AboutStays = true,
-            Tabs = [.. tabs.Names.Select(ModernWords.Cased)], Tab = tabs.Shown, OnTabs = tabs.OnRow, TabsTurned = !within, OfTab = within ? null : OfTab(tabs.Names[tabs.Shown]),
-            From = within && page.Within is { } above && _session.Text.Has(above) ? ModernWords.Cased(_session.Text.Get(above)) : within && tabs.Shown < tabs.Names.Count ? ModernWords.Cased(tabs.Names[tabs.Shown]) : null,
-            Notice = (page.Notice ?? page.Subheading) is { Length: > 0 } notice ? ModernWords.Cased(notice) : null,
+            Tabs = [.. tabs.Names.Select(name => ModernWords.Cased(_session.Text, name))], Tab = tabs.Shown, OnTabs = tabs.OnRow, TabsTurned = !within, OfTab = within ? null : OfTab(tabs.Names[tabs.Shown]),
+            From = within && page.Within is { } above && _session.Text.Has(above) ? ModernWords.Cased(_session.Text, _session.Text.Get(above)) : within && tabs.Shown < tabs.Names.Count ? ModernWords.Cased(_session.Text, tabs.Names[tabs.Shown]) : null,
+            Notice = (page.Notice ?? page.Subheading) is { Length: > 0 } notice ? ModernWords.Cased(_session.Text, notice) : null,
         };
         _screen.Page.Show(within ? sheet : _paused ? sheet with { Side = [MainMenu.QuitToTitle(_session)] } : sheet.Linked(_session, _release, MainMenuItem.Settings), fresh);
     }
 
     /// <summary>What the tab named <paramref name="name"/> holds, told as a setting of it is; null for one nothing is said of.</summary>
-    private ModernRow? OfTab(string name) => ModernHelp.For(_session, _hudStyles, name) is { } help ? new ModernRow(ModernWords.Cased(name)) { Help = help } : null;
+    private ModernRow? OfTab(string name) => ModernHelp.For(_session, _hudStyles, name) is { } help ? new ModernRow(ModernWords.Cased(_session.Text, name)) { Help = help } : null;
 
     private ModernRow Row(OptionsRow row)
     {
@@ -124,8 +124,8 @@ internal sealed class ModernSettingsLook : ITabbedOptionsLook
             : row.Opens is not null || row.OnConfirm is not null ? ModernMark.Opens
             : row.Steps ? ModernMark.Choice : ModernMark.None;
         string? about = held && row.HeldWhy is { } why ? why : row.About;
-        return new ModernRow(ModernWords.Cased(row.Name), mark, mark == ModernMark.Switch ? "" : mark == ModernMark.Key ? shows : ModernWords.Cased(shows), row.IsOn?.Invoke() == true, row.Level?.Invoke() ?? 0,
-            row.Group is { } group ? ModernWords.Cased(group) : null, row.Sub, held, about is { Length: > 0 } ? ModernWords.Cased(about) : null)
+        return new ModernRow(ModernWords.Cased(_session.Text, row.Name), mark, mark == ModernMark.Switch ? "" : mark == ModernMark.Key ? shows : ModernWords.Cased(_session.Text, shows), row.IsOn?.Invoke() == true, row.Level?.Invoke() ?? 0,
+            row.Group is { } group ? ModernWords.Cased(_session.Text, group) : null, row.Sub, held, about is { Length: > 0 } ? ModernWords.Cased(_session.Text, about) : null)
         {
             Changed = !held && row.Differs?.Invoke() == true,
             Unset = mark == ModernMark.Key && shows == _session.Text.Get("mapping_none") ? ModernMapping.Unset(_session) : null,

@@ -87,7 +87,7 @@ public sealed class ReduxSamusCodeChecks
             samus.ChangeState(FallingState.Of(samus));
             samus.Position = samus.Position with { Y = Pixels.FromWhole(200) };
             samus.Aim = Aim.Down;
-            samus.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromNumber(1.25));
+            samus.BeGivenSpeed(new PixelVelocity(Pixels.Zero, Pixels.FromNumber(1.25)));
             Call(samus, "Fired", Arsenal.SuperMissile, Array.Empty<Projectile>());
             Expect.Equal(redux ? -3.25 : 1.25, samus.Velocity.Y.ToNumber(), $"{which}: her speed after a Super Missile fired down");
 

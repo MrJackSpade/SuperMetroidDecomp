@@ -81,7 +81,7 @@ public partial class TorizoEgg : CuedProjectile
             if (++egg._age == egg.Values.HatchUpdates)
             {
                 egg.ShowTimeline(egg._laid == Facing.Right ? "hatching_right" : "hatching_left");
-                egg.Speed = egg.Speed.WithX(egg._facing.Toward(Pixels.FromWhole(1)));
+                egg.Speed = egg.Speed.WithX(egg._facing.Toward(Pixels.FromWhole(egg.Values.HatchSpeed)));
                 return egg._doing.Current;
             }
 

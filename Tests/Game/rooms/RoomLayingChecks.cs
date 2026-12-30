@@ -297,7 +297,7 @@ public sealed class RoomLayingChecks
             }
         }
 
-        Expect.Equal("Ceres 10, no cap 16, one cap 510, several caps 24",
+        Expect.Equal("Ceres 10, no cap 12, one cap 508, several caps 24",
             string.Join(", ", doors.OrderBy(each => each.Key, StringComparer.Ordinal).Select(each => $"{each.Key} {each.Value}")));
     }
 

@@ -12,4 +12,7 @@ public sealed partial class TorizoEggValues : CuedProjectileValues
 
     /// <summary>The speed across a bounce on the floor costs it.</summary>
     public double BounceDrag { get; set; } = 0.125;
+
+    /// <summary>How fast across it moves as it hatches, in pixels an update, the way it faces.</summary>
+    public int HatchSpeed { get; set; } = 1;
 }

@@ -40,7 +40,6 @@ public partial class ChainsawShot : WaveShot
 
         // While a blast goes on, from its first update, it strikes the blast's border as the blast does, with its own
         // hit, after the blast's: a door the blast's hit would open takes the Chainsaw's in its place (#4374).
-        foreach (PowerBomb bomb in room.Projectiles.OfType<PowerBomb>().Where(bomb => bomb.StrikesItsBorder).ToList())
-            bomb.StrikeBorder(room, Hit);
+        PowerBombBlasts.StrikeBordersIn(room, Hit);
     }
 }

@@ -5,7 +5,7 @@ using Godot;
 namespace Game.Enemies;
 
 /// <summary>
-/// Kraid's eyes alight (the experiment of #3999). The pixels of his eyes in the picture his head shows now, as its
+/// Kraid's eyes alight (#3999). The pixels of his eyes in the picture his head shows now, as its
 /// emission map holds them (his eyes' own colours and the white glints in them, which the extractor finds in each
 /// picture of his head), are drawn again over his head, added on and unshaded with the world's dark undone, each in the
 /// colour its eye shows now (<see cref="Kraid.EyesShown"/>): red as they rest, in every band of his health; rising to
@@ -34,15 +34,6 @@ public partial class KraidEyeGlow : Node2D
 
     /// <summary>The uniform of how strongly all of it glows, the world's dark undone.</summary>
     private static readonly StringName StrengthUniform = "strength";
-
-    /// <summary>How strongly his eyes glow on themselves, the world's dark undone.</summary>
-    private const float Glow = 1.2f;
-
-    /// <summary>How strongly their light falls about them at their brightest.</summary>
-    private const float LightStrength = 2.2f;
-
-    /// <summary>How far the eyes' softened shape is spread past its own size, for their light.</summary>
-    private const float LightReach = 2;
 
     /// <summary>The most colours his eyes are pictured in.</summary>
     private const int MostEyes = 8;
@@ -91,12 +82,17 @@ public partial class KraidEyeGlow : Node2D
     /// <summary>
     /// A light of his eyes, off until shown: it lights what is about them, his own body and the room's rock, and does not
     /// show in the room's air: there it hung a red light over the dark before him, from nothing to be seen (the owner's,
-    /// 2026-12-02).
+    /// 2026-12-02). Its height and its reach are his values', which are read by the time one is made: a light is made only
+    /// as his eyes glow (<see cref="_Process"/>), by which his values have been asked the strength of the glow.
     /// </summary>
-    private static PointLight2D MakeLight() => new()
+    private PointLight2D MakeLight()
     {
-        Name = "EyeLight", Enabled = false, ShadowEnabled = false, Height = 60, TextureScale = LightReach, RangeItemCullMask = Engine.World.BehindFront.Lit,
-    };
+        KraidValues values = GetParent<Kraid>().Values;
+        return new PointLight2D
+        {
+            Name = "EyeLight", Enabled = false, ShadowEnabled = false, Height = values.EyeLightHeight, TextureScale = values.EyeLightReach, RangeItemCullMask = Engine.World.BehindFront.Lit,
+        };
+    }
 
     /// <summary>The emission map of the picture his head shows now; none while nothing glows.</summary>
     private Texture2D? _shown;
@@ -136,14 +132,14 @@ public partial class KraidEyeGlow : Node2D
         _look.SetShaderParameter(PicturedUniform, eyes.Select(eye => new Vector3(eye.Pictured.R, eye.Pictured.G, eye.Pictured.B)).ToArray());
         _look.SetShaderParameter(NowUniform, eyes.Select(eye => new Vector3(eye.Now.R, eye.Now.G, eye.Now.B)).ToArray());
         _look.SetShaderParameter(BrightestUniform, brightest);
-        _look.SetShaderParameter(StrengthUniform, Glow * shining * given);
+        _look.SetShaderParameter(StrengthUniform, kraid.Values.EyeGlowStrength * shining * given);
         (ZIndex, ZAsRelative) = (head.ZIndex, head.ZAsRelative);
 
         PointLight2D light = Lights.Of(Engine.World.GlowLight.ShapeOf(map).Light);
         // With SOFT FLASHES his eyes' flashes rise and fall by a fifth of their strength an update, going dark as gradually
         // as they came, in the colour they last shone in.
         GameSession session = kraid.Room.Session;
-        float energy = _steady.Energy(session.Light, session.PlayedUpdates, LightStrength * brightest * brightest * given, LightStrength * given);
+        float energy = _steady.Energy(session.Light, session.PlayedUpdates, kraid.Values.EyeLightStrength * brightest * brightest * given, kraid.Values.EyeLightStrength * given);
         if (brightest > 0)
             light.Color = new Color(brightestEye.Now.R / brightest, brightestEye.Now.G / brightest, brightestEye.Now.B / brightest);
         else if (energy <= 0)

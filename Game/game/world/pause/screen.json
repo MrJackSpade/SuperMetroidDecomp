@@ -1,0 +1,22 @@
+{
+ "options_button_words": { "x": 3, "y": 4 },
+ "options_button_margins": { "left": 2, "top": 2, "right": 3, "bottom": 4 },
+ "quick_fade_step": 2,
+ "pressed_lit": "#ffb500",
+ "pressed_lit_edge": "#b55200",
+ "pressed_body": "#bdbdbd",
+ "pressed_edge": "#636363",
+ "pressed_left": { "button": { "left": 11, "top": 202, "width": 25, "height": 9 }, "edge": { "left": 34, "top": 209, "width": 1, "height": 1 } },
+ "pressed_right": { "button": { "left": 219, "top": 202, "width": 25, "height": 9 }, "edge": { "left": 242, "top": 209, "width": 1, "height": 1 } },
+ "slide_updates": 12,
+ "wide_end": 16,
+ "objectives": {
+  "name_gap": { "left": 81, "top": 39, "width": 94, "height": 9 },
+  "x": 72,
+  "step": 12
+ },
+ "mosaic": {
+  "largest_block": 16,
+  "blocks_darkness": 0.5
+ }
+}

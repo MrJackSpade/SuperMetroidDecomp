@@ -11,4 +11,7 @@ public sealed partial class BombTorizoHandValues : RoomObjectValues
 
     /// <summary>The fragments that fall from it, each by its name.</summary>
     public Dictionary<string, BombTorizoFragmentData> Fragments { get; set; } = [];
+
+    /// <summary>How fast a piece it throws starts to fall, in pixels an update.</summary>
+    public int FragmentFallSpeed { get; set; } = 1;
 }

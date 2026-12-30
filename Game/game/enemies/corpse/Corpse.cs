@@ -26,7 +26,7 @@ public partial class Corpse : Husk
 
     /// <summary>Where its dust rises from, from its middle, in pixels.</summary>
     [Export]
-    public virtual Vector2I DustFrom { get; set; } = new(-14, 16);
+    public virtual Vector2I DustFrom { get; set; }
 
     /// <summary>
     /// A hit starts it crumbling and lands as on any enemy that nothing harms: the shot goes on as from such an enemy,

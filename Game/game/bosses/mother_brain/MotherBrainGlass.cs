@@ -17,7 +17,7 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>
 /// It stands at the block of the tank that shots strike, and is that block and those that carry on from it while it
-/// lasts: solid, and struck there. The rest of the tank is the room's own blocks, which it changes as it breaks, and what is
+/// lasts: solid, and struck there. The rest of the tank is the room's own blocks, which what it tells changes as it breaks, and what is
 /// seen of it is the still things the room shows while each change is applied: its
 /// data lists its "stages" in order, each with the terrain "patch" that makes it so, the "cells" of the glass it then is,
 /// in blocks from its own place, the count of "hits" at which it gives way to the next, and, for a stage that bursts,
@@ -36,9 +36,14 @@ public partial class MotherBrainGlass : Enemy
     /// <inheritdoc/>
     protected override MotherBrainGlassValues NewValues() => new();
 
-    /// <summary>What is recorded once it is gone for good, so that the room is without it from then on.</summary>
+    /// <summary>
+    /// What is told "stage_" and a stage's number, counted from none, as it comes to that stage, its first as its room
+    /// is set up, "shattered" as its
+    /// last pane bursts, and "gone" once it is gone for good: what makes the room's blocks the tank as it then is, and
+    /// records that it is gone, so that the room is without it from then on.
+    /// </summary>
     [Export]
-    public virtual string RecordsFact { get; set; } = "";
+    public virtual Godot.Collections.Array<NodePath> ToldOfTank { get; set; } = [];
 
     /// <summary>One stage of the tank's breaking.</summary>
     /// <param name="Patch">The terrain patch that shows the tank as it then is.</param>
@@ -102,14 +107,19 @@ public partial class MotherBrainGlass : Enemy
     {
         AlwaysActive = true;
         (_stage, _hits, _hold, _bursting, _shattering) = (0, 0, 0, false, false);
-        Show(_stages[0]);
+        // As its room is set up what it tells lays its first stage's patch.
+        this.Tell(ToldOfTank, "stage_0");
+        StandOver(_stages[0].Cells);
     }
 
-    /// <summary>Shows <paramref name="stage"/>: the room's blocks as its patch has them, and the glass over its cells.</summary>
+    /// <summary>
+    /// Shows <paramref name="stage"/>, one it comes to as it breaks: what it tells makes the room's blocks as that
+    /// stage's patch has them, and the glass stands over its cells.
+    /// </summary>
     /// <param name="stage">The stage, one of <see cref="_stages"/>.</param>
     protected virtual void Show(GlassStage stage)
     {
-        Room.Terrain.ApplyPatch(stage.Patch);
+        this.Tell(ToldOfTank, $"stage_{_stages.IndexOf(stage)}");
         StandOver(stage.Cells);
     }
 
@@ -175,8 +185,7 @@ public partial class MotherBrainGlass : Enemy
         GlassStage stage = _stages[_stage];
         if (_shattering)
         {
-            if (RecordsFact.Length > 0)
-                Room.Progress.Record(RecordsFact);
+            this.Tell(ToldOfTank, "gone");
             Vanish();
             return;
         }
@@ -212,7 +221,7 @@ public partial class MotherBrainGlass : Enemy
         }
         else
         {
-            Room.Terrain.ApplyPatch(Values.ShatteredPatch);
+            this.Tell(ToldOfTank, "shattered");
             if (Room.TellsLooks && OwnRect is { } tank)
                 Room.Shows("mother_brain_glass_shattered", PixelPosition.FromWhole(tank.Left + tank.Width / 2, tank.Top + tank.Height / 2));
             StandOver([]);
@@ -230,12 +239,11 @@ public partial class MotherBrainGlass : Enemy
             if (!Room.HasFreePlace)
                 continue;
             int angle = Random.Draw().Part(0, 8);
-            // A pixel an update across by the angle's coarse sine, and four down by its sine a quarter turn back, in
-            // 256ths of a pixel.
-            var velocity = new PixelVelocity(
-                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, angle)),
-                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(4 * 256, angle - Turns.PerTurn / 4)));
-            int right = Random.Draw().Part(0, 4) - 8, down = Random.Draw().Part(0, 4) - 8;
+            // Each speed split along the angle as a heading that points up at nothing, in 256ths of a pixel: a pixel an
+            // update giving the part across, and four the part down.
+            PixelVelocity velocity = CartridgeAngles.AlongHeadingFromUp(Values.ShardAcrossSpeed, angle)
+                .WithY(CartridgeAngles.AlongHeadingFromUp(Values.ShardDownSpeed, angle).Y);
+            int right = Random.Draw().Part(0, 4) - Values.ShardScatter, down = Random.Draw().Part(0, 4) - Values.ShardScatter;
             Fire($"shard_{angle * Values.ShardArcs / Turns.PerTurn}", Position + PixelOffset.FromWhole(across + right, Values.ShardDrop + down), velocity);
         }
     }

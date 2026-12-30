@@ -23,14 +23,7 @@ namespace Game.Enemies;
 public partial class MotherBrain
 {
     /// <summary>Where her mouth is from her head.</summary>
-    public virtual PixelOffset MouthOffset { get; } = PixelOffset.FromWhole(10, 16);
-
-    /// <summary>The points of her mouth her drool hangs from, from her head, taken in turn.</summary>
-    private static readonly PixelOffset[] DroolMouthPoints =
-    [
-        PixelOffset.FromWhole(14, 18), PixelOffset.FromWhole(8, 23), PixelOffset.FromWhole(10, 19),
-        PixelOffset.FromWhole(11, 25), PixelOffset.FromWhole(12, 18), PixelOffset.FromWhole(6, 20),
-    ];
+    public virtual PixelOffset MouthOffset => PixelOffset.FromWhole(Values.MouthFromHead.X, Values.MouthFromHead.Y);
 
     /// <summary>The bombs she has thrown, those gone left in until they are next counted (<see cref="BombCount"/>).</summary>
     private readonly List<Projectile> _bombs = [];
@@ -53,7 +46,7 @@ public partial class MotherBrain
     /// <summary>The way her rings fly, in 256ths of a turn from straight down toward the right, as she last aimed them.</summary>
     private int _ringAngle;
 
-    /// <summary>The number in <see cref="DroolMouthPoints"/> of the point the next drool hangs from.</summary>
+    /// <summary>The number in <see cref="MotherBrainValues.DroolMouthPoints"/> of the point the next drool hangs from.</summary>
     private int _nextDroolPoint;
 
     /// <summary>Her last small breath, another of which is not breathed until it has gone; null before the first, or where the room had no place for it.</summary>
@@ -94,7 +87,7 @@ public partial class MotherBrain
             if (--motherBrain.PhaseTimer > 0)
                 return motherBrain._fight.Current;
             motherBrain.PlayHead("stretching_phase2");
-            (motherBrain.NeckTurn, motherBrain.PhaseTimer) = (NeckSlow, 257);
+            (motherBrain.NeckTurn, motherBrain.PhaseTimer) = (motherBrain.Values.NeckSlow, motherBrain.Values.StretchUpdates);
             motherBrain._fight.ChangeTo(new StretchingBringHeadUp());
             return new StretchingBringHeadUp().Step(motherBrain);
         }
@@ -109,7 +102,7 @@ public partial class MotherBrain
             if (--motherBrain.PhaseTimer > 0)
                 return motherBrain._fight.Current;
             (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckMove.BobDown, NeckMove.BobUp);
-            motherBrain.PhaseTimer = 65;
+            motherBrain.PhaseTimer = motherBrain.Values.StretchBobUpdates;
             motherBrain._fight.ChangeTo(new StretchingFinish());
             return new StretchingFinish().Step(motherBrain);
         }
@@ -232,9 +225,9 @@ public partial class MotherBrain
         {
             if (--motherBrain.PhaseTimer > 0)
                 return motherBrain._fight.Current;
-            motherBrain.NeckTurn = NeckSteady;
+            motherBrain.NeckTurn = motherBrain.Values.NeckSteady;
             motherBrain.PlayHead("laser");
-            motherBrain.PhaseTimer = 17;
+            motherBrain.PhaseTimer = motherBrain.Values.LaserFiredUpdates;
             motherBrain._fight.ChangeTo(new LaserFinish());
             return motherBrain._fight.Current;
         }
@@ -283,16 +276,16 @@ public partial class MotherBrain
         uint roll = Random.Last.Number & 0xFFFF;
         if (HeadHealth >= Values.FullStrengthHealth)
         {
-            if (roll < 4096)
+            if (roll < Values.FullStrengthAttackChance)
                 _fight.ChangeTo(new TryAttack());
             else
                 Pace();
             return;
         }
 
-        if (roll < 8192)
+        if (roll < Values.WornPaceChance)
             Pace();
-        else if (roll >= 40960)
+        else if (roll >= Values.WornAttackChance)
             _fight.ChangeTo(new TryAttack());
         else
             _fight.ChangeTo(new FightHandBeam());
@@ -309,8 +302,8 @@ public partial class MotherBrain
         int x = Position.X.Whole;
         if (WalkCredit == 0)
         {
-            WalkCredit = 1;
-            if (x >= 48)
+            WalkCredit = Values.WalkCreditStart;
+            if (x >= Values.BackWallX)
             {
                 Play("walk_backward_fast", restart: true);
                 return;
@@ -318,26 +311,26 @@ public partial class MotherBrain
         }
         else
         {
-            WalkCredit += 6;
-            if (WalkCredit >= 256)
+            WalkCredit += Values.PaceCredit;
+            if (WalkCredit >= Values.WalkCreditForStep)
             {
                 StepForward();
                 return;
             }
 
-            if (x >= 48)
+            if (x >= Values.BackWallX)
                 return;
         }
 
-        if ((Random.Last.Number & 0xFFF) >= 4032)
+        if ((Random.Last.Number & 0xFFF) >= Values.PaceStepChance)
             StepForward();
     }
 
     /// <summary>Takes a step forward, unless she is as far forward as she comes, and leaves her half way to earning the next.</summary>
     protected virtual void StepForward()
     {
-        WalkCredit = 128;
-        if (Position.X.Whole < 128)
+        WalkCredit = Values.WalkCreditAfterStep;
+        if (Position.X.Whole < Values.FrontWallX)
             Play("walk_forward_medium", restart: true);
     }
 
@@ -352,7 +345,7 @@ public partial class MotherBrain
             return true;
         if (CurrentPose != Pose.Standing)
             return false;
-        if (x >= 128)
+        if (x >= Values.FrontWallX)
             return true;
         Play($"walk_forward_{speed}", restart: true);
         return false;
@@ -369,7 +362,7 @@ public partial class MotherBrain
             return true;
         if (CurrentPose != Pose.Standing)
             return false;
-        if (x < 48)
+        if (x < Values.BackWallX)
             return true;
         Play($"walk_backward_{speed}", restart: true);
         return false;
@@ -409,21 +402,21 @@ public partial class MotherBrain
     /// <param name="samus">The player, asked whether they move as in the air and how high they are.</param>
     protected virtual void ChooseAttack(Player samus)
     {
-        _attackCooldown = 64;
+        _attackCooldown = Values.AttackRestUpdates;
         _attack.ChangeTo(new Cooldown());
         int roll = Random.Last.Part(0, 8);
         if (((IMovesAsAirborne)samus).MovesAsAirborne)
         {
             // Samus moving as one in the air gets rings or the laser: it is what she is doing that is asked, as the
             // cartridge asks it, and not whether anything lies under her.
-            if (roll >= 128)
+            if (roll >= Values.AirborneRingsChance)
                 PlayHead("four_onion_rings_phase2");
             else
                 AimLaserQuickly(samus);
             return;
         }
 
-        if (roll >= 128 && BombCount < 1)
+        if (roll >= Values.BombChance && BombCount < 1)
         {
             _fight.ChangeTo(new BombDecideWalking());
             DecideBombWalk();
@@ -431,8 +424,8 @@ public partial class MotherBrain
         }
 
         // Nearly level with her head, Samus mostly gets the laser; otherwise it is an even choice.
-        bool near = Math.Abs(HeadPosition.Y.Whole + 4 - samus.Position.Y.Whole) < 32;
-        int choice = near ? (roll < 16 ? 0 : roll < 32 ? 1 : roll < 208 ? 2 : 3) : roll / 64;
+        bool near = Math.Abs(HeadPosition.Y.Whole + Values.HeadLevelBelow - samus.Position.Y.Whole) < Values.LevelWithin;
+        int choice = near ? (roll < Values.LevelNeutralChance ? 0 : roll < Values.LevelRingsChance ? 1 : roll < Values.LevelLaserChance ? 2 : 3) : roll / Values.EvenChoiceSpan;
         switch (choice)
         {
             case 0:
@@ -459,9 +452,9 @@ public partial class MotherBrain
     protected virtual void DecideBombWalk()
     {
         uint roll = Random.Last.Number & 0xFFFF;
-        if (roll < 65408)
+        if (roll < Values.BombBackOffChance)
         {
-            int targetX = roll < 24576 ? 96 : 64;
+            int targetX = roll < Values.BombShortBackOffChance ? Values.BombShortBackOffX : Values.BombLongBackOffX;
             if (targetX < Position.X.Whole)
             {
                 _bodyTargetX = targetX;
@@ -494,7 +487,7 @@ public partial class MotherBrain
     protected virtual void ThrowBomb()
     {
         PlayHead("bomb_phase2");
-        PhaseTimer = 45;
+        PhaseTimer = Values.BombThrownUpdates;
         _fight.ChangeTo(new BombFired());
     }
 
@@ -503,8 +496,8 @@ public partial class MotherBrain
     protected virtual void AimLaserQuickly(Player samus)
     {
         NeckMove move = HeadPosition.Y.Whole >= samus.Position.Y.Whole ? NeckMove.Raise : NeckMove.Lower;
-        (LowerNeckMove, UpperNeckMove, NeckTurn) = (move, move, NeckQuick);
-        PhaseTimer = 5;
+        (LowerNeckMove, UpperNeckMove, NeckTurn) = (move, move, Values.NeckQuick);
+        PhaseTimer = Values.LaserAimUpdates;
         _fight.ChangeTo(new LaserAimSlowlyAndFire());
     }
 
@@ -520,7 +513,7 @@ public partial class MotherBrain
         /// <inheritdoc/>
         public override State<MotherBrain> Step(MotherBrain motherBrain)
         {
-            if (!motherBrain.WalkBackward(40, "slow"))
+            if (!motherBrain.WalkBackward(motherBrain.Values.BackOfRoomX, "slow"))
                 return motherBrain._handBeam.Current;
             (motherBrain.LowerNeckMove, motherBrain.UpperNeckMove) = (NeckMove.Raise, NeckMove.Lower);
             motherBrain._handBeam.ChangeTo(new WaitForBombs());
@@ -574,7 +567,7 @@ public partial class MotherBrain
     {
         if (!Room.HasFreePlace)
             return;
-        _handBeamAt = Position + PixelOffset.FromWhole(64, -48);
+        _handBeamAt = Position + PixelOffset.FromWhole(Values.HandFromBody.X, Values.HandFromBody.Y);
         PixelPosition samus = Room.Player.Position;
         // The angle is kept from straight down toward the right: the cartridge's aim, from whole pixels to whole
         // pixels, a quarter turn on.
@@ -597,11 +590,11 @@ public partial class MotherBrain
         int turn = Turns.Wrap(_handBeamAngle + Random.Draw().Part(0, 8));
         int knock = Random.Draw().Part(8, 3);
         PixelPosition at = _handBeamAt + CartridgeAngles.AlongHeadingFromDown(knock * 256, turn).OverOneUpdate;
-        if (at.Y.Whole < 34 || at.Y.Whole >= 206 || at.X.Whole < 2 || at.X.Whole >= 238)
+        if (at.Y.Whole < Values.HandBeamTop || at.Y.Whole >= Values.HandBeamFloor || at.X.Whole < Values.HandBeamLeft || at.X.Whole >= Values.HandBeamRight)
         {
             Leave(Values.BigExplosionEffect, at);
             Sound(Values.ExplosionSound, SoundPriority.Low);
-            Room.Shake(2, 10, ShakeWay.Both, ShakeReach.Tiles);
+            Room.Shake(Values.HandBeamBurstShakeStrength, Values.HandBeamBurstShakeUpdates, ShakeWay.Both, ShakeReach.Tiles);
             return;
         }
 
@@ -622,20 +615,21 @@ public partial class MotherBrain
                 break;
 
             case "shake":
-                BrainShake = 50;
+                BrainShake = Values.BrainShakeUpdates;
                 break;
 
             case "drool":
                 if (!Drools)
                     break;
-                PixelOffset point = DroolMouthPoints[_nextDroolPoint];
-                _nextDroolPoint = (_nextDroolPoint + 1) % DroolMouthPoints.Length;
-                ((MotherBrainDrool)Fire(NeckTurn < NeckDyingDrool ? "drool" : "dying_drool", HeadPosition + point, PixelVelocity.Zero)).HangFrom(this, point);
+                Point mouthPoint = Values.DroolMouthPoints[_nextDroolPoint];
+                PixelOffset point = PixelOffset.FromWhole(mouthPoint.X, mouthPoint.Y);
+                _nextDroolPoint = (_nextDroolPoint + 1) % Values.DroolMouthPoints.Count;
+                ((MotherBrainDrool)Fire(NeckTurn < Values.NeckDyingDrool ? "drool" : "dying_drool", HeadPosition + point, PixelVelocity.Zero)).HangFrom(this, point);
                 break;
 
             case "big_breath":
                 if (Values.BigBreathEffect.Length > 0)
-                    LeaveHoldingPlace(Values.BigBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
+                    LeaveHoldingPlace(Values.BigBreathEffect, HeadPosition + PixelOffset.FromWhole(Values.BreathFromHead.X, Values.BreathFromHead.Y));
                 break;
 
             case "neck":
@@ -654,16 +648,16 @@ public partial class MotherBrain
             case "laser":
                 NeckMoves = false;
                 // A laser with no place free in the room is not fired, and not heard.
-                if (Fire("laser", HeadPosition + PixelOffset.FromWhole(16, 4), new PixelVelocity(Shot("laser").Speed, Pixels.Zero)).GetParent() == Room)
+                if (Fire("laser", HeadPosition + PixelOffset.FromWhole(Values.EyeFromHead.X, Values.EyeFromHead.Y), new PixelVelocity(Shot("laser").Speed, Pixels.Zero)).GetParent() == Room)
                     Sound(Values.LaserSound);
                 break;
 
             case "bomb":
                 // A bomb with no place free in the room is not thrown, and is not counted among hers.
-                var bomb = (MotherBrainBomb)Fire("bomb", PixelPosition.FromWhole(HeadPosition.X.Whole + 12, HeadPosition.Y.Whole + 16), new PixelVelocity(Pixels.FromNumber(0.875), Pixels.FromWhole(1)));
+                var bomb = (MotherBrainBomb)Fire("bomb", PixelPosition.FromWhole(HeadPosition.X.Whole + Values.BombFromHead.X, HeadPosition.Y.Whole + Values.BombFromHead.Y), new PixelVelocity(Values.BombThrowAcross, Values.BombThrowDown));
                 if (bomb.GetParent() != Room)
                     break;
-                bomb.BurstInto(Number(parts[1]));
+                bomb.BurstInto(parts.Whole(1));
                 _bombs.Add(bomb);
                 break;
 
@@ -678,18 +672,18 @@ public partial class MotherBrain
 
             case "maybe_hold":
                 // Nearly always she holds her look a while before the next.
-                if (Random.Last.Part(12, 4) < 15)
+                if (Random.Last.Part(12, 4) < Values.HoldLookChance)
                     PlayHead(parts[1]);
                 break;
 
             case "maybe_hold_late":
                 // Her damaged head holds its look a little less often.
-                if ((Random.Last.Number & 0xFFF) < 3776)
+                if ((Random.Last.Number & 0xFFF) < Values.LateHoldLookChance)
                     PlayHead(parts[1]);
                 break;
 
             case "maybe_drool":
-                if ((Random.Last.Number & 0xFFF) >= 4064)
+                if ((Random.Last.Number & 0xFFF) >= Values.DroolAgainChance)
                     PlayHead(parts[1]);
                 break;
 
@@ -709,7 +703,8 @@ public partial class MotherBrain
         // The cartridge aims from whole pixels to whole pixels, a quarter turn on so as to count from straight down.
         PixelPosition mouth = HeadPosition + MouthOffset;
         int angle = Turns.Wrap(CartridgeAngles.AimAngle(target.X.Whole - mouth.X.Whole, target.Y.Whole - mouth.Y.Whole) + Turns.PerTurn / 4);
-        _ringAngle = angle is >= 16 and < 72 ? angle : angle is >= 72 and < 192 ? 72 : 16;
+        _ringAngle = angle >= Values.RingAimLowest && angle < Values.RingAimHighest ? angle
+            : angle >= Values.RingAimHighest && angle < Values.RingAimBehind ? Values.RingAimHighest : Values.RingAimLowest;
     }
 
     /// <summary>She picks which attack it is, and makes it.</summary>

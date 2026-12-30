@@ -27,7 +27,9 @@ namespace Game.Enemies;
 /// from and to, whether through the open or inside the wall, and its steps as one digit each, 0 for up and on round
 /// clockwise; "health_shades", in the order it shows them, the set of its pictures it shows once its health is
 /// "below" each, a picture's path holding "{shade}" where the set's name goes; and "wall_crumble", the change to the
-/// terrain that brings its wall down (<see cref="Engine.World.PatchSequence"/>). Its shot is "spit". Its falls follow
+/// terrain that brings its wall down (<see cref="Engine.World.PatchSequence"/>), which it keeps and does not play: what
+/// it tells of its room (<see cref="ToldOfRoom"/>) plays the room's own file of it, and it counts the change's delay
+/// itself, to tell what is told as the first row goes. Its shot is "spit". Its falls follow
 /// the speed curve its data names.
 /// </remarks>
 [ModOverridable]
@@ -45,27 +47,14 @@ public partial class Botwoon : Boss
 
     /// <summary>What they are told.</summary>
     [Export]
-    public virtual string WallFallsMessage { get; set; } = "open";
+    public virtual string WallFallsMessage { get; set; } = "";
 
-    private const int Segments = 13;
-
-    /// <summary>How many of its head's places its trail keeps, the oldest written over once it is full.</summary>
-    private const int Trail = 256;
-
-    /// <summary>How far along the speed curve a falling piece goes each update, in 256ths of a mark.</summary>
-    private const int FallStep = 192;
-
+    /// <summary>What changes its room for it. It is told "wall_falls" as its wall begins to fall: the wall starts to crumble.</summary>
+    [Export]
+    public virtual Godot.Collections.Array<NodePath> ToldOfRoom { get; set; } = [];
 
     /// <summary>How far each step of a path goes, in pixels right and down, in the order of <see cref="Ways"/>.</summary>
     private static readonly (int X, int Y)[] Steps = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
-
-    // How fast it moves and spits, and how closely its body follows, by how hurt it is: whole, below half, below a quarter.
-    /// <summary>
-    /// The three stages of the fight, by <see cref="_stage"/>: how many steps of a path, or pixels toward a hole, it goes
-    /// each update; how many updates of its trail lie between one segment and the next; and how fast its spit flies, in
-    /// pixels an update.
-    /// </summary>
-    private static readonly (int Speed, int Spacing, int SpitSpeed)[] Stages = [(2, 6, 2), (3, 4, 3), (4, 3, 4)];
 
     /// <summary>One of its set paths from hole to hole.</summary>
     /// <param name="From">The number of the hole it starts at, in the order of its holes: left, bottom, top, right.</param>
@@ -97,47 +86,33 @@ public partial class Botwoon : Boss
     /// Its body: a chain of segments that follow its head along the way it came (<see cref="ChainTrail"/>), the tail
     /// link 0 and the one behind the head the last. It places them itself, since a segment the room had no place for
     /// is not there and those behind it stay where they were, and since each goes into or comes out of the wall as it
-    /// reaches the mouth of the hole the head passed.
+    /// reaches the mouth of the hole the head passed. It is made as its values are read, of as many segments as they
+    /// give and with a trail as long (<see cref="ReadValues"/>): nothing reads it before.
     /// </summary>
-    private readonly Chain _body = new(Segments, new ChainTrail(Trail, default));
+    private Chain _body = null!;
 
-    /// <summary>Where its head was on each of the last four steps it followed its movement, the newest first: its head points from the oldest to where it is.</summary>
-    private readonly (int X, int Y)[] _headTrail = new (int X, int Y)[4];
-
-    /// <summary>How many more updates each segment waits before it falls, once it is dying.</summary>
-    private readonly int[] _segmentFallWait = new int[Segments];
-
-    /// <summary>How far along the speed curve each segment's fall has come, in 256ths of a mark.</summary>
-    private readonly int[] _segmentFallPlace = new int[Segments];
-
-    /// <summary>The part of a pixel each falling segment has fallen beyond the whole pixel it is shown at.</summary>
-    private readonly int[] _segmentFallPart = new int[Segments];
-
-    /// <summary>Whether each segment has fallen to the floor and blown up.</summary>
-    private readonly bool[] _segmentLanded = new bool[Segments];
+    /// <summary>
+    /// Where its head was on each of the last steps it followed its movement, as many as its values give, the newest
+    /// first: its head points from the oldest to where it is. Made as its values are read.
+    /// </summary>
+    private (int X, int Y)[] _headTrail = [];
 
     /// <summary>
     /// Each segment of its body, a shot of its own as on the cartridge, holding a place among the room's places for
     /// what enemies launch. Null for a segment the room had no place for, which is not there at all, and for one that
     /// has landed and handed its place to its explosion. They are taken from behind the head back, so those that got
-    /// one are always the nearest the head.
+    /// one are always the nearest the head. Made as its values are read.
     /// </summary>
-    private readonly BotwoonSegment?[] _segments = new BotwoonSegment?[Segments];
+    private BotwoonSegment?[] _segments = [];
 
     /// <summary>The sets of its pictures it is shown in as it weakens, each once its health is below the amount given with it.</summary>
     private readonly List<(int Below, string Shade)> _healthShades = [];
-
-    /// <summary>The change to the terrain that brings its wall down; null until its values are read.</summary>
-    private Engine.World.PatchSequence? _wallCrumble;
 
     /// <summary>The number in <see cref="_healthShades"/> of the set of pictures it is shown in; -1 before the first.</summary>
     private int _shown = -1;
 
     /// <summary>The name of the set of pictures it is shown in, put into its pictures' paths.</summary>
     private string _shade = "";
-
-    /// <summary>The speeds its falls follow; null until it is in its room.</summary>
-    private SpeedCurve? _curve;
 
     /// <summary>The timeline whose step every segment of its body shows, so that they ripple together; null until it is in its room.</summary>
     private TimelinePlayer? _ripple;
@@ -161,105 +136,27 @@ public partial class Botwoon : Boss
     /// <summary>The updates left before it first moves, and later before its head falls.</summary>
     private Countdown _wait;
 
-    /// <summary>The updates left before its head follows its movement again after a volley.</summary>
-    private Countdown _spitCooldown;
-
     /// <summary>The places its head has been, which its body follows.</summary>
     protected virtual ChainTrail BodyTrail => (ChainTrail)_body.Rule;
 
-    /// <summary>How hurt it is, as the number of one of its <see cref="Stages"/>: settled as it chooses a path in the open.</summary>
+    /// <summary>How hurt it is, as the number of one of its <see cref="BotwoonValues.Stages"/>: settled as it chooses a path in the open.</summary>
     private int _stage;
-
-    /// <summary>The number of the hole it is making for, or last came to.</summary>
-    private int _targetHole;
-
-    /// <summary>The path it is on or was last on; null before its first.</summary>
-    private Path? _path;
-
-    /// <summary>Whether it takes its path from its end to its start, as it may inside the wall.</summary>
-    private bool _pathBackward;
-
-    /// <summary>The number of the path's step it takes next.</summary>
-    private int _pathStep;
-
-    /// <summary>Whether it moves straight for its hole's mouth in place of following a path.</summary>
-    private bool _towardHole = true;
-
-    /// <summary>Whether the movement it was making is done: the path's steps all taken, or the hole's mouth passed.</summary>
-    private bool _finished;
-
-    /// <summary>Whether its head is inside the wall.</summary>
-    private bool _insideHole = true;
-
-    /// <summary>Whether its head was inside the wall when last it had passed a mouth: another answer than <see cref="_insideHole"/> says that it has just passed one.</summary>
-    private bool _wasInsideHole = true;
-
-    /// <summary>Whether its head has passed a hole's mouth that its tail has yet to: no other passing is looked for until it is cleared.</summary>
-    private bool _holeLatch;
-
-    /// <summary>Whether it has yet to make its first choice, which is always to take a path.</summary>
-    private bool _firstAction = true;
-
-    /// <summary>Whether its tail has come out of the wall with its head outside: dead, it falls once this is so.</summary>
-    private bool _tailExited;
-
-    /// <summary>The place in its trail at which its head last passed a hole's mouth, where each segment goes in or comes out in turn; null when all have passed.</summary>
-    private int? _savedRing;
 
     /// <summary>The health it began with, by whose half and quarter its stage is settled.</summary>
     private int _startingHealth;
-
-    // The way it aims its spit, as the cartridge counts an angle: none right, a quarter turn up.
-    /// <summary>The angle to Samus its volley is spread about, taken as its head turns to her.</summary>
-    private int _spitAngle;
-
-    /// <summary>How far along the speed curve its head's fall has come, in 256ths of a mark.</summary>
-    private int _headFallPlace;
-
-    /// <summary>How many updates its wall has been coming down for, by which the explosions work down it.</summary>
-    private int _wallAge;
-
-    // How long its wall's crumble holds before the first row goes, and what is left of that as the wall falls.
-    /// <summary>How many updates the crumble waits before its first row goes, as its data gives it.</summary>
-    private int _wallCrumbleHold;
-
-    /// <summary>How many updates of that wait are left once the wall has begun to fall.</summary>
-    private int _wallHeldFor;
-
-    /// <summary>Whether the wall's first row has gone, and what is told of it has been.</summary>
-    private bool _wallOpen;
-
-    /// <summary>How many updates until the next explosion on the falling wall.</summary>
-    private int _largeIn = 1;
-
-    /// <summary>How many updates until the next two puffs of smoke on the falling wall.</summary>
-    private int _smallIn = 1;
-
-    /// <summary>What <see cref="HeadIsTangible"/> tells of.</summary>
-    private bool _headTangible;
-
-    /// <summary>
-    /// Whether its head meets shots and Samus. It starts hidden and out of reach; its head is put in reach or out of it
-    /// as it moves outside the wall or inside it, put in reach as it stops to spit, and put out of reach by any hit that
-    /// finds it at no health and as it lands dead. Dying, its head can so be hit again whenever it moves outside the wall,
-    /// until the next hit, as on the cartridge. The segments of its body out of the wall meet shots all the same, the old
-    /// game's segments being things of their own.
-    /// </summary>
-    protected virtual bool HeadIsTangible => _headTangible;
-
-    /// <summary>
-    /// The time he cannot be hit for is his head's, as the cartridge's is: it stands while his head is out of reach,
-    /// hidden, inside the wall or dead, though the segments of his body out of the wall go on taking shots.
-    /// </summary>
-    protected override bool UnhittableTimeRuns => _headTangible;
-
-    /// <summary>Switches its head's hurtbox on or off as its head meets shots or not.</summary>
-    protected virtual void ShowHeadTangible() => GetNode<Collider>("Hurtbox").Enabled = HeadIsTangible;
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
     {
         base.ReadValues(content);
+
+        // What is sized by its values is made here: its body, its head's last places, and what is kept for each segment.
+        // Nothing reads any of them before it is in its room.
+        int segments = Values.Segments;
+        _body = new Chain(segments, new ChainTrail(Values.TrailLength, default));
+        _headTrail = new (int X, int Y)[Values.HeadTrailLength];
+        _segments = new BotwoonSegment?[segments];
+        (_segmentFallWait, _segmentFallPlace, _segmentFallPart, _segmentLanded) = (new int[segments], new int[segments], new int[segments], new bool[segments]);
         _holes.Clear();
         _holes.AddRange(Values.Holes.Select(hole => (hole.X, hole.Y)));
         if (_holes.Count != 4)
@@ -315,7 +212,7 @@ public partial class Botwoon : Boss
 
         // Its segments take their places as it is set up, the one behind its head first and the tail last; one the
         // room has no place for is not there.
-        for (int segment = Segments - 1; segment >= 0; segment--)
+        for (int segment = Values.Segments - 1; segment >= 0; segment--)
             _segments[segment] = Room.HasFreePlace ? (BotwoonSegment)Fire("segment", Position, PixelVelocity.Zero) : null;
 
         ShowBody();
@@ -351,15 +248,6 @@ public partial class Botwoon : Boss
         return false;
     }
 
-    /// <summary>Puts its head out of reach after a hit or a touch that finds it at no health.</summary>
-    protected virtual void PutHeadOutOfReachIfDead()
-    {
-        if (Health.Current != 0)
-            return;
-        _headTangible = false;
-        ShowHeadTangible();
-    }
-
     /// <inheritdoc/>
     protected override void Touch(Collider part)
     {
@@ -383,10 +271,10 @@ public partial class Botwoon : Boss
             _wait = Countdown.Of(Values.PreFallWait);
             _tailExited = false;
             // How long each segment waits before it falls goes by the place it holds, not by where it is in the body.
-            for (int segment = 0; segment < Segments; segment++)
+            for (int segment = 0; segment < Values.Segments; segment++)
             {
                 if (_segments[segment] is { } held)
-                    _segmentFallWait[segment] = 160 - 8 * (Compatibility.CartridgeEnemySlots.Of(Room).PlaceOf(held) ?? throw new InvalidOperationException("A segment of Botwoon holds no place."));
+                    _segmentFallWait[segment] = Values.SegmentFallWait - Values.SegmentFallWaitLessPerPlace * (Compatibility.CartridgeEnemySlots.Of(Room).PlaceOf(held) ?? throw new InvalidOperationException("A segment of Botwoon holds no place."));
                 _segmentFallPart[segment] = 0;
             }
         }
@@ -468,424 +356,6 @@ public partial class Botwoon : Boss
         }
     }
 
-    /// <summary>Dead and all of it out of the wall, it hangs before its head falls.</summary>
-    private sealed class DeathDelay : State<Botwoon>
-    {
-        /// <inheritdoc/>
-        public override State<Botwoon> Step(Botwoon botwoon)
-        {
-            if (Countdown.EndsOnStep(ref botwoon._wait))
-                botwoon._phase.ChangeTo(new HeadFalling());
-            return botwoon._phase.Current;
-        }
-    }
-
-    /// <summary>Its head falls to the floor.</summary>
-    private sealed class HeadFalling : State<Botwoon>
-    {
-        /// <inheritdoc/>
-        public override State<Botwoon> Step(Botwoon botwoon)
-        {
-            botwoon.Position += new PixelOffset(Pixels.Zero, botwoon.Curve.SpeedAt(botwoon._headFallPlace));
-            if (botwoon.Position.Y.Whole < botwoon.Values.FloorY)
-            {
-                botwoon._headFallPlace += FallStep;
-                return botwoon._phase.Current;
-            }
-
-            botwoon.Position = new PixelPosition(botwoon.Position.X, botwoon.Position.Y.WithWhole(botwoon.Values.FloorY));
-            botwoon._phase.ChangeTo(new WaitingForBody());
-            botwoon.Explode(botwoon.Position);
-            botwoon._headTangible = false;
-            botwoon.Visual?.SetShown(false);
-            return botwoon._phase.Current;
-        }
-    }
-
-    /// <summary>Its head has blown up on the floor, and it waits for its tail to land.</summary>
-    private sealed class WaitingForBody : State<Botwoon>
-    {
-        /// <inheritdoc/>
-        public override State<Botwoon> Step(Botwoon botwoon)
-        {
-            if (botwoon._segmentLanded[0])
-                botwoon.BeginWallFall();
-            return botwoon._phase.Current;
-        }
-    }
-
-    /// <summary>Its wall comes down, at the end of which the fight is over.</summary>
-    private sealed class WallFalling : State<Botwoon>
-    {
-        /// <inheritdoc/>
-        public override State<Botwoon> Step(Botwoon botwoon)
-        {
-            botwoon.WallFall();
-            return botwoon._phase.Current;
-        }
-    }
-
-    /// <summary>
-    /// The name of the way an offset points, of eight: the nearest of them where that is asked for, as its aim takes
-    /// it, and otherwise the one it has last turned past going clockwise, as its head and body take theirs as they move.
-    /// </summary>
-    /// <param name="across">How far right the offset goes, in pixels; left where it is negative.</param>
-    /// <param name="down">How far down the offset goes, in pixels; up where it is negative.</param>
-    /// <param name="nearest">Whether the nearest way is taken, in place of the last one turned past.</param>
-    /// <returns>The way's name, as its timelines are named.</returns>
-    protected virtual string WayOf(int across, int down, bool nearest = false) =>
-        CartridgeAngles.EightWays[Turns.Wrap(Turns.PerTurn / 4 - CartridgeAngles.AimAngle(across, down) + (nearest ? Turns.PerTurn / 16 : 0)) * CartridgeAngles.EightWays.Count / Turns.PerTurn];
-
-    /// <summary>The speed curve its falls follow.</summary>
-    protected virtual SpeedCurve Curve => _curve ?? throw new InvalidOperationException("Botwoon is not in a room.");
-
-    /// <summary>Decides what comes next once a movement is done: another path, or a stop to spit.</summary>
-    protected virtual void Choose()
-    {
-        if (!_finished)
-        {
-            MoveOneUpdate();
-            DetectHole();
-            return;
-        }
-
-        bool takesPath = _insideHole || _firstAction || _stage != 0 || Random.Draw().Part(1, 3) < 3;
-        _firstAction = false;
-        _finished = false;
-        if (takesPath)
-        {
-            _phase.ChangeTo(new OnPath());
-            _head.ChangeTo(new FollowingMovement());
-            ChoosePath();
-        }
-        else
-        {
-            _phase.ChangeTo(new Spitting());
-            _head.ChangeTo(new Aiming());
-            _headTangible = true;
-        }
-    }
-
-    /// <summary>Picks its next path by chance, from where it is to another hole, and sets how fast it now goes.</summary>
-    protected virtual void ChoosePath()
-    {
-        if (!_insideHole)
-        {
-            int health = Health.Current;
-            _stage = health == 0 || health >= _startingHealth / 2 ? 0 : health >= _startingHealth / 4 ? 1 : 2;
-        }
-
-        int[] others = [.. Enumerable.Range(0, 4).Where(hole => hole != _targetHole)];
-        int draw = Random.Draw().Part(3, 2);
-        int from = _targetHole;
-        // In the open any hole may be next, even the one it is at; inside the wall the last of the others is likeliest.
-        int to = _insideHole ? others[Math.Min(draw, 2)] : draw < 3 ? others[draw] : from;
-        Path path = _insideHole
-            ? _paths.Single(candidate => candidate.InsideWall && ((candidate.From == from && candidate.To == to) || (candidate.From == to && candidate.To == from)))
-            : _paths.Single(candidate => !candidate.InsideWall && candidate.From == from && candidate.To == to);
-        _path = path;
-        _pathBackward = _insideHole && path.From != from;
-        _pathStep = _pathBackward ? path.Steps.Length - 2 : 0;
-        _targetHole = to;
-        _towardHole = false;
-    }
-
-    /// <summary>Moves its head one update, records where it went, and brings its body along behind.</summary>
-    protected virtual void MoveOneUpdate()
-    {
-        (int speed, int spacing, _) = Stages[_stage];
-        if (_towardHole)
-        {
-            // Homing on its hole, it stops the moment it has passed through the hole's mouth.
-            (int x, int y) = _holes[_targetHole];
-            int bearing = CartridgeAngles.AimAngle(HoleReach(x - Position.X.Whole), HoleReach(y - Position.Y.Whole));
-            if (_insideHole == _wasInsideHole)
-            {
-                Position += CartridgeAngles.VelocityAlong(bearing, speed).OverOneUpdate;
-            }
-            else
-            {
-                _wasInsideHole = _insideHole;
-                _finished = true;
-            }
-        }
-        else if (_path is { } path)
-        {
-            (int X, int Y) moved = (0, 0);
-            for (int taken = 0; taken < speed; taken++)
-            {
-                if (_pathStep < 0 || _pathStep >= path.Steps.Length)
-                {
-                    _finished = true;
-                    return;
-                }
-
-                (int x, int y) = Steps[path.Steps[_pathStep]];
-                moved = (moved.X + x, moved.Y + y);
-                _pathStep += _pathBackward ? -1 : 1;
-            }
-
-            Position += _pathBackward ? PixelOffset.FromWhole(-moved.X, -moved.Y) : PixelOffset.FromWhole(moved.X, moved.Y);
-        }
-
-        ChainTrail trail = BodyTrail;
-        trail.Record(PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole));
-        // The segments the room had no place for are not there, and the cartridge never learns that a missing tail has
-        // left the wall: then, once dead, it goes on and on without falling.
-        int place = trail.Behind(spacing);
-        for (int segment = Segments - 1; segment >= 0 && IsThere(segment); segment--)
-        {
-            if (_savedRing == place)
-            {
-                // This segment is at the mouth of the hole the head passed: it goes in, or comes out.
-                _body.Links[segment].Hidden = !_body.Links[segment].Hidden;
-                if (segment == 0)
-                {
-                    _holeLatch = false;
-                    _tailExited = !_insideHole;
-                    _savedRing = null;
-                }
-            }
-
-            _body.Links[segment].Position = trail[place];
-            place = trail.Wrap(place - spacing);
-        }
-
-        StepHead();
-        trail.Advance();
-    }
-
-    /// <summary>A distance to its hole as its aim reads it: held within 255 either way, except that 256 left or up is kept.</summary>
-    /// <param name="distance">How far the hole is from its head along one axis, in pixels, right or down positive.</param>
-    /// <returns>The distance as its aim reads it.</returns>
-    protected virtual int HoleReach(int distance) => distance < -256 ? -255 : distance > 255 ? 255 : distance;
-
-    /// <summary>Notes when its head passes through the mouth of a hole, going in or coming out.</summary>
-    protected virtual void DetectHole()
-    {
-        if (_holeLatch)
-            return;
-        for (int hole = _holes.Count - 1; hole >= 0; hole--)
-        {
-            int across = Position.X.Whole - (_holes[hole].X - 4), down = Position.Y.Whole - (_holes[hole].Y - 4);
-            if (across is < 0 or >= 8 || down is < 0 or >= 8)
-                continue;
-            _holeLatch = true;
-            _insideHole = !_insideHole;
-            _savedRing = BodyTrail.Lead;
-            return;
-        }
-    }
-
-    /// <summary>Moves what its head is doing on by one update.</summary>
-    protected virtual void StepHead()
-    {
-        _head.Step();
-    }
-
-    /// <summary>It points the way it moves, hidden while inside the wall.</summary>
-    private sealed class FollowingMovement : State<Botwoon>
-    {
-        /// <inheritdoc/>
-        public override State<Botwoon> Step(Botwoon botwoon)
-        {
-            (int X, int Y) oldest = botwoon._headTrail[^1];
-            int across = botwoon.Position.X.Whole - oldest.X, down = botwoon.Position.Y.Whole - oldest.Y;
-            if (across != 0 || down != 0)
-            {
-                // Only its head goes behind everything inside the wall and in front of Samus out of it; its body
-                // stays behind her.
-                botwoon.SetHeadDepth(botwoon._insideHole ? RoomDepth.BehindRoom : RoomDepth.InFrontOfThings);
-                botwoon._headTangible = !botwoon._insideHole;
-                botwoon.Play(botwoon._insideHole ? "hidden" : $"moving_{botwoon.WayOf(across, down)}");
-            }
-
-            for (int index = botwoon._headTrail.Length - 1; index > 0; index--)
-                botwoon._headTrail[index] = botwoon._headTrail[index - 1];
-            botwoon._headTrail[0] = (botwoon.Position.X.Whole, botwoon.Position.Y.Whole);
-            return botwoon._head.Current;
-        }
-    }
-
-    /// <summary>It takes its aim at Samus and turns to her.</summary>
-    private sealed class Aiming : State<Botwoon>
-    {
-        /// <inheritdoc/>
-        public override State<Botwoon> Step(Botwoon botwoon)
-        {
-            botwoon.SetHeadDepth(RoomDepth.InFrontOfThings);
-            int toSamusAcross = botwoon.Target.X.Whole - botwoon.Position.X.Whole, toSamusDown = botwoon.Target.Y.Whole - botwoon.Position.Y.Whole;
-            botwoon._spitAngle = CartridgeAngles.AimAngle(toSamusAcross, toSamusDown);
-            botwoon.Play($"spitting_{botwoon.WayOf(toSamusAcross, toSamusDown, nearest: true)}");
-            botwoon._head.ChangeTo(new WaitingForSpitFrame());
-            return botwoon._head.Current;
-        }
-    }
-
-    /// <summary>It opens its mouth, until its timeline's cue lets the volley go.</summary>
-    private sealed class WaitingForSpitFrame : State<Botwoon>
-    {
-        /// <inheritdoc/>
-        public override State<Botwoon> Step(Botwoon botwoon)
-        {
-            return this;
-        }
-    }
-
-    /// <summary>The cue has come, and it spits the volley on its next step.</summary>
-    private sealed class SpitAimed : State<Botwoon>
-    {
-        /// <inheritdoc/>
-        public override State<Botwoon> Step(Botwoon botwoon)
-        {
-            // A fan of five, an eighth of a turn to either side of her, fired from her clockwise side round.
-            int speed = Stages[botwoon._stage].SpitSpeed;
-            for (int shot = 0; shot < 5; shot++)
-            {
-                int angle = botwoon._spitAngle + (shot - 2) * (Turns.PerTurn / 16);
-                botwoon.Fire("spit", PixelPosition.FromWhole(botwoon.Position.X.Whole, botwoon.Position.Y.Whole), CartridgeAngles.VelocityAlong(angle, speed));
-            }
-
-            botwoon._spitCooldown = Countdown.Of(48);
-            botwoon._head.ChangeTo(new Cooldown());
-            return botwoon._head.Current;
-        }
-    }
-
-    /// <summary>It has spat, and stays as it is for a while before it moves again.</summary>
-    private sealed class Cooldown : State<Botwoon>
-    {
-        /// <inheritdoc/>
-        public override State<Botwoon> Step(Botwoon botwoon)
-        {
-            if (Countdown.EndsOnStep(ref botwoon._spitCooldown))
-                botwoon._head.ChangeTo(new FollowingMovement());
-            return botwoon._head.Current;
-        }
-    }
-
-    /// <summary>Puts its head in front of or behind the rest of what is drawn; its body keeps its own place.</summary>
-    /// <param name="depth">The depth its head is drawn at, one of <see cref="RoomDepth"/>'s.</param>
-    protected virtual void SetHeadDepth(int depth)
-    {
-        if (Visual is { } head)
-        {
-            head.ZAsRelative = false;
-            head.ZIndex = depth;
-        }
-    }
-
-    /// <summary>Lets its body fall, each segment after its own wait, the one nearest the head first.</summary>
-    protected virtual void FallBody()
-    {
-        for (int segment = Segments - 1; segment >= 0; segment--)
-        {
-            if (_segments[segment] is not { } held)
-                continue;
-            if (_segmentFallWait[segment] > 0)
-            {
-                _segmentFallWait[segment]--;
-                continue;
-            }
-
-            // It falls by the whole of the curve's speed, parts of a pixel and all, as its head does: slowly at
-            // first, so that a segment hangs for a while before it is seen to drop.
-            (int x, int y) = (_body.Links[segment].Position.X.Whole, _body.Links[segment].Position.Y.Whole);
-            Pixels down = Pixels.FromParts(y, _segmentFallPart[segment]) + Curve.SpeedAt(_segmentFallPlace[segment]);
-            (y, _segmentFallPart[segment]) = (down.Whole, down.Fraction);
-            _segmentFallPlace[segment] += FallStep;
-            if (y >= Values.FloorY)
-            {
-                y = Values.FloorY;
-                _segmentLanded[segment] = true;
-                _body.Links[segment].Hidden = true;
-                _segments[segment] = null;
-
-                // The segment becomes its explosion, which holds its place until it has played.
-                if (Values.ExplosionEffect.Length > 0)
-                    Room.SpawnInPlaceOf(held, Effect.Of(FrameTimeline.Read(Room.Content, Values.ExplosionEffect), PixelPosition.FromWhole(x, y), holdsPlace: true));
-                else
-                    Room.Remove(held);
-                Sound(Values.ExplosionSound);
-            }
-
-            _body.Links[segment].Position = PixelPosition.FromWhole(x, y);
-        }
-    }
-
-    /// <summary>Leaves an explosion, with its sound.</summary>
-    /// <param name="at">Where in the room, whose whole pixels alone are taken.</param>
-    protected virtual void Explode(PixelPosition at)
-    {
-        // The explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays,
-        // and is not made with none free.
-        if (Values.ExplosionEffect.Length > 0)
-            Compatibility.EnemyEffects.Leave(Room, Values.ExplosionEffect, PixelPosition.FromWhole(at.X.Whole, at.Y.Whole));
-        Sound(Values.ExplosionSound);
-    }
-
-    /// <summary>Starts the wall coming down: its crumble is set off, and what it held scatters out.</summary>
-    protected virtual void BeginWallFall()
-    {
-        _phase.ChangeTo(new WallFalling());
-        if (_wallCrumble is { } crumble)
-            Room.Play(crumble.FromStart());
-        (_wallHeldFor, _wallOpen) = (_wallCrumbleHold, false);
-        HoldWall();
-        DropScattered(Drops, Values.WallDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(64, 128), 0, 7, 8, 6), PixelPosition.Origin);
-    }
-
-    /// <summary>
-    /// Counts one update of the hold before the wall's first row crumbles, the update its fall begins on among them
-    /// as the crumble itself counts it, and as the hold runs out tells what is told then: the wall stands in the
-    /// view's way for as long as it stands whole.
-    /// </summary>
-    protected virtual void HoldWall()
-    {
-        if (_wallOpen || (_wallHeldFor > 0 && --_wallHeldFor > 0))
-            return;
-        _wallOpen = true;
-        this.Tell(ToldWhenWallFalls, WallFallsMessage);
-    }
-
-    /// <summary>Moves the wall's fall on by one update: explosions work down it, and at the end the fight is over.</summary>
-    protected virtual void WallFall()
-    {
-        HoldWall();
-        if (_wallAge >= Values.WallUpdates)
-        {
-            AskVictoryMusic();
-
-            // The fight is won, and it is taken out as it is, with no death of its own and nothing dropped: its body
-            // has blown up piece by piece, and what it had to drop scattered out of its wall.
-            RecordWon();
-            Vanish();
-            return;
-        }
-
-        if (_wallAge >= 64)
-        {
-            int top = _wallAge - 8;
-            if (--_largeIn <= 0)
-            {
-                _largeIn = 13;
-                PixelPosition burst = PixelPosition.FromWhole(Values.WallX + Random.Draw().Part(0, 5), top + Random.Draw().Part(0, 5));
-                if (Values.WallExplosionEffect.Length > 0)
-                    LeaveEffect(Values.WallExplosionEffect, burst);
-                Sound(Values.ExplosionSound);
-            }
-
-            if (--_smallIn <= 0)
-            {
-                _smallIn = 5;
-                for (int puff = 0; puff < 2 && Values.SmokeEffect.Length > 0; puff++)
-                    LeaveEffect(Values.SmokeEffect, PixelPosition.FromWhole(Values.WallX - 8 + Random.Draw().Part(0, 6), top + Random.Draw().Part(0, 5)));
-            }
-        }
-
-        _wallAge++;
-    }
-
     /// <summary>Puts each segment of its body where it is, pointing at the one ahead of it.</summary>
     protected virtual void ShowBody()
     {
@@ -895,11 +365,11 @@ public partial class Botwoon : Boss
         _ripple?.Step();
         // Each segment is drawn from the whole pixel its head is on.
         _body.Settle(PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole));
-        for (int segment = 0; segment < Segments; segment++)
+        for (int segment = 0; segment < Values.Segments; segment++)
         {
             ChainLink link = _body.Links[segment];
             (int x, int y) = (link.Position.X.Whole, link.Position.Y.Whole);
-            PixelPosition before = segment == Segments - 1 ? Position : _body.Links[segment + 1].Position;
+            PixelPosition before = segment == Values.Segments - 1 ? Position : _body.Links[segment + 1].Position;
             (int X, int Y) ahead = (before.X.Whole, before.Y.Whole);
             bool hidden = link.Hidden;
             if (link.Visual is { } visual && !hidden)

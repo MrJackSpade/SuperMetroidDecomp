@@ -5,7 +5,7 @@ using Godot;
 namespace Game.Effects;
 
 /// <summary>
-/// The Wrecked Ship's sparks drawn as a designed 3D effect (#4224, the experiment of #3999), built from what their
+/// The Wrecked Ship's sparks drawn as a designed 3D effect (#4224, #3999), built from what their
 /// pictures mean, electricity leaking from broken machinery, and not from their pixels; the pictures are made clear and
 /// go on being read by everything of play.
 /// <list type="bullet">
@@ -38,14 +38,20 @@ public sealed class SparkInDepth
         Trail,
     }
 
-    /// <summary>What a picture is of a spark, if it is a spark's.</summary>
-    /// <param name="picture">The picture's path in the assets tree.</param>
-    public static Kind? Of(string picture) =>
-        picture.StartsWith("enemies/spark/falling_spark_trail/", StringComparison.Ordinal) ? Kind.Trail
-        : picture.StartsWith("enemies/spark/falling_spark_skitter/", StringComparison.Ordinal) ? Kind.Skitter
-        : picture.StartsWith("enemies/spark/falling_spark/", StringComparison.Ordinal) ? Kind.Drop
-        : picture.StartsWith("enemies/spark/", StringComparison.Ordinal) ? Kind.Crackle
-        : null;
+    /// <summary>What a form shows of a spark, if it is a spark's (<see cref="InDepthFormData.Spark"/>).</summary>
+    /// <param name="form">What the data says of the form a thing shows; none for a thing that shows no form.</param>
+    public static Kind? Of(InDepthFormData? form) => form?.Spark is { } kind ? KindNamed(kind) : null;
+
+    /// <summary>What the data names <paramref name="name"/> of a spark; a name that is none throws.</summary>
+    /// <param name="name">The name, as <see cref="InDepthFormData.Spark"/> says it.</param>
+    private static Kind KindNamed(string name) => name switch
+    {
+        "crackle" => Kind.Crackle,
+        "drop" => Kind.Drop,
+        "skitter" => Kind.Skitter,
+        "trail" => Kind.Trail,
+        _ => throw new InvalidOperationException($"The effects in depth are told of a spark of no kind there is: \"{name}\"."),
+    };
 
     /// <summary>How many arcs lash out of a large crackle and a small one, and how far they reach at most, in game pixels.</summary>
     private const int LargeArcs = 4, SmallArcs = 2;
@@ -92,6 +98,9 @@ public sealed class SparkInDepth
     /// <summary>The path of the picture it was last shown as; empty while it is hidden.</summary>
     private string _lastPicture = "";
 
+    /// <summary>Whether the form it was last shown as is a large crackle's (<see cref="InDepthFormData.Large"/>); not while it is hidden.</summary>
+    private bool _lastLarge;
+
     /// <summary>
     /// The colours its spray and its burst are tinted for, kept as they are tinted: read back from the sparks' ramp, they
     /// were a new array each update (#4326).
@@ -104,7 +113,7 @@ public sealed class SparkInDepth
     /// <summary>A spark of a kind, put into <paramref name="scene"/>, its light among <paramref name="lights"/>.</summary>
     /// <param name="scene">The 3D scene it lies in, drawn a unit to a game pixel.</param>
     /// <param name="lights">The node the lights of the effects in depth stand under.</param>
-    /// <param name="kind">What its first picture shows.</param>
+    /// <param name="kind">What the form it first shows is of.</param>
     public SparkInDepth(Node scene, Node lights, Kind kind)
     {
         _kind = kind;
@@ -127,34 +136,35 @@ public sealed class SparkInDepth
 
     /// <summary>
     /// Shows it about <paramref name="at"/> in the scene (<paramref name="global"/> in the room's world, for its light),
-    /// in its picture's colour, as its picture <paramref name="picture"/> shows it now; its light given at the share every
+    /// in its picture's colour, as its picture <paramref name="picture"/> shows it now, a large crackle where its form is one's (<paramref name="largeForm"/>); its light given at the share every
     /// light is (<see cref="WorldLight.Given"/>, #4673) of the world's light <paramref name="world"/>, and with SOFT FLASHES
     /// moving once for update <paramref name="update"/> of the look clock, by a fifth of its strength at most.
     /// </summary>
     /// <param name="global">Its middle on the canvas, where its light stands.</param>
     /// <param name="at">The same place in the 3D scene.</param>
-    /// <param name="picture">Its picture's path, whose name says whether a crackle is a large one.</param>
+    /// <param name="picture">Its picture's path, by which it is known to have changed.</param>
+    /// <param name="largeForm">Whether the form the step it shows names is a large crackle's (<see cref="InDepthFormData.Large"/>).</param>
     /// <param name="colour">The picture's most coloured colour.</param>
     /// <param name="delta">How long has passed since the frame before, in seconds.</param>
     /// <param name="world">The world's light, which says how lights are given and whether flashes are softened.</param>
     /// <param name="update">The number of the look clock's update.</param>
-    public void Show(Vector2 global, Vector3 at, string picture, Color colour, float delta, WorldLight world, long update)
+    public void Show(Vector2 global, Vector3 at, string picture, bool largeForm, Color colour, float delta, WorldLight world, long update)
     {
         float given = world.Given;
         if (_kind == Kind.Trail)
             return;
-        bool large = _kind == Kind.Crackle && picture.Contains("_large_", StringComparison.Ordinal);
+        bool large = _kind == Kind.Crackle && largeForm;
         bool changed = picture != _lastPicture;
 
         // A large crackle beginning bursts out a shower of sparks.
-        if (changed && large && !_lastPicture.Contains("_large_", StringComparison.Ordinal))
+        if (changed && large && !_lastLarge)
         {
             Tint(_burst, ref _burstTint, colour);
             _burst.Position = at;
             _burst.Restart();
         }
 
-        _lastPicture = picture;
+        (_lastPicture, _lastLarge) = (picture, largeForm);
 
         // The knot where the electricity jumps, white-hot, flickering.
         float flicker = _random.RandfRange(0.7f, 1.15f);
@@ -222,7 +232,7 @@ public sealed class SparkInDepth
             _steady.Dark();
         }
 
-        _lastPicture = "";
+        (_lastPicture, _lastLarge) = ("", false);
     }
 
     /// <summary>Takes it out of the scene.</summary>

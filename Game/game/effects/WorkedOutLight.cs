@@ -1,10 +1,10 @@
 namespace Game.Effects;
 
 /// <summary>
-/// Godot's lighting of a 3D thing worked out in the thing's own shader, for the cards whose driver cannot be given
-/// Godot's (<see cref="Engine.Core.CardFault.LightingIn3D"/>): what the Compatibility renderer makes of a scene lit by
-/// one light from one way over white light from all about, as the game's 3D scenes are, so an <c>unshaded</c> shader that
-/// shows it looks as the lit one does.
+/// Godot's lighting of a 3D thing worked out in the thing's own shader, on every card: Godot's own lit shader is never
+/// drawn, as the drivers of some cards crash compiling it (#4960, #5886). It is what the Compatibility renderer makes of a
+/// scene lit by one light from one way over white light from all about, as the game's 3D scenes are, so an
+/// <c>unshaded</c> shader that shows it looks as the lit one would.
 /// </summary>
 public static class WorkedOutLight
 {
@@ -47,9 +47,10 @@ public static class WorkedOutLight
             float bent = straight + (clamp(50.0 * straight, 0.0, 1.0) - straight) * fifth(bend);
             lit += vec3(facing * k * k * bent * hidden * energy);
             lit += light_of(shine);
-            // The colour Godot reads back as this light: sRGB's own, brought twice nearer by the slope of what Godot reads with.
+            // The colour Godot reads back as this light: sRGB's own, brought three times nearer by the slope of what Godot
+            // reads with. Twice left a faint light near black too bright, by up to 4 of 255 about the Morph Ball's glint (#5886).
             vec3 shown = max(1.055 * pow(lit, vec3(1.0 / 2.4)) - 0.055, vec3(0.0));
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; i < 3; i++) {
                 shown -= (light_of(shown) - lit) / (shown * (shown * 0.915918033 + 1.364342222) + 0.012522878);
             }
             return max(shown, vec3(0.0));

@@ -51,7 +51,7 @@ public partial class GrappleWallGrabState : PlayerState, IPlayerLook
     public override void Enter(Player owner)
     {
         owner.LoseMomentum();
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
         owner.Aim = Aim.Forward;
         owner.Position = _at;
         ((Samus)owner).CapViewAfterPlacing();
@@ -70,7 +70,7 @@ public partial class GrappleWallGrabState : PlayerState, IPlayerLook
             case Ending.Drop:
                 // Dropped from the wall's pose, which is compact and aims diagonally down, she is crouched so aiming,
                 // her speeds cleared.
-                owner.Velocity = PixelVelocity.Zero;
+                owner.BeGivenSpeed(PixelVelocity.Zero);
                 owner.FallFromRest();
                 owner.Aim = Aim.DiagonalDown;
                 return CrouchingState.Of(owner);

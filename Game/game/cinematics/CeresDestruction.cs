@@ -30,6 +30,8 @@ namespace Game.Cinematics;
 /// goes off, the oval it shows ("blast_ovals", how far across, nought for none) and the colour it adds to everything
 /// inside it ("blast_glows", red, green and blue in one number), the oval "blast_height_parts" high for every
 /// "blast_width_parts" across; it stays where the station was on the screen as the view moves.
+/// How it is staged is in a data file of its own (<see cref="CeresDestructionStagingData"/>): how long its parts last,
+/// the points its floors turn about, and its blasts.
 /// </remarks>
 public partial class CeresDestruction : Cinematic
 {
@@ -100,38 +102,50 @@ public partial class CeresDestruction : Cinematic
         Finished,
     }
 
+    /// <summary>The data file of how it is staged: how long its parts last, the points its floors turn about, and its blasts.</summary>
+    private const string StagingFile = "cinematics/ceres_destruction_staging.json";
+
     /// <summary>How many updates pass before the station is set up.</summary>
-    private const int OpeningUpdates = 9;
+    private int OpeningUpdates => Staging().OpeningUpdates;
 
     /// <summary>How many turns of the music's queue the station's piece of music waits once at its front.</summary>
-    private const int MusicWait = 14;
+    private int MusicWait => Staging().MusicWait;
 
-    /// <summary>How many updates a fade takes, and how many steps it goes in.</summary>
-    private const int FadeUpdates = 30, FadeLevels = 15;
+    /// <summary>How many updates a fade takes.</summary>
+    private int FadeUpdates => Staging().FadeUpdates;
+
+    /// <summary>How many steps a fade goes in.</summary>
+    private int FadeLevels => Staging().FadeLevels;
 
     /// <summary>How many updates the title of Zebes takes to fade in, and again to fade out: eight looks of three.</summary>
-    private const int TitleFadeUpdates = 24;
+    private int TitleFadeUpdates => Staging().TitleFadeUpdates;
 
-    /// <summary>How long the last blast is watched, and how long Zebes is held close.</summary>
-    private const int ExplosionHoldUpdates = 192, ZebesHoldUpdates = 64;
+    /// <summary>How long the last blast is watched.</summary>
+    private int ExplosionHoldUpdates => Staging().ExplosionHoldUpdates;
 
-    /// <summary>The point of each floor that stays put as it turns.</summary>
-    private static readonly Vector2 CeresCentre = new(52, 48), ZebesCentre = new(56, 24);
+    /// <summary>How long Zebes is held close.</summary>
+    private int ZebesHoldUpdates => Staging().ZebesHoldUpdates;
+
+    /// <summary>The point of the station's floor that stays put as it turns.</summary>
+    private Vector2 CeresCentre => new(Staging().CeresCentre.X, Staging().CeresCentre.Y);
+
+    /// <summary>The point of the approach's floor that stays put as it turns.</summary>
+    private Vector2 ZebesCentre => new(Staging().ZebesCentre.X, Staging().ZebesCentre.Y);
 
     /// <summary>How many points the great blast's oval is drawn with.</summary>
-    private const int BlastOvalPoints = 128;
+    private int BlastOvalPoints => Staging().BlastOvalPoints;
 
     /// <summary>How far a blast is carried each update, as the gunship flies from it.</summary>
-    private static readonly PixelVelocity BlastDrift = new(Pixels.FromNumber(0.25), Pixels.FromNumber(-0.0625));
+    private PixelVelocity BlastDrift => new(Staging().BlastDrift.X, Staging().BlastDrift.Y);
 
     /// <summary>The first blasts over the station, each by where it goes off from the station's middle and how long it waits.</summary>
-    private static readonly (int X, int Y, int Delay)[] FirstBlasts = [(16, -16, 1), (-16, 16, 16), (16, 16, 32), (-16, -16, 48), (0, 0, 64)];
+    private List<TimedBlastData> FirstBlasts => Staging().FirstBlasts;
 
     /// <summary>Where each of the blasts that follow, one after another, goes off.</summary>
-    private static readonly (int X, int Y)[] FollowingBlasts = [(14, -8), (8, 12), (-16, 12), (-8, -14), (0, 0), (16, 14)];
+    private List<Point> FollowingBlasts => Staging().FollowingBlasts;
 
     /// <summary>The last, larger blasts.</summary>
-    private static readonly (int X, int Y, int Delay)[] LastBlasts = [(8, -4, 1), (12, 8, 4), (-8, -10, 8), (-12, 12, 16)];
+    private List<TimedBlastData> LastBlasts => Staging().LastBlasts;
 
     /// <summary>What drifts by about the station: the asteroids and the vortex.</summary>
     private readonly List<CinematicSprite> _spaceThings = [];
@@ -159,6 +173,9 @@ public partial class CeresDestruction : Cinematic
 
     /// <summary>What its data file gives it; null until it begins.</summary>
     private CeresDestructionData? _data;
+
+    /// <summary>How it is staged, as the data file of that says; null until it begins.</summary>
+    private CeresDestructionStagingData? _staging;
 
     /// <summary>The part of the scene it is in.</summary>
     private Phase _phase;
@@ -188,7 +205,7 @@ public partial class CeresDestruction : Cinematic
     private int _spawnerUpdates;
 
     /// <summary>How many updates the fade of the planet's name has gone on for; at its length none runs.</summary>
-    private int _titleFade = TitleFadeUpdates;
+    private int _titleFade;
 
     /// <summary>Whether that fade brings the name in, or takes it away.</summary>
     private bool _titleFadesIn;
@@ -224,6 +241,10 @@ public partial class CeresDestruction : Cinematic
     protected override void Enter()
     {
         _data = Session.Content.Data<CeresDestructionData>(DataFile);
+        _staging = Session.Content.Data<CeresDestructionStagingData>(StagingFile);
+
+        // No fade of the planet's name runs until its timeline asks for one.
+        _titleFade = TitleFadeUpdates;
         CeresDestructionData read = _data;
         _timelines = ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, read.Timelines));
         var layer = new ScreenLayer { Name = "Picture", Layer = 1 };
@@ -305,10 +326,10 @@ public partial class CeresDestruction : Cinematic
     protected override GameMode Next()
     {
         if (SamusAboard)
-            return new Menus.DeathBlackOut();
+            return new DeathBlackOut();
         if (RidleyKilled)
             return Ending.Of(Session, startsAtCredits: true);
-        return Menus.GameLoad.OfLanding(LandingRoom, LandingEntry);
+        return Loading.GameLoad.OfLanding(LandingRoom, LandingEntry);
     }
 
     /// <summary>Whether she killed Ridley aboard.</summary>
@@ -514,18 +535,18 @@ public partial class CeresDestruction : Cinematic
         _spawnerUpdates++;
         if (_spawnerUpdates == 129)
         {
-            foreach ((int x, int y, int delay) in FirstBlasts)
-                SpawnBlast("small_explosion", x, y, delay);
+            foreach (TimedBlastData blast in FirstBlasts)
+                SpawnBlast("small_explosion", blast.X, blast.Y, blast.Delay);
         }
-        else if (_spawnerUpdates > 198 && _spawnerUpdates <= 198 + 12 * FollowingBlasts.Length && (_spawnerUpdates - 198) % 12 == 0)
+        else if (_spawnerUpdates > 198 && _spawnerUpdates <= 198 + 12 * FollowingBlasts.Count && (_spawnerUpdates - 198) % 12 == 0)
         {
-            (int x, int y) = FollowingBlasts[(_spawnerUpdates - 198) / 12 - 1];
-            SpawnBlast("repeating_small_explosion", x, y, 1);
+            Point at = FollowingBlasts[(_spawnerUpdates - 198) / 12 - 1];
+            SpawnBlast("repeating_small_explosion", at.X, at.Y, 1);
         }
-        else if (_spawnerUpdates == 198 + 12 * FollowingBlasts.Length + 3)
+        else if (_spawnerUpdates == 198 + 12 * FollowingBlasts.Count + 3)
         {
-            foreach ((int x, int y, int delay) in LastBlasts)
-                SpawnBlast("large_explosion", x, y, delay);
+            foreach (TimedBlastData blast in LastBlasts)
+                SpawnBlast("large_explosion", blast.X, blast.Y, blast.Delay);
         }
 
         foreach (List<CinematicSprite> sprites in new[] { _blasts, _spaceThings })
@@ -791,6 +812,9 @@ public partial class CeresDestruction : Cinematic
 
     /// <summary>What its data file gives it, once it has begun.</summary>
     private CeresDestructionData Data() => _data ?? throw NotEntered();
+
+    /// <summary>How it is staged, once it has begun.</summary>
+    private CeresDestructionStagingData Staging() => _staging ?? throw NotEntered();
 
     /// <summary>The fade of the whole screen, once it has begun.</summary>
     private ScreenFade Fade() => _fade ?? throw NotEntered();

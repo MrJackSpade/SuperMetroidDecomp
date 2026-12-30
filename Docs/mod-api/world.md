@@ -154,6 +154,43 @@ How a hot liquid is drawn where it is drawn boiling: which of the two looks of o
 | `thick` | Thick and molten, as lava: its own colour added over what lies behind it, slow heavy bubbles, a low splash that cools as it falls. |
 | `thin` | Thin and caustic, as acid: what lies behind it seen through it, quick bubbles all through it, fumes, and a splash nearly water's. |
 
+## CeresGetawayData
+
+Ridley's getaway from Ceres: how long he flies, how the floor he flies off over turns, shrinks, drifts and is shaded, how long the warning's heading shows alone, and the colours the heading flashes through.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `flight_updates` | a whole number | How many updates the flight lasts. |
+| `shove_update` | a whole number | The update of the flight on which he throws Samus aside. |
+| `shove_shake_strength` | a whole number | How many pixels each way the room is thrown by the shake that begins on that update, and for how many updates. |
+| `shove_shake_updates` | a whole number | How many pixels each way the room is thrown by the shake that begins on that update, and for how many updates. |
+| `turn_per_update` | a whole number | How far the floor turns each update, in 65536ths of a whole turn. |
+| `size_curve` | a list, each a [CeresGetawaySizeData](#ceresgetawaysizedata) | The size the floor is shown at through the flight, a stretch after another. |
+| `drift_curve` | a list, each a [CeresGetawayDriftData](#ceresgetawaydriftdata) | How far the floor drifts each update through the flight, a stretch after another. |
+| `zoom_colours` | a list, each an object, each name with an object, each name with text | The floor's colours at each whole size it is shown at, from nearest to farthest: each the change of the colours of the floor's pictures, place by place, the farthest for every size past it; empty for none. |
+| `heading_held` | a whole number | How many updates the warning's heading shows alone before its words begin to be typed. |
+| `alarm_colours` | a list, each an object, each name with an object, each name with text | The colours the warning's heading flashes through, in order, the first after the last: each the change of the colours of the heading's lettering. The heading shows its own colours until its first step, which is the second of these. Empty for none. |
+
+## CeresGetawayDriftData
+
+One stretch of the floor's drift as Ridley flies off, in its own pixels.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `across` | a whole number | How far the floor drifts across each update of the stretch. |
+| `down` | a whole number | How far the floor drifts down each update of the stretch. |
+| `updates` | a whole number | How many updates the stretch lasts. |
+
+## CeresGetawaySizeData
+
+One stretch of the size the floor is shown at as Ridley flies off, in 256ths of a floor pixel to each screen pixel.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `from` | a whole number | The size the stretch starts at. |
+| `lost_each_update` | a whole number | How much the size loses each update of the stretch. |
+| `updates` | a whole number | How many updates the stretch lasts. |
+
 ## CountedItemData
 
 An item the player holds a number of and uses up one at a time: which amount counts it, and what one does when used.
@@ -200,6 +237,11 @@ The pace of the passage through every door: how far its scroll moves the view an
 | --- | --- | --- |
 | `scroll_step` | a whole number | How far the view moves on each update of the scroll, in pixels: the cartridge's 4 ($80:AE9D). It divides 32, so that the scroll's steps fill a screen across and the play area down. The scroll takes as many updates as that many steps make, and Samus is carried through the doorway that much faster, each door's own step being written for the cartridge's 4. |
 | `fade_parts` | a whole number | The parts a door's fade out and its fade in change the colours in: the cartridge's 12 ($82:D962). A fade takes a step an update through its parts and one more, and completes on the update after. |
+| `cartridge_view_step` | a whole number | The cartridge's move of the view on each update of the scroll, in pixels, which each door's step for Samus is written for. |
+| `elevator_down_wait_updates` | a whole number | How many updates an elevator going down rides on before its door's passage begins. |
+| `setup_wait_updates` | a whole number | How many updates pass while the next room is taken to be setting up. |
+| `scroll_down` | a whole number | How far down the scroll carries the view through a door up or down, in pixels: the play area's height below the HUD. |
+| `upward_view_snap` | a whole number | How far below the next room's screen an upward door's scroll leaves the view, in pixels. |
 
 ## DripBlockData
 
@@ -256,6 +298,156 @@ Which colouring of each thing a set of graphics shows: several sets draw a thing
 | --- | --- | --- |
 | `colourings` | an object, each name with text | The colouring's name, by the thing's. |
 
+## HardModeData
+
+What hard mode does beyond what the game's difficulty scales (`difficulties.json`), which is the engine's to read.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `save_refills` | a list, each a [SaveRefillData](shared.md#saverefilldata) | What a save station fills in hard mode before it asks to save, as VARIA's refill does, each amount by so much an update. |
+
+## InDepthBlastFormData
+
+A blast a form begins (blast).
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `kind` | text | Which blast it is: "energy", "missile", "super_missile", "bomb", "cluster" or "puff". |
+| `updates` | a number | How long it burns, in updates of the game, sixty a second. |
+
+## InDepthBlastsData
+
+The blasts drawn in depth.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `forms` | an object, each name with a [InDepthBlastFormData](#indepthblastformdata) | Which blast each is and how long it burns, by the name a form begins it by (blast). |
+
+## InDepthData
+
+What the effects drawn in depth are told of the things they are drawn for: what each form a timeline's step names is drawn as, and each effect's form, length and brightness.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `forms` | an object, each name with a [InDepthFormData](#indepthformdata) | What is drawn for each form, by the name a timeline's step says it by (`form`). A step that names none, or one that is not here, is shown as its picture. |
+| `blasts` | a [InDepthBlastsData](#indepthblastsdata) | The blasts: which blast each is, and how long it burns. |
+| `flare` | a [InDepthFlareData](#indepthflaredata) | The charge flare at Samus's cannon: what its glow is at each stage. |
+| `morph_ball` | a [InDepthMorphBallData](#indepthmorphballdata) | The Morph Ball lying in its room: the colours of each of its looks. |
+| `eye_beams` | a [InDepthEyeBeamData](#indeptheyebeamdata) | The space pirates' eye beams: how strong a dim one is, and how wide a flare. |
+| `spits` | a [InDepthSpitsData](#indepthspitsdata) | What enemies spit and the energy they leave: what each shows at each stage. |
+
+## InDepthEnergyBallStageData
+
+What an eye door's spit is at one stage of its forming: a ring that tightens and fills into a ball.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `ring` | a number | How many times its own size its ring is across; 0 for none. |
+| `ring_strength` | a number | How strong its ring shows. |
+| `core` | a number | The radius of the ball at its heart, in pixels of the game; 0 for none. |
+| `shell` | a number | The radius of the shell about its heart, in pixels of the game; 0 for none. |
+| `light` | a number | How bright its light is. |
+
+## InDepthEnergyStageData
+
+What the energy an enemy leaves is at one stage of its pulsing.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `core` | a number | The radius of the ball at its heart, as a share of half its picture's width. |
+| `shell` | a number | The radius of the shell about its heart, as a share of half its picture's width. |
+| `ring` | a number | How far across the ring of light it throws off is, as a share of its picture's width; 0 for none. |
+| `strength` | a number | How strong it shows, the brightest stage being 1. |
+
+## InDepthEyeBeamData
+
+The space pirates' eye beams, drawn in depth.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `dim_strength` | a number | How strong a dim beam is (dim), a full one being 1. |
+| `flare_width` | a number | How many times half its picture's width the knot of a beam's flare (flare) is across. |
+
+## InDepthFlareData
+
+The charge flare at Samus's cannon, drawn in depth.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `stages` | an object, each name with a [InDepthFlareStageData](#indepthflarestagedata) | What its glow is at each stage, by the stage's picture's file name with no folder or ending. |
+| `burst` | text | The stage shown as the burst at her cannon as her grapple beam leaves it, by its name among the stages. |
+
+## InDepthFlareStageData
+
+The flare's glow at one stage, its sizes in game pixels.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `core` | a number | The radius of the ball at its middle. |
+| `shell` | a number | The radius of the shell about the ball; none where it has no shell. |
+| `straight` | a number | How far its longest spikes reach; none where it has no spikes. |
+| `slanted` | a number | How far its shorter spikes reach; none where all its spikes are of one length and half as many. |
+| `halo` | a number | How far across its soft glow is. |
+| `light` | a number | How strong its light is. |
+| `centre` | text | The colour of the ball at its middle: "beam" for the beam's colour, "light" for the beam's lighter colour, "white" for white. |
+| `shell_colour` | text | The colour of its shell, said as the colour of the ball at its middle is. |
+
+## InDepthFormData
+
+What the effects in depth draw for a thing that shows a step of a timeline that names this form (`form` on the step): each thing it says is drawn, and what it leaves out is not.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `blast` | text; may be left out | The blast it begins, by its name among the blasts (forms); left out where it begins none. |
+| `eye_beam` | true or false; may be left out | Whether it is a space pirate's eye beam, its flare too. |
+| `dim` | true or false; may be left out | Whether an eye beam is a dim one (dim strength). |
+| `flare` | true or false; may be left out | Whether an eye beam is its flare: a knot alone, with no bolt. |
+| `spit` | text; may be left out | Which spit it is: "fireball", "energy_ball", "blaze", "flame", "orb", "ring", "energy", "blue_ring" or "hand_fire"; left out where it is none. |
+| `left` | true or false; may be left out | Whether a Fune's or a Namihe's fireball flies left; one without it flies right. |
+| `sparks` | true or false; may be left out | Whether a shot of Draygon's wall cannons is still gathering its sparks. |
+| `stage` | text; may be left out | The stage a spit is at, by its name among its kind's stages (energy ball stages, hand fire stages, energy stages); left out for a spit with no stages. |
+| `spark` | text; may be left out | What it shows of a Wrecked Ship spark: "crackle", "drop", "skitter" or "trail"; left out where it is none. |
+| `large` | true or false; may be left out | Whether a spark's crackle is a large one; one without it is a small one. |
+| `beam_shot` | true or false; may be left out | Whether it is the picture of one of Samus's beam shots, which is modelled in depth. |
+| `hyper` | true or false; may be left out | Whether a shot whose own timeline begins with it is a hyper shot, which cycles through the rainbow. |
+| `ball_look` | text; may be left out | The look of the Morph Ball lying in its room it shows, by its name among the looks (looks); left out where it is none. |
+
+## InDepthHandFireStageData
+
+What a piece of the beam from Mother Brain's hand is at one stage: small and red as it is laid, white as it flares.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `heat` | a number | How hot it is, which its brightness and whiteness go by. |
+
+## InDepthMorphBallData
+
+The Morph Ball lying in its room, drawn in depth.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `looks` | an object, each name with a [InDepthMorphBallLookData](#indepthmorphballlookdata) | The item's looks, by the name a form shows each by (ball look). |
+
+## InDepthMorphBallLookData
+
+The colours of one of the Morph Ball's looks, each written as a picture's colour is, "#" and six figures.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `rim` | text | The shell's colour at its edge. |
+| `band` | text | The shell's colour just within its rim. |
+| `core` | text | The core's colour, and that of the light it throws. |
+
+## InDepthSpitsData
+
+What enemies spit, and the energy they leave, drawn in depth in flight: what each is at each of its stages, by the stage's name (stage).
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `energy_ball_stages` | an object, each name with a [InDepthEnergyBallStageData](#indepthenergyballstagedata) | What an eye door's spit is at each stage. |
+| `hand_fire_stages` | an object, each name with a [InDepthHandFireStageData](#indepthhandfirestagedata) | How hot a piece of the beam from Mother Brain's hand is at each stage. |
+| `energy_stages` | an object, each name with a [InDepthEnergyStageData](#indepthenergystagedata) | What the energy an enemy leaves is at each stage. |
+
 ## InstrumentData
 
 How one of the instruments music written as its notes is played on sounds, beside its sample's file and named as it is. An instrument needs none.
@@ -306,6 +498,8 @@ A kind of item: what it grants, and how it is shown and announced.
 | `fanfare` | text; may be left out | Its fanfare. |
 | `message_hold_updates` | a whole number; may be left out | How many updates its message is held. |
 | `sound` | text; may be left out | Its sound. |
+| `brief_sound` | text; may be left out | The sound it is announced by where it is announced briefly, with no fanfare. |
+| `brief_sound_channel` | text; may be left out | The channel its brief sound is heard on; the items' own when not given. |
 | `in_shell` | a [ItemInShellData](#iteminshelldata); may be left out | How it is heard when held in a shell; as anywhere else when not given. |
 | `struck_by` | a list, each text; may be left out | The kinds of hit that strike it. |
 
@@ -739,6 +933,13 @@ The hall of the guardians' statue in front of Tourian: its statues, its base, it
 | `floor_crumble` | a [PatchSequenceData](shared.md#patchsequencedata) | The floor's crumbling. |
 | `quake_sound` | text | The sound of the quake as the statue sinks. |
 | `release_sound` | text | The sound of a guardian's release. |
+| `eye_glow_updates` | a whole number | How long a light at a guardian's eyes lasts before it bursts, in updates. |
+| `sparks` | a whole number | How many sparks a light at a guardian's eyes bursts into. |
+| `descent_delay` | a whole number | How long the statue waits once all four guardians are grey, in updates. |
+| `descent_distance` | a whole number | How far the statue sinks, in pixels. |
+| `descent_step` | a [Pixels](shared.md#pixels) | How far the statue sinks each update, in pixels. |
+| `shake_updates` | a whole number | How long a shake is kept going each time it is asked for, in updates. |
+| `settle_updates` | a whole number | How long after it is entered the hall may settle, in updates. |
 
 ## WareData
 

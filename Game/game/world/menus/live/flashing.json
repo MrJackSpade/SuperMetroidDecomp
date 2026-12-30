@@ -1,0 +1,12 @@
+{
+ "room": "rooms/brinstar/green_hill_zone.room",
+ "entry_point": "",
+ "inputs": [
+  { "held": [], "updates": 310 }
+ ],
+ "start": { "x": 1378, "y": 939, "facing": "right", "as": "standing" },
+ "view": { "x": 1250, "y": 789 },
+ "lasts_updates": 310,
+ "capacities": { "energy": 199 },
+ "amounts": { "energy": 199 }
+}

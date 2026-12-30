@@ -182,6 +182,8 @@ public sealed class MovieCheck
                 kept.TryAdd(type, []);
         }
 
+        (int width, int height) = (playing.Room.Terrain.WidthInPixels, playing.Room.Terrain.HeightInPixels);
+        bool InRoom((int X, int Y) at) => (short)at.X >= 0 && (short)at.X < width && (short)at.Y >= 0 && (short)at.Y < height;
         var parts = new CartridgeEnemies.PartsWalk();
         for (int place = 0; place < Cartridge.EnemyPlaces; place++)
         {
@@ -195,15 +197,28 @@ public sealed class MovieCheck
             else if (how.GameType is { } type && !parts.IsPart(kind, how) &&
                 CartridgeRooms.OnSidePlayed(playing.Room.SceneFilePath, playing.Room.Version?.LayoutFile ?? "",
                     _trace.Word(at + Cartridge.EnemyX), _trace.Word(at + Cartridge.EnemyY)))
-                kept[type].Add((_trace.Word(at + Cartridge.EnemyX), _trace.Word(at + Cartridge.EnemyY)));
+            {
+                (int X, int Y) held = (_trace.Word(at + Cartridge.EnemyX), _trace.Word(at + Cartridge.EnemyY));
+                bool shown = (_trace.Word(at + Cartridge.EnemyProperties) & Cartridge.EnemyNotShown) == 0;
+                if ((!how.ComparedInRoomOnly || InRoom(held)) && (!how.ComparedWhileShown || shown))
+                    kept[type].Add(held);
+            }
         }
 
         foreach ((string type, List<(int X, int Y)> places) in kept)
         {
-            var played = playing.Room.Enemies.Where(enemy => !enemy.IsDead && enemy.GetType().Name == type)
-                .Select(enemy => (X: enemy.Position.X.Whole & 0xffff, Y: enemy.Position.Y.Whole & 0xffff)).Order().ToList();
+            bool inRoomOnly = CartridgeEnemies.IsComparedInRoomOnly(type);
+            bool whileShown = CartridgeEnemies.IsComparedWhileShown(type);
+            var played = playing.Room.Enemies.Where(enemy => !enemy.IsDead && CartridgeEnemies.IsComparedAs(type, enemy.GetType().Name))
+                .Where(enemy => !whileShown || (enemy.Visible && enemy.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().All(visual => visual.Visible)))
+                .Select(enemy => (X: enemy.Position.X.Whole & 0xffff, Y: enemy.Position.Y.Whole & 0xffff))
+                .Where(at => !inRoomOnly || InRoom(at)).Order().ToList();
             places.Sort();
-            if (!places.SequenceEqual(played))
+            // Where the cartridge keeps the places of those that have gone, each of the game's must be among its places.
+            bool agrees = CartridgeEnemies.IsKeptOnceGone(type)
+                ? played.GroupBy(at => at).All(group => places.Count(at => at == group.Key) >= group.Count())
+                : places.SequenceEqual(played);
+            if (!agrees)
                 differences.Add($"the places of the enemies \"{type}\": the cartridge has [{string.Join(" ", places)}], the game [{string.Join(" ", played)}]");
         }
     }

@@ -13,6 +13,18 @@ public sealed partial class DeadSidehopperValues : HuskValues
     /// <summary>How many updates each shade of its draining lasts.</summary>
     public int DrainStepUpdates { get; set; } = 8;
 
+    /// <summary>How many shades its draining goes through.</summary>
+    public int DrainStages { get; set; } = 8;
+
+    /// <summary>What its speed down grows by each update while it rises, in pixels an update.</summary>
+    public Pixels RisingGravity { get; set; }
+
+    /// <summary>What its speed down grows by each update while it falls, in pixels an update.</summary>
+    public Pixels FallingGravity { get; set; }
+
+    /// <summary>The speeds it leaves the ground at, hop after hop, in pixels an update.</summary>
+    public List<FinePoint> Launches { get; set; } = [];
+
     /// <summary>The steps of the colours of its drain, in order.</summary>
     public List<ColourChangeData> Drain { get; set; } = [];
 

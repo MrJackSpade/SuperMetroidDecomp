@@ -18,8 +18,6 @@ namespace Game.Enemies;
 [ModOverridable]
 public partial class MotherBrainDrool : ValuedProjectile<MotherBrainDroolValues>
 {
-    private static readonly Pixels Gravity = Pixels.FromNumber(3 / 64.0);
-
     /// <summary>The Mother Brain whose head it hangs from; null until it is told.</summary>
     private MotherBrain? _owner;
 
@@ -84,7 +82,7 @@ public partial class MotherBrainDrool : ValuedProjectile<MotherBrainDroolValues>
 
         if (!_falling)
             return;
-        _fall += Gravity;
+        _fall += Values.Gravity;
         Position += new PixelOffset(Pixels.Zero, _fall);
         if (Position.Y.Whole < Values.Floor)
             return;

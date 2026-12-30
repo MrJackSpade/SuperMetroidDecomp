@@ -20,6 +20,9 @@ public sealed partial class EngineAssetWriter
     /// <param name="band">The band, whose key names the set.</param>
     private static string BotwoonHealthSet(BotwoonHealthBand band) => "_" + EngineSheets.FileName(band.Key);
 
+    /// <summary>The data file of the crumbling of Botwoon's wall once it is dead, which its room's relay plays.</summary>
+    internal const string BotwoonWallCrumbleFile = "rooms/maridia_botwoon_wall_crumble.json";
+
     /// <summary>Writes Botwoon and the patches of its wall.</summary>
     private void WriteBotwoon()
     {
@@ -47,6 +50,9 @@ public sealed partial class EngineAssetWriter
             _ => throw new InvalidDataException("Botwoon's wall draws something that is not one of its own frames or a block breaking up."),
         };
         PatchSequenceData wallCrumble = TerrainChangeAt(states, "wall_crumbles", BotwoonWallMutationDefinitions.Block, BotwoonWallMutationDefinitions.Crumble, WallDrawn);
+        // Its room's relay plays the crumbling from this file, on the word Botwoon tells it as its wall begins to fall. Botwoon's
+        // own values hold the same change, by whose delay it counts to the update the first row goes.
+        _tree.WriteData(BotwoonWallCrumbleFile, wallCrumble.Serialize());
         TerrainChangeAt(states, "wall_down", BotwoonWallMutationDefinitions.Block, BotwoonWallMutationDefinitions.Clear, WallDrawn, leaves: "wall_down");
 
         // Its head: a cue sizes it for the way it points, and its spitting gives the cue that lets the volley go.
@@ -125,6 +131,61 @@ public sealed partial class EngineAssetWriter
             .With(v => v.WallUpdates = BotwoonDeathDefinitions.WallExplosionDuration)
             .With(v => v.WallDrops = BotwoonDeathDefinitions.WallDropCount)
             .With(v => v.WallX = BotwoonDeathDefinitions.LargeExplosionLeft)
+            .With(v => v.FallStep = 192)
+            .With(v => v.Segments = 13)
+            .With(v => v.TrailLength = 256)
+            .With(v => v.HeadTrailLength = 4)
+            // How long each segment waits before it falls, by the place of the room's it holds.
+            .With(v => v.SegmentFallWait = 160)
+            .With(v => v.SegmentFallWaitLessPerPlace = 8)
+            // Whole and out of its wall, three of a roll of eight send it on another path and the rest have it spit.
+            .With(v => v.PathRollsOfEight = 3)
+            // Its second stage is below half the health it began with, and its third below a quarter.
+            .With(v => v.SecondStageBelowPart = 2)
+            .With(v => v.ThirdStageBelowPart = 4)
+            // Its volley: a fan of five, a sixteenth of a turn apart, and the wait after.
+            .With(v => v.SpitShots = 5)
+            .With(v => v.SpitShotsToOneSide = 2)
+            .With(v => v.SpitAngleBetween = 16)
+            .With(v => v.SpitCooldownUpdates = 48)
+            // A hole's mouth: eight pixels each way about its middle.
+            .With(v => v.HoleMouthReach = 4)
+            .With(v => v.HoleMouthSize = 8)
+            // What its wall drops lies before it, from the corner the cartridge adds its draw's digits to.
+            .With(v => v.WallDropScatter = new ScatterData
+            {
+                X = 64,
+                Y = 128,
+                Across = new DigitFieldData
+                {
+                    From = EnemyDropScatterDefinitions.NarrowArenaHorizontalScatter.Shift,
+                    Digits = EnemyDropScatterDefinitions.NarrowArenaHorizontalScatter.Width,
+                },
+                Down = new DigitFieldData
+                {
+                    From = EnemyDropScatterDefinitions.ArenaBandVerticalScatter.Shift,
+                    Digits = EnemyDropScatterDefinitions.ArenaBandVerticalScatter.Width,
+                },
+            })
+            // The explosions and the smoke that work down its falling wall: when they begin, how far above the
+            // fall's count, how often, and how far chance spreads them.
+            .With(v => v.WallBurstsFromUpdate = 64)
+            .With(v => v.WallBurstsAbove = 8)
+            .With(v => v.WallExplosionEvery = 13)
+            .With(v => v.WallExplosionAcrossDigits = 5)
+            .With(v => v.WallExplosionDownDigits = 5)
+            .With(v => v.WallSmokeEvery = 5)
+            .With(v => v.WallSmokePuffs = 2)
+            .With(v => v.WallSmokeLeft = 8)
+            .With(v => v.WallSmokeAcrossDigits = 6)
+            .With(v => v.WallSmokeDownDigits = 5)
+            // How fast it moves and spits, and how closely its body follows, by how hurt it is: whole, below half, below a quarter.
+            .With(v => v.Stages =
+            [
+                new BotwoonStageData { Speed = 2, Spacing = 6, SpitSpeed = 2 },
+                new BotwoonStageData { Speed = 3, Spacing = 4, SpitSpeed = 3 },
+                new BotwoonStageData { Speed = 4, Spacing = 3, SpitSpeed = 4 },
+            ])
             .With(v => v.ExplosionEffect = DustFile(DustExplosionAnimation.BigExplosion))
             .With(v => v.WallExplosionEffect = botwoon.SpawnedEffect("wall_explosion", RoomEffectActorKind.BigExplosion))
             .With(v => v.SmokeEffect = EffectFile(RoomEffectActorKind.SmokePuff))

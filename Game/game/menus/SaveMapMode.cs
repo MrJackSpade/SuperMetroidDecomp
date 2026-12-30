@@ -7,6 +7,7 @@ using Engine.World;
 using Game.Data;
 using Game.Settings;
 using Godot;
+using Game.Loading;
 
 namespace Game.Menus;
 

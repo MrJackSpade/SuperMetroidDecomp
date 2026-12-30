@@ -126,7 +126,11 @@ public sealed partial class EngineAssetWriter
         ("assets_part_liquids_and_overlays", "the liquids and overlays", writer => writer.WriteLiquidsAndOverlays()),
         ("assets_part_ceres_floors", "Ceres's floors", writer => writer.WriteCeresFloors()),
         ("assets_part_ceres_debris", "Ceres's debris", writer => writer.WriteCeresDebris()),
-        ("assets_part_ridley_wings_at_ceres", "Ridley's wings at Ceres", writer => writer.WriteCeresGetawayWings()),
+        ("assets_part_ridley_wings_at_ceres", "Ridley's wings at Ceres", writer =>
+        {
+            writer.WriteCeresGetawayWings();
+            writer.WriteCeresGetaway();
+        }),
         ("assets_part_arrival_at_ceres", "the arrival at Ceres", writer => writer.WriteCeresArrival()),
         ("assets_part_samus_eaters", "the Samus eaters", writer => writer.WriteSamusEaters()),
         ("assets_part_status_bar", "the status bar", writer => writer.WriteHud()),

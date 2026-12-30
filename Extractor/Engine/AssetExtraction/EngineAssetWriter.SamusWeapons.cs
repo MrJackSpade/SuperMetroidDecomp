@@ -309,8 +309,12 @@ public sealed partial class EngineAssetWriter
         EngineSheetPictures power = ShotPictures(SamusBeamCombination.Power);
 
         // A step's picture is written by its name alone: the same name in each folder the flare's pictures are in.
-        TimelineStepData Step(string picture, int updates) =>
-            new() { Picture = Path.GetFileNameWithoutExtension(power.Of(GlowFrames + picture)), Updates = updates };
+        // Each says the stage of the glow it is, which is what it is given in depth by.
+        TimelineStepData Step(string picture, int updates) => new()
+        {
+            Picture = Path.GetFileNameWithoutExtension(power.Of(GlowFrames + picture)), Updates = updates,
+            Form = picture switch { "Ember" => "flare_ember", "Glow" => "flare_glow", "WhiteBall" => "flare_white_ball", _ => "flare_starburst" },
+        };
 
         // The glow: embers that swell to a white ball, then the ball and its starburst in turn for good.
         const int held = 4, embers = SuperMetroid.Core.Samus.Projectiles.ChargeFlareAnimationDefinitions.EmberGlowPlays, swelling = embers;
@@ -1205,6 +1209,8 @@ public sealed partial class EngineAssetWriter
             .With(v => v.HeightParts = PowerBombExplosionDefinitions.OvalHeightParts)
             .With(v => v.WidthParts = PowerBombExplosionDefinitions.OvalWidthParts)
             .With(v => v.RehitAfter = EnemyCollisionDefinitions.PowerBombInvincibilityUpdates)
+            .With(v => v.ReachAfterRespawningKill = 1 << 14)
+            .With(v => v.OvalPoints = 128)
             .Serialize());
     }
 

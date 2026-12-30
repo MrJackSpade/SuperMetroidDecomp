@@ -443,6 +443,8 @@ What the data file of a power bomb gives it.
 | `height_parts` | a whole number | The blast reaches this many parts up and down… |
 | `width_parts` | a whole number | …for every this many parts it reaches across: to the nearest pixel for what it hits, rounded down for the terrain. |
 | `rehit_after` | a whole number | How many updates after the blast's hit has landed on something that is not an enemy it can land on it again. An enemy it is the enemy's own wait after the hit that keeps it off. |
+| `reach_after_respawning_kill` | a whole number | How far the blast reaches across, for the rest of an update's sweep of the enemies, once it has killed one that comes back: the cartridge's sweep keeps its reach across where a death leaves that enemy's mark of coming back, which is this much, or nothing for an enemy that stays dead. |
+| `oval_points` | a whole number | How many points the oval's outline is drawn with. |
 | `blast_ovals` | a list, each a whole number | How far across the oval shown on each update of the blast is, in pixels; nought shows none. |
 | `blast_glows` | a list, each a whole number | The colour the blast adds inside its oval on each of its updates: red, green and blue in one number. |
 | `flash_blast_ovals` | a list, each a whole number | How far across the oval shown on each update of a crystal flash's blast is. |
@@ -520,6 +522,7 @@ The values of Samus's grapple beam.
 | `shock_invincible_updates` | a whole number | How many updates she is unhittable after a shock. |
 | `shock_knockback_updates` | a whole number | How many updates a shock knocks her back. |
 | `reach` | a whole number | How far it reaches. |
+| `refire_updates` | a whole number | How many updates from its firing a line still reaching out is fired afresh when she aims another way. |
 | `damage` | a whole number | The damage it does. |
 | `firing_beams` | text | The beams it fires as. |
 | `swing` | a [GrappleSwingData](#grappleswingdata) | The numbers of its swing. |
@@ -584,11 +587,50 @@ It has all a [PlayerValues](#playervalues) has, and:
 | `bomb_jump_fuse_left` | a whole number | How many updates of its fuse a bomb she laid has left when it throws the morph ball lying against it. |
 | `hard_landing_speed` | a whole number | The least falling speed, in whole pixels, at which her landing is a hard one, with its own sound. |
 | `shinespark_crash_updates` | a whole number | How many updates she is held where a shinespark ended. |
+| `shinespark_crash_radius_step` | a whole number | How far the echoes of a shinespark's crash move out or in each update, in pixels. |
+| `shinespark_crash_circling_radius` | a whole number | How far out the echoes of a shinespark's crash circle from, in pixels. |
+| `shinespark_crash_turn` | a whole number | How far each echo of a shinespark's crash turns an update. |
+| `shinespark_view_lag_across` | a whole number | How far behind her flight across, in whole pixels, the view takes her to have stood at most in a shinespark. |
+| `shinespark_view_lag_up` | a whole number | How far behind her flight upward, in whole pixels, the view takes her to have stood at most in a shinespark. |
+| `shove_fall_speed` | a whole number | How fast she falls as she is shoved aside, in pixels each update. |
+| `beam_holds_bombs_off_updates` | a whole number | How many updates a fired beam keeps her own bombs from throwing her: the update it is fired on and those after it. |
+| `missile_holds_bombs_off_updates` | a whole number | How many updates a fired missile or super missile keeps her own bombs from throwing her. |
+| `wall_jump_effect_raised` | a whole number | How many pixels above where it is left a wall jump's dust is drawn: left where the cartridge leaves it, at the bottom row of her body, it showed too far beneath her as she rose. Its place, which says when it leaves the view, is the cartridge's; only its picture is raised. |
+| `scope_shot_wait` | a whole number | The wait between her shots that the X-ray scope holds her weapons at, on every update its time stands still. |
+| `smallest_upright_half_height` | a whole number | The least half height of an upright body, in pixels. With no room above or below, a body shorter than this, the ball's, stays as it is where an upright one is put in the crouch. |
+| `two_go_growth` | a whole number | How much a body must grow, in pixels, for the blocks to be felt for in two goes: such a growth is first tried to the middle of the block step it ends in, and stops there when that is blocked. |
+| `foot_contacts` | a list, each a whole number | The pictures of her stride on which a foot comes down, counted from nought. |
+| `pace_after_echo_turned_away` | a whole number | The stage whose pace the stride takes after the boost's echo was turned away: the cartridge picks it by the number the echo's sound has, which is what the request leaves where it would leave how many were waiting. |
+| `front_view_lift` | a whole number | How far the cartridge's turn to face the screen lifts her, out of a body of another height, in pixels. |
+| `unfelt_damage` | a whole number | The damage, once her suit has lessened it, that the cartridge takes for none at all where a shot of her own lands on her ($91:DF51). |
+| `weapon_flash_updates` | a whole number | How many updates longer a weapon's hit makes an enemy flash than a blow of her body does. |
+| `missile_impact_wait` | a whole number | The longest wait between her shots a missile's explosion leaves. |
+| `echo_every` | a whole number | How many updates pass between one echo of hers being left and the next. |
+| `echo_departure_speed` | a whole number | How fast her echoes close on her when she slows, in pixels an update. |
+| `echo_levelling` | a whole number | How fast her echoes draw level with her, in pixels an update. |
+| `drained_landing_counts` | a whole number | How many counts her landing on her knees, drained, holds for, the update she lands on counting the first: Up is taken only once they have run out, as the cartridge's drained crouch takes it only from its held kneel, after its landing. |
+| `wall_jump_shake_updates` | a whole number | For how many updates an enemy she launches a wall jump from is shown shaken. |
+| `suit_collect_screen_place` | a [Point](shared.md#point) | Where on the screen she is put as she collects a suit, in pixels from the view's corner. |
+| `bomb_burst_beam_explosion_size` | a whole number | The width and height of a beam's explosion that the burst of a bomb is sent on as, in pixels. The cartridge's beam's explosion is its middle point alone; this is the least a projectile that meets anything may be. |
+| `bomb_burst_missile_explosion_size` | a whole number | The width and height of a missile's explosion that the burst of a bomb is sent on as, in pixels. |
+| `visor_below_body_top` | a whole number | How far below the top of her body a standing figure's visor is, in pixels, where her visor's light stands before any picture of hers has shown one. |
+| `visor_toward_facing` | a whole number | How far toward the way she faces, from the middle of her body, a standing figure's visor is, in pixels. |
+| `spacetime_pinch_reach_least` | a number | How far the tear of the Spacetime Beam reaches about her as the beam is pressed, in pixels of the game. |
+| `spacetime_pinch_reach_gathered` | a number | How far the tear of the Spacetime Beam reaches about her as the warp's second ends, in pixels of the game. |
+| `spacetime_pinch_reach_charged` | a number | How far the tear of the Spacetime Beam reaches about her at the reset, in pixels of the game. |
+| `step_bubble_footfalls` | a list, each a whole number | The pictures of her stride, counted from nought, on which a foot comes down ahead of her and bubbles rise from it under water. |
+| `body_glow_shining_strength` | a number | How strongly her body's light falls about her while her body shines. |
+| `body_glow_flash_strength` | a number | How strongly her body's light falls about her through a crystal flash, the brightest of them. |
+| `body_glow_shining_reach` | a number | How far her body's light reaches while her body shines, as a scale of its picture. |
+| `body_glow_flash_reach` | a number | How far her body's light reaches through a crystal flash, as a scale of its picture. |
 | `reserve_refill_per_update` | a whole number | How much energy the reserve tanks give back each update while refilling her. |
 | `crystal_flash_energy_below` | a whole number | The energy below which a crystal flash can start. |
 | `crystal_flash_ammunition` | a whole number | How much of each kind of ammunition a crystal flash uses up. |
 | `crystal_flash_energy_each` | a whole number | How much energy each piece of ammunition becomes in a crystal flash. |
 | `crystal_flash_drain_every` | a whole number | How many updates pass between one piece of ammunition and the next in a crystal flash. |
+| `crystal_flash_rise_updates` | a whole number | How many updates she rises for as a crystal flash begins. |
+| `crystal_flash_rise_step` | a whole number | How far she rises in each of them, in pixels. |
+| `crystal_flash_finish_updates` | a whole number | How many updates a crystal flash's finish goes on for after the one that takes the last of her ammunition: its three pictures end on the eighth, which shows her standing, and the ninth lets her go. |
 | `crouch_jump_lift` | a whole number | How many pixels a jump from a crouch with her arm level lifts her before it begins. |
 | `spin_landing_pictures` | a list, each a whole number | How many updates each picture of her settling after landing from a spin or a wall jump is held, in order. |
 | `wall_jump_ready_pictures` | a list, each a whole number | How many updates each picture of a spin that has found a wall to jump from is held, in order: the spin stays ready to jump off the wall as long as they last. |
@@ -597,6 +639,7 @@ It has all a [PlayerValues](#playervalues) has, and:
 | `bomb_spread_charge_updates` | a whole number | How many updates of the charge it takes for a bomb spread to be let loose from the ball. |
 | `ice_special_attack_circle_radius` | a whole number | How far from her, in pixels, the ice special attack's lights circle her. |
 | `ice_special_attack_circle_hold_updates` | a whole number | How long she is kept from firing each update the ice special attack's lights circle her. |
+| `wave_special_attack_starts` | a list, each a [Point](shared.md#point) | Where each of the wave special attack's four lights starts, from her, in pixels. |
 | `xray_widening_step` | a number | How much faster the X-ray scope's cone opens each update, in 256ths of a turn: it opens by nothing at first, and each update by this much more than the update before. |
 | `xray_aim_bands` | a list, each a whole number | The angles of the X-ray scope from straight up, in 256ths of a turn, at which her look changes: from looking up to raised, to level, to lowered, to looking down. |
 | `xray_warm_up_updates` | a whole number | How many updates the X-ray scope takes to open, in which the run action is not looked at. |
@@ -604,6 +647,9 @@ It has all a [PlayerValues](#playervalues) has, and:
 | `xray_widest_half_width` | a whole number | The widest the X-ray scope's cone opens to each side of its middle, in 256ths of a turn. |
 | `xray_swing_step` | a whole number | How far the X-ray scope's cone swings each update up or down is held, in 256ths of a turn. |
 | `xray_reach` | a whole number | How far the X-ray scope sees, in pixels. |
+| `xray_standing_eye_height` | a whole number | How far above her middle the scope looks from while she stands, in pixels. |
+| `xray_crouching_eye_height` | a whole number | How far above her middle the scope looks from while she crouches, in pixels. |
+| `xray_eye_ahead` | a whole number | How far ahead of her middle, the way she faces, the scope looks from, in pixels. |
 | `fast_fall_look_speed` | a whole number | The whole pixels an update a plain fall must reach for its fast-fall pictures to be shown. |
 | `wall_jump_launch_pictures` | a list, each a whole number | How many updates each picture of a wall jump's launch is held, in order, before its spin begins. |
 | `spin_start_updates` | a whole number | How many updates a spin jump shows its first picture for, before it turns. |

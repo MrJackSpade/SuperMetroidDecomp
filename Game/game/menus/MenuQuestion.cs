@@ -20,6 +20,15 @@ internal sealed class MenuQuestion
     private readonly string _asks;
     private readonly string? _costs;
     private readonly Action _moved, _selected, _declined;
+
+    /// <summary>
+    /// How its two answers are worked (<see cref="RowsAsk"/>): side by side; the answer the pointer is on is the update's,
+    /// whatever the buttons ask; the answer gone to may be taken on the same update; a tap takes at once; and pause takes none.
+    /// </summary>
+    private readonly RowsAsk _answers = new()
+    {
+        Mark = RowsAsk.PointerMark.ForButtons, MoveEnds = false, SideBySide = true, TapFlashes = false, PauseTakes = false,
+    };
     private bool _yes, _left;
 
     /// <summary>Asks the words named <paramref name="asks"/>, saying under them those named <paramref name="costs"/>.</summary>
@@ -39,17 +48,14 @@ internal sealed class MenuQuestion
             return _screen.Ended ? true : null;
         CornerButtons corner = _screen.Corner;
         corner.Show(Buttons);
-        (int? pointed, bool taken) = input.Pointer.Asks(corner.On(input.Pointer) ? null : _screen.Page.RowAt(input.Pointer));
-        bool yes = pointed is { } row ? row == 0 : Turned(input) ?? _yes;
-        if (yes != _yes)
+        RowsAsk.Asked asked = _answers.Step(_screen, input, () => _yes ? 0 : 1, 2, answer =>
         {
-            _yes = yes;
+            _yes = answer == 0;
             _moved();
             Show();
-        }
-
+        });
         bool back = input.AsksBack || corner.Pressed(input, Data.Controls.B);
-        if (!back && !taken && !input.WasPressed(GameAction.Confirm) && !corner.Pressed(input, Data.Controls.A))
+        if (!back && asked is not (RowsAsk.Asked.Taken or RowsAsk.Asked.TakenByPointer))
             return null;
         if (!back && _yes)
         {
@@ -67,5 +73,5 @@ internal sealed class MenuQuestion
     private void Show() => _screen.Page.Ask(new ModernSheet(_text.Get(_asks), Answers(_text, "menus_quit"), _yes ? 0 : 1) { Asks = true, Notice = _costs is { } costs ? _text.Get(costs) : null });
 
     /// <summary>The two answers: what is asked about, by the words named <paramref name="does"/>, and leaving it be.</summary>
-    public static ModernRow[] Answers(GameText text, string does) => [new(ModernWords.Cased(text.Get(does))), new(ModernWords.Cased(text.Get("mods_cancel")))];
+    public static ModernRow[] Answers(GameText text, string does) => [new(ModernWords.Cased(text, text.Get(does))), new(ModernWords.Cased(text, text.Get("mods_cancel")))];
 }

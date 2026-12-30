@@ -30,17 +30,27 @@ public sealed class CartridgeSpeedReadings : ISpeedReadings
     public bool IsAtCap(Pixels dash, Pixels cap) =>
         ReadsAtLeast(Part(dash.Whole), Part(cap.Whole)) && ReadsAtLeast(dash.Fraction, cap.Fraction);
 
-    /// <summary>At least so many whole pixels: the size's whole pixels, as the cartridge holds them, read as reaching the count.</summary>
-    /// <param name="size">The size of her speed up or down; less than nothing for one worn past rest.</param>
+    /// <summary>At least so many whole pixels: the whole pixels of the speed's size, as the cartridge holds them, read as reaching the count.</summary>
+    /// <param name="down">Her speed downward; less than nothing upward.</param>
+    /// <param name="course">The course she is on, or came down on.</param>
     /// <param name="whole">The count of whole pixels asked about.</param>
-    public bool ReachesWhole(Pixels size, int whole) => ReadsAtLeast(Part(size.Whole), Part(whole));
+    public bool ReachesWhole(Pixels down, Course course, int whole) => ReadsAtLeast(Part(Size(down, course).Whole), Part(whole));
 
     /// <summary>
     /// The whole pixels of a speed's size as the cartridge holds them, as a plain count from nought to the top of
     /// the range: what the cartridge compares where it does not go by the sign of a difference.
     /// </summary>
-    /// <param name="size">The speed's size; less than nothing for one worn past rest, which counts from the top of the range.</param>
-    public static int WholeAsCount(Pixels size) => Part(size.Whole);
+    /// <param name="down">Her speed downward; less than nothing upward.</param>
+    /// <param name="course">The course she is on.</param>
+    public static int WholeAsCount(Pixels down, Course course) => Part(Size(down, course).Whole);
+
+    /// <summary>
+    /// A speed up or down as the cartridge keeps it, a size the way her course goes: upward for a rise or a drift,
+    /// downward otherwise, and less than nothing for one gravity has worn past rest.
+    /// </summary>
+    /// <param name="down">Her speed downward; less than nothing upward.</param>
+    /// <param name="course">The course she is on.</param>
+    private static Pixels Size(Pixels down, Course course) => course is Course.Rising or Course.RisingOutOfAFall or Course.Adrift ? -down : down;
 
     /// <summary>A count of whole pixels as the cartridge holds it: within the same range as a fraction.</summary>
     /// <param name="whole">The whole pixels, which may be less than nothing.</param>

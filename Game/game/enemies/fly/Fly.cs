@@ -23,8 +23,8 @@ public partial class Fly : Enemy
     /// <inheritdoc/>
     protected override FlyValues NewValues() => new();
 
-    /// <summary>A quarter and a half of a turn, in 256ths of a turn.</summary>
-    private const int QuarterTurn = 64, HalfTurn = 128;
+    /// <summary>A quarter of a turn, in 256ths of a turn.</summary>
+    private const int QuarterTurn = 64;
 
     /// <summary>What it is doing, each stage of it a state of its own.</summary>
     private readonly StateMachine<Fly> _doing;
@@ -64,20 +64,19 @@ public partial class Fly : Enemy
             }
             else if (fly.PlayerWithinAcross(fly.Values.Reach))
             {
-                // As the cartridge has it: the aim between whole pixels, counting up from right, and each speed
-                // along it in 256ths of a pixel, across by its cosine and down by its sine a half turn on.
+                // As the cartridge has it: the aim between whole pixels, counting up from right, which is a quarter turn
+                // short of a heading from straight down; and each speed split along that heading in 256ths of a pixel,
+                // its speed across giving the part across and its speed down the part down.
                 int aim = CartridgeAngles.AimAngle(fly.Target.X.Whole - fly.Position.X.Whole, fly.Target.Y.Whole - fly.Position.Y.Whole);
-                fly.Velocity = new PixelVelocity(
-                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(fly.Values.DiveAcrossSpeed * 256, aim + QuarterTurn)),
-                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(fly.Values.DiveDownSpeed * 256, aim + HalfTurn)));
+                int heading = aim + QuarterTurn;
+                fly.Velocity = CartridgeAngles.AlongHeadingFromDown(fly.Values.DiveAcrossSpeed * 256, heading)
+                    .WithY(CartridgeAngles.AlongHeadingFromDown(fly.Values.DiveDownSpeed * 256, heading).Y);
                 return new Diving(fly.Target.Y.Whole);
             }
 
             // Its wheeling turns one way round a circle and then the other way round the next, which draws the eight.
             // A pixel along the sine across and along the sine a quarter turn back down, in 256ths of a pixel.
-            fly.Position += new PixelOffset(
-                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, fly._angle)),
-                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, fly._angle - QuarterTurn)));
+            fly.Position += CartridgeAngles.AlongHeadingFromUp(256, fly._angle).OverOneUpdate;
             fly._angle = Turns.Wrap(fly._angle + (fly._anticlockwise ? -fly.Values.WheelStep : fly.Values.WheelStep));
             if (fly._angle == 0)
                 fly._anticlockwise = !fly._anticlockwise;

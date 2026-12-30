@@ -28,14 +28,20 @@ namespace Game.Cinematics;
 /// </remarks>
 public partial class Ending
 {
-    /// <summary>How long a letter of the result takes, and how long the last letter of a word does.</summary>
-    private const int LetterUpdates = 8, LastLetterUpdates = 15;
+    /// <summary>How long a letter of the result takes.</summary>
+    private int LetterUpdates => Staging().LetterUpdates;
 
-    /// <summary>How long each figure of the clear time takes to follow the one before, and how long the whole is shown.</summary>
-    private const int FigureUpdates = 8, ClearTimeUpdates = 128;
+    /// <summary>How long the last letter of a word of the result takes.</summary>
+    private int LastLetterUpdates => Staging().LastLetterUpdates;
+
+    /// <summary>How long each figure of the clear time takes to follow the one before.</summary>
+    private int FigureUpdates => Staging().FigureUpdates;
+
+    /// <summary>How long the whole clear time is shown.</summary>
+    private int ClearTimeUpdates => Staging().ClearTimeUpdates;
 
     /// <summary>How many updates each step of the white the blast left takes to clear, once it has been held.</summary>
-    private const int FlyawayWashPace = 8;
+    private int FlyawayWashPace => Staging().FlyawayWashPace;
 
     /// <summary>
     /// How the clouds at the left and below are turned from those at the right and above, which are the same clouds (#5564):
@@ -528,7 +534,7 @@ public partial class Ending
     private const string AfterglowColoursSource = "AfterglowColours", AfterglowPulseSource = "AfterglowPulse";
 
     /// <summary>The width of the loop the old game places its sprites round, in pixels.</summary>
-    private const int SpriteLoopWidth = 512;
+    private int SpriteLoopWidth => Staging().SpriteLoopWidth;
 
     /// <summary>The name the gunship's colours as it flies out of the blast are kept under on the floor.</summary>
     private const string GunshipEmergenceSource = "GunshipEmergence";
@@ -577,9 +583,9 @@ public partial class Ending
     /// <summary>Moves the gunship by the next step of its shake, the fast one's or the slow one's.</summary>
     private void ShakeGunship()
     {
-        double[] shake = _slowShake ? SlowShake : FastShake;
+        List<double> shake = _slowShake ? SlowShake : FastShake;
         _floorX += shake[_shake];
-        _shake = (_shake + 1) % shake.Length;
+        _shake = (_shake + 1) % shake.Count;
     }
 
     /// <summary>An angle brought within one turn, from 0 to 255.</summary>
@@ -594,7 +600,8 @@ public partial class Ending
         PixelText label = _resultTexts[words];
         label.VisibleCharacters = 0;
         label.Visible = true;
-        (_typing, _typed, _typeWait, _digitsShown) = (words, 0, 1, 0);
+        _letters.Begin(label);
+        (_typing, _letters.Wait, _digitsShown) = (words, 1, 0);
     }
 
     /// <summary>Shows the next letter of the line being typed, a space coming with it, and how long it shows before the next.</summary>
@@ -602,12 +609,9 @@ public partial class Ending
     {
         PixelText label = _resultTexts[_typing];
         string words = label.Text;
-        _typed++;
-        while (_typed < words.Length && char.IsWhiteSpace(words[_typed - 1]))
-            _typed++;
-        label.VisibleCharacters = _typed;
-        bool endsWord = _typed == words.Length || char.IsWhiteSpace(words[_typed]);
-        _typeWait = endsWord ? LastLetterUpdates : LetterUpdates;
+        _letters.TypeNext(TypedLetters.Along.SpacesBefore);
+        bool endsWord = _letters.Shown == words.Length || char.IsWhiteSpace(words[_letters.Shown]);
+        _letters.Wait = endsWord ? LastLetterUpdates : LetterUpdates;
     }
 
     /// <summary>
@@ -616,9 +620,9 @@ public partial class Ending
     /// </summary>
     private void StepCompletionText()
     {
-        if (--_typeWait > 0)
+        if (_letters.Waits())
             return;
-        if (_typed < _resultTexts[_typing].Text.Length)
+        if (!_letters.IsWhole)
         {
             TypeResultLetter();
             return;
@@ -645,7 +649,7 @@ public partial class Ending
                     PixelText clearTime = _clearTime ?? throw NotEntered();
                     (clearTime.Text, clearTime.Visible) = (figures, true);
                     clearTime.VisibleCharacters = _digitsShown = FiguresShownNext(figures, _digitsShown);
-                    _typeWait = _digitsShown < figures.Length ? FigureUpdates : ClearTimeUpdates;
+                    _letters.Wait = _digitsShown < figures.Length ? FigureUpdates : ClearTimeUpdates;
                     break;
                 }
 

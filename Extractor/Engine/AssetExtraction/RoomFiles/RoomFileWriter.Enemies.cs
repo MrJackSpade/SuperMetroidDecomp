@@ -74,7 +74,7 @@ internal sealed partial class RoomFileWriter
         new Dictionary<EnemyDefinitionId, (string, string, (string, object)[])>
         {
             [EnemyDefinitionId.Kraid] = ("bosses/kraid.json", "kraid",
-                [("fight_music", "kraid_and_phantoon_battle"), ("victory_music", "elevator"), ("group", "kraid")]),
+                [("fight_music", "kraid_and_phantoon_battle"), ("victory_music", "elevator"), ("group", "kraid"), .. KraidsRoom()]),
             [EnemyDefinitionId.Crocomire] = ("bosses/crocomire.json", "crocomire",
                 [("fight_music", "kraid_and_phantoon_battle"), ("tension_music", "boss_room_tension")]),
             [EnemyDefinitionId.PhantoonBody] = ("bosses/phantoon.json", "phantoon",
@@ -84,15 +84,34 @@ internal sealed partial class RoomFileWriter
             [EnemyDefinitionId.Ridley] = ("bosses/ridley.json", "ridley",
                 [("fight_music", "ridley_and_draygon_battle"), ("victory_music", "elevator")]),
             [EnemyDefinitionId.SporeSpawn] = ("bosses/spore_spawn.json", "spore_spawn", []),
-            [EnemyDefinitionId.Botwoon] = ("bosses/botwoon.json", "botwoon", [("victory_music", "elevator")]),
+            // Its room says what the things told when its wall falls are told.
+            [EnemyDefinitionId.Botwoon] = ("bosses/botwoon.json", "botwoon", [("victory_music", "elevator"), ("wall_falls_message", "open")]),
             [EnemyDefinitionId.BombTorizo] = ("bosses/bomb_torizo.json", "bomb_torizo",
                 [("awakening_music", "torizo_awakening"), ("fight_music", "ridley_and_draygon_battle"), ("victory_music", "elevator")]),
-            // The golden Torizo is the Torizo's scene read from a data file of its own.
+            // The golden Torizo is the Torizo's scene read from a data file of its own. Its room says, in its pixels, the corner
+            // Samus is right of and below as it wakes, and how far down the room it comes to rest.
             [EnemyDefinitionId.GoldenTorizo] = ("bosses/golden_torizo.json", "golden_torizo",
-                [("awakening_music", "torizo_awakening"), ("fight_music", "ridley_and_draygon_battle"), ("victory_music", "elevator")]),
+                [("awakening_music", "torizo_awakening"), ("fight_music", "ridley_and_draygon_battle"), ("victory_music", "elevator"),
+                    ("wake_corner", RoomJson.Numbers(368, 320)), ("floor_y", 375)]),
+            // Her room says how many updates a push of hers leaves Samus unhittable and knocks her back for, and, in its pixels,
+            // where her body stands before it rises, how far down the room it has risen to, and where the way out is.
             [EnemyDefinitionId.MotherBrainBody] = ("bosses/mother_brain.json", "mother_brain",
-                [("fight_music", "mother_brain_battle"), ("group", "mother_brain")]),
+                [("fight_music", "mother_brain_battle"), ("group", "mother_brain"),
+                    ("push_unhittable_updates", 96), ("push_knockback_updates", 5), ("standing_place", RoomJson.Numbers(59, 279)), ("risen_y", 188),
+                    ("escape_door_place", RoomJson.Numbers(16, 128))]),
         };
+
+    /// <summary>
+    /// What Kraid's room says of Kraid's places in it, in the room's pixels: what the things told when it has grown are told, where
+    /// it waits under the floor, how far down the room it has risen to at first, stands at its full height and has sunk away, and
+    /// how far across the room its lunge carries it and its second walk starts from. What is left of it in a room where it has
+    /// been beaten is told the same.
+    /// </summary>
+    internal static (string Key, object Value)[] KraidsRoom() =>
+    [
+        ("grown_message", "open"), ("rise_start", RoomJson.Numbers(176, 592)), ("risen_y", 457), ("grown_y", 296), ("sunk_y", 608),
+        ("lunge_reach_x", 92), ("second_phase_start_x", 288),
+    ];
 
     /// <summary>
     /// The terrain patches a boss's room keeps once the boss is beaten: what its death did to the room. Kraid's
@@ -215,6 +234,24 @@ internal sealed partial class RoomFileWriter
         /// <summary>The fractions of a step an angular speed is counted in (<see cref="AngularSpeed.FractionsOfStep"/>).</summary>
         private const double AngularFractionsPerStep = 256;
 
+        /// <summary>Where one of Kraid's nails that starts from the far left of his room waits, in the room's pixels.</summary>
+        private static readonly (int X, int Y) KraidNailFarLeftStart = (50, 240);
+
+        /// <summary>How far across its room the giant Metroid's arena starts, in pixels.</summary>
+        internal const int BabyMetroidArenaLeft = 512;
+
+        /// <summary>
+        /// The Sidehopper the giant Metroid feeds on, in its room's pixels: it starts to hop once the view's left edge is left of
+        /// the first; left of the second it hops through open air above a level floor, and right of it over the room's terrain; and
+        /// where it stands alive as its room is set up. Then how far its body reaches up and down from its middle while it lives,
+        /// and where its dust rises from, from its middle, in pixels.
+        /// </summary>
+        private const int DeadSidehopperWakesWhenViewLeftOf = 513;
+        private const int DeadSidehopperTerrainFrom = 544;
+        private static readonly (int X, int Y) DeadSidehopperStartPlace = (488, 184);
+        private const int DeadSidehopperLivingHalfHeight = 21;
+        private static readonly (int X, int Y) DeadSidehopperDustFrom = (-14, 16);
+
         /// <summary>Each kind of enemy the old code places, and the rule that places it.</summary>
         internal static readonly IReadOnlyDictionary<EnemyDefinitionId, Rule> Rules = Made();
 
@@ -234,7 +271,7 @@ internal sealed partial class RoomFileWriter
                 (EnemyDefinitionId.Mochtroid, "enemies/mochtroid.json"), (EnemyDefinitionId.Rio, "enemies/rio.json"),
                 (EnemyDefinitionId.Zoa, "enemies/zoa.json"), (EnemyDefinitionId.Polyp, "enemies/polyp.json"),
                 (EnemyDefinitionId.Oum, "enemies/oum.json"), (EnemyDefinitionId.MamaTurtle, "enemies/mama_turtle.json"),
-                (EnemyDefinitionId.Coven, "enemies/covern.json"), (EnemyDefinitionId.CorpseTorizo, "enemies/dead_torizo.json"),
+                (EnemyDefinitionId.Coven, "enemies/covern.json"),
                 // Several kinds share these scenes, each with a data file of its own.
                 (EnemyDefinitionId.Skree, "enemies/skree.json"), (EnemyDefinitionId.Metaree, "enemies/metaree.json"),
                 (EnemyDefinitionId.Mellow, "enemies/mellow.json"), (EnemyDefinitionId.Mella, "enemies/mella.json"),
@@ -339,6 +376,7 @@ internal sealed partial class RoomFileWriter
             Register(Zebetite, EnemyDefinitionId.Zebetite);
             Register(BabyMetroid, EnemyDefinitionId.BabyMetroid);
             Register(DeadSidehopper, EnemyDefinitionId.CorpseSidehopper);
+            Register(DeadTorizo, EnemyDefinitionId.CorpseTorizo);
             Register(ChozoStatue, EnemyDefinitionId.Chozo);
             return rules;
         }
@@ -456,6 +494,7 @@ internal sealed partial class RoomFileWriter
             Placed placed = Enemy(definition, p.DefinitionId.ToString());
             placed.UntilBeaten = "kraid";
             Set(placed, "first_launch_delay", KraidArenaDefinitions.NailLaunchDelayUpdates * order, 64);
+            placed.Settings["far_left_start"] = RoomJson.Numbers(KraidNailFarLeftStart.X, KraidNailFarLeftStart.Y);
             Set(placed, "group", "kraid", "");
             return placed;
         };
@@ -600,13 +639,18 @@ internal sealed partial class RoomFileWriter
             (DeadTourianCorpseDefinitions.Skree, nameof(DeadTourianCorpseDefinitions.Skree)),
         ];
 
+        /// <summary>Where the dust of a small creature's husk rises from, from its middle, in pixels.</summary>
+        private static readonly (int X, int Y) CorpseDustFrom = (-14, 16);
+
         private static Placed Corpse(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)
         {
             DeadTourianCorpseDefinition corpse = Settings<CorpseSpawnSettings>(p).Corpse;
             string name = Corpses.Where(lying => Equals(lying.Corpse, corpse)).Select(lying => lying.Name).FirstOrDefault()
                 ?? throw new InvalidDataException($"The {p.DefinitionId} lies in a way that has no name.");
             // Each way a husk can lie has a data file of its own.
-            return Enemy($"enemies/corpse_{RoomJson.Snake(name)}.json", p.DefinitionId.ToString());
+            Placed placed = Enemy($"enemies/corpse_{RoomJson.Snake(name)}.json", p.DefinitionId.ToString());
+            placed.Settings["dust_from"] = RoomJson.Numbers(CorpseDustFrom.X, CorpseDustFrom.Y);
+            return placed;
         }
 
         private static Placed Hopper(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)
@@ -1140,12 +1184,35 @@ internal sealed partial class RoomFileWriter
         private static Placed CeresDoor(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed) =>
             Thing($"objects/ceres_door_{FacingName(Settings<CeresDoorSpawnSettings>(p).Facing)}.json", "CeresDoor");
 
+        /// <summary>
+        /// The Etecoons' room, across it in pixels: where the first lesson is given, where an Etecoon's runs to the right start
+        /// their leaps, the middle and the end of its long leap, the furthest across it takes the long leap from, and how far
+        /// across Samus must be to hear it. Then how fast things fall there, in pixels an update each update.
+        /// </summary>
+        private const int EtecoonFirstTeachingX = 537;
+        private const int EtecoonRunStartX = 600;
+        private const int EtecoonLongLeapMiddleX = 680;
+        private const int EtecoonLongLeapEndX = 840;
+        private const int EtecoonLongRunFromBefore = 832;
+        private const int EtecoonHeardFromSamusX = 256;
+        private const double EtecoonGravity = 0.109375;
+
         private static Placed Etecoon(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)
         {
             Placed placed = Thing("objects/etecoon.json", "Etecoon");
             Set(placed, "route", RoomJson.Snake(Settings<EtecoonSpawnSettings>(p).Route.ToString()), "run_left_to_teaching_start");
+            placed.Settings["first_teaching_x"] = EtecoonFirstTeachingX;
+            placed.Settings["run_start_x"] = EtecoonRunStartX;
+            placed.Settings["long_leap_middle_x"] = EtecoonLongLeapMiddleX;
+            placed.Settings["long_leap_end_x"] = EtecoonLongLeapEndX;
+            placed.Settings["long_run_from_before"] = EtecoonLongRunFromBefore;
+            placed.Settings["heard_from_samus_x"] = EtecoonHeardFromSamusX;
+            placed.Settings["gravity"] = EtecoonGravity;
             return placed;
         }
+
+        /// <summary>The acid of the trapped Etecoons' room counts as low while its surface is at least this far down the room, in pixels.</summary>
+        private const int EscapeEtecoonLowTideSurface = 206;
 
         private static Placed EscapeEtecoon(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)
         {
@@ -1155,9 +1222,20 @@ internal sealed partial class RoomFileWriter
             Set(placed, "waits", role == EscapeEtecoonRole.WaitForEscapeEvent, false);
             Set(placed, "starts_facing", way, "left");
             Set(placed, "run_speed", speed, 2.0);
+            placed.Settings["low_tide_surface"] = EscapeEtecoonLowTideSurface;
             placed.At = at;
             return placed;
         }
+
+        /// <summary>
+        /// The Dachora's room: how near Samus must come for it to start, in pixels across and down; how far across the room it
+        /// turns back when running left, and the foot of its shaft is, in pixels; and how fast things fall there, in pixels an
+        /// update each update.
+        /// </summary>
+        private static readonly (int X, int Y) DachoraStartsWithin = (96, 64);
+        private const int DachoraTurnsBackAt = 96;
+        private const int DachoraShootsUpAt = 1152;
+        private const double DachoraGravity = 0.109375;
 
         private static Placed? Dachora(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)
         {
@@ -1168,11 +1246,22 @@ internal sealed partial class RoomFileWriter
                 return null;
             Placed placed = Thing("objects/dachora.json", "Dachora");
             Set(placed, "starts_facing", FacingName(s.Facing), "left");
+            placed.Settings["starts_within"] = RoomJson.Numbers(DachoraStartsWithin.X, DachoraStartsWithin.Y);
+            placed.Settings["turns_back_at"] = DachoraTurnsBackAt;
+            placed.Settings["shoots_up_at"] = DachoraShootsUpAt;
+            placed.Settings["gravity"] = DachoraGravity;
             return placed;
         }
 
-        private static Placed EscapeDachora(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed) =>
-            Thing("objects/escape_dachora.json", "EscapeDachora");
+        /// <summary>The acid of the trapped Dachora's room counts as low while its surface is at least this far down the room, in pixels.</summary>
+        private const int EscapeDachoraLowTideSurface = 206;
+
+        private static Placed EscapeDachora(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)
+        {
+            Placed placed = Thing("objects/escape_dachora.json", "EscapeDachora");
+            placed.Settings["low_tide_surface"] = EscapeDachoraLowTideSurface;
+            return placed;
+        }
 
         /// <summary>The rule for a boss of <see cref="Bosses"/>.</summary>
         private static Rule Boss(EnemyDefinitionId kind) => (p, _, _) =>
@@ -1215,6 +1304,8 @@ internal sealed partial class RoomFileWriter
         private static Placed CeresRidley(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)
         {
             Placed placed = Enemy("bosses/ceres_ridley.json", "Ridley");
+            // Its room says what the things told once it has flown off are told.
+            placed.Settings["gone_message"] = "start";
             Set(placed, "fight_music", "ridley_and_draygon_battle", "");
             return placed;
         }
@@ -1233,6 +1324,10 @@ internal sealed partial class RoomFileWriter
             return placed;
         }
 
+        /// <summary>How near Samus must come for a Morph Ball eye to open, and how near she must stay for it to stay open, in pixels across and down.</summary>
+        private static readonly (int X, int Y) MorphBallEyeOpensWithin = (128, 128);
+        private static readonly (int X, int Y) MorphBallEyeStaysOpenWithin = (176, 128);
+
         private static Placed? MorphBallEye(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)
         {
             // The old code places the eye and its socket as two things at one place: here they are one.
@@ -1243,6 +1338,8 @@ internal sealed partial class RoomFileWriter
             placed.TakesLook = true;
             Set(placed, "faces", FacingName(Settings<MorphBallEyeBodySpawnSettings>(eye).Facing), "left");
             Set(placed, "mounted_on", RoomJson.Snake(mount.Side.ToString()), "left");
+            placed.Settings["opens_within"] = RoomJson.Numbers(MorphBallEyeOpensWithin.X, MorphBallEyeOpensWithin.Y);
+            placed.Settings["stays_open_within"] = RoomJson.Numbers(MorphBallEyeStaysOpenWithin.X, MorphBallEyeStaysOpenWithin.Y);
             return placed;
         }
 
@@ -1275,6 +1372,8 @@ internal sealed partial class RoomFileWriter
             // Its data says where each of the barriers stands. It takes its turns only within reach, as the cartridge's.
             Placed placed = Enemy("enemies/zebetite.json", "Zebetite");
             placed.At = (0, 0);
+            // Its room says the fact recorded for each one that has fallen, which its number follows.
+            placed.Settings["fallen_fact"] = "zebetite_destroyed_";
             return placed;
         }
 
@@ -1286,6 +1385,7 @@ internal sealed partial class RoomFileWriter
             Placed placed = Enemy("enemies/baby_metroid.json", "BabyMetroid");
             Set(placed, "attack_music", "kraid_and_phantoon_battle", "");
             Set(placed, "afterward_music", "silent_song", "");
+            placed.Settings["arena_left"] = BabyMetroidArenaLeft;
             placed.Refers["victim"] = victim;
             return placed;
         }
@@ -1294,6 +1394,21 @@ internal sealed partial class RoomFileWriter
         {
             Placed placed = Enemy("enemies/dead_sidehopper.json", "Sidehopper");
             Set(placed, "already_dead", Settings<DeadSidehopperSpawnSettings>(p).Layout == DeadSidehopperLayout.AlreadyDead, false);
+            placed.Settings["wakes_when_view_left_of"] = DeadSidehopperWakesWhenViewLeftOf;
+            placed.Settings["terrain_from"] = DeadSidehopperTerrainFrom;
+            placed.Settings["start_place"] = RoomJson.Numbers(DeadSidehopperStartPlace.X, DeadSidehopperStartPlace.Y);
+            placed.Settings["living_half_height"] = DeadSidehopperLivingHalfHeight;
+            placed.Settings["dust_from"] = RoomJson.Numbers(DeadSidehopperDustFrom.X, DeadSidehopperDustFrom.Y);
+            return placed;
+        }
+
+        /// <summary>Where the dust of the Torizo's husk rises from, in its room's pixels.</summary>
+        private static readonly (int X, int Y) DeadTorizoDustPlace = (272, 188);
+
+        private static Placed DeadTorizo(RoomEnemyPlacement p, int index, IReadOnlyList<RoomEnemyPlacement> listed)
+        {
+            Placed placed = Enemy("enemies/dead_torizo.json", p.DefinitionId.ToString());
+            placed.Settings["dust_place"] = RoomJson.Numbers(DeadTorizoDustPlace.X, DeadTorizoDustPlace.Y);
             return placed;
         }
 

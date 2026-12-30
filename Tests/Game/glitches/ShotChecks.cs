@@ -172,7 +172,7 @@ public sealed class ShotChecks
         samus.Inventory.Fill(Amounts.Energy);
         samus.ChangeState(new FallingState());
         samus.Position = PixelPosition.FromWhole(900, 100);
-        samus.Velocity = PixelVelocity.Zero;
+        samus.BeGivenSpeed(PixelVelocity.Zero);
         samus.FallFromRest();
         var zebetite = play.Room.GetNode<Game.Enemies.Zebetite>("Zebetite");
         string Place(Pixels pixels) => $"{Hex(pixels.Whole)}{Hex(pixels.Fraction)}";
@@ -234,7 +234,7 @@ public sealed class ShotChecks
 
                 samus.ChangeState(new CrawlingState());
                 samus.Position = PixelPosition.FromWhole(128, 249);
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
                 samus.Arm(Amounts.PowerBombs);
                 play.Session.Random.Restart((ushort)key[0]);
             }, (play, frame) => recorded.Held(frame)),
@@ -563,7 +563,7 @@ public sealed class ShotChecks
             samus.ChangeState(new StandingState());
             samus.Aim = Aim.DiagonalDown;
             samus.Position = stood;
-            samus.Velocity = PixelVelocity.Zero;
+            samus.BeGivenSpeed(PixelVelocity.Zero);
         }
 
         for (int update = 0; update < 64; update++)

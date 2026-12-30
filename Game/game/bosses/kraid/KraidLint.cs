@@ -61,8 +61,11 @@ public partial class KraidLint : Enemy, IKraidPart
     /// <summary>How far it has come out of his belly, in pixels.</summary>
     private int _travel;
 
-    /// <summary>Kraid's count of his spikes' settings back (<see cref="Kraid.LintsPlaced"/>) as it last took its height from him; -1 before the first.</summary>
-    private int _placedAt = -1;
+    /// <summary>
+    /// Kraid's count of his spikes' settings back (<see cref="Kraid.LintsPlaced"/>) as it last took its height from him.
+    /// Until he first sets them it lies where its room places it, as the cartridge's does.
+    /// </summary>
+    private int _placedAt;
 
     /// <summary>Whether it hurts no one and is met by no shot, from its striking Samus or flying too far left until it next comes out.</summary>
     private bool _harmless;
@@ -301,11 +304,13 @@ public partial class KraidLint : Enemy, IKraidPart
         Player samus = Room.Player;
         if (_harmless || !_shown || samus.IsInvincible)
             return;
-        int point = Position.X.Whole + Values.PointX;
+        // Its point is the one column of pixels just left of where its data puts it, from as far above its height
+        // as its data says, as tall as its data says.
+        var point = new PixelRect(Position.X.Whole + Values.PointX - 1, Position.Y.Whole - Values.PointAbove, 1, Values.PointHeight);
         PixelRect body = samus.BodyRect;
-        if (body.Right < point || body.Left >= point || body.Bottom - Position.Y.Whole < -2 || body.Top - Position.Y.Whole >= 4)
+        if (!body.Overlaps(point))
             return;
-        ShiftPlayer(PixelOffset.FromWhole(-(body.Width / 2 + 17), 0));
+        ShiftPlayer(PixelOffset.FromWhole(-(body.Width / 2 + Values.KnockPastHalfSamus), 0));
         samus.TakeHit(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this }, samus.Hurtbox);
         _harmless = true;
     }

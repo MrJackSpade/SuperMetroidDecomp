@@ -117,6 +117,12 @@ scheme is also given Samus's state and the player's configuration (#5088):
 - The fingers on a touch screen are part of an update's input too (`GameInput.Touches`, #4814): the pixel of the
   display each stands in, and one that touched and let go between two updates is still given once. Recordings write
   them as they change.
+- Which controllers the player has is part of an update's input too (`GameInput.Devices`, #5866): the one held and the one
+  played on, none for the keys, the mouse or a touch screen, each told of by its kind and what its buttons are taken to be
+  labelled (`ControllerUsed`), never by Godot's number for it. The session keeps the last update's (`GameSession.Devices`), and
+  a menu or a message marks its buttons by that. Nothing but the device source, and a page that binds buttons or learns a
+  controller, asks which controllers there are (`Controllers`). Recordings write them as they change; one made before has
+  none, and is played as with no controller.
 - The parts of the HUD the pointer presses are `ScreenControl`s: each presses its intents for the update the pointer is
   pressed on it, and play is played with them (`GameHud.WithControlsHeld`).
 - A finger is the pointer's too (#4836-#4838, #4844): let go soon and hardly moved, a tap, which presses where it let go

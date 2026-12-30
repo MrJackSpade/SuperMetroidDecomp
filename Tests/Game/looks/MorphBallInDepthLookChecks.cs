@@ -120,7 +120,7 @@ public sealed partial class MorphBallInDepthLookChecks
         play.Run(2);
         play.Session.DrawLooks();
         play.Session.DrawLooks();
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
+        Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "play does not stop at a failure of the look");
         Item item = room.Objects.OfType<Item>().Single(item => item.Type.GrantsEquipment == Game.Data.Equipment.MorphBall);
         return (item.GetChildren().OfType<MorphBallInDepth>().Single(), item.GetChildren().OfType<ActorVisual>().First());
     }

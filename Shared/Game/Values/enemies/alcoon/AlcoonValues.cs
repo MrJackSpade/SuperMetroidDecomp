@@ -25,6 +25,18 @@ public sealed partial class AlcoonValues : EnemyValues
     /// <summary>How far one stride carries it, in pixels.</summary>
     public int Stride { get; set; } = 2;
 
+    /// <summary>How far down it is moved on each update of its pacing, in pixels, which keeps it to the ground.</summary>
+    public int PacingDrop { get; set; } = 2;
+
+    /// <summary>How many cycles of its walk it paces after landing before it may breathe fire.</summary>
+    public int FirstPacingCycles { get; set; } = 1;
+
+    /// <summary>How many cycles of its walk it paces before its next volley, the number last drawn picking one of the four.</summary>
+    public int[] PacingCycles { get; set; } = [];
+
+    /// <summary>How fast a fireball breathed up or down rises or falls, in pixels an update.</summary>
+    public int FireballSlantSpeed { get; set; } = 1;
+
     /// <summary>Where a fireball leaves from when it faces right, across and down from its middle, in pixels.</summary>
     public int MuzzleAcross { get; set; } = 16;
 

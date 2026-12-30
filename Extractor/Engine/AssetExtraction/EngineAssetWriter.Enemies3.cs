@@ -71,6 +71,13 @@ public sealed partial class EngineAssetWriter
             .With(v => v.HideJumpSpeed = EngineNames.Number(-AlcoonMotionDefinitions.HideJumpVelocity))
             .With(v => v.Gravity = EngineNames.Number(AlcoonMotionDefinitions.Gravity))
             .With(v => v.Stride = Whole(AlcoonWalkDefinitions.StrideDistance))
+            // Pacing, it is moved two pixels down each update; it paces one cycle of its walk after landing, and after a
+            // volley as many as the number last drawn picks of these four.
+            .With(v => v.PacingDrop = 2)
+            .With(v => v.FirstPacingCycles = 1)
+            .With(v => v.PacingCycles = [2, 1, 2, 3])
+            // A fireball breathed up rises as fast as one breathed down falls.
+            .With(v => v.FireballSlantSpeed = AlcoonFireballLaunchDefinitions.Downward.YVelocity.WholePixels)
             .With(v => v.MuzzleAcross = AlcoonFireballLaunchDefinitions.MuzzleFacingRight.X)
             .With(v => v.MuzzleUp = -AlcoonFireballLaunchDefinitions.MuzzleFacingRight.Y)
             .With(v => v.EmergeSound = EngineNames.Sound(EnemySoundEffectDefinitions.AlcoonEmergeSound))
@@ -146,6 +153,9 @@ public sealed partial class EngineAssetWriter
             .With(v => v.KickSpeed = EngineNames.Number(BangMovementDefinitions.ShotKickSpeed))
             .With(v => v.KickAcceleration = EngineNames.Number(BangMovementDefinitions.ShotKickAcceleration))
             .With(v => v.DeathWithShotsFull = DeathFile(EnemyDeathExplosion.SamusContact))
+            .With(v => v.LastStage = 9)
+            .With(v => v.FirstElectricStage = 7)
+            .With(v => v.StraightWithin = 32)
             .Looks(BangAnimations.Segments, BangAnimations.StartingWith,
                 static (BangCue cue) => cue switch
                 {
@@ -304,6 +314,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.RiseSpeed = EngineNames.Number(-KzanMotionDefinitions.RisingStep))
             .With(v => v.FallQuickening = EngineNames.Number(KzanMotionDefinitions.FallAcceleration))
             .With(v => v.FastestFall = EngineNames.Number(KzanMotionDefinitions.FastestFall))
+            .With(v => v.StandingBias = 5)
             .With(v => v.LandingSound = EngineNames.Sound(EnemySoundEffectDefinitions.KzanLandingSoundEffect))
             .Looks(KzanAnimations.Segments, KzanAnimations.StartingWith, ("idle", KzanSegment.Idle))
             .Write();

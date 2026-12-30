@@ -103,12 +103,13 @@ public sealed class ShotsInDepthLookChecks
 
     /// <summary>
     /// The explosions and clouds that are one effect left by several things show one set of pictures (#5528), and each
-    /// begins the blast of its kind, for as long as its pictures last.
+    /// begins the blast of its kind, for as long as its pictures last, by the form each of its steps names (#5864).
     /// </summary>
     [Check]
     public void EachOfAnEffectsTimelinesShowsItsOnePicturesAndBeginsItsBlast()
     {
         ContentLibrary content = ContentLibrary.ForProject();
+        Rebirth.Values.Game.InDepthData told = content.Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
         var scene = new Node { Name = "Blasts" };
         TestRunner.Stage.AddChild(scene);
         foreach ((string folder, BlastInDepth.Kind? kind, int updates, string[] timelines) in new (string, BlastInDepth.Kind?, int, string[])[]
@@ -131,12 +132,12 @@ public sealed class ShotsInDepthLookChecks
             foreach (string file in timelines)
             {
                 FrameTimeline timeline = FrameTimeline.Read(content, file);
-                string name = Path.GetFileNameWithoutExtension(file);
                 foreach (TimelineStep step in timeline.Steps)
                 {
                     Expect.True(step.Picture.StartsWith(folder, StringComparison.Ordinal), $"{file} shows {step.Picture}");
-                    Expect.Equal(kind is not null, BlastInDepth.IsShownBy(step.Picture, name, content), step.Picture);
-                    BlastInDepth? blast = BlastInDepth.Begin(scene, step.Picture, name, Colors.White, content);
+                    Rebirth.Values.Game.InDepthBlastFormData? begun = BlastInDepth.Of(told.Forms.GetValueOrDefault(step.Form), told);
+                    Expect.Equal(kind is not null, begun is not null, step.Picture);
+                    BlastInDepth? blast = begun is null ? null : BlastInDepth.Begin(scene, begun, Colors.White);
                     Expect.Equal(kind, blast?.Is, step.Picture);
                     if (blast is not null)
                         Expect.Equal(updates / 60f, blast.Seconds, step.Picture);
@@ -149,10 +150,10 @@ public sealed class ShotsInDepthLookChecks
         foreach (TimelineStep step in burst.Steps)
         {
             Expect.True(step.Picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal), step.Picture);
-            Expect.True(BlastInDepth.IsShownBy(step.Picture, "missile_burst", content), step.Picture);
+            Expect.True(BlastInDepth.Of(told.Forms.GetValueOrDefault(step.Form), told) is not null, step.Picture);
         }
 
-        BlastInDepth? missiles = BlastInDepth.Begin(scene, burst.Steps[0].Picture, "missile_burst", Colors.White, content);
+        BlastInDepth? missiles = BlastInDepth.Of(told.Forms.GetValueOrDefault(burst.Steps[0].Form), told) is { } spark ? BlastInDepth.Begin(scene, spark, Colors.White) : null;
         Expect.Equal<BlastInDepth.Kind?>(BlastInDepth.Kind.Missile, missiles?.Is);
         Expect.Equal<float?>(18 / 60f, missiles?.Seconds);
         scene.Free();
@@ -160,26 +161,28 @@ public sealed class ShotsInDepthLookChecks
 
     /// <summary>
     /// The death of an enemy her touch kills shows other effects' pictures and stones together (#5532), and is a cluster of
-    /// fireballs flying apart on whichever of its steps it is first seen, by its timeline's name: its stones alone are no blast.
+    /// fireballs flying apart on whichever of its steps it is first seen, by the form each of its steps names: its stones alone are no blast.
     /// </summary>
     [Check]
     public void TheDeathOfAnEnemyHerTouchKillsIsAClusterWhicheverPicturesItShows()
     {
         ContentLibrary content = ContentLibrary.ForProject();
+        Rebirth.Values.Game.InDepthData told = content.Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
         var scene = new Node { Name = "Blasts" };
         TestRunner.Stage.AddChild(scene);
         const string death = "enemy_death_samus_contact";
         foreach (TimelineStep step in FrameTimeline.Read(content, $"effects/{death}.json").Steps)
         {
-            Expect.True(BlastInDepth.IsShownBy(step.Picture, death, content), step.Picture);
-            BlastInDepth? blast = BlastInDepth.Begin(scene, step.Picture, death, Colors.White, content);
+            Rebirth.Values.Game.InDepthBlastFormData? begun = BlastInDepth.Of(told.Forms.GetValueOrDefault(step.Form), told);
+            Expect.True(begun is not null, step.Picture);
+            BlastInDepth? blast = begun is null ? null : BlastInDepth.Begin(scene, begun, Colors.White);
             Expect.Equal<BlastInDepth.Kind?>(BlastInDepth.Kind.Cluster, blast?.Is, step.Picture);
             Expect.Equal<float?>(33 / 60f, blast?.Seconds, step.Picture);
         }
 
         const string rock = "dust_rock_particles";
         foreach (TimelineStep step in FrameTimeline.Read(content, $"effects/{rock}.json").Steps)
-            Expect.False(BlastInDepth.IsShownBy(step.Picture, rock, content), step.Picture);
+            Expect.True(BlastInDepth.Of(told.Forms.GetValueOrDefault(step.Form), told) is null, step.Picture);
         scene.Free();
     }
 
@@ -197,7 +200,8 @@ public sealed class ShotsInDepthLookChecks
         TimelineStep big = FrameTimeline.Read(content, "pickups/big_energy_timeline.json").Steps[^1];
         Expect.Equal(small.Picture, big.Picture);
         Expect.Equal(small.Offset, big.Offset);
-        Expect.Equal<SpitInDepth.Kind?>(SpitInDepth.Kind.Energy, SpitInDepth.Of(big.Picture));
+        Rebirth.Values.Game.InDepthData told = content.Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
+        Expect.Equal<SpitInDepth.Kind?>(SpitInDepth.Kind.Energy, SpitInDepth.Of(told.Forms.GetValueOrDefault(big.Form)));
 
         IReadOnlyList<TimelineStep> laid = FrameTimeline.Read(content, "samus/shots/power_bomb.json").Steps;
         IReadOnlyList<TimelineStep> waiting = FrameTimeline.Read(content, "pickups/power_bomb_timeline.json").Steps;
@@ -205,8 +209,8 @@ public sealed class ShotsInDepthLookChecks
         {
             Expect.Equal(laid[step].Picture, waiting[step].Picture);
             Expect.Equal(laid[step].Offset, waiting[step].Offset);
-            Expect.False(BlastInDepth.IsBlast(waiting[step].Picture, content), waiting[step].Picture);
-            Expect.Equal<SpitInDepth.Kind?>(null, SpitInDepth.Of(waiting[step].Picture));
+            Expect.True(BlastInDepth.Of(told.Forms.GetValueOrDefault(waiting[step].Form), told) is null, waiting[step].Picture);
+            Expect.Equal<SpitInDepth.Kind?>(null, SpitInDepth.Of(told.Forms.GetValueOrDefault(waiting[step].Form)));
         }
 
         Expect.True(waiting[3].Picture.StartsWith("pickups/power_bomb_timeline/", StringComparison.Ordinal), waiting[3].Picture);
@@ -222,8 +226,8 @@ public sealed class ShotsInDepthLookChecks
             Dictionary<Vector2I, Color> shot = PixelsShown(content, fired), taken = PixelsShown(content, lying[0]);
             Expect.Equal(shot.Count, taken.Count);
             Expect.True(shot.All(pixel => taken.TryGetValue(pixel.Key + new Vector2I(right, 0), out Color colour) && colour == pixel.Value), $"the pickup shows the {missile} fired");
-            Expect.Equal<SpitInDepth.Kind?>(null, SpitInDepth.Of(lying[0].Picture));
-            Expect.False(BlastInDepth.IsBlast(lying[0].Picture, content), lying[0].Picture);
+            Expect.Equal<SpitInDepth.Kind?>(null, SpitInDepth.Of(told.Forms.GetValueOrDefault(lying[0].Form)));
+            Expect.True(BlastInDepth.Of(told.Forms.GetValueOrDefault(lying[0].Form), told) is null, lying[0].Picture);
 
             var visual = new ActorVisual();
             visual.Bind(content);

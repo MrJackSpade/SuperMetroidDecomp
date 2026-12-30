@@ -231,7 +231,7 @@ public sealed class DustCrumbleLookChecks
         {
             play.Session.Step(Engine.Input.GameInput.None);
             play.Session.DrawLooks();
-            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
+            Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "play does not stop at a failure of the look");
             made.UnionWith(room.GetChildren().OfType<DustCrumble>());
         }
 

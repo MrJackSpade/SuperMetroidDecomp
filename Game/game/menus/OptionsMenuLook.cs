@@ -11,7 +11,7 @@ namespace Game.Menus;
 /// The look of the Godot game's own menus, the options menu (<see cref="OptionsMenuMode"/>) and the pages of
 /// IMPORT (<see cref="ImportSaveMode"/>): the options' backdrop, background and cursor, a heading wrapped in the
 /// cartridge's heading frame, and words in the cartridge's white lettering, large and small, drawn as text in fonts made of
-/// it (<c>game/fonts/</c>, credited in <c>CREDITS.md</c>), with its shadow.
+/// it (the assets' <c>fonts/</c>, credited in <c>CREDITS.md</c>), with its shadow, as <see cref="LetteringFile"/> has them.
 /// </summary>
 public static class OptionsMenuLook
 {
@@ -35,7 +35,8 @@ public static class OptionsMenuLook
     public const int PageFirstRowY = 40, PageBottom = 216, RowStep = 20;
 
     /// <summary>The lettering and the layout of these menus' rows.</summary>
-    private sealed class MenuRowsLook : RowsLook
+    /// <param name="content">Where the lettering's fonts are read from.</param>
+    private sealed class MenuRowsLook(ContentLibrary content) : RowsLook
     {
         /// <inheritdoc/>
         public override int CellWidth => OptionsMenuLook.CellWidth;
@@ -56,7 +57,7 @@ public static class OptionsMenuLook
         public override int CellHeight(bool small) => OptionsMenuLook.CellHeight(Of(small));
 
         /// <inheritdoc/>
-        public override Label Words(string name, string words, bool small, int x, int y) => OptionsMenuLook.Words(name, words, Of(small), x, y);
+        public override Label Words(string name, string words, bool small, int x, int y) => OptionsMenuLook.Words(content, name, words, Of(small), x, y);
 
         /// <inheritdoc/>
         public override Vector2 PlaceOf(bool small, int x, int y) => OptionsMenuLook.PlaceOf(Of(small), x, y);
@@ -67,19 +68,18 @@ public static class OptionsMenuLook
         private static Lettering Of(bool small) => small ? Lettering.Small : Lettering.Large;
     }
 
-    private static readonly MenuRowsLook RowsLookOfMenus = new();
-
     /// <summary>
     /// The rows of a page of the Godot game's own menus, in the cartridge's white lettering: a page's main entries large,
     /// as the file select's SAMUS DATA, and an entry's sub-items small under it, as its DATA CLEAR.
     /// </summary>
+    /// <param name="content">Where the lettering's fonts are read from.</param>
     /// <param name="rows">Top to bottom, those that stand at the page's foot last.</param>
     /// <param name="nameX">In the standard screen's pixels, the cursor standing a character left of it.</param>
     /// <param name="values">One column for all, or each after its own name; null for a page with no settings.</param>
     /// <param name="firstRowY">In the standard screen's pixels, under a page's heading where it is left out.</param>
     /// <param name="bottom">In the standard screen's pixels, the page's foot where it is left out.</param>
-    public static MenuRows Rows(IReadOnlyList<MenuRows.Row> rows, int nameX, MenuRows.Values? values, int firstRowY = PageFirstRowY, int bottom = PageBottom) =>
-        new(rows, RowsLookOfMenus, nameX, values, firstRowY, bottom);
+    public static MenuRows Rows(ContentLibrary content, IReadOnlyList<MenuRows.Row> rows, int nameX, MenuRows.Values? values, int firstRowY = PageFirstRowY, int bottom = PageBottom) =>
+        new(rows, new MenuRowsLook(content), nameX, values, firstRowY, bottom);
 
     /// <summary>The standard screen's width and height, which the menus are laid out on, and where the names of a page's rows stand across.</summary>
     public const int ScreenWidth = 256, ScreenHeight = 224, NameX = 56;
@@ -90,14 +90,44 @@ public static class OptionsMenuLook
     /// </summary>
     private const int HeadingPadding = 16, HeadingY = 8, FrameCorner = 8;
 
-    /// <summary>The font, size, colour and shadow of the large lettering.</summary>
-    private static readonly LabelSettings LargeLettering = GD.Load<LabelSettings>("res://game/menus/lettering_large.tres");
+    /// <summary>The data file of the menus' two letterings and of the font both fall back on for the flags, the project's own (<see cref="MenuLetteringsData"/>).</summary>
+    public const string LetteringFile = "menus/lettering.json";
 
-    /// <summary>The font, size, colour and shadow of the small lettering.</summary>
-    private static readonly LabelSettings SmallLettering = GD.Load<LabelSettings>("res://game/menus/lettering_small.tres");
+    /// <summary>The font, size, colour and shadow of the large lettering and of the small, as text nodes draw in them.</summary>
+    /// <param name="Large">The large lettering's.</param>
+    /// <param name="Small">The small lettering's.</param>
+    private sealed record Letterings(LabelSettings Large, LabelSettings Small);
+
+    /// <summary>
+    /// The two letterings as <paramref name="content"/>'s data and font files give them: made once and kept with the data
+    /// file, until the mods are laid again, so that every label of a lettering draws by the one <see cref="LabelSettings"/>.
+    /// </summary>
+    /// <param name="content">Where the data file and the fonts it names are read from.</param>
+    /// <exception cref="ContentException">The data file or a font it names is missing or cannot be read.</exception>
+    private static Letterings LetteringsOf(ContentLibrary content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        return content.Read(LetteringFile, text =>
+        {
+            var data = new MenuLetteringsData();
+            data.Deserialize(text);
+            FontFile flags = content.LoadFont(data.Flags, FontDrawing.Pictures);
+            return new Letterings(Made(data.Large), Made(data.Small));
+
+            LabelSettings Made(MenuLetteringData lettering) => new()
+            {
+                Font = new FontVariation { BaseFont = content.LoadFont(lettering.Font), Fallbacks = [flags] },
+                FontSize = lettering.Size,
+                ShadowSize = 0,
+                ShadowColor = new Color(lettering.Shadow),
+                ShadowOffset = new Vector2(lettering.ShadowAcross, lettering.ShadowDown),
+            };
+        });
+    }
 
     /// <summary>The font of the menus' small lettering, which another lettering may fall back on for the characters it lacks.</summary>
-    public static Font SmallFont => SmallLettering.Font;
+    /// <param name="content">Where the lettering's fonts are read from.</param>
+    public static Font SmallFont(ContentLibrary content) => LetteringsOf(content).Small.Font;
 
     /// <summary>
     /// <paramref name="words"/> broken into lines of no more than <paramref name="most"/> characters, between words; a
@@ -129,14 +159,16 @@ public static class OptionsMenuLook
     /// <paramref name="y"/>): the large font's letters stand two rows into their cell, as the cartridge draws them, and
     /// its line begins at its letters' tops.
     /// </summary>
+    /// <param name="content">Where the lettering's fonts are read from.</param>
     /// <param name="name">What the label's node is called.</param>
     /// <param name="words">In any case: they are shown in capitals.</param>
     /// <param name="lettering">Which size they are in.</param>
     /// <param name="x">How far across, in the standard screen's pixels.</param>
     /// <param name="y">How far down.</param>
-    public static Label Words(string name, string words, Lettering lettering, int x, int y)
+    public static Label Words(ContentLibrary content, string name, string words, Lettering lettering, int x, int y)
     {
-        LabelSettings settings = lettering == Lettering.Large ? LargeLettering : SmallLettering;
+        Letterings letterings = LetteringsOf(content);
+        LabelSettings settings = lettering == Lettering.Large ? letterings.Large : letterings.Small;
         return new Label
         {
             Name = name, Text = Shown(settings.Font, words), LabelSettings = settings, MouseFilter = Control.MouseFilterEnum.Ignore,
@@ -148,16 +180,21 @@ public static class OptionsMenuLook
     /// Words in the small lettering in one colour, <paramref name="colour"/>, without its shadow, as words lettered on a
     /// field are, the corner of their first character's cell at (<paramref name="x"/>, <paramref name="y"/>).
     /// </summary>
+    /// <param name="content">Where the lettering's fonts are read from.</param>
     /// <param name="name">What the label's node is called.</param>
     /// <param name="words">In any case: they are shown in capitals.</param>
     /// <param name="colour">What every letter is drawn in, in place of the lettering's white.</param>
     /// <param name="x">How far across, in the pixels of what the label is added to.</param>
     /// <param name="y">How far down.</param>
-    public static Label Lettered(string name, string words, Color colour, int x, int y) => new()
+    public static Label Lettered(ContentLibrary content, string name, string words, Color colour, int x, int y)
     {
-        Name = name, Text = Shown(SmallLettering.Font, words), MouseFilter = Control.MouseFilterEnum.Ignore, Position = PlaceOf(Lettering.Small, x, y),
-        LabelSettings = new LabelSettings { Font = SmallLettering.Font, FontSize = SmallLettering.FontSize, FontColor = colour },
-    };
+        LabelSettings small = LetteringsOf(content).Small;
+        return new Label
+        {
+            Name = name, Text = Shown(small.Font, words), MouseFilter = Control.MouseFilterEnum.Ignore, Position = PlaceOf(Lettering.Small, x, y),
+            LabelSettings = new LabelSettings { Font = small.Font, FontSize = small.FontSize, FontColor = colour },
+        };
+    }
 
     /// <summary>
     /// A line the player types into, in the small lettering, its first character's cell's corner at (<paramref name="x"/>,
@@ -165,16 +202,18 @@ public static class OptionsMenuLook
     /// typed is shown in capitals, as the lettering draws them; the page of mods asks for a GitHub repository so (#4860),
     /// whose names GitHub reads in either case.
     /// </summary>
+    /// <param name="content">Where the lettering's fonts are read from.</param>
     /// <param name="name">What its node is called.</param>
     /// <param name="x">How far across, in the standard screen's pixels.</param>
     /// <param name="y">How far down.</param>
     /// <param name="width">In pixels; more may be typed than it shows at once.</param>
-    public static LineEdit Entry(string name, int x, int y, int width)
+    public static LineEdit Entry(ContentLibrary content, string name, int x, int y, int width)
     {
+        LabelSettings small = LetteringsOf(content).Small;
         var entry = new LineEdit { Name = name, Position = PlaceOf(Lettering.Small, x, y), Size = new Vector2(width, CellHeight(Lettering.Small) + 4), Flat = true };
-        entry.AddThemeFontOverride("font", SmallLettering.Font);
-        entry.AddThemeFontSizeOverride("font_size", SmallLettering.FontSize);
-        entry.AddThemeColorOverride("font_color", SmallLettering.FontColor);
+        entry.AddThemeFontOverride("font", small.Font);
+        entry.AddThemeFontSizeOverride("font_size", small.FontSize);
+        entry.AddThemeColorOverride("font_color", small.FontColor);
         entry.TextChanged += typed =>
         {
             string capitals = typed.ToUpperInvariant();
@@ -230,7 +269,7 @@ public static class OptionsMenuLook
             PatchMarginLeft = FrameCorner, PatchMarginTop = FrameCorner, PatchMarginRight = FrameCorner, PatchMarginBottom = FrameCorner,
             Size = new Vector2(frameWidth, frame.GetHeight()),
         });
-        heading.AddChild(Words("Words", words, Lettering.Large, HeadingPadding, HeadingY));
+        heading.AddChild(Words(session.Content, "Words", words, Lettering.Large, HeadingPadding, HeadingY));
         return heading;
     }
 

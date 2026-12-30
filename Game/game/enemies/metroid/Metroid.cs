@@ -32,9 +32,6 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
     [Export]
     public virtual int IceDamageToFreeze { get; set; }
 
-    /// <summary>The moves it makes as a bomb shakes it loose, one an update, in pixels: a small square back to where it was.</summary>
-    private static readonly (int X, int Y)[] EscapeMoves = [(2, 0), (0, 2), (-2, 0), (0, -2)];
-
     /// <summary>The sounds of its eight cries, by name, of which its cue "cry" sounds one at random.</summary>
     private readonly List<string> _cries = [];
 
@@ -47,7 +44,7 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
         _moving = new StateMachine<Metroid>(this, new Homing());
     }
 
-    /// <summary>How many of <see cref="EscapeMoves"/> it has yet to make; they count down while it is frozen too.</summary>
+    /// <summary>How many of <see cref="MetroidValues.EscapeMoves"/> it has yet to make; they count down while it is frozen too.</summary>
     private int _escapeMovesLeft;
 
     /// <summary>How much more ice damage freezes it; none once it has frozen, so that any ice then freezes it again.</summary>
@@ -90,7 +87,7 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
     {
         ReadDefinition(content);
         return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Visual"), Timelines.Get("chasing").Steps[0]),
-            Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Shell"), Timelines.Get("shell").Steps[0], strength: SeenThrough)];
+            Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Shell"), Timelines.Get("shell").Steps[0], strength: Values.SeenThrough)];
     }
 
     /// <inheritdoc/>
@@ -145,7 +142,7 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
             // bomb's blast reaches it by the common reaction, which only harms it.
             if (!hit.Carries(new HitKind(HitKinds.Bomb)))
                 return;
-            _escapeMovesLeft = EscapeMoves.Length;
+            _escapeMovesLeft = Values.EscapeMoves.Count;
             _moving.ChangeTo(new Escaping());
             ((IDrained)Room.Player).SetDrainFlash(false);
             Play("chasing", restart: true);
@@ -161,8 +158,8 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
         // shot, and from the room's corner when nothing holds that place; harder the further off that is.
         PixelPosition from = ((IShoots)Room.Player).FirstShotStands;
         Velocity = new PixelVelocity(
-            Pixels.FromWhole(Position.X.Whole - from.X.Whole).Share(1, 8),
-            Pixels.FromWhole(Position.Y.Whole - from.Y.Whole).Share(1, 8));
+            Pixels.FromWhole(Position.X.Whole - from.X.Whole).Share(1, Values.ShotRecoilShare),
+            Pixels.FromWhole(Position.Y.Whole - from.Y.Whole).Share(1, Values.ShotRecoilShare));
         _moving.ChangeTo(new Homing());
         Play("chasing", restart: true);
         if (hit.Carries(new HitKind(HitKinds.Ice)))
@@ -210,8 +207,8 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
             if (_moving.Current is Attached)
                 return;
             Velocity = new PixelVelocity(
-                Pixels.FromWhole(Position.X.Whole - samus.Position.X.Whole).Share(1, 4),
-                Pixels.FromWhole(Position.Y.Whole - aimY).Share(1, 4));
+                Pixels.FromWhole(Position.X.Whole - samus.Position.X.Whole).Share(1, Values.BodyThrowShare),
+                Pixels.FromWhole(Position.Y.Whole - aimY).Share(1, Values.BodyThrowShare));
             _moving.ChangeTo(new Homing());
             Play("chasing", restart: true);
             return;
@@ -296,8 +293,8 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
         /// <inheritdoc/>
         public override State<Metroid> Step(Metroid metroid)
         {
-            (int x, int y) = EscapeMoves[^metroid._escapeMovesLeft];
-            metroid.Position += PixelOffset.FromWhole(x, y);
+            Point move = metroid.Values.EscapeMoves[^metroid._escapeMovesLeft];
+            metroid.Position += PixelOffset.FromWhole(move.X, move.Y);
             metroid.Velocity = PixelVelocity.Zero;
             if (--metroid._escapeMovesLeft == 0)
             {
@@ -394,7 +391,7 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
         int apart = (((aim - at) % 256) + 256) % 256;
         if (apart >= 128)
             apart -= 256;
-        return Math.Clamp(32 * apart, -Values.FastestChase, Values.FastestChase);
+        return Math.Clamp(Values.ClosingSpeedAPixel * apart, -Values.FastestChase, Values.FastestChase);
     }
 
     /// <summary>Moves one of its outer visuals on by one update.</summary>
@@ -427,9 +424,6 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
             return;
         if (_shell.Shown.Picture.Length > 0)
             shell.Show(_shell.Shown);
-        shell.SelfModulate = shell.SelfModulate with { A = SeenThrough };
+        shell.SelfModulate = shell.SelfModulate with { A = Values.SeenThrough };
     }
-
-    /// <summary>How much of its shell is drawn: half, as the cartridge's every other update shows it.</summary>
-    private const float SeenThrough = 0.5f;
 }

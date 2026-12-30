@@ -13,8 +13,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// randomizer's game (tickets #5058 to #5067); and the barriers a randomizer's objectives raise before Mother Brain.
 ///
 /// SETTINGS: by a room, the settings of things it places, by the thing's name, each with the setting it comes after: what Crocomire tells of its arena, and its skeleton;
-/// Shaktool's path from its far end; the Bowling Alley's statue's use, recorded; the Warehouse Entrance statue's bricks, which are no
-/// rock where open.
+/// Shaktool's path from its far end; the Warehouse Entrance statue's bricks, which are no rock where open. (The Bowling Alley's
+/// statue's use, recorded, is given where the statue is placed, with the relay that records it: RoomFileWriter.Placing.cs.)
 ///
 /// VERSIONS: by a room, the settings of its versions, by the version's name: the map hidden in Ridley's rooms.
 ///
@@ -374,15 +374,6 @@ internal sealed partial class RoomFileWriter
      "far_entry",
      "cleared_back_to",
      256
-    ]
-   ]
-  },
-  "wrecked_ship/bowling_alley": {
-   "ChozoStatue": [
-    [
-     "wakes_when",
-     "records_use",
-     "bowling_statue_used"
     ]
    ]
   },

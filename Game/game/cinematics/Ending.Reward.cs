@@ -42,23 +42,44 @@ public partial class Ending
         Armoured,
     }
 
-    /// <summary>Where each part of her stands.</summary>
-    private static readonly (int X, int Y) SuitlessAt = (120, 136), SuitedBodyAt = (120, 152), HelmetAt = (124, 108), HeadAt = (121, 107);
+    /// <summary>Where she stands out of her suit.</summary>
+    private (int X, int Y) SuitlessAt => (Staging().SuitlessAt.X, Staging().SuitlessAt.Y);
 
-    /// <summary>How fast she leaves the ground, how much faster she falls each update, how high she goes before she falls back, and where she lands.</summary>
-    private const double LaunchSpeed = -16, JumpGravity = 7.0 / 32;
+    /// <summary>Where her body stands in her suit.</summary>
+    private (int X, int Y) SuitedBodyAt => (Staging().SuitedBodyAt.X, Staging().SuitedBodyAt.Y);
 
-    /// <summary>The height on the screen she turns to fall at, above its top, and the one she lands at, in pixels.</summary>
-    private const int FallStartY = -80, LandingY = 136;
+    /// <summary>Where her helmet is.</summary>
+    private (int X, int Y) HelmetAt => (Staging().HelmetAt.X, Staging().HelmetAt.Y);
 
-    /// <summary>How long her words wait before they are typed, how long each letter takes, and how long the share of items is held.</summary>
-    private const int TypingDelay = 64, TypingLetterUpdates = 4, PercentageUpdates = 128;
+    /// <summary>Where her head is.</summary>
+    private (int X, int Y) HeadAt => (Staging().HeadAt.X, Staging().HeadAt.Y);
+
+    /// <summary>How fast she leaves the ground.</summary>
+    private double LaunchSpeed => Staging().LaunchSpeed;
+
+    /// <summary>How much faster she falls each update.</summary>
+    private double JumpGravity => Staging().JumpGravity;
+
+    /// <summary>The height on the screen she turns to fall at, above its top, in pixels.</summary>
+    private int FallStartY => Staging().FallStartY;
+
+    /// <summary>The height on the screen she lands at, in pixels.</summary>
+    private int LandingY => Staging().LandingY;
+
+    /// <summary>How long her words wait before they are typed.</summary>
+    private int TypingDelay => Staging().TypingDelay;
+
+    /// <summary>How long each letter of her words takes.</summary>
+    private int TypingLetterUpdates => Staging().TypingLetterUpdates;
+
+    /// <summary>How long the share of items is held.</summary>
+    private int PercentageUpdates => Staging().PercentageUpdates;
 
     /// <summary>How many updates the white flash after her shot lasts before her emblem begins.</summary>
-    private const int WhiteFlashUpdates = 32;
+    private int WhiteFlashUpdates => Staging().WhiteFlashUpdates;
 
     /// <summary>How many steps, an update each, her shot and the stars take to fade out, and she after them.</summary>
-    private const int ShotFadeSteps = 32;
+    private int ShotFadeSteps => Staging().ShotFadeSteps;
 
     /// <summary>Her body from her leap on, or the whole of her out of her suit; null before it and once her emblem begins.</summary>
     private CinematicSprite? _jumpBody;
@@ -127,7 +148,8 @@ public partial class Ending
     private bool _percentageShown;
 
     /// <summary>Which reward the clear time has earned.</summary>
-    private RewardKind Reward => ClearTime.TotalHours < 3 ? RewardKind.Suitless : ClearTime.TotalHours < 10 ? RewardKind.Helmetless : RewardKind.Armoured;
+    private RewardKind Reward => ClearTime.TotalHours < Staging().SuitlessBelowHours ? RewardKind.Suitless
+        : ClearTime.TotalHours < Staging().HelmetlessBelowHours ? RewardKind.Helmetless : RewardKind.Armoured;
 
     /// <summary>
     /// Puts Samus up as she waits: whole in her armour, and in two parts where she is faded in, which the cartridge fades each
@@ -555,7 +577,8 @@ public partial class Ending
         };
         picture.AddChild(_lastWords);
         // The typing begins on the update after this one, which starts its delay.
-        (_typed, _typeWait, _percentageShown, _phase) = (0, 1 + TypingDelay, false, phase);
+        _letters.Begin(_lastWords);
+        (_letters.Wait, _percentageShown, _phase) = (1 + TypingDelay, false, phase);
         if (phase != Phase.ItemPercentage)
             return;
 
@@ -575,7 +598,7 @@ public partial class Ending
     /// Whether it has shown all it shows: its sign-off typed in full, its last letter having had its while, after which
     /// it shows the same until a button is pressed.
     /// </summary>
-    public bool IsAtRest => _phase == Phase.FinalMessage && _lastWords is { } words && _typed >= words.Text.Length && _typeWait == 0;
+    public bool IsAtRest => _phase == Phase.FinalMessage && _lastWords is not null && _letters.IsWhole && _letters.Wait == 0;
 
     /// <summary>
     /// Types the next letter when it is due, and returns whether the text is all there and its last letter has had
@@ -583,17 +606,14 @@ public partial class Ending
     /// </summary>
     private bool StepLastWords()
     {
-        PixelText words = _lastWords ?? throw NotEntered();
-        _typeWait = Math.Max(0, _typeWait - 1);
-        if (_typeWait > 0)
+        if (_lastWords is null)
+            throw NotEntered();
+        if (_letters.Waits())
             return false;
-        if (_typed >= words.Text.Length)
+        if (_letters.IsWhole)
             return true;
-        _typed++;
-        while (_typed < words.Text.Length && char.IsControl(words.Text[_typed]))
-            _typed++;
-        words.VisibleCharacters = _typed;
-        _typeWait = TypingLetterUpdates;
+        _letters.TypeNext(TypedLetters.Along.LineEndsAfter);
+        _letters.Wait = TypingLetterUpdates;
         return false;
     }
 }

@@ -13,9 +13,6 @@ namespace Game;
 /// </summary>
 public partial class SpacetimePinch : Node2D
 {
-    /// <summary>How far the tear reaches about her as the beam is pressed, as the warp's second ends, and at the reset, in pixels of the game.</summary>
-    private const float ReachLeast = 28f, ReachGathered = 64f, ReachCharged = 220f;
-
     /// <summary>
     /// The picture pinched: within the reach each point shows what lay further out and turned about her, most at her
     /// middle, a violet light gathering there, and a white point at the heart as it nears its full strength.
@@ -96,6 +93,8 @@ public partial class SpacetimePinch : Node2D
         if (GetParent() is not Samus samus || samus.GetParent() is not Room room || room.Mode is not SpacetimeFold fold)
             return (0, 0);
         float gathered = fold.Gathered;
-        return (Mathf.Lerp(ReachLeast, ReachGathered, gathered) + (ReachCharged - ReachGathered) * fold.Charged, 0.3f + 0.7f * gathered * gathered);
+        // How far it reaches as the beam is pressed, as the warp's second ends, and at the reset.
+        float least = samus.Values.SpacetimePinchReachLeast, full = samus.Values.SpacetimePinchReachGathered, charged = samus.Values.SpacetimePinchReachCharged;
+        return (Mathf.Lerp(least, full, gathered) + (charged - full) * fold.Charged, 0.3f + 0.7f * gathered * gathered);
     }
 }

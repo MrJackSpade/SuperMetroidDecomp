@@ -412,11 +412,9 @@ public sealed class PauseRingChecks
             Expect.True(Pressed(pause).Count == 0, $"a shoulder button showed pressed before {side} was");
             StepUntil(play, () => Pressed(pause).Count > 0, [button], $"{side} held shows its button pressed");
             Godot.Sprite2D shown = Pressed(pause).Single();
-            Godot.Image picture = shown.Texture.GetImage();
-            bool lit = Enumerable.Range(0, picture.GetHeight()).Any(y => Enumerable.Range(0, picture.GetWidth())
-                .Any(x => picture.GetPixel(x, y) is var colour && colour.R8 == 255 && colour.G8 == 181 && colour.B8 == 0));
-            Expect.True(lit, $"{side}'s button pressed shows no orange");
-            float middle = shown.GlobalPosition.X + picture.GetWidth() / 2f;
+            Godot.Vector3 litTo = ((Godot.ShaderMaterial)shown.Material).GetShaderParameter("swap_to").AsVector3Array()[0];
+            Expect.True(new Godot.Color(litTo.X, litTo.Y, litTo.Z) is { R8: 255, G8: 181, B8: 0 }, $"{side}'s button pressed shows no orange");
+            float middle = shown.GlobalPosition.X + shown.RegionRect.Size.X / 2f;
             Expect.True(side == "R" ? middle > 128 : middle < 128, $"{side}'s button pressed shows at {middle}, on the other side");
 
             // Its letter is written on the bar and, once more, on the button pressed, sunk with it.

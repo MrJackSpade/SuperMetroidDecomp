@@ -16,9 +16,6 @@ public sealed partial class ReserveBarData
     /// <summary>The place of each tank.</summary>
     public List<PlaceData> Places { get; set; } = [];
 
-    /// <summary>The energy a tank holds.</summary>
-    public int EnergyPerTank { get; set; }
-
     /// <summary>The energy of a step of a tank.</summary>
     public int EnergyPerStep { get; set; }
 

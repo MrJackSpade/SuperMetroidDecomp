@@ -19,6 +19,15 @@ public sealed partial class YappingMawValues : EnemyValues, IFollowsSpeedCurve
     /// <summary>How many updates it stays drawn back before it lets go and watches again.</summary>
     public int RetractedHold { get; set; } = 65;
 
+    /// <summary>The steps of curl at which its neck is stretched as far as it goes.</summary>
+    public int FullStretch { get; set; } = 128;
+
+    /// <summary>How many links its neck has, the last its mouth; its scene has a visual for each.</summary>
+    public int Links { get; set; }
+
+    /// <summary>The steps of curl for each step a link bends by.</summary>
+    public int CurlPerBendStep { get; set; } = 4;
+
     /// <summary>How far from its mouth's resting place its root sits, in pixels.</summary>
     public int RootDistance { get; set; } = 8;
 

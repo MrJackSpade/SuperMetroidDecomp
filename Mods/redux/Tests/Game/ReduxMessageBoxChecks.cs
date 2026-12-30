@@ -190,7 +190,7 @@ public sealed class ReduxMessageBoxChecks
         MessageBoxStyle style = MessageBoxStyle.Read(session.Content, session.Definition.MessageBoxFile);
         Expect.True(style.Notices.Count > 21, $"{style.Notices.Count} messages are laid out");
         LetterFont font = LetterFont.Read(session.Content, "messages/lettering/shadowed_title_font.json");
-        foreach (string language in new[] { "brazilian_portuguese", "english", "french", "italian", "japanese", "spanish" })
+        foreach (string language in new[] { "brazilian_portuguese", "english", "french", "german", "italian", "japanese", "spanish" })
         {
             GameText words = GameText.Read(session.Content, $"languages/{language}.json");
             foreach ((string form, Engine.Values.NoticeData notice) in style.Notices)

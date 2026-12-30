@@ -45,9 +45,6 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [object](code-object.md) | A placed, interactive fixture of a room that is not an enemy. It owns its place, its colliders, its own state and its settings, and manages its own reaction to the player, to hits and to progress. It changes nothing else except through that thing's own methods. |
 | [sequence](#sequence) | A scripted sequence belonging to one room. It owns its own timeline, and at the right moments tells the room's objects, terrain, effects and camera what to do through their own methods. It holds no behaviour that belongs to something in the room. It starts when it is told to "start", or by itself as the room is set up if its condition holds or the room was entered at the entry point it names. |
 | [seen_crumble_dust](#seen_crumble_dust) | The dust falling from one of the pictures of an enemy crumbling to dust (dust crumble), as the look that takes its place sees it: the piece it falls from, and nothing to change. |
-| [worker](#worker) | What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked. |
-| [mode](#mode) | A way to play that is a mod's code: chosen as a new game begins (ways to play mode), it has the screen until it begins a game of its own, with what it has given her and in the room it says, or goes to the title. Its code may write on a black screen, or add rows as a mod's page does (scripted rows), headed by its name, whose BACK goes to the ways to play again. It may read the world and the content's data, and do its work as a job off the game's own thread (mode job); the game it begins may be laid out anew (mode layout), which is all play reads of it: play never calls the code. |
-| [page](#page) | A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again. |
 | [seen_glass_tube](#seen_glass_tube) | Maridia's glass tube as a look that draws in its place sees it: the pictures its shards show now, as the tube shows them, and nothing to change. |
 | [samus](code-samus.md) | What colours her. Once an update, after she has moved and just before she is shown, each of her glows moves on while what makes it glow holds, and the colouring her suit shows is chosen from what she is doing: the first that holds of her suit's glow as she appears where a saved game is taken up, a drained Samus's glow in the hyper beam's colours, the flash of whatever drains her, a hurt's flash, the shine's glow, the screw attack's glow, the speed booster's, a shot's glow and a full charge's pulse; with none, the colours of the suit she wears. Nothing sets her suit's colouring anywhere else while she is played. A hurt's flash is read from the hurt's own count. |
 | [control_rule](#control_rule) | A rule of the controls that is a mod's code, laid over whichever scheme the player uses: it says which presses, as Samus then is, ask for a thing, and gives the intent of it. What you keep in `self` is there on the next update. |
@@ -55,6 +52,9 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [seen_energy](#seen_energy) | Her energy as a look of the HUD sees it that draws its tanks in the game's place: the tanks the game would have drawn, the two figures it draws, and nothing to change. |
 | [seen_power_bomb](#seen_power_bomb) | A power bomb as a look sees it, as the look that draws its blast in the game's place does (`draw_power_bomb_blast`): where it lies, its fuse, its blast's step and the oval, colour and reach of each step of the blast it plays, and nothing to change. |
 | [seen_shinespark](#seen_shinespark) | Samus's shinespark as a look sees it, as the look that shows it in the game's place does (`draw_shinespark`): whether it winds up, flies or has crashed, the way it flies, where she is and the picture she shows; and nothing to change. |
+| [worker](#worker) | What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked. |
+| [mode](#mode) | A way to play that is a mod's code: chosen as a new game begins (ways to play mode), it has the screen until it begins a game of its own, with what it has given her and in the room it says, or goes to the title. Its code may write on a black screen, or add rows as a mod's page does (scripted rows), headed by its name, whose BACK goes to the ways to play again. It may read the world and the content's data, and do its work as a job off the game's own thread (mode job); the game it begins may be laid out anew (mode layout), which is all play reads of it: play never calls the code. |
+| [page](#page) | A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again. |
 | [air_turning_state](code-air_turning_state.md) | Turning around in the air. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's move values; each update of the turn ends their momentum. The turn does not land, is not cut short, and does not lose its upward speed against a ceiling; when its time is up the jump or the fall it came from goes on, a jump aiming level in the stance of steering the way the player now faces, and one begun aiming diagonally down aiming straight down. |
 | [boss](code-boss.md) | A boss: an enemy whose fight has music of its own, and music for when it is won. Each is asked for by the boss at the moment of its fight that is its own (ask fight music, ask victory music); one not named is not asked for, and the music playing goes on. |
 | [changing_posture_state](code-changing_posture_state.md) | Passing from one posture to another: crouching down, standing up, taking the low form or leaving it, where the game gives the change a length. The body takes its new form at once. For as long as the change lasts the input is not asked and the player moves across only as far as a dash carries them. Through a change between crouching and standing they can attack, aiming as they did when it began; through one into or out of the low form they cannot. A change into or out of the low form made in the air goes on falling, unless the player is adrift, who is pressed down as one on the ground is. Then the state it leads to follows. |
@@ -134,6 +134,7 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [draygon_cannon](code-draygon_cannon.md) | One of the cannons in the walls of Draygon's chamber. Behind its shield only what its data lets through harms it: a few missiles, or one super missile. Draygon has it fire at Samus. Broken, it spits sparks: it hurts to touch, and a grapple beam takes hold of it and drains her for as long as she holds on, which is Draygon's undoing. |
 | [draygon_cannon_shot](code-draygon_cannon_shot.md) | A shot from one of the cannons in Draygon's walls. It gathers at the muzzle until the cue "fire" of its timeline, and then flies the way it was aimed when it appeared, until it has left the chamber. Its first move is the one after the cue, which comes once the update's move is made. |
 | [draygon_goop](code-draygon_goop.md) | A gob of Draygon's goop. It flies straight; coming near Samus it sticks to her, and each one stuck halves her speed across again. A stuck one wears off after a while, or is thrown off by anything her body alone can hurt with. A power bomb's blast clears every one it reaches and frees her of them all. Its settings say what a shot does to it in flight and what it may leave. |
+| [drifter](code-drifter.md) | An enemy that drifts after Samus as the cartridge's floating ones do (cartridge drift): it takes a line toward her and goes along it past everything in the room, its speed changing every so many updates by a gain that itself changes. What the drifters share is here: bull, bang and mouth creature each say when it aims, how it gathers speed and how it stops. |
 | [dud_shot](code-dud_shot.md) | A still shot of an enemy's that her shots cannot destroy, as the cartridge's indestructible dud is: it does not move itself, the enemy that fired it placing it; it touches Samus; and it stops her beams and missiles with the dud's sound and takes nothing from them, in the room's pass of her shots against the enemies' shots. A plasma shot goes on through it, sounding the dud all the same; a bomb and what she strikes with her body never meet it. An enemy whose shot meets Samus and her shots only some of the time says when (meets). |
 | [evir](code-evir.md) | An Evir: a seahorse that bobs up and down in the water, facing Samus, and throws the spine ball it holds at her when she comes near. The ball is an enemy of its own, which grows back in the Evir's grip once it has flown far out of view. The Evir's arms are a second visual. |
 | [evir_spit](code-evir_spit.md) | An Evir's spine ball. It sits in the Evir's grip until Samus comes near across, flies straight at where she was, and once far out of view grows back in the grip. |
@@ -366,7 +367,7 @@ The room it is shown in.
 
 What the HUD shows, for a look of the HUD.
 
-**Gives** table, a Hud.
+**Gives** any value.
 
 #### `self:message()`
 
@@ -1947,6 +1948,17 @@ The corner of the view at the top left, and what of the room is seen is right of
 
 **Gives** x: number, y: number.
 
+#### `self:shake(strength, updates, way, reach)`
+
+Starts the room shaking: so hard, for so long, thrown which way, and what of it is thrown (its tiles, its backdrops, what its enemies have launched and left). A room with no earthquake of its own is given one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `strength` | whole number | How hard, in pixels it is thrown. |
+| `updates` | whole number | For how many updates, sixty to a second. |
+| `way` | one of "across", "down", "both" | Which way it is thrown. |
+| `reach` | one of "tiles", "tiles_and_backdrops", "everything", "backdrops_and_things" | What of the room is thrown. |
+
 #### `self:path()`
 
 The name the world knows the room by: its scene, or for a room made by code, its node's name.
@@ -1970,17 +1982,6 @@ How many enemies have been killed in the room since it was set up, counting each
 Whether any enemy in the room is alive.
 
 **Gives** boolean.
-
-#### `self:shake(strength, updates, way, reach)`
-
-Starts the room shaking: so hard, for so long, thrown which way, and what of it is thrown (its tiles, its backdrops, what its enemies have launched and left). A room with no earthquake of its own is given one.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `strength` | whole number | How hard, in pixels it is thrown. |
-| `updates` | whole number | For how many updates, sixty to a second. |
-| `way` | one of "across", "down", "both" | Which way it is thrown. |
-| `reach` | one of "tiles", "tiles_and_backdrops", "everything", "backdrops_and_things" | What of the room is thrown. |
 
 #### `self:show_backdrops(shown)`
 
@@ -2056,6 +2057,276 @@ The dust falling from one of the pictures of an enemy crumbling to dust (dust cr
 The picture it falls from, as it comes apart: where the foot of what is drawn of it is, how far either side its dust falls from, and until when it crumbles, worked out the first time it is asked.
 
 **Gives** table, a CrumblePiece.
+
+#### `self:gone()`
+
+Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+
+**Gives** boolean.
+
+## seen_glass_tube
+
+Maridia's glass tube as a look that draws in its place sees it: the pictures its shards show now, as the tube shows them, and nothing to change.
+
+### seen_glass_tube: what you can call
+
+#### `self:shards()`
+
+The picture each of its shards shows now where it is drawn, and the mirror image across the tube of each shard shown at both, as the tube shows them; none before it bursts, or once the last is gone.
+
+**Gives** table, a list of seen_picture: the pictures, each as a look is handed a picture the game showed.
+
+#### `self:gone()`
+
+Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+
+**Gives** boolean.
+
+## control_rule
+
+A rule of the controls that is a mod's code, laid over whichever scheme the player uses: it says which presses, as Samus then is, ask for a thing, and gives the intent of it. What you keep in `self` is there on the next update.
+
+### control_rule: what your code gives
+
+```lua
+-- What the code of a rule of the controls gives.
+export type ControlRuleCode = {
+    -- Once each played update: the intents to add to what the player asks for, by every intent there is and whether it is held and pressed, Samus as her update begins, and which of the scheme's inputs have a button, each by its name.
+    -- What the player asks for is the schemes' own answer, before the game settles anything of it: the player's AUTO RUN is not in it. It adds, and takes nothing away. It is not asked while play is held to the cartridge's.
+    settle: (self: ControlRule, intents: { [string]: SchemeInput }, situation: SchemeSituation, scheme: { [string]: boolean }) -> SchemeIntents,
+    [string]: any,
+}
+```
+
+## scheme
+
+A way to play with the controls that is a mod's code. Its data says which inputs it has; once an update its code is given what each is doing, and gives what the player wants. What you keep in `self` is there on the next update.
+
+### scheme: what your code gives
+
+```lua
+-- What an input of the scheme is doing: whether it is down, whether it went down on this update, and for a stick how far it is pulled each way, from -1 to 1, right and down being more.
+export type SchemeInput = { held: boolean, pressed: boolean, x: number, y: number }
+
+-- What the player wants, by the names of the intents, the game's and those the mods declare: an input passed on as it is, or true or false. One left out is not asked for.
+export type SchemeIntents = { [string]: SchemeInput | boolean }
+
+-- Samus as she stands as the update's input is read (#5254): her state ("standing", "crouching", "spin_jumping" and the rest, "" with no one in play), her form, her aim ("forward", "up", "down", "diagonal_up" or "diagonal_down"), the way she faces ("left" or "right"), whether she is on the ground, in another's hands or boosting, whether she may crawl, which she needs to roll up, how her arm is held in a jump or a fall ("at_rest", "out" or "forward"), what the controls have armed ("" for the beam alone), whether she spins toward a wall within reach, and whether play is held to the cartridge's.
+export type SchemeSituation = { state: string, form: string, aim: string, facing: string, on_ground: boolean, in_anothers_hands: boolean, boosting: boolean, may_crawl: boolean, arm: string, in_hand: string, spins_toward_wall: boolean, held_to_cartridge: boolean }
+
+-- The player's settings of the controls (#5253): the control style and the touch screen's scheme, how solid the touch controls are, the sticks' deadzone and diagonal, AUTO RUN, MOONWALK, HAPTICS and BACKGROUND INPUT.
+export type SchemeConfiguration = { control_style: string, touch_scheme: string, touch_opacity: number, deadzone: number, diagonal: number, auto_run: boolean, moonwalk: boolean, haptics: boolean, background_input: boolean }
+
+-- What the code of a control scheme gives.
+export type SchemeCode = {
+    -- One update: what the player wants, by what the scheme's own inputs are doing, each by its name. One the scheme does not declare is an error to ask for.
+    -- It is given Samus as she stands and the player's settings of the controls too, and what it answers is settled into what Samus does as the game's own schemes' answers are: AUTO RUN and MOONWALK by the player's settings, unless the rules its data lists say otherwise.
+    step: (self: Scheme, inputs: { [string]: SchemeInput }, situation: SchemeSituation, configuration: SchemeConfiguration) -> SchemeIntents,
+    [string]: any,
+}
+```
+
+## seen_energy
+
+Her energy as a look of the HUD sees it that draws its tanks in the game's place: the tanks the game would have drawn, the two figures it draws, and nothing to change.
+
+### seen_energy: what you can call
+
+#### `self:amount()`
+
+How much energy there is; while the figures roll to it, the tanks and the figures are those of the value they have got to.
+
+**Gives** whole number.
+
+#### `self:tanks()`
+
+The tanks as the game would draw them now, the first to fill first; none while there are none.
+
+**Gives** table, a list of table, a HudTank.
+
+#### `self:full_tank()`
+
+What a full tank is drawn with.
+
+**Gives** table, a HudTankLook.
+
+#### `self:empty_tank()`
+
+What an empty tank is drawn with.
+
+**Gives** table, a HudTankLook.
+
+#### `self:figures()`
+
+The two figures as the game draws them now, the tens first; one turning into another is the one going.
+
+**Gives** table, a list of table, a HudFigure.
+
+#### `self:leading_nought_colour()`
+
+The colour a leading nought is drawn in: dimmed in the weapon readout's figures, and the second figure's own in the strip's.
+
+**Gives** table, a Colour.
+
+#### `self:gone()`
+
+Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+
+**Gives** boolean.
+
+## seen_power_bomb
+
+A power bomb as a look sees it, as the look that draws its blast in the game's place does (`draw_power_bomb_blast`): where it lies, its fuse, its blast's step and the oval, colour and reach of each step of the blast it plays, and nothing to change.
+
+### seen_power_bomb: what you can call
+
+#### `self:position()`
+
+Where the bomb lies in the room, and where its blast spreads out from.
+
+**Gives** x: number, y: number.
+
+#### `self:fuse_left()`
+
+How many updates are left of its fuse; nought once it is out.
+
+**Gives** whole number.
+
+#### `self:fuse_updates()`
+
+How many updates its fuse is in all, from the update it was laid.
+
+**Gives** whole number.
+
+#### `self:exploding()`
+
+Whether its blast, or the blast of the crystal flash it started, is under way: from the update its fuse runs out until the last step of the blast is done. Not while it waits through a crystal flash's rise.
+
+**Gives** boolean.
+
+#### `self:step()`
+
+The step of the blast it plays that is shown now, counted from nought; nil while none is: before its fuse is out, through a crystal flash's rise and once its blast is over.
+
+**Gives** whole number or nil.
+
+#### `self:crystal_flash()`
+
+Whether the blast it plays is that of the crystal flash it started, not its own.
+
+**Gives** boolean.
+
+#### `self:steps()`
+
+How many steps the blast it plays shows an oval and a colour for.
+
+**Gives** whole number.
+
+#### `self:oval_at(step)`
+
+How far across the oval the game shows at a step of the blast it plays reaches from its middle, in pixels; nought for none.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `step` | whole number | The step, counted from nought. |
+
+**Gives** whole number: how far across it reaches.
+
+#### `self:glow_at(step)`
+
+The colour the game's oval adds to everything inside it at a step of the blast it plays.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `step` | whole number | The step, counted from nought. |
+
+**Gives** table, a Colour: the colour.
+
+#### `self:reach_steps()`
+
+How many steps the blast it plays reaches for, one an update.
+
+**Gives** whole number.
+
+#### `self:reach_at(step)`
+
+How far across the blast it plays reaches at a step, in pixels, which its hit lands within; nought for a step on which it reaches only the terrain where it lies.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `step` | whole number | The step, counted from nought. |
+
+**Gives** whole number: how far across it reaches.
+
+#### `self:down_of(across)`
+
+How far down the blast, or an oval of it, reaches for how far it reaches across, in pixels.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `across` | number | How far across it reaches. |
+
+**Gives** number: how far down it reaches.
+
+#### `self:gone()`
+
+Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+
+**Gives** boolean.
+
+## seen_shinespark
+
+Samus's shinespark as a look sees it, as the look that shows it in the game's place does (`draw_shinespark`): whether it winds up, flies or has crashed, the way it flies, where she is and the picture she shows; and nothing to change.
+
+### seen_shinespark: what you can call
+
+#### `self:position()`
+
+Where she is in the room.
+
+**Gives** x: number, y: number.
+
+#### `self:body()`
+
+The rectangle of her body in the room.
+
+**Gives** table, a Rect.
+
+#### `self:winding_up()`
+
+Whether a shinespark of hers is winding up, waiting to be launched.
+
+**Gives** boolean.
+
+#### `self:flying()`
+
+Whether she is flying in one.
+
+**Gives** boolean.
+
+#### `self:crashing()`
+
+Whether one has ended and its crash plays out.
+
+**Gives** boolean.
+
+#### `self:across()`
+
+The way it flies across, or flew before it crashed: 1 right, -1 left, 0 for straight up, as it winds up, and while she is in none.
+
+**Gives** whole number.
+
+#### `self:down()`
+
+The way it flies up or down, or flew before it crashed: -1 up, and as it winds up; 0 for level and while she is in none.
+
+**Gives** whole number.
+
+#### `self:picture()`
+
+The picture her body shows, as a picture a look is handed (`seen_picture`), fixed as it is now; nil while she shows none.
+
+**Gives** seen_picture or nil.
 
 #### `self:gone()`
 
@@ -2355,273 +2626,3 @@ The cursor has come to the row `row`.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `row` | whole number | The row's number, the first being 1. |
-
-## seen_glass_tube
-
-Maridia's glass tube as a look that draws in its place sees it: the pictures its shards show now, as the tube shows them, and nothing to change.
-
-### seen_glass_tube: what you can call
-
-#### `self:shards()`
-
-The picture each of its shards shows now where it is drawn, and the mirror image across the tube of each shard shown at both, as the tube shows them; none before it bursts, or once the last is gone.
-
-**Gives** table, a list of seen_picture: the pictures, each as a look is handed a picture the game showed.
-
-#### `self:gone()`
-
-Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
-
-**Gives** boolean.
-
-## control_rule
-
-A rule of the controls that is a mod's code, laid over whichever scheme the player uses: it says which presses, as Samus then is, ask for a thing, and gives the intent of it. What you keep in `self` is there on the next update.
-
-### control_rule: what your code gives
-
-```lua
--- What the code of a rule of the controls gives.
-export type ControlRuleCode = {
-    -- Once each played update: the intents to add to what the player asks for, by every intent there is and whether it is held and pressed, Samus as her update begins, and which of the scheme's inputs have a button, each by its name.
-    -- What the player asks for is the schemes' own answer, before the game settles anything of it: the player's AUTO RUN is not in it. It adds, and takes nothing away. It is not asked while play is held to the cartridge's.
-    settle: (self: ControlRule, intents: { [string]: SchemeInput }, situation: SchemeSituation, scheme: { [string]: boolean }) -> SchemeIntents,
-    [string]: any,
-}
-```
-
-## scheme
-
-A way to play with the controls that is a mod's code. Its data says which inputs it has; once an update its code is given what each is doing, and gives what the player wants. What you keep in `self` is there on the next update.
-
-### scheme: what your code gives
-
-```lua
--- What an input of the scheme is doing: whether it is down, whether it went down on this update, and for a stick how far it is pulled each way, from -1 to 1, right and down being more.
-export type SchemeInput = { held: boolean, pressed: boolean, x: number, y: number }
-
--- What the player wants, by the names of the intents, the game's and those the mods declare: an input passed on as it is, or true or false. One left out is not asked for.
-export type SchemeIntents = { [string]: SchemeInput | boolean }
-
--- Samus as she stands as the update's input is read (#5254): her state ("standing", "crouching", "spin_jumping" and the rest, "" with no one in play), her form, her aim ("forward", "up", "down", "diagonal_up" or "diagonal_down"), the way she faces ("left" or "right"), whether she is on the ground, in another's hands or boosting, whether she may crawl, which she needs to roll up, how her arm is held in a jump or a fall ("at_rest", "out" or "forward"), what the controls have armed ("" for the beam alone), whether she spins toward a wall within reach, and whether play is held to the cartridge's.
-export type SchemeSituation = { state: string, form: string, aim: string, facing: string, on_ground: boolean, in_anothers_hands: boolean, boosting: boolean, may_crawl: boolean, arm: string, in_hand: string, spins_toward_wall: boolean, held_to_cartridge: boolean }
-
--- The player's settings of the controls (#5253): the control style and the touch screen's scheme, how solid the touch controls are, the sticks' deadzone and diagonal, AUTO RUN, MOONWALK, HAPTICS and BACKGROUND INPUT.
-export type SchemeConfiguration = { control_style: string, touch_scheme: string, touch_opacity: number, deadzone: number, diagonal: number, auto_run: boolean, moonwalk: boolean, haptics: boolean, background_input: boolean }
-
--- What the code of a control scheme gives.
-export type SchemeCode = {
-    -- One update: what the player wants, by what the scheme's own inputs are doing, each by its name. One the scheme does not declare is an error to ask for.
-    -- It is given Samus as she stands and the player's settings of the controls too, and what it answers is settled into what Samus does as the game's own schemes' answers are: AUTO RUN and MOONWALK by the player's settings, unless the rules its data lists say otherwise.
-    step: (self: Scheme, inputs: { [string]: SchemeInput }, situation: SchemeSituation, configuration: SchemeConfiguration) -> SchemeIntents,
-    [string]: any,
-}
-```
-
-## seen_energy
-
-Her energy as a look of the HUD sees it that draws its tanks in the game's place: the tanks the game would have drawn, the two figures it draws, and nothing to change.
-
-### seen_energy: what you can call
-
-#### `self:amount()`
-
-How much energy there is; while the figures roll to it, the tanks and the figures are those of the value they have got to.
-
-**Gives** whole number.
-
-#### `self:tanks()`
-
-The tanks as the game would draw them now, the first to fill first; none while there are none.
-
-**Gives** table, a list of table, a HudTank.
-
-#### `self:full_tank()`
-
-What a full tank is drawn with.
-
-**Gives** table, a HudTankLook.
-
-#### `self:empty_tank()`
-
-What an empty tank is drawn with.
-
-**Gives** table, a HudTankLook.
-
-#### `self:figures()`
-
-The two figures as the game draws them now, the tens first; one turning into another is the one going.
-
-**Gives** table, a list of table, a HudFigure.
-
-#### `self:leading_nought_colour()`
-
-The colour a leading nought is drawn in: dimmed in the weapon readout's figures, and the second figure's own in the strip's.
-
-**Gives** table, a Colour.
-
-#### `self:gone()`
-
-Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
-
-**Gives** boolean.
-
-## seen_power_bomb
-
-A power bomb as a look sees it, as the look that draws its blast in the game's place does (`draw_power_bomb_blast`): where it lies, its fuse, its blast's step and the oval, colour and reach of each step of the blast it plays, and nothing to change.
-
-### seen_power_bomb: what you can call
-
-#### `self:position()`
-
-Where the bomb lies in the room, and where its blast spreads out from.
-
-**Gives** x: number, y: number.
-
-#### `self:fuse_left()`
-
-How many updates are left of its fuse; nought once it is out.
-
-**Gives** whole number.
-
-#### `self:fuse_updates()`
-
-How many updates its fuse is in all, from the update it was laid.
-
-**Gives** whole number.
-
-#### `self:exploding()`
-
-Whether its blast, or the blast of the crystal flash it started, is under way: from the update its fuse runs out until the last step of the blast is done. Not while it waits through a crystal flash's rise.
-
-**Gives** boolean.
-
-#### `self:step()`
-
-The step of the blast it plays that is shown now, counted from nought; nil while none is: before its fuse is out, through a crystal flash's rise and once its blast is over.
-
-**Gives** whole number or nil.
-
-#### `self:crystal_flash()`
-
-Whether the blast it plays is that of the crystal flash it started, not its own.
-
-**Gives** boolean.
-
-#### `self:steps()`
-
-How many steps the blast it plays shows an oval and a colour for.
-
-**Gives** whole number.
-
-#### `self:oval_at(step)`
-
-How far across the oval the game shows at a step of the blast it plays reaches from its middle, in pixels; nought for none.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `step` | whole number | The step, counted from nought. |
-
-**Gives** whole number: how far across it reaches.
-
-#### `self:glow_at(step)`
-
-The colour the game's oval adds to everything inside it at a step of the blast it plays.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `step` | whole number | The step, counted from nought. |
-
-**Gives** table, a Colour: the colour.
-
-#### `self:reach_steps()`
-
-How many steps the blast it plays reaches for, one an update.
-
-**Gives** whole number.
-
-#### `self:reach_at(step)`
-
-How far across the blast it plays reaches at a step, in pixels, which its hit lands within; nought for a step on which it reaches only the terrain where it lies.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `step` | whole number | The step, counted from nought. |
-
-**Gives** whole number: how far across it reaches.
-
-#### `self:down_of(across)`
-
-How far down the blast, or an oval of it, reaches for how far it reaches across, in pixels.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `across` | number | How far across it reaches. |
-
-**Gives** number: how far down it reaches.
-
-#### `self:gone()`
-
-Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
-
-**Gives** boolean.
-
-## seen_shinespark
-
-Samus's shinespark as a look sees it, as the look that shows it in the game's place does (`draw_shinespark`): whether it winds up, flies or has crashed, the way it flies, where she is and the picture she shows; and nothing to change.
-
-### seen_shinespark: what you can call
-
-#### `self:position()`
-
-Where she is in the room.
-
-**Gives** x: number, y: number.
-
-#### `self:body()`
-
-The rectangle of her body in the room.
-
-**Gives** table, a Rect.
-
-#### `self:winding_up()`
-
-Whether a shinespark of hers is winding up, waiting to be launched.
-
-**Gives** boolean.
-
-#### `self:flying()`
-
-Whether she is flying in one.
-
-**Gives** boolean.
-
-#### `self:crashing()`
-
-Whether one has ended and its crash plays out.
-
-**Gives** boolean.
-
-#### `self:across()`
-
-The way it flies across, or flew before it crashed: 1 right, -1 left, 0 for straight up, as it winds up, and while she is in none.
-
-**Gives** whole number.
-
-#### `self:down()`
-
-The way it flies up or down, or flew before it crashed: -1 up, and as it winds up; 0 for level and while she is in none.
-
-**Gives** whole number.
-
-#### `self:picture()`
-
-The picture her body shows, as a picture a look is handed (`seen_picture`), fixed as it is now; nil while she shows none.
-
-**Gives** seen_picture or nil.
-
-#### `self:gone()`
-
-Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
-
-**Gives** boolean.

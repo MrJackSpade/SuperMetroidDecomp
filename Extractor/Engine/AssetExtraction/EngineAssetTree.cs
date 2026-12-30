@@ -559,6 +559,8 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// height] } } }</c>, in order of name, without spaces, as only the game reads it. A name drawn from other pictures
     /// (<see cref="WriteDrawnFrom"/>) is listed with those in place of an id and a turn. The game draws a picture at its
     /// size, so one whose file is redrawn at a higher resolution shows the finer detail at the size of the old (#4759).
+    /// The names that share a stored picture being known with them, the form of each timeline's step is written on it
+    /// then too (<see cref="WriteStepForms"/>, #5864).
     /// </summary>
     /// <exception cref="InvalidDataException">The tree refuses a picture or a font drawn twice, and a name was drawn more than once.</exception>
     internal void WritePictureNames()
@@ -602,6 +604,8 @@ internal sealed partial class EngineAssetTree : IDisposable
         // What a picture drawn from others is drawn from is drawn by the list of names, as another is by a data file.
         NoteDrawn(PictureNamesPath, new PictureNamesData { Pictures = drawnFrom }.Serialize());
         WritePictureTags(tagged);
+        // Which names share a stored picture is known now, and with it the form of every step (#5864).
+        WriteStepForms(tagged);
     }
 
     /// <summary>
@@ -694,7 +698,11 @@ internal sealed partial class EngineAssetTree : IDisposable
         GiveStored(path, width, height, grey: true, greys, greys.Length, _greyBuffers, (turnedSize, turned) => RgbaPng.EncodeGrey(turnedSize, turned, Buffers), static () => { });
     }
 
-    /// <summary>Writes a data file: <paramref name="json"/>, the class the Godot game reads it as, serialized.</summary>
+    /// <summary>
+    /// Writes a data file: <paramref name="json"/>, the class the Godot game reads it as, serialized. One that holds a
+    /// timeline's steps is written again once the pictures' names are known, with the form of each step that has one
+    /// (<see cref="WriteStepForms"/>).
+    /// </summary>
     /// <param name="path">The file's path within the tree, with forward slashes.</param>
     /// <param name="json">The whole file, whose names of pictures are noted for the sidecar of tags.</param>
     /// <exception cref="InvalidOperationException">Different data was already written at the path.</exception>
@@ -703,6 +711,7 @@ internal sealed partial class EngineAssetTree : IDisposable
         ArgumentNullException.ThrowIfNull(json);
         NoteDrawn(path, json);
         Write(path, Encoding.UTF8.GetBytes(json));
+        NoteSteps(path, json);
     }
 
     /// <summary>Writes a file's bytes, once; writing the same bytes again changes nothing.</summary>

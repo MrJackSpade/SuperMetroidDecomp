@@ -5,6 +5,7 @@ using Engine.Content;
 using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
+using Game.Compatibility;
 using Godot;
 
 namespace Game.Enemies;
@@ -29,7 +30,7 @@ public partial class DeadTorizo : Husk
 
     /// <summary>Where its dust rises from, in the room's pixels; each puff a little further along.</summary>
     [Export]
-    public virtual Vector2I DustPlace { get; set; } = new(272, 188);
+    public virtual Vector2I DustPlace { get; set; }
 
     /// <summary>A part of it Samus can brush, its edges from its middle in pixels, less than nothing for left and above.</summary>
     /// <param name="Left">Its left edge.</param>
@@ -37,9 +38,6 @@ public partial class DeadTorizo : Husk
     /// <param name="Right">Its right edge.</param>
     /// <param name="Bottom">Its bottom edge.</param>
     protected internal sealed record Area(int Left, int Top, int Right, int Bottom);
-
-    /// <summary>What the speed it sinks at grows by each update.</summary>
-    private static readonly Pixels SinkGain = Pixels.FromNumber(1 / 256.0);
 
     /// <summary>The parts of it Samus can brush, tried in this order.</summary>
     private readonly List<Area> _touchAreas = [];
@@ -97,7 +95,7 @@ public partial class DeadTorizo : Husk
     /// <summary>It sinks as it crumbles, and its sand gathers.</summary>
     protected override void WhileCrumbling()
     {
-        _sink += SinkGain;
+        _sink += Values.SinkGain;
         Position += new PixelOffset(Pixels.Zero, _sink);
         if (_sandUpdates < Values.SandLines * Values.SandLineUpdates)
             _sandUpdates++;
@@ -117,13 +115,9 @@ public partial class DeadTorizo : Husk
         PixelOffset from = samus.Position - Position;
         foreach (Area area in _touchAreas)
         {
-            int downOverlap = body.Height / 2 + Math.Abs(from.Y.Whole >= 0 ? area.Bottom : area.Top) - Math.Abs(from.Y.Whole);
-            if (downOverlap < 0)
+            if (PartShove.Off(body, from, area.Left, area.Top, area.Right, area.Bottom) is not { } shove)
                 continue;
-            int acrossOverlap = body.Width / 2 + Math.Abs(from.X.Whole >= 0 ? area.Right : area.Left) - Math.Abs(from.X.Whole);
-            if (acrossOverlap < 0)
-                continue;
-            ShiftPlayer(PixelOffset.FromWhole(Math.Max(acrossOverlap, 4), 4));
+            ShiftPlayer(shove);
             return true;
         }
 

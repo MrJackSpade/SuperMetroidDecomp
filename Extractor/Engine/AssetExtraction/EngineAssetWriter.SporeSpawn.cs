@@ -21,6 +21,18 @@ public sealed partial class EngineAssetWriter
     /// <summary>The name of the patch that is Spore Spawn's ceiling open.</summary>
     private const string SporeSpawnCeilingOpenPatch = "ceiling_open";
 
+    /// <summary>The data file of the crumbling of the ceiling above Spore Spawn as it dies, which its room's relay plays.</summary>
+    internal const string SporeSpawnCeilingCrumbleFile = "rooms/brinstar_spore_spawn_ceiling_crumble.json";
+
+    /// <summary>
+    /// The data file of the colours of the room's own pictures at each step of Spore Spawn's hardening, which its room's relay
+    /// shows a step of on the word Spore Spawn tells it.
+    /// </summary>
+    internal const string SporeSpawnHardeningFile = "rooms/brinstar_spore_spawn_hardening.json";
+
+    /// <summary>How many steps Spore Spawn hardens by.</summary>
+    internal static int SporeSpawnHardeningSteps => SporeSpawnDeathFadeStep.All.Count();
+
     /// <summary>Writes Spore Spawn, its spore and the patches of its ceiling.</summary>
     private void WriteSporeSpawn()
     {
@@ -49,6 +61,8 @@ public sealed partial class EngineAssetWriter
                 ? (SporeSpawnCeilingDrawKeys.Written.Of(framed.Frame), SporeSpawnCeilingDraws.Family.Shape(framed.Frame))
                 : throw new InvalidDataException("Spore Spawn's ceiling shows something that is not one of its own frames."),
             leaves: SporeSpawnCeilingOpenPatch);
+        // Its room's relay plays the crumbling from this file, on the word Spore Spawn tells it as it dies.
+        _tree.WriteData(SporeSpawnCeilingCrumbleFile, ceiling.Serialize());
 
         // The spores: where each emitter is from where Spore Spawn hangs, and how far below it a spore is gone.
         int[] emitterHeights = [.. SporeSpawnProjectileDefinitions.Emitters.Select(emitter => emitter.Place.Y).Distinct()];
@@ -100,12 +114,40 @@ public sealed partial class EngineAssetWriter
             .With(v => v.CeilingAbove = SporeSpawnArenaDefinitions.CentreY - SporeSpawnArenaDefinitions.CeilingY)
             .With(v => v.StalkAnchorAbove = -SporeSpawnArenaDefinitions.StalkAnchorAboveBody.Y)
             .With(v => v.StalkBodyGap = SporeSpawnArenaDefinitions.StalkBodyGap)
+            .With(v => v.StalkLinks = 4)
             .With(v => v.VerticalSwayNarrowing = SporeSpawnArenaDefinitions.VerticalSwayNarrowing)
             .With(v => v.WidenedSwayLimit = SporeSpawnArenaDefinitions.WidenedSwayLimit)
             .With(v => v.SwayWidening = SporeSpawnArenaDefinitions.SwayWidening)
             .With(v => v.FastSwingBelow = SporeSpawnHealthBandDefinitions.FastSwingBelow)
             .With(v => v.FastSwayStep = SporeSpawnArenaDefinitions.FastSwayStep.ToTrigonometryAngle().RawValue)
             .With(v => v.DeathDrops = SporeSpawnArenaDefinitions.DeathDrops)
+            // Its swing begins three quarters of the way round, in the cartridge's steps of an angle.
+            .With(v => v.SwingStartAngle = 192)
+            // Killed, it drifts back a pixel an update until it is within eight pixels of the middle each way, dust
+            // falling from the ceiling on every sixteenth update of the clock.
+            .With(v => v.DeathDriftSpeed = 1)
+            .With(v => v.DeathArrivalWithin = 8)
+            .With(v => v.CeilingDustEvery = 16)
+            // Where its dust and explosions lie: so many digits of a draw each way, less the centring.
+            .With(v => v.CeilingDustScatter = new() { AcrossDigits = 6, DownDigits = 4, Left = 32, Up = 144 })
+            .With(v => v.HardeningDustScatter = new() { AcrossDigits = 7, DownDigits = 7, Left = 64, Up = 64 })
+            .With(v => v.DyingExplosionScatter = new() { AcrossDigits = 7, DownDigits = 6, Left = 64, Up = 32 })
+            // What it drops lies below where it hangs, from the corner the cartridge adds its draw's digits to.
+            .With(v => v.DropScatter = new ScatterData
+            {
+                X = -64,
+                Y = -96,
+                Across = new DigitFieldData
+                {
+                    From = EnemyDropScatterDefinitions.NarrowArenaHorizontalScatter.Shift,
+                    Digits = EnemyDropScatterDefinitions.NarrowArenaHorizontalScatter.Width,
+                },
+                Down = new DigitFieldData
+                {
+                    From = EnemyDropScatterDefinitions.ArenaBandVerticalScatter.Shift,
+                    Digits = EnemyDropScatterDefinitions.ArenaBandVerticalScatter.Width,
+                },
+            })
             .With(v => v.DustEffect = DustFile(DustExplosionAnimation.BigDustCloud))
             .With(v => v.CeilingDustEffect = EffectFile(RoomEffectActorKind.BigDustCloud))
             .With(v => v.ExplosionEffect = EffectFile(RoomEffectActorKind.SmallExplosion))
@@ -124,15 +166,19 @@ public sealed partial class EngineAssetWriter
                 Health = band.MinimumHealth,
                 Body = BodyColours(SporeSpawnShades.Health(band).Key),
                 Stalk = StalkColours(SporeSpawnShades.Health(band).Key),
-            })))
-            .With(v => v.HardeningColours = EngineNames.List(SporeSpawnDeathFadeStep.All.Select(step => new SporeSpawnHardeningData
-            {
-                Shade = HardeningSet(step),
-                Body = BodyColours(SporeSpawnShades.DeathSprite(step).Key),
-                Stalk = StalkColours(SporeSpawnShades.DeathSprite(step).Key),
-                // Each step of its hardening lays the room's level and then its background in the husk's colours.
-                Room = ShadeChange($"{SporeSpawnShades.DeathLevel(step).Key}+{SporeSpawnShades.DeathBackground(step).Key}", roomPlaces),
             })));
+        var hardening = EngineNames.List(SporeSpawnDeathFadeStep.All.Select(step => new SporeSpawnHardeningData
+        {
+            Shade = HardeningSet(step),
+            Body = BodyColours(SporeSpawnShades.DeathSprite(step).Key),
+            Stalk = StalkColours(SporeSpawnShades.DeathSprite(step).Key),
+            // Each step of its hardening lays the room's level and then its background in the husk's colours.
+            Room = ShadeChange($"{SporeSpawnShades.DeathLevel(step).Key}+{SporeSpawnShades.DeathBackground(step).Key}", roomPlaces),
+        }));
+        boss.With(v => v.HardeningColours = hardening);
+        // It shows its own body and stalk in each step's colours; its room's relay shows the room's own pictures in them, a
+        // step on each word it tells: the same changes, written to a file of the room's own.
+        WriteToldColourSteps(SporeSpawnHardeningFile, hardening.Select(step => step.Room));
 
         foreach ((string name, SporeSpawnBodySegment segment) in new[]
                  {

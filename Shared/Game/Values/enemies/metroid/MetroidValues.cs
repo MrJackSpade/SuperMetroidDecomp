@@ -13,6 +13,15 @@ public sealed partial class MetroidValues : EnemyValues
     /// <summary>The fastest it flies, in pixels an update.</summary>
     public int FastestChase { get; set; } = 3;
 
+    /// <summary>Thrown back by a shot, its speed is one part in so many of how far it is from where the shot stands.</summary>
+    public int ShotRecoilShare { get; set; } = 8;
+
+    /// <summary>Thrown off by Samus's body when it is a weapon, its speed is one part in so many of how far it is from its aim.</summary>
+    public int BodyThrowShare { get; set; } = 4;
+
+    /// <summary>Closing on her head, the whole pixels an update of speed it has for each pixel it is from its aim, before its fastest holds it.</summary>
+    public int ClosingSpeedAPixel { get; set; } = 32;
+
     /// <summary>How many updates it stays frozen.</summary>
     public int FrozenUpdates { get; set; } = 400;
 
@@ -47,4 +56,10 @@ public sealed partial class MetroidValues : EnemyValues
     public int EscapeFlashUpdates { get; set; } = 2;
     /// <summary>Its eight cries, by name.</summary>
     public List<string> Cries { get; set; } = [];
+
+    /// <summary>The moves it makes as a bomb shakes it loose, one an update, in pixels: a small square back to where it was.</summary>
+    public List<Point> EscapeMoves { get; set; } = [];
+
+    /// <summary>How much of its shell is drawn: half, as the cartridge's every other update shows it.</summary>
+    public float SeenThrough { get; set; } = 0.5f;
 }

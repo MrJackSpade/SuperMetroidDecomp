@@ -5,6 +5,8 @@ using SuperMetroid.Core.Areas.Ceres;
 using SuperMetroid.Core.Areas.Ceres.Artwork;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Audio;
+using SuperMetroid.Core.Bosses.Ridley;
+using SuperMetroid.Core.Bosses.Ridley.Artwork;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Enemies.Projectiles;
 using SuperMetroid.Core.Frontend.Artwork;
@@ -114,6 +116,75 @@ public sealed partial class EngineAssetWriter
         foreach (CeresGetawayWingBeat beat in new[] { CeresGetawayWingBeat.Raised, CeresGetawayWingBeat.Lowered })
             strideUpdates.Add([.. screens.CeresRidleyGetawayBoostDelays.LeftBy(beat)]);
         _tree.WriteData("objects/ceres_getaway_wings.json", new WingLeftoversData { StrideUpdates = strideUpdates }.Serialize());
+    }
+
+    /// <summary>
+    /// Writes the numbers of Ridley's getaway from the station: how long he flies, how the floor he flies off over turns,
+    /// shrinks and drifts, its colours at each size, how long the warning's heading shows alone, and the colours the
+    /// heading flashes through.
+    /// </summary>
+    private void WriteCeresGetaway()
+    {
+        static CeresGetawaySizeData Size(int from, int lostEachUpdate, int updates) => new() { From = from, LostEachUpdate = lostEachUpdate, Updates = updates };
+        static CeresGetawayDriftData Drift(int across, int down, int updates) => new() { Across = across, Down = down, Updates = updates };
+        _tree.WriteData("rooms/ceres_getaway.json", new CeresGetawayData
+        {
+            FlightUpdates = 112,
+            ShoveUpdate = 104,
+            ShoveShakeStrength = 3,
+            ShoveShakeUpdates = 64,
+            TurnPerUpdate = 48,
+            SizeCurve =
+            [
+                Size(2048, 0, 32), Size(2032, 16, 16), Size(1760, 32, 22), Size(1072, 0, 1), Size(1024, 32, 15),
+                Size(560, 0, 1), Size(512, 32, 9), Size(240, 16, 14), Size(32, 0, 2),
+            ],
+            DriftCurve =
+            [
+                Drift(-1, -6, 12), Drift(-1, -4, 10), Drift(-1, -2, 7), Drift(-1, -1, 16), Drift(-1, 0, 35),
+                Drift(0, 1, 8), Drift(1, 2, 8), Drift(2, 3, 1), Drift(2, 4, 1), Drift(3, 6, 1), Drift(3, 8, 1),
+                Drift(4, 10, 1), Drift(4, 12, 1), Drift(5, 14, 1), Drift(5, 16, 1), Drift(8, 20, 1), Drift(12, 24, 1),
+                Drift(16, 44, 1), Drift(20, 48, 1), Drift(32, 128, 1), Drift(32, 256, 3),
+            ],
+            ZoomColours = CeresGetawayZoomColours(),
+            HeadingHeld = 128,
+            AlarmColours = CeresGetawayAlarmColours(),
+        }.Serialize());
+    }
+
+    /// <summary>
+    /// The colours of the floor Ridley flies off over at each whole size it is shown at, from nearest to farthest: each
+    /// the colours the size shows changed on the floor's picture and on the capsule and the wings shown on it. The old
+    /// game lays the shade of the floor's size over the floor on every update of the flight.
+    /// </summary>
+    /// <exception cref="InvalidDataException">No room has the floor.</exception>
+    private List<ColourChangeData> CeresGetawayZoomColours()
+    {
+        var places = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach ((RoomDefinition _, RoomStateSettings state) in EngineLayouts.States())
+        {
+            if (state.TurningFloor != RoomTurningFloor.RidleyGetaway)
+                continue;
+            string set = GraphicsFolder(state), floorSheet = RoomFloorSheet.NameOf(RoomTilesets.Get(state.GraphicsSet));
+            places[$"backdrops/{set}/ceres_ridley_floor.png"] = floorSheet;
+            foreach (CeresFloorActorPicture picture in Enum.GetValues<CeresFloorActorPicture>())
+                places[CeresFloorPicture(set, picture)] = floorSheet;
+        }
+
+        if (places.Count == 0)
+            throw new InvalidDataException("No room has the floor Ridley flies off over.");
+        return EngineNames.List(RidleyFadeDefinitions.GetawayFloorZoom.Images.Select(image => ShadeChange(RidleyShades.Fade(image).Key, places)));
+    }
+
+    /// <summary>
+    /// The colours the heading of the station's warning flashes through, in order: each the colours the step shows
+    /// changed on the heading's lettering, whose letters are cut from the heading's picture as it is first written.
+    /// </summary>
+    private List<ColourChangeData> CeresGetawayAlarmColours()
+    {
+        string sheet = WrittenSheetWith(CeresEscapeWarningPictures.Emergency.Picture + WrittenInFront);
+        var places = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [EmergencyLettering + ".json"] = [sheet] };
+        return EngineNames.List(RidleyFadeDefinitions.SelfDestructAlarm.Images.Select(image => ShadeChange(RidleyShades.Fade(image).Key, WrittenFamily, places)));
     }
 
     /// <summary>

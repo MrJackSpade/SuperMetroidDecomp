@@ -28,12 +28,6 @@ public partial class FakeKraid : Enemy
     /// <inheritdoc/>
     protected override FakeKraidValues NewValues() => new();
 
-    /// <summary>How far below its place each row of spikes flies from: top, middle, bottom.</summary>
-    private static readonly int[] SpikeHeights = [-2, 12, 24];
-
-    /// <summary>How long after it starts each row first fires.</summary>
-    private static readonly int[] SpikeStartDelays = [65, 97, 49];
-
     /// <summary>How many more times each row of spikes is looked at, which is every third update, before it fires.</summary>
     private readonly int[] _spikeWaits = new int[3];
 
@@ -52,11 +46,11 @@ public partial class FakeKraid : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        int delay = Random.Last.Part(0, 2) + 2;
+        int delay = Random.Last.Part(0, 2) + Values.LeastFirstWait;
         _turnWait = delay;
         _spitWait = delay;
         for (int row = 0; row < 3; row++)
-            _spikeWaits[row] = delay + SpikeStartDelays[row];
+            _spikeWaits[row] = delay + Values.SpikeStartDelays[row];
         _nextRow = 0;
         _walking = SideOfSamus();
         Facing = _walking;
@@ -66,7 +60,7 @@ public partial class FakeKraid : Enemy
     /// <inheritdoc/>
     protected override void OnDied()
     {
-        DropScattered(Drops, Values.DeathDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(-16, -16), 0, 5, 8, 5), Position);
+        DropScattered(Drops, Values.DeathDrops, Engine.Shared.Scatter.From(Values.DropScatter), Position);
     }
 
     /// <inheritdoc/>
@@ -77,8 +71,8 @@ public partial class FakeKraid : Enemy
         _nextRow = (row + 1) % 3;
         if (_spikeWaits[row] > 0 && --_spikeWaits[row] > 0)
             return;
-        _spikeWaits[row] = Random.Last.Part(0, 6) + 17;
-        Projectile spike = Fire("spike", Position + PixelOffset.FromWhole(0, SpikeHeights[row]), new PixelVelocity(Facing.Toward(Shot("spike").Speed), Pixels.Zero));
+        _spikeWaits[row] = Random.Last.Part(0, 6) + Values.LeastSpikeWait;
+        Projectile spike = Fire("spike", Position + PixelOffset.FromWhole(0, Values.SpikeHeights[row]), new PixelVelocity(Facing.Toward(Shot("spike").Speed), Pixels.Zero));
 
         // A spike with no place free in the room is not fired, and not heard.
         if (spike.GetParent() == Room && Room.IsInView(Position.X.Whole, Position.Y.Whole))
@@ -98,7 +92,7 @@ public partial class FakeKraid : Enemy
                 if (_turnWait > 0 && --_turnWait == 0)
                 {
                     reverse = true;
-                    _turnWait = Random.Last.Part(0, 2) + 7;
+                    _turnWait = Random.Last.Part(0, 2) + Values.LeastStepsBeforeTurn;
                 }
                 else
                 {
@@ -118,14 +112,14 @@ public partial class FakeKraid : Enemy
                     break;
                 }
 
-                _spitWait = Random.Last.Part(0, 2) + 3;
+                _spitWait = Random.Last.Part(0, 2) + Values.LeastStepsBeforeSpit;
                 Play($"fire_spit_{side}", restart: true);
                 break;
 
             case "spit":
-                PixelPosition from = Position + PixelOffset.FromWhole(Facing == Facing.Right ? 4 : -4, -16);
-                foreach (int speed in new[] { 2, 4 })
-                    Fire("spit", from, new PixelVelocity(Facing.Toward(Pixels.FromWhole(speed)), Pixels.FromWhole(-5)));
+                PixelPosition from = Position + PixelOffset.FromWhole(Facing == Facing.Right ? Values.SpitFrom.X : -Values.SpitFrom.X, Values.SpitFrom.Y);
+                foreach (int speed in Values.SpitSpeeds)
+                    Fire("spit", from, new PixelVelocity(Facing.Toward(Pixels.FromWhole(speed)), Pixels.FromWhole(Values.SpitRise)));
                 break;
 
             case "cry":

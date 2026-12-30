@@ -26,4 +26,14 @@ public sealed partial class KraidLintValues : EnemyValues
     public string FireSound { get; set; } = "";
 
     /// <summary>How far its point lies from its place, in pixels; left, when less than nothing.</summary>
-    public int PointX { get; set; } = -26;}
+    public int PointX { get; set; } = -26;
+
+    /// <summary>How far above its height its point begins, in pixels.</summary>
+    public int PointAbove { get; set; } = 3;
+
+    /// <summary>How tall its point is, in pixels.</summary>
+    public int PointHeight { get; set; } = 7;
+
+    /// <summary>How far past half her own width its point knocks Samus to the left, in pixels.</summary>
+    public int KnockPastHalfSamus { get; set; } = 17;
+}

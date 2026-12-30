@@ -15,8 +15,8 @@ namespace Game;
 /// </summary>
 public sealed class EnergyReadout
 {
-    /// <summary>How many updates the figures take to come back to white after a hit, and how much energy a tank holds.</summary>
-    private const int HitFlash = 20, PerTank = Hud.EnergyPerTank;
+    /// <summary>How much energy a tank holds.</summary>
+    private const int PerTank = Data.Tank.Energy;
 
     /// <summary>Where the square of tank <paramref name="tank"/>, from nought, begins, from the HUD's left edge, as <paramref name="at"/> has it.</summary>
     /// <param name="at">The places the data gives: the first row's and the second's, how far apart tanks are and how many a row has.</param>
@@ -68,12 +68,12 @@ public sealed class EnergyReadout
     }
 
     /// <summary>The colour of her figures now: white, or on its way from the colour of a hit back to it.</summary>
-    /// <param name="look">Whose data gives the colour of a hit.</param>
+    /// <param name="look">Whose data gives the colour of a hit and how many updates the figures take to come back from it.</param>
     public Color FiguresColour(ReadoutLook look)
     {
         ArgumentNullException.ThrowIfNull(look);
-        int since = _updates - _hitAt;
-        return since < HitFlash ? WeaponReadoutRules.Mix(Colors.White, new Color(look.Data.Hurt), WeaponReadoutRules.Thirds(Math.Max(0, 1 - since / (float)HitFlash))) : Colors.White;
+        int since = _updates - _hitAt, flash = look.Data.HurtUpdates;
+        return since < flash ? WeaponReadoutRules.Mix(Colors.White, new Color(look.Data.Hurt), WeaponReadoutRules.Thirds(Math.Max(0, 1 - since / (float)flash))) : Colors.White;
     }
 
     /// <summary>

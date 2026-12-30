@@ -109,7 +109,7 @@ public sealed partial class ComboChecks
                 if (script == 1 && frame < 20)
                 {
                     samus.Position = stood;
-                    samus.Velocity = PixelVelocity.Zero;
+                    samus.BeGivenSpeed(PixelVelocity.Zero);
                 }
 
                 // The probe held the turn's pose for 20 updates: the turn is begun again on each, where she stood.
@@ -118,14 +118,14 @@ public sealed partial class ComboChecks
                     samus.ChangeState(new TurningState());
                     samus.Facing = Facing.Right;
                     samus.Position = stood;
-                    samus.Velocity = PixelVelocity.Zero;
+                    samus.BeGivenSpeed(PixelVelocity.Zero);
                 }
 
                 if (script is 1 or 2 && frame == 20)
                 {
                     samus.ChangeState(new StandingState());
                     samus.Position = stood;
-                    samus.Velocity = PixelVelocity.Zero;
+                    samus.BeGivenSpeed(PixelVelocity.Zero);
                 }
 
                 if (script == 4 && frame == 2)
@@ -144,7 +144,7 @@ public sealed partial class ComboChecks
                     if (samus.State is not CrawlingState)
                         samus.ChangeState(new CrawlingState());
                     samus.Position = still;
-                    samus.Velocity = PixelVelocity.Zero;
+                    samus.BeGivenSpeed(PixelVelocity.Zero);
                 }
                 var held = new List<GameAction>();
                 bool attack = script switch
@@ -1038,7 +1038,7 @@ public sealed partial class ComboChecks
                 (int x, int y, Facing facing) = script(first, frame);
                 samus.Position = PixelPosition.FromWhole(x, y);
                 samus.Facing = facing;
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
 
                 // The attack comes on update 0, the charge full and held: its lights take their first step on it.
                 play.Step(frame == 0 ? [GameAction.Attack] : []);
@@ -1144,7 +1144,7 @@ public sealed partial class ComboChecks
             int Crash()
             {
                 samus.Position = PixelPosition.FromWhole(128, 128);
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
                 samus.Facing = facing;
                 samus.Inventory.Restore(Amounts.Energy, 29);
                 // The spark's first update of flight finds her energy below what it costs and crashes, as the probe's

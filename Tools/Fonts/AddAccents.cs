@@ -4,7 +4,7 @@ namespace Fonts;
 /// Adds the accented capitals of the western languages, and the stops either lacks, to the Godot game's own two fonts (#4834).
 /// </summary>
 /// <remarks>
-/// The options menu and the other screens of the Godot game's own draw their words in Game/game/fonts'
+/// The options menu and the other screens of the Godot game's own draw their words in Extractor/Engine/AssetExtraction/Own/fonts'
 /// super-metroid-snes.ttf and super-metroid-large-snes.ttf, FontStruct fonts of square bricks a pixel each. Each accented
 /// capital is made of the font's own letter and a mark, by the rules the asset extractor completes the cartridge's
 /// letterings by (Extractor/Engine/AssetExtraction/LetteringCompletion.cs): a mark of two rows where three
@@ -26,8 +26,8 @@ internal static class AddAccents
     /// <summary>The fonts added to, by their paths in the repository.</summary>
     private static readonly string[] Fonts =
     [
-        "Game/game/fonts/super-metroid-snes/super-metroid-snes.ttf",
-        "Game/game/fonts/super-metroid-large-snes/super-metroid-large-snes.ttf",
+        "Extractor/Engine/AssetExtraction/Own/fonts/super-metroid-snes/super-metroid-snes.ttf",
+        "Extractor/Engine/AssetExtraction/Own/fonts/super-metroid-large-snes/super-metroid-large-snes.ttf",
     ];
 
     /// <summary>The accented capitals added: the letter each is made of, and its mark, by its name among <see cref="Marks"/>.</summary>

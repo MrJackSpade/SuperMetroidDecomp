@@ -94,11 +94,11 @@ public partial class Alcoon : Enemy
             case "start_walking":
                 _doing.ChangeTo(new Pacing());
                 // How many cycles it paces before its next volley is picked by the number last drawn.
-                _cyclesLeft = Random.Last.Part(0, 2) switch { 0 => 2, 1 => 1, 2 => 2, _ => 3 };
+                _cyclesLeft = Values.PacingCycles[Random.Last.Part(0, 2)];
                 Play(Facing == Facing.Left ? "walking_left" : "walking_right", restart: true);
                 break;
             case "fire:up" or "fire:level" or "fire:down":
-                Pixels down = cue == "fire:up" ? Pixels.FromWhole(-1) : cue == "fire:down" ? Pixels.FromWhole(1) : Pixels.Zero;
+                Pixels down = cue == "fire:up" ? Pixels.FromWhole(-Values.FireballSlantSpeed) : cue == "fire:down" ? Pixels.FromWhole(Values.FireballSlantSpeed) : Pixels.Zero;
                 // A fireball leaves from whole pixels, whatever part of a pixel the Alcoon is at.
                 PixelPosition muzzle = PixelPosition.FromWhole(
                     Position.X.Whole + (Facing == Facing.Left ? -Values.MuzzleAcross : Values.MuzzleAcross), Position.Y.Whole - Values.MuzzleUp);
@@ -175,7 +175,7 @@ public partial class Alcoon : Enemy
             alcoon.Facing = alcoon.TowardPlayer;
             alcoon._walks = true;
             alcoon.Play(alcoon.FacingNamed("walking"), restart: true);
-            alcoon._cyclesLeft = 1;
+            alcoon._cyclesLeft = alcoon.Values.FirstPacingCycles;
             return new Pacing();
         }
     }
@@ -186,7 +186,7 @@ public partial class Alcoon : Enemy
         /// <inheritdoc/>
         public override State<Alcoon> Step(Alcoon alcoon)
         {
-            alcoon.MoveDownBy(Pixels.FromWhole(2));
+            alcoon.MoveDownBy(Pixels.FromWhole(alcoon.Values.PacingDrop));
             if (Math.Abs(alcoon._hideX - alcoon.Position.X.Whole) >= alcoon.Values.HideDistance)
             {
                 alcoon._walks = false;

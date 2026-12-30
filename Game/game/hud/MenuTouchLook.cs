@@ -1,3 +1,4 @@
+using Engine.Content;
 using Engine.Ui;
 using Game.Menus;
 using Godot;
@@ -5,16 +6,9 @@ using Godot;
 namespace Game;
 
 /// <summary>The words on the controls laid over play are in the small lettering of the game's own menus.</summary>
-public sealed class MenuTouchLook : TouchLook
+/// <param name="content">Where the lettering's fonts are read from.</param>
+public sealed class MenuTouchLook(ContentLibrary content) : TouchLook
 {
-    /// <summary>The one there is.</summary>
-    public static MenuTouchLook Instance { get; } = new();
-
-    /// <summary>The look, which keeps nothing.</summary>
-    private MenuTouchLook()
-    {
-    }
-
     /// <inheritdoc/>
     public override Vector2I SizeOf(string words)
     {
@@ -23,5 +17,5 @@ public sealed class MenuTouchLook : TouchLook
     }
 
     /// <inheritdoc/>
-    public override Control Write(string words) => OptionsMenuLook.Words("Words", words, OptionsMenuLook.Lettering.Small, 0, 0);
+    public override Control Write(string words) => OptionsMenuLook.Words(content, "Words", words, OptionsMenuLook.Lettering.Small, 0, 0);
 }

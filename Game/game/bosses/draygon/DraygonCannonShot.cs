@@ -13,7 +13,7 @@ namespace Game.Enemies;
 /// the cue, which comes once the update's move is made.
 /// </summary>
 [ModOverridable]
-public partial class DraygonCannonShot : ValuedProjectile<DraygonCannonShotValues>
+public partial class DraygonCannonShot : ValuedProjectile<DraygonCannonShotValues>, Effects.IShownInDepthLater
 {
     /// <summary>The speed it flies at once it is let loose.</summary>
     private PixelVelocity _aimed;
@@ -23,6 +23,9 @@ public partial class DraygonCannonShot : ValuedProjectile<DraygonCannonShotValue
 
     /// <summary>Whether its timeline has let it loose, or it still gathers at its cannon's muzzle.</summary>
     public virtual bool IsLetLoose => _flying;
+
+    /// <summary>Whether it is shown in depth yet: once it is let loose.</summary>
+    public virtual bool IsShownInDepth => IsLetLoose;
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)

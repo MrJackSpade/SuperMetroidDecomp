@@ -93,7 +93,7 @@ public sealed class ReduxSkipCeresChecks
         play.Step(GameAction.Confirm);
         for (int update = 1; update <= Most; update++)
         {
-            if (session.Mode is not (Menus.NewGameMode or Menus.GameLoad))
+            if (session.Mode is not (Menus.NewGameMode or Loading.GameLoad))
                 return session.Mode;
             play.Step();
         }

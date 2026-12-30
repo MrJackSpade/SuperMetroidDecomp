@@ -26,6 +26,26 @@ public sealed partial class EngineAssetWriter
     private const string KraidCeilingClearPatch = "ceiling_clear", KraidSpikesClearPatch = "spikes_clear";
 
     /// <summary>
+    /// How many pixels from the view's left edge Kraid's fight keeps Samus, facing right and facing left: the boss's
+    /// place. The room's relay keeps her there, as Kraid tells it while its room is set up.
+    /// </summary>
+    internal static (int FacingRight, int FacingLeft) KraidSamusInView =>
+        (HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Right), HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Left));
+
+    /// <summary>The data file of the crumbling of the spikes of Kraid's floor as it dies, which its room's relay plays.</summary>
+    internal const string KraidDeathSpikesFile = "rooms/brinstar_kraid_death_spikes.json";
+
+    /// <summary>The fades of the backdrop of Kraid's room, by the names its values give them and its words for its room's relay carry.</summary>
+    internal static IReadOnlyList<string> KraidBackdropFades { get; } = ["growing", "dying", "dying_before_grown", "sunk"];
+
+    /// <summary>How many steps each fade of the backdrop of Kraid's room has.</summary>
+    internal static int KraidBackdropFadeSteps => KraidBackgroundDefinitions.BackdropFadeLastStep + 1;
+
+    /// <summary>The data file of the room's colours at each step of one fade of the backdrop of Kraid's room, which its room's relay shows a step of on the word Kraid tells it.</summary>
+    /// <param name="fade">The fade, one of <see cref="KraidBackdropFades"/>.</param>
+    internal static string KraidBackdropFile(string fade) => $"rooms/brinstar_kraid_backdrop_{fade}.json";
+
+    /// <summary>
     /// The colours a shade of Kraid's shows changed on the pictures of the places given, each with the sheets its
     /// pictures were cut from, as one change.
     /// </summary>
@@ -91,7 +111,31 @@ public sealed partial class EngineAssetWriter
         foreach ((RoomDefinition room, RoomStateSettings state) in states)
             Layouts.FillLike(room, state, new Position16<RoomBlocks>(KraidCeilingGapLeft - 1, KraidCeilingRow), gap);
 
-        // The halves' columns, each from its right then its left remaining edge inward, the halves taken in turn.
+        List<int> order = KraidCeilingFillColumns();
+        for (int index = 0; index < order.Count; index++)
+        {
+            int column = order[index];
+            KraidRoomMutation mutation = column % 2 == 0 ? KraidRoomMutation.CrumbleCeilingInEvenColumn : KraidRoomMutation.CrumbleCeilingInOddColumn;
+            PatchSequenceData crumble = TerrainChangeAt(states, $"ceiling_fill_{index + 1}", new Position16<RoomBlocks>(column, KraidCeilingRow),
+                KraidRoomMutationDefinitions.Changes[mutation], directory, KraidDrawn);
+            KraidRockData rock = ceilingRocks[index % ceilingRocks.Count];
+            (rock.Also ??= []).Add(crumble);
+        }
+
+        foreach ((RoomDefinition room, RoomStateSettings state) in states)
+        {
+            Layouts.Patch(room, state, KraidCeilingFillClearPatch, gap[0],
+                gap.Select(cell => new EngineLayouts.PatchCell(cell.X - gap[0].X, 0, RoomCollisionType.Air, Block: null, BlockMirroring.None)));
+        }
+    }
+
+    /// <summary>
+    /// The columns of the filled pieces of Kraid's ceiling, in the order they break: the gap's two halves' columns, each
+    /// from its right then its left remaining edge inward, the halves taken in turn. The piece of each number breaks
+    /// with the ceiling rock of that number, counted round the rocks.
+    /// </summary>
+    private static List<int> KraidCeilingFillColumns()
+    {
         static IEnumerable<int> Inward(int left, int right)
         {
             for (bool fromRight = true; left <= right; fromRight = !fromRight)
@@ -109,22 +153,44 @@ public sealed partial class EngineAssetWriter
                 order.Add(second[index]);
         }
 
-        for (int index = 0; index < order.Count; index++)
+        return order;
+    }
+
+    /// <summary>The data file of the crumbling of the piece of ceiling a rock of Kraid's growth breaks, which its room's relay plays.</summary>
+    /// <param name="rock">The rock's number, counted from none in the order they break.</param>
+    private static string KraidCeilingRockFile(int rock) => $"rooms/brinstar_kraid_ceiling_rock_{rock}.json";
+
+    /// <summary>The data file of the crumbling of a filled piece of the ceiling that breaks with a rock of Kraid's growth, which its room's relay plays.</summary>
+    /// <param name="rock">The rock's number, counted from none in the order they break.</param>
+    /// <param name="also">The filled piece's number among those that break with that rock, counted from none.</param>
+    private static string KraidCeilingRockAlsoFile(int rock, int also) =>
+        $"rooms/brinstar_kraid_ceiling_rock_{rock}_also_{also}.json";
+
+    /// <summary>The data file of the crumbling of a piece of the platforms as Kraid sinks, which its room's relay plays.</summary>
+    /// <param name="crumble">The crumbling's number, counted from none, the least height first.</param>
+    private static string KraidSinkCrumbleFile(int crumble) => $"rooms/brinstar_kraid_sink_crumble_{crumble}.json";
+
+    /// <summary>
+    /// The data files of the changes each rock of Kraid's growth sets off, the rocks in the order they break: its own
+    /// piece of ceiling's first, then those of the filled pieces that break with it, in their order.
+    /// </summary>
+    internal static IReadOnlyList<IReadOnlyList<string>> KraidCeilingRockFiles()
+    {
+        int rocks = KraidCeilingRockDefinitions.Rocks.Count, filled = KraidCeilingFillColumns().Count;
+        var files = new List<IReadOnlyList<string>>();
+        for (int rock = 0; rock < rocks; rock++)
         {
-            int column = order[index];
-            KraidRoomMutation mutation = column % 2 == 0 ? KraidRoomMutation.CrumbleCeilingInEvenColumn : KraidRoomMutation.CrumbleCeilingInOddColumn;
-            PatchSequenceData crumble = TerrainChangeAt(states, $"ceiling_fill_{index + 1}", new Position16<RoomBlocks>(column, KraidCeilingRow),
-                KraidRoomMutationDefinitions.Changes[mutation], directory, KraidDrawn);
-            KraidRockData rock = ceilingRocks[index % ceilingRocks.Count];
-            (rock.Also ??= []).Add(crumble);
+            var ofRock = new List<string> { KraidCeilingRockFile(rock) };
+            for (int index = rock; index < filled; index += rocks)
+                ofRock.Add(KraidCeilingRockAlsoFile(rock, ofRock.Count - 1));
+            files.Add(ofRock);
         }
 
-        foreach ((RoomDefinition room, RoomStateSettings state) in states)
-        {
-            Layouts.Patch(room, state, KraidCeilingFillClearPatch, gap[0],
-                gap.Select(cell => new EngineLayouts.PatchCell(cell.X - gap[0].X, 0, RoomCollisionType.Air, Block: null, BlockMirroring.None)));
-        }
+        return files;
     }
+
+    /// <summary>The data files of the crumblings of the platforms as Kraid sinks, the least height first.</summary>
+    internal static IReadOnlyList<string> KraidSinkCrumbleFiles() => [.. Enumerable.Range(0, KraidArenaDefinitions.SinkCrumbles.Count).Select(KraidSinkCrumbleFile)];
 
     /// <summary>Writes Kraid, its spikes, nails and rocks, and the patches of its room.</summary>
     private void WriteKraid()
@@ -174,8 +240,23 @@ public sealed partial class EngineAssetWriter
             });
         }
 
+        // Its room's relay plays each of these crumblings from a file of its own, on the word Kraid tells it with the number
+        // of the rock or of the platform's piece.
+        for (int rock = 0; rock < ceilingRocks.Count; rock++)
+        {
+            _tree.WriteData(KraidCeilingRockFile(rock), ceilingRocks[rock].Crumble.Serialize());
+            List<PatchSequenceData> also = ceilingRocks[rock].Also ?? [];
+            for (int piece = 0; piece < also.Count; piece++)
+                _tree.WriteData(KraidCeilingRockAlsoFile(rock, piece), also[piece].Serialize());
+        }
+
+        for (int crumble = 0; crumble < sinkCrumbles.Count; crumble++)
+            _tree.WriteData(KraidSinkCrumbleFile(crumble), sinkCrumbles[crumble].Crumble.Serialize());
+
         RoomObjectSpawnRequest<KraidRoomMutation> spikes = KraidObjectDefinitions.LiveDeathSpikes;
         PatchSequenceData deathSpikes = TerrainChangeAt(states, "death_spikes", spikes.Block, KraidRoomMutationDefinitions.Changes[spikes.RoomObject], directory, KraidDrawn);
+        // Its room's relay plays the crumbling from this file, on the word Kraid tells it as it dies.
+        _tree.WriteData(KraidDeathSpikesFile, deathSpikes.Serialize());
         foreach (RoomObjectSpawnRequest<KraidRoomMutation> cleared in KraidObjectDefinitions.DefeatedRoom)
         {
             string name = cleared.RoomObject switch
@@ -363,6 +444,22 @@ public sealed partial class EngineAssetWriter
         ColourChangeData roomOwn = [], kraidBackdrop = ShadeChange(KraidShades.Backdrop.Key, room), black = ShadeChange(KraidShades.BackdropBlack.Key, room);
         List<ColourChangeData> BackdropFade(ColourChangeData from, ColourChangeData to) => EngineNames.List(Enumerable.Range(0, KraidBackgroundDefinitions.BackdropFadeLastStep + 1)
             .Select(step => ChangeBetween(from, to, new SuperMetroid.Core.Assets.FadeLevel(step, KraidBackgroundDefinitions.BackdropFadeLastStep))));
+        // Its room fades into its colours as it grows, to black as it dies, from its colours or, killed before its
+        // room has faded into them, from the room's own, and back into its colours once it has sunk.
+        var backdropFades = new KraidBackdropFadesData
+        {
+            Growing = BackdropFade(roomOwn, kraidBackdrop),
+            Dying = BackdropFade(kraidBackdrop, black),
+            DyingBeforeGrown = BackdropFade(roomOwn, black),
+            Sunk = BackdropFade(black, kraidBackdrop),
+        };
+        // Its room's relay shows them, a step on each word Kraid tells it: the same changes, written to files of the room's
+        // own, one a fade, in the order of the fades' names.
+        List<ColourChangeData>[] fadesInOrder = [backdropFades.Growing, backdropFades.Dying, backdropFades.DyingBeforeGrown, backdropFades.Sunk];
+        for (int fade = 0; fade < KraidBackdropFades.Count; fade++)
+            WriteToldColourSteps(KraidBackdropFile(KraidBackdropFades[fade]), fadesInOrder[fade]);
+
+        static DigitFieldData ScatterField(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
 
         kraid.With(v => v.Reactions = EngineReactions.Of(hurtInMouth))
             .With(v => v.RiseWaitUpdates = KraidArenaDefinitions.RiseWaitUpdates)
@@ -372,10 +469,74 @@ public sealed partial class EngineAssetWriter
             // Its backdrop's fade takes a step an update while its count stands at or below its last step, and is done on the update after.
             .With(v => v.BackdropFadeSteps = KraidBackgroundDefinitions.BackdropFadeLastStep + 1)
             .With(v => v.DeathDrops = KraidArenaDefinitions.DeathDropCount)
+            .With(v => v.EyeGlowStrength = 1.2f)
+            .With(v => v.EyeLightStrength = 2.2f)
+            .With(v => v.EyeLightHeight = 60)
+            .With(v => v.EyeLightReach = 2)
+            .With(v => v.ChargedShotMouthOpenings = 3)
+            // How far a touch of its arm, and its body pushing her out, knock Samus: left and up.
+            .With(v => v.SamusKnock = At(4, -8))
+            .With(v => v.ArmPlace = At(KraidArenaDefinitions.ArmOffset.X, KraidArenaDefinitions.ArmOffset.Y))
+            .With(v => v.FootPlace = At(KraidArenaDefinitions.FootOffset.X, KraidArenaDefinitions.FootOffset.Y))
+            // Its health in eighths: below four its arm slows, and below seven it grows.
+            .With(v => v.HealthParts = KraidHealthThresholdDefinitions.EighthCount)
+            .With(v => v.ArmSlowsBelowParts = 4)
+            .With(v => v.GrowsBelowParts = 7)
+            // A step of its foot, and its body's rise and fall with it, which shakes the room as it comes down.
+            .With(v => v.StridePixels = 3)
+            .With(v => v.BodyLiftPixels = 1)
+            .With(v => v.FootfallShakeStrength = 1)
+            .With(v => v.FootfallShakeUpdates = 10)
+            // Its body pushing Samus out of itself: left, unless she is at the room's left edge, and up, no higher than its limit.
+            .With(v => v.PushedOutPastX = 40)
+            .With(v => v.PushOutAcross = 8)
+            .With(v => v.PushOutUp = 8)
+            .With(v => v.SunkEjectionLimitY = 324)
+            .With(v => v.GrownEjectionLimitY = 164)
+            // Its rise out of the floor: the shaking, the screen Samus is held on, the rocks' two paces and its own.
+            .With(v => v.RiseShakeStrength = 2)
+            .With(v => v.RiseShakeUpdates = 496)
+            .With(v => v.RiseHoldsSamusLeftOf = 256)
+            .With(v => v.SlowRocksUpdates = 120)
+            .With(v => v.SlowRockEvery = 16)
+            .With(v => v.FastRocksUpdates = 96)
+            .With(v => v.FastRockEvery = 8)
+            .With(v => v.RiseSpeed = 0.5)
+            .With(v => v.RisingRockY = 432)
+            .With(v => v.RisingRockRise = -5)
+            .With(v => v.ThinkingStepsForNone = 2)
+            .With(v => v.MouthReopenWaitUpdates = 64)
+            .With(v => v.LungeHoldUpdates = 1)
+            // Its growth to its full height: the wait and the shaking, its pace, and the rocks of the floor and the ceiling.
+            .With(v => v.GrowthWaitUpdates = 180)
+            .With(v => v.GrowthShakeStrength = 2)
+            .With(v => v.GrowthShakeUpdates = 340)
+            .With(v => v.GrowthPixels = 1)
+            .With(v => v.GrowthRockEvery = 8)
+            .With(v => v.CeilingRockEveryPixels = 4)
+            .With(v => v.CeilingRockFall = 0.25)
+            .With(v => v.CeilingRockY = 312)
+            // Grown, its wait before its first walk, that walk, and the place whose walks are taken from any other.
+            .With(v => v.WalkStartWaitUpdates = 180)
+            .With(v => v.FirstWalkTo = 352)
+            .With(v => v.FirstWalkThinkUpdates = 180)
+            .With(v => v.WalksElsewhereFrom = 352)
+            // Its sinking: its sound, the shaking, its pace, and the wait in the dark after.
+            .With(v => v.SinkFirstSoundUpdates = 43)
+            .With(v => v.SinkSoundUpdates = 30)
+            .With(v => v.SinkShakeStrength = 1)
+            .With(v => v.SinkShakeUpdates = 256)
+            .With(v => v.SinkPixels = 1)
+            .With(v => v.SunkWaitUpdates = 5)
+            // What it scatters lies over its floor, from the corner the cartridge adds its draw's digits to.
+            .With(v => v.DropScatter = new ScatterData
+            {
+                X = 128,
+                Y = 352,
+                Across = ScatterField(EnemyDropScatterDefinitions.WideArenaHorizontalScatter),
+                Down = ScatterField(EnemyDropScatterDefinitions.ArenaBandVerticalScatter),
+            })
             .With(v => v.ScatteredDrops = Drops(kraid.Definition.Drops) ?? throw new InvalidDataException("Kraid scatters nothing when he has sunk."))
-            // Where its fight keeps Samus in the view, by the way she faces: the boss's place.
-            .With(v => v.SamusInViewFacingRight = HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Right))
-            .With(v => v.SamusInViewFacingLeft = HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Left))
             .With(v => v.DudEffect = DustFile(DustExplosionAnimation.DudShotTinyExplosion))
             .With(v => v.BigDudEffect = DustFile(DustExplosionAnimation.BigExplosion))
             .With(v => v.MouthDudEffect = EffectFile(RoomEffectActorKind.DudShot))
@@ -424,15 +585,8 @@ public sealed partial class EngineAssetWriter
                 Parts = PartColours(KraidShades.HurtFlash.Key),
             })
             .With(v => v.DeathColours = BodyColours(KraidShades.DeathArm.Key))
-            // Its room fades into its colours as it grows, to black as it dies, from its colours or, killed before its
-            // room has faded into them, from the room's own, and back into its colours once it has sunk.
-            .With(v => v.BackdropFades = new()
-            {
-                Growing = BackdropFade(roomOwn, kraidBackdrop),
-                Dying = BackdropFade(kraidBackdrop, black),
-                DyingBeforeGrown = BackdropFade(roomOwn, black),
-                Sunk = BackdropFade(black, kraidBackdrop),
-            })
+            // The fades of its room's backdrop, which it keeps as its values give them; its room's relay shows them.
+            .With(v => v.BackdropFades = backdropFades)
             // Every shade of its body shows its eyes in the colours of its most hurt band; its eyes' colours are shown
             // in their place.
             .With(v => v.EyeColours = new()
@@ -470,7 +624,11 @@ public sealed partial class EngineAssetWriter
             .With(v => v.ReturnX = KraidArenaDefinitions.LintReturnX)
             .With(v => v.ReloadUpdates = KraidArenaDefinitions.LintReloadUpdates)
             .With(v => v.FireSound = EngineNames.Sound(KraidSoundDefinitions.LintFire))
-            .With(v => v.PointX = KraidContactDefinitions.LintLeadingEdge);
+            .With(v => v.PointX = KraidContactDefinitions.LintLeadingEdge)
+            // Its point: from three pixels above its height to three below, and how far past half her width it knocks Samus.
+            .With(v => v.PointAbove = 3)
+            .With(v => v.PointHeight = 7)
+            .With(v => v.KnockPastHalfSamus = 17);
         lint.Timeline("budding", EngineTimelines.Of(KraidAnimations.Segments, KraidAnimations.StartingWith(KraidPartSegment.LintInitial), pose => lint.Picture(pose.Picture), PartCue))
             .Timeline("grown", EngineTimelines.Of(KraidAnimations.Segments, KraidAnimations.StartingWith(KraidPartSegment.LintPostGrowth), pose => lint.Picture(pose.Picture), PartCue));
         lint.Write();
@@ -487,6 +645,9 @@ public sealed partial class EngineAssetWriter
                 // It sets off as far left of Kraid's place as Kraid's half-width and its own.
                 .With(v => v.LaunchReach = kraid.Definition.Radius.X + RoomEnemyDefinitionCatalog.ById[id].Radius.X)
                 .With(v => v.PastLedgesLeft = pastLedges)
+                // It flies a pixel an update each way, and one at the far left waits for the top spike to reach the second screen.
+                .With(v => v.FlightSpeed = 1)
+                .With(v => v.SpikePassedX = 256)
                 .With(v => v.Ledges = EngineNames.List(KraidNailContourDefinitions.Ledges.Select(ledge => new KraidLedgeData
                 {
                     Top = ledge.Top,

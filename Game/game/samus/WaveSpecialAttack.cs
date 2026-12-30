@@ -10,8 +10,8 @@ namespace Game;
 [ModOverridable]
 public partial class WaveSpecialAttack : SpecialAttack
 {
-    /// <summary>Where each wave light starts, from her.</summary>
-    private static readonly (int X, int Y)[] WaveStarts = [(128, 128), (128, -128), (-128, -128), (-128, 128)];
+    /// <summary>Where each wave light starts, from her, as her values gave them when it was set going.</summary>
+    private IReadOnlyList<Engine.Values.Point> _starts = [];
 
     /// <summary>The sound of the wave lights swinging back through her.</summary>
     [Export]
@@ -24,14 +24,18 @@ public partial class WaveSpecialAttack : SpecialAttack
     protected override string BeamShots => Data.Abilities.WaveShots;
 
     /// <inheritdoc/>
-    protected override void BeginOwn(bool facingRight, IReadOnlyList<SpecialAttack> lights, SamusValues values) => _swing = PixelVelocity.Zero;
+    protected override void BeginOwn(bool facingRight, IReadOnlyList<SpecialAttack> lights, SamusValues values)
+    {
+        _swing = PixelVelocity.Zero;
+        _starts = values.WaveSpecialAttackStarts;
+    }
 
     /// <inheritdoc/>
     protected override void BeforeFirstStep(Player samus)
     {
         // A wave light starts at whole pixels from hers: the part of a pixel she is at is not its own.
         if (OutFor == 0)
-            Position = PixelPosition.FromWhole(samus.Position.X.Whole + WaveStarts[Part].X, samus.Position.Y.Whole + WaveStarts[Part].Y);
+            Position = PixelPosition.FromWhole(samus.Position.X.Whole + _starts[Part].X, samus.Position.Y.Whole + _starts[Part].Y);
     }
 
     /// <summary>

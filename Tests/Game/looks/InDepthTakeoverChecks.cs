@@ -79,12 +79,13 @@ public sealed class InDepthTakeoverChecks
         Room room = play.Enter("rooms/crateria/statues_hallway.room", "ToGreenPiratesShaft");
         Game.Assists.TesterAssists.GrantEquipment(play.Session);
         play.Run(2);
+        Rebirth.Values.Game.InDepthData told = room.Content.Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
         return Await(play, room, static update => update switch
         {
             10 or 20 => new GameInput([GameAction.Down], [GameAction.Down]),
             32 => new GameInput([GameAction.Attack], [GameAction.Attack]),
             _ => GameInput.None,
-        }, (thing, visual) => thing is Effect or Projectile && BlastInDepth.IsBlast(visual.Picture, room.Content)).Modulate;
+        }, (thing, visual) => thing is Effect or Projectile && told.Forms.GetValueOrDefault(visual.Form) is { Blast: not null }).Modulate;
     }
 
     /// <summary>How a Fune's fireball in Double Chamber is shown, once a frame is drawn with it in flight.</summary>
@@ -95,22 +96,24 @@ public sealed class InDepthTakeoverChecks
         Room room = play.Enter("rooms/norfair/double_chamber.room", "ToSingleChamberUpper");
         Game.Assists.TesterAssists.GrantEquipment(play.Session);
         play.Run(2);
-        return Await(play, room, static _ => GameInput.None, static (thing, visual) => thing is Projectile && SpitInDepth.Of(visual.Picture) == SpitInDepth.Kind.Fireball).Modulate;
+        Rebirth.Values.Game.InDepthData told = room.Content.Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
+        return Await(play, room, static _ => GameInput.None, (thing, visual) => thing is Projectile && SpitInDepth.Of(told.Forms.GetValueOrDefault(visual.Form)) == SpitInDepth.Kind.Fireball).Modulate;
     }
 
     /// <summary>How a spark of the Wrecked Ship with its power back, in Electric Death, is shown, once a frame is drawn with it near the display.</summary>
     /// <param name="installs">Installs the mod the game is played with, one of <see cref="Taking"/>.</param>
     private static Color WreckedShipSpark(Action<Engine.Content.InstalledMods> installs)
     {
-        using var play = new ModPlaying(() => Game.Menus.GameLoad.OfNewGameIn("rooms/wrecked_ship/electric_death.room", "ToEastOcean",
+        using var play = new ModPlaying(() => Game.Loading.GameLoad.OfNewGameIn("rooms/wrecked_ship/electric_death.room", "ToEastOcean",
             [Game.Data.Bosses.Defeated(Game.Data.Bosses.Phantoon)], static _ => { }), installs);
         play.Until(static session => session.RoomInPlay is not null);
         Room room = play.Session.RoomInPlay!;
         Game.Assists.TesterAssists.GrantEquipment(play.Session);
         play.Session.Player.Position = PixelPosition.FromWhole(120, 560);
         play.Run(2);
+        Rebirth.Values.Game.InDepthData told = room.Content.Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
         // Only a spark near enough to the display for anything of it to reach into it is drawn anew: five tiles about it.
-        return Await(play, room, static _ => GameInput.None, (thing, visual) => thing is Enemy or Projectile or Effect && SparkInDepth.Of(visual.Picture) is not null
+        return Await(play, room, static _ => GameInput.None, (thing, visual) => thing is Enemy or Projectile or Effect && SparkInDepth.Of(told.Forms.GetValueOrDefault(visual.Form)) is not null
             && NearTheDisplay(room).HasPoint(room.ToLocal(thing.GlobalPosition))).Modulate;
     }
 
@@ -132,12 +135,12 @@ public sealed class InDepthTakeoverChecks
         {
             play.Session.Step(new GameInput([Game.Data.Actions.UseGrapple], []));
             play.Session.DrawLooks();
-            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
+            Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "play does not stop at a failure of the look");
         }
 
         Expect.True(grapple.ShownLine is not null, "her grapple beam's line is shown");
         play.Session.DrawLooks();
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
+        Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "play does not stop at a failure of the look");
         return [.. grapple.GetChildren().OfType<ActorVisual>().Select(part => part.Modulate)];
     }
 
@@ -163,7 +166,7 @@ public sealed class InDepthTakeoverChecks
         {
             play.Session.Step(input(update));
             play.Session.DrawLooks();
-            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
+            Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "play does not stop at a failure of the look");
             foreach (Node2D thing in room.GetChildren().OfType<Node2D>())
             {
                 if (thing.GetChildren().OfType<ActorVisual>().FirstOrDefault() is { ShownPicture: not null } visual && sought(thing, visual))

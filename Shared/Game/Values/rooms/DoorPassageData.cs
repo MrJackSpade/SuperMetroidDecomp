@@ -20,4 +20,19 @@ public sealed partial class DoorPassageData
     /// step an update through its parts and one more, and completes on the update after.
     /// </summary>
     public int FadeParts { get; set; } = 12;
+
+    /// <summary>The cartridge's move of the view on each update of the scroll, in pixels, which each door's step for Samus is written for.</summary>
+    public int CartridgeViewStep { get; set; } = 4;
+
+    /// <summary>How many updates an elevator going down rides on before its door's passage begins.</summary>
+    public int ElevatorDownWaitUpdates { get; set; } = 48;
+
+    /// <summary>How many updates pass while the next room is taken to be setting up.</summary>
+    public int SetupWaitUpdates { get; set; } = 2;
+
+    /// <summary>How far down the scroll carries the view through a door up or down, in pixels: the play area's height below the HUD.</summary>
+    public int ScrollDown { get; set; } = 224;
+
+    /// <summary>How far below the next room's screen an upward door's scroll leaves the view, in pixels.</summary>
+    public int UpwardViewSnap { get; set; } = 32;
 }

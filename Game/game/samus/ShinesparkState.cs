@@ -22,9 +22,6 @@ namespace Game;
 [ModOverridable]
 public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
 {
-    /// <summary>How far the echoes move out or in each update, how far out they circle from, and how far each turns an update.</summary>
-    private const int CrashRadiusStep = 4, CrashCirclingRadius = 12, CrashTurn = 4;
-
     /// <summary>Whether the windup starts lifted, as one begun out of a jump does.</summary>
     private readonly bool _lifted;
 
@@ -236,7 +233,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
         _fliesFalling = _leftStanding;
         owner.EndThrow();
         samus.EndCarriedKnockback();
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
 
         // The windup sets her rising, at rest, whichever way she was going: the view follows what she moved on this
         // update, a fall the windup was begun out of among it, as it follows a rise.
@@ -270,9 +267,6 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
         if (_launched is { } way)
             Launch(samus, way.Across, way.Down);
     }
-
-    /// <summary>How far behind her flight, in whole pixels, the view takes her to have stood at most: across, and upward.</summary>
-    private const int ViewLagAcross = 15, ViewLagUp = 14;
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
@@ -456,7 +450,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
                 _ = samus.TakeBlockPull();
 
             // The view lags her flight across by fifteen pixels at most.
-            samus.Room.Camera.CapFollowAcross(samus.Position.X, ViewLagAcross);
+            samus.Room.Camera.CapFollowAcross(samus.Position.X, samus.Values.ShinesparkViewLagAcross);
         }
 
         if (_down != 0)
@@ -472,7 +466,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
 
             // The speed it has gathered is her speed up or down, which a move across reads on the next update: a
             // rise's, or a fall's of that size where she flies as one falling.
-            samus.Velocity = samus.Velocity.WithY(_fliesFalling ? speed : speed * _down);
+            samus.BeGivenSpeed(samus.Velocity.WithY(_fliesFalling ? speed : speed * _down));
 
             // Something solid in her way, that is no part of the room, is felt for first, and stops her where she is:
             // she is not brought up against it as an ordinary rise is, and nothing of the room is broken or met.
@@ -483,7 +477,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
                 || samus.MoveDownBy(climb, clearsWay: true).Blocked;
 
             // And her flight upward by fourteen.
-            samus.Room.Camera.CapFollowUpOrDown(samus.Position.Y, ViewLagUp, risingOnly: true);
+            samus.Room.Camera.CapFollowUpOrDown(samus.Position.Y, samus.Values.ShinesparkViewLagUp, risingOnly: true);
         }
 
         // A diagonal spark slides up a wall it meets, and ends only when it can rise no further.
@@ -507,7 +501,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
         // across never turned into anything else. How far the echoes have circled is not started over.
         samus.EndBoost();
         samus.BeGivenDash(Pixels.Zero);
-        samus.Velocity = PixelVelocity.Zero;
+        samus.BeGivenSpeed(PixelVelocity.Zero);
         samus.FallFromRest();
         samus.EndHurt();
         _crashRadius = 0;
@@ -618,7 +612,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// <param name="samus">Samus, whom they circle.</param>
     protected virtual void CircleEchoes(Samus samus)
     {
-        int turn = samus.Facing == Facing.Left ? CrashTurn : -CrashTurn;
+        int turn = samus.Facing == Facing.Left ? samus.Values.ShinesparkCrashTurn : -samus.Values.ShinesparkCrashTurn;
         (_firstAngle, _secondAngle) = (_firstAngle + turn, _secondAngle + turn);
         if (samus.OrbitTravel.Advance())
             _crash.ChangeTo(new Contracting());
@@ -643,8 +637,8 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
             Samus samus = spark._crashing;
 
             // They are out far enough once they had been before this step.
-            bool farEnough = spark._crashRadius >= CrashCirclingRadius;
-            spark._crashRadius += CrashRadiusStep;
+            bool farEnough = spark._crashRadius >= samus.Values.ShinesparkCrashCirclingRadius;
+            spark._crashRadius += samus.Values.ShinesparkCrashRadiusStep;
             if (farEnough)
                 spark._crash.ChangeTo(new Circling());
             spark._firstEcho?.Circle(samus, spark._firstAngle, spark._crashRadius);
@@ -676,7 +670,7 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
         public override State<ShinesparkState> Step(ShinesparkState spark)
         {
             Samus samus = spark._crashing;
-            spark._crashRadius -= CrashRadiusStep;
+            spark._crashRadius -= samus.Values.ShinesparkCrashRadiusStep;
             if (spark._crashRadius <= 0)
             {
                 spark._crashRadius = 0;

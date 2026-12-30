@@ -16,11 +16,17 @@ public sealed partial class MotherBrainGlassValues : EnemyValues
     /// <summary>How many updates the shattered tank shows before the glass is gone for good.</summary>
     public int ShatterUpdates { get; set; } = 48;
 
-    /// <summary>The terrain patch that is the tank with its glass gone.</summary>
-    public string ShatteredPatch { get; set; } = "";
-
     /// <summary>How many arcs of the turn it has a shard's shot for.</summary>
     public int ShardArcs { get; set; } = 16;
     /// <summary>The stages of its breaking, in order; the last of them bursts.</summary>
     public List<GlassStageData> Stages { get; set; } = [];
+
+    /// <summary>The most speed across a shard is thrown with, in 256ths of a pixel an update.</summary>
+    public int ShardAcrossSpeed { get; set; } = 256;
+
+    /// <summary>The most speed up or down a shard is thrown with, in 256ths of a pixel an update.</summary>
+    public int ShardDownSpeed { get; set; } = 1024;
+
+    /// <summary>How far left of and above the place it is thrown from a shard may start, in pixels: chance moves it right and down from there.</summary>
+    public int ShardScatter { get; set; } = 8;
 }

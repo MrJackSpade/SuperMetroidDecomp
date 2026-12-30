@@ -228,7 +228,6 @@ public sealed partial class EngineAssetWriter
             GlyphWidth = FileSelectFieldDefinitions.GlyphWidthPixels,
             ColonColumn = FileSelectFieldDefinitions.ColonColumn,
             LargestTimePart = FileSelectFieldDefinitions.MaximumTimePart,
-            EnergyPerTank = SamusEnergyDefinitions.EnergyPerTank,
             TankSize = FileSelectEnergyTankDefinitions.TankPixels,
             TankColumn = FileSelectEnergyTankDefinitions.ColumnOffset,
             TankRow = FileSelectEnergyTankDefinitions.RowOffset,

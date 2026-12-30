@@ -89,7 +89,7 @@ public sealed class MovementChecks
             else
             {
                 samus.ChangeState(new FallingState());
-                samus.Velocity = new PixelVelocity(Pixels.Zero, fallSpeeds[high]);
+                samus.BeGivenSpeed(new PixelVelocity(Pixels.Zero, fallSpeeds[high]));
             }
 
             // Her speed down, in 65536ths of a pixel, up being less than nought. The cartridge keeps a size and a
@@ -288,7 +288,7 @@ public sealed class MovementChecks
                 samus.ChangeState(new CrawlingState(inAir: true));
                 Expect.Equal(249, samus.Position.Y.Whole);
                 uint across = carry < 4 ? carries[carry] : 0x14000;
-                samus.Velocity = new PixelVelocity(Signed(Parts(across), left), Parts(speeds[speed]));
+                samus.BeGivenSpeed(new PixelVelocity(Signed(Parts(across), left), Parts(speeds[speed])));
                 if (carry >= 4)
                     samus.BeGivenDash(Parts(carries[carry]));
             }, frame => held ? [GameAction.Jump, left ? GameAction.Left : GameAction.Right] : []);
@@ -454,7 +454,7 @@ public sealed class MovementChecks
                         _ => new JumpingState(keepsSpeed: true),
                     });
                     samus.Position = PixelPosition.FromWhole(1024, entry == 3 ? 484 : 472);
-                    samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+                    samus.BeGivenSpeed(new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero));
                     samus.BeGivenDash(Pixels.FromWhole(4));
                     samus.HasMomentum = false;
                     samus.SteerAfresh();
@@ -667,7 +667,7 @@ public sealed class MovementChecks
                 }
 
                 samus.Position = PixelPosition.FromWhole(left ? 1028 : 1020, 512 + samus.HalfHeight + gap);
-                samus.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromWhole(speed == 2 ? 5 : speed));
+                samus.BeGivenSpeed(new PixelVelocity(Pixels.Zero, Pixels.FromWhole(speed == 2 ? 5 : speed)));
                 // What set the start up is held into it, as the probe kept it: a fresh down would ask for the ball.
                 play.HoldAlready(spin ? GameAction.Jump : GameAction.Down);
             }, (play, frame) =>
@@ -703,7 +703,7 @@ public sealed class MovementChecks
                 samus.Inventory.Grant(Equipment.MorphBall);
                 samus.Inventory.Grant(Equipment.SpeedBooster);
                 samus.ChangeState(new RunningState());
-                samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+                samus.BeGivenSpeed(new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero));
                 samus.BeGivenDash(Pixels.FromWhole(speed * 2));
                 play.HoldAlready(Actions.Run, forward);
             }, (play, frame) =>
@@ -738,7 +738,7 @@ public sealed class MovementChecks
                 samus.Inventory.Grant(Equipment.MorphBall);
                 samus.Inventory.Grant(Equipment.SpeedBooster);
                 samus.ChangeState(new RunningState());
-                samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+                samus.BeGivenSpeed(new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero));
                 samus.BeGivenDash(Pixels.FromWhole(speed * 2));
                 play.HoldAlready(Actions.Run, forward);
             }, (play, frame) =>
@@ -905,7 +905,7 @@ public sealed class MovementChecks
                 samus.Inventory.Grant(Equipment.ChargeBeam);
                 samus.ChangeState(new CrawlingState(inAir: true));
                 samus.Position = PixelPosition.FromWhole(1024, height);
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
             }, (play, frame) =>
             {
                 var held = new HashSet<GameAction>();
@@ -1168,7 +1168,7 @@ public sealed class MovementChecks
                 }
                 else
                 {
-                    samus.Velocity = new PixelVelocity(Pixels.Zero, pace);
+                    samus.BeGivenSpeed(new PixelVelocity(Pixels.Zero, pace));
                 }
                 play.HoldAlready(spin ? [GameAction.Jump] : rising ? [GameAction.Jump, GameAction.Down] : [GameAction.Down]);
             }, (play, frame) => recorded.Held(frame));
@@ -1231,7 +1231,7 @@ public sealed class MovementChecks
             {
                 samus.Inventory.Grant(Equipment.MorphBall);
                 samus.ChangeState(new FallingState());
-                samus.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromWhole(3));
+                samus.BeGivenSpeed(new PixelVelocity(Pixels.Zero, Pixels.FromWhole(3)));
             }, (play, frame) =>
             {
                 if (frame == blast)
@@ -1270,7 +1270,7 @@ public sealed class MovementChecks
                 for (int tick = 0; tick < age; tick++)
                     play.Room.Terrain.StepChanges();
                 samus.ChangeState(new FallingState());
-                samus.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromWhole(3));
+                samus.BeGivenSpeed(new PixelVelocity(Pixels.Zero, Pixels.FromWhole(3)));
             }, (play, frame) => recorded.Held(frame));
         });
     }
@@ -1662,7 +1662,7 @@ public sealed class MovementChecks
                 samus.Inventory.Fill(Amounts.Energy);
                 samus.ChangeState(pattern == 2 ? new CrawlingState() : new FallingState());
                 samus.Position = at;
-                samus.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromWhole(3));
+                samus.BeGivenSpeed(new PixelVelocity(Pixels.Zero, Pixels.FromWhole(3)));
                 play.Session.Camera.MoveTo(896, 384);
             }, (play, frame) => recorded.Held(frame));
         },
@@ -3042,7 +3042,7 @@ public sealed class MovementChecks
             return (room, at, left, (play, samus) =>
             {
                 SeedMovingSpin(play, samus, at, left, speed, momentum: true);
-                samus.Velocity = samus.Velocity.WithY(Pixels.FromWhole(-4));
+                samus.BeGivenSpeed(samus.Velocity.WithY(Pixels.FromWhole(-4)));
             }, (play, frame) => recorded.Held(frame));
         }, DoorMet);
     }
@@ -3204,7 +3204,7 @@ public sealed class MovementChecks
             samus.ChangeState(new FallingState());
             Expect.True(samus.TrySetForm(Player.AimingDown), "the short body of a fall aiming down fits");
             samus.Position = at;
-            samus.Velocity = new PixelVelocity(Pixels.FromParts(1, 0x4000), Pixels.Zero);
+            samus.BeGivenSpeed(new PixelVelocity(Pixels.FromParts(1, 0x4000), Pixels.Zero));
             samus.FallFromRest();
             // The way ahead held takes the aim-down fall to the plain one (its transition list: Right held, $2D to $29).
             play.Step(GameAction.Right);
@@ -3268,7 +3268,7 @@ public sealed class MovementChecks
             samus.ChangeState(new FallingState());
             Expect.True(samus.TrySetForm(Player.AimingDown), "the short body of a fall aiming down fits");
             samus.Position = at;
-            samus.Velocity = new PixelVelocity(Pixels.FromParts(1, 0x4000), Pixels.Zero);
+            samus.BeGivenSpeed(new PixelVelocity(Pixels.FromParts(1, 0x4000), Pixels.Zero));
             samus.FallFromRest();
             play.HoldAlready(GameAction.Down);
             play.Step(GameAction.Right);
@@ -3333,7 +3333,7 @@ public sealed class MovementChecks
             samus.TakeFormOutright(pressed ? Player.Standing : Samus.Spinning, atOnce: true);
             // Her feet in the surface's top row, or her head in its bottom row.
             samus.Position = PixelPosition.FromWhole(136, up ? 175 + samus.HalfHeight : 160 - samus.HalfHeight + 1);
-            samus.Velocity = PixelVelocity.Zero;
+            samus.BeGivenSpeed(PixelVelocity.Zero);
             samus.ComeToRestLanded();
             PixelPosition before = samus.Position;
             Engine.Collision.MoveResult result;
@@ -3362,7 +3362,7 @@ public sealed class MovementChecks
                 else
                 {
                     if (ydir != 1)
-                        samus.Velocity = samus.Velocity.WithY(Pixels.FromWhole(up ? -7 : 7));
+                        samus.BeGivenSpeed(samus.Velocity.WithY(Pixels.FromWhole(up ? -7 : 7)));
                     result = samus.MoveDownUnderGravity();
                     after = samus.Position;
                 }
@@ -3434,7 +3434,7 @@ public sealed class MovementChecks
             samus.ChangeState(new FallingState());
             Expect.True(samus.TrySetForm(Player.AimingDown), "the short body of a fall aiming down fits");
             samus.Position = at;
-            samus.Velocity = new PixelVelocity(Pixels.FromParts(1, 0x4000), Pixels.Zero);
+            samus.BeGivenSpeed(new PixelVelocity(Pixels.FromParts(1, 0x4000), Pixels.Zero));
             samus.FallFromRest();
             play.HoldAlready(GameAction.Down);
             play.Step(GameAction.Right);
@@ -3510,7 +3510,7 @@ public sealed class MovementChecks
             {
                 samus.Position = at;
                 samus.Facing = facing;
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
                 if (rising)
                     samus.Rise(Pixels.FromWhole(2));
                 else
@@ -3618,7 +3618,7 @@ public sealed class MovementChecks
                 {
                     samus.Position = at;
                     samus.Facing = facing;
-                    samus.Velocity = PixelVelocity.Zero;
+                    samus.BeGivenSpeed(PixelVelocity.Zero);
                     samus.FallFromRest();
                 }
 
@@ -3805,7 +3805,7 @@ public sealed class MovementChecks
             {
                 samus.ChangeState(new CrawlingState());
                 samus.Position = PixelPosition.FromWhole(hand.Left + hand.Width / 2, hand.Top - samus.HalfHeight);
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
                 for (int update = 0; update < 3; update++)
                     play.Step();
                 taken = samus.State is HeldState;
@@ -3814,7 +3814,7 @@ public sealed class MovementChecks
             {
                 samus.ChangeState(new StandingState());
                 samus.Position = PixelPosition.FromWhole(hand.Left + hand.Width / 2, hand.Top - samus.HalfHeight);
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
                 samus.ChangeState(new CrouchingState());
                 play.Step();
                 Expect.True(samus.State is CrouchingState && samus.BodyRect.Bottom == hand.Top, $"she crouches on the hand (ship {ship}, pose {pose})");
@@ -3921,7 +3921,7 @@ public sealed class MovementChecks
         {
             samus.Position = at;
             samus.Facing = facing;
-            samus.Velocity = PixelVelocity.Zero;
+            samus.BeGivenSpeed(PixelVelocity.Zero);
             samus.FallFromRest();
         }
 
@@ -3959,7 +3959,7 @@ public sealed class MovementChecks
         samus.ChangeState(new SpinJumpingState(SpinJumpingState.Start.FromGround));
         samus.Position = at;
         samus.FallFromRest();
-        samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+        samus.BeGivenSpeed(new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero));
         samus.BeGivenDash(Pixels.FromWhole(speed * 2));
         if (!momentum)
             samus.FoldDash();
@@ -4026,7 +4026,7 @@ public sealed class MovementChecks
                 samus.ChangeState(new CrawlingState());
                 Expect.Equal(166, samus.Position.Y.Whole);
                 play.Room.Terrain.ApplyPatch(Spike);
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
                 samus.StoreShine();
             }, (play, frame) => recorded.Held(frame)),
             ("ysub", samus => Hex(samus.Position.Y.Fraction)),
@@ -4088,7 +4088,7 @@ public sealed class MovementChecks
             samus.ChangeState(new CrawlingState());
             Expect.Equal(166, samus.Position.Y.Whole);
             play.Room.Terrain.ApplyPatch(Spike);
-            samus.Velocity = PixelVelocity.Zero;
+            samus.BeGivenSpeed(PixelVelocity.Zero);
             samus.StoreShine();
             // Her energy gone, of 99 at most, with 60 in the tanks, as the probe's last update before its lock begins:
             // the game finds it gone once she has moved on that update, as when a hit empties it, and the refill holds
@@ -4219,7 +4219,7 @@ public sealed class MovementChecks
             play.HoldAlready(forward);
             play.Step(forward);
             samus.Position = PixelPosition.FromWhole(left ? 132 : 124, 249);
-            samus.Velocity = new PixelVelocity(Signed(Pixels.FromWhole(3), left), Pixels.Zero);
+            samus.BeGivenSpeed(new PixelVelocity(Signed(Pixels.FromWhole(3), left), Pixels.Zero));
             samus.BeGivenDash(Pixels.FromWhole(2));
             samus.HasMomentum = true;
             if (stage == 2)
@@ -4294,7 +4294,7 @@ public sealed class MovementChecks
                     samus.Position = PixelPosition.FromWhole(512, 180);
                 }
 
-                samus.Velocity = new PixelVelocity(Signed(Parts(0x14000), left), grounded ? Pixels.Zero : Parts(0x18000));
+                samus.BeGivenSpeed(new PixelVelocity(Signed(Parts(0x14000), left), grounded ? Pixels.Zero : Parts(0x18000)));
                 if (carry != 0)
                     samus.BeGivenDash(Parts(extras[carry]));
             }, (play, frame) => recorded.Held(frame));
@@ -4528,7 +4528,7 @@ public sealed class MovementChecks
                 if (frame < 86)
                     return;
                 play.Samus.Position = PixelPosition.FromWhole(896, 512);
-                play.Samus.Velocity = PixelVelocity.Zero;
+                play.Samus.BeGivenSpeed(PixelVelocity.Zero);
             });
     }
 
@@ -4563,7 +4563,7 @@ public sealed class MovementChecks
                     samus.Position = PixelPosition.FromWhole(896, 512);
                 else
                     return;
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
             });
     }
 
@@ -4996,7 +4996,7 @@ public sealed class MovementChecks
                 {
                     samus.Position = at;
                     samus.Facing = left ? Facing.Right : Facing.Left;
-                    samus.Velocity = PixelVelocity.Zero;
+                    samus.BeGivenSpeed(PixelVelocity.Zero);
                     samus.FallFromRest();
                 }
 
@@ -5048,7 +5048,7 @@ public sealed class MovementChecks
                     Samus samus = play.Samus;
                     samus.ChangeState(new FallingState());
                     samus.Position = new PixelPosition(Pixels.FromWhole(200), Pixels.FromParts(233, 0xFFFF));
-                    samus.Velocity = PixelVelocity.Zero;
+                    samus.BeGivenSpeed(PixelVelocity.Zero);
                     samus.FallFromRest();
                 }
 
@@ -5098,7 +5098,7 @@ public sealed class MovementChecks
                 play.Step(GameAction.Right);
                 samus.ChangeState(new FallingState());
                 samus.Position = start;
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
                 samus.FallFromRest();
                 samus.StoreShine();
                 play.HoldAlready(GameAction.Right);
@@ -5270,7 +5270,7 @@ public sealed class MovementChecks
             void Spin(Samus samus)
             {
                 samus.Position = PixelPosition.FromWhole(128, 160);
-                samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+                samus.BeGivenSpeed(new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero));
                 samus.FallFromRest();
                 samus.BeGivenDash(Pixels.FromWhole(contact.CarriedDash!.Value));
                 samus.HasMomentum = true;
@@ -5324,7 +5324,7 @@ public sealed class MovementChecks
                     if (onClearedFloor)
                         play.Room.Terrain.ApplyPatch(Cleared);
                     play.Samus.Position = PixelPosition.FromWhole(128, stands);
-                    play.Samus.Velocity = PixelVelocity.Zero;
+                    play.Samus.BeGivenSpeed(PixelVelocity.Zero);
                     if (carried)
                         Spin(play.Samus);
                 }
@@ -5336,7 +5336,7 @@ public sealed class MovementChecks
                     static Pixels Word(string recordedWord) => Pixels.FromParts(Convert.ToInt32(recordedWord[..4], 16), Convert.ToInt32(recordedWord[4..], 16));
                     play.Samus.Position = new PixelPosition(Word(first[Array.IndexOf(recorded.Header, "x")]), Word(first[Array.IndexOf(recorded.Header, "y")]));
                     Pixels down = Word(first[Array.IndexOf(recorded.Header, "ySpeed")]);
-                    play.Samus.Velocity = new PixelVelocity(Pixels.Zero, first[Array.IndexOf(recorded.Header, "yDirection")] == "0001" ? -down : down);
+                    play.Samus.BeGivenSpeed(new PixelVelocity(Pixels.Zero, first[Array.IndexOf(recorded.Header, "yDirection")] == "0001" ? -down : down));
                 }
 
                 if (frame >= 0)
@@ -5494,7 +5494,7 @@ public sealed class MovementChecks
                 samus.Inventory.Grant(Equipment.MorphBall);
                 samus.ChangeState(new CrawlingState(inAir: true));
                 samus.Position = at;
-                samus.Velocity = PixelVelocity.Zero;
+                samus.BeGivenSpeed(PixelVelocity.Zero);
             }, (play, frame) => recorded.Held(frame));
         });
     }

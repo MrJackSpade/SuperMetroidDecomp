@@ -260,15 +260,22 @@ public partial class TitleEntranceLight : Node2D
     /// <summary>The material of <see cref="Code"/>, given the look's numbers each update; null until it is made by <see cref="Of"/>.</summary>
     private ShaderMaterial? _look;
 
-    /// <summary>The parts of the lab and the light reaching each pixel, found on another thread as it is made (<see cref="LitLab"/>), until they are laid on its look.</summary>
+    /// <summary>
+    /// The parts of the lab and the light reaching each pixel, found on another thread as it is made (<see cref="LitLab"/>),
+    /// until they are laid on its look: on the first update it is shown once they are found. No update waits for them.
+    /// </summary>
     private Task<(byte[] Parts, byte[] Light)>? _finding;
 
     /// <summary>How large the floor's picture is, in the game's pixels, however finely it is drawn.</summary>
     private Vector2I _size;
 
+    /// <summary>The left screen's light and the right's, each steadied with SOFT FLASHES.</summary>
+    private readonly SteadyLight _leftScreen = new(), _rightScreen = new();
+
     /// <summary>
     /// The lab on <paramref name="floor"/>, whose picture is loaded from <paramref name="content"/>, as the lit entrance
-    /// shows it: unseen until it is first shown. What it needs to know of the lab is found from now on another thread.
+    /// shows it: unseen until it is first shown. What it needs to know of the lab is found from now on another thread;
+    /// until it is, the lab has no parts and every light reaches all of it.
     /// </summary>
     /// <param name="floor">The title's floor, which says what its picture is and where it lies.</param>
     /// <param name="content">The game's content, any mods laid over it.</param>
@@ -288,6 +295,8 @@ public partial class TitleEntranceLight : Node2D
         look.SetShaderParameter(SizeUniform, (Vector2)size);
         look.SetShaderParameter(FogColourUniform, new Vector3(FogColour.R, FogColour.G, FogColour.B));
         look.SetShaderParameter(RoomHazeUniform, RoomHaze);
+        look.SetShaderParameter(PartsUniform, NoParts);
+        look.SetShaderParameter(ReachesUniform, ReachesAll);
         return new TitleEntranceLight
         {
             Name = "EntranceLight",
@@ -300,6 +309,18 @@ public partial class TitleEntranceLight : Node2D
             LightMask = 0,
             Visible = false,
         };
+    }
+
+    /// <summary>What the lab is shown by until its own are found: no part of it glass, a lamp or a case, and every light reaching every pixel.</summary>
+    private static readonly ImageTexture NoParts = Plain(new Color(0, 0, 0, 0)), ReachesAll = Plain(Colors.White);
+
+    /// <summary>A picture of one pixel, <paramref name="colour"/>.</summary>
+    /// <param name="colour">The pixel's colour.</param>
+    private static ImageTexture Plain(Color colour)
+    {
+        Image image = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8);
+        image.Fill(colour);
+        return ImageTexture.CreateFromImage(image);
     }
 
     /// <summary>The picture of the lab last lit, where it lies, and what is found of it (<see cref="LitLab"/>).</summary>
@@ -323,17 +344,22 @@ public partial class TitleEntranceLight : Node2D
 
     /// <summary>
     /// Shows the lab as <paramref name="look"/> has it, the screens flickering by <paramref name="flickers"/>, each the
-    /// share of its light its title screen light gives now, and every light given out at <paramref name="given"/> of its
-    /// strength, the share every light is given (<see cref="WorldLight.Given"/>). The first time, waits for what it needs
-    /// to know of the lab, if it is still being found.
+    /// share of its light its title screen light gives now, and every light given out at the share of its strength every
+    /// light is given (<see cref="WorldLight.Given"/>). With SOFT FLASHES each screen's light, as it flickers, dips and
+    /// glitches, moves by a fifth of its strength at most, once for update <paramref name="update"/> of the look clock.
+    /// What it needs to know of the lab is laid on its look on the first update it is shown once that is found; until
+    /// then it shows without it, and no update waits (#5866), as a mod's clip is taken once brought (<see cref="OfferedClips.Take"/>).
     /// </summary>
     /// <param name="look">The lab on this update, as the entrance, the opening's scene or the power-down has it.</param>
     /// <param name="flickers">From 0 to 1 for the left screen and the right.</param>
-    /// <param name="given">From 0 to 1.</param>
-    public void Show(TitleEntranceLook look, (float Left, float Right) flickers, float given)
+    /// <param name="world">The world's light, which says how lights are given and whether flashes are softened.</param>
+    /// <param name="update">The number of the look clock's update.</param>
+    public void Show(TitleEntranceLook look, (float Left, float Right) flickers, WorldLight world, long update)
     {
+        ArgumentNullException.ThrowIfNull(world);
+        float given = world.Given;
         ShaderMaterial material = _look ?? throw new InvalidOperationException($"The entrance light \"{Name}\" has no look.");
-        if (_finding is { } finding)
+        if (_finding is { IsCompleted: true } finding)
         {
             (byte[] parts, byte[] light) = finding.GetAwaiter().GetResult();
             material.SetShaderParameter(PartsUniform, ImageTexture.CreateFromImage(Image.CreateFromData(_size.X, _size.Y, false, Image.Format.Rgba8, parts)));
@@ -349,8 +375,8 @@ public partial class TitleEntranceLight : Node2D
         material.SetShaderParameter(GlowReachUniform, look.GlowReach);
         material.SetShaderParameter(LampUniform, look.Lamp);
         material.SetShaderParameter(LampReachUniform, look.LampReach);
-        material.SetShaderParameter(Screen0Uniform, look.Screen0 * flickers.Left);
-        material.SetShaderParameter(Screen1Uniform, look.Screen1 * flickers.Right);
+        material.SetShaderParameter(Screen0Uniform, _leftScreen.Energy(world, update, look.Screen0 * flickers.Left, 1));
+        material.SetShaderParameter(Screen1Uniform, _rightScreen.Energy(world, update, look.Screen1 * flickers.Right, 1));
         material.SetShaderParameter(FogUniform, look.Fog);
         material.SetShaderParameter(NeonUniform, look.Neon);
         material.SetShaderParameter(NeonReachUniform, look.NeonReach);

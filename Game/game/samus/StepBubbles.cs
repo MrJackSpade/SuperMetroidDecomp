@@ -24,9 +24,6 @@ public sealed class StepBubbles
     /// <summary>The name a look takes a burst's place by, after <c>load_</c>.</summary>
     public const string LookName = "step_bubbles";
 
-    /// <summary>The pictures of her stride, counted from nought, on which a foot comes down ahead of her.</summary>
-    private static readonly int[] Footfalls = [3, 8];
-
     /// <summary>A bubble: a ring three pixels across, a little clearer at its middle.</summary>
     private static readonly Texture2D Bubble = MakeBubble();
 
@@ -42,7 +39,7 @@ public sealed class StepBubbles
     {
         int? was = _stride;
         _stride = samus.State is RunningState ? samus.StridePicture : null;
-        if (_stride is not { } stride || stride == was || System.Array.IndexOf(Footfalls, stride) < 0)
+        if (_stride is not { } stride || stride == was || System.Array.IndexOf(samus.Values.StepBubbleFootfalls, stride) < 0)
             return;
         if (!samus.IsOnGround || !samus.FeetAreInLiquid || samus.Room.Liquid is not { } liquid || liquid.Type.Name != Game.Data.Liquids.Water)
             return;

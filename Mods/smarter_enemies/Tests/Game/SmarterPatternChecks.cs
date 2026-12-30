@@ -453,7 +453,7 @@ public sealed class SmarterPatternChecks
         for (int update = 0; update < 260; update++)
         {
             play.Session.Player.Position = PixelPosition.FromWhole(Middle, 110);
-            play.Session.Player.Velocity = PixelVelocity.Zero;
+            play.Session.Player.BeGivenSpeed(PixelVelocity.Zero);
             Kept(play);
         }
 
@@ -700,7 +700,7 @@ public sealed class SmarterPatternChecks
                 // Both are held where they are, in the air.
                 pirate.Position = PixelPosition.FromWhole(Middle + 130, 130);
                 play.Session.Player.Position = PixelPosition.FromWhole(Middle, 130 + lower);
-                play.Session.Player.Velocity = PixelVelocity.Zero;
+                play.Session.Player.BeGivenSpeed(PixelVelocity.Zero);
                 Kept(play);
                 foreach (Projectile laser in play.Room.Projectiles.Where(shot => ReferenceEquals(shot.Launcher, pirate)))
                 {

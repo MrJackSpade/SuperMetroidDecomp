@@ -14,8 +14,8 @@ Lua.org, PUC-Rio, under the MIT licence as well. Its source, with both licences,
 
 ## Fonts
 
-Super Metroid Rebirth writes its menus' words in these fonts. Each is shipped with every file of its archive, in
-`game/fonts/`; the changes made to each are listed in its `changes.txt` (a ">", the accented capitals of the western
+Super Metroid Rebirth writes its menus' words in these fonts. The asset extractor carries each font's file and writes it
+into the assets (`fonts/`); the rest of its archive, with its licence, is shipped in `game/fonts/`. The changes made to each are listed in its `changes.txt` (a ">", the accented capitals of the western
 languages, and punctuation, brackets and an up arrow where it had none, #4819, #4834).
 
 - "Super Metroid (Large) (SNES)" by Patrick H. Lauke, https://fontstruct.com/fontstructions/show/2384938, licensed under
@@ -47,13 +47,13 @@ letters as pixels (`Extractor/Engine/AssetExtraction/Styles/`, written by `Tools
 
 The fonts' archives: https://www.splintered.co.uk/experiments/archives/
 
-The Chozo's script, in which an item's message is first read (#5402), is "PixelChozo" by Trudy5304, in
-`game/fonts/pixel-chozo/`, free for commercial use.
+The Chozo's script, in which an item's message is first read (#5402), is "PixelChozo" by Trudy5304, written into the
+assets as `fonts/pixel-chozo/PixelChozo.ttf`, free for commercial use.
 
 ## Sprite sheets
 
-Super Metroid Rebirth cuts a Samus sprite sheet the player imports by SpriteSomething's layout, shipped unchanged with
-its licence in `game/sprites/spritesomething/`, and colours it by SpriteSomething's rules.
+Super Metroid Rebirth cuts a Samus sprite sheet the player imports by SpriteSomething's layout, shipped unchanged in
+`game/world/sprites/spritesomething/` with its licence in `game/sprites/spritesomething/`, and colours it by SpriteSomething's rules.
 
 - [SpriteSomething](https://github.com/Artheau/SpriteSomething/) by Artheau & Mike Trethewey, licensed under
   CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).

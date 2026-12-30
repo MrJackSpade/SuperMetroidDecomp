@@ -27,6 +27,21 @@ public sealed partial class PhantoonFlameValues
     /// <summary>How fast a leaping flame drifts across, as a number of pixels an update.</summary>
     public double DriftSpeed { get; set; } = 0.5;
 
+    /// <summary>How many times a dropped flame bounces before it burns out, its last bounce the one it comes to rest on.</summary>
+    public int Bounces { get; set; } = 3;
+
+    /// <summary>How far round its ring a flame of the opening ring goes each update, in 256ths of a turn.</summary>
+    public int RingTurn { get; set; } = 1;
+
+    /// <summary>How far round a flame that spirals out from Phantoon goes each update, in 256ths of a turn.</summary>
+    public int SpiralTurn { get; set; } = 2;
+
+    /// <summary>How far out a flame that spirals out from Phantoon goes each update, in pixels.</summary>
+    public int SpiralSpeed { get; set; } = 2;
+
+    /// <summary>How far out a flame of Phantoon's rage goes each update, in pixels.</summary>
+    public int RageSpeed { get; set; } = 4;
+
     /// <summary>The timeline of a flame falling from Phantoon's mouth.</summary>
     public string FallingTimeline { get; set; } = "";
 

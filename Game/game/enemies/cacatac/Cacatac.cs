@@ -67,7 +67,8 @@ public partial class Cacatac : Enemy
             return;
         }
 
-        if (!cue.StartsWith("spike:", StringComparison.Ordinal))
+        Cue thrown = Cue.Of(cue);
+        if (thrown.Name != "spike")
         {
             base.OnCue(cue);
             return;
@@ -75,7 +76,7 @@ public partial class Cacatac : Enemy
 
         Pixels straight = Pixels.FromNumber(Values.SpikeSpeed), diagonal = Pixels.FromNumber(Values.DiagonalSpikeSpeed);
         Pixels none = Pixels.Zero;
-        PixelVelocity velocity = cue["spike:".Length..] switch
+        PixelVelocity velocity = thrown[1] switch
         {
             "left" => new(-straight, none),
             "right" => new(straight, none),

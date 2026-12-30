@@ -13,6 +13,182 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### samus: what you can call
 
+#### `self:grapple_point()`
+
+Where her grapple beam starts: as a shot does, at the places her data gives the line.
+
+**Gives** x: number, y: number.
+
+#### `self:standing_grapple_origin()`
+
+Where the grapple's line leaves a standing body from its place, for the way she faces and aims, with nothing taken off for how high her pose holds her: what a line that holds her in place puts her by.
+
+**Gives** x: number, y: number.
+
+#### `self:origin(origins, moonwalk_runs?, way_facing?, way_aim?)`
+
+The place of `origins` for how she stands, faces and aims, raised by how high her pose holds her arm. Her running places hold while she runs, and while she moonwalks aiming diagonally up. Given a `way`, the place is that of its facing and aim in place of hers.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `origins` | something of the game's own, to keep and to give back | The places, by stance, facing and aim; where none is given for hers, the engine's own muzzle is taken. |
+| `moonwalk_runs` | boolean; may be left out | Whether a moonwalk aiming diagonally up takes the running places. |
+| `way_facing` | one of "left", "right"; may be left out | The facing and aim to take in place of hers; null for hers. |
+| `way_aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The facing and aim to take in place of hers; null for hers. |
+
+**Gives** x: number, y: number: the place in the room, as she stands now; her own place in the morph ball.
+
+#### `self:holds_arm_out()`
+
+Whether her pose holds her arm cannon out, so that what shows at its end shows: standing, running, crouching, in a plain jump or a fall, moonwalking and turning; not in the ball, a spin or a wall jump, nor while she is thrown, held, facing forward or doing anything else that keeps her from firing.
+
+**Gives** boolean.
+
+#### `self:flare_point()`
+
+Where the flare at the end of her arm cannon lies: at the place her data gives it for how she stands, faces and aims, raised as a shot's start is. Its running places hold only while she runs; while she turns it lies at the place of the aim the turn holds, the same whichever way she turns.
+
+**Gives** x: number, y: number.
+
+#### `self:grapple_flare_point()`
+
+Where the flare of her grapple beam lies, and its line is laid from. Swinging, it is the point her body hangs from. Held in place by the line, it is the place her data gives the flare for a standing body, as it stands. Otherwise, as the line reaches out, it is that place for how she stands, faces and aims, raised as a shot's start is; the running places hold only while she runs.
+
+**Gives** x: number, y: number.
+
+#### `self:raised(offset_x, offset_y, handed_aim?)`
+
+A place her data gives from her own, raised by how high her pose holds her arm; for a shot handed to her turn, by the height of the `handed_aim` it was handed with, as the cartridge's turn took its pose from it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `offset_x` | whole number | How far right and down of her place it is before it is raised, in pixels. Across. |
+| `offset_y` | whole number | How far right and down of her place it is before it is raised, in pixels. Down. |
+| `handed_aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The aim of the shot handed to her turn; null for how she holds her weapon now. |
+
+**Gives** x: number, y: number: the place in the room.
+
+#### `self:fired(weapon, shots)`
+
+What firing does to her: a beam or a missile holds her own bombs off her for its count.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `weapon` | text | What was fired, by its name in her arsenal; a bomb holds nothing off. |
+| `shots` | table, a list of shot | What the firing launched. |
+
+#### `self:bomb_jump(bomb_x, bomb_y)`
+
+Throws her as a bomb of her own lies against her: straight up when the bomb was beneath her middle, and to the side away from it otherwise. The ball in her control is thrown as it is, and one already being thrown is thrown afresh. Upright she is thrown in a jump's pose from standing, a wall stop, a run, a crouch, a fall, walking backwards, a wall jump or the grapple, where the jump's body fits as the throw is taken (enters in); a jump, a spin, a turn and every other state refuse the throw, an upright throw under way among them. Thrown back by a hurt she is thrown in the knockback's pose once it has run out (waits out).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `bomb_x` | number | Where the bomb lies in the room, by its whole pixel across. Across. |
+| `bomb_y` | number | Where the bomb lies in the room, by its whole pixel across. Down. |
+
+#### `self:withdraw_bomb_throw()`
+
+Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb asks for another loses the asking, as the cartridge's end of a bomb jump clears the bomb's request, made earlier in that update, before her pose changes are taken.
+
+#### `self:takes_upright_bomb_jump()`
+
+Whether what she is doing takes a bomb's throw upright: standing, in the front view too, stopped at a wall, running, crouching, falling, walking backwards, a wall jump or the grapple; and a crystal flash going on in the front view a suit left her in, as the cartridge goes by her pose, the suit's standing one, and not by the flash's movement. Every other state turns it down.
+
+**Gives** boolean.
+
+#### `self:breathe()`
+
+Lets a bubble out, on the clock's cadence, while her mouth is under water and no bubble holds it off: the bubble rises from by her head, and a number is drawn for which of its two sounds is heard. In a room with no water her mouth is under unless it is above the room, as the cartridge reads the water's line there.
+
+#### `self:kick_up_wall_jump_dust()`
+
+Leaves a wall jump's dust at the bottom row of her body, behind the way she now faces, as the cartridge does; none with her feet in a liquid, whatever her suit.
+
+#### `self:bomb_spread_throws()`
+
+How each bomb of a spread is thrown, left to right, across and down, in pixels an update.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:set_bomb_spread_throws(bomb_spread_throws)`
+
+Sets it: how each bomb of a spread is thrown, left to right, across and down, in pixels an update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `bomb_spread_throws` | table, a list of something of the game's own, to keep and to give back | How each bomb of a spread is thrown, left to right, across and down, in pixels an update. |
+
+#### `self:charged_for()`
+
+How many updates the shot has been held toward a charged shot; 0 while she charges none.
+
+**Gives** whole number.
+
+#### `self:charge_reaches_spin()`
+
+Whether a charge has been held long enough to make a spin an attack.
+
+**Gives** boolean.
+
+#### `self:charge_is_sounding()`
+
+Whether a charge has been held long enough to have begun to sound.
+
+**Gives** boolean.
+
+#### `self:charge_reaches(updates)`
+
+Whether her beam's charge reads as held for at least `updates` updates, as every rule of hers that asks of it reads it: her weapons' charge, or past every count while a hyper shot's count runs. One update asks whether she holds a charge at all.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `updates` | whole number | How long the attack must have been held charging. |
+
+**Gives** boolean: whether it does.
+
+#### `self:flare_counted_back()`
+
+Her flare has counted its fast ring of sparks back onto its first picture: a hyper shot's count is over, and a charge kept through the gift of the hyper beam is gone with it, as the cartridge clears it.
+
+#### `self:throw_bomb_spread()`
+
+Throws the five bombs of a spread from where she is, in whole pixels as the cartridge starts them, higher the longer the throw was wound up.
+
+#### `self:ball_uses_up_charge(held, lays_power_bomb)`
+
+Whether the morph ball uses up the beam charge carried into it this update, as the cartridge has it: letting the attack go does; with it held, a bomb refused for want of a fresh press does, unless she has no bombs to lay or a power bomb of hers is still out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `held` | boolean | Whether a shot is held on this update. |
+| `lays_power_bomb` | boolean | Whether the shot is a power bomb's. |
+
+**Gives** boolean: whether it does.
+
+#### `self:spend_charge_on_shinespark()`
+
+A shinespark's windup uses up her charge; one that had begun to sound stops her sounds, at a priority that gives way late, as the cartridge does.
+
+#### `self:forget_charge()`
+
+Throws the beam's charge away, and everything that remembers it: a charge dropped so is never hushed later, as the cartridge hushes only a charge let go that fires nothing.
+
+#### `self:weapon_asked(input)`
+
+The weapon she is told to fire: that of the item whose intent she is told, as she now is, and otherwise bombs in the morph ball and the beam anywhere else. The grapple beam is none; nor does anything fire while she is told to look through her scope. A spin jump and a wall jump fire none and leave the charge as it is, as the cartridge's do: the shot straightens a spin out instead, and the jump it becomes fires.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `input` | something of the game's own, to keep and to give back | What she is told on this update. |
+
+**Gives** text: the weapon's name; empty for none.
+
+#### `self:hand_items()`
+
+What she can be armed with, in the order the choice goes round it, with the intent that uses each and what it fires.
+
+**Gives** table of something of the game's own, to keep and to give back by text.
+
 #### `self:strike_with_charge()`
 
 While the charge's glow is shown at the end of her arm cannon (glow shown) and CHARGE SAW is on, the glow strikes what it touches with her charged spin's hit, the cartridge's pseudo screw attack, which every enemy takes by its own table: a saw of one update at the glow, made again each update the glow is shown. Off while play is held to the cartridge's.
@@ -222,31 +398,31 @@ The screw attack's glow: its next colouring, the place going back to the first a
 
 #### `self:body_glow_shade()`
 
-The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it.
+The colouring she shows now that her body glows with: the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it.
 
 **Gives** text or nil.
 
 #### `self:set_body_glow_shade(body_glow_shade?)`
 
-Sets it: the colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it.
+Sets it: the colouring she shows now that her body glows with: the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `body_glow_shade` | text; may be left out | The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it. |
+| `body_glow_shade` | text; may be left out | The colouring she shows now that her body glows with: the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it. |
 
 #### `self:body_shines()`
 
-Whether her body shines as a lamp does now (the experiment of #3999): through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it.
+Whether her body shines as a lamp does now: through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it.
 
 **Gives** boolean.
 
 #### `self:set_body_shines(body_shines)`
 
-Sets it: whether her body shines as a lamp does now (the experiment of #3999): through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it.
+Sets it: whether her body shines as a lamp does now: through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `body_shines` | boolean | Whether her body shines as a lamp does now (the experiment of #3999): through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it. |
+| `body_shines` | boolean | Whether her body shines as a lamp does now: through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it. |
 
 #### `self:speed_glow_shade()`
 
@@ -325,6 +501,56 @@ What the control schemes are given of her as she stands now, with play held to t
 
 What the scheme tells her of her items is taken. In another's hands by now, or looking through her scope unless play is held to the cartridge's, she takes none of it, and the controls are told so.
 
+#### `self:begin_crystal_flash_colouring()`
+
+A crystal flash's colouring of her begins.
+
+#### `self:finish_crystal_flash_colouring()`
+
+The crystal flash is done, and its colouring ends at the end of the update after.
+
+#### `self:power_bomb_blast_ended(bomb)`
+
+A power bomb of hers has ended its blast as this update opens: a crystal flash may start this update, if she lies exactly where it lies, and her sounds are then asked for again. The bomb waits to be told. Beneath a message, on an update she does not play, the flash is offered at once, by what was held on the last update she played, as the cartridge offers it whatever the game is doing; nothing is asked for again then.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `bomb` | power_bomb | The bomb, still in the room until it is told whether a flash takes it. |
+
+#### `self:crystal_flash_blast_ended()`
+
+The blast a crystal flash of hers started has ended: her sounds are asked for again, unless it ended beneath a message, and no flash is offered.
+
+#### `self:begin_crystal_flash_blast()`
+
+The rise of her crystal flash is done: the flash's own blast begins where she has risen to, and the power bomb's hold is let go.
+
+#### `self:give_up_crystal_flash_blast()`
+
+A crystal flash that ends before its rise is done lets the bomb kept for it go.
+
+#### `self:resume_sounds_after_blast()`
+
+As a blast ends, the sounds it turned away are asked for again.
+
+#### `self:start_crystal_flash_if_offered()`
+
+Starts a crystal flash if a power bomb's blast ended where she lies as this update opened, as the cartridge offers one only then; she may be doing anything. Her sounds are then asked for again, by what she is doing once the flash has been offered: a flash begun from a spin asks for the charge's sound, not the spin's.
+
+#### `self:offer_crystal_flash(bomb)`
+
+Offers her the crystal flash as `bomb`'s blast ends: it starts if she lies exactly where the bomb lies and may start one, and otherwise the bomb leaves.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `bomb` | power_bomb | The bomb, by the whole pixel it lies at; kept for the flash's own blast if one starts. |
+
+#### `self:suit_divisor()`
+
+What her suit divides damage by: a hit's, her ongoing damage's and a Metroid's drain.
+
+**Gives** whole number.
+
 #### `self:death_look()`
 
 The look she shows while dying: the one she had as her energy ran out, whose pictures go on while play goes on beneath her death, until her death takes up its own pose.
@@ -363,6 +589,94 @@ Shows a step of her death's whiteout in her beams' colours, which whiten with ev
 | --- | --- | --- |
 | `step` | whole number | Which step, by its place in the whiteout, the same as the cover's about her. |
 
+#### `self:is_drained()`
+
+Whether she is drained now.
+
+**Gives** boolean.
+
+#### `self:can_stand_drained()`
+
+Whether, drained, she has the strength to get up; false while she is not drained.
+
+**Gives** boolean.
+
+#### `self:pose_drained(pose)`
+
+Puts her, drained, in a pose; she is left as she is while she is not drained.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
+
+#### `self:be_drained_in(pose)`
+
+Leaves her drained in a pose: drained already she is put in it, and up again she is drained again, what she was doing going on moving her beneath it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
+
+#### `self:let_go_from_beam()`
+
+Lets her go from the beam that pinned her; she is left as she is while she is not drained.
+
+#### `self:begin_drained_glow()`
+
+Has her, drained, glow with every colour in turn, each held for an update.
+
+#### `self:slow_drained_glow(most)`
+
+Has each colour of her glow held an update longer, up to a most.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `most` | whole number | The most updates a colour is held. |
+
+#### `self:end_drained_glow()`
+
+Ends her glow.
+
+#### `self:pin_in_beam(can_stand)`
+
+Pinned by a beam that drains her, as Mother Brain's great beam pins her (pinned), able to get up later as `can_stand` says. A crystal flash she is in is held off beneath it, and goes on as the beam lets her go, as the cartridge's beam sets her pose and holds her movement without taking the flash's.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `can_stand` | boolean | Whether she has the strength to get up when Up is pressed, once she is let go. |
+
+#### `self:let_fall_drained(can_stand)`
+
+Lets her fall drained, on her knees with her feet where they were, as the cartridge's drained setup raises her by the difference of the two heights as it lets her fall, in the air as on the ground: as the giant Metroid's drain ends and as Mother Brain's beam lets her go, which come to the same setting of her pose. A shinespark's crash still playing out, or a crystal flash, goes on carrying her until her fall comes, as the cartridge's setup leaves her movement to the drained pose's own later command; a crash that ends first stands her up as any crash's end does, and a flash that has not ends there, its colouring kept.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `can_stand` | boolean | Whether she has the strength to get up when Up is pressed. A spark's crash takes no notice of it. |
+
+#### `self:lose_one_to_drain(amount)`
+
+Takes one of a count that holds any, as Mother Brain's beam drains her: one run below nought, as a crystal flash can leave it, is emptied, and the controls are told that it was, as the cartridge's drain puts the item away.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `amount` | text | The count's name, one of her ammunition's. |
+
+#### `self:be_shown_unplayed(shot_held)`
+
+Shows her on an update she is not played on, as a door's waits and fades show her: what is looked at once she has been shown is looked at then too, by whether a shot is held on that update, and by how the last update she was played on began. So a spin that update ended has its sound's stop asked for again on every such update, as the cartridge asks it, and the first of a door's, on which sounds are still let in, puts it in the queue once more.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot_held` | boolean | Whether a shot is held on that update, as the controls say. |
+
+#### `self:stop_ended_sounds(shot_held)`
+
+As the cartridge does once she has been shown: on the update her boost ends the speed booster's sound is stopped, and on the update a spin or a wall jump ends the spin's is. Quicksand that stops her momentum forgets the boost's sound without stopping it. The attack is as `input` holds it: the input of the update she is shown on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot_held` | boolean | Whether a shot is held on that update. |
+
 #### `self:middle_of_block_step(distance)`
 
 The middle of the block step a change of `distance` whole pixels ends in: where its first go is tried to.
@@ -372,6 +686,125 @@ The middle of the block step a change of `distance` whole pixels ends in: where 
 | `distance` | whole number | How far the body changes, in whole pixels; less than nothing for up. |
 
 **Gives** whole number: how far it is, in whole pixels; less than nothing for up.
+
+#### `self:hold_name()`
+
+The name of how she holds her weapon, for her looks and the heights her shots leave from: her aim's, or, aiming level, how her arm is held where that has pictures of its own. In a jump steering the way she faces it is "moving"; in a jump or a fall with the attack held, or once it has been held in a run, "arm_out"; in a plain fall that has reached its fast-fall speed, "fast". Seized, it is the grab's own.
+
+**Gives** text.
+
+#### `self:keep_running_arm()`
+
+Keeps whether she runs with her arm held out, as the cartridge's running poses do: the attack held with her aim level takes the pose up, and it is kept, whether or not the attack is still held, until the run ends or aims another way.
+
+#### `self:carry_knockback_on(left, counted_this_update)`
+
+Takes on what is left of the knockback a damage boost was counting as she leaves the boost. It goes on counting at the end of each of her updates, and as it runs out her rise is over, whatever she is doing by then. `counted_this_update` says the boost has counted this update of it already, as one that is let go has and one left by landing has not: it is then next counted on the update after.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `left` | whole number of updates left | The updates of the knockback still to come; one that is over leaves her none to carry. |
+| `counted_this_update` | boolean | Whether this update is among those already counted off it. |
+
+#### `self:end_carried_knockback()`
+
+Ends what she carries of a knockback she left a damage boost with, as a shinespark's windup ends a knockback.
+
+#### `self:carried_knockback_ends_now()`
+
+Whether the knockback she carries runs out as this update ends: its last update is this one, not yet counted.
+
+**Gives** boolean.
+
+#### `self:knockback_is_handed_back()`
+
+Whether a knockback she left for a damage boost is still the one she is in. Its movement went back to her pose, but, as the cartridge has it, only its time running out finishes it (or a shinespark's windup, which ends any knockback). Until then no hit knocks her back: a hit's time becomes the time it has left.
+
+**Gives** boolean.
+
+#### `self:note_refill_ended()`
+
+A refill from her reserves has ended as this update begins: she is her own again on it.
+
+#### `self:looks_for_knockback_end()`
+
+Whether the end of a knockback she carries is looked for on this update: on an update of her own, and not while she is refilled from her reserves nor on the update that refill ends on. The cartridge's refill does not run the part of her update that finishes a knockback, though the knockback's time is counted through it; so its last update waits, and a hit taken before she is next her own gives it a hit's time to run again.
+
+**Gives** boolean.
+
+#### `self:grapple()`
+
+Her grapple beam, when her scene gives her one.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:line_is_out()`
+
+Whether her grapple beam's line is out.
+
+**Gives** boolean.
+
+#### `self:xray_is_open()`
+
+Whether her X-ray scope's beam is open.
+
+**Gives** boolean.
+
+#### `self:line_holds()`
+
+Whether her grapple beam's line has hold of something.
+
+**Gives** boolean.
+
+#### `self:drop_from_line()`
+
+Has her grapple beam drop her, where she has one.
+
+#### `self:flare()`
+
+The flare at the end of her arm cannon while she holds a charge.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:xray()`
+
+Her X-ray scope, when her scene gives her one.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:suit_light()`
+
+The light that puts a suit on her as she collects it, which her scene must give her: it says how long collecting one lasts.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:visual()`
+
+How she is drawn, when her scene gives her a picture.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:head_turn()`
+
+Where her head is in the turn her picture shows (head turn); null while it shows none.
+
+**Gives** number or nil.
+
+#### `self:parts()`
+
+Her parts, as her scene gives them: found by name the first time any is asked for, and kept, as they never change. Each was found by its name every time it was asked for, several times an update, a Godot path made from the name each time.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:pour_reserves(most)`
+
+Pours up to `most` of her reserves into her energy, one update's worth of the pouring she is made to do by hand. As the cartridge has it, the pouring that fills her or runs them out leaves them empty, and what they lacked of a whole pouring comes back off her energy. Where her reserves keep the rest (reserves keep the rest), she is given no more than she needs and they keep what is left, and the pouring is over on the first update that gives her nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `most` | whole number | The most poured on one update. |
+
+**Gives** one of "poured", "over": whether something was poured with more to follow, or the pouring is over.
 
 #### `self:end_momentum_turning_in_spin()`
 
@@ -430,6 +863,40 @@ How long a picture of the spring ball's roll lasts now.
 
 **Gives** whole number.
 
+#### `self:scope_withheld()`
+
+Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
+
+**Gives** boolean.
+
+#### `self:set_scope_withheld(scope_withheld)`
+
+Sets it: whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `scope_withheld` | boolean | Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her. |
+
+#### `self:scope_starts(input)`
+
+Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a wall: she is told to look through it (use xray); time is not held still, as the cartridge's run handler takes the scope up only while it runs; she was so on her update before as well; she is not settling from a landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no power bomb's blast is under way.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `input` | something of the game's own, to keep and to give back | What she is told on this update. |
+
+**Gives** boolean: whether it does.
+
+#### `self:take_up_scope()`
+
+The scope taken up: she looks through it, unless its beam is still open from before, left on its course or stranded beneath her own control, when taking it up only finishes that beam, as the cartridge's second setup under direct G-Mode does, and she goes on as she is.
+
+**Gives** xray_state or nil: the state she looks through it in; null where she goes on as she is.
+
+#### `self:stand_up_as_the_scope_ends()`
+
+Stands her up as the scope ends that held time still about her own control: a crouched body is left for the crouch, in the scope's state or out of it, and anything else for standing, at once, as the cartridge's end of the scope puts her pose and her movement at rest whatever she was doing (the stand-up glitch), and leaves her speeds as they are. She takes the form outright, her feet where they were and no room felt for it, as the cartridge's end of the scope lifts her middle by as much as the new pose is taller.
+
 #### `self:keep_what_shot_places_hold()`
 
 Has each of her shot places keep the part of a pixel across of what holds it now, for the next shot to take the place: asked as her shots are all cleared at once, when a room is left and when an elevator takes her.
@@ -442,6 +909,42 @@ Has each shot just fired use up what its place kept, and starts a beam fired str
 | --- | --- | --- |
 | `weapon` | something of the game's own, to keep and to give back | What was fired; one whose shots hold none of these places changes nothing. |
 | `shots` | table, a list of shot | What the firing launched, at the muzzle still. |
+
+#### `self:special_attack_shots()`
+
+The special attacks, by the one beam she must carry for each: the data file of the shot of its four lights.
+
+**Gives** table of text by text.
+
+#### `self:special_attack_trail_shots()`
+
+The special attacks whose last two lights are shots of their own, by the beam: the data file of that shot.
+
+**Gives** table of text by text.
+
+#### `self:special_attack_beam()`
+
+The beam whose special attack she can let loose: she must carry just one of the wave, ice, spazer and plasma beams. Null when she carries none of them or more than one.
+
+**Gives** text or nil: the beam's name; null for none.
+
+#### `self:let_loose_special_attack(beam)`
+
+Spends a power bomb on a special attack, as the cartridge spends it before the attack is tried, and puts the attack's lights out: the charge is forgotten when they go. With none to spend the attack is had for nothing, as the cartridge's count stops at nought; with none left the last of them is used, whether or not the lights went.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `beam` | text | The one beam she carries, as special attack beam gives it. |
+
+#### `self:put_out_special_attack(beam)`
+
+The special attack of `beam` puts its four lights out about her, each taking the place of its part among her shots: an attack with a trailing pair lets its last two loose as that shot. It sets her wait to that of her beams' charged shot and sounds. False, and nothing put out, where its kind is refused while a light of its own holds the first place (refused by).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `beam` | text | The beam whose attack it is, a key of special attack shots. |
+
+**Gives** boolean: whether it was put out.
 
 #### `self:wall_jump_look()`
 
@@ -558,55 +1061,39 @@ Lets her fall from rest out of the front view, for a movement that goes on benea
 
 **Gives** falling_state: the fall.
 
-#### `self:turn_to_face_forward()`
+#### `self:has_stored_shine()`
 
-What the cartridge's turn to face the screen where she stands does to her place, once she has the front view's form (taken with no feeling for room, as the cartridge sets the front pose outright): unless the body she had was the front view's already, she is lifted three pixels, whatever is above her, and the view takes her to have stood there. Her body keeps the shape it had until her next update, so it still says which she had. The states in which she turns so call it as they are entered.
+Whether she has a shine stored.
 
-#### `self:special_attack_shots()`
+**Gives** boolean.
 
-The special attacks, by the one beam she must carry for each: the data file of the shot of its four lights.
+#### `self:reads_as_holding_shine()`
 
-**Gives** table of text by text.
+Whether she reads as holding a shine, as a jump into a windup and her body's flicker test it: a stored shine, or a crystal flash's colouring still showing, or what is left of a spark's glow standing uncounted, both of which the cartridge keeps in the stored shine's timer. A finished flash's colouring, ending, is not: the cartridge's finish clears that timer on the update it lets her go.
 
-#### `self:bomb_spread_throws()`
+**Gives** boolean.
 
-How each bomb of a spread is thrown, left to right, across and down, in pixels an update.
+#### `self:spends_shine(stance)`
 
-**Gives** table, a list of something of the game's own, to keep and to give back.
-
-#### `self:set_bomb_spread_throws(bomb_spread_throws)`
-
-Sets it: how each bomb of a spread is thrown, left to right, across and down, in pixels an update.
+Whether taking up `stance` in a jump spends a stored shine on a shinespark: aiming level with her arm at rest, aiming up, or aiming diagonally up.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `bomb_spread_throws` | table, a list of something of the game's own, to keep and to give back | How each bomb of a spread is thrown, left to right, across and down, in pixels an update. |
+| `stance` | something of the game's own, to keep and to give back | How she aims and holds her arm in the jump. |
 
-#### `self:special_attack_trail_shots()`
+**Gives** boolean: whether it does.
 
-The special attacks whose last two lights are shots of their own, by the beam: the data file of that shot.
+#### `self:store_shine()`
 
-**Gives** table of text by text.
+Stores a shine, as crouching at full boost does.
 
-#### `self:orbit_travel()`
+#### `self:count_stored_shine()`
 
-How far a crash's echoes have turned about her, which one crash leaves for the next.
+Counts the stored shine's time down, once an update, and asks for its sound a while after it is stored. As on the cartridge, neither is done while a drained Samus glows, nor on the update a charged shot's or a hyper shot's glow ends and her suit is shown again.
 
-**Gives** something of the game's own, to keep and to give back.
+#### `self:spend_shine()`
 
-#### `self:follower()`
-
-What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_follower(follower?)`
-
-Sets it: what goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `follower` | something of the game's own, to keep and to give back; may be left out | What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it. |
+Ends the stored shine, and with it any crystal flash's colouring that read as one: used up by a shinespark or a crystal flash, or ended as the X-ray's colouring of her takes their place.
 
 #### `self:is_boosting()`
 
@@ -632,31 +1119,112 @@ The last stage of the boost: the one at which she is boosting.
 
 **Gives** whole number.
 
-#### `self:has_stored_shine()`
+#### `self:boost_fully()`
 
-Whether she has a shine stored.
+Brings her straight to full boost, as a shinespark does.
 
-**Gives** boolean.
+#### `self:end_boost()`
 
-#### `self:scope_withheld()`
+Ends her boost.
 
-Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
+#### `self:step_footsteps()`
 
-**Gives** boolean.
+Asks for her footsteps' sound on the last update of each picture of her stride that brings a foot down, as the cartridge does: not in a boss's room, not while she holds a shine as the game's tests see it, not once the boost is at its full stage, and not while a scene is showing her. The request counts among the sounds waiting whether or not it is heard.
 
-#### `self:set_scope_withheld(scope_withheld)`
+#### `self:step_stride()`
 
-Sets it: whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
+Moves her running stride on by one update. The speed booster's boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done. How long each picture of the stride lasts depends on what carries her, so the stages come quicker as they go.
+
+#### `self:count_completed_stride()`
+
+Counts a completed stride toward the boost, and says how long the first picture of the next lasts before her slowing. The boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done.
+
+**Gives** whole number: how many updates it lasts.
+
+#### `self:pace_as_boost_begins(admitted, waiting)`
+
+The stage at whose pace her stride starts again as her boost begins: as many as the sounds the echo's request found waiting.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `scope_withheld` | boolean | Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her. |
+| `admitted` | boolean | Whether the echo's sound is to be heard, and was not turned away. |
+| `waiting` | whole number | How many sounds it found waiting. |
 
-#### `self:is_drained()`
+**Gives** whole number: the stage, from 0; one past the last where as many sounds waited as there are stages.
 
-Whether she is drained now.
+#### `self:stride_picture_updates(picture)`
 
-**Gives** boolean.
+How many updates a picture of her stride lasts now: by her dash and the boost's stage while her movement left her momentum, and otherwise its own length, each slowed as she is. As the cartridge animates her before it answers her input, a run whose input asks nothing, which ends her momentum, is timed as she moved.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `picture` | whole number | Which picture of the stride, from 0. |
+
+**Gives** whole number: how many updates.
+
+#### `self:stride_slowing()`
+
+The updates added to each picture of her stride that follows another: as many as her pictures are then held longer, by the liquid she is in or by what clings to her, as the cartridge adds its delay to every picture of her animation.
+
+**Gives** whole number.
+
+#### `self:show_suit_put_on()`
+
+The suit being put on is seen on her from now, as its light shows it.
+
+#### `self:suit_item_picture()`
+
+The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_suit_item_picture(suit_item_picture?)`
+
+Sets it: the picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `suit_item_picture` | something of the game's own, to keep and to give back; may be left out | The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone. |
+
+#### `self:suit_being_put_on()`
+
+The suit that is hers but not yet seen on her, by its equipment's name; empty when none is.
+
+**Gives** text.
+
+#### `self:waits_to_announce_suit()`
+
+Whether she is still held for the suit's item, held until the suit is on: asked each update from the light going out, it counts the light's wait after it (message after) and announces the item as the wait runs out. No when no item is held.
+
+**Gives** boolean: whether she is.
+
+#### `self:announce_suit_now()`
+
+Announces the suit's item held until it was on, at once, if one is held.
+
+#### `self:turn_to_face_forward()`
+
+What the cartridge's turn to face the screen where she stands does to her place, once she has the front view's form (taken with no feeling for room, as the cartridge sets the front pose outright): unless the body she had was the front view's already, she is lifted three pixels, whatever is above her, and the view takes her to have stood there. Her body keeps the shape it had until her next update, so it still says which she had. The states in which she turns so call it as they are entered.
+
+#### `self:orbit_travel()`
+
+How far a crash's echoes have turned about her, which one crash leaves for the next.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:follower()`
+
+What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_follower(follower?)`
+
+Sets it: what goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `follower` | something of the game's own, to keep and to give back; may be left out | What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it. |
 
 #### `self:is_spin_jumping()`
 
@@ -667,6 +1235,24 @@ Whether she is in a spin jump.
 #### `self:is_spinning_in_the_air()`
 
 Whether she spins in the air: in a spin jump, or off a wall.
+
+**Gives** boolean.
+
+#### `self:hears_item_selected()`
+
+Whether a change of the item selected sounds now: not while she spins in the air, looks through the scope or has the grapple's line out.
+
+**Gives** boolean.
+
+#### `self:can_be_carried_off()`
+
+Whether a claw that carries its catch off can take hold of her now: not while she spins, is on the grapple beam (swinging, held in place by it or against a wall by it), is thrown back by a hurt, or is seized already.
+
+**Gives** boolean.
+
+#### `self:stands_at_rest()`
+
+Whether she stands at rest: standing, facing a side or forward.
 
 **Gives** boolean.
 
@@ -685,134 +1271,6 @@ Shows her colours, as they stand, on something that is not hers, or takes them b
 | `thing` | something of the game's own, to keep and to give back | What draws the picture. |
 | `shown` | boolean | Whether it is shown them; otherwise they are taken back. |
 
-#### `self:can_stand_drained()`
-
-Whether, drained, she has the strength to get up; false while she is not drained.
-
-**Gives** boolean.
-
-#### `self:pose_drained(pose)`
-
-Puts her, drained, in a pose; she is left as she is while she is not drained.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
-
-#### `self:be_drained_in(pose)`
-
-Leaves her drained in a pose: drained already she is put in it, and up again she is drained again, what she was doing going on moving her beneath it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
-
-#### `self:let_go_from_beam()`
-
-Lets her go from the beam that pinned her; she is left as she is while she is not drained.
-
-#### `self:begin_drained_glow()`
-
-Has her, drained, glow with every colour in turn, each held for an update.
-
-#### `self:slow_drained_glow(most)`
-
-Has each colour of her glow held an update longer, up to a most.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `most` | whole number | The most updates a colour is held. |
-
-#### `self:end_drained_glow()`
-
-Ends her glow.
-
-#### `self:scope_starts(input)`
-
-Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a wall: she is told to look through it (use xray); time is not held still, as the cartridge's run handler takes the scope up only while it runs; she was so on her update before as well; she is not settling from a landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no power bomb's blast is under way.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `input` | something of the game's own, to keep and to give back | What she is told on this update. |
-
-**Gives** boolean: whether it does.
-
-#### `self:take_up_scope()`
-
-The scope taken up: she looks through it, unless its beam is still open from before, left on its course or stranded beneath her own control, when taking it up only finishes that beam, as the cartridge's second setup under direct G-Mode does, and she goes on as she is.
-
-**Gives** xray_state or nil: the state she looks through it in; null where she goes on as she is.
-
-#### `self:stand_up_as_the_scope_ends()`
-
-Stands her up as the scope ends that held time still about her own control: a crouched body is left for the crouch, in the scope's state or out of it, and anything else for standing, at once, as the cartridge's end of the scope puts her pose and her movement at rest whatever she was doing (the stand-up glitch), and leaves her speeds as they are. She takes the form outright, her feet where they were and no room felt for it, as the cartridge's end of the scope lifts her middle by as much as the new pose is taller.
-
-#### `self:reads_as_holding_shine()`
-
-Whether she reads as holding a shine, as a jump into a windup and her body's flicker test it: a stored shine, or a crystal flash's colouring still showing, or what is left of a spark's glow standing uncounted, both of which the cartridge keeps in the stored shine's timer. A finished flash's colouring, ending, is not: the cartridge's finish clears that timer on the update it lets her go.
-
-**Gives** boolean.
-
-#### `self:begin_crystal_flash_colouring()`
-
-A crystal flash's colouring of her begins.
-
-#### `self:finish_crystal_flash_colouring()`
-
-The crystal flash is done, and its colouring ends at the end of the update after.
-
-#### `self:power_bomb_blast_ended(bomb)`
-
-A power bomb of hers has ended its blast as this update opens: a crystal flash may start this update, if she lies exactly where it lies, and her sounds are then asked for again. The bomb waits to be told. Beneath a message, on an update she does not play, the flash is offered at once, by what was held on the last update she played, as the cartridge offers it whatever the game is doing; nothing is asked for again then.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `bomb` | power_bomb | The bomb, still in the room until it is told whether a flash takes it. |
-
-#### `self:crystal_flash_blast_ended()`
-
-The blast a crystal flash of hers started has ended: her sounds are asked for again, unless it ended beneath a message, and no flash is offered.
-
-#### `self:begin_crystal_flash_blast()`
-
-The rise of her crystal flash is done: the flash's own blast begins where she has risen to, and the power bomb's hold is let go.
-
-#### `self:give_up_crystal_flash_blast()`
-
-A crystal flash that ends before its rise is done lets the bomb kept for it go.
-
-#### `self:resume_sounds_after_blast()`
-
-As a blast ends, the sounds it turned away are asked for again.
-
-#### `self:start_crystal_flash_if_offered()`
-
-Starts a crystal flash if a power bomb's blast ended where she lies as this update opened, as the cartridge offers one only then; she may be doing anything. Her sounds are then asked for again, by what she is doing once the flash has been offered: a flash begun from a spin asks for the charge's sound, not the spin's.
-
-#### `self:offer_crystal_flash(bomb)`
-
-Offers her the crystal flash as `bomb`'s blast ends: it starts if she lies exactly where the bomb lies and may start one, and otherwise the bomb leaves.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `bomb` | power_bomb | The bomb, by the whole pixel it lies at; kept for the flash's own blast if one starts. |
-
-#### `self:pin_in_beam(can_stand)`
-
-Pinned by a beam that drains her, as Mother Brain's great beam pins her (pinned), able to get up later as `can_stand` says. A crystal flash she is in is held off beneath it, and goes on as the beam lets her go, as the cartridge's beam sets her pose and holds her movement without taking the flash's.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `can_stand` | boolean | Whether she has the strength to get up when Up is pressed, once she is let go. |
-
-#### `self:let_fall_drained(can_stand)`
-
-Lets her fall drained, on her knees with her feet where they were, as the cartridge's drained setup raises her by the difference of the two heights as it lets her fall, in the air as on the ground: as the giant Metroid's drain ends and as Mother Brain's beam lets her go, which come to the same setting of her pose. A shinespark's crash still playing out, or a crystal flash, goes on carrying her until her fall comes, as the cartridge's setup leaves her movement to the drained pose's own later command; a crash that ends first stands her up as any crash's end does, and a flash that has not ends there, its colouring kept.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `can_stand` | boolean | Whether she has the strength to get up when Up is pressed. A spark's crash takes no notice of it. |
-
 #### `self:power(name)`
 
 The body power of the given name, or null when her data gives her none of that name.
@@ -822,41 +1280,6 @@ The body power of the given name, or null when her data gives her none of that n
 | `name` | text | The power's name in her data, one of hit kinds. |
 
 **Gives** something of the game's own, to keep and to give back or nil: the power; null for none.
-
-#### `self:carry_knockback_on(left, counted_this_update)`
-
-Takes on what is left of the knockback a damage boost was counting as she leaves the boost. It goes on counting at the end of each of her updates, and as it runs out her rise is over, whatever she is doing by then. `counted_this_update` says the boost has counted this update of it already, as one that is let go has and one left by landing has not: it is then next counted on the update after.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `left` | whole number of updates left | The updates of the knockback still to come; one that is over leaves her none to carry. |
-| `counted_this_update` | boolean | Whether this update is among those already counted off it. |
-
-#### `self:end_carried_knockback()`
-
-Ends what she carries of a knockback she left a damage boost with, as a shinespark's windup ends a knockback.
-
-#### `self:carried_knockback_ends_now()`
-
-Whether the knockback she carries runs out as this update ends: its last update is this one, not yet counted.
-
-**Gives** boolean.
-
-#### `self:knockback_is_handed_back()`
-
-Whether a knockback she left for a damage boost is still the one she is in. Its movement went back to her pose, but, as the cartridge has it, only its time running out finishes it (or a shinespark's windup, which ends any knockback). Until then no hit knocks her back: a hit's time becomes the time it has left.
-
-**Gives** boolean.
-
-#### `self:note_refill_ended()`
-
-A refill from her reserves has ended as this update begins: she is her own again on it.
-
-#### `self:looks_for_knockback_end()`
-
-Whether the end of a knockback she carries is looked for on this update: on an update of her own, and not while she is refilled from her reserves nor on the update that refill ends on. The cartridge's refill does not run the part of her update that finishes a knockback, though the knockback's time is counted through it; so its last update waits, and a hit taken before she is next her own gives it a hit's time to run again.
-
-**Gives** boolean.
 
 #### `self:shows_echoes()`
 
@@ -870,37 +1293,9 @@ The medium she was in as her last update ended: that of the liquid her feet were
 
 **Gives** something of the game's own, to keep and to give back.
 
-#### `self:fired(weapon, shots)`
-
-What firing does to her: a beam or a missile holds her own bombs off her for its count.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `weapon` | text | What was fired, by its name in her arsenal; a bomb holds nothing off. |
-| `shots` | table, a list of shot | What the firing launched. |
-
 #### `self:moves_as_airborne()`
 
 Whether what she is doing is one of the cartridge's movements of the air, which is not whether anything lies under her: a jump, a spin, a fall, a wall jump, the flight out of a swing on the grapple beam, and the ball off the ground. Thrown by a bomb she is as she was thrown (moves as airborne). Thrown back by a hurt or boosted by one, turning about in the air, changing her posture, on the grapple beam, or in any of her special moves she is not, wherever she is. What chooses by her movement and not by her place, as Mother Brain chooses her attacks, asks this.
-
-**Gives** boolean.
-
-#### `self:bomb_jump(bomb_x, bomb_y)`
-
-Throws her as a bomb of her own lies against her: straight up when the bomb was beneath her middle, and to the side away from it otherwise. The ball in her control is thrown as it is, and one already being thrown is thrown afresh. Upright she is thrown in a jump's pose from standing, a wall stop, a run, a crouch, a fall, walking backwards, a wall jump or the grapple, where the jump's body fits as the throw is taken (enters in); a jump, a spin, a turn and every other state refuse the throw, an upright throw under way among them. Thrown back by a hurt she is thrown in the knockback's pose once it has run out (waits out).
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `bomb_x` | number | Where the bomb lies in the room, by its whole pixel across. Across. |
-| `bomb_y` | number | Where the bomb lies in the room, by its whole pixel across. Down. |
-
-#### `self:withdraw_bomb_throw()`
-
-Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb asks for another loses the asking, as the cartridge's end of a bomb jump clears the bomb's request, made earlier in that update, before her pose changes are taken.
-
-#### `self:takes_upright_bomb_jump()`
-
-Whether what she is doing takes a bomb's throw upright: standing, in the front view too, stopped at a wall, running, crouching, falling, walking backwards, a wall jump or the grapple; and a crystal flash going on in the front view a suit left her in, as the cartridge goes by her pose, the suit's standing one, and not by the flash's movement. Every other state turns it down.
 
 **Gives** boolean.
 
@@ -922,12 +1317,6 @@ Has the view take her to have moved no more than placed view cap each way on thi
 
 Holds the view to following her by placed view cap and its one pixel more, each way, once a Yapping Maw or Draygon has placed her, as the cartridge's cap for those two does: where she stands that far or further from where the view takes her to have stood, she is taken to have stood that far off, on the side she moved toward, past her and not behind her. Only the distance reaches the view, which goes the way she went; the side decides which of the two parts of a pixel is taken from the other. A view that has tracked nothing since it was placed is left as it is.
 
-#### `self:charged_for()`
-
-How many updates the shot has been held toward a charged shot; 0 while she charges none.
-
-**Gives** whole number.
-
 #### `self:launch_shinespark(across, down)`
 
 Launches her in a shinespark at once, whatever she is doing, with no shine stored needed and no windup: she first moves in it on her next update. A shine she has stored is spent. The way she faces is left as it is.
@@ -936,32 +1325,6 @@ Launches her in a shinespark at once, whatever she is doing, with no shine store
 | --- | --- | --- |
 | `across` | whole number | The way she flies across: 1 right, -1 left, 0 neither. |
 | `down` | whole number | The way she flies up or down: -1 up, 0 neither. |
-
-#### `self:charge_reaches_spin()`
-
-Whether a charge has been held long enough to make a spin an attack.
-
-**Gives** boolean.
-
-#### `self:charge_is_sounding()`
-
-Whether a charge has been held long enough to have begun to sound.
-
-**Gives** boolean.
-
-#### `self:charge_reaches(updates)`
-
-Whether her beam's charge reads as held for at least `updates` updates, as every rule of hers that asks of it reads it: her weapons' charge, or past every count while a hyper shot's count runs. One update asks whether she holds a charge at all.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `updates` | whole number | How long the attack must have been held charging. |
-
-**Gives** boolean: whether it does.
-
-#### `self:flare_counted_back()`
-
-Her flare has counted its fast ring of sparks back onto its first picture: a hyper shot's count is over, and a charge kept through the gift of the hyper beam is gone with it, as the cartridge clears it.
 
 #### `self:first_shot_stands()`
 
@@ -999,61 +1362,6 @@ The pool her beams, missiles and super missiles share their places in.
 
 **Gives** text.
 
-#### `self:grapple_point()`
-
-Where her grapple beam starts: as a shot does, at the places her data gives the line.
-
-**Gives** x: number, y: number.
-
-#### `self:standing_grapple_origin()`
-
-Where the grapple's line leaves a standing body from its place, for the way she faces and aims, with nothing taken off for how high her pose holds her: what a line that holds her in place puts her by.
-
-**Gives** x: number, y: number.
-
-#### `self:origin(origins, moonwalk_runs?, way_facing?, way_aim?)`
-
-The place of `origins` for how she stands, faces and aims, raised by how high her pose holds her arm. Her running places hold while she runs, and while she moonwalks aiming diagonally up. Given a `way`, the place is that of its facing and aim in place of hers.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `origins` | something of the game's own, to keep and to give back | The places, by stance, facing and aim; where none is given for hers, the engine's own muzzle is taken. |
-| `moonwalk_runs` | boolean; may be left out | Whether a moonwalk aiming diagonally up takes the running places. |
-| `way_facing` | one of "left", "right"; may be left out | The facing and aim to take in place of hers; null for hers. |
-| `way_aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The facing and aim to take in place of hers; null for hers. |
-
-**Gives** x: number, y: number: the place in the room, as she stands now; her own place in the morph ball.
-
-#### `self:holds_arm_out()`
-
-Whether her pose holds her arm cannon out, so that what shows at its end shows: standing, running, crouching, in a plain jump or a fall, moonwalking and turning; not in the ball, a spin or a wall jump, nor while she is thrown, held, facing forward or doing anything else that keeps her from firing.
-
-**Gives** boolean.
-
-#### `self:flare_point()`
-
-Where the flare at the end of her arm cannon lies: at the place her data gives it for how she stands, faces and aims, raised as a shot's start is. Its running places hold only while she runs; while she turns it lies at the place of the aim the turn holds, the same whichever way she turns.
-
-**Gives** x: number, y: number.
-
-#### `self:grapple_flare_point()`
-
-Where the flare of her grapple beam lies, and its line is laid from. Swinging, it is the point her body hangs from. Held in place by the line, it is the place her data gives the flare for a standing body, as it stands. Otherwise, as the line reaches out, it is that place for how she stands, faces and aims, raised as a shot's start is; the running places hold only while she runs.
-
-**Gives** x: number, y: number.
-
-#### `self:raised(offset_x, offset_y, handed_aim?)`
-
-A place her data gives from her own, raised by how high her pose holds her arm; for a shot handed to her turn, by the height of the `handed_aim` it was handed with, as the cartridge's turn took its pose from it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `offset_x` | whole number | How far right and down of her place it is before it is raised, in pixels. Across. |
-| `offset_y` | whole number | How far right and down of her place it is before it is raised, in pixels. Down. |
-| `handed_aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The aim of the shot handed to her turn; null for how she holds her weapon now. |
-
-**Gives** x: number, y: number: the place in the room.
-
 #### `self:in_a_jumps_pose()`
 
 Whether she is in a jump's or a fall's pose: jumping, falling, or thrown upright by a bomb, which keeps her jump's pose.
@@ -1090,32 +1398,6 @@ The aim of the first pose of a jump from the ground, as the cartridge chooses it
 
 **Gives** one of "forward", "diagonal_up", "up", "diagonal_down", "down": the aim.
 
-#### `self:spends_shine(stance)`
-
-Whether taking up `stance` in a jump spends a stored shine on a shinespark: aiming level with her arm at rest, aiming up, or aiming diagonally up.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stance` | something of the game's own, to keep and to give back | How she aims and holds her arm in the jump. |
-
-**Gives** boolean: whether it does.
-
-#### `self:lose_one_to_drain(amount)`
-
-Takes one of a count that holds any, as Mother Brain's beam drains her: one run below nought, as a crystal flash can leave it, is emptied, and the controls are told that it was, as the cartridge's drain puts the item away.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `amount` | text | The count's name, one of her ammunition's. |
-
-#### `self:store_shine()`
-
-Stores a shine, as crouching at full boost does.
-
-#### `self:count_stored_shine()`
-
-Counts the stored shine's time down, once an update, and asks for its sound a while after it is stored. As on the cartridge, neither is done while a drained Samus glows, nor on the update a charged shot's or a hyper shot's glow ends and her suit is shown again.
-
 #### `self:hold_hurt_for_spark()`
 
 A flying shinespark holds a hurt at its own count: none is heard while it flies, nor colours her.
@@ -1134,18 +1416,6 @@ Counts a hurt on, once an update, just before her colours are chosen, and says t
 
 Asks again, at the priority that gives way late, for the sound a hurt cut short: her spin's while she spins, or else arms the charge's sound to be asked for again where a charge has begun to sound and the attack is held; with her grapple beam out, the grapple's own sound and nothing else. A wall jump asks for neither: which of the spin's sounds is its own is not kept.
 
-#### `self:spend_shine()`
-
-Ends the stored shine, and with it any crystal flash's colouring that read as one: used up by a shinespark or a crystal flash, or ended as the X-ray's colouring of her takes their place.
-
-#### `self:boost_fully()`
-
-Brings her straight to full boost, as a shinespark does.
-
-#### `self:end_boost()`
-
-Ends her boost.
-
 #### `self:reconcile_after_pause()`
 
 What follows, as a pause ends, from what was switched on or off on its pages. Her beams show the colours of those now switched on. With the speed booster switched on, a run that has its momentum and no boost begun begins one; with it switched off her boost and her run's momentum end and her echoes are gone at once. With the spring ball switched either way, the ball is taken to be on the ground where it is.
@@ -1154,43 +1424,9 @@ What follows, as a pause ends, from what was switched on or off on its pages. He
 
 Clears the record of her moves that a shot takes its share of her speed from, as the cartridge does once her shots have been fired and have moved, before the enemies act ($90:EB05). It is cleared as she comes to move; what becomes a shot of hers on an enemy's turn before that, turned another way, has it cleared first, and so takes nothing of her movement. Not while her reserves refill her or she is dying: the cartridge clears it only where it handles her firing, which it does not then (it does under the X-ray scope), so what her last moves recorded is still there for the first shot afterwards.
 
-#### `self:show_suit_put_on()`
-
-The suit being put on is seen on her from now, as its light shows it.
-
-#### `self:suit_item_picture()`
-
-The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_suit_item_picture(suit_item_picture?)`
-
-Sets it: the picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `suit_item_picture` | something of the game's own, to keep and to give back; may be left out | The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone. |
-
-#### `self:suit_being_put_on()`
-
-The suit that is hers but not yet seen on her, by its equipment's name; empty when none is.
-
-**Gives** text.
-
 #### `self:show_new_beam_colours()`
 
 Shows the colours of the beams she has switched on, if she owns a beam she did not when this last looked.
-
-#### `self:waits_to_announce_suit()`
-
-Whether she is still held for the suit's item, held until the suit is on: asked each update from the light going out, it counts the light's wait after it (message after) and announces the item as the wait runs out. No when no item is held.
-
-**Gives** boolean: whether she is.
-
-#### `self:announce_suit_now()`
-
-Announces the suit's item held until it was on, at once, if one is held.
 
 #### `self:choose_own_state(current)`
 
@@ -1211,139 +1447,6 @@ Whether she keeps, on this update, the aim she landed in: she is settling from a
 | `current` | player_state | What she is doing; only a stand still settling keeps an aim so. |
 
 **Gives** boolean: whether she does.
-
-#### `self:grapple()`
-
-Her grapple beam, when her scene gives her one.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:line_is_out()`
-
-Whether her grapple beam's line is out.
-
-**Gives** boolean.
-
-#### `self:xray_is_open()`
-
-Whether her X-ray scope's beam is open.
-
-**Gives** boolean.
-
-#### `self:line_holds()`
-
-Whether her grapple beam's line has hold of something.
-
-**Gives** boolean.
-
-#### `self:drop_from_line()`
-
-Has her grapple beam drop her, where she has one.
-
-#### `self:flare()`
-
-The flare at the end of her arm cannon while she holds a charge.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:xray()`
-
-Her X-ray scope, when her scene gives her one.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:suit_light()`
-
-The light that puts a suit on her as she collects it, which her scene must give her: it says how long collecting one lasts.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:visual()`
-
-How she is drawn, when her scene gives her a picture.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:head_turn()`
-
-Where her head is in the turn her picture shows (head turn); null while it shows none.
-
-**Gives** number or nil.
-
-#### `self:parts()`
-
-Her parts, as her scene gives them: found by name the first time any is asked for, and kept, as they never change. Each was found by its name every time it was asked for, several times an update, a Godot path made from the name each time.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:special_attack_beam()`
-
-The beam whose special attack she can let loose: she must carry just one of the wave, ice, spazer and plasma beams. Null when she carries none of them or more than one.
-
-**Gives** text or nil: the beam's name; null for none.
-
-#### `self:let_loose_special_attack(beam)`
-
-Spends a power bomb on a special attack, as the cartridge spends it before the attack is tried, and puts the attack's lights out: the charge is forgotten when they go. With none to spend the attack is had for nothing, as the cartridge's count stops at nought; with none left the last of them is used, whether or not the lights went.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `beam` | text | The one beam she carries, as special attack beam gives it. |
-
-#### `self:put_out_special_attack(beam)`
-
-The special attack of `beam` puts its four lights out about her, each taking the place of its part among her shots: an attack with a trailing pair lets its last two loose as that shot. It sets her wait to that of her beams' charged shot and sounds. False, and nothing put out, where its kind is refused while a light of its own holds the first place (refused by).
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `beam` | text | The beam whose attack it is, a key of special attack shots. |
-
-**Gives** boolean: whether it was put out.
-
-#### `self:throw_bomb_spread()`
-
-Throws the five bombs of a spread from where she is, in whole pixels as the cartridge starts them, higher the longer the throw was wound up.
-
-#### `self:ball_uses_up_charge(held, lays_power_bomb)`
-
-Whether the morph ball uses up the beam charge carried into it this update, as the cartridge has it: letting the attack go does; with it held, a bomb refused for want of a fresh press does, unless she has no bombs to lay or a power bomb of hers is still out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `held` | boolean | Whether a shot is held on this update. |
-| `lays_power_bomb` | boolean | Whether the shot is a power bomb's. |
-
-**Gives** boolean: whether it does.
-
-#### `self:spend_charge_on_shinespark()`
-
-A shinespark's windup uses up her charge; one that had begun to sound stops her sounds, at a priority that gives way late, as the cartridge does.
-
-#### `self:forget_charge()`
-
-Throws the beam's charge away, and everything that remembers it: a charge dropped so is never hushed later, as the cartridge hushes only a charge let go that fires nothing.
-
-#### `self:weapon_asked(input)`
-
-The weapon she is told to fire: that of the item whose intent she is told, as she now is, and otherwise bombs in the morph ball and the beam anywhere else. The grapple beam is none; nor does anything fire while she is told to look through her scope. A spin jump and a wall jump fire none and leave the charge as it is, as the cartridge's do: the shot straightens a spin out instead, and the jump it becomes fires.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `input` | something of the game's own, to keep and to give back | What she is told on this update. |
-
-**Gives** text: the weapon's name; empty for none.
-
-#### `self:hand_items()`
-
-What she can be armed with, in the order the choice goes round it, with the intent that uses each and what it fires.
-
-**Gives** table of something of the game's own, to keep and to give back by text.
-
-#### `self:suit_divisor()`
-
-What her suit divides damage by: a hit's, her ongoing damage's and a Metroid's drain.
-
-**Gives** whole number.
 
 #### `self:raised_by_dash(speed, off_wall)`
 
@@ -1413,84 +1516,190 @@ Whether a crouch the input asked to carry on, `to`, is a stand-up refused for wa
 
 **Gives** boolean: whether it is.
 
-#### `self:breathe()`
-
-Lets a bubble out, on the clock's cadence, while her mouth is under water and no bubble holds it off: the bubble rises from by her head, and a number is drawn for which of its two sounds is heard. In a room with no water her mouth is under unless it is above the room, as the cartridge reads the water's line there.
-
-#### `self:kick_up_wall_jump_dust()`
-
-Leaves a wall jump's dust at the bottom row of her body, behind the way she now faces, as the cartridge does; none with her feet in a liquid, whatever her suit.
-
-#### `self:be_shown_unplayed(shot_held)`
-
-Shows her on an update she is not played on, as a door's waits and fades show her: what is looked at once she has been shown is looked at then too, by whether a shot is held on that update, and by how the last update she was played on began. So a spin that update ended has its sound's stop asked for again on every such update, as the cartridge asks it, and the first of a door's, on which sounds are still let in, puts it in the queue once more.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot_held` | boolean | Whether a shot is held on that update, as the controls say. |
-
-#### `self:stop_ended_sounds(shot_held)`
-
-As the cartridge does once she has been shown: on the update her boost ends the speed booster's sound is stopped, and on the update a spin or a wall jump ends the spin's is. Quicksand that stops her momentum forgets the boost's sound without stopping it. The attack is as `input` holds it: the input of the update she is shown on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot_held` | boolean | Whether a shot is held on that update. |
-
-#### `self:step_footsteps()`
-
-Asks for her footsteps' sound on the last update of each picture of her stride that brings a foot down, as the cartridge does: not in a boss's room, not while she holds a shine as the game's tests see it, not once the boost is at its full stage, and not while a scene is showing her. The request counts among the sounds waiting whether or not it is heard.
-
-#### `self:step_stride()`
-
-Moves her running stride on by one update. The speed booster's boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done. How long each picture of the stride lasts depends on what carries her, so the stages come quicker as they go.
-
-#### `self:count_completed_stride()`
-
-Counts a completed stride toward the boost, and says how long the first picture of the next lasts before her slowing. The boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done.
-
-**Gives** whole number: how many updates it lasts.
-
-#### `self:pace_as_boost_begins(admitted, waiting)`
-
-The stage at whose pace her stride starts again as her boost begins: as many as the sounds the echo's request found waiting.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `admitted` | boolean | Whether the echo's sound is to be heard, and was not turned away. |
-| `waiting` | whole number | How many sounds it found waiting. |
-
-**Gives** whole number: the stage, from 0; one past the last where as many sounds waited as there are stages.
-
-#### `self:stride_picture_updates(picture)`
-
-How many updates a picture of her stride lasts now: by her dash and the boost's stage while her movement left her momentum, and otherwise its own length, each slowed as she is. As the cartridge animates her before it answers her input, a run whose input asks nothing, which ends her momentum, is timed as she moved.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `picture` | whole number | Which picture of the stride, from 0. |
-
-**Gives** whole number: how many updates.
-
-#### `self:stride_slowing()`
-
-The updates added to each picture of her stride that follows another: as many as her pictures are then held longer, by the liquid she is in or by what clings to her, as the cartridge adds its delay to every picture of her animation.
-
-**Gives** whole number.
-
 #### `self:silence_low_energy_warning()`
 
 Turns the low-energy warning off and stops what sounds on its channel, as a save station that fills her does as it begins (save refill): while her energy is still low the warning starts again on her next update.
 
-#### `self:hold_name()`
+#### `self:grapple_origins()`
 
-The name of how she holds her weapon, for her looks and the heights her shots leave from: her aim's, or, aiming level, how her arm is held where that has pictures of its own. In a jump steering the way she faces it is "moving"; in a jump or a fall with the attack held, or once it has been held in a run, "arm_out"; in a plain fall that has reached its fast-fall speed, "fast". Seized, it is the grab's own.
+Where the grapple beam starts from her place, in pixels: by stance, facing and aim, as shots do.
 
-**Gives** text.
+**Gives** something of the game's own, to keep and to give back.
 
-#### `self:keep_running_arm()`
+#### `self:set_grapple_origins(grapple_origins)`
 
-Keeps whether she runs with her arm held out, as the cartridge's running poses do: the attack held with her aim level takes the pose up, and it is kept, whether or not the attack is still held, until the run ends or aims another way.
+Sets it: where the grapple beam starts from her place, in pixels: by stance, facing and aim, as shots do.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `grapple_origins` | something of the game's own, to keep and to give back | Where the grapple beam starts from her place, in pixels: by stance, facing and aim, as shots do. |
+
+#### `self:flare_places()`
+
+Where the flare at the end of her arm cannon lies from her place: by stance, facing and aim, and while she turns by the aim the turn holds.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_flare_places(flare_places)`
+
+Sets it: where the flare at the end of her arm cannon lies from her place: by stance, facing and aim, and while she turns by the aim the turn holds.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `flare_places` | something of the game's own, to keep and to give back | Where the flare at the end of her arm cannon lies from her place: by stance, facing and aim, and while she turns by the aim the turn holds. |
+
+#### `self:flare_turning_places()`
+
+Where that flare lies from her place while she turns, by how the turn holds her arm: "up", "neutral" or "down".
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:grapple_flare_places()`
+
+Where the grapple's flare lies from her place, and so where its line is laid from: by stance, facing and aim.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_grapple_flare_places(grapple_flare_places)`
+
+Sets it: where the grapple's flare lies from her place, and so where its line is laid from: by stance, facing and aim.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `grapple_flare_places` | something of the game's own, to keep and to give back | Where the grapple's flare lies from her place, and so where its line is laid from: by stance, facing and aim. |
+
+#### `self:shot_heights()`
+
+How many pixels higher than her places say her arm is held, by her look, or by her look and her hold with "_" between.
+
+**Gives** table of whole number by text.
+
+#### `self:bombs_held_off()`
+
+What is left of the hold a shot of hers put on her own bombs.
+
+**Gives** whole number of updates left.
+
+#### `self:set_bombs_held_off(bombs_held_off)`
+
+Sets it: what is left of the hold a shot of hers put on her own bombs.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `bombs_held_off` | whole number of updates left | What is left of the hold a shot of hers put on her own bombs. |
+
+#### `self:bomb_throw_asked()`
+
+The throw her bombs last asked for, which may still wait to be taken (bomb jump).
+
+**Gives** bomb_jumping_state or nil.
+
+#### `self:set_bomb_throw_asked(bomb_throw_asked?)`
+
+Sets it: the throw her bombs last asked for, which may still wait to be taken (bomb jump).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `bomb_throw_asked` | bomb_jumping_state; may be left out | The throw her bombs last asked for, which may still wait to be taken (bomb jump). |
+
+#### `self:bomb_throw_waiting()`
+
+Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go.
+
+**Gives** x: number or nil, y: number or nil.
+
+#### `self:set_bomb_throw_waiting(x?, y?)`
+
+Sets it: where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | number; may be left out | Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go. Across. |
+| `y` | number; may be left out | Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go. Down. |
+
+#### `self:step_bubbles()`
+
+The bubbles that rise where she steps running under water; none in the editor.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_step_bubbles(step_bubbles?)`
+
+Sets it: the bubbles that rise where she steps running under water; none in the editor.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `step_bubbles` | something of the game's own, to keep and to give back; may be left out | The bubbles that rise where she steps running under water; none in the editor. |
+
+#### `self:bubble_wait()`
+
+The updates left before another bubble may rise.
+
+**Gives** whole number of updates left.
+
+#### `self:set_bubble_wait(bubble_wait)`
+
+Sets it: the updates left before another bubble may rise.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `bubble_wait` | whole number of updates left | The updates left before another bubble may rise. |
+
+#### `self:spread_wound()`
+
+For how many updates she has been told to wind a spread of bombs up higher (bomb spread).
+
+**Gives** whole number.
+
+#### `self:set_spread_wound(spread_wound)`
+
+Sets it: for how many updates she has been told to wind a spread of bombs up higher (bomb spread).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `spread_wound` | whole number | For how many updates she has been told to wind a spread of bombs up higher (bomb spread). |
+
+#### `self:ball_charge()`
+
+Whether she carries a beam's charge in the morph ball, which the ball has yet to use up.
+
+**Gives** boolean.
+
+#### `self:set_ball_charge(ball_charge)`
+
+Sets it: whether she carries a beam's charge in the morph ball, which the ball has yet to use up.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `ball_charge` | boolean | Whether she carries a beam's charge in the morph ball, which the ball has yet to use up. |
+
+#### `self:charge_sounds()`
+
+Whether the sound of a charge she holds was asked for, and is hushed if the charge is let go with nothing fired.
+
+**Gives** boolean.
+
+#### `self:set_charge_sounds(charge_sounds)`
+
+Sets it: whether the sound of a charge she holds was asked for, and is hushed if the charge is let go with nothing fired.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `charge_sounds` | boolean | Whether the sound of a charge she holds was asked for, and is hushed if the charge is let go with nothing fired. |
+
+#### `self:hyper_shot_counts()`
+
+Whether a hyper shot's count runs: from the shot until her flare has counted its fast ring of sparks back onto its first picture (samus flare), the cartridge counts her as past every charge.
+
+**Gives** boolean.
+
+#### `self:set_hyper_shot_counts(hyper_shot_counts)`
+
+Sets it: whether a hyper shot's count runs: from the shot until her flare has counted its fast ring of sparks back onto its first picture (samus flare), the cartridge counts her as past every charge.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hyper_shot_counts` | boolean | Whether a hyper shot's count runs: from the shot until her flare has counted its fast ring of sparks back onto its first picture (samus flare), the cartridge counts her as past every charge. |
 
 #### `self:colours_field()`
 
@@ -1871,6 +2080,48 @@ Sets it: whether her weapons took the shot of her last update, held or let go.
 | --- | --- | --- |
 | `took_shot` | boolean | Whether her weapons took the shot of her last update, held or let go. |
 
+#### `self:crystal_flash_colouring()`
+
+Where the colouring of the last crystal flash is: none, running, or running out.
+
+**Gives** one of "none", "showing", "ending_next", "ending".
+
+#### `self:set_crystal_flash_colouring(crystal_flash_colouring)`
+
+Sets it: where the colouring of the last crystal flash is: none, running, or running out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `crystal_flash_colouring` | one of "none", "showing", "ending_next", "ending" | Where the colouring of the last crystal flash is: none, running, or running out. |
+
+#### `self:blast_ended()`
+
+The power bomb of hers whose blast ended as this update opened; none if none.
+
+**Gives** power_bomb or nil.
+
+#### `self:set_blast_ended(blast_ended?)`
+
+Sets it: the power bomb of hers whose blast ended as this update opened; none if none.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `blast_ended` | power_bomb; may be left out | The power bomb of hers whose blast ended as this update opened; none if none. |
+
+#### `self:flash_bomb()`
+
+The power bomb kept for the crystal flash its blast started, until the flash's own blast begins.
+
+**Gives** power_bomb or nil.
+
+#### `self:set_flash_bomb(flash_bomb?)`
+
+Sets it: the power bomb kept for the crystal flash its blast started, until the flash's own blast begins.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `flash_bomb` | power_bomb; may be left out | The power bomb kept for the crystal flash its blast started, until the flash's own blast begins. |
+
 #### `self:assists()`
 
 The session's tester's assists, handed as this is made.
@@ -1941,93 +2192,515 @@ Sets it: the session's control schemes, handed as this is made.
 | --- | --- | --- |
 | `schemes` | something of the game's own, to keep and to give back | The session's control schemes, handed as this is made. |
 
-#### `self:step_bubbles()`
-
-The bubbles that rise where she steps running under water; none in the editor.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_step_bubbles(step_bubbles?)`
-
-Sets it: the bubbles that rise where she steps running under water; none in the editor.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `step_bubbles` | something of the game's own, to keep and to give back; may be left out | The bubbles that rise where she steps running under water; none in the editor. |
-
-#### `self:bubble_wait()`
-
-The updates left before another bubble may rise.
-
-**Gives** whole number of updates left.
-
-#### `self:set_bubble_wait(bubble_wait)`
-
-Sets it: the updates left before another bubble may rise.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `bubble_wait` | whole number of updates left | The updates left before another bubble may rise. |
-
 #### `self:powers()`
 
 What may make her body an attack, the screw attack, the boost and the like, by the kind of hit each is named for.
 
 **Gives** table of something of the game's own, to keep and to give back by text.
 
-#### `self:grapple_origins()`
+#### `self:low_from_start()`
 
-Where the grapple beam starts from her place, in pixels: by stance, facing and aim, as shots do.
+Whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it.
 
-**Gives** something of the game's own, to keep and to give back.
+**Gives** boolean.
 
-#### `self:set_grapple_origins(grapple_origins)`
+#### `self:set_low_from_start(low_from_start)`
 
-Sets it: where the grapple beam starts from her place, in pixels: by stance, facing and aim, as shots do.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `grapple_origins` | something of the game's own, to keep and to give back | Where the grapple beam starts from her place, in pixels: by stance, facing and aim, as shots do. |
-
-#### `self:flare_places()`
-
-Where the flare at the end of her arm cannon lies from her place: by stance, facing and aim, and while she turns by the aim the turn holds.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:set_flare_places(flare_places)`
-
-Sets it: where the flare at the end of her arm cannon lies from her place: by stance, facing and aim, and while she turns by the aim the turn holds.
+Sets it: whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `flare_places` | something of the game's own, to keep and to give back | Where the flare at the end of her arm cannon lies from her place: by stance, facing and aim, and while she turns by the aim the turn holds. |
+| `low_from_start` | boolean | Whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it. |
 
-#### `self:flare_turning_places()`
+#### `self:liquid_last_entered()`
 
-Where that flare lies from her place while she turns, by how the turn holds her arm: "up", "neutral" or "down".
+The name of the liquid's type her feet were in as her last update ended; null for the air.
 
-**Gives** something of the game's own, to keep and to give back.
+**Gives** text or nil.
 
-#### `self:grapple_flare_places()`
+#### `self:set_liquid_last_entered(liquid_last_entered?)`
 
-Where the grapple's flare lies from her place, and so where its line is laid from: by stance, facing and aim.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:set_grapple_flare_places(grapple_flare_places)`
-
-Sets it: where the grapple's flare lies from her place, and so where its line is laid from: by stance, facing and aim.
+Sets it: the name of the liquid's type her feet were in as her last update ended; null for the air.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `grapple_flare_places` | something of the game's own, to keep and to give back | Where the grapple's flare lies from her place, and so where its line is laid from: by stance, facing and aim. |
+| `liquid_last_entered` | text; may be left out | The name of the liquid's type her feet were in as her last update ended; null for the air. |
 
-#### `self:shot_heights()`
+#### `self:aim_at_update_start()`
 
-How many pixels higher than her places say her arm is held, by her look, or by her look and her hold with "_" between.
+Her aim as the update began, before its input was read: a jump from a crouch and a moonwalk's shot go by it.
 
-**Gives** table of whole number by text.
+**Gives** one of "forward", "diagonal_up", "up", "diagonal_down", "down".
+
+#### `self:set_aim_at_update_start(aim_at_update_start)`
+
+Sets it: her aim as the update began, before its input was read: a jump from a crouch and a moonwalk's shot go by it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `aim_at_update_start` | one of "forward", "diagonal_up", "up", "diagonal_down", "down" | Her aim as the update began, before its input was read: a jump from a crouch and a moonwalk's shot go by it. |
+
+#### `self:gathering_jump()`
+
+The jump from the ground she is in while it gathers itself; none once it has gathered.
+
+**Gives** jumping_state or nil.
+
+#### `self:set_gathering_jump(gathering_jump?)`
+
+Sets it: the jump from the ground she is in while it gathers itself; none once it has gathered.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `gathering_jump` | jumping_state; may be left out | The jump from the ground she is in while it gathers itself; none once it has gathered. |
+
+#### `self:shots_land()`
+
+Whether the enemies' shots are being tried against her, all of which land once the trying has begun.
+
+**Gives** boolean.
+
+#### `self:set_shots_land(shots_land)`
+
+Sets it: whether the enemies' shots are being tried against her, all of which land once the trying has begun.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shots_land` | boolean | Whether the enemies' shots are being tried against her, all of which land once the trying has begun. |
+
+#### `self:lands_regardless()`
+
+Whether the hit being taken lands on her safe or not, for as long as take hit regardless takes it.
+
+**Gives** boolean.
+
+#### `self:set_lands_regardless(lands_regardless)`
+
+Sets it: whether the hit being taken lands on her safe or not, for as long as take hit regardless takes it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `lands_regardless` | boolean | Whether the hit being taken lands on her safe or not, for as long as take hit regardless takes it. |
+
+#### `self:drawn_shinespark()`
+
+Her shinespark, as a thing a look shows in the game's place; none where no look gives the function that draws it.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_drawn_shinespark(drawn_shinespark?)`
+
+Sets it: her shinespark, as a thing a look shows in the game's place; none where no look gives the function that draws it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `drawn_shinespark` | something of the game's own, to keep and to give back; may be left out | Her shinespark, as a thing a look shows in the game's place; none where no look gives the function that draws it. |
+
+#### `self:shows_own_shinespark()`
+
+Whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place.
+
+**Gives** boolean.
+
+#### `self:set_shows_own_shinespark(shows_own_shinespark)`
+
+Sets it: whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shows_own_shinespark` | boolean | Whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place. |
+
+#### `self:run_pose()`
+
+The pose she last ran in.
+
+**Gives** one of "plain", "firing", "aimed_up", "aimed_down".
+
+#### `self:set_run_pose(run_pose)`
+
+Sets it: the pose she last ran in.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `run_pose` | one of "plain", "firing", "aimed_up", "aimed_down" | The pose she last ran in. |
+
+#### `self:hurt()`
+
+The count of the updates of a hurt: none while she is not hurt. A knockback starts it at one, and so does energy found lost after she is shown while there is none; a flying shinespark holds it, and its windup and its crash end it.
+
+**Gives** whole number.
+
+#### `self:set_hurt(hurt)`
+
+Sets it: the count of the updates of a hurt: none while she is not hurt. A knockback starts it at one, and so does energy found lost after she is shown while there is none; a flying shinespark holds it, and its windup and its crash end it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hurt` | whole number | The count of the updates of a hurt: none while she is not hurt. A knockback starts it at one, and so does energy found lost after she is shown while there is none; a flying shinespark holds it, and its windup and its crash end it. |
+
+#### `self:spring_ball_was_on()`
+
+Whether the spring ball was switched on in the last update she played: what a pause's end compares with.
+
+**Gives** boolean.
+
+#### `self:set_spring_ball_was_on(spring_ball_was_on)`
+
+Sets it: whether the spring ball was switched on in the last update she played: what a pause's end compares with.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `spring_ball_was_on` | boolean | Whether the spring ball was switched on in the last update she played: what a pause's end compares with. |
+
+#### `self:shot_inheritance()`
+
+The record of her moves on this update, which a shot fired takes its share of her speed from.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:shot_handed()`
+
+Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
+
+**Gives** boolean.
+
+#### `self:set_shot_handed(shot_handed)`
+
+Sets it: whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot_handed` | boolean | Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this. |
+
+#### `self:shot_handed_now()`
+
+Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
+
+**Gives** boolean.
+
+#### `self:set_shot_handed_now(shot_handed_now)`
+
+Sets it: whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot_handed_now` | boolean | Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this. |
+
+#### `self:way_handed()`
+
+The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+
+**Gives** facing: one of "left", "right" or nil, aim: one of "forward", "diagonal_up", "up", "diagonal_down", "down" or nil.
+
+#### `self:set_way_handed(facing?, aim?)`
+
+Sets it: the way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `facing` | one of "left", "right"; may be left out | The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims. |
+| `aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims. |
+
+#### `self:way_handed_now()`
+
+The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+
+**Gives** facing: one of "left", "right" or nil, aim: one of "forward", "diagonal_up", "up", "diagonal_down", "down" or nil.
+
+#### `self:set_way_handed_now(facing?, aim?)`
+
+Sets it: the way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `facing` | one of "left", "right"; may be left out | The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims. |
+| `aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims. |
+
+#### `self:moonwalk_jump_turn()`
+
+The last turn a moonwalk made with the jump, which has a look of its own and its shots' heights with it.
+
+**Gives** turning_state or nil.
+
+#### `self:set_moonwalk_jump_turn(moonwalk_jump_turn?)`
+
+Sets it: the last turn a moonwalk made with the jump, which has a look of its own and its shots' heights with it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `moonwalk_jump_turn` | turning_state; may be left out | The last turn a moonwalk made with the jump, which has a look of its own and its shots' heights with it. |
+
+#### `self:energy_fraction()`
+
+The part of one energy she holds beyond her whole energy, which ongoing damage is taken from first.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:died_spinning()`
+
+Whether she was in a spin jump as her energy ran out.
+
+**Gives** boolean.
+
+#### `self:set_died_spinning(died_spinning)`
+
+Sets it: whether she was in a spin jump as her energy ran out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `died_spinning` | boolean | Whether she was in a spin jump as her energy ran out. |
+
+#### `self:spun_at_start()`
+
+Whether she was in a spin or a wall jump as the update began, whose sound is stopped if she is then in neither.
+
+**Gives** boolean.
+
+#### `self:set_spun_at_start(spun_at_start)`
+
+Sets it: whether she was in a spin or a wall jump as the update began, whose sound is stopped if she is then in neither.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `spun_at_start` | boolean | Whether she was in a spin or a wall jump as the update began, whose sound is stopped if she is then in neither. |
+
+#### `self:boost_sounding()`
+
+Whether the speed booster's sound was asked for as she reached full boost, and is still to be stopped as the boost ends.
+
+**Gives** boolean.
+
+#### `self:set_boost_sounding(boost_sounding)`
+
+Sets it: whether the speed booster's sound was asked for as she reached full boost, and is still to be stopped as the boost ends.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `boost_sounding` | boolean | Whether the speed booster's sound was asked for as she reached full boost, and is still to be stopped as the boost ends. |
+
+#### `self:runs_arm_out()`
+
+Whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since.
+
+**Gives** boolean.
+
+#### `self:set_runs_arm_out(runs_arm_out)`
+
+Sets it: whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `runs_arm_out` | boolean | Whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since. |
+
+#### `self:falls_fast()`
+
+Whether a plain fall has reached that speed, and has been a plain fall since.
+
+**Gives** boolean.
+
+#### `self:set_falls_fast(falls_fast)`
+
+Sets it: whether a plain fall has reached that speed, and has been a plain fall since.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `falls_fast` | boolean | Whether a plain fall has reached that speed, and has been a plain fall since. |
+
+#### `self:knockback_carried()`
+
+What is left of a knockback she left a damage boost with, which still runs out.
+
+**Gives** whole number of updates left.
+
+#### `self:set_knockback_carried(knockback_carried)`
+
+Sets it: what is left of a knockback she left a damage boost with, which still runs out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `knockback_carried` | whole number of updates left | What is left of a knockback she left a damage boost with, which still runs out. |
+
+#### `self:knockback_counted_this_update()`
+
+Whether the boost she left has counted this update of the knockback she carries already.
+
+**Gives** boolean.
+
+#### `self:set_knockback_counted_this_update(knockback_counted_this_update)`
+
+Sets it: whether the boost she left has counted this update of the knockback she carries already.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `knockback_counted_this_update` | boolean | Whether the boost she left has counted this update of the knockback she carries already. |
+
+#### `self:refill_ended_this_update()`
+
+Whether a refill from her reserves ended as this update began.
+
+**Gives** boolean.
+
+#### `self:set_refill_ended_this_update(refill_ended_this_update)`
+
+Sets it: whether a refill from her reserves ended as this update began.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `refill_ended_this_update` | boolean | Whether a refill from her reserves ended as this update began. |
+
+#### `self:parts_field()`
+
+The parts found; null until any is first asked for.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_parts_field(parts_field?)`
+
+Sets it: the parts found; null until any is first asked for.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `parts_field` | something of the game's own, to keep and to give back; may be left out | The parts found; null until any is first asked for. |
+
+#### `self:roll_at()`
+
+The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
+
+**Gives** whole number.
+
+#### `self:set_roll_at(roll_at)`
+
+Sets it: the picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `roll_at` | whole number | The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left. |
+
+#### `self:roll_left()`
+
+The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
+
+**Gives** whole number.
+
+#### `self:set_roll_left(roll_left)`
+
+Sets it: the picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `roll_left` | whole number | The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left. |
+
+#### `self:rolled_from_start()`
+
+Whether she began this update rolling on the ground in the spring ball where the roll counts as a run, counting the boost's stages.
+
+**Gives** boolean.
+
+#### `self:set_rolled_from_start(rolled_from_start)`
+
+Sets it: whether she began this update rolling on the ground in the spring ball where the roll counts as a run, counting the boost's stages.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `rolled_from_start` | boolean | Whether she began this update rolling on the ground in the spring ball where the roll counts as a run, counting the boost's stages. |
+
+#### `self:at_rest_for_scope()`
+
+Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
+
+**Gives** boolean.
+
+#### `self:set_at_rest_for_scope(at_rest_for_scope)`
+
+Sets it: whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_rest_for_scope` | boolean | Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go. |
+
+#### `self:at_rest_for_scope_before()`
+
+Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
+
+**Gives** boolean.
+
+#### `self:set_at_rest_for_scope_before(at_rest_for_scope_before)`
+
+Sets it: whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_rest_for_scope_before` | boolean | Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go. |
+
+#### `self:shot_place_keeps()`
+
+The part of a pixel across each of her shot places keeps for the next shot to take it, in fractions per pixelths.
+
+**Gives** table, a list of whole number.
+
+#### `self:set_shot_place_keeps(shot_place_keeps)`
+
+Sets it: the part of a pixel across each of her shot places keeps for the next shot to take it, in fractions per pixelths.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot_place_keeps` | table, a list of whole number | The part of a pixel across each of her shot places keeps for the next shot to take it, in fractions per pixelths. |
+
+#### `self:wall_jump_seen()`
+
+The wall jump last counted, to tell a new one from the one going on; null with none under way.
+
+**Gives** wall_jumping_state or nil.
+
+#### `self:set_wall_jump_seen(wall_jump_seen?)`
+
+Sets it: the wall jump last counted, to tell a new one from the one going on; null with none under way.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `wall_jump_seen` | wall_jumping_state; may be left out | The wall jump last counted, to tell a new one from the one going on; null with none under way. |
+
+#### `self:wall_jump_screws()`
+
+Whether her wall jump made her body the screw attack this update: it stays the wall jump's though she lands within the update, as the cartridge's pose did as she met the blocks in her way.
+
+**Gives** boolean.
+
+#### `self:set_wall_jump_screws(wall_jump_screws)`
+
+Sets it: whether her wall jump made her body the screw attack this update: it stays the wall jump's though she lands within the update, as the cartridge's pose did as she met the blocks in her way.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `wall_jump_screws` | boolean | Whether her wall jump made her body the screw attack this update: it stays the wall jump's though she lands within the update, as the cartridge's pose did as she met the blocks in her way. |
+
+#### `self:wall_jump_launch()`
+
+The pictures left of its launch, each held the longer in a liquid as any of hers is.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_wall_jump_launch(wall_jump_launch)`
+
+Sets it: the pictures left of its launch, each held the longer in a liquid as any of hers is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `wall_jump_launch` | something of the game's own, to keep and to give back | The pictures left of its launch, each held the longer in a liquid as any of hers is. |
+
+#### `self:wall_jump_spin()`
+
+The spin her wall jump has gone into, chosen once as its launch runs out.
+
+**Gives** one of "none", "plain", "space", "screw".
+
+#### `self:set_wall_jump_spin(wall_jump_spin)`
+
+Sets it: the spin her wall jump has gone into, chosen once as its launch runs out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `wall_jump_spin` | one of "none", "plain", "space", "screw" | The spin her wall jump has gone into, chosen once as its launch runs out. |
 
 #### `self:shine()`
 
@@ -2113,76 +2786,6 @@ Sets it: whether she was running as the update began, so that her stride moves o
 | --- | --- | --- |
 | `ran_from_start` | boolean | Whether she was running as the update began, so that her stride moves on though she leaves the run on it. |
 
-#### `self:low_from_start()`
-
-Whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it.
-
-**Gives** boolean.
-
-#### `self:set_low_from_start(low_from_start)`
-
-Sets it: whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `low_from_start` | boolean | Whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it. |
-
-#### `self:spun_at_start()`
-
-Whether she was in a spin or a wall jump as the update began, whose sound is stopped if she is then in neither.
-
-**Gives** boolean.
-
-#### `self:set_spun_at_start(spun_at_start)`
-
-Sets it: whether she was in a spin or a wall jump as the update began, whose sound is stopped if she is then in neither.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `spun_at_start` | boolean | Whether she was in a spin or a wall jump as the update began, whose sound is stopped if she is then in neither. |
-
-#### `self:boost_sounding()`
-
-Whether the speed booster's sound was asked for as she reached full boost, and is still to be stopped as the boost ends.
-
-**Gives** boolean.
-
-#### `self:set_boost_sounding(boost_sounding)`
-
-Sets it: whether the speed booster's sound was asked for as she reached full boost, and is still to be stopped as the boost ends.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `boost_sounding` | boolean | Whether the speed booster's sound was asked for as she reached full boost, and is still to be stopped as the boost ends. |
-
-#### `self:spread_wound()`
-
-For how many updates she has been told to wind a spread of bombs up higher (bomb spread).
-
-**Gives** whole number.
-
-#### `self:set_spread_wound(spread_wound)`
-
-Sets it: for how many updates she has been told to wind a spread of bombs up higher (bomb spread).
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `spread_wound` | whole number | For how many updates she has been told to wind a spread of bombs up higher (bomb spread). |
-
-#### `self:ball_charge()`
-
-Whether she carries a beam's charge in the morph ball, which the ball has yet to use up.
-
-**Gives** boolean.
-
-#### `self:set_ball_charge(ball_charge)`
-
-Sets it: whether she carries a beam's charge in the morph ball, which the ball has yet to use up.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `ball_charge` | boolean | Whether she carries a beam's charge in the morph ball, which the ball has yet to use up. |
-
 #### `self:wore_varia()`
 
 Whether she owned the Varia suit when that was last looked at, by which one just collected is told.
@@ -2210,329 +2813,6 @@ Sets it: whether she owned the Gravity suit when that was last looked at, by whi
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `wore_gravity` | boolean | Whether she owned the Gravity suit when that was last looked at, by which one just collected is told. |
-
-#### `self:charge_sounds()`
-
-Whether the sound of a charge she holds was asked for, and is hushed if the charge is let go with nothing fired.
-
-**Gives** boolean.
-
-#### `self:set_charge_sounds(charge_sounds)`
-
-Sets it: whether the sound of a charge she holds was asked for, and is hushed if the charge is let go with nothing fired.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `charge_sounds` | boolean | Whether the sound of a charge she holds was asked for, and is hushed if the charge is let go with nothing fired. |
-
-#### `self:liquid_last_entered()`
-
-The name of the liquid's type her feet were in as her last update ended; null for the air.
-
-**Gives** text or nil.
-
-#### `self:set_liquid_last_entered(liquid_last_entered?)`
-
-Sets it: the name of the liquid's type her feet were in as her last update ended; null for the air.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `liquid_last_entered` | text; may be left out | The name of the liquid's type her feet were in as her last update ended; null for the air. |
-
-#### `self:aim_at_update_start()`
-
-Her aim as the update began, before its input was read: a jump from a crouch and a moonwalk's shot go by it.
-
-**Gives** one of "forward", "diagonal_up", "up", "diagonal_down", "down".
-
-#### `self:set_aim_at_update_start(aim_at_update_start)`
-
-Sets it: her aim as the update began, before its input was read: a jump from a crouch and a moonwalk's shot go by it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `aim_at_update_start` | one of "forward", "diagonal_up", "up", "diagonal_down", "down" | Her aim as the update began, before its input was read: a jump from a crouch and a moonwalk's shot go by it. |
-
-#### `self:gathering_jump()`
-
-The jump from the ground she is in while it gathers itself; none once it has gathered.
-
-**Gives** jumping_state or nil.
-
-#### `self:set_gathering_jump(gathering_jump?)`
-
-Sets it: the jump from the ground she is in while it gathers itself; none once it has gathered.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `gathering_jump` | jumping_state; may be left out | The jump from the ground she is in while it gathers itself; none once it has gathered. |
-
-#### `self:at_rest_for_scope()`
-
-Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
-
-**Gives** boolean.
-
-#### `self:set_at_rest_for_scope(at_rest_for_scope)`
-
-Sets it: whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `at_rest_for_scope` | boolean | Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go. |
-
-#### `self:at_rest_for_scope_before()`
-
-Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
-
-**Gives** boolean.
-
-#### `self:set_at_rest_for_scope_before(at_rest_for_scope_before)`
-
-Sets it: whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `at_rest_for_scope_before` | boolean | Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope closed may be taken up again on the update it lets go. |
-
-#### `self:crystal_flash_colouring()`
-
-Where the colouring of the last crystal flash is: none, running, or running out.
-
-**Gives** one of "none", "showing", "ending_next", "ending".
-
-#### `self:set_crystal_flash_colouring(crystal_flash_colouring)`
-
-Sets it: where the colouring of the last crystal flash is: none, running, or running out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `crystal_flash_colouring` | one of "none", "showing", "ending_next", "ending" | Where the colouring of the last crystal flash is: none, running, or running out. |
-
-#### `self:blast_ended()`
-
-The power bomb of hers whose blast ended as this update opened; none if none.
-
-**Gives** power_bomb or nil.
-
-#### `self:set_blast_ended(blast_ended?)`
-
-Sets it: the power bomb of hers whose blast ended as this update opened; none if none.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `blast_ended` | power_bomb; may be left out | The power bomb of hers whose blast ended as this update opened; none if none. |
-
-#### `self:flash_bomb()`
-
-The power bomb kept for the crystal flash its blast started, until the flash's own blast begins.
-
-**Gives** power_bomb or nil.
-
-#### `self:set_flash_bomb(flash_bomb?)`
-
-Sets it: the power bomb kept for the crystal flash its blast started, until the flash's own blast begins.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `flash_bomb` | power_bomb; may be left out | The power bomb kept for the crystal flash its blast started, until the flash's own blast begins. |
-
-#### `self:knockback_carried()`
-
-What is left of a knockback she left a damage boost with, which still runs out.
-
-**Gives** whole number of updates left.
-
-#### `self:set_knockback_carried(knockback_carried)`
-
-Sets it: what is left of a knockback she left a damage boost with, which still runs out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `knockback_carried` | whole number of updates left | What is left of a knockback she left a damage boost with, which still runs out. |
-
-#### `self:knockback_counted_this_update()`
-
-Whether the boost she left has counted this update of the knockback she carries already.
-
-**Gives** boolean.
-
-#### `self:set_knockback_counted_this_update(knockback_counted_this_update)`
-
-Sets it: whether the boost she left has counted this update of the knockback she carries already.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `knockback_counted_this_update` | boolean | Whether the boost she left has counted this update of the knockback she carries already. |
-
-#### `self:refill_ended_this_update()`
-
-Whether a refill from her reserves ended as this update began.
-
-**Gives** boolean.
-
-#### `self:set_refill_ended_this_update(refill_ended_this_update)`
-
-Sets it: whether a refill from her reserves ended as this update began.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `refill_ended_this_update` | boolean | Whether a refill from her reserves ended as this update began. |
-
-#### `self:shots_land()`
-
-Whether the enemies' shots are being tried against her, all of which land once the trying has begun.
-
-**Gives** boolean.
-
-#### `self:set_shots_land(shots_land)`
-
-Sets it: whether the enemies' shots are being tried against her, all of which land once the trying has begun.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shots_land` | boolean | Whether the enemies' shots are being tried against her, all of which land once the trying has begun. |
-
-#### `self:lands_regardless()`
-
-Whether the hit being taken lands on her safe or not, for as long as take hit regardless takes it.
-
-**Gives** boolean.
-
-#### `self:set_lands_regardless(lands_regardless)`
-
-Sets it: whether the hit being taken lands on her safe or not, for as long as take hit regardless takes it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `lands_regardless` | boolean | Whether the hit being taken lands on her safe or not, for as long as take hit regardless takes it. |
-
-#### `self:drawn_shinespark()`
-
-Her shinespark, as a thing a look shows in the game's place; none where no look gives the function that draws it.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_drawn_shinespark(drawn_shinespark?)`
-
-Sets it: her shinespark, as a thing a look shows in the game's place; none where no look gives the function that draws it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `drawn_shinespark` | something of the game's own, to keep and to give back; may be left out | Her shinespark, as a thing a look shows in the game's place; none where no look gives the function that draws it. |
-
-#### `self:shows_own_shinespark()`
-
-Whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place.
-
-**Gives** boolean.
-
-#### `self:set_shows_own_shinespark(shows_own_shinespark)`
-
-Sets it: whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shows_own_shinespark` | boolean | Whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place. |
-
-#### `self:bombs_held_off()`
-
-What is left of the hold a shot of hers put on her own bombs.
-
-**Gives** whole number of updates left.
-
-#### `self:set_bombs_held_off(bombs_held_off)`
-
-Sets it: what is left of the hold a shot of hers put on her own bombs.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `bombs_held_off` | whole number of updates left | What is left of the hold a shot of hers put on her own bombs. |
-
-#### `self:bomb_throw_asked()`
-
-The throw her bombs last asked for, which may still wait to be taken (bomb jump).
-
-**Gives** bomb_jumping_state or nil.
-
-#### `self:set_bomb_throw_asked(bomb_throw_asked?)`
-
-Sets it: the throw her bombs last asked for, which may still wait to be taken (bomb jump).
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `bomb_throw_asked` | bomb_jumping_state; may be left out | The throw her bombs last asked for, which may still wait to be taken (bomb jump). |
-
-#### `self:bomb_throw_waiting()`
-
-Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go.
-
-**Gives** x: number or nil, y: number or nil.
-
-#### `self:set_bomb_throw_waiting(x?, y?)`
-
-Sets it: where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `x` | number; may be left out | Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go. Across. |
-| `y` | number; may be left out | Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go. Down. |
-
-#### `self:hyper_shot_counts()`
-
-Whether a hyper shot's count runs: from the shot until her flare has counted its fast ring of sparks back onto its first picture (samus flare), the cartridge counts her as past every charge.
-
-**Gives** boolean.
-
-#### `self:set_hyper_shot_counts(hyper_shot_counts)`
-
-Sets it: whether a hyper shot's count runs: from the shot until her flare has counted its fast ring of sparks back onto its first picture (samus flare), the cartridge counts her as past every charge.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hyper_shot_counts` | boolean | Whether a hyper shot's count runs: from the shot until her flare has counted its fast ring of sparks back onto its first picture (samus flare), the cartridge counts her as past every charge. |
-
-#### `self:run_pose()`
-
-The pose she last ran in.
-
-**Gives** one of "plain", "firing", "aimed_up", "aimed_down".
-
-#### `self:set_run_pose(run_pose)`
-
-Sets it: the pose she last ran in.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `run_pose` | one of "plain", "firing", "aimed_up", "aimed_down" | The pose she last ran in. |
-
-#### `self:hurt()`
-
-The count of the updates of a hurt: none while she is not hurt. A knockback starts it at one, and so does energy found lost after she is shown while there is none; a flying shinespark holds it, and its windup and its crash end it.
-
-**Gives** whole number.
-
-#### `self:set_hurt(hurt)`
-
-Sets it: the count of the updates of a hurt: none while she is not hurt. A knockback starts it at one, and so does energy found lost after she is shown while there is none; a flying shinespark holds it, and its windup and its crash end it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hurt` | whole number | The count of the updates of a hurt: none while she is not hurt. A knockback starts it at one, and so does energy found lost after she is shown while there is none; a flying shinespark holds it, and its windup and its crash end it. |
-
-#### `self:spring_ball_was_on()`
-
-Whether the spring ball was switched on in the last update she played: what a pause's end compares with.
-
-**Gives** boolean.
-
-#### `self:set_spring_ball_was_on(spring_ball_was_on)`
-
-Sets it: whether the spring ball was switched on in the last update she played: what a pause's end compares with.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `spring_ball_was_on` | boolean | Whether the spring ball was switched on in the last update she played: what a pause's end compares with. |
 
 #### `self:suit_to_put_on()`
 
@@ -2591,259 +2871,175 @@ Sets it: updates left before the suit's held item is announced; below nought whi
 | --- | --- | --- |
 | `announce_in` | whole number | Updates left before the suit's held item is announced; below nought while no count runs. |
 
-#### `self:parts_field()`
-
-The parts found; null until any is first asked for.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_parts_field(parts_field?)`
-
-Sets it: the parts found; null until any is first asked for.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `parts_field` | something of the game's own, to keep and to give back; may be left out | The parts found; null until any is first asked for. |
-
-#### `self:energy_fraction()`
-
-The part of one energy she holds beyond her whole energy, which ongoing damage is taken from first.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:shot_inheritance()`
-
-The record of her moves on this update, which a shot fired takes its share of her speed from.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:shot_handed()`
-
-Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
-
-**Gives** boolean.
-
-#### `self:set_shot_handed(shot_handed)`
-
-Sets it: whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot_handed` | boolean | Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this. |
-
-#### `self:shot_handed_now()`
-
-Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
-
-**Gives** boolean.
-
-#### `self:set_shot_handed_now(shot_handed_now)`
-
-Sets it: whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot_handed_now` | boolean | Whether a shot has been handed by a change of pose on this update for the next one's firing, and whether the last one's handed one to this. |
-
-#### `self:way_handed()`
-
-The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
-
-**Gives** facing: one of "left", "right" or nil, aim: one of "forward", "diagonal_up", "up", "diagonal_down", "down" or nil.
-
-#### `self:set_way_handed(facing?, aim?)`
-
-Sets it: the way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `facing` | one of "left", "right"; may be left out | The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims. |
-| `aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims. |
-
-#### `self:way_handed_now()`
-
-The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
-
-**Gives** facing: one of "left", "right" or nil, aim: one of "forward", "diagonal_up", "up", "diagonal_down", "down" or nil.
-
-#### `self:set_way_handed_now(facing?, aim?)`
-
-Sets it: the way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `facing` | one of "left", "right"; may be left out | The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims. |
-| `aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The way a shot handed out of a moonwalk's turn leaves, the moonwalk's facing and aim, handed this update and handed by the last; none for a jump's, which leaves the way she aims. |
-
-#### `self:moonwalk_jump_turn()`
-
-The last turn a moonwalk made with the jump, which has a look of its own and its shots' heights with it.
-
-**Gives** turning_state or nil.
-
-#### `self:set_moonwalk_jump_turn(moonwalk_jump_turn?)`
-
-Sets it: the last turn a moonwalk made with the jump, which has a look of its own and its shots' heights with it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `moonwalk_jump_turn` | turning_state; may be left out | The last turn a moonwalk made with the jump, which has a look of its own and its shots' heights with it. |
-
-#### `self:runs_arm_out()`
-
-Whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since.
-
-**Gives** boolean.
-
-#### `self:set_runs_arm_out(runs_arm_out)`
-
-Sets it: whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `runs_arm_out` | boolean | Whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since. |
-
-#### `self:falls_fast()`
-
-Whether a plain fall has reached that speed, and has been a plain fall since.
-
-**Gives** boolean.
-
-#### `self:set_falls_fast(falls_fast)`
-
-Sets it: whether a plain fall has reached that speed, and has been a plain fall since.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `falls_fast` | boolean | Whether a plain fall has reached that speed, and has been a plain fall since. |
-
-#### `self:died_spinning()`
-
-Whether she was in a spin jump as her energy ran out.
-
-**Gives** boolean.
-
-#### `self:set_died_spinning(died_spinning)`
-
-Sets it: whether she was in a spin jump as her energy ran out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `died_spinning` | boolean | Whether she was in a spin jump as her energy ran out. |
-
-#### `self:roll_at()`
-
-The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
-
-**Gives** whole number.
-
-#### `self:set_roll_at(roll_at)`
-
-Sets it: the picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `roll_at` | whole number | The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left. |
-
-#### `self:roll_left()`
-
-The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
-
-**Gives** whole number.
-
-#### `self:set_roll_left(roll_left)`
-
-Sets it: the picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `roll_left` | whole number | The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left. |
-
-#### `self:rolled_from_start()`
-
-Whether she began this update rolling on the ground in the spring ball where the roll counts as a run, counting the boost's stages.
-
-**Gives** boolean.
-
-#### `self:set_rolled_from_start(rolled_from_start)`
-
-Sets it: whether she began this update rolling on the ground in the spring ball where the roll counts as a run, counting the boost's stages.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `rolled_from_start` | boolean | Whether she began this update rolling on the ground in the spring ball where the roll counts as a run, counting the boost's stages. |
-
-#### `self:shot_place_keeps()`
-
-The part of a pixel across each of her shot places keeps for the next shot to take it, in fractions per pixelths.
-
-**Gives** table, a list of whole number.
-
-#### `self:set_shot_place_keeps(shot_place_keeps)`
-
-Sets it: the part of a pixel across each of her shot places keeps for the next shot to take it, in fractions per pixelths.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot_place_keeps` | table, a list of whole number | The part of a pixel across each of her shot places keeps for the next shot to take it, in fractions per pixelths. |
-
-#### `self:wall_jump_seen()`
-
-The wall jump last counted, to tell a new one from the one going on; null with none under way.
-
-**Gives** wall_jumping_state or nil.
-
-#### `self:set_wall_jump_seen(wall_jump_seen?)`
-
-Sets it: the wall jump last counted, to tell a new one from the one going on; null with none under way.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `wall_jump_seen` | wall_jumping_state; may be left out | The wall jump last counted, to tell a new one from the one going on; null with none under way. |
-
-#### `self:wall_jump_screws()`
-
-Whether her wall jump made her body the screw attack this update: it stays the wall jump's though she lands within the update, as the cartridge's pose did as she met the blocks in her way.
-
-**Gives** boolean.
-
-#### `self:set_wall_jump_screws(wall_jump_screws)`
-
-Sets it: whether her wall jump made her body the screw attack this update: it stays the wall jump's though she lands within the update, as the cartridge's pose did as she met the blocks in her way.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `wall_jump_screws` | boolean | Whether her wall jump made her body the screw attack this update: it stays the wall jump's though she lands within the update, as the cartridge's pose did as she met the blocks in her way. |
-
-#### `self:wall_jump_launch()`
-
-The pictures left of its launch, each held the longer in a liquid as any of hers is.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:set_wall_jump_launch(wall_jump_launch)`
-
-Sets it: the pictures left of its launch, each held the longer in a liquid as any of hers is.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `wall_jump_launch` | something of the game's own, to keep and to give back | The pictures left of its launch, each held the longer in a liquid as any of hers is. |
-
-#### `self:wall_jump_spin()`
-
-The spin her wall jump has gone into, chosen once as its launch runs out.
-
-**Gives** one of "none", "plain", "space", "screw".
-
-#### `self:set_wall_jump_spin(wall_jump_spin)`
-
-Sets it: the spin her wall jump has gone into, chosen once as its launch runs out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `wall_jump_spin` | one of "none", "plain", "space", "screw" | The spin her wall jump has gone into, chosen once as its launch runs out. |
-
 ### samus: what your code may give
+
+#### `grapple_point(self)`
+
+Where her grapple beam starts: as a shot does, at the places her data gives the line.
+
+**Gives** x: number, y: number.
+
+#### `standing_grapple_origin(self)`
+
+Where the grapple's line leaves a standing body from its place, for the way she faces and aims, with nothing taken off for how high her pose holds her: what a line that holds her in place puts her by.
+
+**Gives** x: number, y: number.
+
+#### `origin(self, origins, moonwalk_runs, way_facing?, way_aim?)`
+
+The place of `origins` for how she stands, faces and aims, raised by how high her pose holds her arm. Her running places hold while she runs, and while she moonwalks aiming diagonally up. Given a `way`, the place is that of its facing and aim in place of hers.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `origins` | something of the game's own, to keep and to give back | The places, by stance, facing and aim; where none is given for hers, the engine's own muzzle is taken. |
+| `moonwalk_runs` | boolean | Whether a moonwalk aiming diagonally up takes the running places. |
+| `way_facing` | one of "left", "right"; may be left out | The facing and aim to take in place of hers; null for hers. |
+| `way_aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The facing and aim to take in place of hers; null for hers. |
+
+**Gives** x: number, y: number: the place in the room, as she stands now; her own place in the morph ball.
+
+#### `holds_arm_out(self)`
+
+Whether her pose holds her arm cannon out, so that what shows at its end shows: standing, running, crouching, in a plain jump or a fall, moonwalking and turning; not in the ball, a spin or a wall jump, nor while she is thrown, held, facing forward or doing anything else that keeps her from firing.
+
+**Gives** boolean.
+
+#### `flare_point(self)`
+
+Where the flare at the end of her arm cannon lies: at the place her data gives it for how she stands, faces and aims, raised as a shot's start is. Its running places hold only while she runs; while she turns it lies at the place of the aim the turn holds, the same whichever way she turns.
+
+**Gives** x: number, y: number.
+
+#### `grapple_flare_point(self)`
+
+Where the flare of her grapple beam lies, and its line is laid from. Swinging, it is the point her body hangs from. Held in place by the line, it is the place her data gives the flare for a standing body, as it stands. Otherwise, as the line reaches out, it is that place for how she stands, faces and aims, raised as a shot's start is; the running places hold only while she runs.
+
+**Gives** x: number, y: number.
+
+#### `raised(self, offset_x, offset_y, handed_aim?)`
+
+A place her data gives from her own, raised by how high her pose holds her arm; for a shot handed to her turn, by the height of the `handed_aim` it was handed with, as the cartridge's turn took its pose from it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `offset_x` | whole number | How far right and down of her place it is before it is raised, in pixels. Across. |
+| `offset_y` | whole number | How far right and down of her place it is before it is raised, in pixels. Down. |
+| `handed_aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The aim of the shot handed to her turn; null for how she holds her weapon now. |
+
+**Gives** x: number, y: number: the place in the room.
+
+#### `fired(self, weapon, shots)`
+
+What firing does to her: a beam or a missile holds her own bombs off her for its count.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `weapon` | text | What was fired, by its name in her arsenal; a bomb holds nothing off. |
+| `shots` | table, a list of shot | What the firing launched. |
+
+#### `bomb_jump(self, bomb_x, bomb_y)`
+
+Throws her as a bomb of her own lies against her: straight up when the bomb was beneath her middle, and to the side away from it otherwise. The ball in her control is thrown as it is, and one already being thrown is thrown afresh. Upright she is thrown in a jump's pose from standing, a wall stop, a run, a crouch, a fall, walking backwards, a wall jump or the grapple, where the jump's body fits as the throw is taken (enters in); a jump, a spin, a turn and every other state refuse the throw, an upright throw under way among them. Thrown back by a hurt she is thrown in the knockback's pose once it has run out (waits out).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `bomb_x` | number | Where the bomb lies in the room, by its whole pixel across. Across. |
+| `bomb_y` | number | Where the bomb lies in the room, by its whole pixel across. Down. |
+
+#### `withdraw_bomb_throw(self)`
+
+Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb asks for another loses the asking, as the cartridge's end of a bomb jump clears the bomb's request, made earlier in that update, before her pose changes are taken.
+
+#### `takes_upright_bomb_jump(self)`
+
+Whether what she is doing takes a bomb's throw upright: standing, in the front view too, stopped at a wall, running, crouching, falling, walking backwards, a wall jump or the grapple; and a crystal flash going on in the front view a suit left her in, as the cartridge goes by her pose, the suit's standing one, and not by the flash's movement. Every other state turns it down.
+
+**Gives** boolean.
+
+#### `breathe(self)`
+
+Lets a bubble out, on the clock's cadence, while her mouth is under water and no bubble holds it off: the bubble rises from by her head, and a number is drawn for which of its two sounds is heard. In a room with no water her mouth is under unless it is above the room, as the cartridge reads the water's line there.
+
+#### `kick_up_wall_jump_dust(self)`
+
+Leaves a wall jump's dust at the bottom row of her body, behind the way she now faces, as the cartridge does; none with her feet in a liquid, whatever her suit.
+
+#### `bomb_spread_throws(self)`
+
+How each bomb of a spread is thrown, left to right, across and down, in pixels an update.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `charged_for(self)`
+
+How many updates the shot has been held toward a charged shot; 0 while she charges none.
+
+**Gives** whole number.
+
+#### `charge_reaches_spin(self)`
+
+Whether a charge has been held long enough to make a spin an attack.
+
+**Gives** boolean.
+
+#### `charge_is_sounding(self)`
+
+Whether a charge has been held long enough to have begun to sound.
+
+**Gives** boolean.
+
+#### `charge_reaches(self, updates)`
+
+Whether her beam's charge reads as held for at least `updates` updates, as every rule of hers that asks of it reads it: her weapons' charge, or past every count while a hyper shot's count runs. One update asks whether she holds a charge at all.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `updates` | whole number | How long the attack must have been held charging. |
+
+**Gives** boolean: whether it does.
+
+#### `flare_counted_back(self)`
+
+Her flare has counted its fast ring of sparks back onto its first picture: a hyper shot's count is over, and a charge kept through the gift of the hyper beam is gone with it, as the cartridge clears it.
+
+#### `throw_bomb_spread(self)`
+
+Throws the five bombs of a spread from where she is, in whole pixels as the cartridge starts them, higher the longer the throw was wound up.
+
+#### `ball_uses_up_charge(self, held, lays_power_bomb)`
+
+Whether the morph ball uses up the beam charge carried into it this update, as the cartridge has it: letting the attack go does; with it held, a bomb refused for want of a fresh press does, unless she has no bombs to lay or a power bomb of hers is still out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `held` | boolean | Whether a shot is held on this update. |
+| `lays_power_bomb` | boolean | Whether the shot is a power bomb's. |
+
+**Gives** boolean: whether it does.
+
+#### `spend_charge_on_shinespark(self)`
+
+A shinespark's windup uses up her charge; one that had begun to sound stops her sounds, at a priority that gives way late, as the cartridge does.
+
+#### `forget_charge(self)`
+
+Throws the beam's charge away, and everything that remembers it: a charge dropped so is never hushed later, as the cartridge hushes only a charge let go that fires nothing.
+
+#### `weapon_asked(self, input)`
+
+The weapon she is told to fire: that of the item whose intent she is told, as she now is, and otherwise bombs in the morph ball and the beam anywhere else. The grapple beam is none; nor does anything fire while she is told to look through her scope. A spin jump and a wall jump fire none and leave the charge as it is, as the cartridge's do: the shot straightens a spin out instead, and the jump it becomes fires.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `input` | something of the game's own, to keep and to give back | What she is told on this update. |
+
+**Gives** text: the weapon's name; empty for none.
+
+#### `hand_items(self)`
+
+What she can be armed with, in the order the choice goes round it, with the intent that uses each and what it fires.
+
+**Gives** table of something of the game's own, to keep and to give back by text.
 
 #### `strike_with_charge(self)`
 
@@ -3038,13 +3234,13 @@ The screw attack's glow: its next colouring, the place going back to the first a
 
 #### `body_glow_shade(self)`
 
-The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it.
+The colouring she shows now that her body glows with: the speed booster's, the screw attack's, the pseudo screw attack's, a full charge's pulse's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal flash; null otherwise. Presentation alone: nothing of play reads it.
 
 **Gives** text or nil.
 
 #### `body_shines(self)`
 
-Whether her body shines as a lamp does now (the experiment of #3999): through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it.
+Whether her body shines as a lamp does now: through a shinespark, a crystal flash and the screw attack's spin, when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark. Presentation alone: nothing of play reads it.
 
 **Gives** boolean.
 
@@ -3125,6 +3321,56 @@ What the control schemes are given of her as she stands now, with play held to t
 
 What the scheme tells her of her items is taken. In another's hands by now, or looking through her scope unless play is held to the cartridge's, she takes none of it, and the controls are told so.
 
+#### `begin_crystal_flash_colouring(self)`
+
+A crystal flash's colouring of her begins.
+
+#### `finish_crystal_flash_colouring(self)`
+
+The crystal flash is done, and its colouring ends at the end of the update after.
+
+#### `power_bomb_blast_ended(self, bomb)`
+
+A power bomb of hers has ended its blast as this update opens: a crystal flash may start this update, if she lies exactly where it lies, and her sounds are then asked for again. The bomb waits to be told. Beneath a message, on an update she does not play, the flash is offered at once, by what was held on the last update she played, as the cartridge offers it whatever the game is doing; nothing is asked for again then.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `bomb` | power_bomb | The bomb, still in the room until it is told whether a flash takes it. |
+
+#### `crystal_flash_blast_ended(self)`
+
+The blast a crystal flash of hers started has ended: her sounds are asked for again, unless it ended beneath a message, and no flash is offered.
+
+#### `begin_crystal_flash_blast(self)`
+
+The rise of her crystal flash is done: the flash's own blast begins where she has risen to, and the power bomb's hold is let go.
+
+#### `give_up_crystal_flash_blast(self)`
+
+A crystal flash that ends before its rise is done lets the bomb kept for it go.
+
+#### `resume_sounds_after_blast(self)`
+
+As a blast ends, the sounds it turned away are asked for again.
+
+#### `start_crystal_flash_if_offered(self)`
+
+Starts a crystal flash if a power bomb's blast ended where she lies as this update opened, as the cartridge offers one only then; she may be doing anything. Her sounds are then asked for again, by what she is doing once the flash has been offered: a flash begun from a spin asks for the charge's sound, not the spin's.
+
+#### `offer_crystal_flash(self, bomb)`
+
+Offers her the crystal flash as `bomb`'s blast ends: it starts if she lies exactly where the bomb lies and may start one, and otherwise the bomb leaves.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `bomb` | power_bomb | The bomb, by the whole pixel it lies at; kept for the flash's own blast if one starts. |
+
+#### `suit_divisor(self)`
+
+What her suit divides damage by: a hit's, her ongoing damage's and a Metroid's drain.
+
+**Gives** whole number.
+
 #### `death_look(self)`
 
 The look she shows while dying: the one she had as her energy ran out, whose pictures go on while play goes on beneath her death, until her death takes up its own pose.
@@ -3155,6 +3401,94 @@ Shows a step of her death's whiteout in her beams' colours, which whiten with ev
 | --- | --- | --- |
 | `step` | whole number | Which step, by its place in the whiteout, the same as the cover's about her. |
 
+#### `is_drained(self)`
+
+Whether she is drained now.
+
+**Gives** boolean.
+
+#### `can_stand_drained(self)`
+
+Whether, drained, she has the strength to get up; false while she is not drained.
+
+**Gives** boolean.
+
+#### `pose_drained(self, pose)`
+
+Puts her, drained, in a pose; she is left as she is while she is not drained.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
+
+#### `be_drained_in(self, pose)`
+
+Leaves her drained in a pose: drained already she is put in it, and up again she is drained again, what she was doing going on moving her beneath it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
+
+#### `let_go_from_beam(self)`
+
+Lets her go from the beam that pinned her; she is left as she is while she is not drained.
+
+#### `begin_drained_glow(self)`
+
+Has her, drained, glow with every colour in turn, each held for an update.
+
+#### `slow_drained_glow(self, most)`
+
+Has each colour of her glow held an update longer, up to a most.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `most` | whole number | The most updates a colour is held. |
+
+#### `end_drained_glow(self)`
+
+Ends her glow.
+
+#### `pin_in_beam(self, can_stand)`
+
+Pinned by a beam that drains her, as Mother Brain's great beam pins her (pinned), able to get up later as `can_stand` says. A crystal flash she is in is held off beneath it, and goes on as the beam lets her go, as the cartridge's beam sets her pose and holds her movement without taking the flash's.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `can_stand` | boolean | Whether she has the strength to get up when Up is pressed, once she is let go. |
+
+#### `let_fall_drained(self, can_stand)`
+
+Lets her fall drained, on her knees with her feet where they were, as the cartridge's drained setup raises her by the difference of the two heights as it lets her fall, in the air as on the ground: as the giant Metroid's drain ends and as Mother Brain's beam lets her go, which come to the same setting of her pose. A shinespark's crash still playing out, or a crystal flash, goes on carrying her until her fall comes, as the cartridge's setup leaves her movement to the drained pose's own later command; a crash that ends first stands her up as any crash's end does, and a flash that has not ends there, its colouring kept.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `can_stand` | boolean | Whether she has the strength to get up when Up is pressed. A spark's crash takes no notice of it. |
+
+#### `lose_one_to_drain(self, amount)`
+
+Takes one of a count that holds any, as Mother Brain's beam drains her: one run below nought, as a crystal flash can leave it, is emptied, and the controls are told that it was, as the cartridge's drain puts the item away.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `amount` | text | The count's name, one of her ammunition's. |
+
+#### `be_shown_unplayed(self, shot_held)`
+
+Shows her on an update she is not played on, as a door's waits and fades show her: what is looked at once she has been shown is looked at then too, by whether a shot is held on that update, and by how the last update she was played on began. So a spin that update ended has its sound's stop asked for again on every such update, as the cartridge asks it, and the first of a door's, on which sounds are still let in, puts it in the queue once more.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot_held` | boolean | Whether a shot is held on that update, as the controls say. |
+
+#### `stop_ended_sounds(self, shot_held)`
+
+As the cartridge does once she has been shown: on the update her boost ends the speed booster's sound is stopped, and on the update a spin or a wall jump ends the spin's is. Quicksand that stops her momentum forgets the boost's sound without stopping it. The attack is as `input` holds it: the input of the update she is shown on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot_held` | boolean | Whether a shot is held on that update. |
+
 #### `middle_of_block_step(self, distance)`
 
 The middle of the block step a change of `distance` whole pixels ends in: where its first go is tried to.
@@ -3164,6 +3498,125 @@ The middle of the block step a change of `distance` whole pixels ends in: where 
 | `distance` | whole number | How far the body changes, in whole pixels; less than nothing for up. |
 
 **Gives** whole number: how far it is, in whole pixels; less than nothing for up.
+
+#### `hold_name(self)`
+
+The name of how she holds her weapon, for her looks and the heights her shots leave from: her aim's, or, aiming level, how her arm is held where that has pictures of its own. In a jump steering the way she faces it is "moving"; in a jump or a fall with the attack held, or once it has been held in a run, "arm_out"; in a plain fall that has reached its fast-fall speed, "fast". Seized, it is the grab's own.
+
+**Gives** text.
+
+#### `keep_running_arm(self)`
+
+Keeps whether she runs with her arm held out, as the cartridge's running poses do: the attack held with her aim level takes the pose up, and it is kept, whether or not the attack is still held, until the run ends or aims another way.
+
+#### `carry_knockback_on(self, left, counted_this_update)`
+
+Takes on what is left of the knockback a damage boost was counting as she leaves the boost. It goes on counting at the end of each of her updates, and as it runs out her rise is over, whatever she is doing by then. `counted_this_update` says the boost has counted this update of it already, as one that is let go has and one left by landing has not: it is then next counted on the update after.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `left` | whole number of updates left | The updates of the knockback still to come; one that is over leaves her none to carry. |
+| `counted_this_update` | boolean | Whether this update is among those already counted off it. |
+
+#### `end_carried_knockback(self)`
+
+Ends what she carries of a knockback she left a damage boost with, as a shinespark's windup ends a knockback.
+
+#### `carried_knockback_ends_now(self)`
+
+Whether the knockback she carries runs out as this update ends: its last update is this one, not yet counted.
+
+**Gives** boolean.
+
+#### `knockback_is_handed_back(self)`
+
+Whether a knockback she left for a damage boost is still the one she is in. Its movement went back to her pose, but, as the cartridge has it, only its time running out finishes it (or a shinespark's windup, which ends any knockback). Until then no hit knocks her back: a hit's time becomes the time it has left.
+
+**Gives** boolean.
+
+#### `note_refill_ended(self)`
+
+A refill from her reserves has ended as this update begins: she is her own again on it.
+
+#### `looks_for_knockback_end(self)`
+
+Whether the end of a knockback she carries is looked for on this update: on an update of her own, and not while she is refilled from her reserves nor on the update that refill ends on. The cartridge's refill does not run the part of her update that finishes a knockback, though the knockback's time is counted through it; so its last update waits, and a hit taken before she is next her own gives it a hit's time to run again.
+
+**Gives** boolean.
+
+#### `grapple(self)`
+
+Her grapple beam, when her scene gives her one.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `line_is_out(self)`
+
+Whether her grapple beam's line is out.
+
+**Gives** boolean.
+
+#### `xray_is_open(self)`
+
+Whether her X-ray scope's beam is open.
+
+**Gives** boolean.
+
+#### `line_holds(self)`
+
+Whether her grapple beam's line has hold of something.
+
+**Gives** boolean.
+
+#### `drop_from_line(self)`
+
+Has her grapple beam drop her, where she has one.
+
+#### `flare(self)`
+
+The flare at the end of her arm cannon while she holds a charge.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `xray(self)`
+
+Her X-ray scope, when her scene gives her one.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `suit_light(self)`
+
+The light that puts a suit on her as she collects it, which her scene must give her: it says how long collecting one lasts.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `visual(self)`
+
+How she is drawn, when her scene gives her a picture.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `head_turn(self)`
+
+Where her head is in the turn her picture shows (head turn); null while it shows none.
+
+**Gives** number or nil.
+
+#### `parts(self)`
+
+Her parts, as her scene gives them: found by name the first time any is asked for, and kept, as they never change. Each was found by its name every time it was asked for, several times an update, a Godot path made from the name each time.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `pour_reserves(self, most)`
+
+Pours up to `most` of her reserves into her energy, one update's worth of the pouring she is made to do by hand. As the cartridge has it, the pouring that fills her or runs them out leaves them empty, and what they lacked of a whole pouring comes back off her energy. Where her reserves keep the rest (reserves keep the rest), she is given no more than she needs and they keep what is left, and the pouring is over on the first update that gives her nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `most` | whole number | The most poured on one update. |
+
+**Gives** one of "poured", "over": whether something was poured with more to follow, or the pouring is over.
 
 #### `end_momentum_turning_in_spin(self)`
 
@@ -3222,6 +3675,32 @@ How long a picture of the spring ball's roll lasts now.
 
 **Gives** whole number.
 
+#### `scope_withheld(self)`
+
+Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
+
+**Gives** boolean.
+
+#### `scope_starts(self, input)`
+
+Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a wall: she is told to look through it (use xray); time is not held still, as the cartridge's run handler takes the scope up only while it runs; she was so on her update before as well; she is not settling from a landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no power bomb's blast is under way.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `input` | something of the game's own, to keep and to give back | What she is told on this update. |
+
+**Gives** boolean: whether it does.
+
+#### `take_up_scope(self)`
+
+The scope taken up: she looks through it, unless its beam is still open from before, left on its course or stranded beneath her own control, when taking it up only finishes that beam, as the cartridge's second setup under direct G-Mode does, and she goes on as she is.
+
+**Gives** xray_state or nil: the state she looks through it in; null where she goes on as she is.
+
+#### `stand_up_as_the_scope_ends(self)`
+
+Stands her up as the scope ends that held time still about her own control: a crouched body is left for the crouch, in the scope's state or out of it, and anything else for standing, at once, as the cartridge's end of the scope puts her pose and her movement at rest whatever she was doing (the stand-up glitch), and leaves her speeds as they are. She takes the form outright, her feet where they were and no room felt for it, as the cartridge's end of the scope lifts her middle by as much as the new pose is taller.
+
 #### `keep_what_shot_places_hold(self)`
 
 Has each of her shot places keep the part of a pixel across of what holds it now, for the next shot to take the place: asked as her shots are all cleared at once, when a room is left and when an elevator takes her.
@@ -3234,6 +3713,42 @@ Has each shot just fired use up what its place kept, and starts a beam fired str
 | --- | --- | --- |
 | `weapon` | something of the game's own, to keep and to give back | What was fired; one whose shots hold none of these places changes nothing. |
 | `shots` | table, a list of shot | What the firing launched, at the muzzle still. |
+
+#### `special_attack_shots(self)`
+
+The special attacks, by the one beam she must carry for each: the data file of the shot of its four lights.
+
+**Gives** table of text by text.
+
+#### `special_attack_trail_shots(self)`
+
+The special attacks whose last two lights are shots of their own, by the beam: the data file of that shot.
+
+**Gives** table of text by text.
+
+#### `special_attack_beam(self)`
+
+The beam whose special attack she can let loose: she must carry just one of the wave, ice, spazer and plasma beams. Null when she carries none of them or more than one.
+
+**Gives** text or nil: the beam's name; null for none.
+
+#### `let_loose_special_attack(self, beam)`
+
+Spends a power bomb on a special attack, as the cartridge spends it before the attack is tried, and puts the attack's lights out: the charge is forgotten when they go. With none to spend the attack is had for nothing, as the cartridge's count stops at nought; with none left the last of them is used, whether or not the lights went.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `beam` | text | The one beam she carries, as special attack beam gives it. |
+
+#### `put_out_special_attack(self, beam)`
+
+The special attack of `beam` puts its four lights out about her, each taking the place of its part among her shots: an attack with a trailing pair lets its last two loose as that shot. It sets her wait to that of her beams' charged shot and sounds. False, and nothing put out, where its kind is refused while a light of its own holds the first place (refused by).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `beam` | text | The beam whose attack it is, a key of special attack shots. |
+
+**Gives** boolean: whether it was put out.
 
 #### `wall_jump_look(self)`
 
@@ -3350,39 +3865,39 @@ Lets her fall from rest out of the front view, for a movement that goes on benea
 
 **Gives** falling_state: the fall.
 
-#### `turn_to_face_forward(self)`
+#### `has_stored_shine(self)`
 
-What the cartridge's turn to face the screen where she stands does to her place, once she has the front view's form (taken with no feeling for room, as the cartridge sets the front pose outright): unless the body she had was the front view's already, she is lifted three pixels, whatever is above her, and the view takes her to have stood there. Her body keeps the shape it had until her next update, so it still says which she had. The states in which she turns so call it as they are entered.
+Whether she has a shine stored.
 
-#### `special_attack_shots(self)`
+**Gives** boolean.
 
-The special attacks, by the one beam she must carry for each: the data file of the shot of its four lights.
+#### `reads_as_holding_shine(self)`
 
-**Gives** table of text by text.
+Whether she reads as holding a shine, as a jump into a windup and her body's flicker test it: a stored shine, or a crystal flash's colouring still showing, or what is left of a spark's glow standing uncounted, both of which the cartridge keeps in the stored shine's timer. A finished flash's colouring, ending, is not: the cartridge's finish clears that timer on the update it lets her go.
 
-#### `bomb_spread_throws(self)`
+**Gives** boolean.
 
-How each bomb of a spread is thrown, left to right, across and down, in pixels an update.
+#### `spends_shine(self, stance)`
 
-**Gives** table, a list of something of the game's own, to keep and to give back.
+Whether taking up `stance` in a jump spends a stored shine on a shinespark: aiming level with her arm at rest, aiming up, or aiming diagonally up.
 
-#### `special_attack_trail_shots(self)`
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `stance` | something of the game's own, to keep and to give back | How she aims and holds her arm in the jump. |
 
-The special attacks whose last two lights are shots of their own, by the beam: the data file of that shot.
+**Gives** boolean: whether it does.
 
-**Gives** table of text by text.
+#### `store_shine(self)`
 
-#### `orbit_travel(self)`
+Stores a shine, as crouching at full boost does.
 
-How far a crash's echoes have turned about her, which one crash leaves for the next.
+#### `count_stored_shine(self)`
 
-**Gives** something of the game's own, to keep and to give back.
+Counts the stored shine's time down, once an update, and asks for its sound a while after it is stored. As on the cartridge, neither is done while a drained Samus glows, nor on the update a charged shot's or a hyper shot's glow ends and her suit is shown again.
 
-#### `follower(self)`
+#### `spend_shine(self)`
 
-What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
-
-**Gives** something of the game's own, to keep and to give back or nil.
+Ends the stored shine, and with it any crystal flash's colouring that read as one: used up by a shinespark or a crystal flash, or ended as the X-ray's colouring of her takes their place.
 
 #### `is_boosting(self)`
 
@@ -3408,23 +3923,96 @@ The last stage of the boost: the one at which she is boosting.
 
 **Gives** whole number.
 
-#### `has_stored_shine(self)`
+#### `boost_fully(self)`
 
-Whether she has a shine stored.
+Brings her straight to full boost, as a shinespark does.
 
-**Gives** boolean.
+#### `end_boost(self)`
 
-#### `scope_withheld(self)`
+Ends her boost.
 
-Whether something that has hold of her keeps her from her scope, as the giant Metroid does while it drains her.
+#### `step_footsteps(self)`
 
-**Gives** boolean.
+Asks for her footsteps' sound on the last update of each picture of her stride that brings a foot down, as the cartridge does: not in a boss's room, not while she holds a shine as the game's tests see it, not once the boost is at its full stage, and not while a scene is showing her. The request counts among the sounds waiting whether or not it is heard.
 
-#### `is_drained(self)`
+#### `step_stride(self)`
 
-Whether she is drained now.
+Moves her running stride on by one update. The speed booster's boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done. How long each picture of the stride lasts depends on what carries her, so the stages come quicker as they go.
 
-**Gives** boolean.
+#### `count_completed_stride(self)`
+
+Counts a completed stride toward the boost, and says how long the first picture of the next lasts before her slowing. The boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done.
+
+**Gives** whole number: how many updates it lasts.
+
+#### `pace_as_boost_begins(self, admitted, waiting)`
+
+The stage at whose pace her stride starts again as her boost begins: as many as the sounds the echo's request found waiting.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `admitted` | boolean | Whether the echo's sound is to be heard, and was not turned away. |
+| `waiting` | whole number | How many sounds it found waiting. |
+
+**Gives** whole number: the stage, from 0; one past the last where as many sounds waited as there are stages.
+
+#### `stride_picture_updates(self, picture)`
+
+How many updates a picture of her stride lasts now: by her dash and the boost's stage while her movement left her momentum, and otherwise its own length, each slowed as she is. As the cartridge animates her before it answers her input, a run whose input asks nothing, which ends her momentum, is timed as she moved.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `picture` | whole number | Which picture of the stride, from 0. |
+
+**Gives** whole number: how many updates.
+
+#### `stride_slowing(self)`
+
+The updates added to each picture of her stride that follows another: as many as her pictures are then held longer, by the liquid she is in or by what clings to her, as the cartridge adds its delay to every picture of her animation.
+
+**Gives** whole number.
+
+#### `show_suit_put_on(self)`
+
+The suit being put on is seen on her from now, as its light shows it.
+
+#### `suit_item_picture(self)`
+
+The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `suit_being_put_on(self)`
+
+The suit that is hers but not yet seen on her, by its equipment's name; empty when none is.
+
+**Gives** text.
+
+#### `waits_to_announce_suit(self)`
+
+Whether she is still held for the suit's item, held until the suit is on: asked each update from the light going out, it counts the light's wait after it (message after) and announces the item as the wait runs out. No when no item is held.
+
+**Gives** boolean: whether she is.
+
+#### `announce_suit_now(self)`
+
+Announces the suit's item held until it was on, at once, if one is held.
+
+#### `turn_to_face_forward(self)`
+
+What the cartridge's turn to face the screen where she stands does to her place, once she has the front view's form (taken with no feeling for room, as the cartridge sets the front pose outright): unless the body she had was the front view's already, she is lifted three pixels, whatever is above her, and the view takes her to have stood there. Her body keeps the shape it had until her next update, so it still says which she had. The states in which she turns so call it as they are entered.
+
+#### `orbit_travel(self)`
+
+How far a crash's echoes have turned about her, which one crash leaves for the next.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `follower(self)`
+
+What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
+
+**Gives** something of the game's own, to keep and to give back or nil.
 
 #### `is_spin_jumping(self)`
 
@@ -3435,6 +4023,24 @@ Whether she is in a spin jump.
 #### `is_spinning_in_the_air(self)`
 
 Whether she spins in the air: in a spin jump, or off a wall.
+
+**Gives** boolean.
+
+#### `hears_item_selected(self)`
+
+Whether a change of the item selected sounds now: not while she spins in the air, looks through the scope or has the grapple's line out.
+
+**Gives** boolean.
+
+#### `can_be_carried_off(self)`
+
+Whether a claw that carries its catch off can take hold of her now: not while she spins, is on the grapple beam (swinging, held in place by it or against a wall by it), is thrown back by a hurt, or is seized already.
+
+**Gives** boolean.
+
+#### `stands_at_rest(self)`
+
+Whether she stands at rest: standing, facing a side or forward.
 
 **Gives** boolean.
 
@@ -3453,134 +4059,6 @@ Shows her colours, as they stand, on something that is not hers, or takes them b
 | `thing` | something of the game's own, to keep and to give back | What draws the picture. |
 | `shown` | boolean | Whether it is shown them; otherwise they are taken back. |
 
-#### `can_stand_drained(self)`
-
-Whether, drained, she has the strength to get up; false while she is not drained.
-
-**Gives** boolean.
-
-#### `pose_drained(self, pose)`
-
-Puts her, drained, in a pose; she is left as she is while she is not drained.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
-
-#### `be_drained_in(self, pose)`
-
-Leaves her drained in a pose: drained already she is put in it, and up again she is drained again, what she was doing going on moving her beneath it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `pose` | one of "pinned", "kneeling", "struggling", "getting_up", "standing", "frozen", "released" | The pose. |
-
-#### `let_go_from_beam(self)`
-
-Lets her go from the beam that pinned her; she is left as she is while she is not drained.
-
-#### `begin_drained_glow(self)`
-
-Has her, drained, glow with every colour in turn, each held for an update.
-
-#### `slow_drained_glow(self, most)`
-
-Has each colour of her glow held an update longer, up to a most.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `most` | whole number | The most updates a colour is held. |
-
-#### `end_drained_glow(self)`
-
-Ends her glow.
-
-#### `scope_starts(self, input)`
-
-Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a wall: she is told to look through it (use xray); time is not held still, as the cartridge's run handler takes the scope up only while it runs; she was so on her update before as well; she is not settling from a landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no power bomb's blast is under way.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `input` | something of the game's own, to keep and to give back | What she is told on this update. |
-
-**Gives** boolean: whether it does.
-
-#### `take_up_scope(self)`
-
-The scope taken up: she looks through it, unless its beam is still open from before, left on its course or stranded beneath her own control, when taking it up only finishes that beam, as the cartridge's second setup under direct G-Mode does, and she goes on as she is.
-
-**Gives** xray_state or nil: the state she looks through it in; null where she goes on as she is.
-
-#### `stand_up_as_the_scope_ends(self)`
-
-Stands her up as the scope ends that held time still about her own control: a crouched body is left for the crouch, in the scope's state or out of it, and anything else for standing, at once, as the cartridge's end of the scope puts her pose and her movement at rest whatever she was doing (the stand-up glitch), and leaves her speeds as they are. She takes the form outright, her feet where they were and no room felt for it, as the cartridge's end of the scope lifts her middle by as much as the new pose is taller.
-
-#### `reads_as_holding_shine(self)`
-
-Whether she reads as holding a shine, as a jump into a windup and her body's flicker test it: a stored shine, or a crystal flash's colouring still showing, or what is left of a spark's glow standing uncounted, both of which the cartridge keeps in the stored shine's timer. A finished flash's colouring, ending, is not: the cartridge's finish clears that timer on the update it lets her go.
-
-**Gives** boolean.
-
-#### `begin_crystal_flash_colouring(self)`
-
-A crystal flash's colouring of her begins.
-
-#### `finish_crystal_flash_colouring(self)`
-
-The crystal flash is done, and its colouring ends at the end of the update after.
-
-#### `power_bomb_blast_ended(self, bomb)`
-
-A power bomb of hers has ended its blast as this update opens: a crystal flash may start this update, if she lies exactly where it lies, and her sounds are then asked for again. The bomb waits to be told. Beneath a message, on an update she does not play, the flash is offered at once, by what was held on the last update she played, as the cartridge offers it whatever the game is doing; nothing is asked for again then.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `bomb` | power_bomb | The bomb, still in the room until it is told whether a flash takes it. |
-
-#### `crystal_flash_blast_ended(self)`
-
-The blast a crystal flash of hers started has ended: her sounds are asked for again, unless it ended beneath a message, and no flash is offered.
-
-#### `begin_crystal_flash_blast(self)`
-
-The rise of her crystal flash is done: the flash's own blast begins where she has risen to, and the power bomb's hold is let go.
-
-#### `give_up_crystal_flash_blast(self)`
-
-A crystal flash that ends before its rise is done lets the bomb kept for it go.
-
-#### `resume_sounds_after_blast(self)`
-
-As a blast ends, the sounds it turned away are asked for again.
-
-#### `start_crystal_flash_if_offered(self)`
-
-Starts a crystal flash if a power bomb's blast ended where she lies as this update opened, as the cartridge offers one only then; she may be doing anything. Her sounds are then asked for again, by what she is doing once the flash has been offered: a flash begun from a spin asks for the charge's sound, not the spin's.
-
-#### `offer_crystal_flash(self, bomb)`
-
-Offers her the crystal flash as `bomb`'s blast ends: it starts if she lies exactly where the bomb lies and may start one, and otherwise the bomb leaves.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `bomb` | power_bomb | The bomb, by the whole pixel it lies at; kept for the flash's own blast if one starts. |
-
-#### `pin_in_beam(self, can_stand)`
-
-Pinned by a beam that drains her, as Mother Brain's great beam pins her (pinned), able to get up later as `can_stand` says. A crystal flash she is in is held off beneath it, and goes on as the beam lets her go, as the cartridge's beam sets her pose and holds her movement without taking the flash's.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `can_stand` | boolean | Whether she has the strength to get up when Up is pressed, once she is let go. |
-
-#### `let_fall_drained(self, can_stand)`
-
-Lets her fall drained, on her knees with her feet where they were, as the cartridge's drained setup raises her by the difference of the two heights as it lets her fall, in the air as on the ground: as the giant Metroid's drain ends and as Mother Brain's beam lets her go, which come to the same setting of her pose. A shinespark's crash still playing out, or a crystal flash, goes on carrying her until her fall comes, as the cartridge's setup leaves her movement to the drained pose's own later command; a crash that ends first stands her up as any crash's end does, and a flash that has not ends there, its colouring kept.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `can_stand` | boolean | Whether she has the strength to get up when Up is pressed. A spark's crash takes no notice of it. |
-
 #### `power(self, name)`
 
 The body power of the given name, or null when her data gives her none of that name.
@@ -3590,41 +4068,6 @@ The body power of the given name, or null when her data gives her none of that n
 | `name` | text | The power's name in her data, one of hit kinds. |
 
 **Gives** something of the game's own, to keep and to give back or nil: the power; null for none.
-
-#### `carry_knockback_on(self, left, counted_this_update)`
-
-Takes on what is left of the knockback a damage boost was counting as she leaves the boost. It goes on counting at the end of each of her updates, and as it runs out her rise is over, whatever she is doing by then. `counted_this_update` says the boost has counted this update of it already, as one that is let go has and one left by landing has not: it is then next counted on the update after.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `left` | whole number of updates left | The updates of the knockback still to come; one that is over leaves her none to carry. |
-| `counted_this_update` | boolean | Whether this update is among those already counted off it. |
-
-#### `end_carried_knockback(self)`
-
-Ends what she carries of a knockback she left a damage boost with, as a shinespark's windup ends a knockback.
-
-#### `carried_knockback_ends_now(self)`
-
-Whether the knockback she carries runs out as this update ends: its last update is this one, not yet counted.
-
-**Gives** boolean.
-
-#### `knockback_is_handed_back(self)`
-
-Whether a knockback she left for a damage boost is still the one she is in. Its movement went back to her pose, but, as the cartridge has it, only its time running out finishes it (or a shinespark's windup, which ends any knockback). Until then no hit knocks her back: a hit's time becomes the time it has left.
-
-**Gives** boolean.
-
-#### `note_refill_ended(self)`
-
-A refill from her reserves has ended as this update begins: she is her own again on it.
-
-#### `looks_for_knockback_end(self)`
-
-Whether the end of a knockback she carries is looked for on this update: on an update of her own, and not while she is refilled from her reserves nor on the update that refill ends on. The cartridge's refill does not run the part of her update that finishes a knockback, though the knockback's time is counted through it; so its last update waits, and a hit taken before she is next her own gives it a hit's time to run again.
-
-**Gives** boolean.
 
 #### `take_hit_regardless(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
 
@@ -3651,37 +4094,9 @@ The medium she was in as her last update ended: that of the liquid her feet were
 
 **Gives** something of the game's own, to keep and to give back.
 
-#### `fired(self, weapon, shots)`
-
-What firing does to her: a beam or a missile holds her own bombs off her for its count.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `weapon` | text | What was fired, by its name in her arsenal; a bomb holds nothing off. |
-| `shots` | table, a list of shot | What the firing launched. |
-
 #### `moves_as_airborne(self)`
 
 Whether what she is doing is one of the cartridge's movements of the air, which is not whether anything lies under her: a jump, a spin, a fall, a wall jump, the flight out of a swing on the grapple beam, and the ball off the ground. Thrown by a bomb she is as she was thrown (moves as airborne). Thrown back by a hurt or boosted by one, turning about in the air, changing her posture, on the grapple beam, or in any of her special moves she is not, wherever she is. What chooses by her movement and not by her place, as Mother Brain chooses her attacks, asks this.
-
-**Gives** boolean.
-
-#### `bomb_jump(self, bomb_x, bomb_y)`
-
-Throws her as a bomb of her own lies against her: straight up when the bomb was beneath her middle, and to the side away from it otherwise. The ball in her control is thrown as it is, and one already being thrown is thrown afresh. Upright she is thrown in a jump's pose from standing, a wall stop, a run, a crouch, a fall, walking backwards, a wall jump or the grapple, where the jump's body fits as the throw is taken (enters in); a jump, a spin, a turn and every other state refuse the throw, an upright throw under way among them. Thrown back by a hurt she is thrown in the knockback's pose once it has run out (waits out).
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `bomb_x` | number | Where the bomb lies in the room, by its whole pixel across. Across. |
-| `bomb_y` | number | Where the bomb lies in the room, by its whole pixel across. Down. |
-
-#### `withdraw_bomb_throw(self)`
-
-Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb asks for another loses the asking, as the cartridge's end of a bomb jump clears the bomb's request, made earlier in that update, before her pose changes are taken.
-
-#### `takes_upright_bomb_jump(self)`
-
-Whether what she is doing takes a bomb's throw upright: standing, in the front view too, stopped at a wall, running, crouching, falling, walking backwards, a wall jump or the grapple; and a crystal flash going on in the front view a suit left her in, as the cartridge goes by her pose, the suit's standing one, and not by the flash's movement. Every other state turns it down.
 
 **Gives** boolean.
 
@@ -3703,12 +4118,6 @@ Has the view take her to have moved no more than placed view cap each way on thi
 
 Holds the view to following her by placed view cap and its one pixel more, each way, once a Yapping Maw or Draygon has placed her, as the cartridge's cap for those two does: where she stands that far or further from where the view takes her to have stood, she is taken to have stood that far off, on the side she moved toward, past her and not behind her. Only the distance reaches the view, which goes the way she went; the side decides which of the two parts of a pixel is taken from the other. A view that has tracked nothing since it was placed is left as it is.
 
-#### `charged_for(self)`
-
-How many updates the shot has been held toward a charged shot; 0 while she charges none.
-
-**Gives** whole number.
-
 #### `launch_shinespark(self, across, down)`
 
 Launches her in a shinespark at once, whatever she is doing, with no shine stored needed and no windup: she first moves in it on her next update. A shine she has stored is spent. The way she faces is left as it is.
@@ -3717,32 +4126,6 @@ Launches her in a shinespark at once, whatever she is doing, with no shine store
 | --- | --- | --- |
 | `across` | whole number | The way she flies across: 1 right, -1 left, 0 neither. |
 | `down` | whole number | The way she flies up or down: -1 up, 0 neither. |
-
-#### `charge_reaches_spin(self)`
-
-Whether a charge has been held long enough to make a spin an attack.
-
-**Gives** boolean.
-
-#### `charge_is_sounding(self)`
-
-Whether a charge has been held long enough to have begun to sound.
-
-**Gives** boolean.
-
-#### `charge_reaches(self, updates)`
-
-Whether her beam's charge reads as held for at least `updates` updates, as every rule of hers that asks of it reads it: her weapons' charge, or past every count while a hyper shot's count runs. One update asks whether she holds a charge at all.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `updates` | whole number | How long the attack must have been held charging. |
-
-**Gives** boolean: whether it does.
-
-#### `flare_counted_back(self)`
-
-Her flare has counted its fast ring of sparks back onto its first picture: a hyper shot's count is over, and a charge kept through the gift of the hyper beam is gone with it, as the cartridge clears it.
 
 #### `first_shot_stands(self)`
 
@@ -3780,61 +4163,6 @@ The pool her beams, missiles and super missiles share their places in.
 
 **Gives** text.
 
-#### `grapple_point(self)`
-
-Where her grapple beam starts: as a shot does, at the places her data gives the line.
-
-**Gives** x: number, y: number.
-
-#### `standing_grapple_origin(self)`
-
-Where the grapple's line leaves a standing body from its place, for the way she faces and aims, with nothing taken off for how high her pose holds her: what a line that holds her in place puts her by.
-
-**Gives** x: number, y: number.
-
-#### `origin(self, origins, moonwalk_runs, way_facing?, way_aim?)`
-
-The place of `origins` for how she stands, faces and aims, raised by how high her pose holds her arm. Her running places hold while she runs, and while she moonwalks aiming diagonally up. Given a `way`, the place is that of its facing and aim in place of hers.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `origins` | something of the game's own, to keep and to give back | The places, by stance, facing and aim; where none is given for hers, the engine's own muzzle is taken. |
-| `moonwalk_runs` | boolean | Whether a moonwalk aiming diagonally up takes the running places. |
-| `way_facing` | one of "left", "right"; may be left out | The facing and aim to take in place of hers; null for hers. |
-| `way_aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The facing and aim to take in place of hers; null for hers. |
-
-**Gives** x: number, y: number: the place in the room, as she stands now; her own place in the morph ball.
-
-#### `holds_arm_out(self)`
-
-Whether her pose holds her arm cannon out, so that what shows at its end shows: standing, running, crouching, in a plain jump or a fall, moonwalking and turning; not in the ball, a spin or a wall jump, nor while she is thrown, held, facing forward or doing anything else that keeps her from firing.
-
-**Gives** boolean.
-
-#### `flare_point(self)`
-
-Where the flare at the end of her arm cannon lies: at the place her data gives it for how she stands, faces and aims, raised as a shot's start is. Its running places hold only while she runs; while she turns it lies at the place of the aim the turn holds, the same whichever way she turns.
-
-**Gives** x: number, y: number.
-
-#### `grapple_flare_point(self)`
-
-Where the flare of her grapple beam lies, and its line is laid from. Swinging, it is the point her body hangs from. Held in place by the line, it is the place her data gives the flare for a standing body, as it stands. Otherwise, as the line reaches out, it is that place for how she stands, faces and aims, raised as a shot's start is; the running places hold only while she runs.
-
-**Gives** x: number, y: number.
-
-#### `raised(self, offset_x, offset_y, handed_aim?)`
-
-A place her data gives from her own, raised by how high her pose holds her arm; for a shot handed to her turn, by the height of the `handed_aim` it was handed with, as the cartridge's turn took its pose from it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `offset_x` | whole number | How far right and down of her place it is before it is raised, in pixels. Across. |
-| `offset_y` | whole number | How far right and down of her place it is before it is raised, in pixels. Down. |
-| `handed_aim` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The aim of the shot handed to her turn; null for how she holds her weapon now. |
-
-**Gives** x: number, y: number: the place in the room.
-
 #### `in_a_jumps_pose(self)`
 
 Whether she is in a jump's or a fall's pose: jumping, falling, or thrown upright by a bomb, which keeps her jump's pose.
@@ -3871,32 +4199,6 @@ The aim of the first pose of a jump from the ground, as the cartridge chooses it
 
 **Gives** one of "forward", "diagonal_up", "up", "diagonal_down", "down": the aim.
 
-#### `spends_shine(self, stance)`
-
-Whether taking up `stance` in a jump spends a stored shine on a shinespark: aiming level with her arm at rest, aiming up, or aiming diagonally up.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stance` | something of the game's own, to keep and to give back | How she aims and holds her arm in the jump. |
-
-**Gives** boolean: whether it does.
-
-#### `lose_one_to_drain(self, amount)`
-
-Takes one of a count that holds any, as Mother Brain's beam drains her: one run below nought, as a crystal flash can leave it, is emptied, and the controls are told that it was, as the cartridge's drain puts the item away.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `amount` | text | The count's name, one of her ammunition's. |
-
-#### `store_shine(self)`
-
-Stores a shine, as crouching at full boost does.
-
-#### `count_stored_shine(self)`
-
-Counts the stored shine's time down, once an update, and asks for its sound a while after it is stored. As on the cartridge, neither is done while a drained Samus glows, nor on the update a charged shot's or a hyper shot's glow ends and her suit is shown again.
-
 #### `hold_hurt_for_spark(self)`
 
 A flying shinespark holds a hurt at its own count: none is heard while it flies, nor colours her.
@@ -3915,18 +4217,6 @@ Counts a hurt on, once an update, just before her colours are chosen, and says t
 
 Asks again, at the priority that gives way late, for the sound a hurt cut short: her spin's while she spins, or else arms the charge's sound to be asked for again where a charge has begun to sound and the attack is held; with her grapple beam out, the grapple's own sound and nothing else. A wall jump asks for neither: which of the spin's sounds is its own is not kept.
 
-#### `spend_shine(self)`
-
-Ends the stored shine, and with it any crystal flash's colouring that read as one: used up by a shinespark or a crystal flash, or ended as the X-ray's colouring of her takes their place.
-
-#### `boost_fully(self)`
-
-Brings her straight to full boost, as a shinespark does.
-
-#### `end_boost(self)`
-
-Ends her boost.
-
 #### `reconcile_after_pause(self)`
 
 What follows, as a pause ends, from what was switched on or off on its pages. Her beams show the colours of those now switched on. With the speed booster switched on, a run that has its momentum and no boost begun begins one; with it switched off her boost and her run's momentum end and her echoes are gone at once. With the spring ball switched either way, the ball is taken to be on the ground where it is.
@@ -3935,35 +4225,9 @@ What follows, as a pause ends, from what was switched on or off on its pages. He
 
 Clears the record of her moves that a shot takes its share of her speed from, as the cartridge does once her shots have been fired and have moved, before the enemies act ($90:EB05). It is cleared as she comes to move; what becomes a shot of hers on an enemy's turn before that, turned another way, has it cleared first, and so takes nothing of her movement. Not while her reserves refill her or she is dying: the cartridge clears it only where it handles her firing, which it does not then (it does under the X-ray scope), so what her last moves recorded is still there for the first shot afterwards.
 
-#### `show_suit_put_on(self)`
-
-The suit being put on is seen on her from now, as its light shows it.
-
-#### `suit_item_picture(self)`
-
-The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `suit_being_put_on(self)`
-
-The suit that is hers but not yet seen on her, by its equipment's name; empty when none is.
-
-**Gives** text.
-
 #### `show_new_beam_colours(self)`
 
 Shows the colours of the beams she has switched on, if she owns a beam she did not when this last looked.
-
-#### `waits_to_announce_suit(self)`
-
-Whether she is still held for the suit's item, held until the suit is on: asked each update from the light going out, it counts the light's wait after it (message after) and announces the item as the wait runs out. No when no item is held.
-
-**Gives** boolean: whether she is.
-
-#### `announce_suit_now(self)`
-
-Announces the suit's item held until it was on, at once, if one is held.
 
 #### `choose_own_state(self, current)`
 
@@ -3984,139 +4248,6 @@ Whether she keeps, on this update, the aim she landed in: she is settling from a
 | `current` | player_state | What she is doing; only a stand still settling keeps an aim so. |
 
 **Gives** boolean: whether she does.
-
-#### `grapple(self)`
-
-Her grapple beam, when her scene gives her one.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `line_is_out(self)`
-
-Whether her grapple beam's line is out.
-
-**Gives** boolean.
-
-#### `xray_is_open(self)`
-
-Whether her X-ray scope's beam is open.
-
-**Gives** boolean.
-
-#### `line_holds(self)`
-
-Whether her grapple beam's line has hold of something.
-
-**Gives** boolean.
-
-#### `drop_from_line(self)`
-
-Has her grapple beam drop her, where she has one.
-
-#### `flare(self)`
-
-The flare at the end of her arm cannon while she holds a charge.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `xray(self)`
-
-Her X-ray scope, when her scene gives her one.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `suit_light(self)`
-
-The light that puts a suit on her as she collects it, which her scene must give her: it says how long collecting one lasts.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `visual(self)`
-
-How she is drawn, when her scene gives her a picture.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `head_turn(self)`
-
-Where her head is in the turn her picture shows (head turn); null while it shows none.
-
-**Gives** number or nil.
-
-#### `parts(self)`
-
-Her parts, as her scene gives them: found by name the first time any is asked for, and kept, as they never change. Each was found by its name every time it was asked for, several times an update, a Godot path made from the name each time.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `special_attack_beam(self)`
-
-The beam whose special attack she can let loose: she must carry just one of the wave, ice, spazer and plasma beams. Null when she carries none of them or more than one.
-
-**Gives** text or nil: the beam's name; null for none.
-
-#### `let_loose_special_attack(self, beam)`
-
-Spends a power bomb on a special attack, as the cartridge spends it before the attack is tried, and puts the attack's lights out: the charge is forgotten when they go. With none to spend the attack is had for nothing, as the cartridge's count stops at nought; with none left the last of them is used, whether or not the lights went.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `beam` | text | The one beam she carries, as special attack beam gives it. |
-
-#### `put_out_special_attack(self, beam)`
-
-The special attack of `beam` puts its four lights out about her, each taking the place of its part among her shots: an attack with a trailing pair lets its last two loose as that shot. It sets her wait to that of her beams' charged shot and sounds. False, and nothing put out, where its kind is refused while a light of its own holds the first place (refused by).
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `beam` | text | The beam whose attack it is, a key of special attack shots. |
-
-**Gives** boolean: whether it was put out.
-
-#### `throw_bomb_spread(self)`
-
-Throws the five bombs of a spread from where she is, in whole pixels as the cartridge starts them, higher the longer the throw was wound up.
-
-#### `ball_uses_up_charge(self, held, lays_power_bomb)`
-
-Whether the morph ball uses up the beam charge carried into it this update, as the cartridge has it: letting the attack go does; with it held, a bomb refused for want of a fresh press does, unless she has no bombs to lay or a power bomb of hers is still out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `held` | boolean | Whether a shot is held on this update. |
-| `lays_power_bomb` | boolean | Whether the shot is a power bomb's. |
-
-**Gives** boolean: whether it does.
-
-#### `spend_charge_on_shinespark(self)`
-
-A shinespark's windup uses up her charge; one that had begun to sound stops her sounds, at a priority that gives way late, as the cartridge does.
-
-#### `forget_charge(self)`
-
-Throws the beam's charge away, and everything that remembers it: a charge dropped so is never hushed later, as the cartridge hushes only a charge let go that fires nothing.
-
-#### `weapon_asked(self, input)`
-
-The weapon she is told to fire: that of the item whose intent she is told, as she now is, and otherwise bombs in the morph ball and the beam anywhere else. The grapple beam is none; nor does anything fire while she is told to look through her scope. A spin jump and a wall jump fire none and leave the charge as it is, as the cartridge's do: the shot straightens a spin out instead, and the jump it becomes fires.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `input` | something of the game's own, to keep and to give back | What she is told on this update. |
-
-**Gives** text: the weapon's name; empty for none.
-
-#### `hand_items(self)`
-
-What she can be armed with, in the order the choice goes round it, with the intent that uses each and what it fires.
-
-**Gives** table of something of the game's own, to keep and to give back by text.
-
-#### `suit_divisor(self)`
-
-What her suit divides damage by: a hit's, her ongoing damage's and a Metroid's drain.
-
-**Gives** whole number.
 
 #### `raised_by_dash(self, speed, off_wall)`
 
@@ -4186,81 +4317,6 @@ Whether a crouch the input asked to carry on, `to`, is a stand-up refused for wa
 
 **Gives** boolean: whether it is.
 
-#### `breathe(self)`
-
-Lets a bubble out, on the clock's cadence, while her mouth is under water and no bubble holds it off: the bubble rises from by her head, and a number is drawn for which of its two sounds is heard. In a room with no water her mouth is under unless it is above the room, as the cartridge reads the water's line there.
-
-#### `kick_up_wall_jump_dust(self)`
-
-Leaves a wall jump's dust at the bottom row of her body, behind the way she now faces, as the cartridge does; none with her feet in a liquid, whatever her suit.
-
-#### `be_shown_unplayed(self, shot_held)`
-
-Shows her on an update she is not played on, as a door's waits and fades show her: what is looked at once she has been shown is looked at then too, by whether a shot is held on that update, and by how the last update she was played on began. So a spin that update ended has its sound's stop asked for again on every such update, as the cartridge asks it, and the first of a door's, on which sounds are still let in, puts it in the queue once more.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot_held` | boolean | Whether a shot is held on that update, as the controls say. |
-
-#### `stop_ended_sounds(self, shot_held)`
-
-As the cartridge does once she has been shown: on the update her boost ends the speed booster's sound is stopped, and on the update a spin or a wall jump ends the spin's is. Quicksand that stops her momentum forgets the boost's sound without stopping it. The attack is as `input` holds it: the input of the update she is shown on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot_held` | boolean | Whether a shot is held on that update. |
-
-#### `step_footsteps(self)`
-
-Asks for her footsteps' sound on the last update of each picture of her stride that brings a foot down, as the cartridge does: not in a boss's room, not while she holds a shine as the game's tests see it, not once the boost is at its full stage, and not while a scene is showing her. The request counts among the sounds waiting whether or not it is heard.
-
-#### `step_stride(self)`
-
-Moves her running stride on by one update. The speed booster's boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done. How long each picture of the stride lasts depends on what carries her, so the stages come quicker as they go.
-
-#### `count_completed_stride(self)`
-
-Counts a completed stride toward the boost, and says how long the first picture of the next lasts before her slowing. The boost is counted in strides: each one completed with momentum and the dash held counts one off the stage she is at, and with none left the stage is done.
-
-**Gives** whole number: how many updates it lasts.
-
-#### `pace_as_boost_begins(self, admitted, waiting)`
-
-The stage at whose pace her stride starts again as her boost begins: as many as the sounds the echo's request found waiting.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `admitted` | boolean | Whether the echo's sound is to be heard, and was not turned away. |
-| `waiting` | whole number | How many sounds it found waiting. |
-
-**Gives** whole number: the stage, from 0; one past the last where as many sounds waited as there are stages.
-
-#### `stride_picture_updates(self, picture)`
-
-How many updates a picture of her stride lasts now: by her dash and the boost's stage while her movement left her momentum, and otherwise its own length, each slowed as she is. As the cartridge animates her before it answers her input, a run whose input asks nothing, which ends her momentum, is timed as she moved.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `picture` | whole number | Which picture of the stride, from 0. |
-
-**Gives** whole number: how many updates.
-
-#### `stride_slowing(self)`
-
-The updates added to each picture of her stride that follows another: as many as her pictures are then held longer, by the liquid she is in or by what clings to her, as the cartridge adds its delay to every picture of her animation.
-
-**Gives** whole number.
-
 #### `silence_low_energy_warning(self)`
 
 Turns the low-energy warning off and stops what sounds on its channel, as a save station that fills her does as it begins (save refill): while her energy is still low the warning starts again on her next update.
-
-#### `hold_name(self)`
-
-The name of how she holds her weapon, for her looks and the heights her shots leave from: her aim's, or, aiming level, how her arm is held where that has pictures of its own. In a jump steering the way she faces it is "moving"; in a jump or a fall with the attack held, or once it has been held in a run, "arm_out"; in a plain fall that has reached its fast-fall speed, "fast". Seized, it is the grab's own.
-
-**Gives** text.
-
-#### `keep_running_arm(self)`
-
-Keeps whether she runs with her arm held out, as the cartridge's running poses do: the attack held with her aim level takes the pose up, and it is kept, whether or not the attack is still held, until the run ends or aims another way.

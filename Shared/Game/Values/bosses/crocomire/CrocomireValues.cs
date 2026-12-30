@@ -59,17 +59,6 @@ public sealed partial class CrocomireValues : EnemyValues
     /// <summary>How many things it drops when its skeleton falls apart.</summary>
     public int DeathDrops { get; set; } = 16;
 
-    /// <summary>How many pixels from the view's left edge its fight keeps Samus while she faces right.</summary>
-    public int SamusInViewFacingRight { get; set; } = 64;
-
-    /// <summary>How many pixels from the view's left edge its fight keeps Samus while she faces left.</summary>
-    public int SamusInViewFacingLeft { get; set; } = 80;
-
-    /// <summary>
-    /// How many pixels from the view's left edge its skeleton's break-out keeps Samus, whichever way she faces.
-    /// </summary>
-    public int SamusInViewAtBreakOut { get; set; } = 224;
-
     /// <summary>How far past the left of the view its near edge may be for a step back to move it, in pixels.</summary>
     public int StepBackScreenReach { get; set; } = 260;
 
@@ -168,4 +157,94 @@ public sealed partial class CrocomireValues : EnemyValues
 
     /// <summary>How far across its room Samus is when the screen left of the bridge is shut to the view.</summary>
     public int BridgeLeftShutFromX { get; set; }
+
+    /// <summary>How hard the room shakes at its timeline's cue "shake", counted from one, the lightest.</summary>
+    public int ShakeStrength { get; set; } = 2;
+
+    /// <summary>How many updates the room shakes at its timeline's cue "shake".</summary>
+    public int ShakeUpdates { get; set; } = 5;
+
+    /// <summary>How far it steps at each cue of its charge near the spike wall, in pixels; left, where less than nothing.</summary>
+    public int WallChargeStep { get; set; } = -4;
+
+    /// <summary>How far to one side of its middle or the other a step of that charge raises dust, in pixels, before what chance adds.</summary>
+    public int WallChargeDustAcross { get; set; } = 32;
+
+    /// <summary>How far above its feet the dust it raises lies, in pixels.</summary>
+    public int DustAboveFeet { get; set; } = 16;
+
+    /// <summary>How far Samus is pushed, across and down, when she comes up against it, in pixels.</summary>
+    public Point BlockPush { get; set; } = new();
+
+    /// <summary>A power bomb's charge goes on while it has at least this many steps left to charge after the one it takes.</summary>
+    public int PowerBombChargeLeastSteps { get; set; } = 2;
+
+    /// <summary>How far apart the stages of its coming onto the bridge are, and the dust each raises, in pixels.</summary>
+    public int BridgeStageWidth { get; set; } = 16;
+
+    /// <summary>How far down the room the dust of its coming onto the bridge is raised, in pixels.</summary>
+    public int BridgeDustY { get; set; }
+
+    /// <summary>How far apart across the puffs of dust are as the bridge gives way, from where the bridge begins, in pixels.</summary>
+    public int BridgeCollapsePuffSpacing { get; set; } = 16;
+
+    /// <summary>How far down the room each puff of dust is as the bridge gives way, in pixels, from where the bridge begins on; one for each puff.</summary>
+    public List<int> BridgeCollapsePuffYs { get; set; } = [];
+
+    /// <summary>The quickening its sinking begins with from rest, as the bridge gives way under it and once a melt is over.</summary>
+    public Pixels SinkQuickeningFromRest { get; set; }
+
+    /// <summary>How much the quickening of its sinking grows each update.</summary>
+    public Pixels SinkQuickeningGrowth { get; set; }
+
+    /// <summary>The most the quickening of its sinking grows to.</summary>
+    public Pixels MostSinkQuickening { get; set; }
+
+    /// <summary>The most whole pixels an update it sinks at: past it, its speed keeps this many with its own part of a pixel.</summary>
+    public int FastestSink { get; set; } = 3;
+
+    /// <summary>How fast it begins to rise once it has rested under the acid, in pixels an update.</summary>
+    public int RiseStartSpeed { get; set; } = 3;
+
+    /// <summary>How much the slowing of its rise grows each update.</summary>
+    public Pixels RiseSlowingGrowth { get; set; }
+
+    /// <summary>The most the slowing of its rise grows to.</summary>
+    public Pixels MostRiseSlowing { get; set; }
+
+    /// <summary>The speed its rise takes on an update its slowing would have turned it back.</summary>
+    public Pixels RiseSpeedOnceSpent { get; set; }
+
+    /// <summary>How fast its skeleton drifts back along the river, in pixels an update.</summary>
+    public int RiverSpeed { get; set; } = 2;
+
+    /// <summary>How far down the room its skeleton drifts along the river, in pixels.</summary>
+    public int RiverY { get; set; } = 220;
+
+    /// <summary>Where its skeleton waits behind the hidden wall, and breaks through from, in the room's pixels: it has drifted there once it is left of it.</summary>
+    public Point BehindWallPlace { get; set; } = new();
+
+    /// <summary>How much faster across its skeleton falls each update.</summary>
+    public Pixels SkeletonQuickening { get; set; }
+
+    /// <summary>The most whole pixels an update its skeleton falls across at: past it, its speed keeps this many with its own part of a pixel.</summary>
+    public int SkeletonFastestAcross { get; set; } = 5;
+
+    /// <summary>How fast its skeleton falls down as it falls forward.</summary>
+    public Pixels SkeletonFallSpeed { get; set; }
+
+    /// <summary>How far across the room its skeleton lands and falls apart, in pixels.</summary>
+    public int SkeletonLandsX { get; set; } = 576;
+
+    /// <summary>How far its dead skeleton lies from where it fell apart, in pixels.</summary>
+    public Point DeadShift { get; set; } = new();
+
+    /// <summary>Where what its dead skeleton leaves is scattered.</summary>
+    public ScatterData DropScatter { get; set; } = new();
+
+    /// <summary>How many updates after its skeleton lies dead the fight counts as won; the way on opens on the first of them.</summary>
+    public int SettlingUpdates { get; set; } = 4;
+
+    /// <summary>How far either side of its middle the last dust is raised as the fight is won, in pixels.</summary>
+    public int FinalDustAcross { get; set; } = 16;
 }

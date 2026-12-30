@@ -7,7 +7,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 A Bang: a floating orb, a red core in a blue shell, that waits a moment, takes aim at Samus and drifts toward where she was, gathering speed; once she is well off its line it stops and aims again. Nothing in the room stops it, and no shot or bomb hurts it: each is spent on it, knocks it away and sets it growing, and once it has grown through its five sizes it bursts. The cartridge has it and places it in no room, and neither does this game: it is here for mods to place.
 
-It has all a [enemy](code-enemy.md) has.
+It has all a [drifter](code-drifter.md) has.
 
 A mod's code may take the place of any of what is under "what your code may give", for a thing whose data names the code. What it leaves out goes on as the game's own. The game's own of each is called by its name after `base_`, as `self:base_behave()`: given what the function takes, or, where that holds a hit, nothing, as it is given again what your function was. It is for your own thing alone.
 
@@ -110,16 +110,6 @@ Fires the charged shot of the beams Samus has on from its middle, toward her as 
 
 Plays one update of its moving about.
 
-#### `self:tick(interval)`
-
-Counts down the interval between changes of speed, and says when one is due.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `interval` | whole number | How many updates the next interval lasts, once this one is over. |
-
-**Gives** boolean: true on the update a change is due.
-
 #### `self:show_stage(part, shown, stage, timeline)`
 
 Plays one update of a part, begun anew on its timeline of a stage it does not show yet.
@@ -156,62 +146,6 @@ Sets it: the updates it goes on waiting. A knock leaves the count where it stand
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `wait` | whole number of updates left | The updates it goes on waiting. A knock leaves the count where it stands. |
-
-#### `self:interval()`
-
-The updates until its speed next changes, one count for gaining and for losing it.
-
-**Gives** whole number of updates left.
-
-#### `self:set_interval(interval)`
-
-Sets it: the updates until its speed next changes, one count for gaining and for losing it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `interval` | whole number of updates left | The updates until its speed next changes, one count for gaining and for losing it. |
-
-#### `self:angle()`
-
-The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.
-
-**Gives** whole number.
-
-#### `self:set_angle(angle)`
-
-Sets it: the line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `angle` | whole number | The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down. |
-
-#### `self:speed()`
-
-Its speed, in pixels an update, of which it drifts at nearly half; and what that next grows or lessens by.
-
-**Gives** number.
-
-#### `self:set_speed(speed)`
-
-Sets it: its speed, in pixels an update, of which it drifts at nearly half; and what that next grows or lessens by.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `speed` | number | Its speed, in pixels an update, of which it drifts at nearly half; and what that next grows or lessens by. |
-
-#### `self:gain()`
-
-Its speed, in pixels an update, of which it drifts at nearly half; and what that next grows or lessens by.
-
-**Gives** number.
-
-#### `self:set_gain(gain)`
-
-Sets it: its speed, in pixels an update, of which it drifts at nearly half; and what that next grows or lessens by.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `gain` | number | Its speed, in pixels an update, of which it drifts at nearly half; and what that next grows or lessens by. |
 
 #### `self:stage()`
 
@@ -391,16 +325,6 @@ Fires the charged shot of the beams Samus has on from its middle, toward her as 
 #### `move(self)`
 
 Plays one update of its moving about.
-
-#### `tick(self, interval)`
-
-Counts down the interval between changes of speed, and says when one is due.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `interval` | whole number | How many updates the next interval lasts, once this one is over. |
-
-**Gives** boolean: true on the update a change is due.
 
 #### `show_stage(self, part, shown, stage, timeline)`
 

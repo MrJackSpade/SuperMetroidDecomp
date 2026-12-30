@@ -22,21 +22,12 @@ namespace Game;
 /// </remarks>
 public sealed class WeaponReadout
 {
-    /// <summary>How many updates a count that has just reached nought shows before the beam's readout does.</summary>
-    public const int PutAwayUpdates = 30;
+    /// <summary>How long a count that has just reached nought shows before the beam's readout does, as the readout's data has it.</summary>
+    private readonly ReadoutColumnData _column;
 
-    /// <summary>
-    /// How many updates each thing it plays out lasts: the light of a charge let go fading along the meter; the picture lit as
-    /// it is chosen; the count kicked down by a shot; the meter's last section flashing as she can carry more; the count
-    /// flashing white to red as it reaches nought; and the sign of an endless thing bright after her beam is fired.
-    /// </summary>
-    private const int ChargeLight = 10, PictureLit = 3, KickUpdates = 5, PickupFlash = 50, EmptyFlash = 24, ReleaseLight = 8;
-
-    /// <summary>The item's picture, 11 by 10 within its edge, stands this far in from the column's left.</summary>
-    private const int PictureIn = 3, PictureTall = 10;
-
-    /// <summary>How far right the column stands from its place on each update after its count reaches nought, in its pixels; still once they run out.</summary>
-    private static readonly int[] Shake = [0, 2, -2, 2, -1, 1, -1, 0];
+    /// <summary>A readout that has read nothing of play yet.</summary>
+    /// <param name="column">The readout's column as its data has it, which says how long a count at nought shows before it is put away.</param>
+    public WeaponReadout(ReadoutColumnData column) => _column = column;
 
     /// <summary>What its colours are lightened toward, and darkened toward.</summary>
     private static readonly Color White = Colors.White, Black = Colors.Black;
@@ -105,7 +96,7 @@ public sealed class WeaponReadout
                 _emptied = (item, _updates);
                 // The last of what she had selected puts it away: its nought shows a while before the beam does.
                 if (last.Selected == item && input.Selected != item)
-                    _awayUntil = _updates + PutAwayUpdates;
+                    _awayUntil = _updates + _column.PutAwayUpdates;
             }
         }
 
@@ -158,13 +149,14 @@ public sealed class WeaponReadout
         if (_last is not { } input)
             return;
         var pen = new ReadoutPen(on, corner, scale);
-        int left = 0, bottom = WeaponReadoutRules.Height;
+        ReadoutColumnData column = look.Data.Column;
+        int left = 0, bottom = column.Tall;
         string item = _shown;
         Color colour = look.ColourOf(item, can), low = new(look.Data.Low), empty = new(look.Data.Empty);
         bool counted = input.Ammo.TryGetValue(item, out var ammo);
 
         // The dots: one for each thing Select steps through, the shown one lit, an item with none left hollow.
-        int dotsFrom = left + WeaponReadoutRules.DotsFrom(input.Ring.Count);
+        int dotsFrom = left + WeaponReadoutRules.DotsFrom(column, input.Ring.Count);
         for (int index = 0; index < input.Ring.Count; index++)
         {
             string each = input.Ring[index];
@@ -182,8 +174,8 @@ public sealed class WeaponReadout
 
         // A count reaching nought flashes white to red and, where the HUD moves, shakes; the dots keep still.
         int sinceEmptied = _emptied.Item == item ? _updates - _emptied.At : 99;
-        int shake = moves && sinceEmptied < Shake.Length ? Shake[sinceEmptied] : 0;
-        int kick = moves && _updates - _firedAt < KickUpdates ? 1 : 0;
+        int shake = moves && sinceEmptied < column.Shake.Count ? column.Shake[sinceEmptied] : 0;
+        int kick = moves && _updates - _firedAt < column.KickUpdates ? 1 : 0;
         left += shake;
         int meterTop = bottom - 8, valueTop = bottom - 17, pictureBottom = valueTop - 3;
         ReadoutMeterData? use = item.Length == 0 ? null : look.MeterOf(item);
@@ -196,58 +188,60 @@ public sealed class WeaponReadout
             WeaponReadoutRules.Level level = WeaponReadoutRules.LevelOf(amount, ammo.Capacity);
             Color figures = level switch { WeaponReadoutRules.Level.Low => low, WeaponReadoutRules.Level.Empty => empty, _ => White };
             Color meter = level switch { WeaponReadoutRules.Level.Low => low, WeaponReadoutRules.Level.Empty => empty, _ => colour };
-            if (sinceEmptied < EmptyFlash)
+            if (sinceEmptied < column.EmptyFlash)
                 figures = WeaponReadoutRules.Mix(White, empty, WeaponReadoutRules.Thirds(Math.Clamp((sinceEmptied - 3) / 18f, 0, 1)));
             DrawCount(pen, look, shown, ammo.Capacity, left, valueTop + kick, figures);
-            DrawMeter(pen, item, shown, ammo.Capacity, left, meterTop, meter);
+            DrawMeter(pen, column, item, shown, ammo.Capacity, left, meterTop, meter);
         }
         else
         {
-            bool bright = held >= 0 || _updates - _releasedAt < ReleaseLight;
-            pen.Picture(look, look.Data.Unlimited, left + PictureIn, valueTop + 2 + kick, WeaponReadoutRules.Mix(colour, White, bright ? 0.7f : 0.35f));
-            DrawUse(pen, item, use, held, left, meterTop, colour);
+            bool bright = held >= 0 || _updates - _releasedAt < column.ReleaseLight;
+            pen.Picture(look, look.Data.Unlimited, left + column.PictureIn, valueTop + 2 + kick, WeaponReadoutRules.Mix(colour, White, bright ? 0.7f : 0.35f));
+            DrawUse(pen, column, item, use, held, left, meterTop, colour);
         }
 
-        bool lit = _updates - _selectedAt < PictureLit || (held >= 0 && (item.Length > 0 || input.Charge >= 1));
-        pen.Picture(look, look.PathOf(item, lit, can), left + PictureIn, pictureBottom - PictureTall, White);
+        bool lit = _updates - _selectedAt < column.PictureLit || (held >= 0 && (item.Length > 0 || input.Charge >= 1));
+        pen.Picture(look, look.PathOf(item, lit, can), left + column.PictureIn, pictureBottom - column.PictureTall, White);
     }
 
     /// <summary>Draws a count in the middle of the column, with as many figures as the most she can carry has, the leading noughts dimmed.</summary>
     /// <param name="pen">What draws in the column's own pixels.</param>
     /// <param name="look">Whose figures they are.</param>
-    /// <param name="shown">The count, a climb's on its way; no more than <see cref="WeaponReadoutRules.MostShown"/> of it shows.</param>
+    /// <param name="shown">The count, a climb's on its way; no more than <see cref="ReadoutColumnData.MostShown"/> of it shows.</param>
     /// <param name="capacity">The most she can carry, which says how many figures there are.</param>
     /// <param name="left">Where the column's left edge is now, shaken or not.</param>
     /// <param name="top">Where the figures' top is now, kicked or not.</param>
     /// <param name="colour">What the figures are drawn in, all of them where the count is nought.</param>
     private static void DrawCount(ReadoutPen pen, ReadoutLook look, int shown, int capacity, int left, int top, Color colour)
     {
-        shown = Math.Min(shown, WeaponReadoutRules.MostShown);
+        ReadoutColumnData column = look.Data.Column;
+        shown = Math.Min(shown, column.MostShown);
         string figures = shown.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        int slots = WeaponReadoutRules.Slots(shown, capacity), from = left + WeaponReadoutRules.FiguresFrom(slots);
+        int slots = WeaponReadoutRules.Slots(column, shown, capacity), from = left + WeaponReadoutRules.FiguresFrom(column, slots);
         Color dim = shown == 0 ? colour : WeaponReadoutRules.Mix(colour, Black, 0.68f);
         for (int slot = 0; slot < slots; slot++)
         {
             int pad = slots - figures.Length;
             int figure = slot < pad ? 0 : figures[slot - pad] - '0';
-            pen.Figure(look, figure, from + slot * WeaponReadoutRules.FigurePitch, top, slot < pad ? dim : colour);
+            pen.Figure(look, figure, from + slot * column.FigurePitch, top, slot < pad ? dim : colour);
         }
     }
 
     /// <summary>Draws a counted item's meter: its sections, each filled as far as the count reaches into it, the last flashing as she can carry more.</summary>
     /// <param name="pen">What draws in the column's own pixels.</param>
+    /// <param name="column">How the sections are cut and how long the last flashes, as the readout's data has it.</param>
     /// <param name="item">What is counted, by which it is told whether she has just come to carry more of it.</param>
     /// <param name="shown">The count, a climb's on its way.</param>
     /// <param name="capacity">The most she can carry, which the sections are cut for.</param>
     /// <param name="left">Where the column's left edge is now, shaken or not.</param>
     /// <param name="top">Where the meter's top is.</param>
     /// <param name="colour">What the filled part is drawn in; the rest is the same, darkened.</param>
-    private void DrawMeter(ReadoutPen pen, string item, int shown, int capacity, int left, int top, Color colour)
+    private void DrawMeter(ReadoutPen pen, ReadoutColumnData column, string item, int shown, int capacity, int left, int top, Color colour)
     {
         Color track = WeaponReadoutRules.Mix(colour, Black, 0.72f);
-        int per = WeaponReadoutRules.PerSection(capacity);
-        (int From, int Width)[] sections = WeaponReadoutRules.Sections(capacity);
-        float flash = _picked.Item == item ? Math.Max(0, 1 - (_updates - _picked.At) / (float)PickupFlash) : 0;
+        int per = WeaponReadoutRules.PerSection(column, capacity);
+        (int From, int Width)[] sections = WeaponReadoutRules.Sections(column, capacity);
+        float flash = _picked.Item == item ? Math.Max(0, 1 - (_updates - _picked.At) / (float)column.PickupFlash) : 0;
         for (int index = 0; index < sections.Length; index++)
         {
             (int from, int width) = sections[index];
@@ -264,15 +258,16 @@ public sealed class WeaponReadout
     // grapple beam its line running out and the X-ray its cone opening from the middle; at rest a full bar.
     /// <summary>Draws the meter of a thing that needs no count: how far it is in use, or a full bar at rest.</summary>
     /// <param name="pen">What draws in the column's own pixels.</param>
+    /// <param name="column">How wide the meter is and how long the light of a charge let go lasts, as the readout's data has it.</param>
     /// <param name="item">What it is, by name; empty for her beam, whose meter is its charge.</param>
     /// <param name="use">How the item's meter fills as it is used; null for one that shows nothing of it, and for her beam.</param>
     /// <param name="held">How many updates it has been in use, or for her beam how far it is charged, in sixtieths; below nothing while neither.</param>
     /// <param name="left">Where the column's left edge is now, shaken or not.</param>
     /// <param name="top">Where the meter's top is.</param>
     /// <param name="colour">The item's own, which the bar at rest darkens and the filled part lightens.</param>
-    private void DrawUse(ReadoutPen pen, string item, ReadoutMeterData? use, int held, int left, int top, Color colour)
+    private void DrawUse(ReadoutPen pen, ReadoutColumnData column, string item, ReadoutMeterData? use, int held, int left, int top, Color colour)
     {
-        const int width = WeaponReadoutRules.Column;
+        int width = column.Wide;
         Color rest = WeaponReadoutRules.Mix(colour, Black, 0.25f), lit = WeaponReadoutRules.Mix(colour, White, 0.45f), hot = WeaponReadoutRules.Mix(colour, White, 0.8f);
         if (item.Length == 0 && held >= 0)
         {
@@ -283,8 +278,8 @@ public sealed class WeaponReadout
         }
         pen.Fill(left, top, width, 3, rest);
         int released = _updates - _releasedAt;
-        if (item.Length == 0 && released < ChargeLight)
-            pen.FillWithin(left, top, width, 3, WeaponReadoutRules.Mix(_releasedCharged ? hot : lit, rest, WeaponReadoutRules.Thirds(released / (float)ChargeLight)));
+        if (item.Length == 0 && released < column.ChargeLight)
+            pen.FillWithin(left, top, width, 3, WeaponReadoutRules.Mix(_releasedCharged ? hot : lit, rest, WeaponReadoutRules.Thirds(released / (float)column.ChargeLight)));
         else if (use is { } meter && held >= 0)
         {
             float share = Math.Min(1, held / (float)meter.Updates);

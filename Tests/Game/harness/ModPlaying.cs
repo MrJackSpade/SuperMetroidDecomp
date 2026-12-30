@@ -8,6 +8,7 @@ using Engine.Tests;
 using Engine.World;
 using Game.Menus;
 using Engine.Scripting;
+using Game.Loading;
 
 namespace Game.Tests;
 

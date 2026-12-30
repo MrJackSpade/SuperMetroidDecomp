@@ -1,0 +1,22 @@
+{
+ "fade_updates": 30,
+ "fade_levels": 15,
+ "scene_music_wait": 14,
+ "first_line_updates": 60,
+ "captivity_updates": 200,
+ "peace_updates": 240,
+ "crossfade_updates": 128,
+ "crossfade_levels": 32,
+ "crossfade_step_updates": 4,
+ "letter_updates": 5,
+ "final_page_updates": 128,
+ "second_press_hold_updates": 60,
+ "skip_held_updates": 180,
+ "caption_letter_updates": 16,
+ "caption_second_updates": 1,
+ "caption_hold_updates": 128,
+ "flash_levels": 31,
+ "flight_centre": { "x": 56, "y": 24 },
+ "drift_loop_width": 512,
+ "discovery_stop_x": 178
+}

@@ -131,7 +131,7 @@ public sealed class ShowcasePlay : UnattendedPlay
         public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes)
         {
             GameSession session = Session ?? throw new InvalidOperationException("The showcase was asked for its presses before its game began.");
-            if (session.Mode is Menus.AttractDemoMode)
+            if (session.Mode is Demos.AttractDemoMode)
                 throw new InvalidOperationException("The title began a demo during the showcase: a press of its script was not taken.");
             if (!_presses.TryPeek(out Press? press))
                 return ++_waited % ThroughOpening == 0 ? new HashSet<string> { GameAction.Jump.Name, GameAction.Confirm.Name } : new HashSet<string>();

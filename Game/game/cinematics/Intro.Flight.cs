@@ -46,20 +46,23 @@ public partial class Intro
         Finished,
     }
 
-    /// <summary>
-    /// How many updates each of the caption's letters shows before the next, how long its second wording shows before
-    /// the hold, and how long the whole caption is then held.
-    /// </summary>
-    private const int CaptionLetterUpdates = 16, CaptionSecondUpdates = 1, CaptionHoldUpdates = 128;
+    /// <summary>How many updates each of the caption's letters shows before the next.</summary>
+    private int CaptionLetterUpdates => Staging().CaptionLetterUpdates;
+
+    /// <summary>How many updates the caption's second wording shows before the hold.</summary>
+    private int CaptionSecondUpdates => Staging().CaptionSecondUpdates;
+
+    /// <summary>How many updates the whole caption is then held.</summary>
+    private int CaptionHoldUpdates => Staging().CaptionHoldUpdates;
 
     /// <summary>How many steps the white flash into the view from behind goes in, one an update: the cartridge's thirty-one levels of added white.</summary>
-    private const int FlashLevels = 31;
+    private int FlashLevels => Staging().FlashLevels;
 
     /// <summary>The point of the gunship's picture that stays put as it turns.</summary>
-    private static readonly Vector2 FlightCentre = new(56, 24);
+    private Vector2 FlightCentre => new(Staging().FlightCentre.X, Staging().FlightCentre.Y);
 
     /// <summary>How wide the loop is that what drifts round one drifts round.</summary>
-    private const int DriftLoopWidth = 512;
+    private int DriftLoopWidth => Staging().DriftLoopWidth;
 
     /// <summary>What is seen from behind the gunship, the farthest first; empty until the view turns.</summary>
     private readonly List<CinematicSprite> _rearView = [];
@@ -109,11 +112,11 @@ public partial class Intro
     /// <summary>How far the gunship's picture is turned, in 256ths of a turn.</summary>
     private int _flightAngle;
 
-    /// <summary>How many characters of the colony's name are shown.</summary>
-    private int _captionShown;
-
-    /// <summary>How many more updates until its next letter, or until its hold is over.</summary>
-    private int _captionWait;
+    /// <summary>
+    /// The typing of the colony's name: how many of its characters are shown, and how many more updates until its next
+    /// letter, or until its hold is over.
+    /// </summary>
+    private readonly TypedLetters _captionLetters = new();
 
     /// <summary>Whether the name is typed out and held.</summary>
     private bool _captionHeld;
@@ -311,8 +314,10 @@ public partial class Intro
     private void BeginCaption()
     {
         (_gunship ?? throw NotEntered()).Visible = false;
-        (_caption ?? throw NotEntered()).Visible = true;
-        (_flight, _captionShown, _captionHeld) = (Flight.Caption, 0, false);
+        PixelText caption = _caption ?? throw NotEntered();
+        caption.Visible = true;
+        _captionLetters.Begin(caption);
+        (_flight, _captionHeld) = (Flight.Caption, false);
         TypeCaptionLetter();
     }
 
@@ -323,9 +328,9 @@ public partial class Intro
     /// <param name="fade">The fade of the whole screen, begun once the hold is over.</param>
     private void StepCaption(ScreenFade fade)
     {
-        if (--_captionWait > 0)
+        if (_captionLetters.Waits())
             return;
-        if (_captionShown < (_caption ?? throw NotEntered()).Text.Length)
+        if (!_captionLetters.IsWhole)
         {
             TypeCaptionLetter();
             return;
@@ -334,11 +339,11 @@ public partial class Intro
         if (!_captionHeld)
         {
             _captionHeld = true;
-            _captionWait = CaptionHoldUpdates;
+            _captionLetters.Wait = CaptionHoldUpdates;
             if (!IsSubtitled)
                 return;
             (_captionSecond ?? throw NotEntered()).Visible = true;
-            _captionWait += CaptionSecondUpdates;
+            _captionLetters.Wait += CaptionSecondUpdates;
             return;
         }
 
@@ -349,13 +354,8 @@ public partial class Intro
     /// <summary>Shows the caption's next letter, a space coming with the letter after it.</summary>
     private void TypeCaptionLetter()
     {
-        PixelText caption = _caption ?? throw NotEntered();
-        string words = caption.Text;
-        _captionShown++;
-        while (_captionShown < words.Length && char.IsWhiteSpace(words[_captionShown - 1]))
-            _captionShown++;
-        caption.VisibleCharacters = _captionShown;
-        _captionWait = CaptionLetterUpdates;
+        _captionLetters.TypeNext(TypedLetters.Along.SpacesBefore);
+        _captionLetters.Wait = CaptionLetterUpdates;
     }
 
     /// <summary>Shows the gunship as the view now has it.</summary>

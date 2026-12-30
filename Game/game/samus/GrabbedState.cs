@@ -84,7 +84,7 @@ public partial class GrabbedState : PlayerState, IPlayerLook
     /// windup, has it to carry her on her first move once she is free.
     /// </summary>
     /// <param name="owner">Samus as she is seized, whose speed is put to nothing.</param>
-    public override void Enter(Player owner) => owner.Velocity = PixelVelocity.Zero;
+    public override void Enter(Player owner) => owner.BeGivenSpeed(PixelVelocity.Zero);
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)

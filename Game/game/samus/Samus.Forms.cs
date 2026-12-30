@@ -7,17 +7,8 @@ namespace Game;
 /// <summary>How Samus's body takes a taller form: by feeling for room above and below, as the cartridge does.</summary>
 public partial class Samus
 {
-    /// <summary>
-    /// The least half height of an upright body. With no room above or below, a body shorter than this, the ball's,
-    /// stays as it is where an upright one is put in the crouch.
-    /// </summary>
-    private const int SmallestUprightHalfHeight = 8;
-
-    /// <summary>
-    /// How much a body must grow for the blocks to be felt for in two goes, and the size of a block: such a growth is
-    /// first tried to the middle of the block step it ends in, and stops there when that is blocked.
-    /// </summary>
-    private const int TwoGoGrowth = 8, BlockSize = 16;
+    /// <summary>The size of a block, in pixels.</summary>
+    private const int BlockSize = 16;
 
     /// <summary>The middle of the block step a change of <paramref name="distance"/> whole pixels ends in: where its first go is tried to.</summary>
     /// <param name="distance">How far the body changes, in whole pixels; less than nothing for up.</param>
@@ -36,7 +27,7 @@ public partial class Samus
     protected internal override void DropIntoSmallerForm(int drop)
     {
         MoveOptions blocks = BodyMoves with { StoppedBySolids = false };
-        if (drop >= TwoGoGrowth)
+        if (drop >= Values.TwoGoGrowth)
         {
             Pixels middle = Pixels.FromWhole(MiddleOfBlockStep(drop));
             if (TryBodyDown(middle, blocks).Tried.Blocked)
@@ -127,7 +118,7 @@ public partial class Samus
         // With no room either way an upright body is put in the crouch, and the ball stays the ball.
         FormFit BlockedBothWays()
         {
-            if (now < SmallestUprightHalfHeight)
+            if (now < Values.SmallestUprightHalfHeight)
                 return Leaves(null, lift: 0, stoodThere: false);
             int crouch = HalfHeightOf(Crouching);
             return now < crouch ? Leaves(Crouching, -(crouch - now), stoodThere: true) : Leaves(Crouching, lift: 0, stoodThere: false);
@@ -147,7 +138,7 @@ public partial class Samus
         MoveResult FeelBlocks(int distance)
         {
             MoveOptions felt = distance < 0 ? blocksAbove : blocks;
-            if (Math.Abs(distance) >= TwoGoGrowth)
+            if (Math.Abs(distance) >= Values.TwoGoGrowth)
             {
                 int middle = MiddleOfBlockStep(distance);
                 MoveResult first = Feel(middle, felt, shapedAs: null, marksAlways: false);

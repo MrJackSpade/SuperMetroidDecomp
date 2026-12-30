@@ -34,8 +34,8 @@ internal static class ModernMapping
     {
         string none = session.Text.Get("mapping_none");
         string[] said = [.. rows.Where(row => row.Had != row.Has)
-            .Select(row => row.Has == none ? session.Text.Get("menus_mapping_lost", ("action", ModernWords.Cased(row.Words)))
-                : session.Text.Get("menus_mapping_moved", ("action", ModernWords.Cased(row.Words)), ("button", row.Has)))];
+            .Select(row => row.Has == none ? session.Text.Get("menus_mapping_lost", ("action", ModernWords.Cased(session.Text, row.Words)))
+                : session.Text.Get("menus_mapping_moved", ("action", ModernWords.Cased(session.Text, row.Words)), ("button", row.Has)))];
         return said.Length > 0 ? string.Join(". ", said) : null;
     }
 }

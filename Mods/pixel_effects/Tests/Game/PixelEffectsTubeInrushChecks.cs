@@ -104,7 +104,7 @@ public sealed class PixelEffectsTubeInrushChecks
         Samus samus = play.Samus;
         samus.Position = samus.Position with { Y = samus.Position.Y - Pixels.FromWhole(16) };
         samus.ChangeState(new FallingState());
-        samus.Velocity = samus.Velocity.WithY(Pixels.FromWhole(2));
+        samus.BeGivenSpeed(samus.Velocity.WithY(Pixels.FromWhole(2)));
         play.Step(Actions.ItemCancel);
         Expect.True(samus.State is HeldState { Was: FallingState }, $"the tube holds her falling (she is in {samus.State.GetType().Name})");
         PixelPosition before = samus.Position, last = before;

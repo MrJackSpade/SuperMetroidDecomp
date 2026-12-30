@@ -4,6 +4,7 @@ using Engine.Input;
 using Engine.Tests;
 using Game.Menus;
 using Godot;
+using Game.Loading;
 
 namespace Game.Tests;
 
@@ -232,7 +233,7 @@ public sealed class GameModsChecks
         play.Start();
         Expect.Equal(new Vector2I(2560, 1440), new Settings.WindowShape(play.Session.Configuration).WindowSize);
         play.Session.Step(new GameInput([], []));
-        Expect.True(play.Session.Mode is SettingsPassedOverMode, $"{play.Session.Mode.GetType().Name} is in control");
+        Expect.True(play.Session.Mode is SettingsPassedOverMode or ModernSettingsPassedOverMode, $"{play.Session.Mode.GetType().Name} is in control");
         play.Press(GameAction.Confirm);
         play.Session.Step(new GameInput([], []));
         Expect.True(play.Session.Mode is TitleMode, $"{play.Session.Mode.GetType().Name} is in control");
@@ -246,7 +247,7 @@ public sealed class GameModsChecks
         play.Install("needy", static _ => { }, "\"requires\": [\"gone\"]");
         play.Install("other", static _ => { });
         play.Start();
-        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control");
+        Expect.True(play.Session.Mode is IModFailureScreen, $"{play.Session.Mode.GetType().Name} is in control");
         play.Press(GameAction.Confirm);
         Expect.True(play.Session.Mode is TitleMode, $"{play.Session.Mode.GetType().Name} is in control");
         play.Session.Mods.Switch("other", on: false);
@@ -263,12 +264,12 @@ public sealed class GameModsChecks
         using var play = new ModPlay();
         play.Install("needy", static _ => { }, "\"requires\": [\"gone\"]");
         play.Start();
-        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control");
+        Expect.True(play.Session.Mode is IModFailureScreen, $"{play.Session.Mode.GetType().Name} is in control");
         play.Press(GameAction.Confirm);
         Expect.True(play.Session.Mode is TitleMode, $"{play.Session.Mode.GetType().Name} is in control");
         play.Session.ReadModsAgain();
         play.Session.Step(new GameInput([], []));
-        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control, with the mod still wrong");
+        Expect.True(play.Session.Mode is IModFailureScreen, $"{play.Session.Mode.GetType().Name} is in control, with the mod still wrong");
     }
 
     /// <summary>A mod whose code goes on without end is named to the player by its own name though a game begun since, beside its own, has not got it.</summary>
@@ -296,7 +297,7 @@ public sealed class GameModsChecks
         play.Mods.ReadAgain();
         play.Start();
         Expect.Equal("bare mod_no_manifest, needs mod_needs", string.Join(", ", play.Session.Mods.AllSetAside.Select(wrong => $"{wrong.Mod} {wrong.Words?.Name}").Order()));
-        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control");
+        Expect.True(play.Session.Mode is IModFailureScreen, $"{play.Session.Mode.GetType().Name} is in control");
         play.Press(GameAction.Confirm);
         Expect.True(play.Session.Mode is TitleMode, $"{play.Session.Mode.GetType().Name} is in control");
         play.Session.Mods.Uninstall("needs");
@@ -318,7 +319,7 @@ public sealed class GameModsChecks
             """));
         play.Start();
         Expect.Equal("older pictures.json", string.Join(", ", play.Session.Mods.AllSetAside.Select(wrong => $"{wrong.Mod} {wrong.File}")));
-        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control");
+        Expect.True(play.Session.Mode is IModFailureScreen, $"{play.Session.Mode.GetType().Name} is in control");
         play.Press(GameAction.Confirm);
         Expect.True(play.Session.Mode is TitleMode, $"{play.Session.Mode.GetType().Name} is in control");
     }

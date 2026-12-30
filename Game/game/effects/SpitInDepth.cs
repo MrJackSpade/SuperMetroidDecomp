@@ -7,7 +7,7 @@ using Godot;
 namespace Game.Effects;
 
 /// <summary>
-/// What an enemy spits, drawn in flight as a designed 3D effect (the experiment of #3999), built from what its pictures
+/// What an enemy spits, drawn in flight as a designed 3D effect (#3999), built from what its pictures
 /// mean and not from their pixels. The Fune's fireball is, in the owner's words, an example of a perfect "reimagining"
 /// (2026-11-30): a sprite's meaning, a ball of blue fire spat across the room, designed anew in three dimensions, not a
 /// copy of its pixels; the way every effect of the experiment is to be made.
@@ -40,7 +40,7 @@ namespace Game.Effects;
 /// the eye door's spit, are blasts (<see cref="BlastInDepth"/>). It lies in a scene drawn a unit to a game pixel
 /// (<see cref="ShotsInDepth"/>). Presentation alone: nothing of play reads it.
 /// </summary>
-public sealed class SpitInDepth
+public sealed partial class SpitInDepth
 {
     /// <summary>
     /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
@@ -97,28 +97,25 @@ public sealed class SpitInDepth
         HandFire,
     }
 
-    /// <summary>What a picture is the spit of, if it is one's in flight.</summary>
-    /// <param name="picture">The picture's path in the assets tree.</param>
-    public static Kind? Of(string picture) =>
-        picture.Contains("/projectile_fune_namihe_fireball_", StringComparison.Ordinal) ? Kind.Fireball
-        : picture.StartsWith("enemies/eye_door_spit/fired/", StringComparison.Ordinal) ? Kind.EnergyBall
-        : picture.StartsWith("bosses/ridley/fireball/", StringComparison.Ordinal) ? Kind.Blaze
-        : picture.StartsWith("bosses/phantoon/flame_", StringComparison.Ordinal) ? Kind.Flame
-        : picture.StartsWith("bosses/draygon/cannon_shot/", StringComparison.Ordinal) ? Kind.Orb
-        : picture.StartsWith("enemies/rinka/", StringComparison.Ordinal) ? Kind.Ring
-        : picture.StartsWith("pickups/small_energy_timeline/", StringComparison.Ordinal) || picture.StartsWith("pickups/big_energy_timeline/", StringComparison.Ordinal) ? Kind.Energy
-        : picture.StartsWith("bosses/mother_brain/ring/", StringComparison.Ordinal) ? Kind.BlueRing
-        : picture.StartsWith("bosses/mother_brain/hand_beam/", StringComparison.Ordinal) ? Kind.HandFire
-        : null;
+    /// <summary>What a form is the spit of, if it is one's in flight (<see cref="InDepthFormData.Spit"/>).</summary>
+    /// <param name="form">What the data says of the form a thing shows; none for a thing that shows no form.</param>
+    public static Kind? Of(InDepthFormData? form) => form?.Spit is { } kind ? KindNamed(kind) : null;
 
-    /// <summary>A picture's colours: its brightest, its most coloured, and its darkest.</summary>
-    /// <param name="Hot">Its brightest pixel's colour.</param>
-    /// <param name="Mid">Its most coloured pixel's colour, which its light has too.</param>
-    /// <param name="Deep">Its darkest pixel's colour.</param>
-    private sealed record Colours(Color Hot, Color Mid, Color Deep);
-
-    /// <summary>The colours of each picture asked about so far.</summary>
-    private static readonly PerPicture<Colours> Known = new();
+    /// <summary>The spit the data names <paramref name="name"/>; a name that is no spit's throws.</summary>
+    /// <param name="name">The spit's name, as <see cref="InDepthFormData.Spit"/> says it.</param>
+    private static Kind KindNamed(string name) => name switch
+    {
+        "fireball" => Kind.Fireball,
+        "energy_ball" => Kind.EnergyBall,
+        "blaze" => Kind.Blaze,
+        "flame" => Kind.Flame,
+        "orb" => Kind.Orb,
+        "ring" => Kind.Ring,
+        "energy" => Kind.Energy,
+        "blue_ring" => Kind.BlueRing,
+        "hand_fire" => Kind.HandFire,
+        _ => throw new InvalidOperationException($"The effects in depth are told of a spit of no kind there is: \"{name}\"."),
+    };
 
     /// <summary>How long the fireball's tail of flame is, and how tall, in game pixels; how far along it its round head's middle lies.</summary>
     private const float FlameLength = 26, FlameHeight = 13, FlameHead = 0.22f * FlameLength;
@@ -134,6 +131,9 @@ public sealed class SpitInDepth
 
     /// <summary>What is spat, which it was made as and stays.</summary>
     private readonly Kind _kind;
+
+    /// <summary>What the effects in depth are told of what is spat: what it is at each stage.</summary>
+    private readonly InDepthSpitsData _told;
 
     /// <summary>What holds all of its pieces, standing where it does in the scene.</summary>
     private readonly Node3D _root = new() { Name = "Spit" };
@@ -179,13 +179,22 @@ public sealed class SpitInDepth
         ShadowItemCullMask = 1 | BlocksLight.Mask,
     };
 
+    /// <summary>Its light's strength and colour, steadied with SOFT FLASHES.</summary>
+    private readonly SteadyLight _steady = new();
+
+    /// <summary>The strongest its light has wanted to be, by which its steadying is measured.</summary>
+    private float _peak;
+
     /// <summary>A spit of a kind, put into <paramref name="scene"/>, its light among <paramref name="lights"/>.</summary>
     /// <param name="scene">The 3D scene it lies in, drawn a unit to a game pixel.</param>
     /// <param name="lights">The node the lights of the effects in depth stand under.</param>
     /// <param name="kind">What is spat.</param>
-    public SpitInDepth(Node scene, Node lights, Kind kind)
+    /// <param name="told">What the effects in depth are told of what is spat (<see cref="InDepthData.Spits"/>).</param>
+    public SpitInDepth(Node scene, Node lights, Kind kind, InDepthSpitsData told)
     {
+        ArgumentNullException.ThrowIfNull(told);
         _kind = kind;
+        _told = told;
         _random.Randomize();
         if (kind == Kind.EnergyBall)
         {
@@ -239,31 +248,38 @@ public sealed class SpitInDepth
         lights.AddChild(_light);
     }
 
-    /// <summary>Shows nothing.</summary>
+    /// <summary>Shows nothing; its light comes back from the dark.</summary>
     public void Hide()
     {
         _root.Visible = false;
         _light.Enabled = false;
+        _steady.Dark();
     }
 
     /// <summary>
-    /// Shows it at <paramref name="middle"/> (<paramref name="at"/> in the scene) as its picture
-    /// <paramref name="picture"/>, shown as <paramref name="shown"/>, has it, its colours as <paramref name="shownAs"/>
+    /// Shows it at <paramref name="middle"/> (<paramref name="at"/> in the scene) as the form <paramref name="form"/>
+    /// and its picture <paramref name="shown"/> have it, its colours as <paramref name="shownAs"/>
     /// shows them now (a frozen enemy's, or one flashing from a hit), <paramref name="delta"/> seconds on, flying
     /// the way <paramref name="going"/> points in the room (none while it stands); its light given at <paramref
-    /// name="given"/> of its strength, the share every light is (<see cref="Engine.World.WorldLight.Given"/>, #4673).
+    /// name="given"/> of its strength, the share every light is (<see cref="Engine.World.WorldLight.Given"/>, #4673), and
+    /// with SOFT FLASHES its strength and colour moving once for update <paramref name="update"/> of the look clock, by a
+    /// fifth at most (<see cref="SteadyLight"/>).
     /// </summary>
     /// <param name="middle">Its picture's middle on the canvas, where its light stands.</param>
     /// <param name="at">The same place in the 3D scene.</param>
-    /// <param name="picture">Its picture's path, whose name says which stage of it is shown.</param>
+    /// <param name="form">What the data says of the form the step it shows names: which stage of it is shown, and which way it flies.</param>
     /// <param name="shown">The picture itself, which its size and colours are taken from.</param>
     /// <param name="shownAs">What takes a colour of the picture to the one it is shown as now.</param>
     /// <param name="delta">How long has passed since the frame before, in seconds.</param>
     /// <param name="going">How far it has moved since then, in the room's pixels; its way alone is used.</param>
     /// <param name="given">The share of its strength its light is given.</param>
-    public void Show(Vector2 middle, Vector3 at, string picture, Texture2D shown, Func<Color, Color> shownAs, float delta, Vector2 going, float given)
+    /// <param name="world">The world's light, which says whether flashes are softened.</param>
+    /// <param name="update">The number of the look clock's update.</param>
+    public void Show(Vector2 middle, Vector3 at, InDepthFormData form, Texture2D shown, Func<Color, Color> shownAs, float delta, Vector2 going, float given, WorldLight world, long update)
     {
+        ArgumentNullException.ThrowIfNull(form);
         ArgumentNullException.ThrowIfNull(shownAs);
+        ArgumentNullException.ThrowIfNull(world);
         _age += delta;
         Colours pictured = _kind == Kind.HandFire ? HandFireColours : ColoursOf(shown);
         Colours colours = _kind == Kind.HandFire ? pictured : new Colours(shownAs(pictured.Hot), shownAs(pictured.Mid), shownAs(pictured.Deep));
@@ -272,22 +288,24 @@ public sealed class SpitInDepth
         _root.Position = at;
         float light = _kind switch
         {
-            Kind.Fireball => ShowFireball(colours, flicker, new Vector2(picture.Contains("_left_", StringComparison.Ordinal) ? -1 : 1, 0), 1, FireballShape),
-            Kind.EnergyBall => ShowEnergyBall(picture, colours),
+            Kind.Fireball => ShowFireball(colours, flicker, new Vector2(form.Left == true ? -1 : 1, 0), 1, FireballShape),
+            Kind.EnergyBall => ShowEnergyBall(form, colours),
             // Ridley's fireball flies any way; standing, its tail hangs behind it as it last flew.
             Kind.Blaze => ShowFireball(colours, flicker, going == Vector2.Zero ? _lastGoing : _lastGoing = going.Normalized(), 1, FireballShape),
             // A flame burns upward: its round head below, its tip above, as large as its picture is tall.
             Kind.Flame => ShowFireball(colours, flicker, Vector2.Down, Math.Clamp(ExtentOf(shown).Y / FlameStands, 0.2f, 1.4f), FlameShape),
-            Kind.Orb => ShowOrb(picture, shown, colours, flicker),
+            Kind.Orb => ShowOrb(form, shown, colours, flicker),
             Kind.Ring => ShowRing(shown, colours, recoloured: colours != pictured, flicker),
             Kind.BlueRing => ShowBlueRing(shown, colours, flicker),
-            Kind.HandFire => ShowHandFire(picture, shown, colours, flicker),
-            _ => ShowEnergy(picture, shown, colours),
+            Kind.HandFire => ShowHandFire(form, shown, colours, flicker),
+            _ => ShowEnergy(form, shown, colours),
         };
         _light.Enabled = true;
         _light.GlobalPosition = middle;
-        _light.Color = colours.Mid;
-        _light.Energy = 2.0f * light * flicker * given;
+        _light.Color = _steady.Colour(world, update, colours.Mid);
+        // With SOFT FLASHES its flicker is narrowed, and its jumps from stage to stage spread over several updates.
+        _peak = Math.Max(_peak, 2.0f * light * 1.15f * given);
+        _light.Energy = _steady.Energy(world, update, 2.0f * light * flicker * given, _peak);
         // A cannon's orb lights the chamber about it far and wide; Mother Brain's ring more widely as it grows; a spit,
         // the room just about it.
         _light.TextureScale = _kind switch
@@ -310,474 +328,4 @@ public sealed class SpitInDepth
 
     /// <summary>How tall a flame of Phantoon's stands at its full size, in game pixels: its picture burning brightest, 16 by 32.</summary>
     private const float FlameStands = 32;
-
-    /// <summary>
-    /// The make of a fireball at its full size, in game pixels: how far ahead of its picture's middle its head lies, its
-    /// core's radius and its shell's, how wide its halo is, its eye's iris and pupil (their radii, and where the pupil
-    /// lies from the iris's middle, across and up), and how its tail of flame is stretched along it and across it.
-    /// </summary>
-    /// <param name="HeadAhead">How far ahead of the picture's middle its head's middle lies, the way it goes.</param>
-    /// <param name="Core">Its core's radius.</param>
-    /// <param name="Shell">Its shell's radius.</param>
-    /// <param name="Halo">How far across its halo is.</param>
-    /// <param name="Iris">Its iris's radius, shown for a flame of Phantoon's alone.</param>
-    /// <param name="Pupil">Its pupil's radius, shown likewise.</param>
-    /// <param name="PupilAt">Where the pupil lies from the iris's middle, across and up.</param>
-    /// <param name="TailAlong">How many times its own length its tail of flame is stretched to.</param>
-    /// <param name="TailAcross">How many times its own height it is stretched to across that.</param>
-    private sealed record Shape(float HeadAhead, float Core, float Shell, float Halo, float Iris, float Pupil, Vector2 PupilAt, float TailAlong, float TailAcross);
-
-    /// <summary>The Fune's and Ridley's fireballs, and the hand's.</summary>
-    private static readonly Shape FireballShape = new(2.5f, 3f, 4.4f, 18, 1.9f, 0.7f, new Vector2(-0.7f, 0.7f), 1, 1);
-
-    /// <summary>
-    /// A flame of Phantoon's, as its burning picture is drawn on the cartridge (#4682): its head the picture's ball, 16
-    /// across, its middle 8 below the picture's; its eye the dark middle of the picture's ring, 4 across inside the ring's
-    /// 8, the ring itself the bright head about it, and its glint, 2 across, 2 left of the eye's middle and 1 above; its
-    /// tips at the picture's top, 24 above the ball's middle. Its core keeps the fireball's share of its shell, and its
-    /// halo grows with its shell.
-    /// </summary>
-    private static readonly Shape FlameShape = new(8, 8 * 3f / 4.4f, 8, 18 * 8 / 4.4f, 2, 1, new Vector2(-2, 1),
-        24 / (FlameLength - FlameHead), 16 / FlameHeight);
-
-    /// <summary>
-    /// The fireball: its core and shell at its head, its tail of flame behind it, away from the way it goes
-    /// (<paramref name="going"/>, in the room, down the screen positive), all of it <paramref name="size"/> times its full
-    /// size; how bright its light is.
-    /// </summary>
-    /// <param name="colours">The colours it is shown in.</param>
-    /// <param name="flicker">How much larger or smaller than its own size its shell is for this frame, about 1.</param>
-    /// <param name="going">The way it goes, a unit long.</param>
-    /// <param name="size">How many times its full size it is.</param>
-    /// <param name="shape">Its make at its full size.</param>
-    private float ShowFireball(Colours colours, float flicker, Vector2 going, float size, Shape shape)
-    {
-        // In the scene up is positive: the room's way down is the scene's way down.
-        var way = new Vector3(going.X, -going.Y, 0);
-        Vector3 head = way * shape.HeadAhead * size + new Vector3(0, 0, 2);
-        _core.Visible = true;
-        _core.Mesh = Sphere(shape.Core * size);
-        _core.Position = head;
-        Paint(_core, Shown(colours.Hot, CoreShows));
-        _shell.Visible = true;
-        _shell.Mesh = Sphere(shape.Shell * flicker * size);
-        _shell.Position = head;
-        Tint(_shell, colours.Mid with { A = ShellShows });
-        _ring.Visible = false;
-        _halo.Scale = new Vector3(shape.Halo * size, shape.Halo * size, 1);
-        Tint(_halo, colours.Mid with { A = HaloShows });
-        // A flame of Phantoon's looks out of its head: its iris before its core, its pupil before its iris.
-        bool eyed = _kind == Kind.Flame;
-        (_iris.Visible, _pupil.Visible) = (eyed, eyed);
-        if (eyed)
-        {
-            _iris.Mesh = Sphere(shape.Iris * size);
-            _iris.Position = head + new Vector3(0, 0, (shape.Shell - shape.Iris / 2) * size);
-            Paint(_iris, Shown(colours.Deep, IrisShows));
-            _pupil.Mesh = Sphere(shape.Pupil * size);
-            _pupil.Position = head + new Vector3(shape.PupilAt.X * size, shape.PupilAt.Y * size, (shape.Shell + shape.Iris / 2) * size);
-            Paint(_pupil, Shown(Colors.White, CoreShows));
-        }
-        // Its round head about the ball, its tip behind it: the flame drawn along its length the way it streams back,
-        // turned to the way it flies, so the head is always the ball's side.
-        _flame.Visible = true;
-        _flame.Position = head - way * (FlameLength / 2 - FlameHead) * shape.TailAlong * size + new Vector3(0, 0, -3);
-        _flame.Rotation = new Vector3(0, 0, Mathf.Atan2(-way.Y, -way.X));
-        _flame.Scale = new Vector3(shape.TailAlong * size, shape.TailAcross * size, 1);
-        _flameLook.SetShaderParameter(HotUniform, colours.Hot);
-        _flameLook.SetShaderParameter(MidUniform, colours.Mid);
-        _flameLook.SetShaderParameter(DeepUniform, colours.Deep);
-        return 1;
-    }
-
-    /// <summary>
-    /// A shot of Draygon's wall cannons: an orb as large as its picture, white at its heart in a shell of its green,
-    /// pulsing; or, while it gathers, a mote of light where each of its picture's sparks lies. How bright its light is.
-    /// </summary>
-    /// <param name="picture">Its picture's path, whose name says whether it is still gathering its sparks.</param>
-    /// <param name="shown">The picture itself.</param>
-    /// <param name="colours">The colours it is shown in.</param>
-    /// <param name="flicker">How strong it flickers for this frame, about 1.</param>
-    private float ShowOrb(string picture, Texture2D shown, Colours colours, float flicker)
-    {
-        _flame.Visible = false;
-        _ring.Visible = false;
-        float pulse = 1 + 0.1f * Mathf.Sin(_age * 22);
-        if (Path.GetFileNameWithoutExtension(picture).Contains("_sparks_", StringComparison.Ordinal))
-        {
-            _core.Visible = false;
-            _shell.Visible = false;
-            IReadOnlyList<Vector2> sparks = SparksOf(shown);
-            for (int i = 0; i < _motes.Count || i < sparks.Count; i++)
-            {
-                if (i >= _motes.Count)
-                {
-                    MeshInstance3D made = Solid();
-                    made.Mesh = Sphere(0.9f);
-                    _root.AddChild(made);
-                    _motes.Add(made);
-                }
-
-                _motes[i].Visible = i < sparks.Count;
-                if (i < sparks.Count)
-                {
-                    _motes[i].Position = new Vector3(sparks[i].X, -sparks[i].Y, 3);
-                    Paint(_motes[i], Shown(colours.Hot, CoreShows * flicker));
-                }
-            }
-
-            _halo.Scale = new Vector3(8, 8, 1);
-            Tint(_halo, colours.Mid with { A = HaloShows * 0.4f });
-            return 0.35f;
-        }
-
-        foreach (MeshInstance3D mote in _motes)
-            mote.Visible = false;
-        float radius = Math.Max(1f, ExtentOf(shown).X / 2);
-        _core.Visible = true;
-        _core.Mesh = Sphere(radius * 0.7f);
-        _core.Position = Vector3.Zero;
-        _core.Scale = new Vector3(pulse, pulse, pulse);
-        // A cannon's orb blazes: its heart at full, its shell and halo twice as strong as a spit's, and it lights the
-        // room strongly (the owner's, 2026-12-01: far too dim, and lighting nothing).
-        Paint(_core, Colors.White.Lerp(colours.Hot, 0.25f));
-        _shell.Visible = true;
-        _shell.Mesh = Sphere(radius * flicker);
-        _shell.Position = Vector3.Zero;
-        _shell.Scale = new Vector3(pulse, pulse, pulse);
-        Tint(_shell, colours.Mid.Lightened(0.35f) with { A = ShellShows * 3 });
-        _halo.Scale = new Vector3(radius * 6, radius * 6, 1);
-        Tint(_halo, colours.Mid with { A = HaloShows * 2 });
-        return 2.5f;
-    }
-
-    /// <summary>The motes of light of a cannon's gathering sparks, made as many are needed and kept.</summary>
-    private readonly List<MeshInstance3D> _motes = [];
-
-    /// <summary>The yellow a rinka's ring is drawn toward from its picture's own middle colour, six tenths of the way, while it is not recoloured.</summary>
-    private static readonly Color RinkaYellow = new(1f, 0.85f, 0.2f);
-
-    /// <summary>A rinka: its ring of fire alone, as large as its picture, turning slowly. How bright its light is.</summary>
-    /// <param name="shown">The rinka's picture now, whose width the ring is made as wide as.</param>
-    /// <param name="colours">The colours it is shown in.</param>
-    /// <param name="recoloured">Whether they are not its picture's own, as of one frozen or flashing: it is then made no yellower.</param>
-    /// <param name="flicker">How strong it flickers for this frame, about 1.</param>
-    private float ShowRing(Texture2D shown, Colours colours, bool recoloured, float flicker)
-    {
-        _flame.Visible = false;
-        _core.Visible = false;
-        _shell.Visible = false;
-        float size = ExtentOf(shown).X / RingAcross;
-        _ring.Visible = true;
-        _ring.Scale = new Vector3(size, size, size);
-        _ring.Rotation = new Vector3(Mathf.Pi / 2 + 0.35f * Mathf.Sin(_age * 2.1f), 0.35f * Mathf.Cos(_age * 1.7f), 0);
-        // Yellower than its picture's own fire (the owner's, 2026-12-01), but in the colours it is shown in while they
-        // are changed, frozen or flashing from a hit (#4710).
-        Tint(_ring, Shown(recoloured ? colours.Mid : colours.Mid.Lerp(RinkaYellow, 0.6f), flicker) with { A = 0.9f });
-        // A ring and nothing in its middle: no soft glow over it, which filled the hole (the owner's: a "cheerio").
-        _halo.Scale = Vector3.Zero;
-        return 0.8f;
-    }
-
-    /// <summary>
-    /// Mother Brain's blue ring: a thin hoop as large as its picture, white-hot along its middle, its edge boiling,
-    /// tilting as it flies and shimmering, nothing in its middle. How bright its light is.
-    /// </summary>
-    /// <param name="shown">The blue ring's picture now, whose width the hoop is made as wide as.</param>
-    /// <param name="colours">The colours it is shown in.</param>
-    /// <param name="flicker">How strong it flickers for this frame, about 1.</param>
-    private float ShowBlueRing(Texture2D shown, Colours colours, float flicker)
-    {
-        _flame.Visible = false;
-        _core.Visible = false;
-        _shell.Visible = false;
-        float size = ExtentOf(shown).X / RingAcross;
-        _ring.Visible = true;
-        _ring.Scale = new Vector3(size, size, size);
-        _ring.Rotation = new Vector3(Mathf.Pi / 2 + 0.45f * Mathf.Sin(_age * 3.1f), 0.3f * Mathf.Cos(_age * 2.3f), _age * 0.8f);
-        Tint(_ring, Shown(colours.Mid, 0.75f * flicker) with { A = 0.85f });
-        _glint.Visible = true;
-        Tint(_glint, Shown(colours.Hot.Lerp(Colors.White, 0.6f), 0.7f * flicker) with { A = 0.9f });
-        // A hoop and nothing in its middle: no soft glow over it to fill the hole.
-        _halo.Scale = Vector3.Zero;
-        return 0.6f + 0.04f * ExtentOf(shown).X;
-    }
-
-    /// <summary>The colours of the hand's fire, whatever its picture's: a white-yellow heart, a fierce red, a deep red at its edge.</summary>
-    private static readonly Colours HandFireColours = new(new Color(1f, 0.93f, 0.55f), new Color(1f, 0.2f, 0.03f), new Color(0.5f, 0.02f, 0f));
-
-    /// <summary>How rough the hand fire's heart is, in game pixels: less than its shell (<see cref="TurretRough"/>).</summary>
-    private const float HandFireHeartRough = 2f;
-
-    /// <summary>How wide a piece of the hand's fire stands at its own size (<see cref="ShowFireball"/>'s), in game pixels.</summary>
-    private const float HandFireAcross = 9f;
-
-    /// <summary>
-    /// A piece of the beam from Mother Brain's hand: a ball of boiling red fire about a white-yellow heart, flames licking
-    /// up from it, as large as its picture and as hot as its picture's stage (small and red as it is laid, white as it
-    /// flares). How bright its light is.
-    /// </summary>
-    /// <param name="picture">Its picture's path, whose name says its stage; one it is not built for throws.</param>
-    /// <param name="shown">The picture itself, which its size is taken from.</param>
-    /// <param name="colours">The colours it is shown in.</param>
-    /// <param name="flicker">How strong it flickers for this frame, about 1.</param>
-    private float ShowHandFire(string picture, Texture2D shown, Colours colours, float flicker)
-    {
-        string stage = Path.GetFileNameWithoutExtension(picture);
-        float heat = stage switch
-        {
-            "projectile_mother_brain_hand_beam_orb_small" => 0.45f,
-            "projectile_mother_brain_hand_beam_orb_red" => 0.6f,
-            "projectile_mother_brain_hand_beam_orb_red_yellow_core" => 0.75f,
-            "projectile_mother_brain_hand_beam_orb_orange" => 0.85f,
-            "projectile_mother_brain_hand_beam_orb_yellow" => 0.95f,
-            "projectile_mother_brain_hand_beam_orb_white_core" => 1.05f,
-            "projectile_mother_brain_hand_beam_orb_white" => 1.2f,
-            _ => throw new InvalidOperationException($"The hand's fire shows a picture of no stage it is built for: \"{picture}\"."),
-        };
-        float size = Math.Max(0.5f, ExtentOf(shown).X / HandFireAcross);
-        // Its flames rise from it: the ball below, their tips above.
-        ShowFireball(colours, flicker, Vector2.Down, size, FireballShape);
-        _core.Position = Vector3.Zero;
-        _shell.Position = Vector3.Zero;
-        _flame.Position = new Vector3(0, (FlameLength / 2 - FlameHead) * size * 0.6f, -3);
-        _flame.Scale = new Vector3(size * 0.6f, size * 0.8f, 1);
-        Paint(_core, Shown(colours.Hot.Lerp(Colors.White, Math.Max(0, heat - 0.8f)), Math.Min(1f, CoreShows * (0.6f + heat))));
-        Tint(_shell, Shown(colours.Mid, 0.6f + 0.5f * heat) with { A = ShellShows * 2.2f });
-        _halo.Scale = new Vector3(16 * size, 16 * size, 1);
-        Tint(_halo, colours.Mid with { A = HaloShows * (0.8f + 0.6f * heat) });
-        return 0.8f * heat;
-    }
-
-    /// <summary>
-    /// Energy to be picked up: its orb white at its heart in a shell of its magenta, and the ring of light it throws off,
-    /// each as its picture's stage has it, all as large as its picture. How bright its light is.
-    /// </summary>
-    /// <param name="picture">Its picture's path, whose name's end says its stage; one it is not built for throws.</param>
-    /// <param name="shown">The picture itself, which its size is taken from.</param>
-    /// <param name="colours">The colours it is shown in.</param>
-    private float ShowEnergy(string picture, Texture2D shown, Colours colours)
-    {
-        string name = Path.GetFileNameWithoutExtension(picture);
-        (float core, float shell, float ring, float strength) = name.EndsWith("_bright", StringComparison.Ordinal) ? (0.55f, 0.85f, 0f, 1f)
-            : name.EndsWith("_ringed", StringComparison.Ordinal) ? (0.35f, 0.55f, 0.85f, 0.75f)
-            : name.EndsWith("_dark", StringComparison.Ordinal) ? (0.25f, 0.4f, 1f, 0.45f)
-            : name.EndsWith("_scattered", StringComparison.Ordinal) ? (0.15f, 0.3f, 1.15f, 0.3f)
-            : throw new InvalidOperationException($"The energy shows a picture of no stage it is built for: \"{picture}\".");
-        _flame.Visible = false;
-        float radius = Math.Max(2f, ExtentOf(shown).X / 2);
-        float pulse = 1 + 0.06f * Mathf.Sin(_age * 9);
-        _core.Visible = true;
-        _core.Mesh = Sphere(radius * core * pulse);
-        _core.Position = Vector3.Zero;
-        Paint(_core, Shown(colours.Hot.Lerp(Colors.White, 0.5f), CoreShows * (0.6f + 0.4f * strength)));
-        _shell.Visible = true;
-        _shell.Mesh = Sphere(radius * shell * pulse);
-        _shell.Position = Vector3.Zero;
-        Tint(_shell, colours.Mid with { A = ShellShows * (0.5f + 0.5f * strength) });
-        _ring.Visible = ring > 0;
-        float across = radius * 2 * ring / RingAcross;
-        _ring.Scale = new Vector3(across, across, across);
-        _ring.Rotation = new Vector3(Mathf.Pi / 2, 0, 0);
-        Tint(_ring, colours.Mid with { A = 0.5f * strength });
-        _halo.Scale = new Vector3(radius * 5, radius * 5, 1);
-        Tint(_halo, colours.Mid with { A = HaloShows * strength });
-        return 0.6f * strength;
-    }
-
-    /// <summary>How wide the ring's torus stands at its own size, in game pixels: its outer radius twice.</summary>
-    private const float RingAcross = 11.2f;
-
-    /// <summary>For each picture, how far across and down its drawn pixels reach, found once.</summary>
-    private static readonly PerPicture<Vector2> Extents = new();
-
-    /// <summary>For each picture, where its drawn pixels lie from its middle, found once: a cannon's gathering sparks.</summary>
-    private static readonly PerPicture<Vector2[]> Sparks = new();
-
-    /// <summary>How far across and down a picture's drawn pixels reach.</summary>
-    /// <param name="picture">The picture, which must have a pixel drawn.</param>
-    /// <returns>The width and height of what is drawn, in pixels.</returns>
-    private static Vector2 ExtentOf(Texture2D picture)
-    {
-        if (Extents.TryGetValue(picture, out Vector2 known))
-            return known;
-        Vector2[] drawn = DrawnOf(picture);
-        if (drawn.Length == 0)
-            throw new InvalidOperationException("A spit's picture shows nothing to take its size from.");
-        float left = drawn.Min(at => at.X), right = drawn.Max(at => at.X), top = drawn.Min(at => at.Y), bottom = drawn.Max(at => at.Y);
-        return Extents[picture] = new Vector2(right - left + 1, bottom - top + 1);
-    }
-
-    /// <summary>Where a picture's drawn pixels lie from its middle: a cannon's sparks.</summary>
-    /// <param name="picture">The picture of the sparks gathering.</param>
-    /// <returns>Each one's place, in pixels, down the picture positive.</returns>
-    private static IReadOnlyList<Vector2> SparksOf(Texture2D picture)
-    {
-        if (!Sparks.TryGetValue(picture, out Vector2[]? known))
-            Sparks[picture] = known = DrawnOf(picture);
-        return known;
-    }
-
-    /// <summary>Each drawn pixel of a picture, its middle, from the picture's middle.</summary>
-    /// <param name="picture">The picture, read afresh each time.</param>
-    private static Vector2[] DrawnOf(Texture2D picture)
-    {
-        Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
-        Image image = ContentLibrary.PixelsOf(own);
-        if (image.IsCompressed())
-            image.Decompress();
-        image.Convert(Image.Format.Rgba8);
-        byte[] data = image.GetData();
-        int width = image.GetWidth(), height = image.GetHeight();
-        var drawn = new List<Vector2>();
-        for (int i = 0; i < data.Length; i += 4)
-        {
-            if (data[i + 3] >= 128)
-                drawn.Add(new Vector2((i / 4) % width + 0.5f - width / 2f, (i / 4) / width + 0.5f - height / 2f));
-        }
-
-        return [.. drawn];
-    }
-
-    /// <summary>The eye door's spit: its ring tightening and filling into a ball as its picture goes; how bright its light is.</summary>
-    /// <param name="picture">Its picture's path, whose name says its stage; one it is not built for throws.</param>
-    /// <param name="colours">The colours it is shown in.</param>
-    private float ShowEnergyBall(string picture, Colours colours)
-    {
-        _flame.Visible = false;
-        string stage = Path.GetFileNameWithoutExtension(picture);
-        (float ring, float ringStrength, float core, float shell, float light) = stage switch
-        {
-            "projectile_eye_door_ball_ring_faint" => (1.15f, 0.45f, 0f, 0f, 0.35f),
-            "projectile_eye_door_ball_ring" => (1f, 0.9f, 0f, 0f, 0.6f),
-            "projectile_eye_door_ball_ring_cored" => (0.95f, 0.9f, 2.4f, 0f, 0.8f),
-            "projectile_eye_door_ball_whole" => (0f, 0f, 3.6f, 5f, 1f),
-            _ => throw new InvalidOperationException($"The eye door's spit shows a picture of no stage it is built for: \"{picture}\"."),
-        };
-        float pulse = 1 + 0.08f * Mathf.Sin(_age * 18);
-        _ring.Visible = ring > 0;
-        _ring.Scale = new Vector3(ring, ring, ring);
-        Tint(_ring, colours.Mid with { A = ringStrength * 0.6f });
-        _core.Visible = core > 0;
-        if (core > 0)
-        {
-            _core.Mesh = Sphere(core);
-            _core.Scale = new Vector3(pulse, pulse, pulse);
-            _core.Position = Vector3.Zero;
-            Paint(_core, Shown(colours.Hot, CoreShows));
-        }
-
-        _shell.Visible = shell > 0;
-        if (shell > 0)
-        {
-            _shell.Mesh = Sphere(shell);
-            _shell.Scale = new Vector3(pulse, pulse, pulse);
-            _shell.Position = Vector3.Zero;
-            Tint(_shell, colours.Mid with { A = ShellShows });
-        }
-
-        _halo.Scale = new Vector3(10 + 8 * light, 10 + 8 * light, 1);
-        Tint(_halo, colours.Mid with { A = HaloShows * (0.5f + 0.5f * light) });
-        return light;
-    }
-
-    /// <summary>How rough the eye door's spit's orb and ring are, in game pixels (a shot's full, and half of it), and a cannon's orb.</summary>
-    private const float OrbRough = 3f, RingRough = 1.5f, TurretRough = 5f;
-
-    /// <summary>A rough glow (<see cref="EffectNoise.RoughGlow"/>) as rough as <paramref name="pixels"/>.</summary>
-    /// <param name="pixels">How far its surface is pushed in and out, in game pixels.</param>
-    private ShaderMaterial Rough(float pixels)
-    {
-        var look = new ShaderMaterial { Shader = EffectNoise.RoughGlow };
-        look.SetShaderParameter(RoughPxUniform, pixels);
-        look.SetShaderParameter(DriftUniform, _random.RandfRange(0, 100));
-        return look;
-    }
-
-    /// <summary>The spheres it is made of, made once for each size and kept.</summary>
-    private static readonly Dictionary<float, SphereMesh> Spheres = [];
-
-    /// <summary>The sphere of a size, made the first time it is asked for.</summary>
-    /// <param name="radius">Its radius in game pixels, taken to the nearest tenth.</param>
-    private static SphereMesh Sphere(float radius)
-    {
-        radius = MathF.Round(radius * 10) / 10;
-        if (!Spheres.TryGetValue(radius, out SphereMesh? sphere))
-            Spheres[radius] = sphere = new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 20, Rings = 10 };
-        return sphere;
-    }
-
-    /// <summary>A piece that shines in its own colour.</summary>
-    private static MeshInstance3D Solid() => new()
-    {
-        MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded },
-    };
-
-    /// <summary>A see-through piece, added on.</summary>
-    private static MeshInstance3D Glowing() => new()
-    {
-        MaterialOverride = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            BlendMode = BaseMaterial3D.BlendModeEnum.Add,
-        },
-    };
-
-    /// <summary>A soft round glow facing the camera, added on.</summary>
-    private static MeshInstance3D Halo() => new()
-    {
-        Mesh = new QuadMesh { Size = Vector2.One },
-        Position = new Vector3(0, 0, -4),
-        MaterialOverride = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            BlendMode = BaseMaterial3D.BlendModeEnum.Add, AlbedoTexture = LightPictures.Round,
-        },
-    };
-
-    /// <summary>A colour at so much of its strength.</summary>
-    /// <param name="colour">The colour at its full strength. What comes of it is opaque, whatever this one's alpha.</param>
-    /// <param name="by">What its red, green and blue are multiplied by.</param>
-    private static Color Shown(Color colour, float by) => new(colour.R * by, colour.G * by, colour.B * by);
-
-    /// <summary>Gives a solid piece its colour.</summary>
-    /// <param name="piece">A core, an iris, a pupil or a mote.</param>
-    /// <param name="colour">The colour it shows as it is, no light of the scene's falling on it.</param>
-    private static void Paint(MeshInstance3D piece, Color colour) => Tint(piece, colour);
-
-    /// <summary>Gives a piece its colour: a rough glow's by its setting, any other's as its albedo.</summary>
-    /// <param name="piece">Any piece of the spit, solid or see-through, told apart by its material.</param>
-    /// <param name="colour">The colour, its alpha how much of a see-through piece is added.</param>
-    private static void Tint(MeshInstance3D piece, Color colour)
-    {
-        if (piece.MaterialOverride is ShaderMaterial rough)
-            rough.SetShaderParameter(ColourUniform, colour);
-        else
-            ((StandardMaterial3D)piece.MaterialOverride).AlbedoColor = colour;
-    }
-
-    /// <summary>A picture's colours, worked out once.</summary>
-    /// <param name="picture">The picture, which must have an opaque pixel.</param>
-    private static Colours ColoursOf(Texture2D picture)
-    {
-        if (Known.TryGetValue(picture, out Colours? known))
-            return known;
-        Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
-        Image image = ContentLibrary.PixelsOf(own);
-        if (image.IsCompressed())
-            image.Decompress();
-        image.Convert(Image.Format.Rgba8);
-        byte[] data = image.GetData();
-        var pixels = new List<Color>();
-        for (int i = 0; i < data.Length; i += 4)
-        {
-            if (data[i + 3] >= 128)
-                pixels.Add(Color.Color8(data[i], data[i + 1], data[i + 2]));
-        }
-
-        if (pixels.Count == 0)
-            throw new InvalidOperationException("A spit's picture shows nothing to take its colours from.");
-        // Brightest and darkest by all their light together: by value alone a full blue ties with near white.
-        return Known[picture] = new Colours(pixels.MaxBy(c => c.R + c.G + c.B), pixels.MaxBy(c => c.S * c.V), pixels.MinBy(c => c.R + c.G + c.B));
-    }
 }

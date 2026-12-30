@@ -25,4 +25,7 @@ public sealed partial class IntroEggValues : RoomObjectValues
 
     /// <summary>How many updates the pieces of its shell take to fly their curve.</summary>
     public int ShellCurveUpdates { get; set; }
+
+    /// <summary>How it hatches and its larva moves, which the project's own file of it gives.</summary>
+    public IntroEggMotionData? Motion { get; set; }
 }

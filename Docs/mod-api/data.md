@@ -45,6 +45,7 @@ Every data file the game reads, by its path, a `*` standing for any part of one,
 | `effects/fog.json` | [OverlayLookData](world.md#overlaylookdata) | How a layer over a room looks: its pictures, how it drifts, and how it is blended. |
 | `effects/rain.json` | [OverlayLookData](world.md#overlaylookdata) | How a layer over a room looks: its pictures, how it drifts, and how it is blended. |
 | `effects/spores.json` | [OverlayLookData](world.md#overlaylookdata) | How a layer over a room looks: its pictures, how it drifts, and how it is blended. |
+| `effects/in_depth.json` | [InDepthData](world.md#indepthdata) | What the effects drawn in depth are told of the things they are drawn for: what each form a timeline's step names is drawn as, and each effect's form, length and brightness. |
 | `looks/*/look.json` | [LookData](world.md#lookdata) | A look: a folder of a mod, `looks/<name>/`, whose `look.json` this is. It says what the look is a look of, the pens it draws with, each at a depth and with a shader of its own, and the file of its code, where it has any. A look sees the game and never changes it, so it stays on while play is held to the game's own. |
 | `looks/*/bits/*.json` | [BitKindData](world.md#bitkinddata) | A kind of bit a look throws, `looks/<look>/bits/<kind>.json`: sparks, dust, drops, embers. Each bit is a small square of whole pixels, a round puff once it has swelled past two across, or a streak along its way, that cools through its colours as it lives, falls, slows, and meets the room's terrain as the engine works it out. |
 | `colours/*.json` | [ColourStepsData](shared.md#colourstepsdata) | A run of colours shown one step after another. |
@@ -59,28 +60,54 @@ Every data file the game reads, by its path, a `*` standing for any part of one,
 | `backdrops/*.json` | [MovingBackdropData](world.md#movingbackdropdata) | The pictures a backdrop moves through, in turn. |
 | `rooms/scroll_layouts.json` | [ScrollLayoutsData](world.md#scrolllayoutsdata) | The scroll states the game keeps past some rooms' own screens. |
 | `rooms/tourian_statue_hall.json` | [StatueHallData](world.md#statuehalldata) | The hall of the guardians' statue in front of Tourian: its statues, its base, its dust and its crumbling floor. |
+| `rooms/ceres_getaway.json` | [CeresGetawayData](world.md#ceresgetawaydata) | Ridley's getaway from Ceres: how long he flies, how the floor he flies off over turns, shrinks, drifts and is shaded, how long the warning's heading shows alone, and the colours the heading flashes through. |
+| `rooms/brinstar_kraid_death_spikes.json` | [PatchSequenceData](shared.md#patchsequencedata) | A change to a room's terrain made in steps. |
+| `rooms/brinstar_kraid_ceiling_rock_*.json` | [PatchSequenceData](shared.md#patchsequencedata) | A change to a room's terrain made in steps. |
+| `rooms/brinstar_kraid_sink_crumble_*.json` | [PatchSequenceData](shared.md#patchsequencedata) | A change to a room's terrain made in steps. |
+| `rooms/brinstar_spore_spawn_ceiling_crumble.json` | [PatchSequenceData](shared.md#patchsequencedata) | A change to a room's terrain made in steps. |
+| `rooms/maridia_botwoon_wall_crumble.json` | [PatchSequenceData](shared.md#patchsequencedata) | A change to a room's terrain made in steps. |
+| `rooms/wrecked_ship_phantoon_door_closes.json` | [PatchSequenceData](shared.md#patchsequencedata) | A change to a room's terrain made in steps. |
+| `rooms/wrecked_ship_phantoon_door_opens.json` | [PatchSequenceData](shared.md#patchsequencedata) | A change to a room's terrain made in steps. |
+| `rooms/tourian_mother_brain_room_flash.json` | [ColourStepsData](shared.md#colourstepsdata) | A run of colours shown one step after another. |
+| `rooms/tourian_mother_brain_room_lights.json` | [ColourStepsData](shared.md#colourstepsdata) | A run of colours shown one step after another. |
+| `rooms/wrecked_ship_phantoon_power.json` | [ColourStepsData](shared.md#colourstepsdata) | A run of colours shown one step after another. |
+| `rooms/norfair_ridley_arena.json` | [ColourStepsData](shared.md#colourstepsdata) | A run of colours shown one step after another. |
+| `rooms/brinstar_kraid_backdrop_*.json` | [ColourStepsData](shared.md#colourstepsdata) | A run of colours shown one step after another. |
+| `rooms/brinstar_spore_spawn_hardening.json` | [ColourStepsData](shared.md#colourstepsdata) | A run of colours shown one step after another. |
 | `rooms/door_passage.json` | [DoorPassageData](world.md#doorpassagedata) | The pace of the passage through every door: how far its scroll moves the view an update, and how many parts its fades out and in change the colours in. What it plays as is the cartridge's, at whatever pace this gives. |
 | `rooms/*.drips.json` | [DripsData](world.md#dripsdata) | Where a room's water drips hang, and the blocks drawn over them. |
 | `samus/samus.json` | [SamusValues](samus.md#samusvalues) | What the data file of a samus gives it. |
 | `samus/colours.json` | [SamusColoursData](samus.md#samuscoloursdata) | Samus's colourings: what each shows, and which she shows for her suits, beams, hurts and death. |
 | `samus/death.json` | [DeathData](samus.md#deathdata) | How Samus's death plays: its fades, its music, her pose, the flash and the whiteout. |
 | `samus/power_bomb.json` | [PowerBombValues](samus.md#powerbombvalues) | What the data file of a power bomb gives it. |
+| `difficulties_hard.json` | [HardModeData](world.md#hardmodedata) | What hard mode does beyond what the game's difficulty scales (`difficulties.json`), which is the engine's to read. |
 | `hud/hud.json` | [HudValues](screens.md#hudvalues) | What the data file of a hud gives it. |
 | `hud/styles.json` | [HudStylesData](screens.md#hudstylesdata) | What the HUD styles other than CLASSIC show the HUD by: FLOATING over the room, and the mods' as their looks have it. |
 | `hud/readout.json` | [WeaponReadoutData](screens.md#weaponreadoutdata) | What the weapon readout and the energy display are drawn with, in the HUD styles other than CLASSIC. |
 | `hud/visor_messages.json` | [VisorMessagesData](screens.md#visormessagesdata) | What the messages shown on Samus's visor are drawn with. |
 | `pause/pause.json` | [PauseData](screens.md#pausedata) | The pause screen: its backdrops, its bar, its pages, its fades and its sounds. |
+| `pause/screen.json` | [PauseScreenData](screens.md#pausescreendata) | What the pause screen lays out that is the game's own and not the cartridge's (pause data): the plate of the options' button, the quicker fade, the shoulder buttons pressed, the slide of a page turned, the map page as wide as the display, the page of a randomizer game's objectives, and the blocks the screen opens out of. |
 | `menus/new_game.json` | [NewGameData](screens.md#newgamedata) | Where a new game begins, once its difficulty is chosen. |
 | `menus/title.json` | [TitleData](screens.md#titledata) | The title: its floor, its opening, its haze and screens, and its demos. |
+| `menus/title_entrance.json` | [TitleEntranceData](screens.md#titleentrancedata) | The numbers of the title's lit entrance, which is not the cartridge's: when each part of it comes, how loud it is heard and how its lights lie. It goes by updates, sixty to a second. |
+| `menus/title_close_ups.json` | [TitleCloseUpsData](screens.md#titlecloseupsdata) | The numbers of the lit opening's scenes between its cards, which are not the cartridge's: how long each lasts, what of the lab each looks at and how the capsule's cold lies in them. |
+| `menus/title_rest.json` | [TitleRestData](screens.md#titlerestdata) | Where the title at rest stands its prompt and the box that asks whether to quit, in pixels of the standard screen, and when the prompt shows, in updates. |
 | `menus/options.json` | [OptionsMenuData](screens.md#optionsmenudata) | The options menus: their backdrop, pages, headings, places and sounds. |
 | `menus/file_select.json` | [FileSelectData](screens.md#fileselectdata) | The choice of saved game: its pages, headings, fields, places, timelines and sounds. |
+| `menus/rows.json` | [MenuRowsData](screens.md#menurowsdata) | Where the menus' pages of rows that are the game's own lay what they draw: the saved games' rows of IMPORT's page, the pieces the pause screen's options page is drawn with, that page's own layout, and where the options menu's pages stand what is theirs, as lists and whatever draws them. |
+| `menus/lettering.json` | [MenuLetteringsData](screens.md#menuletteringsdata) | The two letterings the game's own menus write their words in, and the font both fall back on. |
 | `menus/game_over.json` | [GameOverData](screens.md#gameoverdata) | The game over screen: its page, places, timelines, music and sounds. |
+| `menus/modern.json` | [ModernMenuData](screens.md#modernmenudata) | What the modern menus draw that is theirs alone: their colours and lettering, the map of Zebes' areas beside the saved games, and Zebes as each menu looks at it. |
 | `menus/save_map.json` | [SaveMapData](screens.md#savemapdata) | The map a saved game shows before it starts: the world, then the area saved in. |
 | `menus/demos/*.json` | [AttractDemoData](shared.md#attractdemodata) | A demo the title plays: a recording, where it starts and what Samus and the game have. |
+| `menus/live/*.json` | [AttractDemoData](shared.md#attractdemodata) | A demo the title plays: a recording, where it starts and what Samus and the game have. |
 | `cinematics/demos/*.json` | [FlashbackDemoData](screens.md#flashbackdemodata) | A flashback of the opening: a recording, and what Samus has as it plays. |
 | `cinematics/intro.json` | [IntroData](screens.md#introdata) | The opening: its narration, its flashbacks and the flight to Ceres. |
 | `cinematics/ending.json` | [EndingData](screens.md#endingdata) | The ending: the escape, the blast, the credits and Samus's reward. |
 | `cinematics/ceres_destruction.json` | [CeresDestructionData](screens.md#ceresdestructiondata) | The destruction of Ceres: the station's floors, its blast, the flight to Zebes and its titles. |
+| `cinematics/ceres_destruction_staging.json` | [CeresDestructionStagingData](screens.md#ceresdestructionstagingdata) | How the destruction of Ceres is staged: how long its parts last, the points its floors turn about, and its blasts. |
+| `cinematics/ending_staging.json` | [EndingStagingData](screens.md#endingstagingdata) | How the ending is staged: its fades and the gunship's shakes, how long the parts of the result, the credits' end and Samus's reward last, the shooting stars, where she stands, and her leap. |
+| `cinematics/intro_staging.json` | [IntroStagingData](screens.md#introstagingdata) | How the opening is staged: how long its fades, its holds and its crossfades last, and how its pages are typed and skipped. |
 | `text/emergency.json` | [PlacedWordsData](shared.md#placedwordsdata) | Words the game writes at a place on a screen: the words by name, and the lettering they are written in. |
 | `menus/title/copyright.json` | [PlacedWordsData](shared.md#placedwordsdata) | Words the game writes at a place on a screen: the words by name, and the lettering they are written in. |
 | `messages/lettering/button_*.json` | [PlacedWordsData](shared.md#placedwordsdata) | Words the game writes at a place on a screen: the words by name, and the lettering they are written in. |
@@ -95,7 +122,7 @@ Every data file the game reads, by its path, a `*` standing for any part of one,
 | `audio/sound_hearing.json` | [SoundHearingData](sounds.md#soundhearingdata) | How the cartridge's sound libraries hear the sounds asked of them. |
 | `audio/sound_versions.json` | [SoundVersionsData](sounds.md#soundversionsdata) | The sets of music that hold a version of each sound of their own. |
 | `bosses/torizo_shot.json` | [CuedProjectileValues](bosses.md#cuedprojectilevalues) | What the data file of a projectile that changes as its timelines cue it gives it. |
-| `bosses/torizo_eye_beam.json` | [CuedProjectileValues](bosses.md#cuedprojectilevalues) | What the data file of a projectile that changes as its timelines cue it gives it. |
+| `bosses/torizo_eye_beam.json` | [TorizoEyeBeamValues](bosses.md#torizoeyebeamvalues) | What the data file of a torizo eye beam gives it. |
 | `bosses/*torizo_drool.json` | [TorizoDroolValues](bosses.md#torizodroolvalues) | What the data file of a torizo drool gives it. |
 | `bosses/torizo_egg.json` | [TorizoEggValues](bosses.md#torizoeggvalues) | What the data file of a torizo egg gives it. |
 | `bosses/*torizo_orb.json` | [TorizoOrbValues](bosses.md#torizoorbvalues) | What the data file of a torizo orb gives it. |

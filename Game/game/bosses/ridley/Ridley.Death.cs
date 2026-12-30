@@ -19,9 +19,6 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Ridley
 {
-    /// <summary>How long his death roar lasts, and how long the blasts break out over him before he breaks up.</summary>
-    protected const int DeathRoarUpdates = 33, DeathExplosionsUpdates = 161;
-
     /// <summary>One of the pieces he breaks into.</summary>
     /// <param name="Effect">The effect that shows it, whose name may hold "{side}" and "{tip}".</param>
     /// <param name="X">How far right of his middle it starts when he faces left, in pixels, and left when he faces right.</param>
@@ -45,17 +42,15 @@ public partial class Ridley
     /// <summary>What each piece may leave as it goes off.</summary>
     private DropTable _pieceDrops = DropTable.Nothing;
     /// <summary>What sets off the blasts of its death, one every few updates at each place about it in turn.</summary>
-    private Emitter<PixelOffset> _explosions = new(ExplosionEvery, []);
-
-    /// <summary>How many updates pass from one blast of his death to the next.</summary>
-    private const int ExplosionEvery = 5;
+    /// <remarks>Until his values are read it is one with no places, which sets nothing off; the one his values give takes its place.</remarks>
+    private Emitter<PixelOffset> _explosions = new(1, []);
 
     /// <summary>Reads what he is given for his death.</summary>
     protected virtual void ReadDeathValues()
     {
         _deathExplosions.Clear();
         _deathExplosions.AddRange((Values.DeathExplosions ?? throw new InvalidDataException("Ridley must be given the places of his death's explosions.")).Select(at => PixelOffset.FromWhole(at.X, at.Y)));
-        _explosions = new Emitter<PixelOffset>(ExplosionEvery, _deathExplosions);
+        _explosions = new Emitter<PixelOffset>(Values.DeathExplosionEvery, _deathExplosions);
         _breakup.Clear();
         _breakup.AddRange((Values.Breakup ?? throw new InvalidDataException("Ridley must be given the pieces of his breakup.")).Select(piece => new Piece(
             piece.Effect, piece.X ?? 0, piece.Y ?? 0, piece.Tail ?? -1, piece.Updates)));
@@ -108,7 +103,7 @@ public partial class Ridley
     /// </summary>
     protected virtual void StepPieces()
     {
-        Pixels drag = Pixels.FromNumber(0.015625);
+        Pixels drag = Values.PieceDrag;
         for (int index = _pieces.Count - 1; index >= 0; index--)
         {
             (Effect sprite, PixelVelocity speed, int left, int moved) = _pieces[index];

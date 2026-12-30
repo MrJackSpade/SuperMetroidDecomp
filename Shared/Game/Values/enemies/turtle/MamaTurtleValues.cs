@@ -7,6 +7,24 @@ public sealed partial class MamaTurtleValues : EnemyValues
     /// <summary>Half her height once awake, in pixels.</summary>
     public int AwakeHalfHeight { get; set; } = 16;
 
+    /// <summary>On every how manieth update of the short count she shudders a step up out of the ground.</summary>
+    public int ShudderEvery { get; set; } = 2;
+
+    /// <summary>How far each shudder moves her up, in pixels.</summary>
+    public int ShudderRise { get; set; } = 1;
+
+    /// <summary>How far each shudder moves her across, left and right by turns, in pixels.</summary>
+    public int ShudderAcross { get; set; } = 1;
+
+    /// <summary>How far left each shudder moves whoever stands on her, in pixels.</summary>
+    public int ShudderRiderShift { get; set; } = 1;
+
+    /// <summary>How far she rises each update on her way up to hover, in pixels, and whoever stands on her with her.</summary>
+    public int HoverRiseSpeed { get; set; } = 1;
+
+    /// <summary>The whole pixels an update of speed across she is given as she starts to rise, the way she turned.</summary>
+    public int RiseDriftSpeed { get; set; } = 1;
+
     /// <summary>How many updates she rises before she starts to drift.</summary>
     public int RiseUpdates { get; set; } = 16;
 

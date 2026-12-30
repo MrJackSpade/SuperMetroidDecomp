@@ -29,6 +29,9 @@ public abstract partial class PlayedGame
     /// <summary>The screen that told of the last failure a check was failed for or asked for, which it is not failed for again; null for none yet.</summary>
     private GameMode? _failureTold;
 
+    /// <summary>The controllers the updates played by <see cref="Step"/> from now on are told the player has; none until a check says.</summary>
+    public DevicesUsed Devices { get; set; } = DevicesUsed.None;
+
     /// <summary>
     /// Has <paramref name="held"/> held already as the next update begins, as a state set up mid-way was being held
     /// into: none of it is pressed afresh on that update. No input of the control scheme's counts as held (<see cref="StepInputs"/>).
@@ -52,6 +55,7 @@ public abstract partial class PlayedGame
         {
             Down = now.Select(action => action.Name).ToHashSet(),
             Pressed = now.Where(action => !_held.Contains(action)).Select(action => action.Name).ToHashSet(),
+            Devices = Devices,
         };
 
         Play(session =>
@@ -195,7 +199,7 @@ public abstract partial class PlayedGame
     }
 
     /// <summary>What is wrong with a mod, where that has stopped play and the player is being told of it; null while play goes on.</summary>
-    private ModFailure? Failure => Session.Mode is ModFailureMode stopped ? LookReading.Read<ModFailure>(stopped, "<failure>P") : null;
+    private ModFailure? Failure => (Session.Mode as IModFailureScreen)?.Failure;
 
     /// <summary>
     /// Has the game do <paramref name="act"/>, and fails the check where a mod's failure has stopped play, then or since it was last

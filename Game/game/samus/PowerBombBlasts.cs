@@ -5,8 +5,8 @@ namespace Game;
 
 /// <summary>
 /// What a room is asked of the power bombs in it, so that each thing that goes by a blast asks one question in one
-/// place: Samus's scope, the sounds a blast turns away, Shaktool's path, the chainsaw's shot, Draygon's goop and
-/// Mother Brain's wait.
+/// place: Samus's scope, the sounds a blast turns away, Shaktool's path, the chainsaw's shot, which strikes their borders
+/// too, Draygon's goop and Mother Brain's wait.
 /// </summary>
 public static class PowerBombBlasts
 {
@@ -26,6 +26,19 @@ public static class PowerBombBlasts
     {
         ArgumentNullException.ThrowIfNull(room);
         return room.Projectiles.OfType<PowerBomb>().Any(bomb => bomb.IsExploding);
+    }
+
+    /// <summary>
+    /// Has every blast in <paramref name="room"/> that strikes its border on this update (<see cref="PowerBomb.StrikesItsBorder"/>)
+    /// strike it with <paramref name="hit"/> too.
+    /// </summary>
+    /// <param name="room">The room whose blasts strike.</param>
+    /// <param name="hit">What the blocks along each border are struck with, in place of the blast's own.</param>
+    public static void StrikeBordersIn(Room room, Hit hit)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        foreach (PowerBomb bomb in room.Projectiles.OfType<PowerBomb>().Where(bomb => bomb.StrikesItsBorder).ToList())
+            bomb.StrikeBorder(room, hit);
     }
 
     /// <summary>Whether a blast in <paramref name="room"/> catches what lies at <paramref name="at"/> (<see cref="PowerBomb.Catches"/>).</summary>

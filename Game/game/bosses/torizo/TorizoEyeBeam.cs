@@ -13,6 +13,12 @@ namespace Game.Enemies;
 [ModOverridable]
 public partial class TorizoEyeBeam : CuedProjectile
 {
+    /// <inheritdoc/>
+    public override TorizoEyeBeamValues Values => (TorizoEyeBeamValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override TorizoEyeBeamValues NewValues() => new();
+
     /// <summary>The Torizo whose eyes it came from; null until it is told.</summary>
     private Torizo? _torizo;
 
@@ -44,7 +50,7 @@ public partial class TorizoEyeBeam : CuedProjectile
         else if (MoveDownMeetingTerrain(room, Speed.Y))
         {
             Moving = false;
-            Position = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole / 16 * 16 + 6);
+            Position = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole / 16 * 16 + Values.FloorImpactDepth);
             ShowTimeline("floor_impact");
         }
     }

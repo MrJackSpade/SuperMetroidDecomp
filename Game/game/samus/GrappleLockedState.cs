@@ -96,7 +96,7 @@ public partial class GrappleLockedState : PlayerState, IPlayerLook
         // cartridge's teardown puts her on the update after it is decided.
         if (_lettingGo)
         {
-            owner.Velocity = PixelVelocity.Zero;
+            owner.BeGivenSpeed(PixelVelocity.Zero);
             owner.FallFromRest();
             return _crouched ? CrouchingState.Of(owner) : StandingState.Of(owner);
         }

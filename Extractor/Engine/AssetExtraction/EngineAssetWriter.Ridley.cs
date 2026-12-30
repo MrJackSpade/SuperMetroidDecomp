@@ -25,6 +25,27 @@ public sealed partial class EngineAssetWriter
     /// <param name="what">The piece, whose word ends the scene's name.</param>
     private static string RidleyFireScene(string what) => $"res://game/bosses/ridley/ridley_{what}.tscn";
 
+    /// <summary>
+    /// Where the acid of Ridley's room in Norfair goes as his reveal completes, up for the fight: the height in pixels down from
+    /// the room's top, how many pixels it moves an update, and how many updates it waits first. The room's relay sends it, as he
+    /// tells it; the room's own effect gives the acid no speed.
+    /// </summary>
+    internal static (int Height, double Speed, int Delay) RidleyLiquidRise =>
+        (RidleyLiquidDefinitions.BattleHeight, (double)Math.Abs(RidleyLiquidDefinitions.RiseVelocity.Pixels), RidleyLiquidDefinitions.RiseDelay);
+
+    /// <summary>Where the acid of Ridley's room in Norfair goes as his death roar ends, drained: as <see cref="RidleyLiquidRise"/>.</summary>
+    internal static (int Height, double Speed, int Delay) RidleyLiquidDrain =>
+        (RidleyLiquidDefinitions.DrainedHeight, (double)Math.Abs(RidleyLiquidDefinitions.DrainVelocity.Pixels), RidleyLiquidDefinitions.DrainDelay);
+
+    /// <summary>
+    /// The data file of the colours of Ridley's arena in Norfair, which its room's relay shows a step of on the word he tells
+    /// it: hidden in black, and after it each step of its coming out of the dark.
+    /// </summary>
+    internal const string RidleyArenaFile = "rooms/norfair_ridley_arena.json";
+
+    /// <summary>How many steps Ridley's arena in Norfair comes out of the dark by.</summary>
+    internal static int RidleyArenaRevealSteps => RidleyFadeDefinitions.ArenaReveal.Images.Count();
+
     /// <summary>Writes Ridley's two fights and the fire they both use.</summary>
     private void WriteRidley()
     {
@@ -301,6 +322,45 @@ public sealed partial class EngineAssetWriter
             .With(v => v.BeforeRoarUpdates = RidleyShadeDefinitions.BeforeRoarUpdates)
             .With(v => v.TailDamage = onCeres ? RidleyTailDefinitions.CeresTipDamage : RidleyTailDefinitions.NorfairTipDamage)
             .With(v => v.RoarSound = EngineNames.Sound(RidleySoundDefinitions.Roar))
+            .With(v => v.WingPaces = [12, 14, 16, 18, 28, 32, 40, 48])
+            .With(v => v.MostSpeed = Pixels.FromWhole(5))
+            // Its claws, by how its legs hang.
+            .With(v => v.ClawsBehind = 12)
+            .With(v => v.ClawsDownStanding = 35)
+            .With(v => v.ClawsDownHalf = 46)
+            .With(v => v.ClawsDownExtended = 56)
+            .With(v => v.WingBeatCount = 32)
+            .With(v => v.FirstWingCount = 32)
+            .With(v => v.TakeOffWingCount = 8)
+            .With(v => v.FireballAfterburns = 3)
+            .With(v => v.LiftOffVelocity = Pixels.FromNumber(-1.375))
+            .With(v => v.Muzzle = At(25, -43))
+            // The arc ahead of and below it its fireballs are aimed within, in 256ths of a turn from straight down
+            // toward the right.
+            .With(v => v.FireballSteepestLeft = 235)
+            .With(v => v.FireballShallowestLeft = 176)
+            .With(v => v.FireballBehindLeft = 64)
+            .With(v => v.FireballSteepestRight = 21)
+            .With(v => v.FireballShallowestRight = 80)
+            .With(v => v.FireballBehindRight = 192)
+            // Its flight toward a place.
+            .With(v => v.GentlestPullDivisor = 16)
+            .With(v => v.ReversalCheck = Pixels.FromNumber(0.03125))
+            .With(v => v.SwoopSpeedGain = Pixels.FromNumber(0.125))
+            .With(v => v.ArrivalReach = 8)
+            .With(v => v.SwoopStartDivisor = 15)
+            .With(v => v.DeathDivisor = 16)
+            // Its tail's swaying and lashing.
+            .With(v => v.TailWhipChance = 240)
+            .With(v => v.TailWhipNearness = 128)
+            .With(v => v.TailSlowSwayLeftOf = 112)
+            .With(v => v.TailAimBelowSamus = 24)
+            .With(v => v.TailMissileReach = 64)
+            .With(v => v.TailRoot = At(32, 16))
+            .With(v => v.Tail = RidleyTailMade())
+            .With(v => v.TailTipReach = 14)
+            .With(v => v.TailTipArmourReach = RidleyTailDefinitions.TipArmourReach)
+            .With(v => v.TailJointArmourReach = RidleyTailDefinitions.InnerJointArmourReach)
             // The old game counts the angle as a part of a turn; the first picture's arc begins a little before straight down.
             .With(v => v.TailTipArcStart = (int)(sbyte)tips.Start.RawValue)
             .With(v => v.PoseBoxes = poses)
@@ -310,6 +370,38 @@ public sealed partial class EngineAssetWriter
             .With(v => v.TailTipPictures = [.. tips.InTurnOrder.Select(tip => ridley.Picture(tip))])
             .With(v => v.Colours = colours);
         return ridley;
+    }
+
+    /// <summary>His tail as it is made, the same in both fights: its links, its swings and its limits (#5858).</summary>
+    private static RidleyTailData RidleyTailMade()
+    {
+        static RidleyTailLinkData Link(int rest, int longest, int angle) =>
+            new() { Rest = Pixels.FromWhole(rest), Longest = Pixels.FromWhole(longest), Angle = angle };
+
+        return new RidleyTailData
+        {
+            // The base, two pixels from the hip and pointing straight down; the five links of the shaft, each eight pixels
+            // from the one before and a sixteenth of a turn further round, which stretch to 24, 24, 22, 22 and 18 pixels; the tip.
+            Links =
+            [
+                Link(2, 2, 0),
+                Link(8, 24, 16), Link(8, 24, 32), Link(8, 22, 48), Link(8, 22, 64), Link(8, 18, 80),
+                Link(5, 5, 96),
+            ],
+            SlowSwing = 1,
+            FastSwing = 2,
+            WhipSwing = 8,
+            StabSwing = 3,
+            FirstStagger = 17,
+            LashStretch = Pixels.FromWhole(12),
+            Spacing = 16,
+            ExtensionSpeed = Pixels.FromNumber(0.9375),
+            SwayAhead = 16,
+            SwayBehind = 64,
+            // A lash aimed between these, in 256ths of a turn from straight down toward the right, would pass through his body.
+            BodyArcStart = 24,
+            BodyArcEnd = 232,
+        };
     }
 
     /// <summary>How many colliders the Godot Ridley has for the parts of its body, each a pair: one shots meet and one that hurts.</summary>
@@ -411,6 +503,10 @@ public sealed partial class EngineAssetWriter
         .With(v => v.PieceEndEffect = DeathFile(EnemyDeathExplosion.Small))
         // The blasts about him as he dies join only a queue holding at most two.
         .With(v => v.ExplosionSound = EngineNames.Sound(RidleySoundDefinitions.DeathExplosion, SoundRequestPriority.Low))
+        .With(v => v.DeathRoarUpdates = 33)
+        .With(v => v.DeathExplosionsUpdates = 161)
+        .With(v => v.DeathExplosionEvery = 5)
+        .With(v => v.PieceDrag = Pixels.FromNumber(0.015625))
         .With(v => v.DeathExplosions = EngineNames.List(DeathExplosionScatterDefinitions.Offsets.Select(at => new Point { X = (int)at.X, Y = (int)at.Y })))
         .With(v => v.Breakup = breakup);
 
@@ -478,6 +574,13 @@ public sealed partial class EngineAssetWriter
         return breakup;
     }
 
+    /// <summary>One leg of a swoop of Ridley's.</summary>
+    /// <param name="updates">How many updates the leg lasts.</param>
+    /// <param name="turn">How far his heading turns each update of it, in 256ths of a 256th of a turn.</param>
+    /// <param name="heading">The heading he turns no further than in it, in the same, from straight down toward the right.</param>
+    /// <returns>The leg, as his data has it.</returns>
+    private static RidleySwoopLegData RidleySwoopLeg(int updates, int turn, int heading) => new() { Updates = updates, Turn = turn, Heading = heading };
+
     /// <summary>Gives Ridley's fight in Norfair what only it has: its health's bands and colours, its arena, and what it leaves as it dies.</summary>
     /// <param name="ridley">The Norfair fight's file, begun by <see cref="RidleyFight"/>.</param>
     private void WriteNorfairRidley(EngineEnemy<RidleyValues> ridley)
@@ -509,30 +612,114 @@ public sealed partial class EngineAssetWriter
         bands.Add(Band(NorfairRidleyHealthBandDefinitions.Unhurt, null));
 
         static DigitFieldData Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
+        static RidleyAcrossData Across(int facingLeft, int turning, int facingRight) => new() { FacingLeft = facingLeft, Turning = turning, FacingRight = facingRight };
         // Its arena's colours: hidden in black as it arrives, and each step of its coming out of the dark laid over that.
         SortedDictionary<string, string> arena = RoomPlacesOf(EnemyDefinitionId.Ridley);
         string hiddenArena = RidleyShades.NorfairHidden.Key;
-        ridley.With(v => v.ArenaColours = new RidleyArenaData
+        var arenaColours = new RidleyArenaData
         {
             Hidden = ShadeChange(hiddenArena, arena),
             Reveal = EngineNames.List(RidleyFadeDefinitions.ArenaReveal.Images.Select(image => ShadeChange($"{hiddenArena}+{RidleyShades.Fade(image).Key}", arena))),
-        });
-        // The room's acid: up for the fight as his reveal completes, and drained as his death roar ends. He gives it
-        // where to go, how fast and after how long; the room's own effect gives it no speed.
-        static LiquidMotionData LiquidMotion(int height, SignedEightEight velocity, int delay) => new()
-        {
-            Height = height, Speed = Pixels.FromNumber((double)Math.Abs(velocity.Pixels)), Delay = delay,
         };
-        ridley.With(v => v.Liquid = new LiquidMotionsData
-        {
-            Rise = LiquidMotion(RidleyLiquidDefinitions.BattleHeight, RidleyLiquidDefinitions.RiseVelocity, RidleyLiquidDefinitions.RiseDelay),
-            Drain = LiquidMotion(RidleyLiquidDefinitions.DrainedHeight, RidleyLiquidDefinitions.DrainVelocity, RidleyLiquidDefinitions.DrainDelay),
-        });
+        // He keeps them as his values give them; his room's relay shows them, a step on each word he tells it: the same
+        // changes, written to a file of the room's own.
+        ridley.With(v => v.ArenaColours = arenaColours);
+        WriteToldColourSteps(RidleyArenaFile, [arenaColours.Hidden, .. arenaColours.Reveal]);
         ridley
             .With(v => v.ArenaRevealUpdates = NorfairRidleyRevealDefinitions.RevealStepCount * NorfairRidleyRevealDefinitions.RevealStepUpdates + NorfairRidleyRevealDefinitions.BeforeFirstStepUpdates)
             .With(v => v.ArenaRevealStepUpdates = NorfairRidleyRevealDefinitions.RevealStepUpdates)
             .With(v => v.WoundedHealth = NorfairRidleyMotionDefinitions.WoundedAttackHealth)
             .With(v => v.DeathLunges = RidleyLungeDefinitions.DeathLungeLimit)
+            .With(v => v.ArenaEntry = At(64, 256))
+            .With(v => v.DeathSpot = At(128, 328))
+            .With(v => v.ArenaMapRows = 2)
+            .With(v => v.TurnHeldUpdates = 1)
+            .With(v => v.StartPlace = At(96, 394))
+            // Hurt, it acts every other update, and its grip on Samus loosens.
+            .With(v => v.HurtActsEvery = 2)
+            .With(v => v.HurtLagMost = 8)
+            .With(v => v.HurtLagEase = 4)
+            .With(v => v.ArenaEntryDivisor = 2)
+            // Its hovering after a lunge that missed.
+            .With(v => v.HoverUpdates = 129)
+            .With(v => v.HoverAcross = Across(192, 96, 96))
+            .With(v => v.HoverHeight = 256)
+            // Its swoop: where it starts, and its legs, each with how long it lasts, how far its heading turns an
+            // update and the heading it turns to, in 256ths of a 256th of a turn, and the speed it moves toward.
+            .With(v => v.SwoopStartAcross = Across(192, 64, 64))
+            .With(v => v.SwoopStartHeight = 128)
+            .With(v => v.SwoopDrop = RidleySwoopLeg(33, 32, 512))
+            .With(v => v.SwoopDropSpeed = 4.5)
+            .With(v => v.SwoopAcross = RidleySwoopLeg(21, 320, 64 * 256))
+            .With(v => v.SwoopAcrossSpeed = 5)
+            .With(v => v.SwoopTurnUp = RidleySwoopLeg(17, 512, 120 * 256))
+            .With(v => v.SwoopTurnUpSpeed = 3)
+            .With(v => v.SwoopClimb = RidleySwoopLeg(33, 1024, 120 * 256))
+            .With(v => v.SwoopClimbSpeed = 3)
+            .With(v => v.SwoopRecover = RidleySwoopLeg(33, 0, 128 * 256))
+            .With(v => v.SwoopRecoverSpeed = 1.75)
+            // Its sweeping from wall to wall as Samus spin jumps.
+            .With(v => v.SweepTailSpacing = 11)
+            .With(v => v.SweepTailExtension = Pixels.FromNumber(1.5))
+            .With(v => v.SweepFirstUpdates = 33)
+            .With(v => v.SweepUpdates = 129)
+            .With(v => v.SweepBehindAcross = Across(192, 128, 64))
+            .With(v => v.SweepAheadAcross = Across(64, 128, 192))
+            .With(v => v.SweepLowest = 352)
+            .With(v => v.SweepFireChance = 128)
+            .With(v => v.SamusLowInRoom = 352)
+            // Its bouncing on its tail.
+            .With(v => v.PogoHeight = 288)
+            .With(v => v.PogoSideAcross = Across(176, 128, 96))
+            .With(v => v.PogoDivisor = 16)
+            .With(v => v.PogoSettleUpdates = 33)
+            .With(v => v.PogoUpdates = 129)
+            .With(v => v.PogoSnatchReach = At(4, 4))
+            .With(v => v.SnatchLift = Pixels.FromWhole(2))
+            .With(v => v.PogoMostFall = Pixels.FromWhole(6))
+            .With(v => v.PogoDustBelowTip = 12)
+            .With(v => v.PogoShakeStrength = 2)
+            .With(v => v.PogoShakeUpdates = 4)
+            .With(v => v.BounceLinkLength = Pixels.FromWhole(12))
+            .With(v => v.StabLinkLength = Pixels.FromWhole(10))
+            .With(v => v.BouncesToFire = 2)
+            .With(v => v.PogoAwayChance = 1365)
+            .With(v => v.TailTipFloorReach = 16)
+            .With(v => v.TailLinksProbed = 4)
+            .With(v => v.TailLinkFloorReach = 18)
+            // Its lunge to seize Samus, and its carrying her.
+            .With(v => v.GrabPastSamus = 32)
+            .With(v => v.GrabClawsDown = 35)
+            .With(v => v.GrabAim = At(16, -4))
+            .With(v => v.GrabClawReach = At(8, 12))
+            .With(v => v.CarryUpdates = 33)
+            .With(v => v.CarryRiseUpdates = 33)
+            .With(v => v.CarryDivisor = 16)
+            .With(v => v.CarryHeight = 256)
+            .With(v => v.CarryHighAbove = 320)
+            .With(v => v.CarryLift = 64)
+            .With(v => v.CarryAcross = Across(64, 0, 208))
+            .With(v => v.GripDrawIn = 4)
+            .With(v => v.ReleaseTailSpacing = 8)
+            .With(v => v.TailSpacing = 16)
+            .With(v => v.TailExtension = Pixels.FromNumber(0.9375))
+            .With(v => v.CarryReleaseUpdates = 65)
+            .With(v => v.ReleaseAcross = Across(176, 0, 80))
+            .With(v => v.ReleaseHeight = 224)
+            // Its death.
+            .With(v => v.DeathReversalBoost = Pixels.FromNumber(0.0625))
+            .With(v => v.DeathSpotReach = 4)
+            .With(v => v.PiecesFallUpdates = 33)
+            .With(v => v.DeathStillUpdates = 257)
+            // Of eight chances, how many are for which attack.
+            .With(v => v.WoundedPogoChances = 4)
+            .With(v => v.GrabChances = 6)
+            .With(v => v.PogoChances = 4)
+            .With(v => v.RoomMiddle = 128)
+            // The corners it keeps to, out of a power bomb's way.
+            .With(v => v.DodgeSplit = At(128, 256))
+            .With(v => v.DodgeTopLeft = At(80, 192))
+            .With(v => v.DodgeBottomRight = At(192, 384))
             .With(v => v.DustEffect = DustFile(DustExplosionAnimation.SmallDustCloud))
             .With(v => v.BounceSound = EngineNames.Sound(EnemySound.BigExplosion))
             .With(v => v.DeathDrops = NorfairRidleyArenaDefinitions.DeathDrops)
@@ -603,6 +790,68 @@ public sealed partial class EngineAssetWriter
             // The game's own (#5394): three times the cartridge's, where play is not held to it.
             .With(v => v.OwnPlayHitsTimes = 3)
             .With(v => v.SamusLowEnergy = CeresRidleyFightDefinitions.SamusLowEnergy)
+            .With(v => v.HoverPoint = At(192, 100))
+            .With(v => v.RetreatPoint = At(192, -128))
+            .With(v => v.StartPlace = At(186, 169))
+            // The capsule: where it is held, how it is taken up again, and its fall.
+            .With(v => v.BabyInArms = At(-16, 22))
+            .With(v => v.BabyInFeet = At(14, 66))
+            .With(v => v.RetrieveFrom = At(10, 56))
+            .With(v => v.RetrieveReach = 8)
+            .With(v => v.RetrieveVelocity = Pixels.FromWhole(-2))
+            .With(v => v.RetrieveDivisor = 4)
+            .With(v => v.BabyFallGain = Pixels.FromNumber(0.03125))
+            .With(v => v.BabyFloor = 192)
+            .With(v => v.FireCutShortUpdates = 9)
+            .With(v => v.WallShakeSpeed = Pixels.FromNumber(2.5))
+            .With(v => v.WallShakeStrength = 3)
+            .With(v => v.WallShakeUpdates = 12)
+            .With(v => v.CurlLeastSpacing = 8)
+            // Its rise from the floor.
+            .With(v => v.LiftOffGain = Pixels.FromNumber(0.0625))
+            .With(v => v.LiftOffSlowsAbove = 112)
+            .With(v => v.LiftOffSlowing = Pixels.FromNumber(0.078125))
+            .With(v => v.LiftOffEndsAbove = 80)
+            // Its hovering, and what chance picks after it: of sixteen, which lunge and which swoop.
+            .With(v => v.CeresHoverDivisor = 16)
+            .With(v => v.HoverWaitUpdates = 124)
+            .With(v => v.LungeRollFrom = 4)
+            .With(v => v.LungeRollBelow = 9)
+            .With(v => v.SwoopRollFrom = 10)
+            .With(v => v.SwoopRollBelow = 15)
+            // Its breathing fire.
+            .With(v => v.FireballWaitUpdates = 48)
+            .With(v => v.FireballLeastSpeed = Pixels.FromNumber(0.5))
+            .With(v => v.FireballHeight = 88)
+            .With(v => v.FireballTooHigh = 80)
+            .With(v => v.FireballTooLow = 128)
+            .With(v => v.FireballUpdates = 225)
+            .With(v => v.FireballDivisor = 16)
+            // Its lunge.
+            .With(v => v.LungeUpdates = 65)
+            .With(v => v.LungeHighSamus = 132)
+            .With(v => v.LungeHighest = 64)
+            .With(v => v.LungeAboveSamus = 68)
+            .With(v => v.LungeDivisor = 3)
+            .With(v => v.LungeReach = 2)
+            // Its swoop: where it starts, and its legs, each with how long it lasts, how far its heading turns an
+            // update and the heading it turns to, in 256ths of a 256th of a turn.
+            .With(v => v.SwoopStartPoint = At(192, 80))
+            .With(v => v.SwoopBeginsAbove = 96)
+            .With(v => v.CeresSwoopDive = RidleySwoopLeg(11, 32, -4 * 256))
+            .With(v => v.CeresSwoopSweep = RidleySwoopLeg(37, 512, -64 * 256))
+            .With(v => v.CeresSwoopClimb = RidleySwoopLeg(29, 512, -120 * 256))
+            .With(v => v.CeresSwoopFinalClimb = RidleySwoopLeg(2, 768, -120 * 256))
+            .With(v => v.CeresSwoopSpeed = Pixels.FromWhole(3))
+            // Its leaving, and its making as if to.
+            .With(v => v.FakeRetreatPoint = At(192, 128))
+            .With(v => v.FakeRetreatAcross = 192)
+            .With(v => v.RetreatDivisor = 15)
+            .With(v => v.DropsBabyAbove = 32)
+            .With(v => v.BeforeRetrievingUpdates = 22)
+            .With(v => v.GoneAbove = -128)
+            .With(v => v.GoneDelayUpdates = 65)
+            .With(v => v.RetreatCeiling = 192)
             .With(v => v.RoarHoldUpdates = CeresRidleyFightDefinitions.RoarHoldUpdates)
             .With(v => v.HitFlashUpdates = CeresRidleyFightDefinitions.HurtFlash)
             .With(v => v.BabyCrySound = EngineNames.Sound(RoomSound.CeresBabyMetroidCry));

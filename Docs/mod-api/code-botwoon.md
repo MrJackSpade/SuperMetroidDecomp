@@ -13,6 +13,101 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### botwoon: what you can call
 
+#### `self:curve()`
+
+The speed curve its falls follow.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:fall_body()`
+
+Lets its body fall, each segment after its own wait, the one nearest the head first.
+
+#### `self:explode(at_x, at_y)`
+
+Leaves an explosion, with its sound.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_x` | number | Where in the room, whose whole pixels alone are taken. Across. |
+| `at_y` | number | Where in the room, whose whole pixels alone are taken. Down. |
+
+#### `self:head_is_tangible()`
+
+Whether its head meets shots and Samus. It starts hidden and out of reach; its head is put in reach or out of it as it moves outside the wall or inside it, put in reach as it stops to spit, and put out of reach by any hit that finds it at no health and as it lands dead. Dying, its head can so be hit again whenever it moves outside the wall, until the next hit, as on the cartridge. The segments of its body out of the wall meet shots all the same, the old game's segments being things of their own.
+
+**Gives** boolean.
+
+#### `self:show_head_tangible()`
+
+Switches its head's hurtbox on or off as its head meets shots or not.
+
+#### `self:put_head_out_of_reach_if_dead()`
+
+Puts its head out of reach after a hit or a touch that finds it at no health.
+
+#### `self:step_head()`
+
+Moves what its head is doing on by one update.
+
+#### `self:set_head_depth(depth)`
+
+Puts its head in front of or behind the rest of what is drawn; its body keeps its own place.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `depth` | whole number | The depth its head is drawn at, one of room depth's. |
+
+#### `self:way_of(across, down, nearest?)`
+
+The name of the way an offset points, of eight: the nearest of them where that is asked for, as its aim takes it, and otherwise the one it has last turned past going clockwise, as its head and body take theirs as they move.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `across` | whole number | How far right the offset goes, in pixels; left where it is negative. |
+| `down` | whole number | How far down the offset goes, in pixels; up where it is negative. |
+| `nearest` | boolean; may be left out | Whether the nearest way is taken, in place of the last one turned past. |
+
+**Gives** text: the way's name, as its timelines are named.
+
+#### `self:choose()`
+
+Decides what comes next once a movement is done: another path, or a stop to spit.
+
+#### `self:choose_path()`
+
+Picks its next path by chance, from where it is to another hole, and sets how fast it now goes.
+
+#### `self:move_one_update()`
+
+Moves its head one update, records where it went, and brings its body along behind.
+
+#### `self:hole_reach(distance)`
+
+A distance to its hole as its aim reads it: held within 255 either way, except that 256 left or up is kept.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | whole number | How far the hole is from its head along one axis, in pixels, right or down positive. |
+
+**Gives** whole number: the distance as its aim reads it.
+
+#### `self:detect_hole()`
+
+Notes when its head passes through the mouth of a hole, going in or coming out.
+
+#### `self:begin_wall_fall()`
+
+Starts the wall coming down: what it tells of its room sets its crumble off, and what it held scatters out.
+
+#### `self:hold_wall()`
+
+Counts one update of the hold before the wall's first row crumbles, the update its fall begins on among them as the crumble itself counts it, and as the hold runs out tells what is told then: the wall stands in the view's way for as long as it stands whole.
+
+#### `self:wall_fall()`
+
+Moves the wall's fall on by one update: explosions work down it, and at the end the fight is over.
+
 #### `self:told_when_wall_falls()`
 
 The things told as the first row of its wall crumbles, so that the view may go on past it.
@@ -41,21 +136,25 @@ Sets it: what they are told.
 | --- | --- | --- |
 | `wall_falls_message` | text | What they are told. |
 
+#### `self:told_of_room()`
+
+What changes its room for it. It is told "wall_falls" as its wall begins to fall: the wall starts to crumble.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_of_room(told_of_room)`
+
+Sets it: what changes its room for it. It is told "wall_falls" as its wall begins to fall: the wall starts to crumble.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_of_room` | something of the game's own, to keep and to give back | What changes its room for it. It is told "wall_falls" as its wall begins to fall: the wall starts to crumble. |
+
 #### `self:body_trail()`
 
 The places its head has been, which its body follows.
 
 **Gives** something of the game's own, to keep and to give back.
-
-#### `self:head_is_tangible()`
-
-Whether its head meets shots and Samus. It starts hidden and out of reach; its head is put in reach or out of it as it moves outside the wall or inside it, put in reach as it stops to spit, and put out of reach by any hit that finds it at no health and as it lands dead. Dying, its head can so be hit again whenever it moves outside the wall, until the next hit, as on the cartridge. The segments of its body out of the wall meet shots all the same, the old game's segments being things of their own.
-
-**Gives** boolean.
-
-#### `self:show_head_tangible()`
-
-Switches its head's hurtbox on or off as its head meets shots or not.
 
 #### `self:shaded(picture)`
 
@@ -77,91 +176,6 @@ Whether a segment of its body is there: whether the room had a place for it, lan
 
 **Gives** boolean: true for a segment that is there.
 
-#### `self:put_head_out_of_reach_if_dead()`
-
-Puts its head out of reach after a hit or a touch that finds it at no health.
-
-#### `self:way_of(across, down, nearest?)`
-
-The name of the way an offset points, of eight: the nearest of them where that is asked for, as its aim takes it, and otherwise the one it has last turned past going clockwise, as its head and body take theirs as they move.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `across` | whole number | How far right the offset goes, in pixels; left where it is negative. |
-| `down` | whole number | How far down the offset goes, in pixels; up where it is negative. |
-| `nearest` | boolean; may be left out | Whether the nearest way is taken, in place of the last one turned past. |
-
-**Gives** text: the way's name, as its timelines are named.
-
-#### `self:curve()`
-
-The speed curve its falls follow.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:choose()`
-
-Decides what comes next once a movement is done: another path, or a stop to spit.
-
-#### `self:choose_path()`
-
-Picks its next path by chance, from where it is to another hole, and sets how fast it now goes.
-
-#### `self:move_one_update()`
-
-Moves its head one update, records where it went, and brings its body along behind.
-
-#### `self:hole_reach(distance)`
-
-A distance to its hole as its aim reads it: held within 255 either way, except that 256 left or up is kept.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | whole number | How far the hole is from its head along one axis, in pixels, right or down positive. |
-
-**Gives** whole number: the distance as its aim reads it.
-
-#### `self:detect_hole()`
-
-Notes when its head passes through the mouth of a hole, going in or coming out.
-
-#### `self:step_head()`
-
-Moves what its head is doing on by one update.
-
-#### `self:set_head_depth(depth)`
-
-Puts its head in front of or behind the rest of what is drawn; its body keeps its own place.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `depth` | whole number | The depth its head is drawn at, one of room depth's. |
-
-#### `self:fall_body()`
-
-Lets its body fall, each segment after its own wait, the one nearest the head first.
-
-#### `self:explode(at_x, at_y)`
-
-Leaves an explosion, with its sound.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `at_x` | number | Where in the room, whose whole pixels alone are taken. Across. |
-| `at_y` | number | Where in the room, whose whole pixels alone are taken. Down. |
-
-#### `self:begin_wall_fall()`
-
-Starts the wall coming down: its crumble is set off, and what it held scatters out.
-
-#### `self:hold_wall()`
-
-Counts one update of the hold before the wall's first row crumbles, the update its fall begins on among them as the crumble itself counts it, and as the hold runs out tells what is told then: the wall stands in the view's way for as long as it stands whole.
-
-#### `self:wall_fall()`
-
-Moves the wall's fall on by one update: explosions work down it, and at the end the fight is over.
-
 #### `self:show_body()`
 
 Puts each segment of its body where it is, pointing at the one ahead of it.
@@ -180,65 +194,51 @@ Every path it may take, as its data gives them.
 
 #### `self:body_field()`
 
-Its body: a chain of segments that follow its head along the way it came (chain trail), the tail link 0 and the one behind the head the last. It places them itself, since a segment the room had no place for is not there and those behind it stay where they were, and since each goes into or comes out of the wall as it reaches the mouth of the hole the head passed.
+Its body: a chain of segments that follow its head along the way it came (chain trail), the tail link 0 and the one behind the head the last. It places them itself, since a segment the room had no place for is not there and those behind it stay where they were, and since each goes into or comes out of the wall as it reaches the mouth of the hole the head passed. It is made as its values are read, of as many segments as they give and with a trail as long (read values): nothing reads it before.
 
 **Gives** something of the game's own, to keep and to give back.
 
+#### `self:set_body_field(body_field)`
+
+Sets it: its body: a chain of segments that follow its head along the way it came (chain trail), the tail link 0 and the one behind the head the last. It places them itself, since a segment the room had no place for is not there and those behind it stay where they were, and since each goes into or comes out of the wall as it reaches the mouth of the hole the head passed. It is made as its values are read, of as many segments as they give and with a trail as long (read values): nothing reads it before.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `body_field` | something of the game's own, to keep and to give back | Its body: a chain of segments that follow its head along the way it came (chain trail), the tail link 0 and the one behind the head the last. It places them itself, since a segment the room had no place for is not there and those behind it stay where they were, and since each goes into or comes out of the wall as it reaches the mouth of the hole the head passed. It is made as its values are read, of as many segments as they give and with a trail as long (read values): nothing reads it before. |
+
 #### `self:head_trail()`
 
-Where its head was on each of the last four steps it followed its movement, the newest first: its head points from the oldest to where it is.
+Where its head was on each of the last steps it followed its movement, as many as its values give, the newest first: its head points from the oldest to where it is. Made as its values are read.
 
 **Gives** table, a list of table of `x`, `y`.
 
-#### `self:segment_fall_wait()`
+#### `self:set_head_trail(head_trail)`
 
-How many more updates each segment waits before it falls, once it is dying.
+Sets it: where its head was on each of the last steps it followed its movement, as many as its values give, the newest first: its head points from the oldest to where it is. Made as its values are read.
 
-**Gives** table, a list of whole number.
-
-#### `self:segment_fall_place()`
-
-How far along the speed curve each segment's fall has come, in 256ths of a mark.
-
-**Gives** table, a list of whole number.
-
-#### `self:segment_fall_part()`
-
-The part of a pixel each falling segment has fallen beyond the whole pixel it is shown at.
-
-**Gives** table, a list of whole number.
-
-#### `self:segment_landed()`
-
-Whether each segment has fallen to the floor and blown up.
-
-**Gives** table, a list of boolean.
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `head_trail` | table, a list of table of `x`, `y` | Where its head was on each of the last steps it followed its movement, as many as its values give, the newest first: its head points from the oldest to where it is. Made as its values are read. |
 
 #### `self:segments()`
 
-Each segment of its body, a shot of its own as on the cartridge, holding a place among the room's places for what enemies launch. Null for a segment the room had no place for, which is not there at all, and for one that has landed and handed its place to its explosion. They are taken from behind the head back, so those that got one are always the nearest the head.
+Each segment of its body, a shot of its own as on the cartridge, holding a place among the room's places for what enemies launch. Null for a segment the room had no place for, which is not there at all, and for one that has landed and handed its place to its explosion. They are taken from behind the head back, so those that got one are always the nearest the head. Made as its values are read.
 
 **Gives** table, a list of botwoon_segment.
+
+#### `self:set_segments(segments)`
+
+Sets it: each segment of its body, a shot of its own as on the cartridge, holding a place among the room's places for what enemies launch. Null for a segment the room had no place for, which is not there at all, and for one that has landed and handed its place to its explosion. They are taken from behind the head back, so those that got one are always the nearest the head. Made as its values are read.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `segments` | table, a list of botwoon_segment | Each segment of its body, a shot of its own as on the cartridge, holding a place among the room's places for what enemies launch. Null for a segment the room had no place for, which is not there at all, and for one that has landed and handed its place to its explosion. They are taken from behind the head back, so those that got one are always the nearest the head. Made as its values are read. |
 
 #### `self:health_shades()`
 
 The sets of its pictures it is shown in as it weakens, each once its health is below the amount given with it.
 
 **Gives** table, a list of table of `below`, `shade`.
-
-#### `self:wall_crumble()`
-
-The change to the terrain that brings its wall down; null until its values are read.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_wall_crumble(wall_crumble?)`
-
-Sets it: the change to the terrain that brings its wall down; null until its values are read.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `wall_crumble` | something of the game's own, to keep and to give back; may be left out | The change to the terrain that brings its wall down; null until its values are read. |
 
 #### `self:shown()`
 
@@ -267,20 +267,6 @@ Sets it: the name of the set of pictures it is shown in, put into its pictures' 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `shade` | text | The name of the set of pictures it is shown in, put into its pictures' paths. |
-
-#### `self:curve_field()`
-
-The speeds its falls follow; null until it is in its room.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_curve_field(curve_field?)`
-
-Sets it: the speeds its falls follow; null until it is in its room.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `curve_field` | something of the game's own, to keep and to give back; may be left out | The speeds its falls follow; null until it is in its room. |
 
 #### `self:ripple()`
 
@@ -336,6 +322,118 @@ Sets it: the updates left before it first moves, and later before its head falls
 | --- | --- | --- |
 | `wait` | whole number of updates left | The updates left before it first moves, and later before its head falls. |
 
+#### `self:stage()`
+
+How hurt it is, as the number of one of its stages: settled as it chooses a path in the open.
+
+**Gives** whole number.
+
+#### `self:set_stage(stage)`
+
+Sets it: how hurt it is, as the number of one of its stages: settled as it chooses a path in the open.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `stage` | whole number | How hurt it is, as the number of one of its stages: settled as it chooses a path in the open. |
+
+#### `self:starting_health()`
+
+The health it began with, by whose half and quarter its stage is settled.
+
+**Gives** whole number.
+
+#### `self:set_starting_health(starting_health)`
+
+Sets it: the health it began with, by whose half and quarter its stage is settled.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `starting_health` | whole number | The health it began with, by whose half and quarter its stage is settled. |
+
+#### `self:segment_fall_wait()`
+
+How many more updates each segment waits before it falls, once it is dying. This and the three after it are made as its values are read, one place for each segment.
+
+**Gives** table, a list of whole number.
+
+#### `self:set_segment_fall_wait(segment_fall_wait)`
+
+Sets it: how many more updates each segment waits before it falls, once it is dying. This and the three after it are made as its values are read, one place for each segment.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `segment_fall_wait` | table, a list of whole number | How many more updates each segment waits before it falls, once it is dying. This and the three after it are made as its values are read, one place for each segment. |
+
+#### `self:segment_fall_place()`
+
+How far along the speed curve each segment's fall has come, in 256ths of a mark.
+
+**Gives** table, a list of whole number.
+
+#### `self:set_segment_fall_place(segment_fall_place)`
+
+Sets it: how far along the speed curve each segment's fall has come, in 256ths of a mark.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `segment_fall_place` | table, a list of whole number | How far along the speed curve each segment's fall has come, in 256ths of a mark. |
+
+#### `self:segment_fall_part()`
+
+The part of a pixel each falling segment has fallen beyond the whole pixel it is shown at.
+
+**Gives** table, a list of whole number.
+
+#### `self:set_segment_fall_part(segment_fall_part)`
+
+Sets it: the part of a pixel each falling segment has fallen beyond the whole pixel it is shown at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `segment_fall_part` | table, a list of whole number | The part of a pixel each falling segment has fallen beyond the whole pixel it is shown at. |
+
+#### `self:segment_landed()`
+
+Whether each segment has fallen to the floor and blown up.
+
+**Gives** table, a list of boolean.
+
+#### `self:set_segment_landed(segment_landed)`
+
+Sets it: whether each segment has fallen to the floor and blown up.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `segment_landed` | table, a list of boolean | Whether each segment has fallen to the floor and blown up. |
+
+#### `self:curve_field()`
+
+The speeds its falls follow; null until it is in its room.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_curve_field(curve_field?)`
+
+Sets it: the speeds its falls follow; null until it is in its room.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `curve_field` | something of the game's own, to keep and to give back; may be left out | The speeds its falls follow; null until it is in its room. |
+
+#### `self:head_fall_place()`
+
+How far along the speed curve its head's fall has come, in 256ths of a mark.
+
+**Gives** whole number.
+
+#### `self:set_head_fall_place(head_fall_place)`
+
+Sets it: how far along the speed curve its head's fall has come, in 256ths of a mark.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `head_fall_place` | whole number | How far along the speed curve its head's fall has come, in 256ths of a mark. |
+
 #### `self:spit_cooldown()`
 
 The updates left before its head follows its movement again after a volley.
@@ -350,19 +448,33 @@ Sets it: the updates left before its head follows its movement again after a vol
 | --- | --- | --- |
 | `spit_cooldown` | whole number of updates left | The updates left before its head follows its movement again after a volley. |
 
-#### `self:stage()`
+#### `self:spit_angle()`
 
-How hurt it is, as the number of one of its stages: settled as it chooses a path in the open.
+The angle to Samus its volley is spread about, taken as its head turns to her.
 
 **Gives** whole number.
 
-#### `self:set_stage(stage)`
+#### `self:set_spit_angle(spit_angle)`
 
-Sets it: how hurt it is, as the number of one of its stages: settled as it chooses a path in the open.
+Sets it: the angle to Samus its volley is spread about, taken as its head turns to her.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `stage` | whole number | How hurt it is, as the number of one of its stages: settled as it chooses a path in the open. |
+| `spit_angle` | whole number | The angle to Samus its volley is spread about, taken as its head turns to her. |
+
+#### `self:head_tangible()`
+
+What head is tangible tells of.
+
+**Gives** boolean.
+
+#### `self:set_head_tangible(head_tangible)`
+
+Sets it: what head is tangible tells of.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `head_tangible` | boolean | What head is tangible tells of. |
 
 #### `self:target_hole()`
 
@@ -532,47 +644,19 @@ Sets it: the place in its trail at which its head last passed a hole's mouth, wh
 | --- | --- | --- |
 | `saved_ring` | whole number; may be left out | The place in its trail at which its head last passed a hole's mouth, where each segment goes in or comes out in turn; null when all have passed. |
 
-#### `self:starting_health()`
+#### `self:wall_crumble()`
 
-The health it began with, by whose half and quarter its stage is settled.
+The change to the terrain that brings its wall down; null until its values are read.
 
-**Gives** whole number.
+**Gives** something of the game's own, to keep and to give back or nil.
 
-#### `self:set_starting_health(starting_health)`
+#### `self:set_wall_crumble(wall_crumble?)`
 
-Sets it: the health it began with, by whose half and quarter its stage is settled.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `starting_health` | whole number | The health it began with, by whose half and quarter its stage is settled. |
-
-#### `self:spit_angle()`
-
-The angle to Samus its volley is spread about, taken as its head turns to her.
-
-**Gives** whole number.
-
-#### `self:set_spit_angle(spit_angle)`
-
-Sets it: the angle to Samus its volley is spread about, taken as its head turns to her.
+Sets it: the change to the terrain that brings its wall down; null until its values are read.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `spit_angle` | whole number | The angle to Samus its volley is spread about, taken as its head turns to her. |
-
-#### `self:head_fall_place()`
-
-How far along the speed curve its head's fall has come, in 256ths of a mark.
-
-**Gives** whole number.
-
-#### `self:set_head_fall_place(head_fall_place)`
-
-Sets it: how far along the speed curve its head's fall has come, in 256ths of a mark.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `head_fall_place` | whole number | How far along the speed curve its head's fall has come, in 256ths of a mark. |
+| `wall_crumble` | something of the game's own, to keep and to give back; may be left out | The change to the terrain that brings its wall down; null until its values are read. |
 
 #### `self:wall_age()`
 
@@ -658,39 +742,26 @@ Sets it: how many updates until the next two puffs of smoke on the falling wall.
 | --- | --- | --- |
 | `small_in` | whole number | How many updates until the next two puffs of smoke on the falling wall. |
 
-#### `self:head_tangible()`
+### botwoon: what your code may give
 
-What head is tangible tells of.
+#### `curve(self)`
 
-**Gives** boolean.
+The speed curve its falls follow.
 
-#### `self:set_head_tangible(head_tangible)`
+**Gives** something of the game's own, to keep and to give back.
 
-Sets it: what head is tangible tells of.
+#### `fall_body(self)`
+
+Lets its body fall, each segment after its own wait, the one nearest the head first.
+
+#### `explode(self, at_x, at_y)`
+
+Leaves an explosion, with its sound.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `head_tangible` | boolean | What head is tangible tells of. |
-
-### botwoon: what your code may give
-
-#### `told_when_wall_falls(self)`
-
-The things told as the first row of its wall crumbles, so that the view may go on past it.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `wall_falls_message(self)`
-
-What they are told.
-
-**Gives** text.
-
-#### `body_trail(self)`
-
-The places its head has been, which its body follows.
-
-**Gives** something of the game's own, to keep and to give back.
+| `at_x` | number | Where in the room, whose whole pixels alone are taken. Across. |
+| `at_y` | number | Where in the room, whose whole pixels alone are taken. Down. |
 
 #### `head_is_tangible(self)`
 
@@ -702,29 +773,21 @@ Whether its head meets shots and Samus. It starts hidden and out of reach; its h
 
 Switches its head's hurtbox on or off as its head meets shots or not.
 
-#### `shaded(self, picture)`
-
-A picture's path with the set of its pictures it shows put where the path leaves room for one.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `picture` | text | The path as a timeline gives it, "{shade}" standing where the set's name goes. |
-
-**Gives** text: the picture's path, with no room left in it.
-
-#### `is_there(self, segment)`
-
-Whether a segment of its body is there: whether the room had a place for it, landed or not.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `segment` | whole number | The segment's number, counted from the tail. |
-
-**Gives** boolean: true for a segment that is there.
-
 #### `put_head_out_of_reach_if_dead(self)`
 
 Puts its head out of reach after a hit or a touch that finds it at no health.
+
+#### `step_head(self)`
+
+Moves what its head is doing on by one update.
+
+#### `set_head_depth(self, depth)`
+
+Puts its head in front of or behind the rest of what is drawn; its body keeps its own place.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `depth` | whole number | The depth its head is drawn at, one of room depth's. |
 
 #### `way_of(self, across, down, nearest)`
 
@@ -737,12 +800,6 @@ The name of the way an offset points, of eight: the nearest of them where that i
 | `nearest` | boolean | Whether the nearest way is taken, in place of the last one turned past. |
 
 **Gives** text: the way's name, as its timelines are named.
-
-#### `curve(self)`
-
-The speed curve its falls follow.
-
-**Gives** something of the game's own, to keep and to give back.
 
 #### `choose(self)`
 
@@ -770,34 +827,9 @@ A distance to its hole as its aim reads it: held within 255 either way, except t
 
 Notes when its head passes through the mouth of a hole, going in or coming out.
 
-#### `step_head(self)`
-
-Moves what its head is doing on by one update.
-
-#### `set_head_depth(self, depth)`
-
-Puts its head in front of or behind the rest of what is drawn; its body keeps its own place.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `depth` | whole number | The depth its head is drawn at, one of room depth's. |
-
-#### `fall_body(self)`
-
-Lets its body fall, each segment after its own wait, the one nearest the head first.
-
-#### `explode(self, at_x, at_y)`
-
-Leaves an explosion, with its sound.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `at_x` | number | Where in the room, whose whole pixels alone are taken. Across. |
-| `at_y` | number | Where in the room, whose whole pixels alone are taken. Down. |
-
 #### `begin_wall_fall(self)`
 
-Starts the wall coming down: its crumble is set off, and what it held scatters out.
+Starts the wall coming down: what it tells of its room sets its crumble off, and what it held scatters out.
 
 #### `hold_wall(self)`
 
@@ -806,6 +838,50 @@ Counts one update of the hold before the wall's first row crumbles, the update i
 #### `wall_fall(self)`
 
 Moves the wall's fall on by one update: explosions work down it, and at the end the fight is over.
+
+#### `told_when_wall_falls(self)`
+
+The things told as the first row of its wall crumbles, so that the view may go on past it.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `wall_falls_message(self)`
+
+What they are told.
+
+**Gives** text.
+
+#### `told_of_room(self)`
+
+What changes its room for it. It is told "wall_falls" as its wall begins to fall: the wall starts to crumble.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `body_trail(self)`
+
+The places its head has been, which its body follows.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `shaded(self, picture)`
+
+A picture's path with the set of its pictures it shows put where the path leaves room for one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `picture` | text | The path as a timeline gives it, "{shade}" standing where the set's name goes. |
+
+**Gives** text: the picture's path, with no room left in it.
+
+#### `is_there(self, segment)`
+
+Whether a segment of its body is there: whether the room had a place for it, landed or not.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `segment` | whole number | The segment's number, counted from the tail. |
+
+**Gives** boolean: true for a segment that is there.
 
 #### `show_body(self)`
 

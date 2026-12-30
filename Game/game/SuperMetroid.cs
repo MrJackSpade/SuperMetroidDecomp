@@ -306,13 +306,13 @@ public partial class SuperMetroid : GameDefinition
     /// <param name="session">The session the message is shown in, whose player's setting is asked.</param>
     public override bool MessagesCutSoundsOff(GameSession session) => Settings.NoItemFanfare.MessagesCutSoundsOff(session);
 
-    /// <summary>The item messages are written out, the manual's description of each item under its name (<see cref="Menus.ItemMessages"/>).</summary>
+    /// <summary>The item messages are written out, the manual's description of each item under its name (<see cref="Messages.ItemMessages"/>).</summary>
     /// <param name="session">The session the message is shown in, whose words it is written with.</param>
     /// <param name="message">The message's name.</param>
     /// <param name="lettering">How the lines of a message box are laid out, and in which fonts.</param>
     /// <returns>The words laid out, or null for a message that is shown as its picture.</returns>
     public override Engine.Ui.WrittenMessage? WritesMessage(GameSession session, string message, Engine.Ui.MessageLettering lettering) =>
-        Menus.ItemMessages.Write(session, message, lettering);
+        Messages.ItemMessages.Write(session, message, lettering);
 
     /// <summary>
     /// With MODERN BANNERS the item messages and the stations' notices are on the band (<see cref="VisorBand"/>), under the
@@ -328,17 +328,17 @@ public partial class SuperMetroid : GameDefinition
         ArgumentNullException.ThrowIfNull(style);
         if (!new Settings.PlayerSettings(session.Configuration).ModernBanners)
             return null;
-        BandMessage? shown = Menus.ItemMessages.ForBand(session, message, style.Lettering, VisorBand.DataOf(session.Content)) ?? Menus.StationMessages.ForBand(session, message, asks);
+        BandMessage? shown = Messages.ItemMessages.ForBand(session, message, style.Lettering, VisorBand.DataOf(session.Content)) ?? Messages.StationMessages.ForBand(session, message, asks);
         if (shown is null)
             return null;
         Engine.Values.LookHudData? look = Made<HudStyles>(session).LookOf(session);
         return new VisorBand(session, shown, style.Lettering.TextFont, style.CentreY, session.HudOfPlay?.StripHeight ?? 0, curved: look?.CurvesBanners == true, darkens: look?.DarkensBanners != false);
     }
 
-    /// <summary>A station says that its work is done but where the look of a mod's style does (<see cref="Menus.StationMessages.HudTells"/>).</summary>
+    /// <summary>A station says that its work is done but where the look of a mod's style does (<see cref="Messages.StationMessages.HudTells"/>).</summary>
     /// <param name="session">The session the station stands in, whose HUD's style is asked.</param>
     /// <param name="message">The name of the message the station would show.</param>
-    public override bool ShowsDoneMessage(GameSession session, string message) => !Menus.StationMessages.HudTells(session, Made<HudStyles>(session), message);
+    public override bool ShowsDoneMessage(GameSession session, string message) => !Messages.StationMessages.HudTells(session, Made<HudStyles>(session), message);
 
     /// <summary>
     /// Its save stations ease their saves as FAST SAVES, NO SAVE PROMPT and NO SAVE PAUSE say, and ask again after a no
@@ -373,7 +373,7 @@ public partial class SuperMetroid : GameDefinition
     {
         ArgumentNullException.ThrowIfNull(services);
         services.Add(new Escape());
-        services.Add(new Compatibility.FrameRandom(_random ?? throw new InvalidOperationException("The session's services were asked for before its random numbers.")));
+        services.Add(new Compatibility.FrameRandom());
         AddServicesAroundPlay(services);
         services.Add(new ElevatorJourney());
         services.Add(new SpacetimeTravel());
@@ -410,11 +410,8 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>Makes the tester's assists for a session: with the settings the tester last kept.</summary>
     protected virtual Assists.TesterAssists CreateAssists() => new();
 
-    /// <summary>The sequence of random numbers made for the session, which the service that draws each update's number also stirs.</summary>
-    private Compatibility.CartridgeRandom? _random;
-
-    /// <summary>This game's outcomes follow the cartridge's own sequence of random numbers.</summary>
-    public override IRandomSequence CreateRandomSequence() => _random = new Compatibility.CartridgeRandom();
+    /// <summary>This game's outcomes follow the cartridge's own sequence of random numbers, which the service that draws each update's number also stirs.</summary>
+    public override IRandomSequence CreateRandomSequence() => new Compatibility.CartridgeRandom();
 
     /// <summary>An enemy stays frozen only while the ice beam is switched on: switched off, it thaws on its next turn.</summary>
     /// <param name="session">The session the enemy is in, whose player's beams are asked.</param>

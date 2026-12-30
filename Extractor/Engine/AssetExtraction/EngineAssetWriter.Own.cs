@@ -4,7 +4,7 @@ using SuperMetroid.Core.Assets;
 namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
-/// The project's own art and sounds, kept as files with the extractor, which carries them in itself: those that are assets
+/// The project's own art, sounds and font files, kept as files with the extractor, which carries them in itself: those that are assets
 /// as they stand (<c>Own/</c>, laid out as the assets are, #5129), and the shapes it draws in the cartridge's colours
 /// (<c>Shapes/</c>, white on clear, #5135) or makes letterings of (#5395).
 /// </summary>
@@ -13,8 +13,8 @@ public sealed partial class EngineAssetWriter
     /// <summary>How the names of the files the extractor carries begin: assets as they stand, and the shapes it draws.</summary>
     private const string OwnResource = "Own/", ShapeResource = "Shapes.";
 
-    /// <summary>Writes the project's own pictures and sounds, each at the path it is kept at.</summary>
-    /// <exception cref="InvalidDataException">One is neither a picture nor a sound.</exception>
+    /// <summary>Writes the project's own pictures, sounds and font files, each at the path it is kept at.</summary>
+    /// <exception cref="InvalidDataException">One is neither a picture, a sound nor a font.</exception>
     private void WriteOwn()
     {
         foreach (string resource in typeof(EngineAssetWriter).Assembly.GetManifestResourceNames().Where(name => name.StartsWith(OwnResource, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
@@ -27,8 +27,14 @@ public sealed partial class EngineAssetWriter
                 continue;
             }
 
+            if (path.EndsWith(".ttf", StringComparison.Ordinal))
+            {
+                _tree.WriteFont(path, file);
+                continue;
+            }
+
             if (!path.EndsWith(".png", StringComparison.Ordinal))
-                throw new InvalidDataException($"The project's own file {path} is neither a picture nor a sound.");
+                throw new InvalidDataException($"The project's own file {path} is neither a picture, a sound nor a font.");
             (RgbaPixel[] pixels, int width, int height) = RgbaPng.Decode(file);
             _tree.WritePicture(path, width, height, pixels, PictureSource.Made("the project's own art"));
             if (path.StartsWith(ReadoutFolder, StringComparison.Ordinal))

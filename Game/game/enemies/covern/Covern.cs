@@ -68,8 +68,12 @@ public partial class Covern : Enemy
     /// <summary>Where Samus was when it last watched her, or as it finished appearing, in pixels.</summary>
     private (int X, int Y) _lastSamus;
 
-    /// <summary>The way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither.</summary>
-    private (int X, int Y) _course;
+    /// <summary>
+    /// The way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither. One that has not
+    /// appeared yet takes her as having moved up and to the left, as the cartridge's does, so its first watch counts her
+    /// course anew for each way she is not moving so; once it has appeared it takes her as still.
+    /// </summary>
+    private (int X, int Y) _course = (-1, -1);
 
     /// <summary>
     /// Whether it has a box about where Samus last was to find her still within: not before it first watches her, nor

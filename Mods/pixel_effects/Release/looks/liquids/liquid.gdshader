@@ -92,9 +92,9 @@ void fragment() {
         float raised = round(rippled(floor(world.x) + 0.5));
         vec4 drawn;
         if (kind < 1.5) {
-            drawn = lava_at(world, SCREEN_UV, canvas, per, raised);
+            drawn = thick_at(world, SCREEN_UV, canvas, per, raised);
         } else {
-            drawn = acid_at(world, SCREEN_UV, canvas, per, raised);
+            drawn = thin_at(world, SCREEN_UV, canvas, per, raised);
         }
         if (drawn.a <= 0.0) {
             discard;

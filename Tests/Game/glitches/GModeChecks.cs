@@ -112,8 +112,9 @@ public sealed class GModeChecks
             Graphics = "heated_norfair",
             Furnishing = () =>
             {
-                var placed = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate.tscn").Instantiate<Barrier>();
+                var placed = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate.tscn").Instantiate<Gate>();
                 (placed.Name, placed.Position) = ("Gate", PixelPosition.FromWhole(112, 320));
+                (placed.RiseUpdates, placed.LowerDelay) = (64, 16);
                 return [placed];
             },
         };
@@ -315,8 +316,9 @@ public sealed class GModeChecks
             Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
             Furnishing = () =>
             {
-                var gate = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate.tscn").Instantiate<Barrier>();
+                var gate = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate.tscn").Instantiate<Gate>();
                 (gate.Name, gate.Position) = ("Gate", PixelPosition.FromWhole(112, 320));
+                (gate.RiseUpdates, gate.LowerDelay) = (64, 16);
                 var gateSwitch = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate_switch.tscn").Instantiate<GateSwitch>();
                 (gateSwitch.Name, gateSwitch.Position) = ("GateSwitch", PixelPosition.FromWhole(112, 320));
                 (gateSwitch.ComesBack, gateSwitch.TellsWhat) = (Barrier.ComesBackWhen.AtOnce, "toggle");

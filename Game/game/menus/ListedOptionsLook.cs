@@ -14,18 +14,14 @@ namespace Game.Menus;
 /// </summary>
 public sealed class ListedOptionsLook : IOptionsLook
 {
-    /// <summary>Where the line under a heading stands down, between the heading and the rows.</summary>
-    private const int SubheadingY = 31;
+    /// <summary>How many characters a line of a page's words above its rows holds.</summary>
+    private const int NoticeWidth = OptionsMenuLook.ScreenWidth / OptionsMenuLook.CellWidth - 4;
 
-
-    /// <summary>How far apart the lines of a page's words above its rows stand, and how many characters a line holds.</summary>
-    private const int NoticeStep = 10, NoticeWidth = OptionsMenuLook.ScreenWidth / OptionsMenuLook.CellWidth - 4;
-
-    /// <summary>How far under a row's slot its glyphs stand, and how far apart.</summary>
-    private const int GlyphsDown = 2, GlyphGap = 4;
-
-    /// <summary>Where the settings of a page's rows stand across, where the page gives no place of its own.</summary>
-    private const int ValueX = 184;
+    /// <summary>
+    /// Where a page's subheading, the lines of its words, its rows' settings and their glyphs stand, as the data has them
+    /// (<see cref="ListedOptionsLookData"/>, of <see cref="OptionsPieces.DataFile"/>).
+    /// </summary>
+    private readonly ListedOptionsLookData _look;
 
     /// <summary>The game, whose content its pictures are read from.</summary>
     private readonly GameSession _session;
@@ -67,6 +63,7 @@ public sealed class ListedOptionsLook : IOptionsLook
         ArgumentNullException.ThrowIfNull(owner);
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _data = data ?? throw new ArgumentNullException(nameof(data));
+        _look = session.Content.Data<MenuRowsData>(OptionsPieces.DataFile).ListedOptions;
         (_layer, _cursor, _) = OptionsMenuLook.Lay(owner, session, data, depth);
     }
 
@@ -82,17 +79,17 @@ public sealed class ListedOptionsLook : IOptionsLook
 
         Add(OptionsMenuLook.Heading(_session, _data, page.Heading, 0, OptionsMenuLook.ScreenWidth));
         if (page.Subheading is { } subheading)
-            Add(Centred("Subheading", subheading, SubheadingY));
+            Add(Centred("Subheading", subheading, _look.SubheadingY));
 
         // The page's words stand where its rows would begin, the rows a line under them.
         IReadOnlyList<string> notice = page.Notice is { } words ? OptionsMenuLook.Wrapped(words, NoticeWidth) : [];
         for (int line = 0; line < notice.Count; line++)
-            Add(Centred($"Notice{line}", notice[line], OptionsMenuLook.PageFirstRowY + line * NoticeStep));
-        int firstRowY = OptionsMenuLook.PageFirstRowY + (notice.Count > 0 ? (notice.Count + 1) * NoticeStep : 0);
+            Add(Centred($"Notice{line}", notice[line], OptionsMenuLook.PageFirstRowY + line * _look.NoticeStep));
+        int firstRowY = OptionsMenuLook.PageFirstRowY + (notice.Count > 0 ? (notice.Count + 1) * _look.NoticeStep : 0);
 
         MenuRows.Values values = page.ValuesFollowNames ? new MenuRows.AfterNames()
-            : new MenuRows.Column(page.Values ?? ValueX);
-        _rows = Add(OptionsMenuLook.Rows([.. rows.Select(each => new MenuRows.Row(each.ShownName, each.Sub))], page.Names ?? OptionsMenuLook.NameX, values, firstRowY));
+            : new MenuRows.Column(page.Values ?? _look.ValueX);
+        _rows = Add(OptionsMenuLook.Rows(_session.Content, [.. rows.Select(each => new MenuRows.Row(each.ShownName, each.Sub))], page.Names ?? OptionsMenuLook.NameX, values, firstRowY));
 
         // A row's glyphs stand in a line under its setting, a little apart.
         _glyphLines.Clear();
@@ -102,7 +99,7 @@ public sealed class ListedOptionsLook : IOptionsLook
                 continue;
             Vector2I under = _rows.Under(at);
             // A plain control, its glyphs placed by hand: the Android engine is built without Godot's containers.
-            var line = Add(new Control { Name = $"Glyphs{at}", Position = under + new Vector2I(0, GlyphsDown), MouseFilter = Control.MouseFilterEnum.Ignore });
+            var line = Add(new Control { Name = $"Glyphs{at}", Position = under + new Vector2I(0, _look.GlyphsDown), MouseFilter = Control.MouseFilterEnum.Ignore });
             _glyphLines.Add((at, line));
         }
 
@@ -134,7 +131,7 @@ public sealed class ListedOptionsLook : IOptionsLook
                 ButtonPicture glyph = ButtonPicture.Of(_session.Content, _session.Text, path);
                 glyph.Position = new Vector2(x, 0);
                 line.AddChild(glyph);
-                x += glyph.PictureSize.X + GlyphGap;
+                x += glyph.PictureSize.X + _look.GlyphGap;
             }
         }
     }
@@ -165,8 +162,8 @@ public sealed class ListedOptionsLook : IOptionsLook
     /// <param name="name">What its node is called.</param>
     /// <param name="words">One line of them; where it is longer than the screen it begins at the left edge.</param>
     /// <param name="y">Where the line's top is, in the standard screen's pixels.</param>
-    private static Label Centred(string name, string words, int y) =>
-        OptionsMenuLook.Words(name, words, OptionsMenuLook.Lettering.Small, Math.Max(0, (OptionsMenuLook.ScreenWidth - words.Length * OptionsMenuLook.CellWidth) / 2), y);
+    private Label Centred(string name, string words, int y) =>
+        OptionsMenuLook.Words(_session.Content, name, words, OptionsMenuLook.Lettering.Small, Math.Max(0, (OptionsMenuLook.ScreenWidth - words.Length * OptionsMenuLook.CellWidth) / 2), y);
 
     /// <summary>Adds a part of the page shown, which goes as another page is shown.</summary>
     /// <typeparam name="T">The kind of node, given back as it was.</typeparam>

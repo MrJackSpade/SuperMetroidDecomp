@@ -21,7 +21,7 @@ public partial class ModernGameOverMode : GameOverMode, Settings.IShownUnfiltere
     {
         ArgumentNullException.ThrowIfNull(layer);
         HideWords();
-        _modern = new ModernPage(Session, ModernTheme.Now);
+        _modern = new ModernPage(Session, ModernTheme.Of(Session.Content));
         layer.AddChild(_modern);
         OnChosen();
     }
@@ -51,7 +51,7 @@ public partial class ModernGameOverMode : GameOverMode, Settings.IShownUnfiltere
         PlacedWordsData? beneath = Data().Page.Words.OrderBy(static words => words.Y).ElementAtOrDefault(1);
         Modern.Show(new ModernSheet(Session.Text.Get("menus_game_over"), [new ModernRow(Session.Text.Get("menus_continue")), new ModernRow(Session.Text.Get("menus_quit_to_title"))], IsOnYes ? 0 : 1)
         {
-            Asks = true, Notice = beneath is null ? null : ModernWords.Cased(Session.Text.Get(beneath.Words)),
+            Asks = true, Notice = beneath is null ? null : ModernWords.Cased(Session.Text, Session.Text.Get(beneath.Words)),
         });
     }
 

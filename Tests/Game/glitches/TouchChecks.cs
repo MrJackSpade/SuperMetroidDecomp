@@ -364,7 +364,7 @@ public sealed class TouchChecks
         const string Scheme = "MODERN";
         using GlitchPlay over = Layout(Scheme);
         using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 1088), Engine.Shared.Facing.Left, tasSync: false,
-            first: static () => new TouchLayoutMode(OptionsMenuMode.AtHome()));
+            first: static () => new Game.Tests.ModeChosen(static session => TouchLayoutMode.Over(OptionsMenuMode.AtHome(session), session)));
         new PlayerChoices(play.Session.Configuration).TouchControls = true;
         new PlayerChoices(play.Session.Configuration).TouchScheme = Scheme;
         play.Step();

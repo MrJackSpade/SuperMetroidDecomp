@@ -14,9 +14,6 @@ namespace Game;
 [ModOverridable]
 public partial class CollectingSuitState : PlayerState, IUntouchable, IPlayerLook
 {
-    /// <summary>Where on the screen she is put, in pixels from the view's corner.</summary>
-    private static readonly Godot.Vector2I ScreenPlace = new(120, 136);
-
     /// <summary>The look the player is shown in, by its name.</summary>
     public virtual string Look => "collecting_suit";
 
@@ -41,12 +38,13 @@ public partial class CollectingSuitState : PlayerState, IUntouchable, IPlayerLoo
     {
         owner.TakeFormOutright(Samus.FacingForward, atOnce: true);
         owner.StopAcross();
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
 
         // She is put at a fixed place of the screen, by her whole pixels alone, and the view is told she stood there:
         // it follows none of the move.
         Engine.World.Camera view = owner.Room.Camera;
-        int across = view.View.Left + ScreenPlace.X, down = view.View.Top + ScreenPlace.Y;
+        SamusValues values = ((Samus)owner).Values;
+        int across = view.View.Left + values.SuitCollectScreenPlace.X, down = view.View.Top + values.SuitCollectScreenPlace.Y;
         owner.Position = new PixelPosition(owner.Position.X.WithWhole(across), owner.Position.Y.WithWhole(down));
         view.TakePlayerToHaveStoodAtX(across);
         view.TakePlayerToHaveStoodAtY(down);

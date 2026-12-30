@@ -61,21 +61,36 @@ public sealed partial class EngineAssetWriter
         WriteGameOver();
     }
 
+    /// <summary>The family of the sheets of what is written over a room: the warnings' typed letters and pictures.</summary>
+    private const string WrittenFamily = AssetFamilyNames.RoomBlockSheetDirectoryName;
+
+    /// <summary>What a picture written over a room is named with after its own name, as it lies in front of what stands in the room.</summary>
+    private const string WrittenInFront = "^front";
+
+    /// <summary>The lettering of the station's warning's heading, as its data file's path without ".json".</summary>
+    private const string EmergencyLettering = "text/emergency_letters";
+
+    /// <summary>
+    /// The sheet of what is written over a room that has the picture <paramref name="frame"/>: the typed letters and the
+    /// warning's pictures are on the sheet of what is written over the room they are typed in; where several rooms'
+    /// sheets have them, they are taken from the first.
+    /// </summary>
+    /// <param name="frame">The picture's name on its sheet.</param>
+    /// <exception cref="InvalidDataException">No such sheet has the picture.</exception>
+    private string WrittenSheetWith(string frame) =>
+        _sheets.SheetsBeginning(WrittenFamily, "Written.").FirstOrDefault(sheet => _sheets.Shows(WrittenFamily, sheet, frame))
+            ?? throw new InvalidDataException($"No sheet of what is written over a room has the picture {frame}.");
+
     /// <summary>
     /// Writes the two warnings typed across the screen as an escape begins: each one's words, the font they are typed
     /// in and where they begin; and for the one aboard the station its heading and the pictures of its second wording.
     /// </summary>
     private void WriteTypedWarnings()
     {
-        const string family = AssetFamilyNames.RoomBlockSheetDirectoryName, folder = "text/typed";
-        const string front = "^front";
+        const string family = WrittenFamily, folder = "text/typed";
+        const string front = WrittenInFront;
         EscapeTypewriterPresentation typed = _cartridge.Maps.Game.EscapeTypewriter;
-        IReadOnlyList<string> written = _sheets.SheetsBeginning(family, "Written.");
-
-        // The typed letters and the warning's pictures are on the sheet of what is written over the room they are
-        // typed in; where several rooms' sheets have them, they are taken from the first.
-        string SheetWith(string frame) => written.FirstOrDefault(sheet => _sheets.Shows(family, sheet, frame))
-            ?? throw new InvalidDataException($"No sheet of what is written over a room has the picture {frame}.");
+        string SheetWith(string frame) => WrittenSheetWith(frame);
         (RgbaPixel[] Pixels, int Width, int Height) Shown(string frame) => _sheets.PictureOf(family, SheetWith(frame), frame);
 
         foreach ((EscapeTypewriterMessageId id, string name) in new[]
@@ -188,7 +203,7 @@ public sealed partial class EngineAssetWriter
 
         // The station's warning's heading is words (#4829), where the old game puts its picture.
         (RgbaPixel[] heading, int headingWidth, int headingHeight) = Shown(CeresEscapeWarningPictures.Emergency.Picture + front);
-        var headingLetters = new LetteringCells("text/emergency_letters", headingHeight);
+        var headingLetters = new LetteringCells(EmergencyLettering, headingHeight);
         PlacedWordsData emergency = CellWordsOnly(heading, headingWidth, headingLetters, [("EMERGENCY", "emergency", 0)], CeresEscapeWarningPictures.Emergency.Picture).Single();
         headingLetters.Write(_tree);
         (emergency.X, emergency.Y) = (emergency.X + CeresEscapeWarningPictures.Emergency.Corner.X, emergency.Y + CeresEscapeWarningPictures.Emergency.Corner.Y);

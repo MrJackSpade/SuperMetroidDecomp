@@ -39,15 +39,9 @@ Told a word by a trigger of the room, a rule or another thing of it: "stop", whi
 
 Gives up the place its Rinka held, for one of its killed and waiting to form again.
 
-#### `self:hold_place_again()`
-
-Holds again the place it last took, for a Rinka of its killed that now forms again there, as the cartridge's takes back the spawn point it last reserved: the place, in the room's pixels.
-
-**Gives** x: whole number, y: whole number: the place, in the room's pixels.
-
 #### `self:place_anew()`
 
-Gives up the place its Rinka held and takes one again by the view as it stands, for a Rinka of its that has left its window and forms again: the place it is to form at, in the room's pixels.
+Gives up the place its Rinka held and takes one again by the view as it stands, for a Rinka of its that has left its window, or was killed and has waited, and forms again: the place it is to form at, in the room's pixels.
 
 **Gives** x: whole number, y: whole number: the place, in the room's pixels.
 
@@ -116,14 +110,8 @@ Told a word by a trigger of the room, a rule or another thing of it: "stop", whi
 
 Gives up the place its Rinka held, for one of its killed and waiting to form again.
 
-#### `hold_place_again(self)`
-
-Holds again the place it last took, for a Rinka of its killed that now forms again there, as the cartridge's takes back the spawn point it last reserved: the place, in the room's pixels.
-
-**Gives** x: whole number, y: whole number: the place, in the room's pixels.
-
 #### `place_anew(self)`
 
-Gives up the place its Rinka held and takes one again by the view as it stands, for a Rinka of its that has left its window and forms again: the place it is to form at, in the room's pixels.
+Gives up the place its Rinka held and takes one again by the view as it stands, for a Rinka of its that has left its window, or was killed and has waited, and forms again: the place it is to form at, in the room's pixels.
 
 **Gives** x: whole number, y: whole number: the place, in the room's pixels.

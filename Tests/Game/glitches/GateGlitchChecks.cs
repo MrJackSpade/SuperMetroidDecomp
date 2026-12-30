@@ -89,7 +89,7 @@ public sealed class GateGlitchChecks
         play.Step(held);
         Expect.False(play.Session.Mode is Engine.Core.PlayingMode);
         play.Session.Camera.MoveTo(play.Session.Camera.Left, 514);
-        samus.Velocity = new PixelVelocity(Pixels.FromParts(1, 0x8000), Pixels.Zero);
+        samus.BeGivenSpeed(new PixelVelocity(Pixels.FromParts(1, 0x8000), Pixels.Zero));
         samus.BeGivenDash(Pixels.FromParts(2, 0x4000));
         samus.HasMomentum = true;
         long played = play.Session.Progress.PlayUpdates;
@@ -348,7 +348,7 @@ public sealed class GateGlitchChecks
                 samus.Inventory.Grant(equipment);
             samus.Arm(Equipment.GrappleBeam);
             samus.ChangeState(new RunningState());
-            samus.Velocity = new PixelVelocity(Pixels.FromWhole(-baseSpeed), Pixels.Zero);
+            samus.BeGivenSpeed(new PixelVelocity(Pixels.FromWhole(-baseSpeed), Pixels.Zero));
             samus.BeGivenDash(Pixels.FromWhole(4));
             samus.HasMomentum = true;
             samus.BoostFully();

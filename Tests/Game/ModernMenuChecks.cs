@@ -14,6 +14,7 @@ using Game.Data;
 using Game.Menus;
 using Game.Settings;
 using Game.Tests.Glitches;
+using Game.Demos;
 
 namespace Game.Tests;
 
@@ -43,7 +44,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void PuttingBackTheLastSettingChangedLeavesTheCursorOnARow()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         bool standard = new PlayerChoices(play.Session.Configuration).Stereo;
         int music = new PlayerChoices(play.Session.Configuration).MusicVolume;
@@ -73,7 +74,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void FindListsTheSettingsNamedAsTyped()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         string Shown() => string.Join(", ", BookOf(play).Rows.Skip(1).Select(static row => row.Name));
         string stereo = play.Session.Text.Get("menu_stereo");
@@ -106,7 +107,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void PuttingBackAllLeavesNoSettingChanged()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         var player = new PlayerChoices(play.Session.Configuration);
         (bool Stereo, int Music, bool Lights) standard = (player.Stereo, player.MusicVolume, player.Lights);
@@ -114,7 +115,7 @@ public sealed class ModernMenuChecks
         OpenFind(play);
         OptionsBook book = BookOf(play);
         Expect.Equal(5, book.Rows.Length, "the search, the three changed and the row that puts back all");
-        string[] changed = [.. book.Rows[1..4].Select(static row => ModernWords.Cased(row.Name))];
+        string[] changed = [.. book.Rows[1..4].Select(row => ModernWords.Cased(play.Session.Text, row.Name))];
         for (int row = 1; row < book.Rows.Length; row++)
             play.Press(GameAction.MenuDown);
         play.Press(GameAction.Confirm);
@@ -133,7 +134,7 @@ public sealed class ModernMenuChecks
     {
         foreach (bool tasSync in new[] { false, true })
         {
-            using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+            using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
             new PlayerChoices(play.Session.Configuration).TasSync = tasSync;
             play.Run(60);
             if (tasSync)
@@ -155,7 +156,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void TheResolutionOfTheCartridgesShapeIsPutBack()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         var window = new WindowShape(play.Session.Configuration);
         int wide = window.ResolutionNow;
@@ -230,7 +231,7 @@ public sealed class ModernMenuChecks
         Until<OptionsMenuMode>();
         play.Steps(60);
         GameMode mode = play.Session.Mode;
-        var hud = (Engine.Ui.GameHud?)typeof(OptionsMenuMode).GetField("_hiddenHud", Inside)!.GetValue(mode) ?? throw new InvalidOperationException("No HUD is hidden.");
+        var hud = (Engine.Ui.GameHud?)typeof(ModernSettingsMode).GetField("_hiddenHud", Inside)!.GetValue(mode) ?? throw new InvalidOperationException("No HUD is hidden.");
         var book = (OptionsBook)typeof(OptionsMenuMode).GetField("_book", Inside)!.GetValue(mode)!;
         // From the tabs, where the cursor begins, to the rows.
         play.Step(GameAction.MenuDown);
@@ -256,7 +257,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void APresetPutOnIsMarkedInTheList()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         OptionsBook book = BookOf(play);
         book.Show(book.Named("menu_presets"));
@@ -275,13 +276,13 @@ public sealed class ModernMenuChecks
     [Check]
     public void OnANarrowDisplayTheSavedGamesStandAlone()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         LiveScene scene = new("menus/demos/second_set_3.json");
         ModernRow Saved(string kind) => new("") { Behind = scene, Save = new ModernSave(Areas.WreckedShip, "Wrecked Ship", kind, "Dec 23 12:30pm", "3h 34m", "33%", 99, 6, 4) };
         foreach (float width in new[] { 256f, 320f, 398f })
         {
-            var page = new ModernPage(play.Session, ModernTheme.Now) { Within = new Godot.Rect2(0, 0, width, 224) };
+            var page = new ModernPage(play.Session, ModernTheme.Of(play.Session.Content)) { Within = new Godot.Rect2(0, 0, width, 224) };
             play.Session.Mode.AddChild(page);
             object Of(string field) => typeof(ModernPage).GetField(field, Inside)!.GetValue(page)!;
             page.Show(new ModernSheet("", [Saved(""), Saved("Another way to play"), Saved("")], 1) { Cards = true });
@@ -299,13 +300,13 @@ public sealed class ModernMenuChecks
     [Check]
     public void AButtonBeingGivenSaysHowItIsCancelled()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         OptionsBook book = BookOf(play);
         book.Show(book.Named("menu_mapping"), 4);
         string before = book.Chosen.Shows();
-        CornerButtons.Button[] Corner() => (CornerButtons.Button[])typeof(OptionsMenuMode).GetMethod("CornerShown", Inside)!.Invoke(play.Session.Mode, null)!;
-        string? Said() => ((CornerButtons.Notice?)typeof(OptionsMenuMode).GetMethod("Moved", Inside)!.Invoke(play.Session.Mode, null))?.Words;
+        CornerButtons.Button[] Corner() => (CornerButtons.Button[])typeof(ModernSettingsMode).GetMethod("CornerShown", Inside)!.Invoke(play.Session.Mode, null)!;
+        string? Said() => ((CornerButtons.Notice?)typeof(ModernSettingsMode).GetMethod("CornerNotice", Inside)!.Invoke(play.Session.Mode, null))?.Words;
         play.Press(GameAction.Confirm);
         Expect.Equal("mods_cancel", string.Join(", ", Corner().Select(static button => button.Words)), "while it waits");
         Expect.Equal(play.Session.Text.Get("menus_mapping_press"), Said(), "while it waits");
@@ -318,7 +319,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void EachSettingIsExplainedWithWhatItIsSetTo()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         int tabs = PageOf(play.Session.Mode)!.Shown!.Tabs!.Count;
         var wrong = new List<string>();
@@ -341,7 +342,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void TheMenusWordsStayOnTheDisplayInEveryLanguage()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         string[] kinds = [.. BookOf(play).Pages.Take((int)typeof(OptionsMenuMode).GetField("_tabCount", Inside)!.GetValue(play.Session.Mode)!).Select(static page => page.Name)];
         ContentLibrary content = ContentLibrary.ForProject();
@@ -352,8 +353,8 @@ public sealed class ModernMenuChecks
             {
                 GameText text = GameText.Read(content, $"languages/{language}.json");
                 string where = $"{language} {display.Size.X}";
-                string Said(string name) => ModernWords.Cased(text.Get(name));
-                var page = new ModernPage(play.Session, ModernTheme.Now) { Within = display };
+                string Said(string name) => ModernWords.Cased(text, text.Get(name));
+                var page = new ModernPage(play.Session, ModernTheme.Of(play.Session.Content)) { Within = display };
                 play.Session.Mode.AddChild(page);
                 List<Godot.Rect2> Places(string of) => (List<Godot.Rect2>)typeof(ModernPage).GetField(of, Inside)!.GetValue(page)!;
                 for (int tab = 0; tab < kinds.Length; tab++)
@@ -375,7 +376,7 @@ public sealed class ModernMenuChecks
                 page.QueueFree();
                 List<(string Control, Godot.Rect2 Area)> areas = [];
                 CornerButtons.Button Marked(string control, string name) => new(control, name, Said: text.Get(name));
-                using var corner = new ModernCorner(play.Session, ModernTheme.Now, display, TitleMark.Glyph,
+                using var corner = new ModernCorner(play.Session, ModernTheme.Of(play.Session.Content), display, TitleMark.Glyph,
                     [Marked(Controls.B, "menu_back"), Marked(Controls.Select, "file_import"), Marked(Controls.Y, "file_clear"), Marked(Controls.X, "file_copy"), Marked(Controls.A, "menus_continue")], null, areas, []);
                 if (areas.Any(button => !display.Encloses(button.Area)) || areas.Any(button => areas.Any(other => other.Control != button.Control && other.Area.Intersects(button.Area))))
                     wrong.Add($"{where}: the saved games' buttons leave the display or meet");
@@ -396,25 +397,18 @@ public sealed class ModernMenuChecks
         using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
         Engine.Core.GameSession session = play.Session;
         string Marks() => string.Concat(new[] { Controls.A, Controls.B, Controls.X, Controls.Y, Controls.L }.Select(control => ModernCorner.Letter(session, control)));
-        int? pressed = Controllers.LastPressed;
-        try
+        Expect.Equal("ABXYL", Marks(), "with no controller");
+        var pad = new ControllerUsed(ControllerInput.IdOf(0), FaceLabels.Xbox);
+        play.Devices = new DevicesUsed(pad, pad);
+        play.Step();
+        int before = CornerButtons.PrintedNow(session);
+        foreach ((FaceLabels labels, string marks) in new[]
+            { (FaceLabels.Nintendo, "ABXYL"), (FaceLabels.Xbox, "ABYXL"), (FaceLabels.XboxColoured, "ABYXL"), (FaceLabels.PlayStation, "×○△□L") })
         {
-            Controllers.LastPressed = null;
-            Expect.Equal("ABXYL", Marks(), "with no controller");
-            Controllers.LastPressed = 0;
-            int before = CornerButtons.PrintedNow(session);
-            foreach ((FaceLabels labels, string marks) in new[]
-                { (FaceLabels.Nintendo, "ABXYL"), (FaceLabels.Xbox, "ABYXL"), (FaceLabels.XboxColoured, "ABYXL"), (FaceLabels.PlayStation, "×○△□L") })
-            {
-                session.Options.Label(ControllerInput.IdOf(0), labels);
-                Expect.Equal(marks, Marks(), labels.ToString());
-                Expect.True(CornerButtons.PrintedNow(session) != before, $"{labels} is laid anew");
-                before = CornerButtons.PrintedNow(session);
-            }
-        }
-        finally
-        {
-            Controllers.LastPressed = pressed;
+            session.Options.Label(ControllerInput.IdOf(0), labels);
+            Expect.Equal(marks, Marks(), labels.ToString());
+            Expect.True(CornerButtons.PrintedNow(session) != before, $"{labels} is laid anew");
+            before = CornerButtons.PrintedNow(session);
         }
     }
 
@@ -467,7 +461,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void TheTitlesSettingsAreInTheOldLookUnderTasSync()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         Expect.True(PageOf(play.Session.Mode) is not null, "the settings are in the modern look without TAS SYNC");
         new PlayerChoices(play.Session.Configuration).TasSync = true;
@@ -479,7 +473,7 @@ public sealed class ModernMenuChecks
         play.Run(90);
         Expect.True(play.Session.Mode is TitleMode, $"cancel leads to {play.Session.Mode.GetType().Name}");
 
-        using var held = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var held = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         new PlayerChoices(held.Session.Configuration).TasSync = true;
         held.Run(60);
         // What was the first mode was made before it was held: the title leads to them anew.
@@ -623,7 +617,7 @@ public sealed class ModernMenuChecks
             play.Press(GameAction.MenuDown);
             play.Press(Actions.MenuThird);
             play.Run(60);
-            Expect.Equal(on ? nameof(ModsMode) : nameof(NewGameMode), play.Session.Mode.GetType().Name, "where X leads");
+            Expect.Equal(on ? nameof(ModernModsMode) : nameof(NewGameMode), play.Session.Mode.GetType().Name, "where X leads");
             if (!on)
                 continue;
             play.Press(GameAction.Cancel);
@@ -709,9 +703,9 @@ public sealed class ModernMenuChecks
     [Check]
     public void TheCornerIsTakenWithTheCursorOnTheModsTabs()
     {
-        using var play = new ModPlaying(static () => new ModsMode(), mods => mods.Install(folder =>
+        using var play = new ModPlaying(static () => new ModernModsMode(), mods => mods.Install(folder =>
             File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), "{ \"id\": \"m\", \"name\": \"M\" }")));
-        bool OnTabs() => (bool)typeof(ModsMode).GetField("_onTabs", Inside)!.GetValue(play.Session.Mode)!;
+        bool OnTabs() => (bool)typeof(ModernModsMode).GetField("_onTabs", Inside)!.GetValue(play.Session.Mode)!;
         play.Run(60);
         Expect.True(OnTabs(), "the page opens on its tabs");
         TapCorner(play, Controls.A);
@@ -727,7 +721,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void TheTriggersGoRoundTheTitlesMenus()
     {
-        using var play = new ModPlaying(static () => new ModsMode(), static _ => { });
+        using var play = new ModPlaying(static () => new ModernModsMode(), static _ => { });
         play.Run(60);
         void Goes<T>(string trigger) where T : GameMode
         {
@@ -749,7 +743,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void StoppingWorkBegunOnATabStaysOnIt()
     {
-        using var play = new ModPlaying(static () => new ModsMode(), static _ => { });
+        using var play = new ModPlaying(static () => new ModernModsMode(), static _ => { });
         play.Run(60);
         CancellationToken stopped = default;
         Func<CancellationToken, Task<Action>> work = stop =>
@@ -771,7 +765,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void EachRowOfTheHudIsExplained()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         IReadOnlyList<OptionsPage> pages = BookOf(play).Pages;
         string hud = play.Session.Text.Get("menu_hud");
@@ -785,7 +779,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void TheLightsAreShownOnARoomStandingStillWithLessMotion()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         PlayerChoices settings = new(play.Session.Configuration) { ReducedMotion = true };
         var room = new ModernLiveRoom(play.Session) { Scene = LiveScenes.For("menu_darkness"), Size = new Godot.Vector2(117, 62), Visible = true };
@@ -851,7 +845,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void ARoomIsPlayedForASettingOfTheLights()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         var room = new ModernLiveRoom(play.Session) { Scene = LiveScenes.For("menu_enable_lights"), Size = new Godot.Vector2(117, 39), Visible = true };
         TestRunner.Stage.AddChild(room);
@@ -902,7 +896,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void TheSceneOfASettingOfPlayShowsWhatItDoes()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         (string Row, Action<bool> Set)[] settings =
         [
@@ -926,14 +920,14 @@ public sealed class ModernMenuChecks
                 try
                 {
                     var went = new List<string>();
-                    for (int update = 0; update < 900 && went.Count < scene.Data!.LastsUpdates - 20; update++)
+                    for (int update = 0; update < 900 && went.Count < scene.DataIn(play.Session.Content).LastsUpdates - 20; update++)
                     {
                         room.Step();
                         if (room.Played is { Mode: AttractDemoMode { Shows: true } } played)
                             went.Add($"{played.Player.Position} {played.Player.State?.GetType().Name} {played.Player.Facing}");
                     }
 
-                    Expect.True(went.Count >= scene.Data!.LastsUpdates - 20, $"{row} is played to its end");
+                    Expect.True(went.Count >= scene.DataIn(play.Session.Content).LastsUpdates - 20, $"{row} is played to its end");
                     return went;
                 }
                 finally
@@ -953,7 +947,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void EverySceneIsPlayedOverAndOver()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         _ = new PlayerChoices(play.Session.Configuration) { SoftFlashes = true, Flashing = false };
         var room = new ModernLiveRoom(play.Session) { Size = new Godot.Vector2(117, 66), Visible = true };
@@ -990,7 +984,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void ASceneThatFlashesWaitsToBeAskedFor()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         void Soft(bool on) => _ = new PlayerChoices(play.Session.Configuration) { SoftFlashes = on };
         Soft(false);
@@ -1032,7 +1026,7 @@ public sealed class ModernMenuChecks
         string[] ids = [.. Directory.EnumerateDirectories(RepositoryFolder.Of(ModRepository.Folder))
             .Where(static mod => File.Exists(Path.Combine(mod, "Release", ModPreviews.File))).Select(static mod => Path.GetFileName(mod))];
         Expect.True(ids.Length > 0, "a mod of the project's gives a scene");
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, [.. ids.Select(static id => new ProjectMod(id))]);
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, [.. ids.Select(static id => new ProjectMod(id))]);
         GameSession session = play.Session;
         foreach (string id in ids)
             session.Mods.Switch(id, false);
@@ -1075,7 +1069,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void AModThatCannotBeShownPlayedLosesOnlyItsOwnScene()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static mods => InstallShown(mods, "whole", "unreadable", "broken"));
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static mods => InstallShown(mods, "whole", "unreadable", "broken"));
         InstalledMods mods = play.Session.Mods;
         foreach (string id in (string[])["whole", "unreadable", "broken"])
             mods.Switch(id, false);
@@ -1131,7 +1125,7 @@ public sealed class ModernMenuChecks
     {
         var listed = new Engine.Values.ModRepositoryData();
         listed.Deserialize(File.ReadAllText(RepositoryFolder.Of(ModRepository.Folder, ModRepository.Manifest)));
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(30);
         GameSession session = play.Session;
         OfferedClips clips = session.Service<OfferedClips>();
@@ -1179,7 +1173,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void WhatIsWrongWithAClipIsToldOf()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         OfferedClips clips = play.Session.Service<OfferedClips>();
         LiveScene Kept(string commit, params (string Path, byte[] Bytes)[] files) => clips.Keep(new RepositoryMod("tree", commit, new Engine.Values.ModManifestData { Id = "shown", Name = "Shown", Source = "somebody/mods" }), files, play.Session.Definition);
         Expect.Equal(("shown", ModPreviews.File, 1), Kept("b", (ModPreviews.File, "{ \"scene\": 1 }"u8.ToArray())).Failure is { } unread ? (unread.Mod, unread.File, unread.Line) : default, "a scene that cannot be read");
@@ -1193,7 +1187,7 @@ public sealed class ModernMenuChecks
     {
         using var play = new ModPlaying(static () => new NewGameMode(), static _ => { });
         play.Run(60);
-        var page = new ModernPage(play.Session, ModernTheme.Now) { Within = new Godot.Rect2(0, 0, 398, 224) };
+        var page = new ModernPage(play.Session, ModernTheme.Of(play.Session.Content)) { Within = new Godot.Rect2(0, 0, 398, 224) };
         play.Session.Mode.AddChild(page);
         ModernLiveRoom room = (ModernLiveRoom)page.FindChild("LiveRoom", recursive: true, owned: false);
         (bool, Godot.Rect2) Laid(LiveScene? scene, bool comes)
@@ -1221,7 +1215,7 @@ public sealed class ModernMenuChecks
     public void AModsSceneIsPlayedWithItsSchemeAndItems()
     {
         const string Place = "first_missile_chozo_missile_tank", Laid = "items/screw_attack.json";
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static mods => mods.Install(static folder =>
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static mods => mods.Install(static folder =>
         {
             File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), """{ "id": "steers", "name": "steers" }""");
             File.WriteAllText(InstalledMods.PlaceIn(folder, "controls/steers.json"),
@@ -1265,7 +1259,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void ASceneLetGoOfLeavesNoPlayerBehind()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         int homeless = 0;
         foreach (int updates in (int[])[10, 12, 60, 200])
@@ -1312,13 +1306,13 @@ public sealed class ModernMenuChecks
     {
         foreach (string code in (string[])["return { step = function(self) error(\"probe\") end }", "return { draw = function(self) error(\"probe\") end }"])
         {
-            using var play = new ModPlaying(OptionsMenuMode.AtHome, mods => ModPlaying.InstallLook(mods, code));
+            using var play = new ModPlaying(ModernSettingsMode.AtHome, mods => ModPlaying.InstallLook(mods, code));
             play.Run(60);
             string id = play.Session.Mods.All.Single().Id;
             play.Session.Mods.Switch(id, false);
             play.Run(2);
             LiveScene setting = LiveScenes.For("menu_auto_run")!;
-            var scene = new LiveScene("probe", setting.Data!) { Mod = id };
+            var scene = new LiveScene("probe", setting.DataIn(play.Session.Content)) { Mod = id };
             var room = new ModernLiveRoom(play.Session) { Scene = scene, Size = new Godot.Vector2(117, 62), Visible = true };
             TestRunner.Stage.AddChild(room);
             try
@@ -1326,7 +1320,7 @@ public sealed class ModernMenuChecks
                 for (int update = 0; update < 400 && room.FailureOf(scene) is null; update++)
                 {
                     room.Step();
-                    Expect.True(room.Played?.Mode is not ModFailureMode, "the page of a failure is not shown in it");
+                    Expect.True(room.Played?.Mode is not IModFailureScreen, "the page of a failure is not shown in it");
                     play.Session.DrawLooks();
                 }
 
@@ -1351,7 +1345,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void AFailureOfTheGamesOwnInASceneIsNotHidden()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         AttractDemoData nowhere = new() { Room = "rooms/gone/gone.room", Start = new() { Facing = "right", As = "standing" }, LastsUpdates = 40 };
         var room = new ModernLiveRoom(play.Session) { Scene = new LiveScene("nowhere", nowhere), Size = new Godot.Vector2(117, 62), Visible = true };
@@ -1375,7 +1369,7 @@ public sealed class ModernMenuChecks
     {
         foreach (bool on in (bool[])[true, false])
         {
-            using var play = new ModPlaying(OptionsMenuMode.AtHome, static mods => InstallShown(mods, "whole"));
+            using var play = new ModPlaying(ModernSettingsMode.AtHome, static mods => InstallShown(mods, "whole"));
             play.Session.Mods.Switch("whole", on);
             play.Session.LayMods();
             play.Run(60);
@@ -1403,7 +1397,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void AModSwitchedHasASettingsSceneBegunAgain()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static mods => InstallShown(mods, "whole", "other"));
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static mods => InstallShown(mods, "whole", "other"));
         InstalledMods mods = play.Session.Mods;
         play.Run(60);
         var room = new ModernLiveRoom(play.Session) { Scene = LiveScenes.For("menu_auto_run"), Size = new Godot.Vector2(117, 62), Visible = true };
@@ -1436,7 +1430,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void TheButtonsOfPicturesTurnFromAModsScene()
     {
-        using var play = new ModPlaying(static () => new ModsMode("whole"), static mods => InstallShown(mods, "whole"));
+        using var play = new ModPlaying(static () => new ModernModsMode("whole"), static mods => InstallShown(mods, "whole"));
         InstalledMod mod = play.Session.Mods.Find("whole");
         play.Run(60);
         for (int at = mod.Manifest.Previews?.Count ?? 0; at < 2; at++)
@@ -1498,7 +1492,7 @@ public sealed class ModernMenuChecks
         for (int update = 0; update < within && begun < most; update++)
         {
             room.Step();
-            bool shows = room.Played is { Definition: Menus.DemoGame game, Mode: AttractDemoMode { Shows: true } } && ReferenceEquals(game.Scene, scene);
+            bool shows = room.Played is { Definition: Demos.DemoGame game, Mode: AttractDemoMode { Shows: true } } && ReferenceEquals(game.Scene, scene);
             begun += shows && !shown ? 1 : 0;
             shown = shows;
         }
@@ -1531,7 +1525,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void GoingBackHasASoundOfItsOwn()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         string Heard(GameAction press)
         {
@@ -1566,7 +1560,7 @@ public sealed class ModernMenuChecks
                 Expect.Equal(text.Get("menus_game_over"), page.Shown!.Heading);
                 Expect.Equal($"{text.Get("menus_continue")}, {text.Get("menus_quit_to_title")}", Rows(page));
                 Expect.Equal(0, page.Shown.Row);
-                Expect.Equal(ModernWords.Cased(text.Get("game_over_find_the_metroid_larva")), page.Shown.Notice);
+                Expect.Equal(ModernWords.Cased(text, text.Get("game_over_find_the_metroid_larva")), page.Shown.Notice);
             }
 
             play.Step(GameAction.MenuDown);
@@ -1614,16 +1608,16 @@ public sealed class ModernMenuChecks
     [Check]
     public void AQuestionIsAnsweredByWhatItDoes()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         GameText text = play.Session.Text;
-        Expect.Equal($"{ModernWords.Cased(text.Get("menus_quit"))}, {ModernWords.Cased(text.Get("mods_cancel"))}", string.Join(", ", MenuQuestion.Answers(text, "menus_quit").Select(static row => row.Name)));
+        Expect.Equal($"{ModernWords.Cased(text, text.Get("menus_quit"))}, {ModernWords.Cased(text, text.Get("mods_cancel"))}", string.Join(", ", MenuQuestion.Answers(text, "menus_quit").Select(static row => row.Name)));
     }
 
     /// <summary>With the cursor on the settings' tabs, each tab is told of beside the rows.</summary>
     [Check]
     public void EachTabOfTheSettingsIsToldOf()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
         ModernPage page = PageOf(play.Session.Mode)!;
         Expect.True(page.Shown!.OnTabs, "the settings open on their tabs");
@@ -1643,9 +1637,10 @@ public sealed class ModernMenuChecks
     [Check]
     public void AModsOptionIsWrittenAsASetting()
     {
-        Expect.Equal("Heavy physics", ModernWords.AsOption("Heavy Physics"));
-        Expect.Equal("Fire power bomb", ModernWords.AsOption("Fire Power Bomb"));
-        Expect.Equal("Show HUD in Wrecked Ship", ModernWords.AsOption("Show HUD In Wrecked Ship"));
+        var text = Engine.Shared.GameText.Of("the check's words", new Dictionary<string, string> { ["menus_case_kept"] = "HUD", ["menus_case_names"] = "Wrecked Ship" });
+        Expect.Equal("Heavy physics", ModernWords.AsOption(text, "Heavy Physics"));
+        Expect.Equal("Fire power bomb", ModernWords.AsOption(text, "Fire Power Bomb"));
+        Expect.Equal("Show HUD in Wrecked Ship", ModernWords.AsOption(text, "Show HUD In Wrecked Ship"));
     }
 
     /// <summary>A description with too many lines ends at a whole sentence, and one with room is shown in full.</summary>
@@ -1653,9 +1648,9 @@ public sealed class ModernMenuChecks
     public void ADescriptionEndsAtAWholeSentence()
     {
         const string First = "One short sentence.", Rest = " A second one that is a good deal longer than the first and takes lines of its own.";
-        Godot.Font font = ModernTheme.Now.Regular;
-        Expect.Equal(First, ModernPage.WholeSentences(font, First + Rest, 8, 120, 2));
-        Expect.Equal(First + Rest, ModernPage.WholeSentences(font, First + Rest, 8, 120, 20));
+        Godot.Font font = ModernTheme.Of(ContentLibrary.ForProject()).Regular;
+        Expect.Equal(First, ModernFit.WholeSentences(font, First + Rest, 8, 120, 2));
+        Expect.Equal(First + Rest, ModernFit.WholeSentences(font, First + Rest, 8, 120, 20));
     }
 
     /// <summary>The page shown in the modern look somewhere under <paramref name="under"/>; null where there is none.</summary>
@@ -1707,5 +1702,5 @@ public sealed class ModernMenuChecks
 internal sealed partial class FailureThen(ModFailure failure) : GameMode
 {
     /// <inheritdoc/>
-    public override GameMode Step(GameInput input) => new ModFailureMode(failure);
+    public override GameMode Step(GameInput input) => ModFailureMode.Of(Session, failure);
 }

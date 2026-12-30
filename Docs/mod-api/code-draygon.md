@@ -13,6 +13,110 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### draygon: what you can call
 
+#### `self:step_dancers()`
+
+Moves each of its brood that has set off one step along the dance; one that has finished is gone.
+
+#### `self:move_burial_brood()`
+
+Moves the brood that buries it one update on their way.
+
+#### `self:stand_samus_up()`
+
+Lets Samus go as its death does, whether it holds her or not: the cartridge's release stands her up wherever she is and whatever she was doing, a shinespark among it, with no speed left but her dash's.
+
+#### `self:begin_death()`
+
+Starts its death: it lets Samus go and drifts down to where it will lie. A touch or hit on it with its health gone starts it over, however long it has been dying, until its cry makes it intangible. It has her grapple line drop her too, whether a line is out or none, as the cartridge's does: on her next update she is stood where she then is, so one its letting go left falling stands in the air once more and falls again from rest.
+
+#### `self:smoke(clock)`
+
+Leaves smoke over where it lies, at random places, every eighth update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `clock` | whole number | The session's count of updates, by which every eighth is told. |
+
+#### `self:look_at(samus, side)`
+
+Turns its eye toward Samus, looking out to `side`: the cartridge's aim from its eye to her, between whole pixels. Only when that aim changes does the eye start over on a look, the one of up, right, down and left nearest the aim, an aim halfway between two taking the later clockwise; until then it goes on with what it shows, its blink among them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player it watches. |
+| `side` | one of "left", "right" | The side its eye looks out to, which says where the eye is and which of its looks are shown. |
+
+#### `self:eye_follows_from(cue)`
+
+Acts on a cue "track_eye:" with a side, which sets its eye following Samus looking out to that side: its body's as it turns, and always the left as its eye's blink ends, whichever way it faces, as on the cartridge. Returns whether the cue was one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `cue` | text | Any cue of its body's timelines or its parts'. |
+
+**Gives** boolean: true for a cue that was one of those, which is acted on.
+
+#### `self:swim_along()`
+
+Swims one update along its goop pass, bobbing about the swim line: its height's whole pixels are set, its part of a pixel kept.
+
+#### `self:end_goop_spitting()`
+
+Stops its spitting for this pass: it swims on out of the chamber.
+
+#### `self:carry_samus(samus)`
+
+Keeps Samus in its claws. Once she has struggled free it lets her be and flies off, but only after it has put her in its claws once more: it sees that she is free as it carries her, so the first carry after she breaks free still drags her.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player, put in its claws while it holds them and left alone otherwise. |
+
+#### `self:step_tail_whip(samus)`
+
+Holds Samus through one update of a lash of its tail, and goes back to its spiral when the lash is over.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player it holds, who may struggle free meanwhile. |
+
+#### `self:let_samus_go()`
+
+Lets Samus go, if it holds her: she stands, on the ground or not, as the cartridge lets her go.
+
+#### `self:takes_current(samus)`
+
+While it carries Samus or winds upward with her and she has her grapple beam on a live wire, the current runs through it: it is made hurt, flashing as long as a shot makes it (its own flash and eight updates more, on the cartridge as here), and does nothing else on that update. The current's harm is done while it is hurt (while hurt). Returns whether that is so.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player it holds, whose grapple's line is asked whether it holds onto something. |
+
+**Gives** boolean: true on an update the current runs through it.
+
+#### `self:build_swoop()`
+
+Works out the heights of a swoop: up from the swim line faster and faster, as far as the height it started the fight at. A swoop goes down through them and then back up.
+
+#### `self:height_at(place)`
+
+The height of a swoop at one of its places; the place past the last is the height the swoop began at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `place` | whole number | The place among swoop heights, counted from the swim line, or their number for the one past the last. |
+
+**Gives** whole number: how far down the room it is, in pixels.
+
+#### `self:set_swoop_speed(distance, way)`
+
+Sets its speed across to cover a distance in the time half a swoop takes.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | whole number | How far across it is to get in that time, in pixels, whichever way. |
+| `way` | one of "left", "right" | The way it goes, which its pass is then said to go. |
+
 #### `self:health_band()`
 
 Which band of its health it is in, from nothing up; its belly reddens from each to the next.
@@ -54,45 +158,6 @@ Whether its breath bubbles up during what it is doing now.
 #### `self:show_after_stage()`
 
 What follows the step of a stage that does not end the update: its eye, its parts and its body's place.
-
-#### `self:step_dancers()`
-
-Moves each of its brood that has set off one step along the dance; one that has finished is gone.
-
-#### `self:move_burial_brood()`
-
-Moves the brood that buries it one update on their way.
-
-#### `self:build_swoop()`
-
-Works out the heights of a swoop: up from the swim line faster and faster, as far as the height it started the fight at. A swoop goes down through them and then back up.
-
-#### `self:height_at(place)`
-
-The height of a swoop at one of its places; the place past the last is the height the swoop began at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `place` | whole number | The place among swoop heights, counted from the swim line, or their number for the one past the last. |
-
-**Gives** whole number: how far down the room it is, in pixels.
-
-#### `self:set_swoop_speed(distance, way)`
-
-Sets its speed across to cover a distance in the time half a swoop takes.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | whole number | How far across it is to get in that time, in pixels, whichever way. |
-| `way` | one of "left", "right" | The way it goes, which its pass is then said to go. |
-
-#### `self:swim_along()`
-
-Swims one update along its goop pass, bobbing about the swim line: its height's whole pixels are set, its part of a pixel kept.
-
-#### `self:end_goop_spitting()`
-
-Stops its spitting for this pass: it swims on out of the chamber.
 
 #### `self:has_left_arena()`
 
@@ -144,71 +209,6 @@ Where its mouth is.
 
 **Gives** x: number, y: number.
 
-#### `self:carry_samus(samus)`
-
-Keeps Samus in its claws. Once she has struggled free it lets her be and flies off, but only after it has put her in its claws once more: it sees that she is free as it carries her, so the first carry after she breaks free still drags her.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player, put in its claws while it holds them and left alone otherwise. |
-
-#### `self:step_tail_whip(samus)`
-
-Holds Samus through one update of a lash of its tail, and goes back to its spiral when the lash is over.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player it holds, who may struggle free meanwhile. |
-
-#### `self:let_samus_go()`
-
-Lets Samus go, if it holds her: she stands, on the ground or not, as the cartridge lets her go.
-
-#### `self:takes_current(samus)`
-
-While it carries Samus or winds upward with her and she has her grapple beam on a live wire, the current runs through it: it is made hurt, flashing as long as a shot makes it (its own flash and eight updates more, on the cartridge as here), and does nothing else on that update. The current's harm is done while it is hurt (while hurt). Returns whether that is so.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player it holds, whose grapple's line is asked whether it holds onto something. |
-
-**Gives** boolean: true on an update the current runs through it.
-
-#### `self:stand_samus_up()`
-
-Lets Samus go as its death does, whether it holds her or not: the cartridge's release stands her up wherever she is and whatever she was doing, a shinespark among it, with no speed left but her dash's.
-
-#### `self:begin_death()`
-
-Starts its death: it lets Samus go and drifts down to where it will lie. A touch or hit on it with its health gone starts it over, however long it has been dying, until its cry makes it intangible. It has her grapple line drop her too, whether a line is out or none, as the cartridge's does: on her next update she is stood where she then is, so one its letting go left falling stands in the air once more and falls again from rest.
-
-#### `self:smoke(clock)`
-
-Leaves smoke over where it lies, at random places, every eighth update.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `clock` | whole number | The session's count of updates, by which every eighth is told. |
-
-#### `self:look_at(samus, side)`
-
-Turns its eye toward Samus, looking out to `side`: the cartridge's aim from its eye to her, between whole pixels. Only when that aim changes does the eye start over on a look, the one of up, right, down and left nearest the aim, an aim halfway between two taking the later clockwise; until then it goes on with what it shows, its blink among them.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player it watches. |
-| `side` | one of "left", "right" | The side its eye looks out to, which says where the eye is and which of its looks are shown. |
-
-#### `self:eye_follows_from(cue)`
-
-Acts on a cue "track_eye:" with a side, which sets its eye following Samus looking out to that side: its body's as it turns, and always the left as its eye's blink ends, whichever way it faces, as on the cartridge. Returns whether the cue was one.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `cue` | text | Any cue of its body's timelines or its parts'. |
-
-**Gives** boolean: true for a cue that was one of those, which is acted on.
-
 #### `self:face(way)`
 
 Turns it to face a way, and starts its body, eye, tail and arms over on their timelines for that way: its body's first step sets its eye following Samus, and its eye blinks until her aim from it changes.
@@ -251,11 +251,19 @@ Its brood come to bury it, each with how far it drifts an update; empty until it
 
 **Gives** table, a list of table of `sprite`, `drift_x`, `drift_y`.
 
-#### `self:swoop_heights()`
+#### `self:danced()`
 
-The heights in the room its swoops go through, in pixels, from the swim line up: worked out anew before each swoop to the right.
+How many updates its brood has danced.
 
-**Gives** table, a list of whole number.
+**Gives** whole number.
+
+#### `self:set_danced(danced)`
+
+Sets it: how many updates its brood has danced.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `danced` | whole number | How many updates its brood has danced. |
 
 #### `self:boxes()`
 
@@ -290,48 +298,6 @@ Sets it: which binary digits of a number drawn choose the cannon: the first of t
 | `from` | whole number | Which binary digits of a number drawn choose the cannon: the first of them, and how many. |
 | `digits` | whole number | Which binary digits of a number drawn choose the cannon: the first of them, and how many. |
 
-#### `self:scattered_drops()`
-
-What it scatters once it has sunk away.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:set_scattered_drops(scattered_drops)`
-
-Sets it: what it scatters once it has sunk away.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `scattered_drops` | something of the game's own, to keep and to give back | What it scatters once it has sunk away. |
-
-#### `self:drop_scatter()`
-
-Where about it its drops are scattered, and where about it the blasts of its death are.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:set_drop_scatter(drop_scatter)`
-
-Sets it: where about it its drops are scattered, and where about it the blasts of its death are.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `drop_scatter` | something of the game's own, to keep and to give back | Where about it its drops are scattered, and where about it the blasts of its death are. |
-
-#### `self:dying_scatter()`
-
-Where about it its drops are scattered, and where about it the blasts of its death are.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:set_dying_scatter(dying_scatter)`
-
-Sets it: where about it its drops are scattered, and where about it the blasts of its death are.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `dying_scatter` | something of the game's own, to keep and to give back | Where about it its drops are scattered, and where about it the blasts of its death are. |
-
 #### `self:shown()`
 
 The last picture its body's timeline gave, which it goes on showing through steps with none.
@@ -361,39 +327,11 @@ Sets it: how far the pictures of its body and eye are moved from their place by 
 | `x` | whole number | How far the pictures of its body and eye are moved from their place by a lash of its tail, in pixels. Across. |
 | `y` | whole number | How far the pictures of its body and eye are moved from their place by a lash of its tail, in pixels. Down. |
 
-#### `self:intangible()`
-
-Whether its dying cry has put it out of reach of every hit and touch.
-
-**Gives** boolean.
-
-#### `self:set_intangible(intangible)`
-
-Sets it: whether its dying cry has put it out of reach of every hit and touch.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `intangible` | boolean | Whether its dying cry has put it out of reach of every hit and touch. |
-
 #### `self:phase()`
 
 What it is doing, each stage of it a state of its own.
 
 **Gives** the name of the state it is in.
-
-#### `self:swoops_right_after_goop()`
-
-The swoop it sets up once the pass of goop under way has left the chamber.
-
-**Gives** boolean.
-
-#### `self:set_swoops_right_after_goop(swoops_right_after_goop)`
-
-Sets it: the swoop it sets up once the pass of goop under way has left the chamber.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `swoops_right_after_goop` | boolean | The swoop it sets up once the pass of goop under way has left the chamber. |
 
 #### `self:pass()`
 
@@ -438,48 +376,6 @@ Sets it: the updates left before its brood dances, of a lash of its tail, or bef
 | --- | --- | --- |
 | `wait` | whole number | The updates left before its brood dances, of a lash of its tail, or before it sinks away. |
 
-#### `self:danced()`
-
-How many updates its brood has danced.
-
-**Gives** whole number.
-
-#### `self:set_danced(danced)`
-
-Sets it: how many updates its brood has danced.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `danced` | whole number | How many updates its brood has danced. |
-
-#### `self:swoop_left()`
-
-The place in swoop heights its swoop is at, counted down on its way down and up again on its way up.
-
-**Gives** whole number.
-
-#### `self:set_swoop_left(swoop_left)`
-
-Sets it: the place in swoop heights its swoop is at, counted down on its way down and up again on its way up.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `swoop_left` | whole number | The place in swoop heights its swoop is at, counted down on its way down and up again on its way up. |
-
-#### `self:swoop_start_y()`
-
-The height it was at as its swoop to the right was worked out, in pixels, which both ways' swoops begin at.
-
-**Gives** whole number.
-
-#### `self:set_swoop_start_y(swoop_start_y)`
-
-Sets it: the height it was at as its swoop to the right was worked out, in pixels, which both ways' swoops begin at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `swoop_start_y` | whole number | The height it was at as its swoop to the right was worked out, in pixels, which both ways' swoops begin at. |
-
 #### `self:across_speed()`
 
 Its speed across in a swoop or a pass of goop, signed.
@@ -494,19 +390,103 @@ Sets it: its speed across in a swoop or a pass of goop, signed.
 | --- | --- | --- |
 | `across_speed` | number | Its speed across in a swoop or a pass of goop, signed. |
 
-#### `self:quickening()`
+#### `self:scattered_drops()`
 
-How much speed down a swoop gains each update: more for each hit to its eye, and back to its least as its tail lands.
+What it scatters once it has sunk away.
 
-**Gives** number.
+**Gives** something of the game's own, to keep and to give back.
 
-#### `self:set_quickening(quickening)`
+#### `self:set_scattered_drops(scattered_drops)`
 
-Sets it: how much speed down a swoop gains each update: more for each hit to its eye, and back to its least as its tail lands.
+Sets it: what it scatters once it has sunk away.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `quickening` | number | How much speed down a swoop gains each update: more for each hit to its eye, and back to its least as its tail lands. |
+| `scattered_drops` | something of the game's own, to keep and to give back | What it scatters once it has sunk away. |
+
+#### `self:drop_scatter()`
+
+Where about it its drops are scattered, and where about it the blasts of its death are.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_drop_scatter(drop_scatter)`
+
+Sets it: where about it its drops are scattered, and where about it the blasts of its death are.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `drop_scatter` | something of the game's own, to keep and to give back | Where about it its drops are scattered, and where about it the blasts of its death are. |
+
+#### `self:dying_scatter()`
+
+Where about it its drops are scattered, and where about it the blasts of its death are.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_dying_scatter(dying_scatter)`
+
+Sets it: where about it its drops are scattered, and where about it the blasts of its death are.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `dying_scatter` | something of the game's own, to keep and to give back | Where about it its drops are scattered, and where about it the blasts of its death are. |
+
+#### `self:intangible()`
+
+Whether its dying cry has put it out of reach of every hit and touch.
+
+**Gives** boolean.
+
+#### `self:set_intangible(intangible)`
+
+Sets it: whether its dying cry has put it out of reach of every hit and touch.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `intangible` | boolean | Whether its dying cry has put it out of reach of every hit and touch. |
+
+#### `self:eye_aim()`
+
+The aim its eye last looked along, the cartridge's angle: straight up before its first look.
+
+**Gives** whole number.
+
+#### `self:set_eye_aim(eye_aim)`
+
+Sets it: the aim its eye last looked along, the cartridge's angle: straight up before its first look.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `eye_aim` | whole number | The aim its eye last looked along, the cartridge's angle: straight up before its first look. |
+
+#### `self:eye_follows()`
+
+The side its eye looks out to as it follows Samus, which its timelines name; null while it does not follow her, before its body's first step and once it is dying.
+
+**Gives** one of "left", "right" or nil.
+
+#### `self:set_eye_follows(eye_follows?)`
+
+Sets it: the side its eye looks out to as it follows Samus, which its timelines name; null while it does not follow her, before its body's first step and once it is dying.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `eye_follows` | one of "left", "right"; may be left out | The side its eye looks out to as it follows Samus, which its timelines name; null while it does not follow her, before its body's first step and once it is dying. |
+
+#### `self:swoops_right_after_goop()`
+
+The swoop it sets up once the pass of goop under way has left the chamber.
+
+**Gives** boolean.
+
+#### `self:set_swoops_right_after_goop(swoops_right_after_goop)`
+
+Sets it: the swoop it sets up once the pass of goop under way has left the chamber.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `swoops_right_after_goop` | boolean | The swoop it sets up once the pass of goop under way has left the chamber. |
 
 #### `self:goops_left()`
 
@@ -535,20 +515,6 @@ Sets it: how far its bobbing about the swim line has turned, as an angle.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `goop_angle` | whole number | How far its bobbing about the swim line has turned, as an angle. |
-
-#### `self:holds()`
-
-Whether it has Samus in its claws.
-
-**Gives** boolean.
-
-#### `self:set_holds(holds)`
-
-Sets it: whether it has Samus in its claws.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `holds` | boolean | Whether it has Samus in its claws. |
 
 #### `self:grip()`
 
@@ -634,35 +600,159 @@ Sets it: the height in the room its spiral winds about, which rises as it winds.
 | --- | --- | --- |
 | `spiral_y` | number | The height in the room its spiral winds about, which rises as it winds. |
 
-#### `self:eye_aim()`
+#### `self:swoop_heights()`
 
-The aim its eye last looked along, the cartridge's angle: straight up before its first look.
+The heights in the room its swoops go through, in pixels, from the swim line up: worked out anew before each swoop to the right.
+
+**Gives** table, a list of whole number.
+
+#### `self:swoop_left()`
+
+The place in swoop heights its swoop is at, counted down on its way down and up again on its way up.
 
 **Gives** whole number.
 
-#### `self:set_eye_aim(eye_aim)`
+#### `self:set_swoop_left(swoop_left)`
 
-Sets it: the aim its eye last looked along, the cartridge's angle: straight up before its first look.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `eye_aim` | whole number | The aim its eye last looked along, the cartridge's angle: straight up before its first look. |
-
-#### `self:eye_follows()`
-
-The side its eye looks out to as it follows Samus, which its timelines name; null while it does not follow her, before its body's first step and once it is dying.
-
-**Gives** one of "left", "right" or nil.
-
-#### `self:set_eye_follows(eye_follows?)`
-
-Sets it: the side its eye looks out to as it follows Samus, which its timelines name; null while it does not follow her, before its body's first step and once it is dying.
+Sets it: the place in swoop heights its swoop is at, counted down on its way down and up again on its way up.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `eye_follows` | one of "left", "right"; may be left out | The side its eye looks out to as it follows Samus, which its timelines name; null while it does not follow her, before its body's first step and once it is dying. |
+| `swoop_left` | whole number | The place in swoop heights its swoop is at, counted down on its way down and up again on its way up. |
+
+#### `self:swoop_start_y()`
+
+The height it was at as its swoop to the right was worked out, in pixels, which both ways' swoops begin at.
+
+**Gives** whole number.
+
+#### `self:set_swoop_start_y(swoop_start_y)`
+
+Sets it: the height it was at as its swoop to the right was worked out, in pixels, which both ways' swoops begin at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `swoop_start_y` | whole number | The height it was at as its swoop to the right was worked out, in pixels, which both ways' swoops begin at. |
+
+#### `self:quickening()`
+
+How much speed down a swoop gains each update: more for each hit to its eye, and back to its least as its tail lands.
+
+**Gives** number.
+
+#### `self:set_quickening(quickening)`
+
+Sets it: how much speed down a swoop gains each update: more for each hit to its eye, and back to its least as its tail lands.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `quickening` | number | How much speed down a swoop gains each update: more for each hit to its eye, and back to its least as its tail lands. |
 
 ### draygon: what your code may give
+
+#### `step_dancers(self)`
+
+Moves each of its brood that has set off one step along the dance; one that has finished is gone.
+
+#### `move_burial_brood(self)`
+
+Moves the brood that buries it one update on their way.
+
+#### `stand_samus_up(self)`
+
+Lets Samus go as its death does, whether it holds her or not: the cartridge's release stands her up wherever she is and whatever she was doing, a shinespark among it, with no speed left but her dash's.
+
+#### `begin_death(self)`
+
+Starts its death: it lets Samus go and drifts down to where it will lie. A touch or hit on it with its health gone starts it over, however long it has been dying, until its cry makes it intangible. It has her grapple line drop her too, whether a line is out or none, as the cartridge's does: on her next update she is stood where she then is, so one its letting go left falling stands in the air once more and falls again from rest.
+
+#### `smoke(self, clock)`
+
+Leaves smoke over where it lies, at random places, every eighth update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `clock` | whole number | The session's count of updates, by which every eighth is told. |
+
+#### `look_at(self, samus, side)`
+
+Turns its eye toward Samus, looking out to `side`: the cartridge's aim from its eye to her, between whole pixels. Only when that aim changes does the eye start over on a look, the one of up, right, down and left nearest the aim, an aim halfway between two taking the later clockwise; until then it goes on with what it shows, its blink among them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player it watches. |
+| `side` | one of "left", "right" | The side its eye looks out to, which says where the eye is and which of its looks are shown. |
+
+#### `eye_follows_from(self, cue)`
+
+Acts on a cue "track_eye:" with a side, which sets its eye following Samus looking out to that side: its body's as it turns, and always the left as its eye's blink ends, whichever way it faces, as on the cartridge. Returns whether the cue was one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `cue` | text | Any cue of its body's timelines or its parts'. |
+
+**Gives** boolean: true for a cue that was one of those, which is acted on.
+
+#### `swim_along(self)`
+
+Swims one update along its goop pass, bobbing about the swim line: its height's whole pixels are set, its part of a pixel kept.
+
+#### `end_goop_spitting(self)`
+
+Stops its spitting for this pass: it swims on out of the chamber.
+
+#### `carry_samus(self, samus)`
+
+Keeps Samus in its claws. Once she has struggled free it lets her be and flies off, but only after it has put her in its claws once more: it sees that she is free as it carries her, so the first carry after she breaks free still drags her.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player, put in its claws while it holds them and left alone otherwise. |
+
+#### `step_tail_whip(self, samus)`
+
+Holds Samus through one update of a lash of its tail, and goes back to its spiral when the lash is over.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player it holds, who may struggle free meanwhile. |
+
+#### `let_samus_go(self)`
+
+Lets Samus go, if it holds her: she stands, on the ground or not, as the cartridge lets her go.
+
+#### `takes_current(self, samus)`
+
+While it carries Samus or winds upward with her and she has her grapple beam on a live wire, the current runs through it: it is made hurt, flashing as long as a shot makes it (its own flash and eight updates more, on the cartridge as here), and does nothing else on that update. The current's harm is done while it is hurt (while hurt). Returns whether that is so.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player it holds, whose grapple's line is asked whether it holds onto something. |
+
+**Gives** boolean: true on an update the current runs through it.
+
+#### `build_swoop(self)`
+
+Works out the heights of a swoop: up from the swim line faster and faster, as far as the height it started the fight at. A swoop goes down through them and then back up.
+
+#### `height_at(self, place)`
+
+The height of a swoop at one of its places; the place past the last is the height the swoop began at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `place` | whole number | The place among swoop heights, counted from the swim line, or their number for the one past the last. |
+
+**Gives** whole number: how far down the room it is, in pixels.
+
+#### `set_swoop_speed(self, distance, way)`
+
+Sets its speed across to cover a distance in the time half a swoop takes.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | whole number | How far across it is to get in that time, in pixels, whichever way. |
+| `way` | one of "left", "right" | The way it goes, which its pass is then said to go. |
 
 #### `health_band(self)`
 
@@ -705,45 +795,6 @@ Whether its breath bubbles up during what it is doing now.
 #### `show_after_stage(self)`
 
 What follows the step of a stage that does not end the update: its eye, its parts and its body's place.
-
-#### `step_dancers(self)`
-
-Moves each of its brood that has set off one step along the dance; one that has finished is gone.
-
-#### `move_burial_brood(self)`
-
-Moves the brood that buries it one update on their way.
-
-#### `build_swoop(self)`
-
-Works out the heights of a swoop: up from the swim line faster and faster, as far as the height it started the fight at. A swoop goes down through them and then back up.
-
-#### `height_at(self, place)`
-
-The height of a swoop at one of its places; the place past the last is the height the swoop began at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `place` | whole number | The place among swoop heights, counted from the swim line, or their number for the one past the last. |
-
-**Gives** whole number: how far down the room it is, in pixels.
-
-#### `set_swoop_speed(self, distance, way)`
-
-Sets its speed across to cover a distance in the time half a swoop takes.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | whole number | How far across it is to get in that time, in pixels, whichever way. |
-| `way` | one of "left", "right" | The way it goes, which its pass is then said to go. |
-
-#### `swim_along(self)`
-
-Swims one update along its goop pass, bobbing about the swim line: its height's whole pixels are set, its part of a pixel kept.
-
-#### `end_goop_spitting(self)`
-
-Stops its spitting for this pass: it swims on out of the chamber.
 
 #### `has_left_arena(self)`
 
@@ -794,71 +845,6 @@ A speed that is a whole number of pixels, as the cartridge splits one along an a
 Where its mouth is.
 
 **Gives** x: number, y: number.
-
-#### `carry_samus(self, samus)`
-
-Keeps Samus in its claws. Once she has struggled free it lets her be and flies off, but only after it has put her in its claws once more: it sees that she is free as it carries her, so the first carry after she breaks free still drags her.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player, put in its claws while it holds them and left alone otherwise. |
-
-#### `step_tail_whip(self, samus)`
-
-Holds Samus through one update of a lash of its tail, and goes back to its spiral when the lash is over.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player it holds, who may struggle free meanwhile. |
-
-#### `let_samus_go(self)`
-
-Lets Samus go, if it holds her: she stands, on the ground or not, as the cartridge lets her go.
-
-#### `takes_current(self, samus)`
-
-While it carries Samus or winds upward with her and she has her grapple beam on a live wire, the current runs through it: it is made hurt, flashing as long as a shot makes it (its own flash and eight updates more, on the cartridge as here), and does nothing else on that update. The current's harm is done while it is hurt (while hurt). Returns whether that is so.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player it holds, whose grapple's line is asked whether it holds onto something. |
-
-**Gives** boolean: true on an update the current runs through it.
-
-#### `stand_samus_up(self)`
-
-Lets Samus go as its death does, whether it holds her or not: the cartridge's release stands her up wherever she is and whatever she was doing, a shinespark among it, with no speed left but her dash's.
-
-#### `begin_death(self)`
-
-Starts its death: it lets Samus go and drifts down to where it will lie. A touch or hit on it with its health gone starts it over, however long it has been dying, until its cry makes it intangible. It has her grapple line drop her too, whether a line is out or none, as the cartridge's does: on her next update she is stood where she then is, so one its letting go left falling stands in the air once more and falls again from rest.
-
-#### `smoke(self, clock)`
-
-Leaves smoke over where it lies, at random places, every eighth update.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `clock` | whole number | The session's count of updates, by which every eighth is told. |
-
-#### `look_at(self, samus, side)`
-
-Turns its eye toward Samus, looking out to `side`: the cartridge's aim from its eye to her, between whole pixels. Only when that aim changes does the eye start over on a look, the one of up, right, down and left nearest the aim, an aim halfway between two taking the later clockwise; until then it goes on with what it shows, its blink among them.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player it watches. |
-| `side` | one of "left", "right" | The side its eye looks out to, which says where the eye is and which of its looks are shown. |
-
-#### `eye_follows_from(self, cue)`
-
-Acts on a cue "track_eye:" with a side, which sets its eye following Samus looking out to that side: its body's as it turns, and always the left as its eye's blink ends, whichever way it faces, as on the cartridge. Returns whether the cue was one.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `cue` | text | Any cue of its body's timelines or its parts'. |
-
-**Gives** boolean: true for a cue that was one of those, which is acted on.
 
 #### `face(self, way)`
 

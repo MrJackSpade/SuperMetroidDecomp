@@ -6,6 +6,7 @@ using Engine.Shared;
 using Engine.Tests;
 using Engine.World;
 using Godot;
+using Game.Loading;
 
 namespace Game.Tests;
 

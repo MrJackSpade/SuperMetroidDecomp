@@ -37,42 +37,26 @@ public partial class DeadSidehopper : Husk
 
     /// <summary>It starts to hop once the view's left edge is left of this, in the room's pixels.</summary>
     [Export]
-    public virtual int WakesWhenViewLeftOf { get; set; } = 513;
+    public virtual int WakesWhenViewLeftOf { get; set; }
 
     /// <summary>Left of this, in the room's pixels, it hops through open air above a level floor; right of it, over the room's terrain.</summary>
     [Export]
-    public virtual int TerrainFrom { get; set; } = 544;
+    public virtual int TerrainFrom { get; set; }
 
     /// <summary>
     /// Where it stands alive as its room is set up, in the room's pixels, wherever it was placed, as the cartridge
     /// puts its victim there; the level floor it hops on left of <see cref="TerrainFrom"/> is at this height.
     /// </summary>
     [Export]
-    public virtual Vector2I StartPlace { get; set; } = new(488, 184);
+    public virtual Vector2I StartPlace { get; set; }
 
     /// <summary>How far its body reaches up and down from its middle while it lives, in pixels; drained, its colliders are the husk's.</summary>
     [Export]
-    public virtual int LivingHalfHeight { get; set; } = 21;
+    public virtual int LivingHalfHeight { get; set; }
 
     /// <summary>Where its dust rises from, from its middle, in pixels.</summary>
     [Export]
-    public virtual Vector2I DustFrom { get; set; } = new(-14, 16);
-
-    /// <summary>How many shades its draining goes through.</summary>
-    private const int DrainStages = 8;
-
-    /// <summary>What its speed down grows by each update while it rises.</summary>
-    private static readonly Pixels RisingGravity = Pixels.FromNumber(0.125);
-
-    /// <summary>What it grows by each update while it falls.</summary>
-    private static readonly Pixels FallingGravity = Pixels.FromNumber(0.5);
-
-    /// <summary>The speeds it leaves the ground at, hop after hop.</summary>
-    private static readonly PixelVelocity[] Launches =
-    [
-        new(Pixels.FromNumber(1.75), Pixels.FromWhole(-2)), new(Pixels.FromNumber(1.125), Pixels.FromWhole(-2)),
-        new(Pixels.FromNumber(1.125), Pixels.FromWhole(-2)), new(Pixels.FromWhole(3), Pixels.FromWhole(-4)),
-    ];
+    public virtual Vector2I DustFrom { get; set; }
 
     /// <summary>What it is doing, each stage of it a state of its own.</summary>
     private readonly StateMachine<DeadSidehopper> _doing;
@@ -86,7 +70,7 @@ public partial class DeadSidehopper : Husk
     /// <summary>How fast it moves in its hop, in pixels an update.</summary>
     private PixelVelocity _speed;
 
-    /// <summary>The number in <see cref="Launches"/> of the speed its next hop leaves the ground at.</summary>
+    /// <summary>The number in <see cref="DeadSidehopperValues.Launches"/> of the speed its next hop leaves the ground at.</summary>
     private int _nextLaunch;
 
     /// <summary>How far down the room the level floor it first hops on is, in pixels.</summary>
@@ -95,7 +79,7 @@ public partial class DeadSidehopper : Husk
     /// <summary>How many more updates its pause lasts, or the shade it is drained to.</summary>
     private int _timer;
 
-    /// <summary>How far drained it is: none while it lives, <see cref="LatchedOn"/> once the Metroid has fed, <see cref="DrainStages"/> for a husk.</summary>
+    /// <summary>How far drained it is: none while it lives, <see cref="LatchedOn"/> once the Metroid has fed, <see cref="DeadSidehopperValues.DrainStages"/> for a husk.</summary>
     private int _stage;
 
     /// <summary>The change of its colours each stage after <see cref="LatchedOn"/> shows, the husk's last.</summary>
@@ -116,8 +100,8 @@ public partial class DeadSidehopper : Husk
         base.ReadValues(content);
         _drain = [.. Values.Drain.Select(ColourChange.From)];
         _drained = ColourChange.From(Values.Drained);
-        if (_drain.Length != DrainStages - LatchedOn)
-            throw new InvalidDataException($"The dead Sidehopper's data lists {_drain.Length} steps of its drain's colours, not {DrainStages - LatchedOn}.");
+        if (_drain.Length != Values.DrainStages - LatchedOn)
+            throw new InvalidDataException($"The dead Sidehopper's data lists {_drain.Length} steps of its drain's colours, not {Values.DrainStages - LatchedOn}.");
     }
 
     /// <summary>Shows <paramref name="colours"/> on its pictures, in place of the drain's colours shown before.</summary>
@@ -170,7 +154,7 @@ public partial class DeadSidehopper : Husk
         LieWhole();
         if (AlreadyDead)
         {
-            _stage = DrainStages;
+            _stage = Values.DrainStages;
             _doing.ChangeTo(new Husk());
             Play("initially_dead");
             ShowColours(_drained);
@@ -271,7 +255,8 @@ public partial class DeadSidehopper : Husk
 
             deadSidehopper._doing.ChangeTo(new Hopping());
             deadSidehopper.Play("idle", restart: true);
-            deadSidehopper._speed = Launches[deadSidehopper._nextLaunch];
+            FinePoint launch = deadSidehopper.Values.Launches[deadSidehopper._nextLaunch];
+            deadSidehopper._speed = new PixelVelocity(launch.X, launch.Y);
             return deadSidehopper._doing.Current;
         }
     }
@@ -289,7 +274,7 @@ public partial class DeadSidehopper : Husk
             // Latched on, it keeps the room's colours; each stage after shows its step of the drain's.
             if (deadSidehopper._stage > LatchedOn)
                 deadSidehopper.ShowColours(deadSidehopper._drain[deadSidehopper._stage - LatchedOn - 1]);
-            if (deadSidehopper._stage < DrainStages)
+            if (deadSidehopper._stage < deadSidehopper.Values.DrainStages)
                 return deadSidehopper._doing.Current;
             deadSidehopper.Play("corpse", restart: true);
             deadSidehopper._doing.ChangeTo(new Husk());
@@ -330,20 +315,20 @@ public partial class DeadSidehopper : Husk
         if (Position.X.Whole >= TerrainFrom)
         {
             MoveAcrossBy(_speed.X);
-            _speed = _speed.WithY(_speed.Y + (_speed.Y.IsNegative ? RisingGravity : FallingGravity));
+            _speed = _speed.WithY(_speed.Y + (_speed.Y.IsNegative ? Values.RisingGravity : Values.FallingGravity));
             landed = MoveDownBy(_speed.Y).Blocked;
         }
         else
         {
             Position += new PixelOffset(_speed.X, Pixels.Zero);
-            _speed = _speed.WithY(_speed.Y + (_speed.Y.IsNegative ? RisingGravity : FallingGravity));
+            _speed = _speed.WithY(_speed.Y + (_speed.Y.IsNegative ? Values.RisingGravity : Values.FallingGravity));
             Position += new PixelOffset(Pixels.Zero, _speed.Y);
             landed = Position.Y.Whole >= _floor;
         }
 
         if (!landed)
             return;
-        _nextLaunch = (_nextLaunch + 1) % Launches.Length;
+        _nextLaunch = (_nextLaunch + 1) % Values.Launches.Count;
         Play("hopping", restart: true);
         _doing.ChangeTo(new Landing());
     }

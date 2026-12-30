@@ -1,0 +1,109 @@
+{
+ "forms": {
+  "touch_death": { "blast": "touch_death" },
+  "dud_shot": { "blast": "dud_shot" },
+  "missile_spark": { "blast": "missile_spark" },
+  "missile_burst": { "blast": "missile_burst" },
+  "small_explosion": { "blast": "small_explosion" },
+  "super_missile_burst": { "blast": "super_missile_burst" },
+  "big_explosion": { "blast": "big_explosion" },
+  "smoke": { "blast": "smoke" },
+  "beam_burst": { "blast": "beam_burst", "beam_shot": true },
+  "bomb_burst": { "blast": "bomb_burst", "beam_shot": true },
+  "eye_door_burst": { "blast": "eye_door_burst" },
+  "eye_door_struck": { "blast": "eye_door_struck" },
+  "eye_door_ball_ring_faint": { "blast": "eye_door_burst", "spit": "energy_ball", "stage": "ring_faint" },
+  "eye_door_ball_ring": { "blast": "eye_door_burst", "spit": "energy_ball", "stage": "ring" },
+  "eye_door_ball_ring_cored": { "blast": "eye_door_burst", "spit": "energy_ball", "stage": "ring_cored" },
+  "eye_door_ball_whole": { "spit": "energy_ball", "stage": "whole" },
+  "pirate_beam": { "eye_beam": true },
+  "pirate_beam_dim": { "eye_beam": true, "dim": true },
+  "pirate_beam_flare": { "eye_beam": true, "flare": true },
+  "beam": { "beam_shot": true },
+  "hyper_beam": { "beam_shot": true, "hyper": true },
+  "spark_crackle": { "spark": "crackle" },
+  "spark_crackle_large": { "spark": "crackle", "large": true },
+  "spark_drop": { "spark": "drop" },
+  "spark_skitter": { "spark": "skitter" },
+  "spark_trail": { "spark": "trail" },
+  "blaze": { "spit": "blaze" },
+  "blue_ring": { "spit": "blue_ring" },
+  "ring": { "spit": "ring" },
+  "flame": { "spit": "flame" },
+  "fireball": { "spit": "fireball" },
+  "fireball_left": { "spit": "fireball", "left": true },
+  "orb_sparks": { "spit": "orb", "sparks": true },
+  "orb": { "spit": "orb" },
+  "energy_bright": { "spit": "energy", "stage": "bright" },
+  "energy_ringed": { "spit": "energy", "stage": "ringed" },
+  "energy_dark": { "spit": "energy", "stage": "dark" },
+  "energy_scattered": { "spit": "energy", "stage": "scattered" },
+  "hand_fire_small": { "spit": "hand_fire", "stage": "small" },
+  "hand_fire_red": { "spit": "hand_fire", "stage": "red" },
+  "hand_fire_red_yellow_core": { "spit": "hand_fire", "stage": "red_yellow_core" },
+  "hand_fire_orange": { "spit": "hand_fire", "stage": "orange" },
+  "hand_fire_yellow": { "spit": "hand_fire", "stage": "yellow" },
+  "hand_fire_white_core": { "spit": "hand_fire", "stage": "white_core" },
+  "hand_fire_white": { "spit": "hand_fire", "stage": "white" },
+  "ball_primary": { "ball_look": "primary" },
+  "ball_alternate": { "ball_look": "alternate" }
+ },
+ "blasts": {
+  "forms": {
+   "touch_death": { "kind": "cluster", "updates": 33 },
+   "dud_shot": { "kind": "energy", "updates": 24 },
+   "missile_spark": { "kind": "missile", "updates": 18 },
+   "missile_burst": { "kind": "super_missile", "updates": 30 },
+   "small_explosion": { "kind": "missile", "updates": 31 },
+   "super_missile_burst": { "kind": "super_missile", "updates": 30 },
+   "big_explosion": { "kind": "super_missile", "updates": 31 },
+   "beam_burst": { "kind": "energy", "updates": 18 },
+   "bomb_burst": { "kind": "bomb", "updates": 10 },
+   "smoke": { "kind": "puff", "updates": 32 },
+   "eye_door_burst": { "kind": "energy", "updates": 10 },
+   "eye_door_struck": { "kind": "missile", "updates": 16 }
+  }
+ },
+ "flare": {
+  "stages": {
+   "flare_ember": { "core": 1.3, "shell": 0, "straight": 0, "slanted": 0, "halo": 7, "light": 0.5, "centre": "beam", "shell_colour": "beam" },
+   "flare_glow": { "core": 1.5, "shell": 2.1, "straight": 1.4, "slanted": 0, "halo": 9, "light": 0.7, "centre": "light", "shell_colour": "beam" },
+   "flare_white_ball": { "core": 1.8, "shell": 3.3, "straight": 0, "slanted": 0, "halo": 12, "light": 1.0, "centre": "white", "shell_colour": "beam" },
+   "flare_starburst": { "core": 2.9, "shell": 3.7, "straight": 6.4, "slanted": 3.8, "halo": 18, "light": 1.6, "centre": "white", "shell_colour": "light" }
+  },
+  "burst": "flare_starburst"
+ },
+ "morph_ball": {
+  "looks": {
+   "alternate": { "rim": "#ffb500", "band": "#29398c", "core": "#ffb500" },
+   "primary": { "rim": "#ffffff", "band": "#29398c", "core": "#de3994" }
+  }
+ },
+ "eye_beams": {
+  "dim_strength": 0.55,
+  "flare_width": 2.6
+ },
+ "spits": {
+  "energy_ball_stages": {
+   "ring_faint": { "ring": 1.15, "ring_strength": 0.45, "core": 0, "shell": 0, "light": 0.35 },
+   "ring": { "ring": 1, "ring_strength": 0.9, "core": 0, "shell": 0, "light": 0.6 },
+   "ring_cored": { "ring": 0.95, "ring_strength": 0.9, "core": 2.4, "shell": 0, "light": 0.8 },
+   "whole": { "ring": 0, "ring_strength": 0, "core": 3.6, "shell": 5, "light": 1 }
+  },
+  "hand_fire_stages": {
+   "small": { "heat": 0.45 },
+   "red": { "heat": 0.6 },
+   "red_yellow_core": { "heat": 0.75 },
+   "orange": { "heat": 0.85 },
+   "yellow": { "heat": 0.95 },
+   "white_core": { "heat": 1.05 },
+   "white": { "heat": 1.2 }
+  },
+  "energy_stages": {
+   "bright": { "core": 0.55, "shell": 0.85, "ring": 0, "strength": 1 },
+   "ringed": { "core": 0.35, "shell": 0.55, "ring": 0.85, "strength": 0.75 },
+   "dark": { "core": 0.25, "shell": 0.4, "ring": 1, "strength": 0.45 },
+   "scattered": { "core": 0.15, "shell": 0.3, "ring": 1.15, "strength": 0.3 }
+  }
+ }
+}

@@ -59,19 +59,19 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
 
     /// <summary>How many updates a push of hers leaves Samus unhittable, as the cartridge's push does whether or not she already was.</summary>
     [Export]
-    public virtual int PushUnhittableUpdates { get; set; } = 96;
+    public virtual int PushUnhittableUpdates { get; set; }
 
     /// <summary>How many updates a push of hers knocks Samus back for.</summary>
     [Export]
-    public virtual int PushKnockbackUpdates { get; set; } = 5;
+    public virtual int PushKnockbackUpdates { get; set; }
 
     /// <summary>Where her body stands once it has risen, in the room's pixels, before it rises.</summary>
     [Export]
-    public virtual Vector2I StandingPlace { get; set; } = new(59, 279);
+    public virtual Vector2I StandingPlace { get; set; }
 
     /// <summary>How far down the room her body has risen to.</summary>
     [Export]
-    public virtual int RisenY { get; set; } = 188;
+    public virtual int RisenY { get; set; }
 
     /// <summary>The forms she takes in turn.</summary>
     protected internal enum Form
@@ -159,18 +159,6 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// <param name="Bottom">Its bottom edge.</param>
     protected internal sealed record Contact(int Left, int Top, int Right, int Bottom);
 
-    /// <summary>How far along the lower part of her neck each of its three joints lies from her shoulder, in pixels.</summary>
-    private static readonly int[] NeckLowerLengths = [2, 10, 20];
-
-    /// <summary>How far along the upper part of her neck each of its two joints lies from the lower part's end, in pixels.</summary>
-    private static readonly int[] NeckUpperLengths = [10, 20];
-
-    /// <summary>The places her brain and neck shake between, each for two updates.</summary>
-    private static readonly PixelOffset[] ShakeOffsets = [PixelOffset.FromWhole(0, 0), PixelOffset.FromWhole(-1, 1), PixelOffset.FromWhole(0, -1), PixelOffset.FromWhole(1, 1)];
-
-    /// <summary>How fast her neck turns, in 256ths of a step of angle an update.</summary>
-    private const int NeckSlow = 64, NeckRising = 80, NeckSteady = 256, NeckQuick = 512, NeckFast = 1280, NeckTakenAback = 1792, NeckRecoil = 2304, NeckDyingDrool = 128;
-
     /// <summary>The rectangles that push Samus away, by the part they belong to: "body", "brain" and "neck".</summary>
     private readonly Dictionary<string, List<Contact>> _contacts = new(StringComparer.Ordinal);
 
@@ -233,8 +221,8 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     internal virtual int LowerNeck { get; set; }
     /// <summary>The angle of the upper part of her neck, in 256ths of a step of angle.</summary>
     internal virtual int UpperNeck { get; set; }
-    /// <summary>How fast her neck turns, in 256ths of a step of angle an update.</summary>
-    internal virtual int NeckTurn { get; set; } = NeckSteady;
+    /// <summary>How fast her neck turns, in 256ths of a step of angle an update: its steady speed from when her values are read, until something sets it.</summary>
+    internal virtual int NeckTurn { get; set; }
     /// <summary>Whether her neck moves.</summary>
     internal virtual bool NeckMoves { get; set; }
     /// <summary>What the lower part of her neck is doing.</summary>
@@ -271,6 +259,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     protected override void ReadValues(ContentLibrary content)
     {
         base.ReadValues(content);
+        NeckTurn = Values.NeckSteady;
         _contacts.Clear();
         foreach ((string part, List<EdgesData> rects) in Values.Contacts)
             _contacts[part] = [.. rects.Select(rect => new Contact(rect.Left, rect.Top, rect.Right, rect.Bottom))];
@@ -284,6 +273,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         _lightsOut = Engine.Ui.ColourChange.From(lights.Out);
         _lightsBack.Clear();
         _lightsBack.AddRange(lights.Back.Select(Engine.Ui.ColourChange.From));
+        _lightsBackWords = [.. Enumerable.Range(0, lights.Back.Count).Select(step => $"lights_back_{step}")];
         static (int, Pixels, int) Motion(LiquidMotionData motion) => (motion.Height, motion.Speed, motion.Delay);
         (_liquidRise, _liquidDrain) = (Motion(Values.Liquid.Rise), Motion(Values.Liquid.Drain));
     }
@@ -291,7 +281,8 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// <summary>
     /// Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid":
     /// "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many
-    /// updates it waits first.
+    /// updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its
+    /// drain, by her room's own numbers (<see cref="ToldOfRoom"/>).
     /// </summary>
     private (int Height, Pixels Speed, int Delay) _liquidRise, _liquidDrain;
 
@@ -310,7 +301,8 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         for (int each = 0; each < _neck.Length; each++)
             GetNode<ActorVisual>($"Neck{each}").Show(joint);
         PlayHead(FirstHead);
-        Room.Liquid?.HeadFor(_liquidRise.Height, _liquidRise.Speed, _liquidRise.Delay);
+        // What she tells sends her room's acid on its rise.
+        this.Tell(ToldOfRoom, "set_up");
     }
 
     /// <summary>The timeline her brain plays first, in her glass.</summary>
@@ -390,7 +382,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         }
 
         // A missile stops her advance dead; anything else takes a step's worth off it.
-        WalkCredit = missile ? 0 : Math.Max(0, WalkCredit - 256);
+        WalkCredit = missile ? 0 : Math.Max(0, WalkCredit - Values.ShotWalkCost);
     }
 
     /// <inheritdoc/>
@@ -422,16 +414,16 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
                 // A footfall shakes the room and makes no sound. The cartridge meant her drained steps to crunch, but
                 // stores the sound's number where it should have asked for it ($A9:95B1), so none is ever heard: the
                 // drain is heard as her scream alone (#4661).
-                Room.Shake(1, 4, ShakeWay.Down, ShakeReach.Tiles);
-                Position += PixelOffset.FromWhole(Number(parts[1]), Number(parts[2]));
+                Room.Shake(Values.FootfallShakeStrength, Values.FootfallShakeUpdates, ShakeWay.Down, ShakeReach.Tiles);
+                Position += parts.Offset(1);
                 break;
 
             case "move":
-                Position += PixelOffset.FromWhole(Number(parts[1]), Number(parts[2]));
+                Position += parts.Offset(1);
                 break;
 
             case "hand_dust":
-                Leave(parts[3], Position + PixelOffset.FromWhole(Number(parts[1]), Number(parts[2])));
+                Leave(parts[3], Position + parts.Offset(1));
                 break;
 
             case "shape":
@@ -522,7 +514,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
             return;
         if (Room.ShakeStrength > 0 && BrainShake == 0)
             BrainShake = 1;
-        if (samus.Position.X.Whole >= 236 || HeadHealth != 0)
+        if (samus.Position.X.Whole >= Values.FakeDeathSamusX || HeadHealth != 0)
             return;
 
         // Where the layout sets objectives she does not fall before they are done, however Samus came to her (#5068).
@@ -536,8 +528,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     {
         foreach (MotherBrainTurret turret in GroupMembers.OfType<MotherBrainTurret>().ToList())
             turret.PutOut();
-        foreach (RinkaSpawner source in Room.GetChildren().OfType<RinkaSpawner>())
-            source.Triggered("stop");
+        this.Tell(StoppedAsSheFalls, "stop");
         CurrentForm = Form.FakeDeath;
         Room.Sounds.RequestMusic(Music.SilentSong);
         BeginDescent();
@@ -555,7 +546,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
             if (NeckMoves)
                 StepNeckAngles(samus);
             PlaceNeck();
-            HeadPosition = _neck[4] + PixelOffset.FromWhole(0, -21);
+            HeadPosition = _neck[4] + PixelOffset.FromWhole(Values.HeadFromNeck.X, Values.HeadFromNeck.Y);
         }
 
         PlaceBrainShape();
@@ -589,7 +580,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         // place for is not breathed, and she tries again.
         bool breathOut = _smallBreath is { } last && IsInstanceValid(last) && !Room.IsLeaving(last);
         if (Breathes && !breathOut && Values.SmallBreathEffect.Length > 0 && Random.Last.Part(15, 1) == 0)
-            _smallBreath = LeaveHoldingPlace(Values.SmallBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
+            _smallBreath = LeaveHoldingPlace(Values.SmallBreathEffect, HeadPosition + PixelOffset.FromWhole(Values.BreathFromHead.X, Values.BreathFromHead.Y));
 
         TimelineStep? shown = PlayBrain(samus);
 
@@ -597,10 +588,10 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         // of her neck, goes by what is left of her flash, two updates to a place; and her brain shows the flash's
         // colours alone on the odd counts of what is left.
         int flashLeft = HurtFlashLeft;
-        PixelOffset hurtShake = IsFlashing ? ShakeOffsets[flashLeft / 2 % 4] : PixelOffset.FromWhole(0, 0);
+        PixelOffset hurtShake = IsFlashing ? SmallShake.At(flashLeft) : PixelOffset.FromWhole(0, 0);
         PixelOffset shake = PixelOffset.FromWhole(0, 0);
         if (BrainShake > 0)
-            shake = ShakeOffsets[BrainShake-- / 2 % 4];
+            shake = SmallShake.At(BrainShake--);
         else if (IsFlashing)
             shake = hurtShake;
         PixelOffset fromBody = HeadPosition + shake - Position;
@@ -645,9 +636,6 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
             _headTimeline.Step();
     }
 
-    /// <summary>How many times in one update her brain's timelines may start one another before that is taken for a mistake in them.</summary>
-    private const int MostBrainSwitches = 16;
-
     /// <summary>
     /// Plays one update of her brain's timeline and acts on the cues it reaches, going on into a timeline a cue
     /// starts. Gives the step that update belongs to, which is the picture her brain shows; null with no timeline.
@@ -660,7 +648,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         _brainPlaying = true;
         for (int switches = 0; _headTimeline is { } playing; switches++)
         {
-            if (switches > MostBrainSwitches)
+            if (switches > Values.MostBrainSwitches)
                 throw new InvalidOperationException($"Mother Brain's brain timelines start one another without end, the last of them \"{_headPlaying}\".");
             IReadOnlyList<string> cues = playing.Step();
             shown = playing.Shown;
@@ -689,29 +677,29 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         {
             case NeckMove.BobDown:
                 LowerNeck -= turn;
-                if (LowerNeck < 40 * Step)
-                    (LowerNeck, LowerNeckMove) = (40 * Step, NeckMove.BobUp);
+                if (LowerNeck < Values.NeckLowerBobLowest * Step)
+                    (LowerNeck, LowerNeckMove) = (Values.NeckLowerBobLowest * Step, NeckMove.BobUp);
                 break;
             case NeckMove.BobUp:
-                if (HeadPosition.Y.Whole < 60)
+                if (HeadPosition.Y.Whole < Values.NeckBobCeiling)
                 {
                     LowerNeckMove = NeckMove.BobDown;
                     break;
                 }
 
                 LowerNeck += turn;
-                if (LowerNeck >= 144 * Step)
-                    (LowerNeck, LowerNeckMove) = (144 * Step, NeckMove.BobDown);
+                if (LowerNeck >= Values.NeckLowerBobHighest * Step)
+                    (LowerNeck, LowerNeckMove) = (Values.NeckLowerBobHighest * Step, NeckMove.BobDown);
                 break;
             case NeckMove.Lower:
                 LowerNeck -= turn;
-                if (LowerNeck < 48 * Step)
-                    (LowerNeck, LowerNeckMove) = (48 * Step, NeckMove.None);
+                if (LowerNeck < Values.NeckLowerLowered * Step)
+                    (LowerNeck, LowerNeckMove) = (Values.NeckLowerLowered * Step, NeckMove.None);
                 break;
             case NeckMove.Raise:
                 LowerNeck += turn;
-                if (LowerNeck >= 144 * Step)
-                    (LowerNeck, LowerNeckMove) = (144 * Step, NeckMove.None);
+                if (LowerNeck >= Values.NeckLowerRaised * Step)
+                    (LowerNeck, LowerNeckMove) = (Values.NeckLowerRaised * Step, NeckMove.None);
                 break;
             case NeckMove.None:
                 break;
@@ -720,19 +708,19 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         }
 
         // The upper part never turns past a little beyond the lower.
-        int lead = LowerNeck + 8 * Step;
+        int lead = LowerNeck + Values.NeckUpperLead * Step;
         switch (UpperNeckMove)
         {
             case NeckMove.BobDown:
-                if (HeadPosition.Y.Whole + 4 >= samus.Position.Y.Whole)
+                if (HeadPosition.Y.Whole + Values.HeadLevelBelow >= samus.Position.Y.Whole)
                 {
                     (LowerNeckMove, UpperNeckMove) = (NeckMove.BobUp, NeckMove.BobUp);
                     break;
                 }
 
                 UpperNeck -= turn;
-                if (UpperNeck < 32 * Step)
-                    (UpperNeck, UpperNeckMove) = (32 * Step, NeckMove.BobUp);
+                if (UpperNeck < Values.NeckUpperBobLowest * Step)
+                    (UpperNeck, UpperNeckMove) = (Values.NeckUpperBobLowest * Step, NeckMove.BobUp);
                 break;
             case NeckMove.BobUp:
                 UpperNeck += turn;
@@ -741,8 +729,8 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
                 break;
             case NeckMove.Lower:
                 UpperNeck -= turn;
-                if (UpperNeck < 32 * Step)
-                    (UpperNeck, UpperNeckMove) = (32 * Step, NeckMove.None);
+                if (UpperNeck < Values.NeckUpperLowered * Step)
+                    (UpperNeck, UpperNeckMove) = (Values.NeckUpperLowered * Step, NeckMove.None);
                 break;
             case NeckMove.Raise:
                 UpperNeck += turn;
@@ -759,12 +747,12 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// <summary>Lays the joints of her neck out from her shoulder; angles are from straight down toward the right.</summary>
     protected virtual void PlaceNeck()
     {
-        PixelPosition root = Position + PixelOffset.FromWhole(32, -50);
+        PixelPosition root = Position + PixelOffset.FromWhole(Values.ShoulderFromBody.X, Values.ShoulderFromBody.Y);
         int lower = Turns.Wrap(LowerNeck >> 8), upper = Turns.Wrap(UpperNeck >> 8);
         for (int joint = 0; joint < 3; joint++)
-            _neck[joint] = root + Along(lower, NeckLowerLengths[joint]);
+            _neck[joint] = root + Along(lower, Values.NeckLowerLengths[joint]);
         for (int joint = 0; joint < 2; joint++)
-            _neck[3 + joint] = _neck[2] + Along(upper, NeckUpperLengths[joint]);
+            _neck[3 + joint] = _neck[2] + Along(upper, Values.NeckUpperLengths[joint]);
 
         // Each axis is the length along the coarse sine, rounded down, as the cartridge lays the joints.
         static PixelOffset Along(int angle, int length) => PixelOffset.FromWhole(
@@ -801,16 +789,14 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         PixelRect body = samus.BodyRect;
         foreach (Contact rect in rects)
         {
-            int downOverlap = body.Height / 2 + Math.Abs(from.Y.Whole >= 0 ? rect.Bottom : rect.Top) - Math.Abs(from.Y.Whole);
-            int acrossOverlap = body.Width / 2 + Math.Abs(from.X.Whole >= 0 ? rect.Right : rect.Left) - Math.Abs(from.X.Whole);
-            if (downOverlap < 0 || acrossOverlap < 0)
+            if (PartShove.Off(body, from, rect.Left, rect.Top, rect.Right, rect.Bottom) is not { } shove)
                 continue;
-            ShiftPlayer(PixelOffset.FromWhole(Math.Max(acrossOverlap, 4), 4));
-            if (samus.Position.Y.Whole < 192 && samus.Velocity.Y.IsNegative)
+            ShiftPlayer(shove);
+            if (samus.Position.Y.Whole < Values.PushTurnsBackAbove && samus.Velocity.Y.IsNegative)
                 samus.BeTurnedBackUpOrDown();
             // Past the front of her body the push hurts as well, whether or not a hit a moment ago has made her safe:
             // the cartridge tests for her here itself and takes the energy without asking.
-            bool hurts = Position.X.Whole + 24 < samus.Position.X.Whole;
+            bool hurts = Position.X.Whole + Values.BodyFrontAcross < samus.Position.X.Whole;
             var hit = new Hit(hurts ? Values.ContactDamage : 0, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this };
             HitResult landed = hurts ? ((ITakesHitsRegardless)samus).TakeHitRegardless(hit) : samus.TakeHit(hit, samus.Hurtbox);
 
@@ -855,6 +841,8 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// <returns>The effect; none where the room had no place for it.</returns>
     protected virtual Effect? LeaveHoldingPlace(string effect, PixelPosition at, Standing? standing = null, int? staysWithin = null)
     {
+        if (staysWithin is null)
+            return EnemyEffects.LeaveWhereverSeen(Room, effect, at, standing);
         Effect made = Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, standing: standing, staysWithin: staysWithin);
         return Room.Spawn(made) ? made : null;
     }
@@ -868,9 +856,4 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// <returns>The speed left.</returns>
     protected virtual PixelVelocity SpeedLeftByFollowing(PixelOffset from) =>
         new(Pixels.FromNumber(from.X.Whole / 256.0), Pixels.FromNumber(from.Y.Whole / 256.0));
-
-    /// <summary>The whole number a part of a cue writes.</summary>
-    /// <param name="text">The part between two of the cue's colons.</param>
-    /// <returns>The number.</returns>
-    protected virtual int Number(string text) => int.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 }

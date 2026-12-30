@@ -1,0 +1,27 @@
+{
+ "room": "rooms/crateria/landing_site.room",
+ "entry_point": "",
+ "inputs": [
+  { "held": [], "updates": 50 },
+  { "held": ["right"], "updates": 12 },
+  { "held": ["right", "jump"], "updates": 22 },
+  { "held": ["right"], "updates": 16 },
+  { "held": ["right", "jump"], "updates": 6 },
+  { "held": ["right"], "updates": 14 },
+  { "held": ["right", "jump"], "updates": 6 },
+  { "held": ["right"], "updates": 14 },
+  { "held": ["right", "jump"], "updates": 6 },
+  { "held": ["right"], "updates": 14 },
+  { "held": ["right", "jump"], "updates": 6 },
+  { "held": ["right"], "updates": 14 },
+  { "held": ["right", "jump"], "updates": 6 },
+  { "held": ["right"], "updates": 14 },
+  { "held": ["right", "jump"], "updates": 6 },
+  { "held": ["right"], "updates": 50 },
+  { "held": [], "updates": 30 }
+ ],
+ "start": { "x": 720, "y": 1190, "facing": "right", "as": "standing" },
+ "view": { "x": 592, "y": 1040 },
+ "lasts_updates": 286,
+ "equipment": ["space_jump"]
+}

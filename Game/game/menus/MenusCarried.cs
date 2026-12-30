@@ -18,14 +18,14 @@ public sealed class MenusCarried : ISessionService
     /// <summary>How the scene is seen now, going on from one menu's scene into the next's.</summary>
     internal ModernScene.View SceneView { get; set; }
 
-    /// <summary>When the scene was last shown so, in milliseconds.</summary>
-    internal ulong SceneViewedAt { get; set; }
+    /// <summary>The update of the look clock the scene was last shown so on (<see cref="GameSession.PlayedUpdates"/>).</summary>
+    internal long SceneViewedAt { get; set; }
 
     /// <summary>
-    /// The title's theme left playing under the settings or the page of mods: how far into it the music was, and when,
-    /// in milliseconds; null where none plays on.
+    /// The title's theme left playing under the settings or the page of mods: how far into it the music was, and the
+    /// update of the look clock it was left on (<see cref="GameSession.PlayedUpdates"/>); null where none plays on.
     /// </summary>
-    internal (double At, ulong LeftAt)? Theme { get; set; }
+    internal (double At, long LeftAt)? Theme { get; set; }
 
     /// <summary>The tab the CONFIGURATION page was last on in this game; the first before it was ever on one.</summary>
     internal int LastTab { get; set; }

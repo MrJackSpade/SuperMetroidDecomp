@@ -144,7 +144,7 @@ public sealed class GrappleSwing
     internal static void StopKeepingRise(Player owner)
     {
         bool rising = owner.IsRising;
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
         if (rising)
             owner.Rise(Pixels.Zero);
     }

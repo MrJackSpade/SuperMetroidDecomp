@@ -192,6 +192,16 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
+    /// Writes the data file of the steps of colours a room's relay shows one of on a word (<c>recolour_steps</c>), from the
+    /// very changes the teller's own values are written from. Whoever tells the relay keeps the count of which step is shown
+    /// and for how long, so each step is written as lasting one update, the least a step may.
+    /// </summary>
+    /// <param name="file">The data file, beside the rooms' files.</param>
+    /// <param name="steps">The colours of each step, in the order the relay's rules number them from nought.</param>
+    private void WriteToldColourSteps(string file, IEnumerable<ColourChangeData> steps) =>
+        _tree.WriteData(file, new ColourStepsData { Steps = [.. steps.Select(colours => new ColourStepData { Updates = 1, Colours = colours })] }.Serialize());
+
+    /// <summary>
     /// One step a colour effect plays: the frame it shows, that frame's shade, the updates it is shown for, and the sound
     /// asked for as it begins, if any.
     /// </summary>

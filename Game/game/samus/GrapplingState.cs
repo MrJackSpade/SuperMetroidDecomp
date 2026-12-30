@@ -88,7 +88,7 @@ public partial class GrapplingState : PlayerState, IPlayerLook
         {
             // Here her rise is over with her speeds. (The cartridge's drop keeps which way she was going into its
             // standing pose; what its standing then makes of that was not read, so it is not carried.)
-            owner.Velocity = PixelVelocity.Zero;
+            owner.BeGivenSpeed(PixelVelocity.Zero);
             owner.FallFromRest();
             return StandingState.Of(owner);
         }
@@ -128,7 +128,7 @@ public partial class GrapplingState : PlayerState, IPlayerLook
         (PixelVelocity velocity, Facing facing) = swing.Release();
         owner.Facing = facing;
         owner.Aim = Aim.Forward;
-        owner.Velocity = velocity;
+        owner.BeGivenSpeed(velocity);
         return GrappleReleasedState.Of(owner, look, view);
     }
 }

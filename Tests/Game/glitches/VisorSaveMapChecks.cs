@@ -9,6 +9,8 @@ using Engine.World;
 using Game.Menus;
 using Game.Settings;
 using Godot;
+using Game.Loading;
+using Game.Messages;
 
 namespace Game.Tests.Glitches;
 
@@ -22,6 +24,9 @@ public sealed class VisorSaveMapChecks
     /// <summary>What of the screen the area's map shows through, as a wide display may have it, and where the HUD's map lies.</summary>
     private static readonly Rect2I Window = new(-16, 24, 288, 144), HudWindow = new(287, 9, 40, 24);
 
+    /// <summary>When the map moves, as its data has it.</summary>
+    private static readonly HudSaveMapMotionData Motion = Hud.StylesOf(Engine.Content.ContentLibrary.ForProject()).SaveMap.Motion;
+
     /// <summary>Wherever the map was moved to before it closes, her cell far past a side of it too, it has a cell for all the window shows on its way.</summary>
     [Check]
     public void TheMapHasCellsForAllItShowsAsItCloses()
@@ -30,9 +35,9 @@ public sealed class VisorSaveMapChecks
         foreach (Vector2I from in new Vector2I[] { new(104, 64), new(-240, 64), new(400, -80), new(-16, 160) })
         {
             Vector2I cells = VisorSaveMapMotion.CellsAbout(Window, HudWindow, from, 8);
-            for (int update = 0; update <= VisorSaveMapMotion.ClosesOntoFor; update++)
+            for (int update = 0; update <= Motion.ClosesOntoFor; update++)
             {
-                (Rect2I window, Vector2I cell) = VisorSaveMapMotion.Closing(update, Window, HudWindow, from, onto, 8);
+                (Rect2I window, Vector2I cell) = VisorSaveMapMotion.Closing(Motion, update, Window, HudWindow, from, onto, 8);
                 Rect2I laid = new(cell - cells / 2 * 8, cells * 8);
                 Expect.True(laid.Encloses(window), $"from {from} at {update} the window {window} shows past the cells {laid}");
             }
@@ -44,12 +49,12 @@ public sealed class VisorSaveMapChecks
     public void TheMapClosesFromWhereItIsOntoTheHudsMap()
     {
         Vector2I from = new(104, 64), onto = new(303, 17);
-        Expect.Equal((Window, from), VisorSaveMapMotion.Closing(0, Window, HudWindow, from, onto, 8));
-        Expect.Equal((HudWindow, onto), VisorSaveMapMotion.Closing(VisorSaveMapMotion.ClosesOntoFor, Window, HudWindow, from, onto, 8));
+        Expect.Equal((Window, from), VisorSaveMapMotion.Closing(Motion, 0, Window, HudWindow, from, onto, 8));
+        Expect.Equal((HudWindow, onto), VisorSaveMapMotion.Closing(Motion, Motion.ClosesOntoFor, Window, HudWindow, from, onto, 8));
         int across = Window.Size.X;
-        for (int update = 1; update <= VisorSaveMapMotion.ClosesOntoFor; update++)
+        for (int update = 1; update <= Motion.ClosesOntoFor; update++)
         {
-            (Rect2I now, Vector2I cell) = VisorSaveMapMotion.Closing(update, Window, HudWindow, from, onto, 8);
+            (Rect2I now, Vector2I cell) = VisorSaveMapMotion.Closing(Motion, update, Window, HudWindow, from, onto, 8);
             Expect.Equal(Vector2I.Zero, (cell - now.Position) % 8);
             Expect.Equal(Vector2I.Zero, now.Size % 8);
             Expect.True(now.Size.X <= across, $"the window only closes, and is {now.Size.X} wide after {across}");
@@ -61,16 +66,16 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void TheMapHasClosedBeforeTheRoomIsFullyUp() =>
         // The arrival comes up in fifteen levels of two updates and then goes, the map with it.
-        Expect.True(VisorSaveMapMotion.ClosesOntoFor + 1 < 30);
+        Expect.True(Motion.ClosesOntoFor + 1 < 30);
 
     /// <summary>The map is the HUD's own as it gets there, so that nothing changes as the HUD takes its place; and until the HUD's cells are up its own hide that they come.</summary>
     [Check]
     public void TheMapHasTurnedIntoTheHudsByTheTimeItIsThere()
     {
-        Expect.Equal((0f, 1f, 0f, 1f, 1f), VisorSaveMapMotion.Becoming(VisorSaveMapMotion.ClosesOntoFor));
-        for (int update = 0; update <= VisorSaveMapMotion.ClosesOntoFor; update++)
+        Expect.Equal((0f, 1f, 0f, 1f, 1f), VisorSaveMapMotion.Becoming(Motion, Motion.ClosesOntoFor));
+        for (int update = 0; update <= Motion.ClosesOntoFor; update++)
         {
-            (_, float hud, float own, _, _) = VisorSaveMapMotion.Becoming(update);
+            (_, float hud, float own, _, _) = VisorSaveMapMotion.Becoming(Motion, update);
             Expect.True(Math.Max(hud, own) == 1, $"the map does not dim on the way, as it does at {update}");
         }
     }
@@ -79,12 +84,12 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void TheViewHasClosedInWhenTheAreasMapTakesAnAnswer()
     {
-        Expect.Equal(0f, VisorSaveMapMotion.ClosedIn(-5));
-        Expect.True(VisorSaveMapMotion.ClosedIn(VisorSaveMapMotion.AnswersAfter) > 0.98f, "the view is still far off as an answer is taken");
-        Expect.Equal(1f, VisorSaveMapMotion.ClosedIn(VisorSaveMapMotion.ClosesInFor));
-        Expect.Equal(0f, VisorSaveMapMotion.LabelsLit(0));
-        Expect.Equal(1f, VisorSaveMapMotion.MapsLit(VisorSaveMapMotion.ClosesInFrom - VisorSaveMapMotion.MapsFrom));
-        Expect.Equal(1f, VisorSaveMapMotion.AreaMapLit(VisorSaveMapMotion.AnswersAfter));
+        Expect.Equal(0f, VisorSaveMapMotion.ClosedIn(Motion, -5));
+        Expect.True(VisorSaveMapMotion.ClosedIn(Motion, VisorSaveMapMotion.AnswersAfter(Motion)) > 0.98f, "the view is still far off as an answer is taken");
+        Expect.Equal(1f, VisorSaveMapMotion.ClosedIn(Motion, Motion.ClosesInFor));
+        Expect.Equal(0f, VisorSaveMapMotion.LabelsLit(Motion, 0));
+        Expect.Equal(1f, VisorSaveMapMotion.MapsLit(Motion, Motion.ClosesInFrom - Motion.MapsFrom));
+        Expect.Equal(1f, VisorSaveMapMotion.AreaMapLit(Motion, VisorSaveMapMotion.AnswersAfter(Motion)));
     }
 
     /// <summary>The answers' keys are those the buttons are on: a keyboard's as they are bound, and a controller's as it prints them.</summary>
@@ -94,24 +99,17 @@ public sealed class VisorSaveMapChecks
         using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
         GameSession session = play.Session;
         LetterFont letters = LetterFont.Read(session.Content, Hud.StylesOf(session.Content).SaveMap.Letters);
-        int? played = Controllers.Played;
-        try
-        {
-            Controllers.Played = null;
-            int letter = Key(GameAction.Confirm).GetWidth();
-            session.Options.Bindings[GameAction.Confirm.Name] = ["key:Enter"];
-            Expect.True(Key(GameAction.Confirm).GetWidth() > letter, "the key is the one confirming was put on, its name longer than a letter");
+        int letter = Key(GameAction.Confirm).GetWidth();
+        session.Options.Bindings[GameAction.Confirm.Name] = ["key:Enter"];
+        Expect.True(Key(GameAction.Confirm).GetWidth() > letter, "the key is the one confirming was put on, its name longer than a letter");
 
-            Controllers.Played = 0;
-            session.Options.Label(ControllerInput.IdOf(0), FaceLabels.PlayStation);
-            Dictionary<string, string> keys = VisorBand.DataOf(session.Content).Keys;
-            Expect.True(Key(GameAction.Confirm) == session.Content.LoadTexture(keys["messages/lettering/button_cross.png"]), "a PlayStation's controller confirms with its cross");
-            Expect.True(Key(GameAction.Cancel) == session.Content.LoadTexture(keys["messages/lettering/button_circle.png"]), "and goes back with its circle");
-        }
-        finally
-        {
-            Controllers.Played = played;
-        }
+        var pad = new ControllerUsed(ControllerInput.IdOf(0), FaceLabels.Xbox);
+        play.Devices = new DevicesUsed(pad, pad);
+        play.Step();
+        session.Options.Label(ControllerInput.IdOf(0), FaceLabels.PlayStation);
+        Dictionary<string, string> keys = VisorBand.DataOf(session.Content).Keys;
+        Expect.True(Key(GameAction.Confirm) == session.Content.LoadTexture(keys["messages/lettering/button_cross.png"]), "a PlayStation's controller confirms with its cross");
+        Expect.True(Key(GameAction.Cancel) == session.Content.LoadTexture(keys["messages/lettering/button_circle.png"]), "and goes back with its circle");
 
         Texture2D Key(GameAction action)
         {
@@ -144,9 +142,9 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void WithReducedMotionOnePictureFadesBeforeTheNext()
     {
-        Expect.Equal(1f, VisorSaveMapMotion.Faded(60, -1));
-        Expect.Equal(0f, VisorSaveMapMotion.Faded(60, VisorSaveMapMotion.FadesFor));
-        Expect.Equal(1f, VisorSaveMapMotion.Faded(60, 2 * VisorSaveMapMotion.FadesFor));
+        Expect.Equal(1f, VisorSaveMapMotion.Faded(Motion, 60, -1));
+        Expect.Equal(0f, VisorSaveMapMotion.Faded(Motion, 60, Motion.FadesFor));
+        Expect.Equal(1f, VisorSaveMapMotion.Faded(Motion, 60, 2 * Motion.FadesFor));
     }
 
     /// <summary>
@@ -166,7 +164,7 @@ public sealed class VisorSaveMapChecks
         Expect.True(session.Mode is VisorSaveMapMode, $"the mod's style has the visor's map, not {session.Mode.GetType().Name}");
         play.Steps(10);
         play.Step(GameAction.Confirm);
-        play.Steps(VisorSaveMapMotion.AnswersAfter + 2);
+        play.Steps(VisorSaveMapMotion.AnswersAfter(Motion) + 2);
         Expect.True(session.Mode is VisorSaveMapMode, "confirm on the planet only closes the view in");
         play.Step(GameAction.Confirm);
         bool hidden = false;
@@ -188,7 +186,7 @@ public sealed class VisorSaveMapChecks
         using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
         play.Steps(10);
         play.Step(GameAction.Cancel);
-        play.Steps(VisorSaveMapMotion.AllOffFor + 1);
+        play.Steps(Motion.AllOffFor + 1);
         Expect.True(play.Session.Mode is SavedGamesMode, $"cancel leads to the saved games, not {play.Session.Mode.GetType().Name}");
     }
 
@@ -202,11 +200,11 @@ public sealed class VisorSaveMapChecks
         static GameMode PressedAt(Func<VisorSaveMap, Vector2I> place)
         {
             using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
-            play.Steps(VisorSaveMapMotion.ClosesInFrom + VisorSaveMapMotion.AnswersAfter + 5);
+            play.Steps(Motion.ClosesInFrom + VisorSaveMapMotion.AnswersAfter(Motion) + 5);
             VisorSaveMap map = play.Session.Mode.GetChildren().OfType<VisorSaveMap>().Single();
             Vector2 at = map.GetChildren().OfType<HudStage>().Single().GetGlobalTransformWithCanvas() * (Vector2)place(map);
             play.Session.Step(new GameInput([], [], pointer: new Pointer((Vector2I)at, Moved: true, Pressed: true, Back: false, Wheel: 0)));
-            play.Steps(VisorSaveMapMotion.AllOffFor + 1);
+            play.Steps(Motion.AllOffFor + 1);
             return play.Session.Mode;
         }
     }
@@ -217,14 +215,14 @@ public sealed class VisorSaveMapChecks
     {
         Expect.Equal(1, Heard(10, GameAction.Confirm), "with confirm");
         Expect.Equal(1, Heard(10, GameAction.Up), "by itself");
-        Expect.Equal(0, Heard(VisorSaveMapMotion.ClosesInFrom - 4, GameAction.Cancel), "left just before");
+        Expect.Equal(0, Heard(Motion.ClosesInFrom - 4, GameAction.Cancel), "left just before");
 
         static int Heard(int after, GameAction pressed)
         {
             using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
             string expand = SaveMapFile.Read(play.Session.Content).Sounds.Expand;
             int heard = 0;
-            for (int update = 0; update < VisorSaveMapMotion.ClosesInFrom + 20; update++)
+            for (int update = 0; update < Motion.ClosesInFrom + 20; update++)
             {
                 play.Step(update == after ? [pressed] : []);
                 heard += play.Session.Sounds.TakeAccepted().Count(sound => sound.Sound == expand);
@@ -238,16 +236,16 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void WhatComesUpIsHeardAsItDoes()
     {
-        int lights = VisorSaveMapMotion.MapsFor / VisorSaveMapMotion.LightsHeardEvery;
+        int lights = Motion.MapsFor / Motion.LightsHeardEvery;
         Expect.Equal((1, 3, lights), Heard(10, GameAction.Up), "by itself");
         Expect.Equal((1, 1, lights), Heard(10, GameAction.Confirm), "with confirm on the planet");
-        Expect.Equal((1, 1, 0), Heard(VisorSaveMapMotion.NamesOn - 4, GameAction.Cancel), "left before the name");
+        Expect.Equal((1, 1, 0), Heard(Motion.NamesOn - 4, GameAction.Cancel), "left before the name");
 
         static (int Opens, int Words, int Lights) Heard(int after, GameAction pressed)
         {
             using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
             int opens = 0, words = 0, lit = 0;
-            for (int update = 0; update < VisorSaveMapMotion.ClosesInFrom + VisorSaveMapMotion.ClosesInFor + 10; update++)
+            for (int update = 0; update < Motion.ClosesInFrom + Motion.ClosesInFor + 10; update++)
             {
                 play.Step(update == after ? [pressed] : []);
                 foreach ((string channel, _, _, _, _, _) in play.Session.Sounds.TakeMade())
@@ -267,7 +265,7 @@ public sealed class VisorSaveMapChecks
     public void TheMapIsHeardToCloseAndToLand()
     {
         using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
-        play.Steps(VisorSaveMapMotion.ClosesInFrom + VisorSaveMapMotion.ClosesInFor + 10);
+        play.Steps(Motion.ClosesInFrom + Motion.ClosesInFor + 10);
         play.Session.Sounds.TakeMade();
         play.Step([GameAction.Confirm]);
         List<int> closes = [], lands = [];
@@ -284,7 +282,7 @@ public sealed class VisorSaveMapChecks
         }
 
         Expect.Equal((1, 1), (closes.Count, lands.Count));
-        Expect.Equal(VisorSaveMapMotion.ClosesOntoFor, lands[0] - closes[0]);
+        Expect.Equal(Motion.ClosesOntoFor, lands[0] - closes[0]);
     }
 
     /// <summary>On a wide display, where more of the map shows either side, the arrows at its sides go out with it.</summary>
@@ -318,9 +316,9 @@ public sealed class VisorSaveMapChecks
         {
             using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
             bool shown = false;
-            for (int update = 0; update < VisorSaveMapMotion.TitleOn + 10; update++)
+            for (int update = 0; update < Motion.TitleOn + 10; update++)
             {
-                play.Step(update == VisorSaveMapMotion.TitleOn - 3 ? [pressed] : []);
+                play.Step(update == Motion.TitleOn - 3 ? [pressed] : []);
                 shown |= play.Session.Mode.FindChild("Title", recursive: true, owned: false) is Sprite2D { Visible: true };
             }
 
@@ -363,30 +361,22 @@ public sealed class VisorSaveMapChecks
     [Check]
     public void TheVisorsMapFollowsTheDisplayAndTheController()
     {
-        int? played = Controllers.Played;
-        try
-        {
-            Controllers.Played = null;
-            Vector2I own = new(256, 224), wide = new(398, 224);
-            using GlitchPlay opened = Waiting(wide), changed = Waiting(own);
-            Expect.True(Laid(opened) != Laid(changed), "a wider display has it laid out wider");
-            changed.Session.Shown.Resize(wide);
-            changed.Step();
-            Expect.Equal(Laid(opened), Laid(changed));
+        Vector2I own = new(256, 224), wide = new(398, 224);
+        using GlitchPlay opened = Waiting(wide), changed = Waiting(own);
+        Expect.True(Laid(opened) != Laid(changed), "a wider display has it laid out wider");
+        changed.Session.Shown.Resize(wide);
+        changed.Step();
+        Expect.Equal(Laid(opened), Laid(changed));
 
-            Texture2D key = Key(changed);
-            Controllers.Played = 0;
-            changed.Step();
-            Expect.True(Key(changed) != key, "a controller taken up has its own button beside the answer");
+        Texture2D key = Key(changed);
+        var pad = new ControllerUsed(ControllerInput.IdOf(0), FaceLabels.Xbox);
+        changed.Devices = new DevicesUsed(pad, pad);
+        changed.Step();
+        Expect.True(Key(changed) != key, "a controller taken up has its own button beside the answer");
 
-            changed.Step(GameAction.Confirm);
-            changed.Steps(VisorSaveMapMotion.WordsOffFor + 2);
-            Expect.True(changed.Session.Mode is not VisorSaveMapMode, "it still waited, so the one answer took the game up");
-        }
-        finally
-        {
-            Controllers.Played = played;
-        }
+        changed.Step(GameAction.Confirm);
+        changed.Steps(Motion.WordsOffFor + 2);
+        Expect.True(changed.Session.Mode is not VisorSaveMapMode, "it still waited, so the one answer took the game up");
 
         static GlitchPlay Waiting(Vector2I display)
         {
@@ -394,7 +384,7 @@ public sealed class VisorSaveMapChecks
             play.Session.Shown.Resize(display);
             play.Step();
             play.Step(GameAction.Confirm);
-            play.Steps(VisorSaveMapMotion.AnswersAfter + 2);
+            play.Steps(VisorSaveMapMotion.AnswersAfter(Motion) + 2);
             return play;
         }
 
@@ -415,7 +405,7 @@ public sealed class VisorSaveMapChecks
         using GlitchPlay play = Play(MadeHud.Style, tasSync: false);
         play.Step();
         play.Step(GameAction.Confirm);
-        play.Steps(VisorSaveMapMotion.AnswersOn + 2);
+        play.Steps(VisorSaveMapMotion.AnswersOn(Motion) + 2);
         HudStage chosen = Stage();
         Expect.Equal(4f, Lines(chosen));
         play.Step(GameAction.Confirm);

@@ -8,6 +8,7 @@ using Engine.Shared;
 using Engine.Ui;
 using Game.Data;
 using Godot;
+using Game.Loading;
 
 namespace Game.Menus;
 
@@ -45,14 +46,14 @@ public partial class GameOverMode : GameMode, Engine.Core.ITakes<HudStyles>
     /// cartridge's, or where the look of a mod's style of the HUD draws its page.
     /// </summary>
     public static GameOverMode Of(GameSession session, HudStyles styles) =>
-        MainMenu.Drawn(session) && !styles.Draws(session, HudPages.GameOver) ? new ModernGameOverMode() : new GameOverMode();
+        MainMenu.Drawn(session) && !styles.DrawsPages(session) ? new ModernGameOverMode() : new GameOverMode();
 
     /// <summary>The data file of what it shows.</summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "menus/game_over.json";
 
-    /// <summary>What a cue of the larva's timeline begins with; the name of the sound it asks for follows.</summary>
-    private const string SoundCue = "sound:";
+    /// <summary>The name of the larva's timeline's cue; the name of the sound it asks for follows it.</summary>
+    private const string SoundCue = "sound";
 
     /// <summary>What <see cref="DataFile"/> says of the screen; null until it is shown.</summary>
     private GameOverData? _data;
@@ -382,9 +383,9 @@ public partial class GameOverMode : GameMode, Engine.Core.ITakes<HudStyles>
         IReadOnlyList<string> cues = holds ? [] : (_baby ?? throw NotShown()).Step();
         foreach (string cue in cues)
         {
-            if (!cue.StartsWith(SoundCue, StringComparison.Ordinal))
+            if (Engine.Actors.Cue.Of(cue) is not { Name: SoundCue } sound)
                 throw new InvalidOperationException($"The larva's timeline gives the cue \"{cue}\", which the game over screen does not know.");
-            Session.Sounds.Request(cue[SoundCue.Length..], channel: "menu");
+            Session.Sounds.Request(sound[1], channel: "menu");
         }
     }
 

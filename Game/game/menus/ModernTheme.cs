@@ -1,10 +1,11 @@
+using Engine.Content;
 using Godot;
 
 namespace Game.Menus;
 
 /// <summary>
 /// Every colour and lettering the modern look's menus draw with: Orbit, open rows beside a
-/// planet.
+/// planet. They are the game's data's (<see cref="ModernThemeData"/>).
 /// </summary>
 internal sealed record ModernTheme
 {
@@ -31,35 +32,49 @@ internal sealed record ModernTheme
     public required Color Key { get; init; }
 
     /// <summary>A warning's colour, over the look's ground.</summary>
-    public Color Warning { get; init; } = new("ffc27a");
+    public required Color Warning { get; init; }
 
     /// <summary>The edge of a sheet over a paused game, against the game.</summary>
-    public Color Edge { get; init; } = new("7a665c");
+    public required Color Edge { get; init; }
 
+    /// <summary>
+    /// The look, kept from the first time it is made of the data (<see cref="Of"/>). It is kept here, and not by each
+    /// screen, only so that what draws with no screen or session at hand can read it (<see cref="Now"/>): it is set
+    /// that once, from the data, and never again.
+    /// </summary>
     private static ModernTheme? s_orbit;
 
-    /// <summary>The look tried now.</summary>
-    public static ModernTheme Now => s_orbit ??= MadeOrbit();
+    /// <summary>The look the modern menus are drawn in, where one of them has been made (<see cref="Of"/>).</summary>
+    public static ModernTheme Now => s_orbit ?? throw new InvalidOperationException("No modern menu has been made, so their look has not been read.");
 
-    private static ModernTheme MadeOrbit() => new()
+    /// <summary>
+    /// The look the modern menus are drawn in, made of <paramref name="content"/>'s data the first time it is asked
+    /// for, as a modern screen is made, and the same one from then on.
+    /// </summary>
+    public static ModernTheme Of(ContentLibrary content) => s_orbit ??= Made(content, content.Data<ModernMenuData>(ModernPage.DataFile).Theme);
+
+    private static ModernTheme Made(ContentLibrary content, ModernThemeData data) => new()
     {
-        Capitals = 0.7f,
-        Light = Lettered("saira/saira.ttf", 600), Regular = Lettered("saira/saira.ttf", 450), Strong = Lettered("saira/saira.ttf", 600),
-        Ink = new Color("f8f5f1"), Muted = new Color("cac1b9"), Dim = new Color("9d928a"), Track = new Color(1, 1, 1, 0.18f),
-        Accent = new Color("ffce6b"), Warning = new Color("ff9a7a"),
-        Key = new Color("17100b"),
+        Capitals = data.Capitals,
+        Light = Lettered(content, data.Light), Regular = Lettered(content, data.Regular), Strong = Lettered(content, data.Strong),
+        Ink = new Color(data.Ink), Muted = new Color(data.Muted), Dim = new Color(data.Dim), Track = new Color(data.Track) with { A = data.TrackShown },
+        Accent = new Color(data.Accent), Warning = new Color(data.Warning),
+        Key = new Color(data.Key), Edge = new Color(data.Edge),
     };
 
-    private static FontVariation Lettered(string file, int weight)
+    /// <summary>The folder of the assets the modern menus' fonts lie in.</summary>
+    private const string FontsFolder = "fonts";
+
+    private static FontVariation Lettered(ContentLibrary content, ModernLetteringData lettering)
     {
         TextServer server = TextServerManager.GetPrimaryInterface();
         return new FontVariation
         {
-            BaseFont = ResourceLoader.Load<FontFile>($"res://game/fonts/{file}"),
-            Fallbacks = [ResourceLoader.Load<FontFile>("res://game/fonts/noto-color-emoji-flags/noto-color-emoji-flags.ttf")],
+            BaseFont = content.LoadFont($"{FontsFolder}/{lettering.File}", FontDrawing.Smooth),
+            Fallbacks = [content.LoadFont(content.Data<MenuLetteringsData>(OptionsMenuLook.LetteringFile).Flags, FontDrawing.Pictures)],
             // Figures of one width, so a level's do not shift as it moves, and no letters joined, which read as others.
             OpentypeFeatures = new Godot.Collections.Dictionary { [server.NameToTag("tnum")] = 1, [server.NameToTag("liga")] = 0, [server.NameToTag("clig")] = 0 },
-            VariationOpentype = new Godot.Collections.Dictionary { [server.NameToTag("wght")] = weight },
+            VariationOpentype = new Godot.Collections.Dictionary { [server.NameToTag("wght")] = lettering.Weight },
         };
     }
 }

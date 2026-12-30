@@ -9,7 +9,7 @@ namespace Game.Menus;
 
 /// <summary>
 /// The menus the title opens, which each lists along its top so that any goes straight to the others, and
-/// what is said of a saved game in them. Its words are written here: the game's text has none of them as they read here.
+/// what is said of a saved game in them.
 /// </summary>
 internal static class MainMenu
 {
@@ -33,7 +33,7 @@ internal static class MainMenu
     private static ModernSide Quit(GameSession session) => new(session.Text.Get("menus_quit"), session.Text.Get("menus_quit"), Leaves: true);
 
     /// <summary>What <paramref name="item"/> is called along the top.</summary>
-    public static string Named(GameSession session, MainMenuItem item) => ModernWords.Cased(session.Text.Get(item switch
+    public static string Named(GameSession session, MainMenuItem item) => ModernWords.Cased(session.Text, session.Text.Get(item switch
     {
         MainMenuItem.SavedGames => "menus_saves",
         MainMenuItem.Settings => "menu_options",
@@ -44,10 +44,10 @@ internal static class MainMenu
     public static GameMode SavesOf(GameSession session) => Drawn(session) ? new SavedGamesMode() : new FileSelectMode();
 
     /// <summary>The menu <paramref name="item"/> is.</summary>
-    public static GameMode Opened(MainMenuItem item) => item switch
+    public static GameMode Opened(GameSession session, MainMenuItem item) => item switch
     {
         MainMenuItem.SavedGames => new SavedGamesMode(),
-        MainMenuItem.Settings => OptionsMenuMode.AtHome(),
-        _ => new ModsMode(),
+        MainMenuItem.Settings => OptionsMenuMode.AtHome(session),
+        _ => ModsMode.For(session),
     };
 }

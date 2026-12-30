@@ -79,6 +79,15 @@ public sealed partial class EngineAssetWriter
                 .With(v => v.WingArcStep = KiHunterMotionDefinitions.DetachedWingClimb.StepPerPass.InTwoHundredFiftySixthsOfMark)
                 .With(v => v.WingHalfWidth = wings.Radius.X)
                 .With(v => v.WingHalfHeight = wings.Radius.Y)
+                // The whole pixels an update it starts to fall at without wings, climbs back from a broken-off swoop at,
+                // and starts back down at when its head meets something; and the upward speed a landing leaves it with.
+                .With(v => v.WinglessFallSpeed = 1)
+                .With(v => v.RecoverClimbSpeed = 1)
+                .With(v => v.HeadBumpFallSpeed = 1)
+                .With(v => v.LandedUpSpeed = 4)
+                // Where its loose wings' two arcs start: an eighth and three eighths of a turn short of a whole one.
+                .With(v => v.WingOutwardArcStart = RotationAngle.StepsPerTurn - RotationAngle.StepsPerTurn / 8)
+                .With(v => v.WingBackArcStart = RotationAngle.StepsPerTurn - 3 * RotationAngle.StepsPerTurn / 8)
                 .With(v => v.SpitReach = KiHunterMotionDefinitions.AcidSpitReach)
                 .With(v => v.SpitHeight = KiHunterMotionDefinitions.AcidSpitHeight)
                 // Each spit is heard, before its acid is made, whether or not the room has a place for the acid.
@@ -205,6 +214,15 @@ public sealed partial class EngineAssetWriter
             .With(v => v.ShellRight = EngineNames.List(MamaTurtleShellContourDefinitions.RightOfOrigin))
             .With(v => v.WallSound = EngineNames.Sound(EnemySoundEffectDefinitions.MamaTurtleWallSound))
             .With(v => v.AwakeHalfHeight = MamaTurtleMotionDefinitions.AwakeHalfHeight)
+            // She shudders out of the ground on every other update of the short count: a pixel up, a pixel left or right
+            // by turns, and whoever stands on her a pixel left. She then rises a pixel an update, with a pixel an update
+            // of speed across the way she turned.
+            .With(v => v.ShudderEvery = 2)
+            .With(v => v.ShudderRise = 1)
+            .With(v => v.ShudderAcross = 1)
+            .With(v => v.ShudderRiderShift = 1)
+            .With(v => v.HoverRiseSpeed = 1)
+            .With(v => v.RiseDriftSpeed = 1)
             .With(v => v.RiseUpdates = MamaTurtleMotionDefinitions.RiseToHoverDuration)
             .With(v => v.HoverQuickening = EngineNames.Number(MamaTurtleMotionDefinitions.HoverAcceleration))
             .With(v => v.FastestHover = MamaTurtleMotionDefinitions.FastestHover.WholePixels)
@@ -259,6 +277,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.AimUpdates = RinkaLifeDefinitions.AimDelayUpdates)
             .With(v => v.Speed = EngineNames.Number(RinkaLifeDefinitions.Speed))
             .With(v => v.ViewMargin = RinkaLifeDefinitions.FlightMargin)
+            .With(v => v.RespawnUpdates = 2)
             .Looks(RinkaAnimations.Segments, RinkaAnimations.StartingWith,
                 static (RinkaCue cue) => cue.Kind switch
                 {

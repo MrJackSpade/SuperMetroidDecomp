@@ -18,7 +18,8 @@ namespace Game.Enemies;
 /// <remarks>
 /// It plays "shield", "hit_flash", whose cue "shield" puts its shield back, and "sparks". Their pictures are drawn as
 /// it faces left, and are turned over where it faces right. Broken, its two blocks become the spikes they
-/// are on the cartridge, by the room's patch it names (<see cref="BrokenPatch"/>): they hurt whoever a move of theirs
+/// are on the cartridge, by the room's patch it names (<see cref="BrokenPatch"/>), which what it tells lays as it breaks
+/// (<see cref="ToldAsItBreaks"/>), or as its room is set up where it is broken from the start: they hurt whoever a move of theirs
 /// brings up against them, as spikes do, and no one who only lies beside them. Its data gives under
 /// "picture_offsets" where the corner of its pictures lies from its place, as they are shown, when it faces "left" and
 /// when it faces "right". Its shot is "shot".
@@ -50,6 +51,10 @@ public partial class DraygonCannon : Enemy, ILatchable, Rooms.IShownAtRest
     /// <summary>The room's patch that makes its two blocks the spikes they are once it is broken.</summary>
     [Export]
     public virtual string BrokenPatch { get; set; } = "";
+
+    /// <summary>What is told "break" as it breaks, or as its room is set up where it is broken from the start: what makes its two blocks the spikes they then are.</summary>
+    [Export]
+    public virtual Godot.Collections.Array<NodePath> ToldAsItBreaks { get; set; } = [];
 
     /// <summary>How far the corner of its pictures lies from its place as they are shown, in pixels, for each way it faces.</summary>
     private readonly Dictionary<Facing, Vector2I> _pictureOffsets = [];
@@ -133,7 +138,9 @@ public partial class DraygonCannon : Enemy, ILatchable, Rooms.IShownAtRest
         _housing = GetNode<ActorVisual>(HousingPart);
         if (StartsBroken)
         {
+            // Broken as its room is set up, what it tells lays its patch then, as when a shot breaks it.
             Break();
+            this.Tell(ToldAsItBreaks, "break");
         }
         else
         {
@@ -207,6 +214,7 @@ public partial class DraygonCannon : Enemy, ILatchable, Rooms.IShownAtRest
     protected override bool DiesAtOnce(Hit hit)
     {
         Break();
+        this.Tell(ToldAsItBreaks, "break");
         return false;
     }
 
@@ -226,12 +234,11 @@ public partial class DraygonCannon : Enemy, ILatchable, Rooms.IShownAtRest
             Room.Player.AddOngoingDamage("draygon_cannon", Values.GrappleDrain);
     }
 
-    /// <summary>Breaks it: its shield is gone for good, it spits sparks, and its blocks become spikes.</summary>
+    /// <summary>Breaks it: its shield is gone for good and it spits sparks. Its blocks become spikes straight after, by its patch.</summary>
     protected virtual void Break()
     {
         IsBroken = true;
         Play("sparks", restart: true);
         ShowHousing("broken_housing");
-        Room.Terrain.ApplyPatch(BrokenPatch);
     }
 }

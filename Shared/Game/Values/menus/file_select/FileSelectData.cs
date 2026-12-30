@@ -68,9 +68,6 @@ public sealed partial class FileSelectData
     /// <summary>The largest number of hours shown.</summary>
     public int LargestTimePart { get; set; }
 
-    /// <summary>The energy of a tank.</summary>
-    public int EnergyPerTank { get; set; }
-
     /// <summary>The size of a tank's picture.</summary>
     public int TankSize { get; set; }
 

@@ -72,6 +72,14 @@ Its tail.
 
 **Gives** something of the game's own, to keep and to give back.
 
+#### `self:set_tail(tail)`
+
+Sets it: its tail.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tail` | something of the game's own, to keep and to give back | Its tail. |
+
 #### `self:revealing()`
 
 Where it has got to in showing itself.

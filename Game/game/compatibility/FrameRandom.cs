@@ -16,23 +16,19 @@ public sealed class FrameRandom : IUpdateOpener, ILiquidWatcher
     /// <summary>The liquids whose move stirs the number, by their types' names.</summary>
     private static readonly string[] Stirring = [Game.Data.Liquids.Lava, Game.Data.Liquids.Acid];
 
-    /// <summary>The session's sequence of random numbers, whose number the liquids stir.</summary>
-    private readonly CartridgeRandom _sequence;
-
-    /// <summary>The drawing and stirring of <paramref name="sequence"/>, the session's own sequence of random numbers.</summary>
-    /// <param name="sequence">The sequence, which must be the one the session draws from.</param>
-    public FrameRandom(CartridgeRandom sequence)
-    {
-        ArgumentNullException.ThrowIfNull(sequence);
-        _sequence = sequence;
-    }
+    /// <summary>The sequence of random numbers <paramref name="session"/> draws from, whose number the liquids stir.</summary>
+    /// <param name="session">The session being played.</param>
+    /// <exception cref="InvalidOperationException">The session draws from a sequence that is not the cartridge's.</exception>
+    private static CartridgeRandom SequenceOf(GameSession session) => session.Random.Sequence as CartridgeRandom
+        ?? throw new InvalidOperationException("The session's random numbers are not the cartridge's sequence, which is the one lava and acid stir.");
 
     /// <inheritdoc/>
     public void LiquidMoved(GameSession session, Liquid liquid)
     {
+        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(liquid);
         if (Array.IndexOf(Stirring, liquid.Type.Name) >= 0)
-            _sequence.SwapHalves();
+            SequenceOf(session).SwapHalves();
     }
 
     /// <inheritdoc/>

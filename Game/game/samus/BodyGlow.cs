@@ -5,7 +5,7 @@ using Godot;
 namespace Game;
 
 /// <summary>
-/// The light Samus's body gives off while it glows (the experiment of #3999): with the speed booster, the screw attack, a
+/// The light Samus's body gives off while it glows (#3999): with the speed booster, the screw attack, a
 /// pseudo screw attack, a shinespark or a crystal flash, a light from her middle in the colour her colouring gives her then
 /// (<see cref="SamusColours.Tint"/>), the booster's blue, the pseudo screw attack's pulse, the spark's yellow or the
 /// crystal flash's bubble, so it changes with her colouring update by update. It casts the terrain's shadows and shows
@@ -18,10 +18,10 @@ namespace Game;
 public partial class BodyGlow : Node2D
 {
     /// <summary>
-    /// How strongly her body's light falls about her, and how far it reaches: more of both while her body shines, and most
-    /// through a crystal flash, the brightest of them.
+    /// How strongly her body's light falls about her, and how far it reaches, as it is made and while she only glows: her
+    /// values give more of both while her body shines, and most through a crystal flash.
     /// </summary>
-    private const float Strength = 1.5f, ShiningStrength = 3f, FlashStrength = 12f, Reach = 0.7f, ShiningReach = 1.8f, FlashReach = 3.2f;
+    private const float Strength = 1.5f, Reach = 0.7f;
 
     /// <summary>The pink of a crystal flash's bubble at its most coloured (its shade ffcece), for its light.</summary>
     private static readonly Color FlashPink = Color.Color8(0xff, 0xce, 0xce);
@@ -93,9 +93,9 @@ public partial class BodyGlow : Node2D
         // only grey on the dark rock about her (the owner's, 2026-11-30: it did not look to throw light).
         _light.Color = _steady.Colour(world, update, flash ? new Color(tint.R, tint.G, tint.B).Lerp(FlashPink, 0.85f) : tint);
         // At the share every light is given (#4673).
-        _peak = (flash ? FlashStrength : shines ? ShiningStrength : Strength) * room.Light.Given;
+        _peak = (flash ? samus.Values.BodyGlowFlashStrength : shines ? samus.Values.BodyGlowShiningStrength : Strength) * room.Light.Given;
         _light.Energy = _steady.Energy(world, update, _peak, _peak);
-        _light.TextureScale = flash ? FlashReach : shines ? ShiningReach : Reach;
+        _light.TextureScale = flash ? samus.Values.BodyGlowFlashReach : shines ? samus.Values.BodyGlowShiningReach : Reach;
         _light.Enabled = true;
         Follow(samus, room);
     }

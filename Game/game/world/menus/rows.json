@@ -1,0 +1,82 @@
+{
+ "saved_games": {
+  "name_width": 64,
+  "row_rest": 132,
+  "energy_right": 28,
+  "time_right": 64,
+  "rows_y": 55,
+  "row_step": 40,
+  "rule_gap": 10,
+  "under_y": 175,
+  "said_below": 30,
+  "incoming_below": 50,
+  "rule_below_said": 20,
+  "rule_below_incoming": 35,
+  "answers_below_rule": 10,
+  "answer_step": 20,
+  "cursor_left": 10,
+  "cursor_down": 8,
+  "helmet_middle": 12,
+  "helmet_above": 5,
+  "tanks_below": 7,
+  "time_below": 6,
+  "hard_below": 14
+ },
+ "pieces": {
+  "on": "#58e858",
+  "band": "#2c1e58",
+  "group_words": "#d69cde",
+  "group_line": "#4a3a78",
+  "rule": "#636363",
+  "scroll_up": ["00100", "01110", "11111"],
+  "scroll_down": ["11111", "01110", "00100"],
+  "heading_y": 14,
+  "heading_rule_y": 34,
+  "heading_rule_width": 48
+ },
+ "options": {
+  "frame_cells": 25,
+  "gap": 4,
+  "edge": 6,
+  "inside": 3,
+  "tab_join": 13,
+  "tab_gap": 3,
+  "tab_words": 5,
+  "pitch": 11,
+  "group_room": 6,
+  "about_pitch": 9,
+  "about_room": 4,
+  "notice_inset": 3,
+  "gutter": 10,
+  "name_indent": 6,
+  "foot_room": 3,
+  "setting_room": 8,
+  "slider_length": 40,
+  "choice_back": ["001", "011", "111", "011", "001"],
+  "choice_next": ["100", "110", "111", "110", "100"],
+  "lock": ["01110", "10001", "10001", "11111", "11011", "11111"],
+  "bob_updates": 30,
+  "choice_room": 3
+ },
+ "options_menu": {
+  "mapping_value_x": 200,
+  "wide_value_x": 216,
+  "controls_value_x": 200,
+  "touch_mapping_value_x": 120,
+  "filter_name_x": 24,
+  "search_above_foot": 24,
+  "search_height": 16,
+  "ending_step": 60,
+  "ending_most": 5940
+ },
+ "file_select": {
+  "hard_below_time": 8
+ },
+ "listed_options": {
+  "subheading_y": 31,
+  "notice_step": 10,
+  "glyphs_down": 2,
+  "glyph_gap": 4,
+  "value_x": 184
+ }
+}

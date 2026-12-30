@@ -1,4 +1,5 @@
 using Engine.Core;
+using Game.Demos;
 
 namespace Game.Tests.Glitches;
 
@@ -19,7 +20,7 @@ public partial class DemoGame : SuperMetroid
     }
 
     /// <inheritdoc/>
-    public override GameMode CreateFirstMode() => Menus.AttractDemoMode.Of(Engine.Content.ContentLibrary.ForProject(), _demo);
+    public override GameMode CreateFirstMode() => Demos.AttractDemoMode.Of(Engine.Content.ContentLibrary.ForProject(), _demo);
 
     /// <inheritdoc/>
     protected override Assists.TesterAssists CreateAssists() => Assists.TesterAssists.Off();

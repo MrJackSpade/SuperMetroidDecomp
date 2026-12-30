@@ -16,6 +16,12 @@ public sealed partial class SporeSpawnValues : EnemyValues
     /// <summary>How far above where it hangs its stalk's bend starts from, in pixels.</summary>
     public int StalkAnchorAbove { get; set; } = 72;
 
+    /// <summary>
+    /// How many links its stalk has; its scene has a visual for each, the first at the ceiling and the rest a quarter,
+    /// a half and three quarters of the way to its body.
+    /// </summary>
+    public int StalkLinks { get; set; }
+
     /// <summary>How far above its middle its stalk joins it, in pixels.</summary>
     public int StalkBodyGap { get; set; } = 40;
 
@@ -51,6 +57,30 @@ public sealed partial class SporeSpawnValues : EnemyValues
 
     /// <summary>The sound of an explosion on it as it dies, by name.</summary>
     public string ExplosionSound { get; set; } = "";
+
+    /// <summary>The angle its swing begins at as it comes down, in the steps of an angle a whole turn has 256 of.</summary>
+    public int SwingStartAngle { get; set; } = 192;
+
+    /// <summary>How fast it drifts back to the middle once killed, in whole pixels an update.</summary>
+    public int DeathDriftSpeed { get; set; } = 1;
+
+    /// <summary>Within how many pixels of the middle, each way, its drift back ends.</summary>
+    public int DeathArrivalWithin { get; set; } = 8;
+
+    /// <summary>On every how manieth update of the room's clock dust falls from the ceiling while it drifts back.</summary>
+    public int CeilingDustEvery { get; set; } = 16;
+
+    /// <summary>Where that dust falls from, about where it hangs.</summary>
+    public SporeSpawnScatterData CeilingDustScatter { get; set; } = new();
+
+    /// <summary>Where the dust that bursts about it as it hardens lies, about where it is.</summary>
+    public SporeSpawnScatterData HardeningDustScatter { get; set; } = new();
+
+    /// <summary>Where the explosions on it as it dies lie, about where it is.</summary>
+    public SporeSpawnScatterData DyingExplosionScatter { get; set; } = new();
+
+    /// <summary>The box what it drops is scattered about in, from where it hangs.</summary>
+    public ScatterData DropScatter { get; set; } = new();
     /// <summary>The places its spores are emitted from.</summary>
     public List<SporeEmitterData> Emitters { get; set; } = [];
 

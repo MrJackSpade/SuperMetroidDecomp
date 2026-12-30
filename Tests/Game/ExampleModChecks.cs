@@ -9,6 +9,8 @@ using Engine.World;
 using Game.Menus;
 using Game.Tests.Glitches;
 using Engine.Scripting;
+using Game.Loading;
+using Game.WaysToPlay;
 
 namespace Game.Tests;
 
@@ -64,7 +66,7 @@ public sealed partial class ExampleModChecks
             play.Session.DrawLooks();
         }
 
-        Expect.True(play.Session.Mode is not ModFailureMode, $"play goes on with the look, under {play.Session.Mode.GetType().Name}");
+        Expect.True(play.Session.Mode is not IModFailureScreen, $"play goes on with the look, under {play.Session.Mode.GetType().Name}");
     }
 
     /// <summary>
@@ -561,8 +563,9 @@ public sealed partial class ExampleModChecks
         using var play = new ModPlaying(static () => new ScriptedPage("pages/example_hints.json", "example"), new ProjectMod("example", "code"));
         play.Press(GameAction.MenuDown);
         play.Press(GameAction.Confirm);
-        string said = string.Join(" ", Everything(play.Session.Mode).OfType<Godot.Label>().Where(label => label.Name.ToString().StartsWith("Said", StringComparison.Ordinal) && !label.IsQueuedForDeletion()).Select(label => label.Text));
-        Expect.True(said.StartsWith("THEY FALL", StringComparison.Ordinal), said);
+        // What the page says stands beside the row it is said of.
+        string said = string.Join(" ", Everything(play.Session.Mode).OfType<ModernPage>().Single().Shown!.Rows.Select(static row => row.About).OfType<string>());
+        Expect.True(said.StartsWith("THEY FALL", StringComparison.OrdinalIgnoreCase), said);
         play.Press(GameAction.Cancel);
         // The page goes away before the one it was come to from is back.
         play.Run(30);
@@ -651,12 +654,12 @@ public sealed partial class ExampleModChecks
     /// <summary>The picture <paramref name="play"/> shows over the whole screen.</summary>
     private static Godot.TextureRect PreviewOf(ModPlaying play) => Everything(play.Session.Mode).OfType<Godot.TextureRect>().Single(shown => shown.Name == "Preview" && Live(shown));
 
-    /// <summary>A preview larger than the screen is shown whole on it, over the corner's buttons, and one the player has taken away stops play on the screen that names it.</summary>
+    /// <summary>A preview larger than the screen is shown on it at its own size, by its middle and never scaled down, over the corner's buttons, and one the player has taken away stops play on the screen that names it.</summary>
     [Check]
     public void APreviewIsShownWhateverItsSizeAndOneThatIsGoneIsNamed()
     {
         string picture = "";
-        using var play = new ModPlaying(static () => new ModsMode("m"), mods => picture = Path.Combine(mods.Install(folder =>
+        using var play = new ModPlaying(static () => new ModernModsMode("m"), mods => picture = Path.Combine(mods.Install(folder =>
         {
             File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), "{ \"id\": \"m\", \"name\": \"M\", \"previews\": [\"a.png\"] }");
             File.WriteAllBytes(InstalledMods.PlaceIn(folder, "a.png"), Godot.Image.CreateEmpty(300, 240, false, Godot.Image.Format.Rgba8).SavePngToBuffer());
@@ -667,7 +670,8 @@ public sealed partial class ExampleModChecks
         play.Press(GameAction.Confirm);
         Godot.TextureRect shown = PreviewOf(play);
         Expect.Equal(new Godot.Vector2(300, 240), shown.Texture.GetSize());
-        Expect.Equal(Godot.TextureRect.StretchModeEnum.KeepAspectCentered, shown.StretchMode);
+        Expect.Equal(Godot.TextureRect.StretchModeEnum.KeepCentered, shown.StretchMode);
+        Expect.True(shown.ClipContents, "what of it lies outside its place is not drawn");
         Godot.Rect2 display = Engine.Ui.ScreenLayer.WholeDisplayAround(shown);
         Expect.True(shown.Size > Godot.Vector2.Zero && display.Encloses(shown.GetRect()), $"{shown.GetRect()} lies on the display, {display}");
         var corner = (List<(string Control, Godot.Rect2 Area)>)typeof(CornerButtons).GetField("_areas", Inside)!.GetValue(CornerOf(play))!;
@@ -675,7 +679,7 @@ public sealed partial class ExampleModChecks
         play.Press(GameAction.Cancel);
         File.Delete(picture);
         play.FailureOf(() => play.Press(GameAction.Confirm));
-        Expect.True(Everything(play.Session.Mode).OfType<Godot.Label>().Any(label => label.Text.Contains("A.PNG", StringComparison.Ordinal)), "it names the file");
+        Expect.True(FailureTold(play).Contains("a.png", StringComparison.Ordinal), "it names the file");
     }
 
     /// <summary>
@@ -685,7 +689,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void LAndRTurnAModsPicturesOnItsPageAndOverTheScreen()
     {
-        using var play = new ModPlaying(static () => new ModsMode("m"), mods => mods.Install(folder =>
+        using var play = new ModPlaying(static () => new ModernModsMode("m"), mods => mods.Install(folder =>
         {
             File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), "{ \"id\": \"m\", \"name\": \"M\", \"previews\": [\"a.png\", \"b.png\"] }");
             File.WriteAllBytes(InstalledMods.PlaceIn(folder, "a.png"), Godot.Image.CreateEmpty(300, 240, false, Godot.Image.Format.Rgba8).SavePngToBuffer());
@@ -717,7 +721,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void BackFromAListedModGoesToTheTabsAndFromThemToTheTitle()
     {
-        using var play = new ModPlaying(static () => new ModsMode(), new ProjectMod("example"));
+        using var play = new ModPlaying(static () => new ModernModsMode(), new ProjectMod("example"));
         ModernSheet Shown() => Everything(play.Session.Mode).OfType<ModernPage>().Single().Shown ?? throw new CheckFailedException("The mods show no page.");
         play.Run(60);
         Expect.True(Shown().OnTabs, "the menu opens on its tabs");
@@ -742,7 +746,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void TypingIsPutAwayByAControllersCancelOrATapOffItsRow()
     {
-        using var play = new ModPlaying(static () => new ModsMode(), static _ => { });
+        using var play = new ModPlaying(static () => new ModernModsMode(), static _ => { });
         Godot.LineEdit? Typing() => Everything(play.Session.Mode).OfType<Godot.LineEdit>().SingleOrDefault(entry => !entry.IsQueuedForDeletion());
         void Ask()
         {
@@ -819,7 +823,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void TheFilterSearchIsPutAwayByAControllersCancelOrATapOffIt()
     {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
+        using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         Godot.LineEdit? Typing() => Everything(play.Session.Mode).OfType<Godot.LineEdit>().SingleOrDefault(Live);
         void Ask()
         {
@@ -858,7 +862,7 @@ public sealed partial class ExampleModChecks
     public void TwoModsThatNeedEachOtherAreSwitchedOnTogether()
     {
         InstalledMods? kept = null;
-        using var play = new ModPlaying(static () => new ModsMode("a"), mods =>
+        using var play = new ModPlaying(static () => new ModernModsMode("a"), mods =>
         {
             foreach ((string id, string other) in new[] { ("a", "b"), ("b", "a") })
             {
@@ -881,7 +885,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void AControllersConfirmIsNotTakenAsTheCornersBack()
     {
-        using var play = new ModPlaying(static () => new ModsMode(), static _ => { });
+        using var play = new ModPlaying(static () => new ModernModsMode(), static _ => { });
         play.Run(60);
         play.Session.Step(new GameInput([GameAction.Confirm], [GameAction.Confirm], ["face:0", Engine.Input.InputMapping.PrintedConfirm]));
         play.Run(60);
@@ -897,7 +901,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void GoingBackStopsADownloadAndWaitsForFilesWritten()
     {
-        using var play = new ModPlaying(static () => new ModsMode("m"), mods => mods.Install(folder =>
+        using var play = new ModPlaying(static () => new ModernModsMode("m"), mods => mods.Install(folder =>
             File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), "{ \"id\": \"m\", \"name\": \"M\" }")));
         string Page() => $"{typeof(ModsMode).GetField("_page", Inside)!.GetValue(play.Session.Mode)}";
         bool ShowsBack() => CornerWords(play).Contains("Back");
@@ -932,7 +936,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void ANoticeTooLongForTheCornerIsCutShort()
     {
-        using var play = new ModPlaying(static () => new ModsMode(), static _ => { });
+        using var play = new ModPlaying(static () => new ModernModsMode(), static _ => { });
         play.Run(60);
         CornerButtons corner = CornerOf(play);
         CornerButtons.Button[] buttons = [new(GameAction.Cancel.Name, "menu_back")];
@@ -952,7 +956,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void TheCornerIsLaidAgainAsAControllerComesOrGoes()
     {
-        using var play = new ModPlaying(static () => new ModsMode(), static _ => { });
+        using var play = new ModPlaying(static () => new ModernModsMode(), static _ => { });
         play.Run(60);
         CornerButtons corner = Everything(play.Session.Mode).OfType<CornerButtons>().Single(node => !node.IsQueuedForDeletion());
         CornerButtons.Button[] buttons = [new(GameAction.Cancel.Name, "menu_back")];
@@ -970,7 +974,7 @@ public sealed partial class ExampleModChecks
     public void AModThatCannotBeReadCanBeSwitchedOn()
     {
         InstalledMods? kept = null;
-        using var play = new ModPlaying(static () => new ModsMode("bare"), mods =>
+        using var play = new ModPlaying(static () => new ModernModsMode("bare"), mods =>
         {
             mods.Install(folder => File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile),
                 "{ \"id\": \"bare\", \"name\": \"bare\" }"));
@@ -991,7 +995,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void ATapOnTheCornersLShowsThePictureBefore()
     {
-        using var play = new ModPlaying(static () => new ModsMode("m"), mods => mods.Install(folder =>
+        using var play = new ModPlaying(static () => new ModernModsMode("m"), mods => mods.Install(folder =>
         {
             File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), "{ \"id\": \"m\", \"name\": \"M\", \"previews\": [\"a.png\", \"b.png\", \"c.png\"] }");
             File.WriteAllBytes(InstalledMods.PlaceIn(folder, "a.png"), Godot.Image.CreateEmpty(300, 240, false, Godot.Image.Format.Rgba8).SavePngToBuffer());
@@ -1036,9 +1040,9 @@ public sealed partial class ExampleModChecks
                 File.WriteAllText(InstalledMods.PlaceIn(folder, "code/wrong.luau"), code);
             }));
             play.FailureOf(() => play.Run(1));
-            string[] told = [.. Everything(play.Session.Mode).OfType<Godot.Label>().Select(label => label.Text)];
-            Expect.True(told.Any(text => text.Contains($"CODE/WRONG.LUAU, LINE {line}", StringComparison.Ordinal)), string.Join(" / ", told));
-            Expect.True(string.Join(" ", told).Contains(says.ToUpperInvariant(), StringComparison.Ordinal), string.Join(" / ", told));
+            string told = FailureTold(play);
+            Expect.True(told.Contains($"code/wrong.luau, line {line}", StringComparison.Ordinal), told);
+            Expect.True(told.Contains(says, StringComparison.Ordinal), told);
         }
 
         using var hung = new LuauMod("hung", static (code, milliseconds) =>
@@ -1075,6 +1079,9 @@ public sealed partial class ExampleModChecks
 
     /// <summary>Every node under one, at any depth, each before what is under it.</summary>
     /// <param name="node">The node looked under, which is not itself among them.</param>
+    /// <summary>What the page of a mod's failure, in the menus' modern look, says of the mod and of what is wrong with it.</summary>
+    private static string FailureTold(ModPlaying play) => Everything(play.Session.Mode).OfType<ModernPage>().Single().Shown!.Words ?? "";
+
     private static IEnumerable<Godot.Node> Everything(Godot.Node node) => node.GetChildren().SelectMany(child => Everything(child).Prepend(child));
 
     /// <summary>

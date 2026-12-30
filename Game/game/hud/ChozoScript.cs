@@ -1,4 +1,5 @@
 using Engine.Ui;
+using Engine.Content;
 using Engine.Core;
 using Engine.Looks;
 using Godot;
@@ -23,23 +24,11 @@ namespace Game;
 /// </remarks>
 internal sealed partial class ChozoScript : Node2D
 {
-    /// <summary>The Chozo's script: the font PixelChozo by Trudy5304 (<c>CREDITS.md</c>), of ten by ten pixels.</summary>
-    private const string FontPath = "res://game/fonts/pixel-chozo/PixelChozo.ttf";
+    /// <summary>The Chozo's script: the font PixelChozo by Trudy5304 (<c>CREDITS.md</c>), of ten by ten pixels, by its path in the assets.</summary>
+    internal const string ScriptFont = "fonts/pixel-chozo/PixelChozo.ttf";
 
     /// <summary>The size at which one of the font's pixels is one, and how tall its letters then stand.</summary>
     private const int Native = 16, GlyphPixels = 10;
-
-    /// <summary>When the caret begins, in updates since the band first showed: once the title's line is typed.</summary>
-    private const int Begins = 45;
-
-    /// <summary>How many updates the caret takes over the lines of the title and the use together, however wide they are, and the wave to cross the description.</summary>
-    private const int TitleUpdates = 48, RestUpdates = 36;
-
-    /// <summary>How many updates each line of the description lags the one above, and the lowest the highest at most.</summary>
-    private const int LagPerLine = 6, LagMost = 36;
-
-    /// <summary>How much of a button's key lies around its letter's ink, across and down, both sides together.</summary>
-    private const int RimAcross = 4, RimDown = 2;
 
     /// <summary>All that is drawn in the one colour it is given, whatever colours its letters are drawn in, as the band writes its own words.</summary>
     private const string InkCode = """
@@ -49,7 +38,10 @@ internal sealed partial class ChozoScript : Node2D
         void fragment() { COLOR = vec4(ink.rgb, ink.a * texture(TEXTURE, UV).a); }
         """;
 
-    private readonly FontFile _font = GD.Load<FontFile>(FontPath);
+    private readonly FontFile _font;
+
+    /// <summary>When it is read, and how much of a button's key lies around its letter, as the band's data has them.</summary>
+    private readonly VisorScriptData _data;
 
     /// <summary>The message's lines of words, those the caret reads before those of the description.</summary>
     private readonly List<Line> _lines = [];
@@ -65,10 +57,13 @@ internal sealed partial class ChozoScript : Node2D
 
     private readonly List<ChozoMark> _marks = [];
 
-    /// <summary>The words of an item's message, laid as <paramref name="lines"/>, the first of them its title. They are the band's own until it is begun.</summary>
-    public ChozoScript(IReadOnlyList<LaidLine> lines)
+    /// <summary>The words of an item's message, laid as <paramref name="lines"/>, the first of them its title, read when <paramref name="data"/> says, in the script's font as <paramref name="content"/> has it. They are the band's own until it is begun.</summary>
+    public ChozoScript(ContentLibrary content, IReadOnlyList<LaidLine> lines, VisorScriptData data)
     {
+        ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(lines);
+        _font = content.LoadFont(ScriptFont);
+        _data = data;
         (Name, Visible, Material) = ("ChozoScript", false, new ShaderMaterial { Shader = KeptShaders.Of(InkCode) });
         LaidLine[] rest = [.. lines.Where(line => line.Part == MessagePart.Description)];
         foreach (LaidLine line in lines.Where(line => line.Part != MessagePart.Description))
@@ -78,14 +73,14 @@ internal sealed partial class ChozoScript : Node2D
         }
 
         // The description begins as the caret reaches the last line it reads.
-        _restBegins = (int)Math.Ceiling(_lines[^1].Before * TitleUpdates / _titled);
-        _ends = TitleUpdates;
+        _restBegins = (int)Math.Ceiling(_lines[^1].Before * data.TitleUpdates / _titled);
+        _ends = data.TitleUpdates;
         if (rest.Length > 0)
         {
-            int lag = Math.Min(LagMost, LagPerLine * (rest.Length - 1)), first = rest[0].Place.Position.Y, foot = rest[^1].Place.End.Y;
+            int lag = Math.Min(data.LagMost, data.LagPerLine * (rest.Length - 1)), first = rest[0].Place.Position.Y, foot = rest[^1].Place.End.Y;
             _across = rest.Max(line => line.Place.Size.X);
             _lines.AddRange(rest.Select(line => new Line(line, Titled: false, Before: 0, Lag: Math.Max(0, CellTopOf(line) - first) * lag / Math.Max(1, foot - first), PiecesOf(line))));
-            _ends = Math.Max(TitleUpdates, _restBegins + RestUpdates + lag);
+            _ends = Math.Max(data.TitleUpdates, _restBegins + data.RestUpdates + lag);
         }
 
         AddChild(_cuts);
@@ -106,7 +101,7 @@ internal sealed partial class ChozoScript : Node2D
     /// </summary>
     public void Begin(int held)
     {
-        IsRead = held < Begins + _ends;
+        IsRead = held < _data.Begins + _ends;
         Mark();
     }
 
@@ -116,7 +111,7 @@ internal sealed partial class ChozoScript : Node2D
     /// </summary>
     public bool Step(int updates, bool moves)
     {
-        int since = updates - Begins;
+        int since = updates - _data.Begins;
         if (IsRead || since < 0)
             return false;
         IsRead = !moves || since >= _ends;
@@ -155,13 +150,13 @@ internal sealed partial class ChozoScript : Node2D
     {
         double front;
         if (line.Titled)
-            front = since * _titled / TitleUpdates - line.Before;
+            front = since * _titled / _data.TitleUpdates - line.Before;
         else
         {
             int swept = since - _restBegins - line.Lag;
             if (swept < 0)
                 return ChozoShows.Glyph;
-            front = swept * _across / RestUpdates;
+            front = swept * _across / _data.RestUpdates;
         }
 
         if (front >= piece.Ends)
@@ -186,7 +181,7 @@ internal sealed partial class ChozoScript : Node2D
             }
 
             foreach (Piece piece in line.Pieces)
-                piece.Show(null);
+                piece.Show(null, _data);
         }
     }
 
@@ -223,7 +218,7 @@ internal sealed partial class ChozoScript : Node2D
                 line.Reach = x + piece.Advance;
             }
 
-            piece.Show(mark);
+            piece.Show(mark, _data);
             if (mark is not null)
                 _marks.Add(mark);
         }
@@ -353,8 +348,8 @@ internal sealed partial class ChozoScript : Node2D
         /// <summary>The glyph cut out of it, for a key that has one.</summary>
         public ScriptGlyph? Cut { get; init; }
 
-        /// <summary>Has it drawn as <paramref name="mark"/> says, or where there is none, not at all.</summary>
-        public void Show(ChozoMark? mark)
+        /// <summary>Has it drawn as <paramref name="mark"/> says, or where there is none, not at all; a key's glyph within the rim <paramref name="script"/> has.</summary>
+        public void Show(ChozoMark? mark, VisorScriptData script)
         {
             Shown.Show(mark);
             if (Cut is null)
@@ -364,7 +359,7 @@ internal sealed partial class ChozoScript : Node2D
                 return;
             // As the key's own letter is: square, as big as the key's room for a letter lets it be, in the middle of it. A key that shows no letter, but a shape or a word, is blank.
             Rect2 key = mark.Place;
-            float side = Math.Min(key.Size.X - RimAcross, key.Size.Y - RimDown);
+            float side = Math.Min(key.Size.X - script.RimAcross, key.Size.Y - script.RimDown);
             Cut.Stand(key.Position + new Vector2((key.Size.X + 1 - side) / 2, (key.Size.Y + side) / 2), side / GlyphPixels, Colors.White);
         }
     }
@@ -494,26 +489,3 @@ internal sealed partial class ChozoScript : Node2D
         Letter,
     }
 }
-
-/// <summary>What a mark of the Chozo's script is (<see cref="ChozoMark"/>).</summary>
-internal enum ChozoDrawn
-{
-    /// <summary>A glyph of the script.</summary>
-    Glyph,
-
-    /// <summary>The caret, over the letter being read.</summary>
-    Caret,
-
-    /// <summary>A letter that is read, as the band writes it.</summary>
-    Letter,
-
-    /// <summary>A button's key, blank but for the glyph cut out of it.</summary>
-    Key,
-}
-
-/// <summary>Something drawn in the place of the band's words while they decode (<see cref="ChozoScript"/>).</summary>
-/// <param name="Drawn">What it is.</param>
-/// <param name="Character">The character of the script or of the player's letters it shows; for a key, the glyph cut out of it; none for the caret and for a key with none.</param>
-/// <param name="Place">Where it lies from the corner of the words: a glyph as wide as the font has it and as tall as its line's capitals, a letter from its cell's corner, the caret and a key as they are drawn.</param>
-/// <param name="Ink">The colour it is drawn in.</param>
-internal sealed record ChozoMark(ChozoDrawn Drawn, char? Character, Rect2 Place, Color Ink);

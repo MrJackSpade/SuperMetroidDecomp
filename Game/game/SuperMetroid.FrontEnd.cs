@@ -21,7 +21,7 @@ public partial class SuperMetroid
     public override GameMode CreateFirstMode() => new Menus.TitleMode();
 
     /// <inheritdoc/>
-    public override GameMode CreateModFailureMode(Engine.Content.ModFailure failure) => new Menus.ModFailureMode(failure);
+    public override GameMode CreateModFailureMode(GameSession session, Engine.Content.ModFailure failure) => Menus.ModFailureMode.Of(session, failure);
 
     /// <summary>Pausing brings up the map and equipment screens.</summary>
     /// <param name="playing">The play being paused, kept on screen beneath the pause.</param>

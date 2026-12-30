@@ -136,7 +136,7 @@ public partial class KiHunter : Enemy
         {
             _wings.ChangeTo(new Gone());
             _doing.ChangeTo(new Falling());
-            _downSpeed = Pixels.FromWhole(1);
+            _downSpeed = Pixels.FromWhole(Values.WinglessFallSpeed);
             WingsVisual?.SetShown(false);
         }
         else
@@ -328,7 +328,7 @@ public partial class KiHunter : Enemy
         if (_wings.Current is Gone || Health.Current > WingsLostAtHealth || !Flies)
             return;
         _doing.ChangeTo(new Falling());
-        _downSpeed = Pixels.FromWhole(1);
+        _downSpeed = Pixels.FromWhole(Values.WinglessFallSpeed);
         if (_wings.Current is Attached)
             LoseWings();
     }
@@ -430,7 +430,7 @@ public partial class KiHunter : Enemy
     protected virtual void Recover()
     {
         _doing.ChangeTo(new Recovering());
-        _downSpeed = Pixels.FromWhole(-1);
+        _downSpeed = Pixels.FromWhole(-Values.RecoverClimbSpeed);
     }
 
     /// <summary>Moves one update of a hop.</summary>
@@ -441,11 +441,11 @@ public partial class KiHunter : Enemy
             if (_downSpeed.IsNegative)
             {
                 // Its head met something: it starts back down.
-                _downSpeed = _downSpeed.WithWhole(1);
+                _downSpeed = _downSpeed.WithWhole(Values.HeadBumpFallSpeed);
                 return;
             }
 
-            _downSpeed = Pixels.FromWhole(-4);
+            _downSpeed = Pixels.FromWhole(-Values.LandedUpSpeed);
             _doing.ChangeTo(new Posed());
             _wait = Countdown.Of(Values.LandingWait);
             Play(_heading == Facing.Left ? "land_left" : "land_right", restart: true);
@@ -486,7 +486,7 @@ public partial class KiHunter : Enemy
     {
         _wings.ChangeTo(new Circling());
         _wingPlace = Curve.PlaceForClimb(Pixels.FromWhole(Values.WingArcClimb), Values.WingArcStep);
-        _wingAngle = Turns.PerTurn - Turns.PerTurn / 8;
+        _wingAngle = Values.WingOutwardArcStart;
         _wingAngleParts = 0;
         _wingCentre = _wingAt;
     }
@@ -537,7 +537,7 @@ public partial class KiHunter : Enemy
         public override State<KiHunter> Step(KiHunter hunter)
         {
             int turn = hunter.WingTurn;
-            int start = Turns.PerTurn - Turns.PerTurn / 8;
+            int start = hunter.Values.WingOutwardArcStart;
             hunter._wingAngleParts -= turn;
             hunter._wingAngle = Turns.Wrap(start + hunter.FloorSteps(hunter._wingAngleParts));
             hunter._wingAt = (
@@ -567,7 +567,7 @@ public partial class KiHunter : Enemy
         public override State<KiHunter> Step(KiHunter hunter)
         {
             int turn = hunter.WingTurn;
-            int start = Turns.PerTurn - 3 * Turns.PerTurn / 8;
+            int start = hunter.Values.WingBackArcStart;
             hunter._wingAngleParts += turn;
             hunter._wingAngle = Turns.Wrap(start + hunter.FloorSteps(hunter._wingAngleParts));
             int y = hunter._wingCentre.Y + hunter.CircleDown(hunter._wingAngle, hunter.Values.WingArcRadius) - hunter.CircleDown(start, hunter.Values.WingArcRadius);

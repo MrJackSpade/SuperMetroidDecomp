@@ -71,7 +71,7 @@ public partial class SaveStation : Station, ISetInRock, Rooms.ILaysThings
     protected override IStationPrelude? PreludeFor(Player player)
     {
         IReadOnlyList<SaveRefillData> refills = Values.FillsBeforeAsking.Count > 0 ? Values.FillsBeforeAsking
-            : HardModeRules.Holds(Room.Session) ? HardModeRules.SaveRefills : [];
+            : HardModeRules.Holds(Room.Session) ? HardModeRules.SaveRefills(Room.Session) : [];
         return refills.Count > 0 ? new SaveRefill(player, refills) : null;
     }
 }

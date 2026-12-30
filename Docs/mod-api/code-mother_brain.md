@@ -13,6 +13,58 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### mother_brain: what you can call
 
+#### `self:step_death(samus)`
+
+Plays one step of her death and of the escape's beginning.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player, let go of as the escape begins if she is still on her knees. |
+
+**Gives** boolean: whether the next step is played within this update too.
+
+#### `self:burst(mixed)`
+
+She bursts every so often at the next group of places in turn: smoke at two of them early on; later, at all four, smoke mostly, a small blast sometimes and now and then a big one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `mixed` | boolean | Whether it is the later kind, at all four places of a group and nearly twice as often. |
+
+#### `self:step_body_blasts()`
+
+Her bursts stay on her body as it moves.
+
+#### `self:rot_corpse()`
+
+Her corpse crumbles from the bottom up, a row at a time, each leaving a puff of dust beside it. Returns whether any of it is left.
+
+**Gives** boolean: true while any of it is left.
+
+#### `self:step_drain()`
+
+Plays one step of her being drained by the giant Metroid.
+
+**Gives** boolean: whether the next step is played within this update too.
+
+#### `self:step_stagger()`
+
+Her stagger: forward and back across the room, more slowly each time, with a pause at each end. Returns whether the last of it is done.
+
+**Gives** boolean: true once the last of it is over.
+
+#### `self:keep_shaking()`
+
+The room does not stop shaking once the alarm has started: whenever something has given its shake a length and that has run out, it shakes on again with no length, with whatever look the room's shake has by then.
+
+#### `self:burst_at_escape_door()`
+
+Dust and blasts go off at the way out, at its places in turn.
+
+#### `self:step_flying_fragments()`
+
+The pieces of the way out fly into the room, slowing and falling, and end in dust.
+
 #### `self:told_when_locked()`
 
 What is told "close" as Samus is held still once the wall has been shut behind her and a pause has passed: the part of the room the view is then kept out of. The cartridge shuts the view in with that hold, not with the wall.
@@ -27,15 +79,51 @@ Sets it: what is told "close" as Samus is held still once the wall has been shut
 | --- | --- | --- |
 | `told_when_locked` | something of the game's own, to keep and to give back | What is told "close" as Samus is held still once the wall has been shut behind her and a pause has passed: the part of the room the view is then kept out of. The cartridge shuts the view in with that hold, not with the wall. |
 
+#### `self:stopped_as_she_falls()`
+
+What is told "stop" as she seems to die: her Rinkas' sources.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_stopped_as_she_falls(stopped_as_she_falls)`
+
+Sets it: what is told "stop" as she seems to die: her Rinkas' sources.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `stopped_as_she_falls` | something of the game's own, to keep and to give back | What is told "stop" as she seems to die: her Rinkas' sources. |
+
+#### `self:told_of_room()`
+
+What changes her room for her. It is told "set_up" as her room is set up: the acid is sent on its rise. It is told "wall_off" as her seeming death begins: the way back is walled off, and her way out too where it stands open. It is told "flash_begins" as her room begins to flash: the ceiling's patch is laid and the acid drains. It is told "pipe_falls_" and a pipe's number, counted from none in the order they let go, the update after that pipe lets go: where it stood is cleared. It is told "brain_lands" as her brain comes to rest on the floor: the acid lies still. It is told "mural_shows_" and a row's number, counted from none, as that row of the wall behind her shows through. It is told "escape_begins" as the dust at her way out ends, after her death: the escape is recorded as started. It is told "way_out_opens" as she blows her way out open: the way out's patch is laid. It is told "flash_" and an image's number, counted from none, each update her room flashes: the room is shown in that image's colours, and "brain_lands" has it keep its steady grey. It is told "lights_out" as the giant Metroid is struck its last, and "lights_back_" and a step's number, counted from none, as the room's lights come back a step at a time.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_of_room(told_of_room)`
+
+Sets it: what changes her room for her. It is told "set_up" as her room is set up: the acid is sent on its rise. It is told "wall_off" as her seeming death begins: the way back is walled off, and her way out too where it stands open. It is told "flash_begins" as her room begins to flash: the ceiling's patch is laid and the acid drains. It is told "pipe_falls_" and a pipe's number, counted from none in the order they let go, the update after that pipe lets go: where it stood is cleared. It is told "brain_lands" as her brain comes to rest on the floor: the acid lies still. It is told "mural_shows_" and a row's number, counted from none, as that row of the wall behind her shows through. It is told "escape_begins" as the dust at her way out ends, after her death: the escape is recorded as started. It is told "way_out_opens" as she blows her way out open: the way out's patch is laid. It is told "flash_" and an image's number, counted from none, each update her room flashes: the room is shown in that image's colours, and "brain_lands" has it keep its steady grey. It is told "lights_out" as the giant Metroid is struck its last, and "lights_back_" and a step's number, counted from none, as the room's lights come back a step at a time.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_of_room` | something of the game's own, to keep and to give back | What changes her room for her. It is told "set_up" as her room is set up: the acid is sent on its rise. It is told "wall_off" as her seeming death begins: the way back is walled off, and her way out too where it stands open. It is told "flash_begins" as her room begins to flash: the ceiling's patch is laid and the acid drains. It is told "pipe_falls_" and a pipe's number, counted from none in the order they let go, the update after that pipe lets go: where it stood is cleared. It is told "brain_lands" as her brain comes to rest on the floor: the acid lies still. It is told "mural_shows_" and a row's number, counted from none, as that row of the wall behind her shows through. It is told "escape_begins" as the dust at her way out ends, after her death: the escape is recorded as started. It is told "way_out_opens" as she blows her way out open: the way out's patch is laid. It is told "flash_" and an image's number, counted from none, each update her room flashes: the room is shown in that image's colours, and "brain_lands" has it keep its steady grey. It is told "lights_out" as the giant Metroid is struck its last, and "lights_back_" and a step's number, counted from none, as the room's lights come back a step at a time. |
+
 #### `self:part_of_a_pixel_left_in_first_place()`
 
 The part of a pixel, down, left in the first of those places, which the giant Metroid takes last of all and arrives with: none where no pipe has held it since her fall began.
 
 **Gives** whole number.
 
+#### `self:set_part_of_a_pixel_left_in_first_place(part_of_a_pixel_left_in_first_place)`
+
+Sets it: the part of a pixel, down, left in the first of those places, which the giant Metroid takes last of all and arrives with: none where no pipe has held it since her fall began.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part_of_a_pixel_left_in_first_place` | whole number | The part of a pixel, down, left in the first of those places, which the giant Metroid takes last of all and arrives with: none where no pipe has held it since her fall began. |
+
 #### `self:step_room_flash()`
 
-Shows her room's flash one update further on. Its images are counted from the update it starts, which shows none, so the first is seen one update less than the rest.
+Shows her room's flash one update further on, by telling what changes her room the image it has come to (told of room). Its images are counted from the update it starts, which shows none, so the first is seen one update less than the rest.
 
 #### `self:read_fake_death_values()`
 
@@ -91,92 +179,45 @@ Her brain comes to rest on the floor, and the room is still.
 
 Moves her rising on by one update, at the end of which her second fight begins.
 
-#### `self:baby()`
+#### `self:step_finish_off(samus)`
 
-The definition of the giant Metroid that comes to Samus's aid, a data file of the assets.
-
-**Gives** text.
-
-#### `self:set_baby(baby)`
-
-Sets it: the definition of the giant Metroid that comes to Samus's aid, a data file of the assets.
+Plays one step of her finishing off a weak Samus.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `baby` | text | The definition of the giant Metroid that comes to Samus's aid, a data file of the assets. |
+| `samus` | player | The player she toys with. |
 
-#### `self:told_when_escape_begins()`
+**Gives** boolean: whether the next step is played within this update too.
 
-What is told to "start" as the alarm of her death begins: the room sequence that writes the warning out, which she waits for.
+#### `self:toy_with_samus(samus)`
 
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:set_told_when_escape_begins(told_when_escape_begins)`
-
-Sets it: what is told to "start" as the alarm of her death begins: the room sequence that writes the warning out, which she waits for.
+With Samus on her knees she mostly watches, now and then leaning down over her or standing again, and now and then spitting rings or a bomb, though never what would kill. Once four rings would nearly do it, she stops.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `told_when_escape_begins` | something of the game's own, to keep and to give back | What is told to "start" as the alarm of her death begins: the room sequence that writes the warning out, which she waits for. |
+| `samus` | player | The player, asked how much energy they have and would lose to her shots. |
 
-#### `self:late_stage()`
+#### `self:hit_of(shot)`
 
-The part of her late fight she is in.
-
-**Gives** one of "rainbow_beam", "finishing_off", "drained", "reviving", "third_phase", "dying".
-
-#### `self:set_late_stage(late_stage)`
-
-Sets it: the part of her late fight she is in.
+The hit of one of her shots.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `late_stage` | one of "rainbow_beam", "finishing_off", "drained", "reviving", "third_phase", "dying" | The part of her late fight she is in. |
+| `shot` | text | The shot's name in her data. |
 
-#### `self:rainbow_stage()`
+**Gives** damage: whole number, kinds: text, the hit's kinds with a space between each: the hit, as the shot would do it.
 
-The step of her rainbow beam she is at.
+#### `self:maybe_change_posture(roll)`
 
-**Gives** one of "extend_neck", "start_charging", "retract_neck", "wait_for_charge", "extend_neck_down", "start_firing", "move_samus_toward_wall", "pin_samus_to_wall", "start_draining_samus", "draining_samus", "finish_firing", "let_samus_fall", "wait_for_samus_to_land", "lower_head", "decide_next_action".
-
-#### `self:set_rainbow_stage(rainbow_stage)`
-
-Sets it: the step of her rainbow beam she is at.
+One time in four she changes how she stands: leaning down if upright, and upright if leaning.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `rainbow_stage` | one of "extend_neck", "start_charging", "retract_neck", "wait_for_charge", "extend_neck_down", "start_firing", "move_samus_toward_wall", "pin_samus_to_wall", "start_draining_samus", "draining_samus", "finish_firing", "let_samus_fall", "wait_for_samus_to_land", "lower_head", "decide_next_action" | The step of her rainbow beam she is at. |
+| `roll` | whole number | The number drawn, whose lowest eight binary digits decide it. |
 
-#### `self:is_drained_lifeless()`
+#### `self:call_baby()`
 
-Whether the Metroid has drained the life from her; she stays so until she wakes.
-
-**Gives** boolean.
-
-#### `self:read_late_fight_values()`
-
-Takes what her values give of her great beam, and then of her death.
-
-#### `self:begin_late_fight()`
-
-Her second health is gone: she begins to gather her great beam.
-
-#### `self:step_late_fight(samus)`
-
-Moves her late fight on by one update: a step that says so goes straight on into the next within it. Her colours and her beam are shown after.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player she fights. |
-
-#### `self:on_late_fight_head_cue(parts, samus)`
-
-Acts on the cues of her brain's timelines that only her late fight gives.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `parts` | something of the game's own, to keep and to give back | The cue, its name and what follows it. |
-| `samus` | player | Samus, whom she strikes at. |
+Brings the giant Metroid into the room.
 
 #### `self:begin_extending_neck()`
 
@@ -301,6 +342,117 @@ Lets Samus drop from the wall, drifting back from it. Returns whether she has la
 
 Shows the beam as a wedge from her mouth, as wide as it has grown.
 
+#### `self:step_third_phase()`
+
+Plays one step of her fight in her last form.
+
+**Gives** boolean: whether the next step is played within this update too.
+
+#### `self:step_third_walk(roll)`
+
+Her walking in her last form. Left alone she earns her way to a step forward and then keeps coming; with her advance spent by Samus's shots she backs off fast, then a little more, and starts again.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `roll` | whole number | The number last drawn, whose second binary digit says how fast a step forward is. |
+
+#### `self:step_third_neck()`
+
+Her neck in her last form: it bobs, and after the hyper beam throws her head back, swings down again for a volley.
+
+#### `self:baby()`
+
+The definition of the giant Metroid that comes to Samus's aid, a data file of the assets.
+
+**Gives** text.
+
+#### `self:set_baby(baby)`
+
+Sets it: the definition of the giant Metroid that comes to Samus's aid, a data file of the assets.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `baby` | text | The definition of the giant Metroid that comes to Samus's aid, a data file of the assets. |
+
+#### `self:told_when_escape_begins()`
+
+What is told to "start" as the alarm of her death begins: the room sequence that writes the warning out, which she waits for.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_when_escape_begins(told_when_escape_begins)`
+
+Sets it: what is told to "start" as the alarm of her death begins: the room sequence that writes the warning out, which she waits for.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_when_escape_begins` | something of the game's own, to keep and to give back | What is told to "start" as the alarm of her death begins: the room sequence that writes the warning out, which she waits for. |
+
+#### `self:late_stage()`
+
+The part of her late fight she is in.
+
+**Gives** one of "rainbow_beam", "finishing_off", "drained", "reviving", "third_phase", "dying".
+
+#### `self:set_late_stage(late_stage)`
+
+Sets it: the part of her late fight she is in.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `late_stage` | one of "rainbow_beam", "finishing_off", "drained", "reviving", "third_phase", "dying" | The part of her late fight she is in. |
+
+#### `self:rainbow_stage()`
+
+The step of her rainbow beam she is at.
+
+**Gives** one of "extend_neck", "start_charging", "retract_neck", "wait_for_charge", "extend_neck_down", "start_firing", "move_samus_toward_wall", "pin_samus_to_wall", "start_draining_samus", "draining_samus", "finish_firing", "let_samus_fall", "wait_for_samus_to_land", "lower_head", "decide_next_action".
+
+#### `self:set_rainbow_stage(rainbow_stage)`
+
+Sets it: the step of her rainbow beam she is at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `rainbow_stage` | one of "extend_neck", "start_charging", "retract_neck", "wait_for_charge", "extend_neck_down", "start_firing", "move_samus_toward_wall", "pin_samus_to_wall", "start_draining_samus", "draining_samus", "finish_firing", "let_samus_fall", "wait_for_samus_to_land", "lower_head", "decide_next_action" | The step of her rainbow beam she is at. |
+
+#### `self:baby_there()`
+
+The giant Metroid while it is in the room, alive and not on its way out, as her rings ask, which it shields Samus from; null otherwise.
+
+**Gives** mother_brain_baby or nil.
+
+#### `self:is_drained_lifeless()`
+
+Whether the Metroid has drained the life from her; she stays so until she wakes.
+
+**Gives** boolean.
+
+#### `self:read_late_fight_values()`
+
+Takes what her values give of her great beam, and then of her death.
+
+#### `self:begin_late_fight()`
+
+Her second health is gone: she begins to gather her great beam.
+
+#### `self:step_late_fight(samus)`
+
+Moves her late fight on by one update: a step that says so goes straight on into the next within it. Her colours and her beam are shown after.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player she fights. |
+
+#### `self:on_late_fight_head_cue(parts, samus)`
+
+Acts on the cues of her brain's timelines that only her late fight gives.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `parts` | something of the game's own, to keep and to give back | The cue, its name and what follows it. |
+| `samus` | player | Samus, whom she strikes at. |
+
 #### `self:is_dark()`
 
 Whether her glows give off nothing now: they shine only while her colours go round the rainbow as she fires her beam, her body flashing every colour in turn with it.
@@ -310,96 +462,6 @@ Whether her glows give off nothing now: they shine only while her colours go rou
 #### `self:step_late_colours()`
 
 Her colours: every colour in turn while her beam fires, and by her health once she has come back.
-
-#### `self:step_finish_off(samus)`
-
-Plays one step of her finishing off a weak Samus.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player she toys with. |
-
-**Gives** boolean: whether the next step is played within this update too.
-
-#### `self:toy_with_samus(samus)`
-
-With Samus on her knees she mostly watches, now and then leaning down over her or standing again, and now and then spitting rings or a bomb, though never what would kill. Once four rings would nearly do it, she stops.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player, asked how much energy they have and would lose to her shots. |
-
-#### `self:hit_of(shot)`
-
-The hit of one of her shots.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot's name in her data. |
-
-**Gives** damage: whole number, kinds: text, the hit's kinds with a space between each: the hit, as the shot would do it.
-
-#### `self:maybe_change_posture(roll)`
-
-One time in four she changes how she stands: leaning down if upright, and upright if leaning.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `roll` | whole number | The number drawn, whose lowest eight binary digits decide it. |
-
-#### `self:call_baby()`
-
-Brings the giant Metroid into the room.
-
-#### `self:stumble_from_baby()`
-
-The Metroid has flown into her face: she stumbles back a step.
-
-#### `self:be_drained_by_baby()`
-
-The Metroid has latched on and begun to drain her.
-
-#### `self:prepare_for_last_baby_attack()`
-
-The Metroid, hurt, has let go of Samus: she backs off for her last volley at it.
-
-#### `self:fire_last_baby_attack()`
-
-The Metroid is coming at her: she fires her last volley at it.
-
-#### `self:begin_third_phase()`
-
-The Metroid is dead and Samus has its gift: her last form's fight begins.
-
-#### `self:put_lights_out()`
-
-Puts her room's lights out: the room's own pictures in the colours her data gives for it.
-
-#### `self:lights_back_steps()`
-
-How many steps her room's lights come back by.
-
-**Gives** whole number.
-
-#### `self:show_lights_back(step)`
-
-Shows one step of her room's lights coming back; the last stays.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `step` | whole number | The step, counted from none and less than lights back steps. |
-
-#### `self:step_drain()`
-
-Plays one step of her being drained by the giant Metroid.
-
-**Gives** boolean: whether the next step is played within this update too.
-
-#### `self:step_stagger()`
-
-Her stagger: forward and back across the room, more slowly each time, with a pause at each end. Returns whether the last of it is done.
-
-**Gives** boolean: true once the last of it is over.
 
 #### `self:step_revival()`
 
@@ -572,63 +634,43 @@ Told a word by a trigger of the room, a rule or another thing of it.
 | --- | --- | --- |
 | `what` | text | The word; one she does not know is an error. |
 
-#### `self:step_third_phase()`
+#### `self:stumble_from_baby()`
 
-Plays one step of her fight in her last form.
+The Metroid has flown into her face: she stumbles back a step.
 
-**Gives** boolean: whether the next step is played within this update too.
+#### `self:be_drained_by_baby()`
 
-#### `self:step_third_walk(roll)`
+The Metroid has latched on and begun to drain her.
 
-Her walking in her last form. Left alone she earns her way to a step forward and then keeps coming; with her advance spent by Samus's shots she backs off fast, then a little more, and starts again.
+#### `self:prepare_for_last_baby_attack()`
 
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `roll` | whole number | The number last drawn, whose second binary digit says how fast a step forward is. |
+The Metroid, hurt, has let go of Samus: she backs off for her last volley at it.
 
-#### `self:step_third_neck()`
+#### `self:fire_last_baby_attack()`
 
-Her neck in her last form: it bobs, and after the hyper beam throws her head back, swings down again for a volley.
+The Metroid is coming at her: she fires her last volley at it.
 
-#### `self:step_death(samus)`
+#### `self:begin_third_phase()`
 
-Plays one step of her death and of the escape's beginning.
+The Metroid is dead and Samus has its gift: her last form's fight begins.
 
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player, let go of as the escape begins if she is still on her knees. |
+#### `self:put_lights_out()`
 
-**Gives** boolean: whether the next step is played within this update too.
+Puts her room's lights out, by telling what changes her room (told of room): the room's own pictures in the colours her data gives for it.
 
-#### `self:keep_shaking()`
+#### `self:lights_back_steps()`
 
-The room does not stop shaking once the alarm has started: whenever something has given its shake a length and that has run out, it shakes on again with no length, with whatever look the room's shake has by then.
+How many steps her room's lights come back by.
 
-#### `self:burst(mixed)`
+**Gives** whole number.
 
-She bursts every so often at the next group of places in turn: smoke at two of them early on; later, at all four, smoke mostly, a small blast sometimes and now and then a big one.
+#### `self:show_lights_back(step)`
+
+Shows one step of her room's lights coming back, by telling what changes her room (told of room); the last stays.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `mixed` | boolean | Whether it is the later kind, at all four places of a group and nearly twice as often. |
-
-#### `self:step_body_blasts()`
-
-Her bursts stay on her body as it moves.
-
-#### `self:rot_corpse()`
-
-Her corpse crumbles from the bottom up, a row at a time, each leaving a puff of dust beside it. Returns whether any of it is left.
-
-**Gives** boolean: true while any of it is left.
-
-#### `self:burst_at_escape_door()`
-
-Dust and blasts go off at the way out, at its places in turn.
-
-#### `self:step_flying_fragments()`
-
-The pieces of the way out fly into the room, slowing and falling, and end in dust.
+| `step` | whole number | The step, counted from none and less than lights back steps. |
 
 #### `self:push_unhittable_updates()`
 
@@ -857,17 +899,17 @@ Sets it: the angle of the upper part of her neck, in 256ths of a step of angle.
 
 #### `self:neck_turn()`
 
-How fast her neck turns, in 256ths of a step of angle an update.
+How fast her neck turns, in 256ths of a step of angle an update: its steady speed from when her values are read, until something sets it.
 
 **Gives** whole number.
 
 #### `self:set_neck_turn(neck_turn)`
 
-Sets it: how fast her neck turns, in 256ths of a step of angle an update.
+Sets it: how fast her neck turns, in 256ths of a step of angle an update: its steady speed from when her values are read, until something sets it.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `neck_turn` | whole number | How fast her neck turns, in 256ths of a step of angle an update. |
+| `neck_turn` | whole number | How fast her neck turns, in 256ths of a step of angle an update: its steady speed from when her values are read, until something sets it. |
 
 #### `self:neck_moves()`
 
@@ -1108,16 +1150,6 @@ The speed a blast that follows something leaves in the place it holds among the 
 
 **Gives** x: number, y: number: the speed left.
 
-#### `self:number(text)`
-
-The whole number a part of a cue writes.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `text` | text | The part between two of the cue's colons. |
-
-**Gives** whole number: the number.
-
 #### `self:contacts()`
 
 The rectangles that push Samus away, by the part they belong to: "body", "brain" and "neck".
@@ -1261,35 +1293,35 @@ Sets it: the colours her brain shows in her hurt flash.
 
 #### `self:liquid_rise()`
 
-Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its drain, by her room's own numbers (told of room).
 
 **Gives** height: whole number, speed: number, delay: whole number.
 
 #### `self:set_liquid_rise(height, speed, delay)`
 
-Sets it: where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+Sets it: where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its drain, by her room's own numbers (told of room).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `height` | whole number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
-| `speed` | number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
-| `delay` | whole number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
+| `height` | whole number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its drain, by her room's own numbers (told of room). |
+| `speed` | number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its drain, by her room's own numbers (told of room). |
+| `delay` | whole number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its drain, by her room's own numbers (told of room). |
 
 #### `self:liquid_drain()`
 
-Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its drain, by her room's own numbers (told of room).
 
 **Gives** height: whole number, speed: number, delay: whole number.
 
 #### `self:set_liquid_drain(height, speed, delay)`
 
-Sets it: where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+Sets it: where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its drain, by her room's own numbers (told of room).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `height` | whole number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
-| `speed` | number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
-| `delay` | whole number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
+| `height` | whole number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its drain, by her room's own numbers (told of room). |
+| `speed` | number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its drain, by her room's own numbers (told of room). |
+| `delay` | whole number | Where her room's liquid heads as she is set up, and as her false death starts the room's flash ("liquid": "rise" and "drain"): the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. She keeps them and sends it on neither: what she tells sends it on its rise and on its drain, by her room's own numbers (told of room). |
 
 #### `self:head_to_place()`
 
@@ -1318,6 +1350,204 @@ Sets it: whether Samus's shots are being tried against her brain, once her body'
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `brain_meets_shots` | boolean | Whether Samus's shots are being tried against her brain, once her body's turn is over (after timeline). |
+
+#### `self:death_explosions()`
+
+Where she bursts as she dies, from her body, in groups of four taken in turn.
+
+**Gives** table, a list of table, a list of table of `x`, `y`.
+
+#### `self:body_blasts()`
+
+The bursts of her death still playing, each with where it stays from her body.
+
+**Gives** table, a list of table of `blast`, `from_x`, `from_y`.
+
+#### `self:next_burst()`
+
+The number in death explosions of the group she next bursts at.
+
+**Gives** whole number.
+
+#### `self:set_next_burst(next_burst)`
+
+Sets it: the number in death explosions of the group she next bursts at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `next_burst` | whole number | The number in death explosions of the group she next bursts at. |
+
+#### `self:fade_step()`
+
+The step of her body's fading, or of her brain's greying, that comes next.
+
+**Gives** whole number.
+
+#### `self:set_fade_step(fade_step)`
+
+Sets it: the step of her body's fading, or of her brain's greying, that comes next.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `fade_step` | whole number | The step of her body's fading, or of her brain's greying, that comes next. |
+
+#### `self:fade_wait()`
+
+How many more updates until that step.
+
+**Gives** whole number.
+
+#### `self:set_fade_wait(fade_wait)`
+
+Sets it: how many more updates until that step.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `fade_wait` | whole number | How many more updates until that step. |
+
+#### `self:brain_fall()`
+
+How fast her brain falls to the floor, its whole pixels alone moving it.
+
+**Gives** number.
+
+#### `self:set_brain_fall(brain_fall)`
+
+Sets it: how fast her brain falls to the floor, its whole pixels alone moving it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `brain_fall` | number | How fast her brain falls to the floor, its whole pixels alone moving it. |
+
+#### `self:brain_detached()`
+
+Whether her brain has come away from her body; nothing asks it.
+
+**Gives** boolean.
+
+#### `self:set_brain_detached(brain_detached)`
+
+Sets it: whether her brain has come away from her body; nothing asks it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `brain_detached` | boolean | Whether her brain has come away from her body; nothing asks it. |
+
+#### `self:rot()`
+
+The crumbling of her corpse's rows; null until it begins.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_rot(rot?)`
+
+Sets it: the crumbling of her corpse's rows; null until it begins.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `rot` | something of the game's own, to keep and to give back; may be left out | The crumbling of her corpse's rows; null until it begins. |
+
+#### `self:stagger()`
+
+The number in staggers of the stage of her stagger she is at.
+
+**Gives** whole number.
+
+#### `self:set_stagger(stagger)`
+
+Sets it: the number in staggers of the stage of her stagger she is at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `stagger` | whole number | The number in staggers of the stage of her stagger she is at. |
+
+#### `self:stagger_pause()`
+
+How many more updates she pauses at the end of that stage; none while she walks.
+
+**Gives** whole number.
+
+#### `self:set_stagger_pause(stagger_pause)`
+
+Sets it: how many more updates she pauses at the end of that stage; none while she walks.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `stagger_pause` | whole number | How many more updates she pauses at the end of that stage; none while she walks. |
+
+#### `self:stagger_speed()`
+
+How fast she staggers, as the walks are named, taken from the stage once a turn of it has begun.
+
+**Gives** text.
+
+#### `self:set_stagger_speed(stagger_speed)`
+
+Sets it: how fast she staggers, as the walks are named, taken from the stage once a turn of it has begun.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `stagger_speed` | text | How fast she staggers, as the walks are named, taken from the stage once a turn of it has begun. |
+
+#### `self:escape_door_dust()`
+
+Where the dust and blasts go off at the way out, in the room, taken in turn.
+
+**Gives** table, a list of table of `x`, `y`.
+
+#### `self:door_fragments()`
+
+The pieces the way out is blown into, all thrown at once.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:flying_fragments()`
+
+The pieces of the way out in flight now.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:escape_door_change()`
+
+The change to the terrain that opens the way out; null until her values are read.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_escape_door_change(escape_door_change?)`
+
+Sets it: the change to the terrain that opens the way out; null until her values are read.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `escape_door_change` | something of the game's own, to keep and to give back; may be left out | The change to the terrain that opens the way out; null until her values are read. |
+
+#### `self:next_door_dust()`
+
+The number in escape door dust of the place the way out next bursts at.
+
+**Gives** whole number.
+
+#### `self:set_next_door_dust(next_door_dust)`
+
+Sets it: the number in escape door dust of the place the way out next bursts at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `next_door_dust` | whole number | The number in escape door dust of the place the way out next bursts at. |
+
+#### `self:escape_text_done()`
+
+Whether she has been told that the escape's warning is written out.
+
+**Gives** boolean.
+
+#### `self:set_escape_text_done(escape_text_done)`
+
+Sets it: whether she has been told that the escape's warning is written out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `escape_text_done` | boolean | Whether she has been told that the escape's warning is written out. |
 
 #### `self:tube_drops()`
 
@@ -1371,29 +1601,29 @@ Where the wall shut behind Samus raises dust, all at once.
 
 #### `self:sealed_wall_patches()`
 
-The terrain patches that shut the wall behind Samus.
+The terrain patches that shut the wall behind Samus, which what she tells lays (told of room).
 
 **Gives** table, a list of text.
 
 #### `self:mural_patches()`
 
-The terrain patches that have the wall behind her show through, a row each, in order.
+The terrain patches that have the wall behind her show through, a row each, in order, which what she tells lays (told of room): she goes through as many rows as there are of them.
 
 **Gives** table, a list of text.
 
 #### `self:ceiling_patch()`
 
-The terrain patch of the ceiling, laid as the room begins to flash.
+The terrain patch of the ceiling, which what she tells lays as the room begins to flash (told of room).
 
 **Gives** text.
 
 #### `self:set_ceiling_patch(ceiling_patch)`
 
-Sets it: the terrain patch of the ceiling, laid as the room begins to flash.
+Sets it: the terrain patch of the ceiling, which what she tells lays as the room begins to flash (told of room).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `ceiling_patch` | text | The terrain patch of the ceiling, laid as the room begins to flash. |
+| `ceiling_patch` | text | The terrain patch of the ceiling, which what she tells lays as the room begins to flash (told of room). |
 
 #### `self:descent()`
 
@@ -1573,25 +1803,19 @@ Sets it: how many updates her room has flashed.
 | --- | --- | --- |
 | `room_flashed` | whole number | How many updates her room has flashed. |
 
-#### `self:lights_out()`
+#### `self:room_flash_words()`
 
-Her room's colours with its lights out, and at each step of their coming back, as her data gives them ("room_lights": "out", and the list "back", whose last stays).
+The word that has her room shown in each image of its flash, by the image's number (told of room).
 
-**Gives** something of the game's own, to keep and to give back.
+**Gives** table, a list of text.
 
-#### `self:set_lights_out(lights_out)`
+#### `self:set_room_flash_words(room_flash_words)`
 
-Sets it: her room's colours with its lights out, and at each step of their coming back, as her data gives them ("room_lights": "out", and the list "back", whose last stays).
+Sets it: the word that has her room shown in each image of its flash, by the image's number (told of room).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `lights_out` | something of the game's own, to keep and to give back | Her room's colours with its lights out, and at each step of their coming back, as her data gives them ("room_lights": "out", and the list "back", whose last stays). |
-
-#### `self:lights_back()`
-
-Her room's colours at each step of its lights coming back, in order; the last stays.
-
-**Gives** table, a list of something of the game's own, to keep and to give back.
+| `room_flash_words` | table, a list of text | The word that has her room shown in each image of its flash, by the image's number (told of room). |
 
 #### `self:rainbow_explosions()`
 
@@ -1604,38 +1828,6 @@ Where the blasts of her great beam go off, from Samus, taken in turn over and ov
 The beam's blasts still playing, each with where it stays from Samus.
 
 **Gives** table, a list of table of `blast`, `from_x`, `from_y`.
-
-#### `self:finish_off()`
-
-The step of her finishing off Samus she is at, each stage of it a state of its own.
-
-**Gives** the name of the state it is in.
-
-#### `self:again()`
-
-Whether the step of her late fight's stage asked for the next to be played on this update too.
-
-**Gives** boolean.
-
-#### `self:set_again(again)`
-
-Sets it: whether the step of her late fight's stage asked for the next to be played on this update too.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `again` | boolean | Whether the step of her late fight's stage asked for the next to be played on this update too. |
-
-#### `self:drain()`
-
-The step of her draining she is at, each stage of it a state of its own.
-
-**Gives** the name of the state it is in.
-
-#### `self:revival()`
-
-The step of her coming back she is at, each stage of it a state of its own.
-
-**Gives** the name of the state it is in.
 
 #### `self:beam_width()`
 
@@ -1708,6 +1900,146 @@ Sets it: how fast Samus drops from the wall once the beam lets her go: down fast
 | `x` | number | How fast Samus drops from the wall once the beam lets her go: down faster and faster, and left ever more slowly. Across. |
 | `y` | number | How fast Samus drops from the wall once the beam lets her go: down faster and faster, and left ever more slowly. Down. |
 
+#### `self:samus_can_stand()`
+
+Whether Samus, as the beam let her go, had the strength to get to her feet once she is on her knees.
+
+**Gives** boolean.
+
+#### `self:set_samus_can_stand(samus_can_stand)`
+
+Sets it: whether Samus, as the beam let her go, had the strength to get to her feet once she is on her knees.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus_can_stand` | boolean | Whether Samus, as the beam let her go, had the strength to get to her feet once she is on her knees. |
+
+#### `self:third()`
+
+What she is doing in her last form, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
+#### `self:third_walk()`
+
+How she walks in her last form, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
+#### `self:walk_roll()`
+
+The number her last walk was given this update, whose second binary digit says how fast a step forward is.
+
+**Gives** whole number.
+
+#### `self:set_walk_roll(walk_roll)`
+
+Sets it: the number her last walk was given this update, whose second binary digit says how fast a step forward is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `walk_roll` | whole number | The number her last walk was given this update, whose second binary digit says how fast a step forward is. |
+
+#### `self:third_neck()`
+
+What her neck does in her last form, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
+#### `self:third_neck_timer()`
+
+How many more updates her neck is thrown back, or swings down after it.
+
+**Gives** whole number.
+
+#### `self:set_third_neck_timer(third_neck_timer)`
+
+Sets it: how many more updates her neck is thrown back, or swings down after it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `third_neck_timer` | whole number | How many more updates her neck is thrown back, or swings down after it. |
+
+#### `self:third_target_x()`
+
+How far across the room her step takes her in her last form, in pixels.
+
+**Gives** whole number.
+
+#### `self:set_third_target_x(third_target_x)`
+
+Sets it: how far across the room her step takes her in her last form, in pixels.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `third_target_x` | whole number | How far across the room her step takes her in her last form, in pixels. |
+
+#### `self:lights_out()`
+
+Her room's colours with its lights out, and at each step of their coming back, as her data gives them ("room_lights": "out", and the list "back", whose last stays).
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_lights_out(lights_out)`
+
+Sets it: her room's colours with its lights out, and at each step of their coming back, as her data gives them ("room_lights": "out", and the list "back", whose last stays).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `lights_out` | something of the game's own, to keep and to give back | Her room's colours with its lights out, and at each step of their coming back, as her data gives them ("room_lights": "out", and the list "back", whose last stays). |
+
+#### `self:lights_back()`
+
+Her room's colours at each step of its lights coming back, in order; the last stays.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:lights_back_words()`
+
+The word that has her room shown at each step of its lights coming back, by the step's number (told of room).
+
+**Gives** table, a list of text.
+
+#### `self:set_lights_back_words(lights_back_words)`
+
+Sets it: the word that has her room shown at each step of its lights coming back, by the step's number (told of room).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `lights_back_words` | table, a list of text | The word that has her room shown at each step of its lights coming back, by the step's number (told of room). |
+
+#### `self:finish_off()`
+
+The step of her finishing off Samus she is at, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
+#### `self:again()`
+
+Whether the step of her late fight's stage asked for the next to be played on this update too.
+
+**Gives** boolean.
+
+#### `self:set_again(again)`
+
+Sets it: whether the step of her late fight's stage asked for the next to be played on this update too.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `again` | boolean | Whether the step of her late fight's stage asked for the next to be played on this update too. |
+
+#### `self:drain()`
+
+The step of her draining she is at, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
+#### `self:revival()`
+
+The step of her coming back she is at, each stage of it a state of its own.
+
+**Gives** the name of the state it is in.
+
 #### `self:baby_called()`
 
 Whether the giant Metroid has been brought into the room and is not known to be dead, by which she picks the volley she fires.
@@ -1735,6 +2067,20 @@ Sets it: the giant Metroid; null before it comes and once it is dead.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `baby_field` | mother_brain_baby; may be left out | The giant Metroid; null before it comes and once it is dead. |
+
+#### `self:baby_brought()`
+
+The giant Metroid she brought, kept for as long as it is in the room, whatever her fight has come to.
+
+**Gives** mother_brain_baby or nil.
+
+#### `self:set_baby_brought(baby_brought?)`
+
+Sets it: the giant Metroid she brought, kept for as long as it is in the room, whatever her fight has come to.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `baby_brought` | mother_brain_baby; may be left out | The giant Metroid she brought, kept for as long as it is in the room, whatever her fight has come to. |
 
 #### `self:baby_attacks()`
 
@@ -1819,62 +2165,6 @@ Sets it: the number of the rainbow's colour she shows next, counted on without e
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `rainbow_colour` | whole number | The number of the rainbow's colour she shows next, counted on without end. |
-
-#### `self:stagger()`
-
-The number in staggers of the stage of her stagger she is at.
-
-**Gives** whole number.
-
-#### `self:set_stagger(stagger)`
-
-Sets it: the number in staggers of the stage of her stagger she is at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stagger` | whole number | The number in staggers of the stage of her stagger she is at. |
-
-#### `self:stagger_pause()`
-
-How many more updates she pauses at the end of that stage; none while she walks.
-
-**Gives** whole number.
-
-#### `self:set_stagger_pause(stagger_pause)`
-
-Sets it: how many more updates she pauses at the end of that stage; none while she walks.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stagger_pause` | whole number | How many more updates she pauses at the end of that stage; none while she walks. |
-
-#### `self:stagger_speed()`
-
-How fast she staggers, as the walks are named, taken from the stage once a turn of it has begun.
-
-**Gives** text.
-
-#### `self:set_stagger_speed(stagger_speed)`
-
-Sets it: how fast she staggers, as the walks are named, taken from the stage once a turn of it has begun.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `stagger_speed` | text | How fast she staggers, as the walks are named, taken from the stage once a turn of it has begun. |
-
-#### `self:samus_can_stand()`
-
-Whether Samus, as the beam let her go, had the strength to get to her feet once she is on her knees.
-
-**Gives** boolean.
-
-#### `self:set_samus_can_stand(samus_can_stand)`
-
-Sets it: whether Samus, as the beam let her go, had the strength to get to her feet once she is on her knees.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus_can_stand` | boolean | Whether Samus, as the beam let her go, had the strength to get to her feet once she is on her knees. |
 
 #### `self:bombs()`
 
@@ -2028,110 +2318,6 @@ Sets it: the session's escape's countdown, handed as this is made.
 | --- | --- | --- |
 | `escape` | something of the game's own, to keep and to give back | The session's escape's countdown, handed as this is made. |
 
-#### `self:death_explosions()`
-
-Where she bursts as she dies, from her body, in groups of four taken in turn.
-
-**Gives** table, a list of table, a list of table of `x`, `y`.
-
-#### `self:escape_door_dust()`
-
-Where the dust and blasts go off at the way out, in the room, taken in turn.
-
-**Gives** table, a list of table of `x`, `y`.
-
-#### `self:door_fragments()`
-
-The pieces the way out is blown into, all thrown at once.
-
-**Gives** table, a list of something of the game's own, to keep and to give back.
-
-#### `self:flying_fragments()`
-
-The pieces of the way out in flight now.
-
-**Gives** table, a list of something of the game's own, to keep and to give back.
-
-#### `self:body_blasts()`
-
-The bursts of her death still playing, each with where it stays from her body.
-
-**Gives** table, a list of table of `blast`, `from_x`, `from_y`.
-
-#### `self:escape_door_change()`
-
-The change to the terrain that opens the way out; null until her values are read.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_escape_door_change(escape_door_change?)`
-
-Sets it: the change to the terrain that opens the way out; null until her values are read.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `escape_door_change` | something of the game's own, to keep and to give back; may be left out | The change to the terrain that opens the way out; null until her values are read. |
-
-#### `self:third()`
-
-What she is doing in her last form, each stage of it a state of its own.
-
-**Gives** the name of the state it is in.
-
-#### `self:third_walk()`
-
-How she walks in her last form, each stage of it a state of its own.
-
-**Gives** the name of the state it is in.
-
-#### `self:walk_roll()`
-
-The number her last walk was given this update, whose second binary digit says how fast a step forward is.
-
-**Gives** whole number.
-
-#### `self:set_walk_roll(walk_roll)`
-
-Sets it: the number her last walk was given this update, whose second binary digit says how fast a step forward is.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `walk_roll` | whole number | The number her last walk was given this update, whose second binary digit says how fast a step forward is. |
-
-#### `self:third_neck()`
-
-What her neck does in her last form, each stage of it a state of its own.
-
-**Gives** the name of the state it is in.
-
-#### `self:third_neck_timer()`
-
-How many more updates her neck is thrown back, or swings down after it.
-
-**Gives** whole number.
-
-#### `self:set_third_neck_timer(third_neck_timer)`
-
-Sets it: how many more updates her neck is thrown back, or swings down after it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `third_neck_timer` | whole number | How many more updates her neck is thrown back, or swings down after it. |
-
-#### `self:third_target_x()`
-
-How far across the room her step takes her in her last form, in pixels.
-
-**Gives** whole number.
-
-#### `self:set_third_target_x(third_target_x)`
-
-Sets it: how far across the room her step takes her in her last form, in pixels.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `third_target_x` | whole number | How far across the room her step takes her in her last form, in pixels. |
-
 #### `self:death()`
 
 The step of her death she is at, each stage of it a state of its own.
@@ -2152,123 +2338,75 @@ Sets it: how many more updates until she next bursts, or the way out does.
 | --- | --- | --- |
 | `burst_wait` | whole number | How many more updates until she next bursts, or the way out does. |
 
-#### `self:next_burst()`
-
-The number in death explosions of the group she next bursts at.
-
-**Gives** whole number.
-
-#### `self:set_next_burst(next_burst)`
-
-Sets it: the number in death explosions of the group she next bursts at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `next_burst` | whole number | The number in death explosions of the group she next bursts at. |
-
-#### `self:next_door_dust()`
-
-The number in escape door dust of the place the way out next bursts at.
-
-**Gives** whole number.
-
-#### `self:set_next_door_dust(next_door_dust)`
-
-Sets it: the number in escape door dust of the place the way out next bursts at.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `next_door_dust` | whole number | The number in escape door dust of the place the way out next bursts at. |
-
-#### `self:fade_step()`
-
-The step of her body's fading, or of her brain's greying, that comes next.
-
-**Gives** whole number.
-
-#### `self:set_fade_step(fade_step)`
-
-Sets it: the step of her body's fading, or of her brain's greying, that comes next.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `fade_step` | whole number | The step of her body's fading, or of her brain's greying, that comes next. |
-
-#### `self:fade_wait()`
-
-How many more updates until that step.
-
-**Gives** whole number.
-
-#### `self:set_fade_wait(fade_wait)`
-
-Sets it: how many more updates until that step.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `fade_wait` | whole number | How many more updates until that step. |
-
-#### `self:brain_fall()`
-
-How fast her brain falls to the floor, its whole pixels alone moving it.
-
-**Gives** number.
-
-#### `self:set_brain_fall(brain_fall)`
-
-Sets it: how fast her brain falls to the floor, its whole pixels alone moving it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `brain_fall` | number | How fast her brain falls to the floor, its whole pixels alone moving it. |
-
-#### `self:brain_detached()`
-
-Whether her brain has come away from her body; nothing asks it.
-
-**Gives** boolean.
-
-#### `self:set_brain_detached(brain_detached)`
-
-Sets it: whether her brain has come away from her body; nothing asks it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `brain_detached` | boolean | Whether her brain has come away from her body; nothing asks it. |
-
-#### `self:rot()`
-
-The crumbling of her corpse's rows; null until it begins.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_rot(rot?)`
-
-Sets it: the crumbling of her corpse's rows; null until it begins.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `rot` | something of the game's own, to keep and to give back; may be left out | The crumbling of her corpse's rows; null until it begins. |
-
-#### `self:escape_text_done()`
-
-Whether she has been told that the escape's warning is written out.
-
-**Gives** boolean.
-
-#### `self:set_escape_text_done(escape_text_done)`
-
-Sets it: whether she has been told that the escape's warning is written out.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `escape_text_done` | boolean | Whether she has been told that the escape's warning is written out. |
-
 ### mother_brain: what your code may give
+
+#### `step_death(self, samus)`
+
+Plays one step of her death and of the escape's beginning.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player, let go of as the escape begins if she is still on her knees. |
+
+**Gives** boolean: whether the next step is played within this update too.
+
+#### `burst(self, mixed)`
+
+She bursts every so often at the next group of places in turn: smoke at two of them early on; later, at all four, smoke mostly, a small blast sometimes and now and then a big one.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `mixed` | boolean | Whether it is the later kind, at all four places of a group and nearly twice as often. |
+
+#### `step_body_blasts(self)`
+
+Her bursts stay on her body as it moves.
+
+#### `rot_corpse(self)`
+
+Her corpse crumbles from the bottom up, a row at a time, each leaving a puff of dust beside it. Returns whether any of it is left.
+
+**Gives** boolean: true while any of it is left.
+
+#### `step_drain(self)`
+
+Plays one step of her being drained by the giant Metroid.
+
+**Gives** boolean: whether the next step is played within this update too.
+
+#### `step_stagger(self)`
+
+Her stagger: forward and back across the room, more slowly each time, with a pause at each end. Returns whether the last of it is done.
+
+**Gives** boolean: true once the last of it is over.
+
+#### `keep_shaking(self)`
+
+The room does not stop shaking once the alarm has started: whenever something has given its shake a length and that has run out, it shakes on again with no length, with whatever look the room's shake has by then.
+
+#### `burst_at_escape_door(self)`
+
+Dust and blasts go off at the way out, at its places in turn.
+
+#### `step_flying_fragments(self)`
+
+The pieces of the way out fly into the room, slowing and falling, and end in dust.
 
 #### `told_when_locked(self)`
 
 What is told "close" as Samus is held still once the wall has been shut behind her and a pause has passed: the part of the room the view is then kept out of. The cartridge shuts the view in with that hold, not with the wall.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `stopped_as_she_falls(self)`
+
+What is told "stop" as she seems to die: her Rinkas' sources.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `told_of_room(self)`
+
+What changes her room for her. It is told "set_up" as her room is set up: the acid is sent on its rise. It is told "wall_off" as her seeming death begins: the way back is walled off, and her way out too where it stands open. It is told "flash_begins" as her room begins to flash: the ceiling's patch is laid and the acid drains. It is told "pipe_falls_" and a pipe's number, counted from none in the order they let go, the update after that pipe lets go: where it stood is cleared. It is told "brain_lands" as her brain comes to rest on the floor: the acid lies still. It is told "mural_shows_" and a row's number, counted from none, as that row of the wall behind her shows through. It is told "escape_begins" as the dust at her way out ends, after her death: the escape is recorded as started. It is told "way_out_opens" as she blows her way out open: the way out's patch is laid. It is told "flash_" and an image's number, counted from none, each update her room flashes: the room is shown in that image's colours, and "brain_lands" has it keep its steady grey. It is told "lights_out" as the giant Metroid is struck its last, and "lights_back_" and a step's number, counted from none, as the room's lights come back a step at a time.
 
 **Gives** something of the game's own, to keep and to give back.
 
@@ -2280,7 +2418,7 @@ The part of a pixel, down, left in the first of those places, which the giant Me
 
 #### `step_room_flash(self)`
 
-Shows her room's flash one update further on. Its images are counted from the update it starts, which shows none, so the first is seen one update less than the rest.
+Shows her room's flash one update further on, by telling what changes her room the image it has come to (told of room). Its images are counted from the update it starts, which shows none, so the first is seen one update less than the rest.
 
 #### `read_fake_death_values(self)`
 
@@ -2336,72 +2474,45 @@ Her brain comes to rest on the floor, and the room is still.
 
 Moves her rising on by one update, at the end of which her second fight begins.
 
-#### `baby(self)`
+#### `step_finish_off(self, samus)`
 
-The definition of the giant Metroid that comes to Samus's aid, a data file of the assets.
-
-**Gives** text.
-
-#### `told_when_escape_begins(self)`
-
-What is told to "start" as the alarm of her death begins: the room sequence that writes the warning out, which she waits for.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `late_stage(self)`
-
-The part of her late fight she is in.
-
-**Gives** one of "rainbow_beam", "finishing_off", "drained", "reviving", "third_phase", "dying".
-
-#### `rainbow_stage(self)`
-
-The step of her rainbow beam she is at.
-
-**Gives** one of "extend_neck", "start_charging", "retract_neck", "wait_for_charge", "extend_neck_down", "start_firing", "move_samus_toward_wall", "pin_samus_to_wall", "start_draining_samus", "draining_samus", "finish_firing", "let_samus_fall", "wait_for_samus_to_land", "lower_head", "decide_next_action".
-
-#### `is_drained_lifeless(self)`
-
-Whether the Metroid has drained the life from her; she stays so until she wakes.
-
-**Gives** boolean.
-
-#### `read_late_fight_values(self)`
-
-Takes what her values give of her great beam, and then of her death.
-
-#### `begin_late_fight(self)`
-
-Her second health is gone: she begins to gather her great beam.
-
-#### `step_late_fight(self, samus)`
-
-Moves her late fight on by one update: a step that says so goes straight on into the next within it. Her colours and her beam are shown after.
+Plays one step of her finishing off a weak Samus.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `samus` | player | The player she fights. |
+| `samus` | player | The player she toys with. |
 
-#### `on_late_fight_head_hit(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, missile)`
+**Gives** boolean: whether the next step is played within this update too.
 
-What a hit on her head does to her advance in the late fight.
+#### `toy_with_samus(self, samus)`
 
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
-| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
-| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
-| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-| `missile` | boolean | Whether it is a missile's or a super missile's, which takes all of her advance. |
-
-#### `on_late_fight_head_cue(self, parts, samus)`
-
-Acts on the cues of her brain's timelines that only her late fight gives.
+With Samus on her knees she mostly watches, now and then leaning down over her or standing again, and now and then spitting rings or a bomb, though never what would kill. Once four rings would nearly do it, she stops.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `parts` | something of the game's own, to keep and to give back | The cue, its name and what follows it. |
-| `samus` | player | Samus, whom she strikes at. |
+| `samus` | player | The player, asked how much energy they have and would lose to her shots. |
+
+#### `hit_of(self, shot)`
+
+The hit of one of her shots.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot's name in her data. |
+
+**Gives** damage: whole number, kinds: text, the hit's kinds with a space between each: the hit, as the shot would do it.
+
+#### `maybe_change_posture(self, roll)`
+
+One time in four she changes how she stands: leaning down if upright, and upright if leaning.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `roll` | whole number | The number drawn, whose lowest eight binary digits decide it. |
+
+#### `call_baby(self)`
+
+Brings the giant Metroid into the room.
 
 #### `begin_extending_neck(self)`
 
@@ -2526,6 +2637,97 @@ Lets Samus drop from the wall, drifting back from it. Returns whether she has la
 
 Shows the beam as a wedge from her mouth, as wide as it has grown.
 
+#### `step_third_phase(self)`
+
+Plays one step of her fight in her last form.
+
+**Gives** boolean: whether the next step is played within this update too.
+
+#### `step_third_walk(self, roll)`
+
+Her walking in her last form. Left alone she earns her way to a step forward and then keeps coming; with her advance spent by Samus's shots she backs off fast, then a little more, and starts again.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `roll` | whole number | The number last drawn, whose second binary digit says how fast a step forward is. |
+
+#### `step_third_neck(self)`
+
+Her neck in her last form: it bobs, and after the hyper beam throws her head back, swings down again for a volley.
+
+#### `baby(self)`
+
+The definition of the giant Metroid that comes to Samus's aid, a data file of the assets.
+
+**Gives** text.
+
+#### `told_when_escape_begins(self)`
+
+What is told to "start" as the alarm of her death begins: the room sequence that writes the warning out, which she waits for.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `late_stage(self)`
+
+The part of her late fight she is in.
+
+**Gives** one of "rainbow_beam", "finishing_off", "drained", "reviving", "third_phase", "dying".
+
+#### `rainbow_stage(self)`
+
+The step of her rainbow beam she is at.
+
+**Gives** one of "extend_neck", "start_charging", "retract_neck", "wait_for_charge", "extend_neck_down", "start_firing", "move_samus_toward_wall", "pin_samus_to_wall", "start_draining_samus", "draining_samus", "finish_firing", "let_samus_fall", "wait_for_samus_to_land", "lower_head", "decide_next_action".
+
+#### `baby_there(self)`
+
+The giant Metroid while it is in the room, alive and not on its way out, as her rings ask, which it shields Samus from; null otherwise.
+
+**Gives** mother_brain_baby or nil.
+
+#### `is_drained_lifeless(self)`
+
+Whether the Metroid has drained the life from her; she stays so until she wakes.
+
+**Gives** boolean.
+
+#### `read_late_fight_values(self)`
+
+Takes what her values give of her great beam, and then of her death.
+
+#### `begin_late_fight(self)`
+
+Her second health is gone: she begins to gather her great beam.
+
+#### `step_late_fight(self, samus)`
+
+Moves her late fight on by one update: a step that says so goes straight on into the next within it. Her colours and her beam are shown after.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | The player she fights. |
+
+#### `on_late_fight_head_hit(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, missile)`
+
+What a hit on her head does to her advance in the late fight.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+| `missile` | boolean | Whether it is a missile's or a super missile's, which takes all of her advance. |
+
+#### `on_late_fight_head_cue(self, parts, samus)`
+
+Acts on the cues of her brain's timelines that only her late fight gives.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `parts` | something of the game's own, to keep and to give back | The cue, its name and what follows it. |
+| `samus` | player | Samus, whom she strikes at. |
+
 #### `is_dark(self)`
 
 Whether her glows give off nothing now: they shine only while her colours go round the rainbow as she fires her beam, her body flashing every colour in turn with it.
@@ -2535,96 +2737,6 @@ Whether her glows give off nothing now: they shine only while her colours go rou
 #### `step_late_colours(self)`
 
 Her colours: every colour in turn while her beam fires, and by her health once she has come back.
-
-#### `step_finish_off(self, samus)`
-
-Plays one step of her finishing off a weak Samus.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player she toys with. |
-
-**Gives** boolean: whether the next step is played within this update too.
-
-#### `toy_with_samus(self, samus)`
-
-With Samus on her knees she mostly watches, now and then leaning down over her or standing again, and now and then spitting rings or a bomb, though never what would kill. Once four rings would nearly do it, she stops.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player, asked how much energy they have and would lose to her shots. |
-
-#### `hit_of(self, shot)`
-
-The hit of one of her shots.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot's name in her data. |
-
-**Gives** damage: whole number, kinds: text, the hit's kinds with a space between each: the hit, as the shot would do it.
-
-#### `maybe_change_posture(self, roll)`
-
-One time in four she changes how she stands: leaning down if upright, and upright if leaning.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `roll` | whole number | The number drawn, whose lowest eight binary digits decide it. |
-
-#### `call_baby(self)`
-
-Brings the giant Metroid into the room.
-
-#### `stumble_from_baby(self)`
-
-The Metroid has flown into her face: she stumbles back a step.
-
-#### `be_drained_by_baby(self)`
-
-The Metroid has latched on and begun to drain her.
-
-#### `prepare_for_last_baby_attack(self)`
-
-The Metroid, hurt, has let go of Samus: she backs off for her last volley at it.
-
-#### `fire_last_baby_attack(self)`
-
-The Metroid is coming at her: she fires her last volley at it.
-
-#### `begin_third_phase(self)`
-
-The Metroid is dead and Samus has its gift: her last form's fight begins.
-
-#### `put_lights_out(self)`
-
-Puts her room's lights out: the room's own pictures in the colours her data gives for it.
-
-#### `lights_back_steps(self)`
-
-How many steps her room's lights come back by.
-
-**Gives** whole number.
-
-#### `show_lights_back(self, step)`
-
-Shows one step of her room's lights coming back; the last stays.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `step` | whole number | The step, counted from none and less than lights back steps. |
-
-#### `step_drain(self)`
-
-Plays one step of her being drained by the giant Metroid.
-
-**Gives** boolean: whether the next step is played within this update too.
-
-#### `step_stagger(self)`
-
-Her stagger: forward and back across the room, more slowly each time, with a pause at each end. Returns whether the last of it is done.
-
-**Gives** boolean: true once the last of it is over.
 
 #### `step_revival(self)`
 
@@ -2780,63 +2892,43 @@ Told a word by a trigger of the room, a rule or another thing of it.
 | --- | --- | --- |
 | `what` | text | The word; one she does not know is an error. |
 
-#### `step_third_phase(self)`
+#### `stumble_from_baby(self)`
 
-Plays one step of her fight in her last form.
+The Metroid has flown into her face: she stumbles back a step.
 
-**Gives** boolean: whether the next step is played within this update too.
+#### `be_drained_by_baby(self)`
 
-#### `step_third_walk(self, roll)`
+The Metroid has latched on and begun to drain her.
 
-Her walking in her last form. Left alone she earns her way to a step forward and then keeps coming; with her advance spent by Samus's shots she backs off fast, then a little more, and starts again.
+#### `prepare_for_last_baby_attack(self)`
 
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `roll` | whole number | The number last drawn, whose second binary digit says how fast a step forward is. |
+The Metroid, hurt, has let go of Samus: she backs off for her last volley at it.
 
-#### `step_third_neck(self)`
+#### `fire_last_baby_attack(self)`
 
-Her neck in her last form: it bobs, and after the hyper beam throws her head back, swings down again for a volley.
+The Metroid is coming at her: she fires her last volley at it.
 
-#### `step_death(self, samus)`
+#### `begin_third_phase(self)`
 
-Plays one step of her death and of the escape's beginning.
+The Metroid is dead and Samus has its gift: her last form's fight begins.
 
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `samus` | player | The player, let go of as the escape begins if she is still on her knees. |
+#### `put_lights_out(self)`
 
-**Gives** boolean: whether the next step is played within this update too.
+Puts her room's lights out, by telling what changes her room (told of room): the room's own pictures in the colours her data gives for it.
 
-#### `keep_shaking(self)`
+#### `lights_back_steps(self)`
 
-The room does not stop shaking once the alarm has started: whenever something has given its shake a length and that has run out, it shakes on again with no length, with whatever look the room's shake has by then.
+How many steps her room's lights come back by.
 
-#### `burst(self, mixed)`
+**Gives** whole number.
 
-She bursts every so often at the next group of places in turn: smoke at two of them early on; later, at all four, smoke mostly, a small blast sometimes and now and then a big one.
+#### `show_lights_back(self, step)`
+
+Shows one step of her room's lights coming back, by telling what changes her room (told of room); the last stays.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `mixed` | boolean | Whether it is the later kind, at all four places of a group and nearly twice as often. |
-
-#### `step_body_blasts(self)`
-
-Her bursts stay on her body as it moves.
-
-#### `rot_corpse(self)`
-
-Her corpse crumbles from the bottom up, a row at a time, each leaving a puff of dust beside it. Returns whether any of it is left.
-
-**Gives** boolean: true while any of it is left.
-
-#### `burst_at_escape_door(self)`
-
-Dust and blasts go off at the way out, at its places in turn.
-
-#### `step_flying_fragments(self)`
-
-The pieces of the way out fly into the room, slowing and falling, and end in dust.
+| `step` | whole number | The step, counted from none and less than lights back steps. |
 
 #### `push_unhittable_updates(self)`
 
@@ -2936,7 +3028,7 @@ The angle of the upper part of her neck, in 256ths of a step of angle.
 
 #### `neck_turn(self)`
 
-How fast her neck turns, in 256ths of a step of angle an update.
+How fast her neck turns, in 256ths of a step of angle an update: its steady speed from when her values are read, until something sets it.
 
 **Gives** whole number.
 
@@ -3133,13 +3225,3 @@ The speed a blast that follows something leaves in the place it holds among the 
 | `from_y` | number | How far the blast lies from what it follows; its whole pixels alone count. Down. |
 
 **Gives** x: number, y: number: the speed left.
-
-#### `number(self, text)`
-
-The whole number a part of a cue writes.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `text` | text | The part between two of the cue's colons. |
-
-**Gives** whole number: the number.

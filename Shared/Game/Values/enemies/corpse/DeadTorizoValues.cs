@@ -21,4 +21,7 @@ public sealed partial class DeadTorizoValues : HuskValues
     public int SandLineUpdates { get; set; } = 15;
     /// <summary>The areas of it that crumble at a touch.</summary>
     public List<DeadTorizoAreaData> TouchAreas { get; set; } = [];
+
+    /// <summary>What the speed it sinks at grows by each update, in pixels an update.</summary>
+    public Pixels SinkGain { get; set; }
 }

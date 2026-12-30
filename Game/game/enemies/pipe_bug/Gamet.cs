@@ -38,14 +38,7 @@ public partial class Gamet : Enemy
     [Export]
     public virtual double Speed { get; set; } = 2;
 
-    /// <summary>
-    /// The places of the five, the leader's first and then the others in the order they are made: how far below where it
-    /// stops rising each spreads out to, in pixels, above when negative and nowhere when nothing; and how many updates
-    /// after it stops rising it flies off.
-    /// </summary>
-    private static readonly (int SpreadDown, int DepartureWait)[] Formation = [(0, 104), (-16, 96), (-32, 88), (16, 112), (32, 120)];
-
-    /// <summary>Which of the places of <see cref="Formation"/> is its own; the first is the leader's.</summary>
+    /// <summary>Which of the places of <see cref="GametValues.Formation"/> is its own; the first is the leader's.</summary>
     private int _place;
 
     /// <summary>Whether the others of its five have been made: by it, by the leader that made it, or by the one it comes back in place of.</summary>
@@ -76,7 +69,7 @@ public partial class Gamet : Enemy
     protected override void OnEnterRoom()
     {
         _pipe = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
-        _departsIn = Formation[_place].DepartureWait;
+        _departsIn = Values.Formation[_place].DepartureWait;
         Play("rising_left");
         Visual?.SetShown(false);
         if (!_fiveMade)
@@ -94,7 +87,7 @@ public partial class Gamet : Enemy
         Group = Name;
         foreach (Collider collider in EntityNode.CollidersOf(this))
             Room.Collision.Register(collider);
-        for (int place = 1; place < Formation.Length; place++)
+        for (int place = 1; place < Values.Formation.Count; place++)
         {
             var other = (Gamet)Room.Content.MakeEnemy(DataFile);
             (other._place, other._fiveMade) = (place, true);
@@ -140,7 +133,7 @@ public partial class Gamet : Enemy
             // Only the leader moves the five on, and only once every one of them is back in the pipe: one killed
             // holds the rest back until it is there again.
             List<Gamet> five = [.. gamet.Five()];
-            return gamet.Leads && five.Count == Formation.Length && five.All(member => member.IsInPipe) ? new WaitingForSamus() : this;
+            return gamet.Leads && five.Count == gamet.Values.Formation.Count && five.All(member => member.IsInPipe) ? new WaitingForSamus() : this;
         }
     }
 
@@ -186,7 +179,7 @@ public partial class Gamet : Enemy
         public override State<Gamet> Step(Gamet gamet)
         {
             gamet.Tick();
-            int spreadDown = Formation[gamet._place].SpreadDown;
+            int spreadDown = gamet.Values.Formation[gamet._place].SpreadDown;
             if (spreadDown == 0)
                 return new WaitingToFly();
             gamet.Position += PixelOffset.FromWhole(0, spreadDown < 0 ? -gamet.Values.RiseSpeed : gamet.Values.RiseSpeed);
@@ -207,7 +200,7 @@ public partial class Gamet : Enemy
             gamet.Tick();
             if (gamet._departsIn > 0)
                 return this;
-            gamet._departsIn = Formation[gamet._place].DepartureWait;
+            gamet._departsIn = gamet.Values.Formation[gamet._place].DepartureWait;
             gamet.Facing = gamet.Target.X.Whole >= gamet.Position.X.Whole ? Facing.Right : Facing.Left;
             gamet.Play(gamet.Facing == Facing.Right ? "flying_right" : "flying_left", restart: true);
             return new Flying();

@@ -1,0 +1,34 @@
+{
+ "opening_updates": 9,
+ "music_wait": 14,
+ "fade_updates": 30,
+ "fade_levels": 15,
+ "title_fade_updates": 24,
+ "explosion_hold_updates": 192,
+ "zebes_hold_updates": 64,
+ "ceres_centre": { "x": 52, "y": 48 },
+ "zebes_centre": { "x": 56, "y": 24 },
+ "blast_oval_points": 128,
+ "blast_drift": { "x": 0.25, "y": -0.0625 },
+ "first_blasts": [
+  { "x": 16, "y": -16, "delay": 1 },
+  { "x": -16, "y": 16, "delay": 16 },
+  { "x": 16, "y": 16, "delay": 32 },
+  { "x": -16, "y": -16, "delay": 48 },
+  { "x": 0, "y": 0, "delay": 64 }
+ ],
+ "following_blasts": [
+  { "x": 14, "y": -8 },
+  { "x": 8, "y": 12 },
+  { "x": -16, "y": 12 },
+  { "x": -8, "y": -14 },
+  { "x": 0, "y": 0 },
+  { "x": 16, "y": 14 }
+ ],
+ "last_blasts": [
+  { "x": 8, "y": -4, "delay": 1 },
+  { "x": 12, "y": 8, "delay": 4 },
+  { "x": -8, "y": -10, "delay": 8 },
+  { "x": -12, "y": 12, "delay": 16 }
+ ]
+}

@@ -44,14 +44,12 @@ public partial class TorizoSuperMissile : CuedProjectile
         {
             case "aim":
                 // The aim is kept to the half of the circle on the side named, by turning it right about if need be. As
-                // the cartridge counts an angle: none right, a quarter turn up.
+                // the cartridge counts an angle: none right, a quarter turn up, which is a quarter turn short of a heading
+                // from straight down.
                 int aim = CartridgeAngles.AimAngle(room.Player.Position.X.Whole - Position.X.Whole, room.Player.Position.Y.Whole - Position.Y.Whole);
                 int fromUp = Turns.Wrap(Turns.PerTurn / 4 - aim) % (Turns.PerTurn / 2);
                 int kept = Turns.PerTurn / 4 - (cue[1] == "left" ? fromUp + Turns.PerTurn / 2 : fromUp);
-                int speedIn256ths = Values.ThrowSpeed * 256;
-                Speed = new PixelVelocity(
-                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, kept + Turns.PerTurn / 4)),
-                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, kept + Turns.PerTurn / 2)));
+                Speed = CartridgeAngles.AlongHeadingFromDown(Values.ThrowSpeed * 256, kept + Turns.PerTurn / 4);
                 break;
             case "throw":
                 _thrown = true;
@@ -68,7 +66,7 @@ public partial class TorizoSuperMissile : CuedProjectile
         if (!_thrown)
         {
             if (_holder is { } holder && IsInstanceValid(holder))
-                Position = holder.Position + holder.Ahead(PixelOffset.FromWhole(32, -52));
+                Position = holder.Position + holder.Ahead(PixelOffset.FromWhole(Values.HeldOffset.X, Values.HeldOffset.Y));
             return;
         }
 

@@ -3,6 +3,7 @@ using Engine.Core;
 using Engine.Input;
 using Engine.Tests;
 using Game.Menus;
+using Game.WaysToPlay;
 
 namespace Game.Tests.Mods.Randomizer;
 

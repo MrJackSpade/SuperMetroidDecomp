@@ -40,14 +40,14 @@ public partial class TorizoOrb : CuedProjectile
         if (landed && Values.Bounces)
         {
             // Half its fall comes back as rise.
-            Pixels rise = -Speed.Y.Share(1, 2);
+            Pixels rise = -Speed.Y.Share(1, Values.BounceRiseDivisor);
             Speed = new PixelVelocity(Dragged(Speed.X, Pixels.FromNumber(Values.BounceDrag)), rise);
-            landed = rise.IsNegative && rise >= Pixels.FromNumber(-0.5);
+            landed = rise.IsNegative && rise >= Pixels.FromNumber(-Values.LeastBounceRise);
         }
 
         if (landed)
         {
-            Position = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole / 16 * 16 + 6);
+            Position = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole / 16 * 16 + Values.FloorImpactDepth);
             Burst("floor_impact");
             return;
         }

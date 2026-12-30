@@ -32,16 +32,16 @@ public partial class BlastSheet : Node
         ("eye_door_spit_burst", "enemies/eye_door_spit/burst.json"), ("eye_door_spit_shot", "enemies/eye_door_spit/shot.json"),
     ];
 
-    /// <summary>The enemy spits built in 3D (SpitInDepth): each picture shown on its own for a while, then captured.</summary>
-    private static readonly (string Row, string Picture)[] Spits =
+    /// <summary>The enemy spits built in 3D (SpitInDepth): each picture shown on its own for a while, as the form the step that shows it names, then captured.</summary>
+    private static readonly (string Row, string Picture, string Form)[] Spits =
     [
-        ("fune_fireball", "enemies/fune/fireball_left/projectile_fune_namihe_fireball_left_trailing.png"),
-        ("fune_fireball", "enemies/fune/fireball_left/projectile_fune_namihe_fireball_left_round.png"),
-        ("fune_fireball", "enemies/fune/fireball_left/projectile_fune_namihe_fireball_left_dissolving.png"),
-        ("eye_door_spit", "enemies/eye_door_spit/fired/projectile_eye_door_ball_ring_faint.png"),
-        ("eye_door_spit", "enemies/eye_door_spit/fired/projectile_eye_door_ball_ring.png"),
-        ("eye_door_spit", "enemies/eye_door_spit/fired/projectile_eye_door_ball_ring_cored.png"),
-        ("eye_door_spit", "enemies/eye_door_spit/fired/projectile_eye_door_ball_whole.png"),
+        ("fune_fireball", "enemies/fune/fireball_left/projectile_fune_namihe_fireball_left_trailing.png", "fireball_left"),
+        ("fune_fireball", "enemies/fune/fireball_left/projectile_fune_namihe_fireball_left_round.png", "fireball_left"),
+        ("fune_fireball", "enemies/fune/fireball_left/projectile_fune_namihe_fireball_left_dissolving.png", "fireball_left"),
+        ("eye_door_spit", "enemies/eye_door_spit/fired/projectile_eye_door_ball_ring_faint.png", "eye_door_ball_ring_faint"),
+        ("eye_door_spit", "enemies/eye_door_spit/fired/projectile_eye_door_ball_ring.png", "eye_door_ball_ring"),
+        ("eye_door_spit", "enemies/eye_door_spit/fired/projectile_eye_door_ball_ring_cored.png", "eye_door_ball_ring_cored"),
+        ("eye_door_spit", "enemies/eye_door_spit/fired/projectile_eye_door_ball_whole.png", "eye_door_ball_whole"),
     ];
 
     /// <summary>The assets, read as the game reads them: a picture is kept by what it shows, not at its name's path.</summary>
@@ -58,6 +58,9 @@ public partial class BlastSheet : Node
 
     /// <summary>How many updates the spit has been shown for; it is captured at 20.</summary>
     private int _spitAge;
+
+    /// <summary>The world's light the spits' lights are steadied by, flashes not softened, made with the first spit under the node of their lights.</summary>
+    private Engine.World.WorldLight? _world;
 
     /// <summary>What was captured so far, a line of JSON to each: its row, the picture it stands beside, and its own file.</summary>
     private readonly List<string> _manifest = [];
@@ -132,15 +135,18 @@ public partial class BlastSheet : Node
                 // Each picture is captured at the middle of the updates it is shown for.
                 _captures = [];
                 int at = 0;
-                foreach (Engine.Shared.TimelineStep step in Engine.Shared.FrameTimeline.Read(Library, Blasts[_blast].Timeline).Steps)
+                IReadOnlyList<Engine.Shared.TimelineStep> steps = Engine.Shared.FrameTimeline.Read(Library, Blasts[_blast].Timeline).Steps;
+                foreach (Engine.Shared.TimelineStep step in steps)
                 {
                     _captures.Add((step.Picture, at + step.Updates / 2));
                     at += step.Updates;
                 }
 
+                // The blast is the one the form of the timeline's first step begins.
                 string first = _captures[0].Picture;
-                _playing = BlastInDepth.Begin(_view, first, Path.GetFileNameWithoutExtension(Blasts[_blast].Timeline), MostColoured(Library.LoadTexture(first).GetImage()), Library)
-                    ?? throw new InvalidOperationException($"{first} begins no blast.");
+                Rebirth.Values.Game.InDepthData told = Engine.Content.ContentLibrary.ForProject().Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
+                _playing = BlastInDepth.Begin(_view, BlastInDepth.Of(told.Forms.GetValueOrDefault(steps[0].Form), told)
+                    ?? throw new InvalidOperationException($"{first} begins no blast."), MostColoured(Library.LoadTexture(first).GetImage()));
                 _update = 0;
             }
 
@@ -170,6 +176,14 @@ public partial class BlastSheet : Node
         }
     }
 
+    /// <summary>What the effects in depth are told (<see cref="ShotsInDepth.DataFile"/>).</summary>
+    private static Rebirth.Values.Game.InDepthData Told => Engine.Content.ContentLibrary.ForProject().Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
+
+    /// <summary>What the data says is drawn for the form named <paramref name="form"/>; one it does not tell of throws.</summary>
+    /// <param name="form">The form's name, as a timeline's step says it.</param>
+    private static Rebirth.Values.Game.InDepthFormData FormOf(string form) =>
+        Told.Forms.GetValueOrDefault(form) ?? throw new InvalidOperationException($"The effects in depth are told of no form \"{form}\".");
+
     /// <summary>Plays the spits one after another, each shown for twenty updates and captured; false once they are all done.</summary>
     private bool StepSpits()
     {
@@ -178,6 +192,7 @@ public partial class BlastSheet : Node
         _lights ??= new Node2D();
         if (_lights.GetParent() is null)
             AddChild(_lights);
+        _world ??= new Engine.World.WorldLight(_lights);
         if (_spitting is not null && _spitAge >= 20)
         {
             string saved = Path.Combine(Out, $"spit_{_spit:00}.png");
@@ -194,12 +209,12 @@ public partial class BlastSheet : Node
             if (++_spit >= Spits.Length)
                 return false;
             string picture = Spits[_spit].Picture;
-            _spitting = new SpitInDepth(_view, _lights, SpitInDepth.Of(picture) ?? throw new InvalidOperationException($"{picture} is no spit."));
+            _spitting = new SpitInDepth(_view, _lights, SpitInDepth.Of(FormOf(Spits[_spit].Form)) ?? throw new InvalidOperationException($"{picture} is no spit."), Told.Spits);
             _spitAge = 0;
         }
 
         Texture2D shown = Library.LoadTexture(Spits[_spit].Picture);
-        _spitting.Show(Vector2.Zero, Vector3.Zero, Spits[_spit].Picture, shown, colour => colour, 1 / 60f, Vector2.Zero, given: 1);
+        _spitting.Show(Vector2.Zero, Vector3.Zero, FormOf(Spits[_spit].Form), shown, colour => colour, 1 / 60f, Vector2.Zero, given: 1, _world, _spitAge);
         _spitAge++;
         return true;
     }

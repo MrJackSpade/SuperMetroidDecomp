@@ -54,6 +54,14 @@ public sealed partial class EngineAssetWriter
         var sidehopper = Enemy<DeadSidehopperValues>("enemies/dead_sidehopper.json", EnemyDefinitionId.CorpseSidehopper).BodyColliders("Body", "Hurtbox", "Solid")
             .With(v => v.PauseUpdates = DeadSidehopperVictimDefinitions.PostLandingPause)
             .With(v => v.DrainStepUpdates = DeadSidehopperVictimDefinitions.DrainUpdatesPerStage)
+            .With(v => v.DrainStages = 8)
+            .With(v => v.RisingGravity = Pixels.FromNumber(0.125))
+            .With(v => v.FallingGravity = Pixels.FromNumber(0.5))
+            .With(v => v.Launches =
+            [
+                new FinePoint { X = Pixels.FromNumber(1.75), Y = Pixels.FromWhole(-2) }, new FinePoint { X = Pixels.FromNumber(1.125), Y = Pixels.FromWhole(-2) },
+                new FinePoint { X = Pixels.FromNumber(1.125), Y = Pixels.FromWhole(-2) }, new FinePoint { X = Pixels.FromWhole(3), Y = Pixels.FromWhole(-4) },
+            ])
             .With(v => v.Rows = DeadSidehopperCorpseDefinitions.RowCount)
             .With(v => v.DisturbedUpdates = CorpseRotScheduleDefinitions.PreRotDelayUpdates)
             .With(v => v.DustEffect = DustFile(DustExplosionAnimation.CorpseDustCloud))
@@ -137,6 +145,9 @@ public sealed partial class EngineAssetWriter
             .BodyColliders("Solid", "Hurtbox")
             .With(v => v.WakesWith = "morph_ball")
             .With(v => v.GlowUpdates = FaceBlockGlowDefinitions.FrameDuration)
+            .With(v => v.LightStrength = 2.4f)
+            .With(v => v.ShineStrength = 1.1f)
+            .With(v => v.LightReach = 2)
             .Looks(BlueBrinstarFaceBlockAnimations.Segments, BlueBrinstarFaceBlockAnimations.StartingWith,
                 ("looking_ahead", BlueBrinstarFaceBlockSegment.LookingAhead), ("samus_left", BlueBrinstarFaceBlockSegment.SamusLeft),
                 ("samus_right", BlueBrinstarFaceBlockSegment.SamusRight));
@@ -185,6 +196,25 @@ public sealed partial class EngineAssetWriter
             .With(v => v.DeathDrops = FakeKraidProjectileDefinitions.DeathDropCount)
             .With(v => v.CrySound = EngineNames.Sound(KraidSoundDefinitions.FakeKraidCry))
             .With(v => v.SpikeSound = EngineNames.Sound(KraidSoundDefinitions.FakeKraidSpikeLaunch))
+            .With(v => v.SpikeHeights = [-2, 12, 24])
+            .With(v => v.SpikeStartDelays = [65, 97, 49])
+            // The least of each of its waits, which chance adds to.
+            .With(v => v.LeastFirstWait = 2)
+            .With(v => v.LeastSpikeWait = 17)
+            .With(v => v.LeastStepsBeforeTurn = 7)
+            .With(v => v.LeastStepsBeforeSpit = 3)
+            // Its two gobs of spit: where they leave it, how fast each sets off across, and how fast up.
+            .With(v => v.SpitFrom = At(4, -16))
+            .With(v => v.SpitSpeeds = [2, 4])
+            .With(v => v.SpitRise = -5)
+            // What it drops lies about its place, by five digits of the draw each way.
+            .With(v => v.DropScatter = new ScatterData
+            {
+                X = -16,
+                Y = -16,
+                Across = new DigitFieldData { From = 0, Digits = 5 },
+                Down = new DigitFieldData { From = 8, Digits = 5 },
+            })
             .Looks(FakeKraidAnimations.Segments, FakeKraidAnimations.StartingWith,
                 static (FakeKraidCue cue) => cue switch
                 {

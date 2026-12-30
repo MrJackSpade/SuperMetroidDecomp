@@ -27,9 +27,6 @@ namespace Game;
 /// </remarks>
 public partial class SamusVisual : PlayerVisual
 {
-    /// <summary>How many updates pass between one echo being left and the next, how fast they close on her when she slows, and how fast they draw level.</summary>
-    private const int EchoEvery = 4, EchoDepartureSpeed = 8, EchoLevelling = 2;
-
     /// <summary>
     /// Whether the step she is shown in has its picture mirrored left to right, which only those of her suit breaking
     /// up are: every other picture of her is drawn for the way she faces.
@@ -255,7 +252,7 @@ public partial class SamusVisual : PlayerVisual
     {
         bool boosting = samus.IsBoosting && samus.State is not ShinesparkState;
         // Timed by the play time, not by the clock.
-        bool due = samus.Room.Progress.PlayUpdates % EchoEvery == 0;
+        bool due = samus.Room.Progress.PlayUpdates % samus.Values.EchoEvery == 0;
         if (samus.State is ShinesparkState { IsWindingUp: false } spark)
         {
             if (spark.FlownFrom is not { } from)
@@ -284,14 +281,14 @@ public partial class SamusVisual : PlayerVisual
         else if (_echoes[0] is not null || _echoes[1] is not null)
         {
             if (_echoesLeaving == 0)
-                _echoesLeaving = samus.Facing == Facing.Left ? -EchoDepartureSpeed : EchoDepartureSpeed;
+                _echoesLeaving = samus.Facing == Facing.Left ? -samus.Values.EchoDepartureSpeed : samus.Values.EchoDepartureSpeed;
             for (int echo = 0; echo < _echoes.Length; echo++)
             {
                 if (_echoes[echo] is not { } at)
                     continue;
                 int y = at.Y.Whole, level = samus.Position.Y.Whole;
                 if (y != level)
-                    y += y < level ? EchoLevelling : -EchoLevelling;
+                    y += y < level ? samus.Values.EchoLevelling : -samus.Values.EchoLevelling;
                 int x = at.X.Whole + _echoesLeaving;
                 bool reached = _echoesLeaving < 0 ? x < samus.Position.X.Whole : x >= samus.Position.X.Whole;
                 _echoes[echo] = reached ? null : PixelPosition.FromWhole(x, y);

@@ -18,18 +18,6 @@ namespace Game;
 [ModOverridable]
 public partial class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
 {
-    /// <summary>How many updates she rises for as the flash begins.</summary>
-    private const int RiseUpdates = 10;
-
-    /// <summary>How far she rises in each of them, in pixels.</summary>
-    private const int RiseStep = 2;
-
-    /// <summary>
-    /// How many updates the finish goes on for after the one that takes the last of her ammunition: its three pictures
-    /// end on the eighth, which shows her standing, and the ninth lets her go.
-    /// </summary>
-    private const int FinishUpdates = 9;
-
     /// <summary>The kinds of ammunition the flash turns into energy, in the order it takes them.</summary>
     internal static readonly string[] Ammunition = [Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs];
     /// <summary>How many more updates she rises for.</summary>
@@ -110,11 +98,11 @@ public partial class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneat
         // Her own speed is brought to rest; her dash and her run's momentum are left as they are, as the cartridge's
         // flash clears none of her speeds across: a windup's dash it cuts short carries her on her first move after it.
         owner.ComeToRest();
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
         samus.SpendShine();
         samus.BeginCrystalFlashColouring();
         owner.BeInvincibleFor(0);
-        _rising = RiseUpdates;
+        _rising = samus.Values.CrystalFlashRiseUpdates;
 
         // Her input asks nothing of what she does until the flash is done, and a flash cut short leaves it so.
         owner.LockInputFromState();
@@ -165,7 +153,7 @@ public partial class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneat
         {
             // The rise is a plain change of where she is, by whole pixels: nothing stops it.
             _rising--;
-            owner.Position += PixelOffset.FromWhole(0, -RiseStep);
+            owner.Position += PixelOffset.FromWhole(0, -samus.Values.CrystalFlashRiseStep);
 
             // The rise done, everything the room's library sounds is stopped, at the priority nothing turns away.
             if (_rising == 0)
@@ -201,7 +189,7 @@ public partial class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneat
 
         // The update that takes the last of her ammunition turns to the finish.
         if (_kind == Ammunition.Length)
-            _finishing = FinishUpdates;
+            _finishing = samus.Values.CrystalFlashFinishUpdates;
         else
             count.StartDrainCountdown(samus.Values.CrystalFlashAmmunition);
         return null;

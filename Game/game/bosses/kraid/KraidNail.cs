@@ -32,7 +32,7 @@ public partial class KraidNail : Enemy, IKraidPart
 
     /// <summary>Where one that starts from the far left waits, in the room's pixels.</summary>
     [Export]
-    public virtual Vector2I FarLeftStart { get; set; } = new(50, 240);
+    public virtual Vector2I FarLeftStart { get; set; }
 
     /// <summary>
     /// The left edge of Kraid's body, from his place, that turns it back at heights below each "Top" from his place, in
@@ -231,7 +231,7 @@ public partial class KraidNail : Enemy, IKraidPart
         public override State<KraidNail> Step(KraidNail nail)
         {
             KraidLint? top = nail.GroupMembers.OfType<KraidLint>().MinBy(lint => lint.Height);
-            if (top is not null && top.Position.X.Whole < 256)
+            if (top is not null && top.Position.X.Whole < nail.Values.SpikePassedX)
                 return nail._phase.Current;
             nail._phase.ChangeTo(new Fly());
             nail.SetAway(false);
@@ -263,7 +263,7 @@ public partial class KraidNail : Enemy, IKraidPart
     {
         KraidNail? fellow = GroupMembers.OfType<KraidNail>().FirstOrDefault();
         bool fellowRising = fellow is not null && fellow.Flight.Y.IsNegative;
-        Flight = new PixelVelocity(Pixels.FromWhole(-1), Pixels.FromWhole(fellowRising ? 1 : -1));
+        Flight = new PixelVelocity(Pixels.FromWhole(-Values.FlightSpeed), Pixels.FromWhole(fellowRising ? Values.FlightSpeed : -Values.FlightSpeed));
         _phase.ChangeTo(new Fly());
         SetAway(false);
         if (Random.Last.Part(0, 1) != 1 || fellow is { StartedFarLeft: true })
@@ -278,7 +278,7 @@ public partial class KraidNail : Enemy, IKraidPart
 
         StartedFarLeft = true;
         Position = PixelPosition.FromWhole(FarLeftStart.X, FarLeftStart.Y);
-        Flight = new PixelVelocity(Pixels.FromWhole(1), Pixels.Zero);
+        Flight = new PixelVelocity(Pixels.FromWhole(Values.FlightSpeed), Pixels.Zero);
         _phase.ChangeTo(new WaitForSpike());
         SetAway(true);
     }

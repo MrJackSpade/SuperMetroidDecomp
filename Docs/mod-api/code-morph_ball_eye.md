@@ -117,7 +117,7 @@ Its wedge as the cartridge draws it, as the game looked before its lights: the l
 
 #### `self:show_light(shown)`
 
-Its wedge as a light of the room (the experiment of #3999), evenly bright to its sides as the cartridge's wedge is: stopped by the terrain, as her visor's is, fading into rock and showing in the room's air.
+Its wedge as a light of the room, evenly bright to its sides as the cartridge's wedge is: stopped by the terrain, as her visor's is, fading into rock and showing in the room's air.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -398,7 +398,7 @@ Its wedge as the cartridge draws it, as the game looked before its lights: the l
 
 #### `show_light(self, shown)`
 
-Its wedge as a light of the room (the experiment of #3999), evenly bright to its sides as the cartridge's wedge is: stopped by the terrain, as her visor's is, fading into rock and showing in the room's air.
+Its wedge as a light of the room, evenly bright to its sides as the cartridge's wedge is: stopped by the terrain, as her visor's is, fading into rock and showing in the room's air.
 
 | Given | Written as | What it is |
 | --- | --- | --- |

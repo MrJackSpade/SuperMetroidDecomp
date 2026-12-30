@@ -31,6 +31,27 @@ The destruction of Ceres: the station's floors, its blast, the flight to Zebes a
 | `title_words` | a list, each a [PlacedWordsData](shared.md#placedwordsdata) | The words written over Zebes's name, placed from the name's point. |
 | `second_title_words` | a list, each a [PlacedWordsData](shared.md#placedwordsdata) | The words written over Zebes's name in Japanese, placed from its point. |
 
+## CeresDestructionStagingData
+
+How the destruction of Ceres is staged: how long its parts last, the points its floors turn about, and its blasts.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `opening_updates` | a whole number | How many updates pass before the station is set up. |
+| `music_wait` | a whole number | How many turns of the music's queue the station's piece of music waits once at its front. |
+| `fade_updates` | a whole number | How many updates a fade takes. |
+| `fade_levels` | a whole number | How many steps a fade goes in. |
+| `title_fade_updates` | a whole number | How many updates the title of Zebes takes to fade in, and again to fade out. |
+| `explosion_hold_updates` | a whole number | How long the last blast is watched. |
+| `zebes_hold_updates` | a whole number | How long Zebes is held close. |
+| `ceres_centre` | a [Point](shared.md#point) | The point of the station's floor that stays put as it turns. |
+| `zebes_centre` | a [Point](shared.md#point) | The point of the approach's floor that stays put as it turns. |
+| `blast_oval_points` | a whole number | How many points the great blast's oval is drawn with. |
+| `blast_drift` | a [FinePoint](shared.md#finepoint) | How far a blast is carried each update, as the gunship flies from it. |
+| `first_blasts` | a list, each a [TimedBlastData](shared.md#timedblastdata) | The first blasts over the station, each from the station's middle. |
+| `following_blasts` | a list, each a [Point](shared.md#point) | Where each of the blasts that follow, one after another, goes off from the station's middle. |
+| `last_blasts` | a list, each a [TimedBlastData](shared.md#timedblastdata) | The last, larger blasts. |
+
 ## ClearTimeFiguresData
 
 The figures of the ending's clear time: their lettering, where the first of them lies, what they say and how they are put up.
@@ -112,6 +133,52 @@ The ending: the escape, the blast, the credits and Samus's reward.
 | `last_words` | a [LastWordsData](#lastwordsdata) | Samus's last words. |
 | `timelines` | an object, each name with a [TimelineData](shared.md#timelinedata) | Its timelines, by name. |
 
+## EndingStagingData
+
+How the ending is staged: its fades and the gunship's shakes, how long the parts of the result, the credits' end and Samus's reward last, the shooting stars, where she stands, and her leap.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `fade_updates` | a whole number | How many updates a quick fade of the whole screen takes. |
+| `fade_levels` | a whole number | How many steps a quick fade of the whole screen goes in. |
+| `wash_levels` | a whole number | How many steps a wash of white over the whole screen clears in. |
+| `fast_shake` | a list, each a number | How far the gunship is shaken from side to side each update as it leaves fast, taken round and round. |
+| `slow_shake` | a list, each a number | How far the slow shake moves the gunship each update, in pixels of the floor, taken round and round. |
+| `letter_updates` | a whole number | How long a letter of the result takes. |
+| `last_letter_updates` | a whole number | How long the last letter of a word of the result takes. |
+| `figure_updates` | a whole number | How long each figure of the clear time takes to follow the one before. |
+| `clear_time_updates` | a whole number | How long the whole clear time is shown. |
+| `flyaway_wash_pace` | a whole number | How many updates each step of the white the blast left takes to clear, once it has been held. |
+| `blank_updates` | a whole number | How long the screen stays dark after the credits. |
+| `post_credits_fade_first_step` | a whole number | The update of its lighting after the credits on which the screen first comes up a level. |
+| `post_credits_fade_step_updates` | a whole number | How many updates pass between one level of that lighting and the next. |
+| `backdrop_fade_updates` | a whole number | How long the waiting backdrop takes to come in. |
+| `backdrop_updates` | a whole number | How long the waiting backdrop is watched. |
+| `result_updates` | a whole number | How long the result is shown. |
+| `reveal_half_updates` | a whole number | How long each half of Samus's reveal lasts. |
+| `copyright_updates` | a whole number | How long the copyright is held between the halves of her reveal. |
+| `star_lead_in` | a whole number | How long a shooting star flies unseen before it shows. |
+| `shooting_stars` | a list, each a [ShootingStarData](#shootingstardata) | The shooting stars. |
+| `suitless_below_hours` | a whole number | The clear time, in hours, below which she shows herself out of her suit. |
+| `helmetless_below_hours` | a whole number | The clear time, in hours, below which she takes her helmet off. |
+| `suitless_at` | a [Point](shared.md#point) | Where she stands out of her suit. |
+| `suited_body_at` | a [Point](shared.md#point) | Where her body stands in her suit. |
+| `helmet_at` | a [Point](shared.md#point) | Where her helmet is. |
+| `head_at` | a [Point](shared.md#point) | Where her head is. |
+| `launch_speed` | a number | How fast she leaves the ground, in pixels an update; upward is below nought. |
+| `jump_gravity` | a number | How much faster she falls each update. |
+| `fall_start_y` | a whole number | The height on the screen she turns to fall at, above its top, in pixels. |
+| `landing_y` | a whole number | The height on the screen she lands at, in pixels. |
+| `typing_delay` | a whole number | How long her words wait before they are typed. |
+| `typing_letter_updates` | a whole number | How long each letter of her words takes. |
+| `percentage_updates` | a whole number | How long the share of items is held. |
+| `white_flash_updates` | a whole number | How many updates the white flash after her shot lasts before her emblem begins. |
+| `shot_fade_steps` | a whole number | How many steps, an update each, her shot and the stars take to fade out, and she after them. |
+| `setup_waits` | a whole number | How many updates the set-up waits out before the update that sets the clouds up. |
+| `music_wait` | a whole number | How many turns of the music's queue each of its pieces of music waits once at its front. |
+| `skip_held_updates` | a whole number | How many updates in a row shoot or start is held to end the credits' roll. |
+| `sprite_loop_width` | a whole number | The width of the loop the cartridge places its sprites round, in pixels. |
+
 ## EndingSubtitleData
 
 The Japanese subtitle under Samus's last words, and the languages it shows in.
@@ -171,7 +238,6 @@ The choice of saved game: its pages, headings, fields, places, timelines and sou
 | `glyph_width` | a whole number | The width of a digit. |
 | `colon_column` | a whole number | The column of a play time's colon. |
 | `largest_time_part` | a whole number | The largest number of hours shown. |
-| `energy_per_tank` | a whole number | The energy of a tank. |
 | `tank_size` | a whole number | The size of a tank's picture. |
 | `tank_column` | a whole number | The column of the first tank. |
 | `tank_row` | a whole number | The row of the first tank. |
@@ -183,6 +249,14 @@ The choice of saved game: its pages, headings, fields, places, timelines and sou
 | `select_sound` | text | A saved game chosen. |
 | `confirm_sound` | text | A choice confirmed. |
 | `timelines` | an object, each name with a [TimelineData](shared.md#timelinedata) | Its timelines, by name. |
+
+## FileSelectMarksData
+
+Where the choice of saved game, in the cartridge's look, stands what the cartridge's has not, in pixels.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `hard_below_time` | a whole number | How far below a saved game's time the mark of a game on Hard stands: a row of the lettering. |
 
 ## FileSlotData
 
@@ -295,6 +369,13 @@ The names the FLOATING style shows of areas, stations and bosses as Samus comes 
 | `sound_gain` | a number | How many times as loud as it is that sound is heard. |
 | `boss_sound` | text | The sound heard as a boss's name reads whole. |
 | `boss_sound_gain` | a number | How many times as loud as it is that sound is heard. |
+| `shown_for` | a whole number | How many updates a name shows for. |
+| `letters_from` | a whole number | How many updates in a name's first letter begins to settle. |
+| `letter_apart` | a whole number | How many updates after a letter the next begins to settle. |
+| `letter_scrambled` | a whole number | How many updates each letter is scrambled for. |
+| `rules_drawn_by` | a whole number | Over how many updates the rules draw outward. |
+| `boss_seen_for` | a whole number | How many updates in all a boss must show itself to be named, so that one dropping in has landed; not in a row, so that one that keeps darting in and out, as Draygon swooping past, is named too. |
+| `seen_solid` | a number | How solid a boss must be shown to be seen. |
 | `areas` | an object, each name with text | The name of each area that is named, by the words it goes by. |
 | `bosses` | an object, each name with text | The name of each boss that is named, by the words it goes by: a boss is known by the name its definition's file has. |
 | `layout` | a [HudNamesLayoutData](#hudnameslayoutdata) | Where a name stands. |
@@ -351,8 +432,37 @@ How the map of where a saved game was saved is shown as a page in the style of t
 | `gap` | a whole number | How far the light about the words lies from the map, in pixels. |
 | `beside_cells` | a whole number | The most cells more of the area's map that show either side of it on a wide display. |
 | `below_cells` | a whole number | The most rows more of the area's map that show under it, where her energy leaves room. |
+| `ground_far` | a number | How bright the ground is on the planet, 1 being all of it. |
+| `ground_near` | a number | How bright the ground is once the view has closed in on the area. |
+| `others_far` | a number | How bright the other areas' maps are on the planet, 1 being all of it. |
+| `others_near` | a number | How bright the other areas' maps are once the view has closed in on the area. |
+| `light_margin` | a whole number | How far past each line of a page a look's light may reach, in pixels, which the words about the map are laid clear of it by. |
+| `long_lit` | a whole number | How many updates before the page began a line of it is said to have come on that is there from its first, with nothing of its coming on seen. |
 | `sounds` | a [HudSaveMapSoundsData](#hudsavemapsoundsdata) | What is heard as the parts of it come and go. |
+| `motion` | a [HudSaveMapMotionData](#hudsavemapmotiondata) | When it moves. |
 | `areas` | an object, each name with a [HudSaveMapAreaData](#hudsavemapareadata) | Where each area's map lies on the planet, by the area's name. |
+
+## HudSaveMapMotionData
+
+When the map of where a saved game was saved moves, as a page in the style of the HUD, by the updates it has been shown.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `title_on` | a whole number | The update the planet's title comes up on. |
+| `names_on` | a whole number | The update the name of the area saved in comes up on. |
+| `closes_in_from` | a whole number | The update the view begins to close in on. |
+| `maps_from` | a whole number | The update the areas' maps begin to light up across the planet's land on, or as the view begins to close in where that is sooner. |
+| `maps_for` | a whole number | How many updates the maps take to light up. |
+| `area_map_for` | a whole number | How many updates the area's own map then takes to come up over it. |
+| `lights_heard_every` | a whole number | How many updates lie between one sound of the maps lighting up and the next. |
+| `title_off_for` | a whole number | How many updates the planet's title fades out in as the view begins to close in. |
+| `closes_in_for` | a whole number | How many updates the view closes in for. |
+| `words_before_closed_in` | a whole number | How many updates before the view has closed in the words come up, and the area's map takes an answer. |
+| `answers_after_words` | a whole number | How many updates after the words over the map those under it come up. |
+| `words_off_for` | a whole number | How many updates the words fade out in before the game is loaded. |
+| `all_off_for` | a whole number | How many updates the whole of it has to go in before it is left: its lines, five at most, power off an update apart, the display's whole last. |
+| `closes_onto_for` | a whole number | How many updates the area's map takes to close onto the HUD's, which takes its place on the next: fewer than the room takes to come up in. |
+| `fades_for` | a whole number | How many updates each picture fades in or out for with REDUCED MOTION on. |
 
 ## HudSaveMapSoundsData
 
@@ -462,6 +572,33 @@ A page of the opening's narration.
 | `scene` | text; may be left out | The scene it leads to; none for the last page. |
 | `awaits_second_press` | true or false; may be left out | Whether, subtitled, it waits for a second press. |
 
+## IntroStagingData
+
+How the opening is staged: how long its fades, its holds and its crossfades last, and how its pages are typed and skipped.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `fade_updates` | a whole number | How many updates a fade of the whole screen takes. |
+| `fade_levels` | a whole number | How many steps a fade of the whole screen goes in. |
+| `scene_music_wait` | a whole number | How many turns of the music's queue a scene's piece of music waits once at its front. |
+| `first_line_updates` | a whole number | How long the card is held before its first piece of music. |
+| `captivity_updates` | a whole number | How long the card is held before its second piece of music. |
+| `peace_updates` | a whole number | How long the card is held after its second piece of music has come. |
+| `crossfade_updates` | a whole number | How long a crossfade lasts. |
+| `crossfade_levels` | a whole number | How many steps a crossfade goes in. |
+| `crossfade_step_updates` | a whole number | How many updates each step of a crossfade lasts. |
+| `letter_updates` | a whole number | How many updates pass between one letter and the next. |
+| `final_page_updates` | a whole number | How long the last page is held. |
+| `second_press_hold_updates` | a whole number | How long the page must wait, once the second press has come, before it may be turned. |
+| `skip_held_updates` | a whole number | How many updates in a row shoot or start is held to skip the opening. |
+| `caption_letter_updates` | a whole number | How many updates each letter of the caption of the flight to Ceres shows before the next. |
+| `caption_second_updates` | a whole number | How many updates the caption's second wording shows before the hold. |
+| `caption_hold_updates` | a whole number | How many updates the whole caption is then held. |
+| `flash_levels` | a whole number | How many steps the white flash into the view from behind the gunship goes in, one an update. |
+| `flight_centre` | a [PlaceData](shared.md#placedata) | The point of the gunship's picture that stays put as it turns. |
+| `drift_loop_width` | a whole number | How wide the loop is that what drifts round one drifts round, in pixels. |
+| `discovery_stop_x` | a whole number | How near the egg Samus runs before she stops to look, in pixels across the room. |
+
 ## LastWordsData
 
 Samus's last words: the share of items found, her sign-off, the figures and the subtitle.
@@ -482,6 +619,18 @@ A line of Samus's last words: its font and how far down it lies.
 | `font` | text | Its font. |
 | `y` | a whole number | How far down it lies. |
 
+## ListedOptionsLookData
+
+Where the options menu's pages as lists stand what they draw besides their rows, in pixels of the standard screen.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `subheading_y` | a whole number | Where the line under a heading stands down, between the heading and the rows. |
+| `notice_step` | a whole number | How far apart the lines of a page's words above its rows stand. |
+| `glyphs_down` | a whole number | How far under a row's slot its glyphs stand. |
+| `glyph_gap` | a whole number | How far apart a row's glyphs stand. |
+| `value_x` | a whole number | Where the settings of a page's rows stand across, where the page gives no place of its own. |
+
 ## MapHighlightData
 
 How a map's highlight moves through its looks.
@@ -490,6 +639,41 @@ How a map's highlight moves through its looks.
 | --- | --- | --- |
 | `first_updates` | a whole number | How long its first look lasts at the start. |
 | `updates` | a list, each a whole number | How long each look lasts. |
+
+## MenuLetteringData
+
+One lettering of the game's own menus: a font's file, the size it is drawn at, and its shadow.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `font` | text | The font's file, a path within the assets tree. |
+| `size` | a whole number | The size it is drawn at, at which a pixel of its letters is a pixel of the game's. |
+| `shadow` | text | The colour of its shadow, written as a picture's colour is, "#" and six figures. |
+| `shadow_across` | a whole number | How far right of the letters their shadow lies, in pixels. |
+| `shadow_down` | a whole number | How far below them it lies. |
+
+## MenuLetteringsData
+
+The two letterings the game's own menus write their words in, and the font both fall back on.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `flags` | text | The font file of the flags beside the languages' names, a path within the assets tree: both letterings, and the modern menus', fall back on it for the characters they lack. |
+| `large` | a [MenuLetteringData](#menuletteringdata) | The large lettering, of a page's main entries. |
+| `small` | a [MenuLetteringData](#menuletteringdata) | The small lettering, of an entry's sub-items. |
+
+## MenuRowsData
+
+Where the menus' pages of rows that are the game's own lay what they draw: the saved games' rows of IMPORT's page, the pieces the pause screen's options page is drawn with, that page's own layout, and where the options menu's pages stand what is theirs, as lists and whatever draws them.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `saved_games` | a [SavedGameRowsData](#savedgamerowsdata) | The saved games' rows of IMPORT's page. |
+| `pieces` | a [OptionsPiecesData](#optionspiecesdata) | The pieces the pause screen's options page and the pages under MODS are drawn with. |
+| `options` | a [PauseOptionsLookData](#pauseoptionslookdata) | The options menu's pages as a page of the pause screen. |
+| `options_menu` | a [OptionsMenuPagesData](#optionsmenupagesdata) | Where the options menu's pages stand their settings and the Filter page its names and search, whatever draws them, and the ending's time's steps. |
+| `file_select` | a [FileSelectMarksData](#fileselectmarksdata) | What the choice of saved game, in the cartridge's look, shows that the cartridge's has not. |
+| `listed_options` | a [ListedOptionsLookData](#listedoptionslookdata) | The options menu's pages as lists, in the look of the game's own menus. |
 
 ## MessageBoxStyleData
 
@@ -534,6 +718,213 @@ One update of the pause around a message box.
 | `music` | true or false | Whether the music plays in it. |
 | `sound_turns` | a whole number | How many turns the sounds are given in it. |
 | `opens_room` | true or false | Whether the room is open in it. |
+
+## ModernCornerData
+
+How the modern title's prompt and its copyright are written over the lab.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `prompt_size` | a whole number | The size of the prompt's words. |
+| `prompt_letter_size` | a whole number | The size of the letter of the button that begins, in its ring. |
+| `prompt_ring` | a number | How large that ring is. |
+| `prompt_gap` | a number | The room between the prompt's words and the ring. |
+| `copyright_size` | a whole number | The size of the copyright's words. |
+| `shade` | text | The colour of one layer of the shade behind words over the lab, before how much of it shows. |
+| `shade_shown` | a number | How much of one layer of the shade shows, 1 being all of it: laid over itself half a unit at a time, it is darkest at the letters and has no edge. |
+| `shade_reach` | a whole number | How many units past the words the shade reaches. |
+
+## ModernLetteringData
+
+One lettering of the modern menus: a font's file and how heavy it is drawn.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `file` | text | The font's file, in the assets' fonts folder. |
+| `weight` | a whole number | How heavy it is drawn, as the font's own weights are numbered. |
+
+## ModernLiveRoomData
+
+How a scene of the game played within a page of the modern menus comes and stays, in updates, and how its words of a failure stand.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `rests` | a whole number | The updates the cursor rests before the scene is begun. |
+| `rests_behind` | a whole number | How long the cursor rests first where the scene is played behind a page, where it may be only passing. |
+| `shows` | a whole number | The updates the scene takes to show or go. |
+| `kept` | a whole number | The updates the scene is kept unseen before it is let go. |
+| `message_stays` | a whole number | The updates a message of it is up for before it is put away. |
+| `filter_rests` | a whole number | For how many updates a filter is asked for before it is made: one passed on the way down a list is not. |
+| `told_size` | a whole number | The size of the words that tell of a failure. |
+| `told_inset` | a whole number | How far those words stand in from the frame's edge. |
+
+## ModernMapAreaData
+
+An area on the modern menus' map.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `area` | text | The area's name in the game's files. |
+| `paint` | text | The colours, by their name, of a saved game's mark that is in it. |
+| `light` | a number | How light it is while another is lit, those deeper down the darker. |
+| `cells` | a list, each a [ModernMapCellData](#modernmapcelldata) | Its cells. |
+
+## ModernMapCellData
+
+A cell of an area on the modern menus' map, in the pixels of the cartridge's picture of it.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `paint` | text | Its colours, by their name. |
+| `x` | a whole number | The middle of its top, across. |
+| `y` | a whole number | The middle of its top, down. |
+| `deep` | a whole number | How far down its sides go. |
+
+## ModernMapData
+
+The modern menus' map of Zebes' areas: its cells, in the pixels of the cartridge's picture of it, and their colours.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `box` | a [EdgesData](shared.md#edgesdata) | The part of the cartridge's picture the areas fill, in its pixels. |
+| `paints` | an object, each name with a [ModernMapPaintData](#modernmappaintdata) | The colours a cell is painted in, by a name the cells and the areas say them by. |
+| `unlit_mark` | text | The colours, by their name, of a saved game's mark that is not lit. |
+| `nowhere_mark` | text | The colours, by their name, of the mark of a saved game that is in no area. |
+| `spread` | a number | How much of an area's lighting goes by before the last of its cells begins, 1 being all of it. |
+| `areas` | a list, each a [ModernMapAreaData](#modernmapareadata) | The areas, in the order their cells are drawn in where two stand as far forward. |
+
+## ModernMapPaintData
+
+The colours of a cell of the modern menus' map, each written as a picture's colour is, "#" and six figures.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `top` | text | Its top. |
+| `left` | text | Its left side. |
+| `front` | text | Its front. |
+| `right` | text | Its right side. |
+| `unlit` | a number | How many times its area's light a cell of these colours has while it is not lit. |
+
+## ModernMenuData
+
+What the modern menus draw that is theirs alone: their colours and lettering, the map of Zebes' areas beside the saved games, and Zebes as each menu looks at it.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `theme` | a [ModernThemeData](#modernthemedata) | Every colour and lettering they draw with. |
+| `map` | a [ModernMapData](#modernmapdata) | The areas of Zebes as the cartridge's own map of them stands, cell for cell and in its colours. |
+| `scene` | a [ModernSceneData](#modernscenedata) | How Zebes is looked at behind the menus. |
+| `screen` | a [ModernScreenData](#modernscreendata) | How a screen of theirs comes and goes, and how its sheet over a paused game stands. |
+| `saved_games` | a [ModernSavedGamesData](#modernsavedgamesdata) | How long the choice of saved game shows a press and keeps a saved game cleared. |
+| `new_game` | a [ModernNewGameData](#modernnewgamedata) | What a new game's page says of the mods it would begin with. |
+| `live_room` | a [ModernLiveRoomData](#modernliveroomdata) | How a scene of the game played within a page comes, stays and tells of a failure. |
+| `corner` | a [ModernCornerData](#moderncornerdata) | How the title's prompt and its copyright are written over the lab. |
+| `mods` | a [ModernModsData](#modernmodsdata) | How long the mods' pages wait before a mod offered is shown. |
+| `turn` | a [ModernTurnData](#modernturndata) | How a page turns from one tab to another. |
+| `touch_button` | a [ModernTouchButtonData](#moderntouchbuttondata) | A button laid over the touch controls. |
+
+## ModernModsData
+
+How long the modern pages of the mods wait before a mod offered is shown.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `rests_to_bring` | a whole number | The updates the cursor rests on a mod offered before its clip is brought, so that going down the list brings none. |
+
+## ModernNewGameData
+
+What a new game's page says of the mods the game would begin with.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `mods_named` | a whole number | How many of the mods the game would begin with are named; one more is named rather than counted. |
+
+## ModernSavedGamesData
+
+How long the modern choice of saved game shows a press and keeps a saved game cleared, in updates.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `press_shown` | a whole number | How many updates the bar is pressed for before what was chosen is gone to. |
+| `undo_stays` | a whole number | The updates a saved game cleared can be brought back for: eight seconds, long enough to read what was done and answer. |
+
+## ModernSceneData
+
+How Zebes is looked at behind the modern menus.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `views` | a list, each a [ModernSceneViewData](#modernsceneviewdata) | How it is seen from each menu along the top, then where a question is asked, as leaving is chosen, and as the game is left: the saved games stand by their map with it out of sight past the display's right side, and the settings and mods beside it, the mods, of which there is more to read, on its night. |
+| `low` | a [ModernSceneViewData](#modernsceneviewdata) | What it is seen as from a menu on a narrow display. |
+| `low_night` | a number | How far down the display its night begins on a narrow display. |
+| `dusk` | a [ModernSceneViewData](#modernsceneviewdata) | What it is seen as where a question comes up over no menu, its sun then going down behind it. |
+| `near_down` | a number | How far down it stands come near, as a saved game is gone into, in ninetieths of the display's height. |
+| `near_large` | a number | How large it is come near, its clouds filling the display, in ninetieths of the display's height. |
+
+## ModernSceneViewData
+
+One way Zebes is looked at behind the modern menus.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `place` | a list, each a number | Where it stands, in from the right edge and down, and how large, each in ninetieths of the display's height. |
+| `sun` | a list, each a number | Where its sun is: across, down and toward the player. |
+| `lean` | a number | How far it leans. |
+
+## ModernScreenData
+
+How a screen of the modern menus comes and goes, in updates, and how its sheet over a paused game stands.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `updates` | a whole number | How many updates a page takes to come up and to go. |
+| `end_updates` | a whole number | How many updates it takes to go dark as the game is left. |
+| `land_updates` | a whole number | How many updates it takes to go into a saved game, Zebes coming near. |
+| `drop_updates` | a whole number | How many updates a sheet takes to drop from the display's top edge. |
+| `rise_updates` | a whole number | How many updates a sheet takes to go back up. |
+| `sheet_side` | a number | How far a sheet stands in from the display's sides, in pixels: no further than the pause screen's own frame does. |
+| `sheet_foot` | a number | How far a sheet stands in from the display's foot, in pixels: no further than the pause screen's own buttons do. |
+
+## ModernThemeData
+
+Every colour and lettering the modern menus draw with, each colour written as a picture's colour is, "#" and six figures.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `capitals` | a number | The capitals' height, as a share of the lettering's size. |
+| `light` | a [ModernLetteringData](#modernletteringdata) | The light lettering. |
+| `regular` | a [ModernLetteringData](#modernletteringdata) | The lettering most words are in. |
+| `strong` | a [ModernLetteringData](#modernletteringdata) | The strong lettering. |
+| `ink` | text | The colour of the words. |
+| `muted` | text | The colour of words said more quietly. |
+| `dim` | text | The colour of the quietest words. |
+| `track` | text | The colour of a slider's track, before how much of it shows. |
+| `track_shown` | a number | How much of a slider's track shows, 1 being all of it. |
+| `accent` | text | The colour of what is marked: the cursor's bar, and how far a slider is filled. |
+| `key` | text | A button's letter, on its ring; and the words the cursor's bar stands under. |
+| `warning` | text | A warning's colour, over the look's ground. |
+| `edge` | text | The edge of a sheet over a paused game, against the game. |
+
+## ModernTouchButtonData
+
+A button of the modern menus laid over the touch controls.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `tall` | a whole number | How tall it is. |
+| `letters` | a whole number | The size its words are written at. |
+
+## ModernTurnData
+
+How a modern page turns from one tab to another: how long it takes, in updates, and how far its rows move.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `updates` | a whole number | How many updates after a turn began the rows turned to are there. |
+| `go_updates` | a whole number | How many updates the rows of a tab turned from take to go. |
+| `come_after` | a whole number | How many updates after a turn began the rows of the tab turned to begin to come. |
+| `go_far` | a number | How far the rows turned from move as they go. |
+| `come_far` | a number | How far the rows turned to come from. |
 
 ## NewGameData
 
@@ -625,6 +1016,22 @@ The options menus: their backdrop, pages, headings, places and sounds.
 | `fade_levels` | a whole number | How many levels of darkness it fades through. |
 | `timelines` | an object, each name with a [TimelineData](shared.md#timelinedata) | Its timelines, by name. |
 
+## OptionsMenuPagesData
+
+Where the options menu's pages stand what is theirs, whatever draws them, in pixels of the standard screen; and the steps of the ending's time on its debug page.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `mapping_value_x` | a whole number | Where a list of the Mapping page's rows stands its buttons across, clear of its longest row. |
+| `wide_value_x` | a whole number | Where a list of a page with long names and short settings stands its settings across, clear of its longest row. |
+| `controls_value_x` | a whole number | Where the Controls page's list stands its settings across: clear of BACKGROUND INPUT, which ends where the other pages' settings begin, with its longest setting, CLASSIC, ending at the screen's edge. |
+| `touch_mapping_value_x` | a whole number | Where the Touch Mapping page's list stands its actions across: clear of SELECT, the longest of them, SELECT SUPER, ending within the screen. |
+| `filter_name_x` | a whole number | Where the Filter page's rows stand their names across, nearer the screen's left than other pages' for the presets' long names. |
+| `search_above_foot` | a whole number | How far above the screen's foot the Filter page's search is typed. |
+| `search_height` | a whole number | How tall the strip the search is typed in is. |
+| `ending_step` | a whole number | How many minutes one step of the ending's time is. |
+| `ending_most` | a whole number | The most the ending's time can be set to, in minutes. |
+
 ## OptionsPageData
 
 The pictures and colours the pause screen's options page is cut into.
@@ -639,6 +1046,23 @@ The pictures and colours the pause screen's options page is cut into.
 | `label` | a [OptionsLabelsData](#optionslabelsdata) | How its labels look. |
 | `knob` | text | A slider's knob. |
 | `selector` | text | The selector. |
+
+## OptionsPiecesData
+
+What the pieces the pause screen's options page is drawn with have that is not the pause screen's own: their colours, each written as a picture's colour is, "#" and six figures; the marks of rows hidden; and where a page's heading stands.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `on` | text | An ON's green. |
+| `band` | text | The band behind the row chosen. |
+| `group_words` | text | A group's heading, the box's own lilac. |
+| `group_line` | text | The line after a group's heading. |
+| `rule` | text | The rule under a page's rows, a grey darker than its words. |
+| `scroll_up` | a list, each text | The mark saying rows are hidden above, as rows of pixels, 1 its colour. |
+| `scroll_down` | a list, each text | The mark saying rows are hidden below, as rows of pixels, 1 its colour. |
+| `heading_y` | a whole number | Where a page's heading in the large lettering stands down. |
+| `heading_rule_y` | a whole number | Where the short rule under a page's heading stands down. |
+| `heading_rule_width` | a whole number | How wide that rule is. |
 
 ## PauseButtonData
 
@@ -710,6 +1134,74 @@ It has all a [ScrollingMapData](#scrollingmapdata) has, and:
 | `arrows` | an object, each name with a [PlacedPicturesData](#placedpicturesdata) | Its arrow of each way, by the way: where its corner lies as it points that way, and its pictures, which point up and are turned that way. |
 | `indicator` | a [TimelineData](shared.md#timelinedata) | The sign of where Samus is. |
 
+## PauseMosaicData
+
+The blocks the pause screen opens out of and closes into.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `largest_block` | a whole number | How many of the game's pixels the blocks are at their largest, as the screen is darkest. |
+| `blocks_darkness` | a number | How much of the screen the darkness takes away at its darkest where it opens out of blocks, none to all (1): it never goes black. |
+
+## PauseObjectivesData
+
+Where the pause screen's page of a randomizer game's objectives lays what it lists, in pixels.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `name_gap` | a [Box](shared.md#box) | Where the gap of the frame's name lies on the screen, which the page writes its own name in over the area's. |
+| `x` | a whole number | How far across the objectives' lines begin. |
+| `step` | a whole number | How far each line lies below the one before. |
+
+## PauseOptionsLookData
+
+How the options menu's pages are laid out as a page of the pause screen, in pixels but where it says otherwise.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `frame_cells` | a whole number | How tall the frame is, in cells, from the screen's top: its last row lies under the bar. |
+| `gap` | a whole number | The room between the frame's inside and the tabs and box. |
+| `edge` | a whole number | A box's edge, as its picture draws it, to where its black begins. |
+| `inside` | a whole number | The room inside a box's edge to the rows. |
+| `tab_join` | a whole number | How far down a tab the box's top lies. |
+| `tab_gap` | a whole number | The room between tabs. |
+| `tab_words` | a whole number | How far down a tab its name is written. |
+| `pitch` | a whole number | How far apart rows lie. |
+| `group_room` | a whole number | The room a group's heading has above it, but at the top of a column. |
+| `about_pitch` | a whole number | How far apart the lines about the row chosen lie, closer than rows. |
+| `about_room` | a whole number | How far under their rule the first of the lines about the row chosen stands. |
+| `notice_inset` | a whole number | The room around a page's notice within its band. |
+| `gutter` | a whole number | The room between the two columns of rows. |
+| `name_indent` | a whole number | Where a row's name starts within its band. |
+| `foot_room` | a whole number | With no bar, the room between the frame's foot and the corner's words. |
+| `setting_room` | a whole number | The least room between a row's name and its setting. |
+| `slider_length` | a whole number | How long a slider is. |
+| `choice_back` | a list, each text | The arrow before a choice chosen, as rows of pixels, 1 its colour. |
+| `choice_next` | a list, each text | The arrow after a choice chosen, as rows of pixels, 1 its colour. |
+| `lock` | a list, each text | The lock before why a row is held, as rows of pixels, 1 its colour. |
+| `bob_updates` | a whole number | How many updates each bob of the scroll marks holds. |
+| `choice_room` | a whole number | The room between a chosen choice's words and its arrows. |
+
+## PauseScreenData
+
+What the pause screen lays out that is the game's own and not the cartridge's (pause data): the plate of the options' button, the quicker fade, the shoulder buttons pressed, the slide of a page turned, the map page as wide as the display, the page of a randomizer game's objectives, and the blocks the screen opens out of.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `options_button_words` | a [PlaceData](shared.md#placedata) | Where CONFIG's word begins on its plate. |
+| `options_button_margins` | a [EdgesData](shared.md#edgesdata) | How much of each edge of the options' button's plate is kept as it is where the plate is drawn wider than its picture. |
+| `quick_fade_step` | a whole number | How many levels a step of the quicker fade goes, so that each way takes about eight updates. |
+| `pressed_lit` | text | The colour a shoulder button's body lights to as it is pressed, written as a picture's colour is, "#" and six figures: the orange of the bar's lit page names. |
+| `pressed_lit_edge` | text | The colour its lower edge lights to, written so: the dark orange of the bar's lit page names. |
+| `pressed_body` | text | The colour the bar's picture draws a shoulder button's body in, written so: what lights to pressed lit as the button is pressed. |
+| `pressed_edge` | text | The colour the bar's picture draws the part of the button's lower edge that lights in, written so: the well's grey, which lights to pressed lit edge there alone. |
+| `pressed_left` | a [PressedShoulderData](#pressedshoulderdata) | The left shoulder button drawn pressed. |
+| `pressed_right` | a [PressedShoulderData](#pressedshoulderdata) | The right shoulder button drawn pressed. |
+| `slide_updates` | a whole number | How many updates a page takes to slide away and the next to slide in. |
+| `wide_end` | a whole number | On the map page as wide as the display, how wide each end of the backdrop kept as it is is: past its edge, into the grid. |
+| `objectives` | a [PauseObjectivesData](#pauseobjectivesdata) | The page that lists a randomizer game's objectives. |
+| `mosaic` | a [PauseMosaicData](#pausemosaicdata) | The blocks the screen opens out of and closes into. |
+
 ## PauseSoundsData
 
 The pause screen's sounds.
@@ -757,6 +1249,15 @@ It has all a [PlaceData](shared.md#placedata) has, and:
 | --- | --- | --- |
 | `pictures` | a list, each text | The pictures. |
 
+## PressedShoulderData
+
+A shoulder button of the pause screen's bar as it is drawn pressed: the part of the bar that sinks, and the part of its lower edge that lights, each in the screen's pixels as the pause's data places the bar.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `button` | a [Box](shared.md#box) | The part of the bar that sinks: the button with its outline, and the row of its well above it, which comes down over where its top stood. |
+| `edge` | a [Box](shared.md#box) | The part of the button's lower edge that lights, within button. |
+
 ## ReadoutBeamData
 
 How the weapon readout shows her beam while she has an ability.
@@ -767,6 +1268,29 @@ How the weapon readout shows her beam while she has an ability.
 | `picture` | text | Its picture. |
 | `lit_picture` | text | Its picture fully charged. |
 | `colour` | text | The colour of its bar and its dot. |
+
+## ReadoutColumnData
+
+How large the weapon readout's column is and where its parts stand in it, in its pixels; how its count and its meter are laid out; and how long each thing the column plays out lasts, in updates.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `wide` | a whole number | How wide the column is: odd, as every part in it is, so each part centres on the same pixel. |
+| `tall` | a whole number | How tall the column is, from the top of the item's picture to the dots' bottom. |
+| `figure_pitch` | a whole number | How far the figures' pitch is: five pixels and a gap. |
+| `most_shown` | a whole number | The most a count shows: three figures fill the column. |
+| `section_holds` | a list, each a whole number | How much one of the meter's sections may hold, from the least, which is what an expansion holds: the first with which there are no more sections than the most is the one used. |
+| `most_sections` | a whole number | The most sections the meter has. |
+| `put_away_updates` | a whole number | How many updates a count that has just reached nought shows before the beam's readout does. |
+| `picture_in` | a whole number | How far in from the column's left the item's picture stands, 11 by 10 within its edge. |
+| `picture_tall` | a whole number | How tall the item's picture is within its edge. |
+| `shake` | a list, each a whole number | How far right the column stands from its place on each update after its count reaches nought; still once they run out. |
+| `charge_light` | a whole number | How many updates the light of a charge let go fades along the meter for. |
+| `picture_lit` | a whole number | How many updates the picture is lit for as it is chosen. |
+| `kick_updates` | a whole number | How many updates the count is kicked down for by a shot. |
+| `pickup_flash` | a whole number | How many updates the meter's last section flashes for as she can carry more. |
+| `empty_flash` | a whole number | How many updates the count flashes white to red for as it reaches nought. |
+| `release_light` | a whole number | How many updates the sign of an endless thing is bright for after her beam is fired. |
 
 ## ReadoutEnergyData
 
@@ -835,7 +1359,6 @@ The bar of Samus's reserve tanks.
 | `end_cap` | text | The cap after the last tank. |
 | `fills` | a list, each text | A tank filled by each step. |
 | `places` | a list, each a [PlaceData](shared.md#placedata) | The place of each tank. |
-| `energy_per_tank` | a whole number | The energy a tank holds. |
 | `energy_per_step` | a whole number | The energy of a step of a tank. |
 | `flicker_below_steps` | a whole number | The steps below which a part-filled tank flickers. |
 | `flicker_updates` | a whole number | How many updates each flicker lasts. |
@@ -1001,6 +1524,34 @@ It has all a [PlaceData](shared.md#placedata) has, and:
 | --- | --- | --- |
 | `anchor` | a [PlaceData](shared.md#placedata) | The place its area's map is first laid about. |
 
+## SavedGameRowsData
+
+Where the saved games' rows of IMPORT's page stand, and what is in each, in pixels of the standard screen.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `name_width` | a whole number | The room a row's name takes. |
+| `row_rest` | a whole number | The rest of a row: the helmet, ENERGY over the tanks, and TIME over the time. |
+| `energy_right` | a whole number | How far ENERGY stands past the name. |
+| `time_right` | a whole number | How far TIME stands past ENERGY. |
+| `rows_y` | a whole number | Where the first row stands down. |
+| `row_step` | a whole number | How far apart the rows stand. |
+| `rule_gap` | a whole number | How far above what is under the rows the rule over it stands. |
+| `under_y` | a whole number | Where the line under that rule stands down. |
+| `said_below` | a whole number | On a page that asks whether: how far below the saved game asked about the words under it stand. |
+| `incoming_below` | a whole number | On a page that asks whether: how far below the saved game asked about the saved game put over it stands. |
+| `rule_below_said` | a whole number | How far below the words the rule stands. |
+| `rule_below_incoming` | a whole number | How far below the saved game put over the other the rule stands. |
+| `answers_below_rule` | a whole number | How far below the rule YES stands. |
+| `answer_step` | a whole number | How far NO stands below YES. |
+| `cursor_left` | a whole number | How far left of a row's name the cursor stands. |
+| `cursor_down` | a whole number | How far down from a row's name's top the cursor stands. |
+| `helmet_middle` | a whole number | In a row: how far across and down from the name's room the helmet's middle stands. |
+| `helmet_above` | a whole number | How far the helmet stands above the name's top, taken from how far down its middle is. |
+| `tanks_below` | a whole number | How far below the name's top the tanks stand. |
+| `time_below` | a whole number | How far below the name's top the time stands. |
+| `hard_below` | a whole number | How far below the name's top HARD stands. |
+
 ## ScriptedScreenData
 
 A screen of the menus that is a mod's code: a way to play, offered as a new game begins, in `modes/`, or a page of the mod's own, opened from its page among the mods, in `pages/`.
@@ -1046,6 +1597,17 @@ A warning's second wording: words, shown only in the languages that have one.
 | `words` | a list, each a [PlacedWordsData](shared.md#placedwordsdata) | Its words, each placed on the screen. |
 | `shown_after` | a whole number; may be left out | How many updates of the typing pass before it shows. |
 
+## ShootingStarData
+
+One of the shooting stars Samus waits among, once the credits are over.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `across` | a whole number | How much speed it gains across every update, in 256ths of a pixel. |
+| `down` | a whole number | How much speed it gains down every update, in 256ths of a pixel. |
+| `period` | a whole number | How long each of its looks lasts as it brightens; zero for one that stays faint. |
+| `delay` | a whole number | How long it waits before it first sets out. |
+
 ## TitleBabyData
 
 The baby Metroid in its glass on the title's floor.
@@ -1065,6 +1627,30 @@ A card of the opening: letters typed one after another on the backdrop.
 | `opening_updates` | a whole number | How many updates pass before its first letter. |
 | `hold_updates` | a whole number | How long its last letter stays. |
 | `words` | a [PlacedWordsData](shared.md#placedwordsdata) | Its words, typed a letter at a time: where the letter just typed lies, the letters typed before it a letter further along each, as the opening's letter scroll moves them. |
+
+## TitleCloseUpsData
+
+The numbers of the lit opening's scenes between its cards, which are not the cartridge's: how long each lasts, what of the lab each looks at and how the capsule's cold lies in them.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `lastings` | a list, each a whole number | How long each scene but the last lasts, in updates. |
+| `shortest_last` | a whole number | The fewest updates the last scene is given, however long the cards are. |
+| `entrance_on_the_theme` | a whole number | The update of the opening, from its first, the entrance begins on under the theme. |
+| `capsule` | a [PlaceData](shared.md#placedata) | The capsule the first scene looks at, in the floor's own points. |
+| `capsule_base_drop` | a number | How far the first scene's look sinks as it draws closer, in the floor's own points. |
+| `monitors` | a [PlaceData](shared.md#placedata) | The point of the floor between the two monitors, a little below them, in the floor's own points. |
+| `fog_seen` | a number | The faint cold light the fog is seen by in the second and third scenes. |
+| `vents_at` | a number | When the capsule vents in the first scene, in seconds into it. |
+| `floor_lift` | a number | How far the capsule's cold has lifted off the floor in the monitors' scene and as the dead's begins, a share of its whole lift. |
+| `dead_lift` | a number | How far the capsule's cold has lifted by the end of the dead's scene, a share of its whole lift. |
+| `dead` | a [PlaceData](shared.md#placedata) | The dead lying before the capsule, in the floor's own points. |
+| `card_hold` | a whole number | The longest a card stays once typed in the lit opening, in updates. |
+| `first_card_wait` | a whole number | How long the first card waits lit before typing, in updates. |
+| `screen_middle` | a [PlaceData](shared.md#placedata) | The middle of the standard screen, in pixels, where each scene's point of the floor is put. |
+| `card_glow_reach` | a number | How far a card's glow reaches past its words, in pixels. |
+| `card_flicker_least` | a number | The least of a card's words that shows as they flicker, 1 being all of them. |
+| `card_flicker_swing` | a number | How much more of a card's words shows at the flicker's brightest. |
 
 ## TitleData
 
@@ -1086,6 +1672,48 @@ The title: its floor, its opening, its haze and screens, and its demos.
 | `demo_after_updates` | a whole number | How many idle updates pass before a demo. |
 | `demo_sets` | a list, each a list, each text | Its sets of demos, each the files of its demos. |
 | `completed_demo_sets` | a list, each a list, each text | The sets shown after a completed game. |
+
+## TitleEntranceData
+
+The numbers of the title's lit entrance, which is not the cartridge's: when each part of it comes, how loud it is heard and how its lights lie. It goes by updates, sixty to a second.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `rebirth_at` | a number | When REBIRTH strikes in, in seconds: well after the logo has opened, burned and cooled. |
+| `logo_opens_on_the_beat` | a number | How long the logo takes to open under the theme, in seconds: one beat of it. |
+| `logo_cools_on_the_beat` | a number | How long the logo burns under the theme before it has cooled, in seconds: as long as the first bar's chord rings. |
+| `opening_theme_start` | a whole number | The update of the opening the theme starts on. |
+| `buzz_update` | a whole number | The update of the entrance the screens' buzz starts on. |
+| `theme_gain` | a number | How much louder than its file the theme plays. |
+| `cry_sound` | text | The larva's cry as it comes up in the tank by its own glow, by the name of the game's sound. |
+| `cry_gain` | a number | How much louder than the game plays it the larva's cry is heard. |
+| `theme_dip_down` | a whole number | How many updates the theme takes to dip to half as the larva's showing swells in. |
+| `theme_dip_up` | a whole number | How many updates the theme takes to come back from its dip. |
+| `theme_dip_back_after` | a whole number | How many updates past the boom the larva shows on the theme starts to come back from its dip. |
+| `lamps_update` | a whole number | The update of the entrance the lamps' sound starts on: as they first light. |
+| `neon_reach_whole` | a number | How far either side of the column the wall's blue strips are lit once they are all on, in pixels. |
+| `fog_lying_for` | a number | How long the capsule's cold has been pouring as the entrance begins, in seconds. |
+| `entrance_fog_stir` | a number | How much the capsule's cold moves in the entrance, once it lies. |
+| `entrance_fog_thick` | a number | How thick the cold lies under the logo, as a share of the opening's. |
+| `entrance_fog_near` | a number | How far round the capsule its light catches the cold under the logo, in pixels. |
+| `larva_rises` | a number | When the larva starts to come up in its tank, in seconds into the entrance. |
+| `tank_alone` | a number | How strongly the tank is picked out while it stands alone in the dark. |
+| `strike_drop` | a number | How long REBIRTH takes to drop onto the logo, in seconds. |
+| `strike_growth` | a number | How much bigger than itself REBIRTH starts as it drops onto the logo. |
+| `strike_shake` | a list, each a [PlaceData](shared.md#placedata) | How far REBIRTH and the logo are knocked as it lands, in whole pixels, two updates each: down, then shaking out. |
+| `theme_loop_begin` | a number | Where the theme's loop begins, in seconds of it. |
+| `theme_loop_end` | a number | Where the theme's loop ends, in seconds of it. |
+| `first_event_after` | a number | How soon into the rest the first happening may come, in seconds. |
+| `first_event_within` | a number | Within how long after that the first happening comes, in seconds. |
+| `power_down_updates` | a whole number | How long the lab takes to power down as the title is left, in updates. |
+| `power_down_fade_from` | a whole number | The update of the power-down the screen starts to fade on. |
+| `power_down_prompt_out` | a whole number | The update of the power-down PRESS START and the corner go out on. |
+| `larva_shape_shade` | a number | How dark the larva's unlit shape is drawn, 0 being black. |
+| `larva_shape_shown` | a number | How much of the larva's unlit shape shows, the rest being what lies behind it showing through. |
+| `larva_rim` | a [TitleRimData](#titlerimdata) | The larva's rim's colour, the tank's cold light, and how much of it shows while the larva is unlit. |
+| `logo_middle` | a number | Where the logo opens from, in pixels across the standard screen: its middle. |
+| `logo_half_widest` | a number | How far to each side of its middle the logo has opened once it is all but open, in pixels: half the width of a display 320 wide. |
+| `logo_far` | a number | How far to each side the logo is open once it is open, in pixels: past the widest display. |
 
 ## TitleFadingData
 
@@ -1137,6 +1765,40 @@ It has all a [TitleSceneData](#titlescenedata) has, and:
 | `move_y` | a [Pixels](shared.md#pixels) | How far it moves down each update. |
 | `ends` | text | How it ends: "x_below" or "y_at_least". |
 | `at` | a whole number | Where it ends. |
+
+## TitleRestData
+
+Where the title at rest stands its prompt and the box that asks whether to quit, in pixels of the standard screen, and when the prompt shows, in updates.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `prompt_y` | a whole number | Where PRESS START stands down: in the quiet dark band between the lab's consoles and its floor, where the cartridge's copyright stood, its letters three pixels clear of each. |
+| `press_y` | a number | How far down the modern prompt's middle stands, clear of the foot of the Metroid's capsule. |
+| `copyright_up` | a number | How far up from the display's foot the middle of the modern copyright stands. |
+| `near_miss` | a whole number | How far round the corner's buttons a press takes none of them and does not begin either: a near miss. |
+| `prompt_wait` | a whole number | How long PRESS START, and the corner with it, waits unseen as the title comes to rest. |
+| `prompt_fade_in` | a whole number | How long it then takes to fade in. |
+| `prompt_shown` | a whole number | How long it shows as it blinks after that. |
+| `prompt_hidden` | a whole number | How long it is hidden as it blinks. |
+| `box_width` | a whole number | How wide the box that asks whether to quit is. |
+| `box_height` | a whole number | How tall the box is. |
+| `question_y` | a whole number | Where the box's question stands down within it. |
+| `choices_y` | a whole number | Where the box's choices stand down within it. |
+| `frame_corner` | a whole number | How far in from its edges the corners of the box's frame reach. |
+| `cursor_left` | a whole number | How far left of a choice's words the bullet that marks it chosen stands. |
+| `box_fill` | text | The colour the box is filled with, before how much of it shows. |
+| `box_fill_shown` | a number | How much of the box's fill shows, 1 being all of it: a little of the title shows through. |
+
+## TitleRimData
+
+The colour of the larva's rim in the lit title, each part from 0 to 1.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `red` | a number | How red it is. |
+| `green` | a number | How green it is. |
+| `blue` | a number | How blue it is. |
+| `shown` | a number | How much of it shows while the larva is unlit. |
 
 ## TitleSceneData
 
@@ -1234,6 +1896,30 @@ Where a message's band on the visor lays what it holds, in pixels.
 | `edge_out` | a whole number | How far its edges lie past what it holds, as its shader draws them. |
 | `words_width` | a whole number | How wide the words' column is: a column and the item's frame fit on the standard screen with an edge. |
 
+## VisorGlassData
+
+How the glass of a message's band on the visor opens, closes and lives once open. Times are in seconds.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `focus` | a number | How much of the full focus pull is used: a light touch, so the words never look smeared. |
+| `closing_seconds` | a number | How long the closing takes once begun: it must be over within the window's closing. |
+| `settled_seconds` | a number | How long the opening takes: from then the band holds still until it closes. |
+| `closing_pace` | a number | How much faster than its own timing the closing is played, to end within the closing's time. |
+| `long_line` | a number | How wide a line of words is, in pixels, that takes its full typing time. |
+| `comes_in` | a number | How long the band takes to come in, and to go out, where nothing of it moves. |
+| `breath_seconds` | a number | How long one breath of the glass's light takes, once open. |
+| `rim_every` | a number | How often a light runs along the band's edges, once open. |
+| `rim_seconds` | a number | How long that light takes to cross. |
+| `roll_seconds` | a number | How long the faint bright bar behind the words takes to roll once down the band. |
+| `spark_rate` | a number | How many times a second the letters' dots that spark are picked anew. |
+| `spark_share` | a number | How large a share of the letters' dots sparks at each turn. |
+| `spark_gain` | a number | How much brighter a spark is at its height. |
+| `flare_rate` | a number | How many times a second a letter may flare. |
+| `flare_share` | a number | How large a share of letters flares. |
+| `flare_gain` | a number | How bright a flare is. |
+| `flare_fade` | a number | How quickly a flare fades. |
+
 ## VisorMessagesData
 
 What the messages shown on Samus's visor are drawn with.
@@ -1246,7 +1932,23 @@ What the messages shown on Samus's visor are drawn with.
 | `small_marks` | text | The lettering of the marks that has not. |
 | `layout` | a [VisorBandLayoutData](#visorbandlayoutdata) | Where it lays what it holds. |
 | `colours` | a [VisorBandColoursData](#visorbandcoloursdata) | Its colours. |
+| `glass` | a [VisorGlassData](#visorglassdata) | How its glass opens, closes and lives once open. |
+| `script` | a [VisorScriptData](#visorscriptdata) | When an item's words are read out of the Chozo's script. |
 | `notices` | a list, each text | The messages that are a station's or the gunship's notices, laid from the left on orange glass. |
+
+## VisorScriptData
+
+When an item's words on the visor's band are read out of the Chozo's script, in updates, and how much of a button's key lies around its letter, in pixels.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `begins` | a whole number | When the caret begins, in updates since the band first showed: once the title's line is typed. |
+| `title_updates` | a whole number | How many updates the caret takes over the lines of the title and the use together, however wide they are. |
+| `rest_updates` | a whole number | How many updates the wave takes to cross the description. |
+| `lag_per_line` | a whole number | How many updates each line of the description lags the one above. |
+| `lag_most` | a whole number | How many updates the lowest line of the description lags the highest at most. |
+| `rim_across` | a whole number | How much of a button's key lies around its letter's ink across, both sides together. |
+| `rim_down` | a whole number | How much of a button's key lies around its letter's ink down, both sides together. |
 
 ## WeaponReadoutData
 
@@ -1256,6 +1958,7 @@ What the weapon readout and the energy display are drawn with, in the HUD styles
 | --- | --- | --- |
 | `items` | an object, each name with a [ReadoutItemData](#readoutitemdata) | How each thing she can take in her hand is shown, by its name. |
 | `inset` | a whole number | How far the readout's column lies from the display's right edge and its foot. |
+| `column` | a [ReadoutColumnData](#readoutcolumndata) | Where the item's picture stands in the readout's column, and how long each thing the column plays out lasts. |
 | `energy` | a [ReadoutEnergyData](#readoutenergydata) | Where her energy lies. |
 | `beams` | a list, each a [ReadoutBeamData](#readoutbeamdata) | Her beam's pictures: the first whose ability she has is shown, so the last is for a beam with none. |
 | `figure_letters` | text | The lettering of its figures, white. |
@@ -1273,6 +1976,7 @@ What the weapon readout and the energy display are drawn with, in the HUD styles
 | `tank` | text | The colour of a full energy tank. |
 | `empty_tank` | text | The colour of an empty one. |
 | `hurt` | text | The colour her energy turns as she is hit. |
+| `hurt_updates` | a whole number | How many updates her energy's figures take to come back to white after a hit. |
 | `reserve` | text | The colour of what the reserve tanks hold. |
 | `empty_reserve` | text | The colour of what they do not. |
 

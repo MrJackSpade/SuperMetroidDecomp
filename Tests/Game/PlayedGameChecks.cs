@@ -13,6 +13,7 @@ using Game.Data;
 using Game.Menus;
 using Game.Tests.Glitches;
 using Godot;
+using Game.WaysToPlay;
 
 namespace Game.Tests;
 
@@ -252,7 +253,7 @@ public sealed class PlayedGameChecks
         PauseScreen screen = play.PauseOnEquipment();
         Expect.True(ReferenceEquals(screen, play.Session.Mode), "it is in control");
         Expect.Equal(PauseScreen.Phase.InUse, screen.Doing);
-        Expect.Equal("OnEquipmentPage", $"{LookReading.Read<object>(screen, "_lit")}");
+        Expect.Equal("Equipment", $"{LookReading.Read<object>(screen, "_lit")}");
         Expect.True(play.Hud is not null, "the HUD is found under it");
     }
 

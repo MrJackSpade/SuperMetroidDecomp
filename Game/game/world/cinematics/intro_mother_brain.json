@@ -1,3 +1,39 @@
 {
- "scene": "res://game/cinematics/intro_mother_brain.tscn"
+ "scene": "res://game/cinematics/intro_mother_brain.tscn",
+ "fight": {
+  "hits_to_explode": 4,
+  "flash_updates": 8,
+  "exploding_updates": 128,
+  "ring_still_updates": 31,
+  "ring_knockback_updates": 11,
+  "waves": [
+   {
+    "wait": 75,
+    "rings": [
+     { "x": 112, "y": 72, "drift": 0.5, "strikes": true },
+     { "x": 192, "y": 56, "drift": -0.5, "strikes": false }
+    ]
+   },
+   {
+    "wait": 128,
+    "rings": [
+     { "x": 128, "y": 48, "drift": 0.5, "strikes": false },
+     { "x": 232, "y": 80, "drift": -0.5, "strikes": false }
+    ]
+   }
+  ],
+  "small_blasts": [
+   { "x": 16, "y": 0, "delay": 1 },
+   { "x": -16, "y": 4, "delay": 8 },
+   { "x": -16, "y": -8, "delay": 16 }
+  ],
+  "big_blasts": [
+   { "x": 0, "y": 0, "delay": 1 },
+   { "x": 16, "y": -16, "delay": 16 },
+   { "x": -16, "y": 8, "delay": 32 },
+   { "x": -8, "y": -16, "delay": 48 },
+   { "x": 8, "y": 8, "delay": 64 }
+  ],
+  "shake_pixels": 4
+ }
 }

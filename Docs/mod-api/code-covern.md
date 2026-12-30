@@ -197,18 +197,18 @@ Sets it: where Samus was when it last watched her, or as it finished appearing, 
 
 #### `self:course()`
 
-The way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither.
+The way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither. One that has not appeared yet takes her as having moved up and to the left, as the cartridge's does, so its first watch counts her course anew for each way she is not moving so; once it has appeared it takes her as still.
 
 **Gives** x: whole number, y: whole number.
 
 #### `self:set_course(x, y)`
 
-Sets it: the way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither.
+Sets it: the way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither. One that has not appeared yet takes her as having moved up and to the left, as the cartridge's does, so its first watch counts her course anew for each way she is not moving so; once it has appeared it takes her as still.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `x` | whole number | The way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither. Across. |
-| `y` | whole number | The way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither. Down. |
+| `x` | whole number | The way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither. One that has not appeared yet takes her as having moved up and to the left, as the cartridge's does, so its first watch counts her course anew for each way she is not moving so; once it has appeared it takes her as still. Across. |
+| `y` | whole number | The way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither. One that has not appeared yet takes her as having moved up and to the left, as the cartridge's does, so its first watch counts her course anew for each way she is not moving so; once it has appeared it takes her as still. Down. |
 
 #### `self:has_still_box()`
 

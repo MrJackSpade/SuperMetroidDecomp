@@ -10,10 +10,14 @@ namespace Game.Menus;
 /// and the pages under MODS (<see cref="ModsMode"/>) both draw with (<see cref="OptionsDress"/>): its frame, cut from the
 /// pause screen's pictures; its rows' and headings' letterings; its words'
 /// white, lit and dim; the band behind a row chosen; and a group's heading with the line after it. Nothing of it is the
-/// cartridge's.
+/// cartridge's. Its own colours, its marks and where a page's heading stands are data (<see cref="OptionsPiecesData"/>, of
+/// <see cref="DataFile"/>).
 /// </summary>
 public sealed class OptionsPieces
 {
+    /// <summary>The data file of where the menus' own pages of rows lay what they draw, and in which colours.</summary>
+    public const string DataFile = "menus/rows.json";
+
     /// <summary>A character's cell, which the frame and its pieces are laid out in.</summary>
     public const int Cell = 8;
 
@@ -21,10 +25,10 @@ public sealed class OptionsPieces
     /// The colours that are not the pause screen's own: an ON's green; the band behind the row chosen; a group's
     /// heading, the box's own lilac, and the line after it; and the rule under a page's rows, a grey darker than its words.
     /// </summary>
-    public static readonly Color On = new("#58e858"), Band = new("#2c1e58"), GroupWords = new("#d69cde"), GroupLine = new("#4a3a78"), Rule = new("#636363");
+    public readonly Color On, Band, GroupWords, GroupLine, Rule;
 
     /// <summary>The marks saying rows are hidden above, and below.</summary>
-    public static readonly string[] ScrollUp = ["00100", "01110", "11111"], ScrollDown = ["11111", "01110", "00100"];
+    public readonly string[] ScrollUp, ScrollDown;
 
     private readonly GameSession _session;
     private readonly Dictionary<(Font, Color), LabelSettings> _letterings = [];
@@ -38,13 +42,18 @@ public sealed class OptionsPieces
     {
         ArgumentNullException.ThrowIfNull(dress);
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        OptionsPiecesData look = session.Content.Data<MenuRowsData>(DataFile).Pieces;
+        (On, Band, GroupWords, GroupLine, Rule) = (new Color(look.On), new Color(look.Band), new Color(look.GroupWords), new Color(look.GroupLine), new Color(look.Rule));
+        ScrollUp = [.. look.ScrollUp];
+        ScrollDown = [.. look.ScrollDown];
+        (HeadingY, HeadingRuleY, HeadingRuleWidth) = (look.HeadingY, look.HeadingRuleY, look.HeadingRuleWidth);
         Pictures = dress.Pictures;
         White = new Color(Pictures.Letters);
         Lit = new Color(Pictures.Label.Lit.Field);
         Dim = new Color(Pictures.Label.Dim.Field);
         RowsLetters = LetterFont.Read(session.Content, dress.RowsLettering);
-        Rows = new FontVariation { BaseFont = RowsLetters.Face, Fallbacks = [OptionsMenuLook.SmallFont] };
-        Headings = new FontVariation { BaseFont = LetterFont.Read(session.Content, dress.HeadingsLettering).Face, Fallbacks = [OptionsMenuLook.SmallFont] };
+        Rows = new FontVariation { BaseFont = RowsLetters.Face, Fallbacks = [OptionsMenuLook.SmallFont(session.Content)] };
+        Headings = new FontVariation { BaseFont = LetterFont.Read(session.Content, dress.HeadingsLettering).Face, Fallbacks = [OptionsMenuLook.SmallFont(session.Content)] };
     }
 
     /// <summary>The pause screen's pictures of its options page.</summary>
@@ -99,6 +108,40 @@ public sealed class OptionsPieces
         return lines;
     }
 
+    /// <summary>
+    /// A name in <paramref name="letters"/> characters: whole where it fits, else as many of its whole words as fit with
+    /// "..." after them, so that no word is cut into another; a first word longer than the room is cut, with "...".
+    /// </summary>
+    /// <param name="name">A mod's, an option's or a page's name, as it is shown.</param>
+    /// <param name="letters">How many characters there is room for, the "..." among them.</param>
+    internal static string Shortened(string name, int letters)
+    {
+        if (name.Length <= letters)
+            return name;
+        const string Cut = "...";
+        int room = letters - Cut.Length;
+        int space = name.LastIndexOf(' ', Math.Min(room, name.Length - 1));
+        return (space > 0 ? name[..space] : name[..room]).TrimEnd() + Cut;
+    }
+
+    /// <summary>
+    /// <paramref name="words"/> as wide as <paramref name="width"/> holds in <paramref name="font"/>: whole where they
+    /// fit, else cut after the last whole word that fits with "..." after it, or within a first word too long.
+    /// </summary>
+    internal static string Squeezed(Font font, string words, int width)
+    {
+        const string Cut = "...";
+        if (WidthOf(font, words) <= width)
+            return words;
+        int room = words.Length;
+        while (room > 0 && WidthOf(font, words[..room].TrimEnd() + Cut) > width)
+            room--;
+        string kept = words[..room];
+        if (words[room] != ' ' && kept.LastIndexOf(' ') is > 0 and int space)
+            kept = kept[..space];
+        return kept.TrimEnd(' ', ',', '.') + Cut;
+    }
+
     /// <summary>Words in <paramref name="font"/> and <paramref name="colour"/>, in capitals, their top left at (<paramref name="x"/>, <paramref name="y"/>).</summary>
     public Label Written(string name, string words, Font font, Color colour, int x, int y)
     {
@@ -119,16 +162,16 @@ public sealed class OptionsPieces
     };
 
     /// <summary>Where a page's heading in the large lettering stands down, and the short rule under it, as wide as it is.</summary>
-    public const int HeadingY = 14, HeadingRuleY = 34, HeadingRuleWidth = 48;
+    public readonly int HeadingY, HeadingRuleY, HeadingRuleWidth;
 
     /// <summary>
     /// Lays <paramref name="words"/> in <paramref name="parent"/> as a page's heading where the menus have no frame about
     /// it: in the large lettering, outlined, across the middle of the standard screen, over a short lilac rule.
     /// </summary>
-    public static void AddPageHeading(Node parent, string words)
+    public void AddPageHeading(Node parent, string words)
     {
         ArgumentNullException.ThrowIfNull(parent);
-        (Node2D headed, int width) = TitleRestLook.Tight("Heading", words, OptionsMenuLook.Lettering.Large, 0, HeadingY);
+        (Node2D headed, int width) = TitleRestLook.Tight(_session.Content, "Heading", words, OptionsMenuLook.Lettering.Large, 0, HeadingY);
         headed.Position = headed.Position with { X = (OptionsMenuLook.ScreenWidth - width) / 2 };
         parent.AddChild(headed);
         parent.AddChild(Rect("HeadingRule", new Rect2I((OptionsMenuLook.ScreenWidth - HeadingRuleWidth) / 2, HeadingRuleY, HeadingRuleWidth, 1), GroupWords));

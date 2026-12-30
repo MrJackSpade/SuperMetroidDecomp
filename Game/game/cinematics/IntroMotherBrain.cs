@@ -16,7 +16,8 @@ namespace Game.Cinematics;
 /// </summary>
 /// <remarks>
 /// Her data names her timeline "pulsing" and, by the data files of their timelines, the effects "ring" (which shows
-/// itself appearing and then loops), "small_explosion" and "big_explosion" (which loop).
+/// itself appearing and then loops), "small_explosion" and "big_explosion" (which loop), and how her fight goes
+/// ("fight", <see cref="IntroMotherBrainFightData"/>).
 /// </remarks>
 [ModOverridable]
 public partial class IntroMotherBrain : Enemy
@@ -40,33 +41,8 @@ public partial class IntroMotherBrain : Enemy
         AwaitingNextPage,
     }
 
-    /// <summary>How many missiles it takes, how long she flashes at each, and how long she blows up for.</summary>
-    private const int HitsToExplode = 4, FlashUpdates = 8, ExplodingUpdates = 128;
-
-    /// <summary>
-    /// How many updates a ring holds still, the one it appears on first: its appearing's thirty, and the one on which it
-    /// is set moving. It moves from the update after.
-    /// </summary>
-    private const int RingStillUpdates = 31;
-
-    /// <summary>
-    /// How many updates the ring that strikes Samus throws her back for, and leaves her safe for: longer than a hit of
-    /// play's throw, far enough to carry her from the pillar onto the ledge behind her.
-    /// </summary>
-    private const int RingKnockbackUpdates = 11;
-
-    /// <summary>The waves of rings: how long each waits after the one before, and each ring's place, drift across and whether it strikes Samus.</summary>
-    private static readonly (int Wait, (int X, int Y, double Drift, bool Strikes)[] Rings)[] Waves =
-    [
-        (75, [(112, 72, 0.5, true), (192, 56, -0.5, false)]),
-        (128, [(128, 48, 0.5, false), (232, 80, -0.5, false)]),
-    ];
-
-    /// <summary>The small blasts, then the big ones: where each goes off from her middle and how long it waits.</summary>
-    private static readonly (int X, int Y, int Delay)[] SmallBlasts = [(16, 0, 1), (-16, 4, 8), (-16, -8, 16)];
-
-    /// <summary>The big blasts, given as the small ones are, and waiting from the same update.</summary>
-    private static readonly (int X, int Y, int Delay)[] BigBlasts = [(0, 0, 1), (16, -16, 16), (-16, 8, 32), (-8, -16, 48), (8, 8, 64)];
+    /// <summary>How her fight goes, as her data says; nothing until her values are read.</summary>
+    private IntroMotherBrainFightData _fight = new();
 
     /// <summary>The rings in the room: whether each strikes Samus, how far across it drifts each update, and how many updates it has been there.</summary>
     private readonly List<(Effect Ring, bool Strikes, double Drift, int Age)> _rings = [];
@@ -83,9 +59,6 @@ public partial class IntroMotherBrain : Enemy
     /// <summary>How many missiles have hit her.</summary>
     private int _hits;
 
-    /// <summary>How far the room's picture jumps as she blows up, in pixels.</summary>
-    private const int ShakePixels = 4;
-
     /// <summary>Whether the last missile struck on this update: her blowing up begins on the next.</summary>
     private bool _struckThisUpdate;
 
@@ -101,7 +74,7 @@ public partial class IntroMotherBrain : Enemy
     /// <summary>The room's picture, asked for only once she has entered the room.</summary>
     protected virtual Backdrop RoomPicture => _picture ?? throw new InvalidOperationException("Mother Brain, as the opening remembers her, has not entered her room.");
 
-    /// <summary>The number in <see cref="Waves"/> of the wave of rings to come next; past the last once all have come.</summary>
+    /// <summary>The number in the data's of the wave of rings to come next; past the last once all have come.</summary>
     private int _wave;
 
     /// <summary>How many more updates until it comes.</summary>
@@ -117,9 +90,16 @@ public partial class IntroMotherBrain : Enemy
     public virtual bool IsExploding => _phase != Phase.TakingHits;
 
     /// <inheritdoc/>
+    protected override void ReadValues(ContentLibrary content)
+    {
+        base.ReadValues(content);
+        _fight = Values.Fight ?? throw new InvalidDataException("Mother Brain, as the opening remembers her, must be given how her fight goes.");
+    }
+
+    /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        (_phase, _hits, _wave, _waveWait, WantsNextPage) = (Phase.TakingHits, 0, 0, Waves[0].Wait, false);
+        (_phase, _hits, _wave, _waveWait, WantsNextPage) = (Phase.TakingHits, 0, 0, _fight.Waves[0].Wait, false);
         _rings.Clear();
         _blastsToCome.Clear();
         _blasts.Clear();
@@ -138,15 +118,15 @@ public partial class IntroMotherBrain : Enemy
             return HitResult.Ignored;
         if (!hit.Carries(new HitKind(HitKinds.Missile)))
             return HitResult.Absorbed;
-        FlashFor(FlashUpdates);
-        if (++_hits < HitsToExplode)
+        FlashFor(_fight.FlashUpdates);
+        if (++_hits < _fight.HitsToExplode)
             return HitResult.Hurt;
-        (_phase, _left) = (Phase.Exploding, ExplodingUpdates);
+        (_phase, _left) = (Phase.Exploding, _fight.ExplodingUpdates);
         _struckThisUpdate = true;
-        foreach ((int x, int y, int delay) in SmallBlasts)
-            _blastsToCome.Add((Values.SmallExplosionEffect, Position + PixelOffset.FromWhole(x, y), delay));
-        foreach ((int x, int y, int delay) in BigBlasts)
-            _blastsToCome.Add((Values.BigExplosionEffect, Position + PixelOffset.FromWhole(x, y), delay));
+        foreach (TimedBlastData blast in _fight.SmallBlasts)
+            _blastsToCome.Add((Values.SmallExplosionEffect, Position + PixelOffset.FromWhole(blast.X, blast.Y), blast.Delay));
+        foreach (TimedBlastData blast in _fight.BigBlasts)
+            _blastsToCome.Add((Values.BigExplosionEffect, Position + PixelOffset.FromWhole(blast.X, blast.Y), blast.Delay));
         return HitResult.Hurt;
     }
 
@@ -162,7 +142,7 @@ public partial class IntroMotherBrain : Enemy
         {
             // For as long as she is blowing up the room's picture, and nothing else, jumps up from where the room shows
             // it on every other update and is back on the one between: she, her blasts and Samus stay where they are.
-            RoomPicture.LiesAt = _rest + new Vector2I(0, _shaken++ % 2 == 0 ? -ShakePixels : 0);
+            RoomPicture.LiesAt = _rest + new Vector2I(0, _shaken++ % 2 == 0 ? -_fight.ShakePixels : 0);
             StepBlasts();
             if (_phase == Phase.Exploding && --_left <= 0)
             {
@@ -211,16 +191,16 @@ public partial class IntroMotherBrain : Enemy
     /// <summary>Brings in the next wave of rings when it is due, and moves the rings there are until each strikes Samus or is gone.</summary>
     protected virtual void StepRings()
     {
-        if (_wave < Waves.Length && --_waveWait <= 0)
+        if (_wave < _fight.Waves.Count && --_waveWait <= 0)
         {
-            foreach ((int x, int y, double drift, bool strikes) in Waves[_wave].Rings)
+            foreach (IntroRingData appearing in _fight.Waves[_wave].Rings)
             {
                 if (Values.RingEffect.Length > 0)
-                    _rings.Add((LeaveEffect(Values.RingEffect, PixelPosition.FromWhole(x, y)), strikes, drift, 0));
+                    _rings.Add((LeaveEffect(Values.RingEffect, PixelPosition.FromWhole(appearing.X, appearing.Y)), appearing.Strikes, appearing.Drift, 0));
             }
 
-            if (++_wave < Waves.Length)
-                _waveWait = Waves[_wave].Wait;
+            if (++_wave < _fight.Waves.Count)
+                _waveWait = _fight.Waves[_wave].Wait;
         }
 
         Player samus = Room.Player;
@@ -229,7 +209,7 @@ public partial class IntroMotherBrain : Enemy
             (Effect ring, bool strikes, double drift, int age) = _rings[index];
             age++;
             _rings[index] = (ring, strikes, drift, age);
-            if (age <= RingStillUpdates)
+            if (age <= _fight.RingStillUpdates)
                 continue;
 
             // Once it has appeared it drifts down and across, in her turn, and where it has come to is what decides
@@ -243,8 +223,8 @@ public partial class IntroMotherBrain : Enemy
                 bool reached = ring.Position.X.Whole + 8 >= samus.Position.X.Whole - 5;
                 if (reached)
                 {
-                    samus.BeInvincibleFor(RingKnockbackUpdates);
-                    samus.KnockBack(Facing.Left, RingKnockbackUpdates);
+                    samus.BeInvincibleFor(_fight.RingKnockbackUpdates);
+                    samus.KnockBack(Facing.Left, _fight.RingKnockbackUpdates);
                 }
 
                 gone = reached || IsExploding;

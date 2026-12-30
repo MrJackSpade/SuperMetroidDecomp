@@ -25,7 +25,8 @@ namespace Game.Cinematics;
 /// <remarks>
 /// This file is its order of events, its floor and the things it shows; its others are the escape from the planet, the
 /// credits and waiting, Samus's reward and sign-off, and what follows it in the game. Its data names the timelines of what it shows, its
-/// pictures, and the names of its words.
+/// pictures, and the names of its words. How it is staged is in a data file of its own (<see cref="EndingStagingData"/>): the
+/// numbers of its fades, its waits, its shakes and Samus's leap, where she stands, and its shooting stars.
 /// </remarks>
 public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes>
 {
@@ -71,7 +72,7 @@ public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes
             // ACCURATE TIME shows every update the game was under way, to the second, at sixty updates a second.
             ShownTime = setTime is null && settings.AccurateTime
                 ? TimeSpan.FromSeconds(session.Progress.GameUpdates / 60) : null,
-            ItemsFound = CountItems(session.Player.Inventory),
+            ItemsFound = Game.Data.ItemsFound.In(session.Player.Inventory),
             AnimalsEscaped = session.Progress.Has(StoryEvents.AnimalsEscaped),
             StartsAtCredits = startsAtCredits,
         };
@@ -249,31 +250,40 @@ public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes
     }
 
     /// <summary>How many updates the set-up waits out before the update that sets the clouds up.</summary>
-    private const int SetupWaits = 9;
+    private int SetupWaits => Staging().SetupWaits;
 
     /// <summary>How many turns of the music's queue each of its pieces of music waits once at its front.</summary>
-    private const int MusicWait = 14;
+    private int MusicWait => Staging().MusicWait;
 
-    /// <summary>How many updates a quick fade of the whole screen takes, and how many steps it goes in.</summary>
-    private const int FadeUpdates = 30, FadeLevels = 15;
+    /// <summary>The data file of how it is staged: the numbers of its fades, its waits, its shakes and Samus's leap, and its shooting stars.</summary>
+    private const string StagingFile = "cinematics/ending_staging.json";
+
+    /// <summary>How many updates a quick fade of the whole screen takes.</summary>
+    private int FadeUpdates => Staging().FadeUpdates;
+
+    /// <summary>How many steps a quick fade of the whole screen goes in.</summary>
+    private int FadeLevels => Staging().FadeLevels;
 
     /// <summary>How many steps a wash of white over the whole screen clears in: the cartridge's thirty-one levels of added white.</summary>
-    private const int WashLevels = 31;
+    private int WashLevels => Staging().WashLevels;
 
     /// <summary>The points of the floor that stay put as it turns: among the clouds and over the planet, and behind the gunship.</summary>
     private static readonly Vector2 AtmosphereCentre = new(128, 128), GunshipCentre = new(56, 24);
 
     /// <summary>How the gunship is shaken from side to side as it leaves fast, and then slowly.</summary>
-    private static readonly double[] FastShake = [0.5, 0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, -0.5];
+    private List<double> FastShake => Staging().FastShake;
 
     /// <summary>How far the slow shake moves the gunship each update, in pixels of the floor, taken round and round.</summary>
-    private static readonly double[] SlowShake = [1, 1, 1, -1, -1, 1, 1, -1];
+    private List<double> SlowShake => Staging().SlowShake;
 
     /// <summary>The things put up, in the order they play.</summary>
     private readonly List<Actor> _actors = [];
 
     /// <summary>What its data file gives it; null until it begins.</summary>
     private EndingData? _data;
+
+    /// <summary>How it is staged, as the data file of that says; null until it begins.</summary>
+    private EndingStagingData? _staging;
 
     /// <summary>The timelines of what it shows, by the names its data gives them.</summary>
     private TimelineSet _timelines = TimelineSet.None;
@@ -303,7 +313,7 @@ public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes
     private HoldToSkip? _skip;
 
     /// <summary>How many updates in a row shoot or start is held to end the credits' roll: five seconds.</summary>
-    private const int SkipHeldUpdates = 300;
+    private int SkipHeldUpdates => Staging().SkipHeldUpdates;
 
     /// <summary>What holds everything it shows but the washes and the hold's circle; null until it begins.</summary>
     private CanvasLayer? _picture;
@@ -368,11 +378,11 @@ public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes
     /// <summary>The name of the result's line being typed.</summary>
     private string _typing = "";
 
-    /// <summary>How many characters of the line being typed are shown, the result's or her last words'.</summary>
-    private int _typed;
-
-    /// <summary>How many more updates until its next letter.</summary>
-    private int _typeWait;
+    /// <summary>
+    /// The typing of the line being typed, the result's or her last words': how many of its characters are shown, and how
+    /// many more updates until its next letter, or until the next of the clear time's figures.
+    /// </summary>
+    private readonly TypedLetters _letters = new();
 
     /// <summary>How many figures of the clear time are shown.</summary>
     private int _digitsShown;
@@ -396,6 +406,7 @@ public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes
     protected override void Enter()
     {
         _data = Session.Content.Data<EndingData>(DataFile);
+        _staging = Session.Content.Data<EndingStagingData>(StagingFile);
         EndingData read = _data;
         _timelines = ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, read.Timelines));
         _picture = new ScreenLayer { Name = "Picture", Layer = 1 };
@@ -465,7 +476,7 @@ public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes
         // Start on the last screen leaves for the title, the game saved at her ship (#4619).
         if (_phase == Phase.FinalMessage && Input.WasPressed(Engine.Input.GameAction.Pause))
         {
-            SaveAtShip();
+            Saves.CompletedGame.SaveAtShip(Session);
             return true;
         }
 
@@ -511,23 +522,6 @@ public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes
 
     /// <summary>What follows the ending, which each build gives.</summary>
     private partial GameMode AfterEnding();
-
-    /// <summary>
-    /// Makes the game's save as though she had saved in her gunship and the game were completed (#4619): its last save,
-    /// from before Mother Brain was beaten, so she can be fought again from it, resumed in the gunship, everything she
-    /// carries refilled as the gunship refills it, that it was saved there remembered as a save there remembers it, and
-    /// the game's completion recorded.
-    /// </summary>
-    private void SaveAtShip()
-    {
-        SaveData saved = Session.Saves.Read(Session.Slot);
-        saved.Room = Gunship.Room;
-        saved.EntryPoint = Gunship.EntryPoint;
-        foreach ((string amount, int most) in saved.Capacities)
-            saved.Amounts[amount] = most;
-        saved.Facts = [.. saved.Facts.Union([SaveData.SavedAtFact(Gunship.EntryPoint), StoryEvents.GameCompleted]).Order(StringComparer.Ordinal)];
-        Session.Saves.Write(Session.Slot, saved);
-    }
 
     /// <summary>Whether shoot or start is held to skip: never under TAS SYNC or in a movie, where the ending plays through as on the cartridge.</summary>
     private bool HoldsToSkip() =>
@@ -743,32 +737,9 @@ public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes
     /// <summary>What its data file gives it, once it has begun.</summary>
     private EndingData Data() => _data ?? throw NotEntered();
 
+    /// <summary>How it is staged, once it has begun.</summary>
+    private EndingStagingData Staging() => _staging ?? throw NotEntered();
+
     /// <summary>The error of asking for any part of it before it has begun, or before that part is set up.</summary>
     private static InvalidOperationException NotEntered() => new("The ending has not begun.");
-
-    /// <summary>
-    /// How many of the hundred things to find an inventory holds: each tank and expansion, and each piece of
-    /// equipment and beam that is found rather than given.
-    /// </summary>
-    /// <param name="inventory">What the player carries, its tanks and expansions counted by how much of each amount it can hold.</param>
-    public static int CountItems(Engine.Actors.Inventory inventory)
-    {
-        ArgumentNullException.ThrowIfNull(inventory);
-        return CountItems(inventory.Capacity, inventory.Owns);
-    }
-
-    /// <summary>As <see cref="CountItems(Engine.Actors.Inventory)"/>, of what <paramref name="capacity"/> and <paramref name="owns"/> say is held, as a saved game's.</summary>
-    internal static int CountItems(Func<string, int> capacity, Func<string, bool> owns)
-    {
-        int count = capacity(Amounts.Energy) / Hud.EnergyPerTank + capacity(Amounts.ReserveEnergy) / Hud.EnergyPerTank
-            + capacity(Amounts.Missiles) / 5 + capacity(Amounts.SuperMissiles) / 5 + capacity(Amounts.PowerBombs) / 5;
-        string[] found =
-        [
-            Equipment.VariaSuit, Equipment.SpringBall, Equipment.MorphBall, Equipment.ScrewAttack, Equipment.GravitySuit,
-            Equipment.HiJumpBoots, Equipment.SpaceJump, Equipment.Bombs, Equipment.SpeedBooster, Equipment.GrappleBeam,
-            Equipment.XrayScope, Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam, Equipment.ChargeBeam,
-        ];
-        count += found.Count(owns);
-        return Math.Clamp(count, 0, 100);
-    }
 }

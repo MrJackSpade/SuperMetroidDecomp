@@ -20,12 +20,13 @@ namespace Game.Enemies;
 /// lava drains away.
 /// </summary>
 /// <remarks>
-/// As well as what both fights share its data lists "arena_colours", the changes of colours of the room's own pictures:
+/// As well as what both fights share it plays "turn_left_to_right" and "turn_right_to_left", whose cues are
+/// "face_forward" and "flip:" with the side it now faces. Its data lists "arena_colours", the changes of colours of the room's own pictures:
 /// "hidden", shown from the moment it is set up,
 /// and the steps of the "reveal", the first shown on the first update of its roar's hold and each for
-/// "arena_reveal_step_updates"; the last stays. Its "liquid" says where the room's liquid heads as the room comes out
-/// of the dark ("rise") and as its death roar ends ("drain"): each a "height" in pixels down from the room's top, a
-/// "speed" in pixels an update and a "delay" in updates. It lists
+/// "arena_reveal_step_updates"; the last stays. It keeps them and shows none itself: what it tells of its arena
+/// (<see cref="ToldOfArena"/>) shows the room's own file of them. What it tells (<see cref="ToldOfLiquid"/>) sends the room's liquid up as the
+/// room comes out of the dark ("rise") and away as its death roar ends ("drain"). It lists
 /// "health_bands", lowest first, each for health "below" a number, with how hard it flies when it hovers
 /// ("hover_divisor") and lunges ("grab_divisor"), the "colours" of its pictures once it has shown itself, and its
 /// four "pogo" launches, each with its speed "across" and "up" and the speed it gains each update rising ("rise_gain") and falling
@@ -42,14 +43,20 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     /// <inheritdoc/>
     void Engine.Core.ITakes<Compatibility.KeptExploredMaps>.Take(Compatibility.KeptExploredMaps service) => _keptMaps = service;
 
-    /// <summary>The name the arena's colours are changed under.</summary>
-    private const string ArenaColours = "RidleyArena";
+    /// <summary>What is told "rise" as the room comes out of the dark and "drain" as his death roar ends: what sends the room's liquid up for the fight and away after it.</summary>
+    [Export]
+    public virtual Godot.Collections.Array<NodePath> ToldOfLiquid { get; set; } = [];
 
     /// <summary>
-    /// Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in
-    /// pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+    /// What shows the arena's colours for him. It is told "hidden" as he is set up: the arena's own pictures are hidden in
+    /// black. It is told "reveal_" and a step's number, counted from none, as the room comes out of the dark a step at
+    /// a time; the last stays.
     /// </summary>
-    private (int Height, Pixels Speed, int Delay) _liquidRise, _liquidDrain;
+    [Export]
+    public virtual Godot.Collections.Array<NodePath> ToldOfArena { get; set; } = [];
+
+    /// <summary>The word that has his arena shown at each step of its coming out of the dark, by the step's number (<see cref="ToldOfArena"/>).</summary>
+    private string[] _arenaRevealWords = [];
 
     /// <summary>The arena's own pictures hidden in black, and each step of their coming out of the dark.</summary>
     private ColourChange _arenaHidden = ColourChange.None;
@@ -89,10 +96,10 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     protected internal sealed record Band(int Below, int HoverDivisor, int GrabDivisor, ColourChange Colours, IReadOnlyList<Pogo> Pogos);
 
     /// <summary>Where it makes for as it leaves the ground, and its fight begins.</summary>
-    private static readonly PixelPosition ArenaEntry = PixelPosition.FromWhole(64, 256);
+    protected virtual PixelPosition ArenaEntry => PixelPosition.FromWhole(Values.ArenaEntry.X, Values.ArenaEntry.Y);
 
     /// <summary>Where it dies, in the middle of the room.</summary>
-    private static readonly PixelPosition DeathSpot = PixelPosition.FromWhole(128, 328);
+    protected virtual PixelPosition DeathSpot => PixelPosition.FromWhole(Values.DeathSpot.X, Values.DeathSpot.Y);
 
     /// <summary>The bands of its health, lowest first: the first it is below holds.</summary>
     private readonly List<Band> _bands = [];
@@ -151,6 +158,28 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
 
     /// <inheritdoc/>
     protected override void ReadFightValues() => ReadNorfairValues();
+
+    /// <summary>Acts on the cues that are its alone, those of its turning about: facing out of the screen, and facing the other way.</summary>
+    /// <param name="cue">The cue, its name and what follows it.</param>
+    protected override void OnOwnCue(Cue cue)
+    {
+        switch (cue[0])
+        {
+            case "face_forward":
+                IsTurning = true;
+                break;
+
+            case "flip":
+                Tail.Mirror();
+                IsTurning = false;
+                Facing = cue[1] == "right" ? Facing.Right : Facing.Left;
+                break;
+
+            default:
+                base.OnOwnCue(cue);
+                break;
+        }
+    }
 
     /// <inheritdoc/>
     protected override ColourChange FightColours => _band.Colours;
@@ -237,11 +266,9 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     {
         RidleyArenaData arena = Values.ArenaColours ?? throw new InvalidDataException("Ridley in Norfair must be given the colours of his arena.");
         _arenaHidden = ColourChange.From(arena.Hidden);
-        static (int, Pixels, int) Motion(LiquidMotionData motion) => (motion.Height, motion.Speed, motion.Delay);
-        LiquidMotionsData liquid = Values.Liquid ?? throw new InvalidDataException("Ridley in Norfair must be given the motions of his arena's liquid.");
-        (_liquidRise, _liquidDrain) = (Motion(liquid.Rise), Motion(liquid.Drain));
         _arenaReveal.Clear();
         _arenaReveal.AddRange(arena.Reveal.Select(ColourChange.From));
+        _arenaRevealWords = [.. Enumerable.Range(0, arena.Reveal.Count).Select(step => $"reveal_{step}")];
         _bands.Clear();
         foreach (RidleyBandData band in Values.HealthBands)
         {
@@ -259,15 +286,12 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         _dropScatter = Scatter.From(scatter);
     }
 
-    /// <summary>How many of the map's rows his arena takes, from his room's own cell down: the cartridge marks them explored as he begins.</summary>
-    private const int ArenaMapRows = 2;
-
     /// <summary>Sets it up for its fight in Norfair.</summary>
     protected virtual void EnterNorfair()
     {
         // His arena is marked explored as he begins, since the map explores nothing while he is there.
         RoomPlace place = Room.Place;
-        for (int row = 0; row < ArenaMapRows; row++)
+        for (int row = 0; row < Values.ArenaMapRows; row++)
         {
             Room.Progress.MarkExplored(place.Area, place.MapCell.X, place.MapCell.Y + row);
             _keptMaps.MarkLive(place.MapCell.X, place.MapCell.Y + row);
@@ -278,13 +302,14 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         InFrontOfTiles = false;
         Standing = Standing.Behind;
 
-        Position = PixelPosition.FromWhole(96, 394);
+        Position = PixelPosition.FromWhole(Values.StartPlace.X, Values.StartPlace.Y);
         Facing = Facing.Right;
         PlayFacing("standing");
         _band = _bands[^1];
 
-        // Its arena is hidden in black from the moment it is set up, so through the door's passage too.
-        Room.Recolour(ArenaColours, _arenaHidden);
+        // Its arena is hidden in black from the moment it is set up, so through the door's passage too: what it tells
+        // of its arena stands in the room already, and hides it at once.
+        this.Tell(ToldOfArena, "hidden");
     }
 
     /// <inheritdoc/>
@@ -296,12 +321,12 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     {
         // A step of the room's colours shows on the first update of the hold and on every few after it.
         int held = Values.ArenaRevealUpdates - _revealLeft;
-        if (held % Values.ArenaRevealStepUpdates == 0 && held / Values.ArenaRevealStepUpdates < _arenaReveal.Count)
-            Room.Recolour(ArenaColours, _arenaReveal[held / Values.ArenaRevealStepUpdates]);
+        if (held % Values.ArenaRevealStepUpdates == 0 && held / Values.ArenaRevealStepUpdates < _arenaRevealWords.Length)
+            this.Tell(ToldOfArena, _arenaRevealWords[held / Values.ArenaRevealStepUpdates]);
         if (--_revealLeft > 0)
             return false;
         // The room's liquid rises as the room comes out of the dark.
-        Room.Liquid?.HeadFor(_liquidRise.Height, _liquidRise.Speed, _liquidRise.Delay);
+        this.Tell(ToldOfLiquid, "rise");
         return true;
     }
 
@@ -311,8 +336,8 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     {
         Player samus = Room.Player;
         // Hurt, it acts only every other update, and loses its grip on how it carries Samus.
-        bool acts = !hurt || Updates % 2 == 0;
-        _hurtLag = hurt ? Math.Min(8, _hurtLag + 1) : Math.Max(0, _hurtLag - 4);
+        bool acts = !hurt || Updates % Values.HurtActsEvery == 0;
+        _hurtLag = hurt ? Math.Min(Values.HurtLagMost, _hurtLag + 1) : Math.Max(0, _hurtLag - Values.HurtLagEase);
 
         // Its pieces move before it acts, so those it breaks into this update first move on the next, as the
         // cartridge's enemies made in a turn first take theirs on the next update.
@@ -324,7 +349,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
             {
                 // A power bomb sends it straight at Samus.
                 Tail.Do(RidleyTail.Doing.Neutral);
-                Tail.SwingStep = RidleyTail.SlowSwing;
+                Tail.SwingStep = Tail.SlowSwing;
                 _phase.ChangeTo(new GrabApproach());
             }
 
@@ -336,7 +361,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
                 StepBody();
         }
 
-        if (_hold.Holds && (!hurt || _hurtLag >= 8))
+        if (_hold.Holds && (!hurt || _hurtLag >= Values.HurtLagMost))
             CarrySamus(samus);
         _band = _bands.First(band => Health.Current < band.Below);
     }
@@ -387,8 +412,8 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
             Player samus = ridley.Room.Player;
-            ridley.FlyToward(ArenaEntry, 2);
-            if (!ridley.IsNear(ArenaEntry, 8, 8))
+            ridley.FlyToward(ridley.ArenaEntry, ridley.Values.ArenaEntryDivisor);
+            if (!ridley.IsNear(ridley.ArenaEntry, ridley.Values.ArrivalReach, ridley.Values.ArrivalReach))
                 return ridley._phase.Current;
             ridley._mode = Mode.Fighting;
             ridley.SelectAttack(samus);
@@ -417,7 +442,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            ridley._timer = 129;
+            ridley._timer = ridley.Values.HoverUpdates;
             ridley._phase.ChangeTo(new Hover());
             return new Hover().Step(ridley);
         }
@@ -435,9 +460,10 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
                 return ridley._phase.Current;
             }
 
-            PixelPosition hover = PixelPosition.FromWhole(ridley.Across(192, 96, 96), 256);
+            RidleyAcrossData across = ridley.Values.HoverAcross;
+            PixelPosition hover = PixelPosition.FromWhole(ridley.Across(across.FacingLeft, across.Turning, across.FacingRight), ridley.Values.HoverHeight);
             ridley.FlyToward(hover, ridley._band.HoverDivisor);
-            if (ridley.IsNear(hover, 8, 8))
+            if (ridley.IsNear(hover, ridley.Values.ArrivalReach, ridley.Values.ArrivalReach))
                 ridley._phase.ChangeTo(new SelectAttackStage());
             return ridley._phase.Current;
         }
@@ -461,23 +487,24 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            PixelPosition start = PixelPosition.FromWhole(ridley.Across(192, 64, 64), 128);
-            ridley.FlyToward(start, 15);
-            if (!ridley.IsNear(start, 8, 8))
+            RidleyAcrossData across = ridley.Values.SwoopStartAcross;
+            PixelPosition start = PixelPosition.FromWhole(ridley.Across(across.FacingLeft, across.Turning, across.FacingRight), ridley.Values.SwoopStartHeight);
+            ridley.FlyToward(start, ridley.Values.SwoopStartDivisor);
+            if (!ridley.IsNear(start, ridley.Values.ArrivalReach, ridley.Values.ArrivalReach))
                 return ridley._phase.Current;
-            (ridley._swoopTimer, ridley.SwoopHeading) = (33, 0);
+            (ridley._swoopTimer, ridley.SwoopHeading) = (ridley.Values.SwoopDrop.Updates, 0);
             ridley._phase.ChangeTo(new SwoopAimDown());
             return ridley._phase.Current;
         }
     }
 
-    /// <summary>It drops from there, all but straight down, for 33 updates.</summary>
+    /// <summary>It drops from there, all but straight down.</summary>
     private sealed class SwoopAimDown : State<NorfairRidley>
     {
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            if (ridley.Swoop(32, 512, 4.5, 21))
+            if (ridley.Swoop(ridley.Values.SwoopDrop.Turn, ridley.Values.SwoopDrop.Heading, ridley.Values.SwoopDropSpeed, ridley.Values.SwoopAcross.Updates))
                 ridley._phase.ChangeTo(new SwoopAimSideways());
             return ridley._phase.Current;
         }
@@ -489,7 +516,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            if (ridley.Swoop(320, 64 * 256, 5, 17))
+            if (ridley.Swoop(ridley.Values.SwoopAcross.Turn, ridley.Values.SwoopAcross.Heading, ridley.Values.SwoopAcrossSpeed, ridley.Values.SwoopTurnUp.Updates))
             {
                 ridley._phase.ChangeTo(new SwoopAimUp());
                 ridley.Tail.OrderWhip();
@@ -504,7 +531,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            if (ridley.Swoop(512, 120 * 256, 3, 33))
+            if (ridley.Swoop(ridley.Values.SwoopTurnUp.Turn, ridley.Values.SwoopTurnUp.Heading, ridley.Values.SwoopTurnUpSpeed, ridley.Values.SwoopClimb.Updates))
                 ridley._phase.ChangeTo(new SwoopClimb());
             return ridley._phase.Current;
         }
@@ -516,7 +543,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            if (ridley.Swoop(1024, 120 * 256, 3, 33))
+            if (ridley.Swoop(ridley.Values.SwoopClimb.Turn, ridley.Values.SwoopClimb.Heading, ridley.Values.SwoopClimbSpeed, ridley.Values.SwoopRecover.Updates))
             {
                 ridley._phase.ChangeTo(new SwoopRecover());
                 ridley.TurnToFaceRoom();
@@ -532,7 +559,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
             Player samus = ridley.Room.Player;
-            ridley.SetSwoopSpeed(0, false, 128 * 256, Pixels.FromNumber(1.75));
+            ridley.SetSwoopSpeed(ridley.Values.SwoopRecover.Turn, false, ridley.Values.SwoopRecover.Heading, Pixels.FromNumber(ridley.Values.SwoopRecoverSpeed));
             if (--ridley._swoopTimer > 0)
                 return ridley._phase.Current;
             ridley._phase.ChangeTo(ridley.CanSeize(samus) ? new GrabApproach() : new SelectAttackStage());
@@ -546,10 +573,10 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            ridley.Tail.LinkSpacing = 11;
-            ridley.Tail.ExtensionSpeed = Pixels.FromNumber(1.5);
+            ridley.Tail.LinkSpacing = ridley.Values.SweepTailSpacing;
+            ridley.Tail.ExtensionSpeed = ridley.Values.SweepTailExtension;
             ridley._phase.ChangeTo(new SweepToWallBehind());
-            ridley._timer = ridley.Random.Last.Part(0, 5) + 33;
+            ridley._timer = ridley.Random.Last.Part(0, 5) + ridley.Values.SweepFirstUpdates;
             return new SweepToWallBehind().Step(ridley);
         }
     }
@@ -562,7 +589,8 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         {
             Player samus = ridley.Room.Player;
             bool behind = ridley._phase.Current is SweepToWallBehind;
-            ridley.FlyToward(PixelPosition.FromWhole(behind ? ridley.Across(192, 128, 64) : ridley.Across(64, 128, 192), Math.Min(samus.Position.Y.Whole, 352)), ridley._band.HoverDivisor);
+            RidleyAcrossData across = behind ? ridley.Values.SweepBehindAcross : ridley.Values.SweepAheadAcross;
+            ridley.FlyToward(PixelPosition.FromWhole(ridley.Across(across.FacingLeft, across.Turning, across.FacingRight), Math.Min(samus.Position.Y.Whole, ridley.Values.SweepLowest)), ridley._band.HoverDivisor);
             ridley.Tail.OrderWhip();
             if (!((ISpinJumps)samus).IsSpinJumping)
             {
@@ -570,12 +598,12 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
                 return ridley._phase.Current;
             }
 
-            if (ridley.Random.Last.Part(0, 8) >= 128 && !ridley.IsRoaring && !ridley.IsTurning)
+            if (ridley.Random.Last.Part(0, 8) >= ridley.Values.SweepFireChance && !ridley.IsRoaring && !ridley.IsTurning)
                 ridley.PlayFacing("fireballing");
             if (--ridley._timer > 0)
                 return ridley._phase.Current;
             ridley._phase.ChangeTo(behind ? new SweepToWallAhead() : new SweepToWallBehind());
-            ridley._timer = 129;
+            ridley._timer = ridley.Values.SweepUpdates;
             ridley.TurnToFaceRoom();
             return ridley._phase.Current;
         }
@@ -589,7 +617,8 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         {
             Player samus = ridley.Room.Player;
             bool behind = ridley._phase.Current is SweepToWallBehind;
-            ridley.FlyToward(PixelPosition.FromWhole(behind ? ridley.Across(192, 128, 64) : ridley.Across(64, 128, 192), Math.Min(samus.Position.Y.Whole, 352)), ridley._band.HoverDivisor);
+            RidleyAcrossData across = behind ? ridley.Values.SweepBehindAcross : ridley.Values.SweepAheadAcross;
+            ridley.FlyToward(PixelPosition.FromWhole(ridley.Across(across.FacingLeft, across.Turning, across.FacingRight), Math.Min(samus.Position.Y.Whole, ridley.Values.SweepLowest)), ridley._band.HoverDivisor);
             ridley.Tail.OrderWhip();
             if (!((ISpinJumps)samus).IsSpinJumping)
             {
@@ -597,12 +626,12 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
                 return ridley._phase.Current;
             }
 
-            if (ridley.Random.Last.Part(0, 8) >= 128 && !ridley.IsRoaring && !ridley.IsTurning)
+            if (ridley.Random.Last.Part(0, 8) >= ridley.Values.SweepFireChance && !ridley.IsRoaring && !ridley.IsTurning)
                 ridley.PlayFacing("fireballing");
             if (--ridley._timer > 0)
                 return ridley._phase.Current;
             ridley._phase.ChangeTo(behind ? new SweepToWallAhead() : new SweepToWallBehind());
-            ridley._timer = 129;
+            ridley._timer = ridley.Values.SweepUpdates;
             ridley.TurnToFaceRoom();
             return ridley._phase.Current;
         }
@@ -614,15 +643,16 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            if (ridley.Position.Y.Whole < 288)
+            if (ridley.Position.Y.Whole < ridley.Values.PogoHeight)
             {
                 ridley.TurnToFaceRoom();
-                ridley._timer = 33;
+                ridley._timer = ridley.Values.PogoSettleUpdates;
                 ridley._phase.ChangeTo(new PogoMoveToHeight());
                 return new PogoMoveToHeight().Step(ridley);
             }
 
-            ridley.FlyToward(PixelPosition.FromWhole(ridley.Across(176, 128, 96), 288), 16);
+            RidleyAcrossData across = ridley.Values.PogoSideAcross;
+            ridley.FlyToward(PixelPosition.FromWhole(ridley.Across(across.FacingLeft, across.Turning, across.FacingRight), ridley.Values.PogoHeight), ridley.Values.PogoDivisor);
             return ridley._phase.Current;
         }
     }
@@ -633,7 +663,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            ridley.FlyToward(PixelPosition.FromWhole(ridley.Position.X.Whole, 288), 16);
+            ridley.FlyToward(PixelPosition.FromWhole(ridley.Position.X.Whole, ridley.Values.PogoHeight), ridley.Values.PogoDivisor);
             if (--ridley._timer > 0)
                 return ridley._phase.Current;
             ridley.Tail.Do(RidleyTail.Doing.PogoSetup);
@@ -641,7 +671,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
             ridley._pogoWay = ridley.Velocity.X.IsNegative ? Facing.Left : Facing.Right;
             ridley.LaunchPogo();
             ridley._phase.ChangeTo(new PogoFall());
-            ridley._timer = ridley.Random.Last.Part(0, 6) + 129;
+            ridley._timer = ridley.Random.Last.Part(0, 6) + ridley.Values.PogoUpdates;
             return ridley._phase.Current;
         }
     }
@@ -653,35 +683,35 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
             Player samus = ridley.Room.Player;
-            if (ridley.CanSeize(samus) && ridley.ClawsReach(samus, 4, 4))
+            if (ridley.CanSeize(samus) && ridley.ClawsReach(samus, ridley.Values.PogoSnatchReach.X, ridley.Values.PogoSnatchReach.Y))
             {
                 // Samus under its claws as it comes down is snatched up.
-                Pixels lift = ridley.Velocity.Y.Abs() > Pixels.FromWhole(2) ? ridley.Velocity.Y.Abs() : Pixels.FromWhole(2);
+                Pixels lift = ridley.Velocity.Y.Abs() > ridley.Values.SnatchLift ? ridley.Velocity.Y.Abs() : ridley.Values.SnatchLift;
                 ridley.Velocity = ridley.Velocity.WithY(-lift);
                 ridley.Tail.Do(RidleyTail.Doing.Neutral);
-                ridley.Tail.SwingStep = RidleyTail.SlowSwing;
+                ridley.Tail.SwingStep = ridley.Tail.SlowSwing;
                 ridley.Seize(samus);
                 return ridley._phase.Current;
             }
 
             Pixels fall = ridley.Velocity.Y + ridley._pogoFallGain;
-            ridley.Velocity = ridley.Velocity.WithY(fall > Pixels.FromWhole(6) ? Pixels.FromWhole(6) : fall);
+            ridley.Velocity = ridley.Velocity.WithY(fall > ridley.Values.PogoMostFall ? ridley.Values.PogoMostFall : fall);
             if (!ridley.TailTouchesTerrain())
                 return ridley._phase.Current;
             if (ridley.Values.DustEffect.Length > 0)
-                ridley.LeaveHoldingPlace(ridley.Values.DustEffect, ridley.Tail.Tip.Position + PixelOffset.FromWhole(0, 12));
+                ridley.LeaveHoldingPlace(ridley.Values.DustEffect, ridley.Tail.Tip.Position + PixelOffset.FromWhole(0, ridley.Values.PogoDustBelowTip));
             ridley.Sound(ridley.Values.BounceSound);
-            ridley.Room.Shake(2, 4, ShakeWay.Down, ShakeReach.TilesAndBackdrops);
+            ridley.Room.Shake(ridley.Values.PogoShakeStrength, ridley.Values.PogoShakeUpdates, ShakeWay.Down, ShakeReach.TilesAndBackdrops);
             ridley.ChoosePogoWay(samus);
             ridley.LaunchPogo();
             foreach (ChainSwing.Joint link in ridley.Tail.Links)
             {
                 link.Distance = link.Rest;
-                link.TargetDistance = Pixels.FromWhole(12);
+                link.TargetDistance = ridley.Values.BounceLinkLength;
             }
 
             ridley.Tail.Do(RidleyTail.Doing.Bouncing);
-            if (++ridley._pogoBounces >= 2)
+            if (++ridley._pogoBounces >= ridley.Values.BouncesToFire)
             {
                 ridley._pogoBounces = 0;
                 if (!ridley.IsTurning)
@@ -700,10 +730,10 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
             Player samus = ridley.Room.Player;
-            if (samus.Position.Y.Whole < 352 || --ridley._timer <= 0)
+            if (samus.Position.Y.Whole < ridley.Values.SamusLowInRoom || --ridley._timer <= 0)
             {
                 ridley.Tail.Do(RidleyTail.Doing.Neutral);
-                ridley.Tail.SwingStep = RidleyTail.SlowSwing;
+                ridley.Tail.SwingStep = ridley.Tail.SlowSwing;
                 ridley._phase.ChangeTo(new SelectAttackStage());
                 return ridley._phase.Current;
             }
@@ -737,14 +767,14 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
 
             int past = ridley.Position.X.Whole - samus.Position.X.Whole;
             bool passed = right ? past >= 0 : past < 0;
-            if (ridley.HitBounds || (passed && Math.Abs(past) >= 32) || ridley.Position.Y.Whole + 35 >= samus.Position.Y.Whole)
+            if (ridley.HitBounds || (passed && Math.Abs(past) >= ridley.Values.GrabPastSamus) || ridley.Position.Y.Whole + ridley.Values.GrabClawsDown >= samus.Position.Y.Whole)
             {
                 ridley.MissLunge();
                 return ridley._phase.Current;
             }
 
-            ridley.FlyToward(samus.Position + PixelOffset.FromWhole(ridley.Facing == Facing.Left && !ridley.IsTurning ? -16 : 16, -4), ridley._band.GrabDivisor);
-            if (!ridley.ClawsReach(samus, 8, 12))
+            ridley.FlyToward(samus.Position + PixelOffset.FromWhole(ridley.Facing == Facing.Left && !ridley.IsTurning ? -ridley.Values.GrabAim.X : ridley.Values.GrabAim.X, ridley.Values.GrabAim.Y), ridley._band.GrabDivisor);
+            if (!ridley.ClawsReach(samus, ridley.Values.GrabClawReach.X, ridley.Values.GrabClawReach.Y))
                 return ridley._phase.Current;
             ridley.Velocity = ridley.Velocity.WithY(-ridley.Velocity.Y);
             ridley.Seize(samus);
@@ -780,10 +810,10 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            ridley.FlyToward(ridley._target, 16);
+            ridley.FlyToward(ridley._target, ridley.Values.CarryDivisor);
             if (--ridley._timer <= 0)
             {
-                ridley._timer = 33;
+                ridley._timer = ridley.Values.CarryRiseUpdates;
                 ridley._phase.ChangeTo(new CarryRise());
             }
             return ridley._phase.Current;
@@ -798,14 +828,14 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         {
             if (--ridley._timer > 0)
             {
-                ridley.FlyToward(new PixelPosition(ridley._target.X, Pixels.FromWhole(256)), 16);
+                ridley.FlyToward(new PixelPosition(ridley._target.X, Pixels.FromWhole(ridley.Values.CarryHeight)), ridley.Values.CarryDivisor);
                 return ridley._phase.Current;
             }
 
-            ridley.Tail.LinkSpacing = 8;
-            ridley.Tail.ExtensionSpeed = Pixels.FromNumber(0.9375);
+            ridley.Tail.LinkSpacing = ridley.Values.ReleaseTailSpacing;
+            ridley.Tail.ExtensionSpeed = ridley.Values.TailExtension;
             ridley.LetSamusGo();
-            ridley._timer = 65;
+            ridley._timer = ridley.Values.CarryReleaseUpdates;
             ridley._phase.ChangeTo(new CarryRelease());
             return ridley._phase.Current;
         }
@@ -819,12 +849,13 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         {
             if (--ridley._timer > 0)
             {
-                ridley.FlyToward(PixelPosition.FromWhole(ridley.Across(176, 0, 80), 224), 16);
+                RidleyAcrossData across = ridley.Values.ReleaseAcross;
+                ridley.FlyToward(PixelPosition.FromWhole(ridley.Across(across.FacingLeft, across.Turning, across.FacingRight), ridley.Values.ReleaseHeight), ridley.Values.CarryDivisor);
                 return ridley._phase.Current;
             }
 
-            ridley.Tail.LinkSpacing = 16;
-            ridley.Tail.ExtensionSpeed = Pixels.FromNumber(0.9375);
+            ridley.Tail.LinkSpacing = ridley.Values.TailSpacing;
+            ridley.Tail.ExtensionSpeed = ridley.Values.TailExtension;
             ridley._phase.ChangeTo(new SelectAttackStage());
             return ridley._phase.Current;
         }
@@ -847,13 +878,13 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         /// <inheritdoc/>
         public override State<NorfairRidley> Step(NorfairRidley ridley)
         {
-            ridley.FlyToward(DeathSpot, 16, Pixels.FromNumber(0.0625));
+            ridley.FlyToward(ridley.DeathSpot, ridley.Values.DeathDivisor, ridley.Values.DeathReversalBoost);
             if (--ridley._timer > 0)
                 return ridley._phase.Current;
             ridley.Velocity = PixelVelocity.Zero;
-            ridley.Room.Liquid?.HeadFor(ridley._liquidDrain.Height, ridley._liquidDrain.Speed, ridley._liquidDrain.Delay);
+            ridley.Tell(ridley.ToldOfLiquid, "drain");
             ridley.BeginExploding();
-            ridley._timer = DeathExplosionsUpdates;
+            ridley._timer = ridley.Values.DeathExplosionsUpdates;
             ridley._phase.ChangeTo(new DeathExplosions());
             return new DeathExplosions().Step(ridley);
         }
@@ -886,7 +917,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
             ridley.Explode();
             ridley.IsInMotion = false;
             ridley.Visible = false;
-            ridley._timer = 33;
+            ridley._timer = ridley.Values.PiecesFallUpdates;
             ridley._phase.ChangeTo(new DeathWait());
             return ridley._phase.Current;
         }
@@ -900,7 +931,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         {
             if (--ridley._timer <= 0)
             {
-                ridley._timer = 257;
+                ridley._timer = ridley.Values.DeathStillUpdates;
                 ridley._phase.ChangeTo(new DeathFinish());
             }
             return ridley._phase.Current;
@@ -950,19 +981,19 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         }
         else if (Health.Current < Values.WoundedHealth)
         {
-            _phase.ChangeTo(roll < 4 ? new PogoMoveToSide() : new SwoopSetup());
+            _phase.ChangeTo(roll < Values.WoundedPogoChances ? new PogoMoveToSide() : new SwoopSetup());
         }
-        else if (samus.Position.Y.Whole >= 352)
+        else if (samus.Position.Y.Whole >= Values.SamusLowInRoom)
         {
             _phase.ChangeTo(new PogoMoveToSide());
         }
         else if (CanSeize(samus))
         {
-            _phase.ChangeTo(roll < 6 ? new GrabApproach() : new PogoMoveToSide());
+            _phase.ChangeTo(roll < Values.GrabChances ? new GrabApproach() : new PogoMoveToSide());
         }
         else
         {
-            _phase.ChangeTo(roll < 4 ? new PogoMoveToSide() : new SwoopSetup());
+            _phase.ChangeTo(roll < Values.PogoChances ? new PogoMoveToSide() : new SwoopSetup());
         }
 
         StepFight(samus);
@@ -994,9 +1025,6 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         return true;
     }
 
-    /// <summary>How many updates the picture he shows is held before his turn's own pictures begin.</summary>
-    private const int TurnHeldUpdates = 1;
-
     /// <summary>
     /// Turns about, if it has its back to the middle of the room. The turn's pictures, and his facing out of the
     /// screen with them, begin an update later than any other of his timelines would: the cartridge starts the turn
@@ -1006,17 +1034,17 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     {
         if (IsTurning)
             return;
-        bool rightHalf = Position.X.Whole >= 128;
+        bool rightHalf = Position.X.Whole >= Values.RoomMiddle;
         if (Facing == Facing.Left ? rightHalf : !rightHalf)
             return;
-        PlayAfterHolding(Facing == Facing.Left ? "turn_left_to_right" : "turn_right_to_left", TurnHeldUpdates);
+        PlayAfterHolding(Facing == Facing.Left ? "turn_left_to_right" : "turn_right_to_left", Values.TurnHeldUpdates);
     }
 
     /// <summary>Begins its bouncing on its tail.</summary>
     protected virtual void BeginPogo()
     {
-        Tail.ExtensionSpeed = Pixels.FromNumber(0.9375);
-        Tail.LinkSpacing = 16;
+        Tail.ExtensionSpeed = Values.TailExtension;
+        Tail.LinkSpacing = Values.TailSpacing;
         Tail.Do(RidleyTail.Doing.Neutral);
         _phase.ChangeTo(new PogoMoveToSide());
     }
@@ -1035,7 +1063,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     {
         int x = Position.X.Whole;
         if (Velocity.X.IsZero)
-            _pogoWay = x < 128 ? Facing.Right : Facing.Left;
+            _pogoWay = x < Values.RoomMiddle ? Facing.Right : Facing.Left;
         bool reverse;
         if (x < FlightBounds.Position.X)
         {
@@ -1048,7 +1076,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         else
         {
             Facing towardSamus = x < samus.Position.X.Whole ? Facing.Right : Facing.Left;
-            bool away = (Random.Last.Number & 0xFFFF) < 1365;
+            bool away = (Random.Last.Number & 0xFFFF) < Values.PogoAwayChance;
             reverse = _pogoWay == towardSamus ? away : !away;
         }
 
@@ -1064,18 +1092,18 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         RidleyTail.Doing doing = Tail.Action;
         if (doing is RidleyTail.Doing.PogoSetup or RidleyTail.Doing.PointingDown or RidleyTail.Doing.Stabbing)
         {
-            Tail.SwingStep = doing == RidleyTail.Doing.Stabbing ? RidleyTail.StabSwing : RidleyTail.WhipSwing;
+            Tail.SwingStep = doing == RidleyTail.Doing.Stabbing ? Tail.StabSwing : Tail.WhipSwing;
             Tail.LeftwardTarget = right ? 0 : null;
             Tail.RightwardTarget = right ? null : 0;
         }
 
         bool restsFalling = false;
         if (Tail.IsAllMoving && Tail.LeftwardTarget is null && Tail.RightwardTarget is null &&
-            (Random.Last.Part(0, 8) >= 240 || Math.Abs(Room.Player.Position.X.Whole - Position.X.Whole) < 128))
+            (Random.Last.Part(0, 8) >= Values.TailWhipChance || Math.Abs(Room.Player.Position.X.Whole - Position.X.Whole) < Values.TailWhipNearness))
         {
             // It lashes a whole turn round, to come down pointing at the floor.
             Tail.LeftwardTarget = -Turns.PerTurn;
-            Tail.SwingStep = RidleyTail.WhipSwing;
+            Tail.SwingStep = Tail.WhipSwing;
         }
         else if (Tail.IsAtRest)
         {
@@ -1086,7 +1114,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
                 // base: at rest otherwise it stays at rest, which is what lets it be found resting while he falls.
                 foreach (ChainSwing.Joint link in Tail.Links)
                 {
-                    link.TargetDistance = Pixels.FromWhole(10);
+                    link.TargetDistance = Values.StabLinkLength;
                     link.Angle = 0;
                 }
 
@@ -1114,9 +1142,9 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     /// <returns>True while it is against the floor.</returns>
     protected virtual bool TailTouchesTerrain()
     {
-        if (Probe(Tail.Tip.Position + PixelOffset.FromWhole(0, 16)))
+        if (Probe(Tail.Tip.Position + PixelOffset.FromWhole(0, Values.TailTipFloorReach)))
             return true;
-        return Tail.Links.Skip(1).Take(Tail.Links.Count - 2).Reverse().Take(4).Any(link => Probe(link.Position + PixelOffset.FromWhole(0, 18)));
+        return Tail.Links.Skip(1).Take(Tail.Links.Count - 2).Reverse().Take(Values.TailLinksProbed).Any(link => Probe(link.Position + PixelOffset.FromWhole(0, Values.TailLinkFloorReach)));
     }
 
     /// <summary>Whether the pixel at a place is solid, a slope counting as a wall whole.</summary>
@@ -1128,10 +1156,9 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     /// Whether Samus is doing anything it can take hold of her in: not spinning, on the grapple beam (swinging, held
     /// in place by it or against a wall by it), damage boosting, or seized by Draygon.
     /// </summary>
-    /// <param name="samus">The player, asked what state they are in.</param>
+    /// <param name="samus">The player, asked whether they can be carried off.</param>
     /// <returns>True while it can take hold of her.</returns>
-    protected virtual bool CanSeize(Player samus) =>
-        samus.State is not (SpinJumpingState or GrapplingState or GrappleLockedState or GrappleWallGrabState or DamageBoostState or GrabbedState);
+    protected virtual bool CanSeize(Player samus) => samus is ICanBeSeized { CanBeCarriedOff: true };
 
     /// <summary>
     /// How far Samus is from its claws, by the whole pixels each is on: the cartridge measures between the two whole
@@ -1181,18 +1208,19 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     /// <summary>Makes for the middle of the room, where it dies.</summary>
     protected virtual void StepToDeathSpot()
     {
-        FlyToward(DeathSpot, 16, Pixels.FromNumber(0.0625));
-        if (IsNear(DeathSpot, 4, 4))
+        FlyToward(DeathSpot, Values.DeathDivisor, Values.DeathReversalBoost);
+        if (IsNear(DeathSpot, Values.DeathSpotReach, Values.DeathSpotReach))
             BeginDeathRoar();
     }
 
     /// <summary>Begins carrying Samus up toward a side of the room.</summary>
     protected virtual void BeginCarry()
     {
-        _target = PixelPosition.FromWhole(Across(64, 0, 208), Position.Y.Whole < 320 ? 256 : Position.Y.Whole - 64);
-        _timer = 33;
+        RidleyAcrossData across = Values.CarryAcross;
+        _target = PixelPosition.FromWhole(Across(across.FacingLeft, across.Turning, across.FacingRight), Position.Y.Whole < Values.CarryHighAbove ? Values.CarryHeight : Position.Y.Whole - Values.CarryLift);
+        _timer = Values.CarryUpdates;
         _phase.ChangeTo(new CarryMoveToAnchor());
-        FlyToward(_target, 16);
+        FlyToward(_target, Values.CarryDivisor);
         _timer--;
     }
 
@@ -1204,13 +1232,14 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     /// <param name="samus">The player it holds.</param>
     protected virtual void CarrySamus(Player samus)
     {
-        _grabOffset = PixelOffset.FromWhole(TowardNothing(_grabOffset.X.Whole), TowardNothing(_grabOffset.Y.Whole));
+        int drawIn = Values.GripDrawIn;
+        _grabOffset = PixelOffset.FromWhole(TowardNothing(_grabOffset.X.Whole, drawIn), TowardNothing(_grabOffset.Y.Whole, drawIn));
         PixelPosition claws = ClawPosition;
         samus.BeMovedTo(new PixelPosition(
             samus.Position.X.WithWhole(claws.X.Whole + _grabOffset.X.Whole),
             samus.Position.Y.WithWhole(claws.Y.Whole + _grabOffset.Y.Whole)));
 
-        static int TowardNothing(int offset) => offset > 0 ? Math.Max(0, offset - 4) : Math.Min(0, offset + 4);
+        static int TowardNothing(int offset, int by) => offset > 0 ? Math.Max(0, offset - by) : Math.Min(0, offset + by);
     }
 
     /// <summary>Lets Samus go, with a lash of its tail after her.</summary>
@@ -1253,7 +1282,9 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
         }
 
         _mode = Mode.PowerBombDodge;
-        FlyToward(PixelPosition.FromWhole(bomb.Position.X.Whole >= 128 ? 80 : 192, bomb.Position.Y.Whole >= 256 ? 192 : 384), _band.HoverDivisor);
+        FlyToward(PixelPosition.FromWhole(
+            bomb.Position.X.Whole >= Values.DodgeSplit.X ? Values.DodgeTopLeft.X : Values.DodgeBottomRight.X,
+            bomb.Position.Y.Whole >= Values.DodgeSplit.Y ? Values.DodgeTopLeft.Y : Values.DodgeBottomRight.Y), _band.HoverDivisor);
     }
 
     /// <summary>Begins its death, if its health is gone: it makes for the middle of the room.</summary>
@@ -1270,7 +1301,7 @@ public partial class NorfairRidley : Ridley, Engine.Core.ITakes<Compatibility.Ke
     protected virtual void BeginDeathRoar()
     {
         PlayFacing("death_roar");
-        _timer = DeathRoarUpdates;
+        _timer = Values.DeathRoarUpdates;
         _phase.ChangeTo(new DeathRoar());
     }
 }

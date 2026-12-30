@@ -15,4 +15,7 @@ public sealed partial class IntroMotherBrainValues : EnemyValues
     /// <summary>The effect of a big blast.</summary>
     [Engine.Json.JsonName("big_explosion")]
     public string BigExplosionEffect { get; set; } = "";
+
+    /// <summary>How her fight goes, which the project's own file of her gives.</summary>
+    public IntroMotherBrainFightData? Fight { get; set; }
 }

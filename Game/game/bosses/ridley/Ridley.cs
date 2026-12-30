@@ -9,7 +9,7 @@ using Engine.World;
 using Game.Compatibility;
 using Game.Data;
 using Godot;
-using static Game.Compatibility.SeekingSteps;
+using static Game.Enemies.SeekingSteps;
 
 namespace Game.Enemies;
 
@@ -22,10 +22,10 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>
 /// <para>Its body plays "standing_left", "standing_right", "opening_roar_left", "opening_roar_right",
-/// "turn_left_to_right", "turn_right_to_left", "fireballing_left", "fireballing_right",
-/// "transition_to_flying_left" and "transition_to_flying_right", and what its fight adds. Their cues are "roar",
-/// "stop_roaring", "face_forward", "flip:" and the side it now faces, "claws:" and "standing", "half" or "extended",
-/// "move:" with pixels across and down, "aim", "fireball:afterburn", "fireball:plain", "cut_short" and "lift_off".</para>
+/// "fireballing_left", "fireballing_right", "transition_to_flying_left" and "transition_to_flying_right", and what
+/// its fight adds. Their cues are "roar", "stop_roaring", "move:" with pixels across and down, "aim",
+/// "fireball:afterburn", "fireball:plain", "cut_short" and "lift_off"; a cue of one fight's timelines alone is that
+/// fight's to answer.</para>
 /// <para>Its visual "Wings" shows the pictures its data lists as "wing_pictures", in turn. The visuals "Tail0" to
 /// "Tail6" are its tail's links, with the pictures its data lists as "tail_pictures" and, for the tip, one of
 /// "tail_tip_pictures" by the way it points: the turn is shared out evenly among them from the angle
@@ -38,7 +38,8 @@ namespace Game.Enemies;
 /// stands among the room's things, unseen and then seen, and what is behind it shows through it until it is. Under
 /// "pose_boxes" its data gives, for each picture of
 /// its body, the parts of it that can be touched and shot in that pose, each from its place; they are its colliders
-/// "Part1" and on, which shots meet, and "Part1Touch" and on, which hurt. "flight_bounds" gives the least and
+/// "Part1" and on, which shots meet, and "Part1Touch" and on, which hurt: each kind takes the pose's parts in the
+/// order its colliders lie under it, whatever they are named. "flight_bounds" gives the least and
 /// greatest places its middle may be ("left", "top", "right", "bottom"), in the room's pixels.</para>
 /// </remarks>
 [ModOverridable]
@@ -91,12 +92,6 @@ public abstract partial class Ridley : Boss
         Extended,
     }
 
-    /// <summary>How much its wings' count runs down an update as it climbs, for each quarter of a pixel an update it flies, the last for every speed beyond; half of it as it does not climb.</summary>
-    private static readonly int[] WingPaces = [12, 14, 16, 18, 28, 32, 40, 48];
-
-    /// <summary>The fastest it flies toward a place, each way.</summary>
-    private static readonly Pixels MostSpeed = Pixels.FromWhole(5);
-
     /// <summary>The pictures its wings go through as they beat; "{side}" in a path stands for the way it faces.</summary>
     private readonly List<string> _wingPictures = [];
 
@@ -137,7 +132,7 @@ public abstract partial class Ridley : Boss
     private int _wingPose;
 
     /// <summary>The count that runs down as it flies, at the end of which its wings go on to their next picture.</summary>
-    private int _wingCount = 32;
+    private int _wingCount;
 
     /// <summary>How many more updates it waits, before it comes out of the dark and before it roars.</summary>
     private int _wait;
@@ -149,7 +144,7 @@ public abstract partial class Ridley : Boss
     private PixelVelocity _fireballSpeed;
 
     /// <summary>Its tail.</summary>
-    protected virtual RidleyTail Tail { get; } = new();
+    protected virtual RidleyTail Tail { get; private set; } = null!;
 
     /// <summary>Where it has got to in showing itself.</summary>
     protected virtual Reveal Revealing { get; set; }
@@ -183,13 +178,17 @@ public abstract partial class Ridley : Boss
 
     /// <summary>Where its claws are.</summary>
     protected virtual PixelPosition ClawPosition => Position + PixelOffset.FromWhole(
-        IsTurning ? 0 : Facing == Facing.Left ? 12 : -12,
-        ClawHeight switch { Claws.Standing => 35, Claws.Half => 46, _ => 56 });
+        IsTurning ? 0 : Facing == Facing.Left ? Values.ClawsBehind : -Values.ClawsBehind,
+        ClawHeight switch { Claws.Standing => Values.ClawsDownStanding, Claws.Half => Values.ClawsDownHalf, _ => Values.ClawsDownExtended });
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
     {
         base.ReadValues(content);
+
+        // Its tail is made, and its wings' count begun, here: nothing reads either before its values are read.
+        Tail = new RidleyTail(Values.Tail);
+        _wingCount = Values.FirstWingCount;
         foreach ((List<string> pictures, List<string> given) in new[] { (_wingPictures, Values.WingPictures), (_tailPictures, Values.TailPictures), (_tailTipPictures, Values.TailTipPictures) })
         {
             pictures.Clear();
@@ -262,16 +261,16 @@ public abstract partial class Ridley : Boss
         _posed = _pose;
         if (!_poseBoxes.TryGetValue(_pose, out List<PixelRect>? boxes))
             throw new InvalidOperationException($"Ridley's data gives no parts to touch and shoot for its picture \"{_pose}\".");
+
+        // The colliders shots meet take the pose's parts in the order they lie under it, and so do those that hurt. Its
+        // body is neither, and its tail's armour is no part of a pose.
+        int met = 0, hurting = 0;
         foreach (Collider collider in EntityNode.CollidersOf(this))
         {
-            string name = collider.Name.ToString();
-            if (!name.StartsWith("Part", StringComparison.Ordinal))
+            bool touch = collider.Role == ColliderRole.Hitbox;
+            if (!touch && (collider.Role != ColliderRole.Hurtbox || IsTailArmour(collider)))
                 continue;
-            string number = name["Part".Length..];
-            bool touch = number.EndsWith("Touch", StringComparison.Ordinal);
-            if (touch)
-                number = number[..^"Touch".Length];
-            int part = int.Parse(number, System.Globalization.CultureInfo.InvariantCulture) - 1;
+            int part = touch ? hurting++ : met++;
             collider.Enabled = part < boxes.Count;
 
             // His data has each box as a shot meets it. Her touch meets the same box a pixel down and right of that,
@@ -422,7 +421,7 @@ public abstract partial class Ridley : Boss
                 if (!MayTakeOff())
                     break;
                 Play($"transition_to_flying_{Side}", restart: true);
-                _wingCount = 8;
+                _wingCount = Values.TakeOffWingCount;
                 Tail.ActivateAll();
                 Tail.Do(RidleyTail.Doing.Neutral);
                 Revealing = Reveal.TakingOff;
@@ -453,26 +452,6 @@ public abstract partial class Ridley : Boss
                 IsRoaring = false;
                 break;
 
-            case "face_forward":
-                IsTurning = true;
-                break;
-
-            case "flip":
-                Tail.Mirror();
-                IsTurning = false;
-                Facing = parts[1] == "right" ? Facing.Right : Facing.Left;
-                break;
-
-            case "claws":
-                ClawHeight = parts[1] switch
-                {
-                    "standing" => Claws.Standing,
-                    "half" => Claws.Half,
-                    "extended" => Claws.Extended,
-                    _ => throw new InvalidOperationException($"Ridley's claws have no height \"{parts[1]}\"."),
-                };
-                break;
-
             case "move":
                 Position += PixelOffset.FromWhole(
                     parts.Whole(1),
@@ -485,7 +464,7 @@ public abstract partial class Ridley : Boss
 
             case "fireball":
                 var fireball = (RidleyFireball)Fire("fireball", Muzzle, _fireballSpeed);
-                fireball.LeaveAfterburns(parts[1] == "afterburn" ? 3 : 0);
+                fireball.LeaveAfterburns(parts[1] == "afterburn" ? Values.FireballAfterburns : 0);
                 break;
 
             case "cut_short":
@@ -496,7 +475,7 @@ public abstract partial class Ridley : Boss
             case "lift_off":
                 Revealing = Reveal.Done;
                 OnLiftOff();
-                Velocity = Velocity.WithY(Pixels.FromNumber(-1.375));
+                Velocity = Velocity.WithY(Values.LiftOffVelocity);
                 break;
 
             default:
@@ -511,7 +490,7 @@ public abstract partial class Ridley : Boss
         throw new InvalidOperationException($"Ridley's timeline \"{Playing}\" gives it the cue \"{cue.Text}\", which it does not know.");
 
     /// <summary>Where its fireballs leave its mouth.</summary>
-    protected virtual PixelPosition Muzzle => Position + PixelOffset.FromWhole(Facing == Facing.Left ? -25 : 25, -43);
+    protected virtual PixelPosition Muzzle => Position + PixelOffset.FromWhole(Facing == Facing.Left ? -Values.Muzzle.X : Values.Muzzle.X, Values.Muzzle.Y);
 
     /// <summary>
     /// Aims its next fireball at Samus, within the arc ahead of and below it. Angles here are in 256ths of a turn from
@@ -523,9 +502,9 @@ public abstract partial class Ridley : Boss
         PixelPosition samus = Room.Player.Position, muzzle = Muzzle;
         int angle = Turns.Wrap(CartridgeAngles.AimAngle(samus.X.Whole - muzzle.X.Whole, samus.Y.Whole - muzzle.Y.Whole) + Turns.PerTurn / 4);
         if (Facing == Facing.Left)
-            angle = angle is < 64 or >= 235 ? 235 : Math.Max(angle, 176);
+            angle = angle < Values.FireballBehindLeft || angle >= Values.FireballSteepestLeft ? Values.FireballSteepestLeft : Math.Max(angle, Values.FireballShallowestLeft);
         else
-            angle = angle is < 21 or >= 192 ? 21 : Math.Min(angle, 80);
+            angle = angle < Values.FireballSteepestRight || angle >= Values.FireballBehindRight ? Values.FireballSteepestRight : Math.Min(angle, Values.FireballShallowestRight);
         _fireballSpeed = CartridgeAngles.AlongHeadingFromDown(CartridgeAngles.In256ths(Shot("fireball").Speed), angle);
     }
 
@@ -542,7 +521,7 @@ public abstract partial class Ridley : Boss
     /// <param name="reversalBoost">What more is taken off a speed carrying it away from the place; none unless given.</param>
     protected virtual void FlyToward(PixelPosition target, int divisor, Pixels reversalBoost = default)
     {
-        divisor = Math.Clamp(divisor, 1, 16);
+        divisor = Math.Clamp(divisor, 1, Values.GentlestPullDivisor);
         Velocity = new PixelVelocity(
             Seek(Velocity.X, Position.X.Whole, target.X.Whole, divisor, reversalBoost),
             Seek(Velocity.Y, Position.Y.Whole, target.Y.Whole, divisor, reversalBoost));
@@ -568,7 +547,7 @@ public abstract partial class Ridley : Boss
         if (fromTarget == 0)
             return speed;
         Pixels step = Pixels.FromNumber(Math.Max(1, Math.Abs(fromTarget) / divisor) / 256.0);
-        Pixels reversal = Pixels.FromNumber(0.03125);
+        Pixels reversal = Values.ReversalCheck;
         bool owed = WrapReversesOrder(at, target);
         if (fromTarget > 0)
         {
@@ -582,7 +561,7 @@ public abstract partial class Ridley : Boss
             }
 
             Lower(ref speed, ref owed, step);
-            return speed < -MostSpeed ? -MostSpeed : speed;
+            return speed < -Values.MostSpeed ? -Values.MostSpeed : speed;
         }
 
         if (speed.IsNegative)
@@ -595,7 +574,7 @@ public abstract partial class Ridley : Boss
         }
 
         Raise(ref speed, ref owed, step);
-        return speed >= MostSpeed ? MostSpeed : speed;
+        return speed >= Values.MostSpeed ? Values.MostSpeed : speed;
     }
 
     /// <summary>
@@ -606,7 +585,7 @@ public abstract partial class Ridley : Boss
     /// <param name="divisor">What the distance is divided by, held between 1 and 16: the step is a 256th of a pixel for each pixel that gives.</param>
     protected virtual void FlyPlainlyToward(PixelPosition target, int divisor)
     {
-        divisor = Math.Clamp(divisor, 1, 16);
+        divisor = Math.Clamp(divisor, 1, Values.GentlestPullDivisor);
         Velocity = new PixelVelocity(
             SeekPlainly(Velocity.X, Position.X.Whole, target.X.Whole, divisor),
             SeekPlainly(Velocity.Y, Position.Y.Whole, target.Y.Whole, divisor));
@@ -635,7 +614,7 @@ public abstract partial class Ridley : Boss
             }
 
             Raise(ref speed, ref owed, step);
-            return speed > MostSpeed ? MostSpeed : speed;
+            return speed > Values.MostSpeed ? Values.MostSpeed : speed;
         }
 
         if (!speed.IsNegative)
@@ -645,7 +624,7 @@ public abstract partial class Ridley : Boss
         }
 
         Lower(ref speed, ref owed, step);
-        return speed < -MostSpeed ? -MostSpeed : speed;
+        return speed < -Values.MostSpeed ? -Values.MostSpeed : speed;
     }
 
     /// <summary>
@@ -658,7 +637,7 @@ public abstract partial class Ridley : Boss
     /// <param name="speed">The speed it moves toward, by an eighth of a pixel an update.</param>
     protected virtual void SetSwoopSpeed(int turn, bool clockwise, int target, Pixels speed)
     {
-        Pixels step = Pixels.FromNumber(0.125);
+        Pixels step = Values.SwoopSpeedGain;
         _swoopSpeed = _swoopSpeed < speed
             ? (_swoopSpeed + step > speed ? speed : _swoopSpeed + step)
             : (_swoopSpeed - step < speed ? speed : _swoopSpeed - step);
@@ -737,11 +716,11 @@ public abstract partial class Ridley : Boss
         Pixels fastest = Velocity.X.Abs() > Velocity.Y.Abs() ? Velocity.X.Abs() : Velocity.Y.Abs();
         if (!fastest.IsZero)
         {
-            int pace = WingPaces[Math.Min(WingPaces.Length - 1, (int)(fastest.Whole * 4L + fastest.Fraction / (Pixels.FractionsPerPixel / 4)))];
+            int pace = Values.WingPaces[Math.Min(Values.WingPaces.Length - 1, (int)(fastest.Whole * 4L + fastest.Fraction / (Pixels.FractionsPerPixel / 4)))];
             _wingCount -= Velocity.Y.IsNegative ? pace : pace / 2;
             if (_wingCount <= 0)
             {
-                _wingCount = 32;
+                _wingCount = Values.WingBeatCount;
                 _wingPose = (_wingPose + 1) % _wingPictures.Count;
             }
         }
@@ -778,9 +757,9 @@ public abstract partial class Ridley : Boss
             else if (Tail.WhipsWhenIdle)
             {
                 // Now and then it lashes out a whole turn round; with Samus near it lashes straight at her.
-                if (Random.Last.Part(0, 8) >= 240)
+                if (Random.Last.Part(0, 8) >= Values.TailWhipChance)
                     AimTailWhip(ordered ? 0 : -1);
-                else if (Math.Abs(samus.Position.X.Whole - Position.X.Whole) < 128)
+                else if (Math.Abs(samus.Position.X.Whole - Position.X.Whole) < Values.TailWhipNearness)
                     AimTailWhip(0);
             }
         }
@@ -789,7 +768,7 @@ public abstract partial class Ridley : Boss
         {
             Tail.Base.Activate();
             (Tail.LeftwardTarget, Tail.RightwardTarget) = (null, null);
-            Tail.SwingStep = samus.Position.X.Whole < 112 ? RidleyTail.SlowSwing : RidleyTail.FastSwing;
+            Tail.SwingStep = samus.Position.X.Whole < Values.TailSlowSwayLeftOf ? Tail.SlowSwing : Tail.FastSwing;
         }
 
         Tail.SwingLinks();
@@ -804,13 +783,13 @@ public abstract partial class Ridley : Boss
     {
         if (IsTurning || !TailMayWhip)
             return;
-        PixelPosition aim = Room.Player.Position + PixelOffset.FromWhole(0, 24);
+        PixelPosition aim = Room.Player.Position + PixelOffset.FromWhole(0, Values.TailAimBelowSamus);
         PixelPosition tip = Tail.Tip.Position;
         Projectile? missile = Room.Projectiles.FirstOrDefault(shot =>
             shot.Side == HitSide.Player && !shot.HasEnded &&
             shot.Hit.CarriesAny([new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]) &&
-            Math.Abs(shot.Position.X.Whole - tip.X.Whole) - shot.Area.Width / 2 < 64 &&
-            Math.Abs(shot.Position.Y.Whole - tip.Y.Whole) - shot.Area.Height / 2 < 64);
+            Math.Abs(shot.Position.X.Whole - tip.X.Whole) - shot.Area.Width / 2 < Values.TailMissileReach &&
+            Math.Abs(shot.Position.Y.Whole - tip.Y.Whole) - shot.Area.Height / 2 < Values.TailMissileReach);
         if (missile is not null)
             aim = missile.Position;
         // The cartridge aims from whole pixels to whole pixels, a quarter turn on so as to count from straight down.
@@ -823,7 +802,7 @@ public abstract partial class Ridley : Boss
     protected virtual void StepTail()
     {
         SteerTail();
-        PixelPosition hip = Position + PixelOffset.FromWhole(IsTurning ? 0 : Facing == Facing.Left ? 32 : -32, 16);
+        PixelPosition hip = Position + PixelOffset.FromWhole(IsTurning ? 0 : Facing == Facing.Left ? Values.TailRoot.X : -Values.TailRoot.X, Values.TailRoot.Y);
         Tail.Place(hip, IsTurning, Position.X.Whole);
         Tail.Chain.Settle(Position);
         foreach (ChainLink link in Tail.Chain.Links)
@@ -835,9 +814,11 @@ public abstract partial class Ridley : Boss
         if (CarriesSamus || samus.IsInvincible || IsIntangible || !IsInMotion)
             return;
         PixelRect body = samus.BodyRect;
-        // The cartridge measures from the whole pixel the tip is on to the whole pixel she is on.
+        // The cartridge measures from the whole pixel the tip is on to the whole pixel she is on: her body, which lies
+        // evenly about her place, against the tip's reach each way from the tip.
         PixelPosition tip = Tail.Tip.Position;
-        if (Math.Abs(samus.Position.X.Whole - tip.X.Whole) >= body.Width / 2 + 14 || Math.Abs(samus.Position.Y.Whole - tip.Y.Whole) >= body.Height / 2 + 14)
+        int reach = Values.TailTipReach;
+        if (!body.Overlaps(new PixelRect(tip.X.Whole - reach, tip.Y.Whole - reach, reach * 2, reach * 2)))
             return;
         // The tip hurts her as a thing apart from its body, whatever her body is: no attack of her body answers it,
         // as the cartridge's tail lands its touch on her directly.
@@ -857,8 +838,8 @@ public abstract partial class Ridley : Boss
         foreach (ChainLink link in Tail.Chain.Links)
             link.Visual = GetNodeOrNull<ActorVisual>($"Tail{link.Index}");
         if (GetNodeOrNull<Collider>("TailTip") is { } tip)
-            Tail.Chain.Links[^1].Meet(tip, 14);
+            Tail.Chain.Links[^1].Meet(tip, Values.TailTipArmourReach);
         if (GetNodeOrNull<Collider>("TailJoint") is { } joint)
-            Tail.Chain.Links[^2].Meet(joint, 10);
+            Tail.Chain.Links[^2].Meet(joint, Values.TailJointArmourReach);
     }
 }

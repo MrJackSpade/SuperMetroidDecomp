@@ -26,7 +26,7 @@ namespace Game;
 /// (<see cref="ElevatorJourney"/>). Its data names the timeline that shows it: "rest".
 /// </remarks>
 [ModOverridable]
-public partial class Elevator : RoomObject, Rooms.ILaysThings, Engine.Core.ITakes<ElevatorJourney>
+public partial class Elevator : RoomObject, Rooms.ILaysThings, Engine.Core.ITakes<ElevatorJourney>, IStoodAtItsDoor
 {
     /// <summary>The session's elevator's journey, handed as this is made.</summary>
     private ElevatorJourney _journey = null!;

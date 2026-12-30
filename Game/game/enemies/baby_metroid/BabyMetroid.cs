@@ -64,20 +64,21 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
     public virtual string AfterwardMusic { get; set; } = "";
 
     /// <summary>
-    /// How far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this,
-    /// and puts the view's left edge there as it does.
+    /// What is told "arena_reached" as it wakes, before its room is told to close: what puts the view's left edge at
+    /// its arena's.
     /// </summary>
     [Export]
-    public virtual int ArenaLeft { get; set; } = 512;
+    public virtual Godot.Collections.Array<NodePath> ToldOfView { get; set; } = [];
 
-    /// <summary>Where it shakes to from what it is clamped on, each for two updates, round and round.</summary>
-    private static readonly PixelOffset[] ShakeOffsets = [PixelOffset.FromWhole(0, 0), PixelOffset.FromWhole(-1, 1), PixelOffset.FromWhole(0, -1), PixelOffset.FromWhole(1, 1)];
+    /// <summary>
+    /// How far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this,
+    /// and what it tells of the view (<see cref="ToldOfView"/>) puts the view's left edge there as it does.
+    /// </summary>
+    [Export]
+    public virtual int ArenaLeft { get; set; }
 
-    /// <summary>Where its middle is from its prey's as it clamps on.</summary>
-    private static readonly PixelOffset OnItsPrey = PixelOffset.FromWhole(0, -32);
-
-    /// <summary>What more turns it about, in pixels an update, when it is out of view and flying away across.</summary>
-    private static readonly Pixels Kick = Pixels.FromWhole(4);
+    /// <summary>Where its middle is from its prey's as it clamps on (<see cref="BabyMetroidValues.OnItsPrey"/>).</summary>
+    protected virtual PixelOffset OnItsPrey => PixelOffset.FromWhole(Values.OnItsPrey.X, Values.OnItsPrey.Y);
 
     /// <summary>The step of its scene it is at, each stage of it a state of its own.</summary>
     private readonly StateMachine<BabyMetroid> _doing;
@@ -242,8 +243,9 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
                 babyMetroid._again = false;
                 return babyMetroid._doing.Current;
             }
-            // The cartridge's writes the view's left edge to its arena's edge as it wakes, keeping its fraction.
-            babyMetroid.Room.Camera.MoveLeftEdgeTo(babyMetroid.ArenaLeft);
+            // The cartridge's writes the view's left edge to its arena's edge as it wakes, keeping its fraction: what it
+            // tells of the view does, before the room is told to close.
+            babyMetroid.Tell(babyMetroid.ToldOfView, "arena_reached");
             babyMetroid.TellRoom("close");
             babyMetroid._cries = true;
             babyMetroid._doing.ChangeTo(new BeginEntranceDelay());
@@ -306,7 +308,7 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
         public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
         {
             DeadSidehopper prey = babyMetroid.Prey();
-            babyMetroid.FlyToward(prey.Position + OnItsPrey, 1);
+            babyMetroid.FlyToward(prey.Position + babyMetroid.OnItsPrey, 1);
             PixelRect preyBody = babyMetroid.BodyOf(prey);
             if (babyMetroid.IsOver(prey.Position, preyBody.Width / 2, preyBody.Height / 2))
                 babyMetroid._doing.ChangeTo(new AttachToSidehopper());
@@ -321,7 +323,7 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
         /// <inheritdoc/>
         public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
         {
-            PixelPosition latch = babyMetroid.Prey().Position + OnItsPrey;
+            PixelPosition latch = babyMetroid.Prey().Position + babyMetroid.OnItsPrey;
             if (!babyMetroid.CloseOn(latch))
             {
                 babyMetroid._again = false;
@@ -343,8 +345,8 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
         /// <inheritdoc/>
         public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
         {
-            PixelOffset shake = ShakeOffsets[babyMetroid.Updates / 2 % 4];
-            babyMetroid.StandOver(babyMetroid.Prey().Position + shake + OnItsPrey);
+            PixelOffset shake = SmallShake.At(babyMetroid.Updates);
+            babyMetroid.StandOver(babyMetroid.Prey().Position + shake + babyMetroid.OnItsPrey);
             if (--babyMetroid._sidehopperDrain > 0)
             {
                 babyMetroid._again = false;
@@ -420,7 +422,7 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
         public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
         {
             Player samus = babyMetroid.Room.Player;
-            babyMetroid.FlyToward(samus.Position + OnItsPrey, 1);
+            babyMetroid.FlyToward(samus.Position + babyMetroid.OnItsPrey, 1);
             babyMetroid._again = false;
             return babyMetroid._doing.Current;
         }
@@ -452,7 +454,7 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
         public override State<BabyMetroid> Step(BabyMetroid babyMetroid)
         {
             Player samus = babyMetroid.Room.Player;
-            PixelOffset shake = ShakeOffsets[babyMetroid.Updates / 2 % 4];
+            PixelOffset shake = SmallShake.At(babyMetroid.Updates);
             babyMetroid.DrainSamus(samus, shake);
             babyMetroid._again = false;
             return babyMetroid._doing.Current;
@@ -645,7 +647,7 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
         // The cut goes by the cartridge's reading of her speed, which reads one worn past rest, at the top of a rise or
         // in a moonfall, as below four. The pixel to the right goes by the speed's whole pixels as a plain count, which
         // such a speed, held at the top of its range, is far above.
-        bool right = Game.Compatibility.CartridgeSpeedReadings.WholeAsCount(samus.HeldSpeedUpOrDown) >= 4;
+        bool right = Game.Compatibility.CartridgeSpeedReadings.WholeAsCount(samus.Velocity.Y, samus.Course) >= 4;
         if (samus.MovesUpOrDownAtLeast(4))
             samus.BeSlowedUpOrDownTo(2);
 
@@ -663,7 +665,7 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
     protected virtual bool FollowSamus(Player samus)
     {
         BuildLock(samus, 2);
-        Velocity = GradualFlight.Toward(Position, Velocity, HoverTarget(samus.Position + PixelOffset.FromWhole(0, -18)), 8, Kick, Room.Camera.View);
+        Velocity = GradualFlight.Toward(Position, Velocity, HoverTarget(samus.Position + PixelOffset.FromWhole(0, -18)), 8, Values.Kick, Room.Camera.View);
         return _lock >= 1024 || samus.Position.X.Whole < 128;
     }
 
@@ -736,7 +738,7 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
     /// <param name="target">Where in the room it is drawn: its prey, Samus, a place beside her, or its way out.</param>
     /// <param name="divisor">How gently it is drawn: 1 the hardest, 16 the gentlest.</param>
     protected virtual void FlyToward(PixelPosition target, int divisor) =>
-        Velocity = GradualFlight.Toward(Position, Velocity, target, divisor, Kick, Room.Camera.View);
+        Velocity = GradualFlight.Toward(Position, Velocity, target, divisor, Values.Kick, Room.Camera.View);
 
     /// <summary>Whether it is over something at <paramref name="place"/> reaching that far from its middle.</summary>
     /// <param name="place">The middle of the thing.</param>
@@ -746,8 +748,7 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
     protected virtual bool IsOver(PixelPosition place, int reachAcross, int reachDown)
     {
         PixelRect body = BodyOf(this);
-        return Math.Abs(place.X.Whole - Position.X.Whole) < body.Width / 2 + reachAcross + 1
-            && Math.Abs(place.Y.Whole - Position.Y.Whole) < body.Height / 2 + reachDown + 1;
+        return GradualFlight.IsOver(Position, place, body.Width / 2 + reachAcross, body.Height / 2 + reachDown);
     }
 
     /// <summary>
@@ -780,21 +781,8 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
     /// <returns>True once it is there.</returns>
     protected virtual bool CloseOn(PixelPosition target)
     {
-        (bool thereAcross, Pixels across) = Close(Position.X.Whole, target.X.Whole, Velocity.X);
-        (bool thereDown, Pixels down) = Close(Position.Y.Whole, target.Y.Whole, Velocity.Y);
-        Velocity = new PixelVelocity(across, down);
-        return thereAcross && thereDown;
-
-        static (bool There, Pixels Speed) Close(int at, int target, Pixels speed)
-        {
-            Pixels gain = Pixels.FromWhole(2), most = Pixels.FromWhole(5);
-            int apart = at - target;
-            if (apart == 0)
-                return (true, speed);
-            Pixels next = apart >= 0 ? (speed - gain < -most ? -most : speed - gain) : (speed + gain > most ? most : speed + gain);
-            int then = at + next.Whole - target;
-            bool crossed = apart >= 0 ? then <= 0 : then >= 0;
-            return (crossed, crossed ? Pixels.Zero : next);
-        }
+        (bool there, PixelVelocity speed) = GradualFlight.Closing(Position, Velocity, target, Pixels.FromWhole(2), stopsAcrossOnIt: true);
+        Velocity = speed;
+        return there;
     }
 }

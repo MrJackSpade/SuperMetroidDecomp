@@ -24,4 +24,19 @@ public sealed partial class MotherBrainBombValues
 
     /// <summary>How far across the room the wall it turns back at is.</summary>
     public int RightWall { get; set; } = 240;
+
+    /// <summary>The speed down it gains each update of its first fall.</summary>
+    public Pixels FallAcceleration { get; set; }
+
+    /// <summary>The speed across it loses each update of its first fall.</summary>
+    public Pixels FallDrag { get; set; }
+
+    /// <summary>The speed down each bounce starts with, which is up.</summary>
+    public Pixels BounceRise { get; set; }
+
+    /// <summary>The speed across of every bounce, whichever way it goes.</summary>
+    public Pixels BounceSpeed { get; set; }
+
+    /// <summary>How hard each bounce in turn is pulled back down; after the last it bursts.</summary>
+    public List<Pixels> BounceGravities { get; set; } = [];
 }

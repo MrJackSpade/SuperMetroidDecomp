@@ -143,7 +143,7 @@ internal sealed class MenuTop(GameSession session, ReleaseCheck release, ModernS
         if (at < links)
         {
             screen.Page.Light(at);
-            Goes = (() => MainMenu.Opened((MainMenuItem)at), true);
+            Goes = (() => MainMenu.Opened(session, (MainMenuItem)at), true);
         }
         else if (at == links)
             _quitting = here is null

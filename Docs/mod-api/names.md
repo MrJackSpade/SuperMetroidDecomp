@@ -492,7 +492,7 @@ The pages of words shown in the style of the HUD, by the name a look of the HUD 
 | Name | What it is |
 | --- | --- |
 | `game_over` | The game over page: its title, its picture, its lines, and each answer with the cursor's place beside it. |
-| `ceres_warning` | The warning as an escape begins: its heading, and then the words that are typed under it. |
+| `escape_warning` | The warning as an escape begins: its heading, and then the words that are typed under it. |
 | `save_map` | The map of a saved game as it is loaded: the planet, the map of the area saved in, the time played and the player's energy, and the answers. |
 
 ## Room effects

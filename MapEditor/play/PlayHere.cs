@@ -60,7 +60,7 @@ public sealed partial class PlayedRoom : SuperMetroid
     public override GameMode CreateFirstMode()
     {
         ContentLibrary? content = null;
-        return Game.Menus.GameLoad.OfNewGameIn(PlayHere.Room, PlayHere.Entry, [Game.Data.StoryEvents.ZebesAwake], carried =>
+        return Game.Loading.GameLoad.OfNewGameIn(PlayHere.Room, PlayHere.Entry, [Game.Data.StoryEvents.ZebesAwake], carried =>
         {
             // Only what the game has: an item of the mod's own is there to be found.
             content ??= ContentLibrary.ForProject().WithNothingLaid();

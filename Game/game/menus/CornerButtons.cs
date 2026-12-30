@@ -11,9 +11,9 @@ namespace Game.Menus;
 /// Buttons in the display's bottom right corner, as the title's rest lays its own (#4961): each the glyph of the game's
 /// own button, as a key, then its words, from the right, 6 in from the display's edges and 12 apart; the words alone where
 /// the game is played by touch. A page lays those that do something on it, and each is taken by its button or by a tap
-/// on it, a little round it.
+/// on it, a little round it. In the menus' modern look they are <see cref="ModernCornerButtons"/>.
 /// </summary>
-public sealed partial class CornerButtons : Node2D
+public partial class CornerButtons : Node2D
 {
     /// <summary>
     /// How far the buttons stand in from the display's edges, the room between two of them, between a button's glyph
@@ -31,14 +31,14 @@ public sealed partial class CornerButtons : Node2D
 
     private static readonly int SmallHeight = OptionsMenuLook.CellHeight(OptionsMenuLook.Lettering.Small);
 
-    private readonly GameSession _session;
+    private protected readonly GameSession _session;
     private readonly bool _goesBack;
     private readonly MessageLettering? _lettering;
     private readonly LetterFont? _font;
-    private readonly List<(string Control, Rect2 Area)> _areas = [];
+    private protected readonly List<(string Control, Rect2 Area)> _areas = [];
 
     /// <summary>Where the mark of each control of the buttons laid stands, as a tap on one of a button of two tells which.</summary>
-    private readonly List<(string Control, Rect2 Area)> _marks = [];
+    private protected readonly List<(string Control, Rect2 Area)> _marks = [];
 
     /// <summary>
     /// What the buttons were last laid for; none before they are, and once a controller comes or goes, as that may change
@@ -78,37 +78,37 @@ public sealed partial class CornerButtons : Node2D
     {
         // A controller may have come or gone while the corner was out of the tree, unheard.
         _laid = null;
-        Godot.Input.JoyConnectionChanged += ControllersChanged;
+        Controllers.Changed += ControllersChanged;
     }
 
     /// <inheritdoc/>
-    public override void _ExitTree() => Godot.Input.JoyConnectionChanged -= ControllersChanged;
+    public override void _ExitTree() => Controllers.Changed -= ControllersChanged;
 
     /// <summary>A controller came or went: the buttons are laid again as they are next shown, marked as they now are.</summary>
-    private void ControllersChanged(long controller, bool connected) => _laid = null;
+    private void ControllersChanged() => _laid = null;
 
     /// <summary>How the corner is marked now: a controller may have come or gone.</summary>
-    public static TitleMark MarkNow() => TitleRest.MarkOf(Godot.Input.GetConnectedJoypads().Count > 0, OS.HasFeature("mobile"));
+    public static TitleMark MarkNow() => TitleRest.MarkOf(Controllers.AnyConnected, OS.HasFeature("mobile"));
 
     /// <summary>
     /// What the controller held prints on the face button that presses <paramref name="control"/> in the menus, as
     /// <see cref="FaceButtons.GlyphOf"/> names it: its X and Y do not lie where every controller's do. Null with no controller
-    /// connected, and where no face button presses it, as the shoulders': the cartridge's name for it is then shown.
+    /// held, as the update's input told (<see cref="GameSession.Devices"/>), and where no face button presses it, as the shoulders': the cartridge's name for it is then shown.
     /// </summary>
     internal static string? PrintedOn(GameSession session, string control)
     {
-        if (AskedBy(control) is not { } asked || Controllers.Held is not int controller)
+        if (AskedBy(control) is not { } asked || session.Devices.Held is not { } controller)
             return null;
         FaceLabels labels = ControllerInput.LabelsOf(session.Options, controller);
         IReadOnlyList<string> buttons = FaceButtons.MenuButton(asked, labels) is { } menu ? [menu] : MessageLettering.ButtonsOf(session, asked.Name);
         return buttons.Select(button => Options.FacePlaceOf(button) is int place ? FaceButtons.GlyphOf(labels, place) : null).FirstOrDefault(name => name is not null);
     }
 
-    /// <summary>A number that changes as what <see cref="PrintedOn"/> answers may: with the controller last pressed and what the player says is printed on each. Asks no device.</summary>
+    /// <summary>A number that changes as what <see cref="PrintedOn"/> answers may: with the controller held, as the update's input told of it, and what the player says is printed on each. Asks no device.</summary>
     internal static int PrintedNow(GameSession session)
     {
         var printed = new HashCode();
-        printed.Add(Controllers.LastPressed);
+        printed.Add(session.Devices.Held);
         foreach ((string kind, string labels) in session.Options.LabelsByKind)
         {
             printed.Add(kind);
@@ -124,14 +124,11 @@ public sealed partial class CornerButtons : Node2D
     /// </summary>
     public Vector2I? At { get; set; }
 
-    /// <summary>The modern look the buttons are drawn in, circled letters and its own lettering; null for the game's own.</summary>
-    internal ModernTheme? Modern { get; init; }
-
     /// <summary>Where the buttons are laid in the corner of instead of the display: the sheet they stand on.</summary>
     internal Rect2? Within { get; set; }
 
-    /// <summary>How far round a button a tap takes it: further in the modern look, whose buttons stand further apart.</summary>
-    private int TapReach => Modern is null ? Reach : 2 * Reach;
+    /// <summary>How far round a button a tap takes it.</summary>
+    private protected virtual int TapReach => Reach;
 
     /// <summary>Where the words of the buttons at the foot of <paramref name="display"/> stand down: their cells' tops.</summary>
     public static int FootWordsY(Rect2 display) => Mathf.FloorToInt(display.End.Y) - Inset - SmallHeight;
@@ -159,12 +156,12 @@ public sealed partial class CornerButtons : Node2D
 
         _areas.Clear();
         _marks.Clear();
-        if (Modern is { } theme)
-        {
-            AddChild(new ModernCorner(_session, theme, display, mark, buttons, notice, _areas, _marks));
-            return;
-        }
+        Lay(display, mark, buttons, notice);
+    }
 
+    /// <summary>Lays <paramref name="buttons"/> and <paramref name="notice"/> in <paramref name="display"/>, marked as <paramref name="mark"/> says, noting where each is taken.</summary>
+    private protected virtual void Lay(Rect2 display, TitleMark mark, IReadOnlyList<Button> buttons, Notice? notice)
+    {
         (int edge, int y) = At is { } at ? (at.X, at.Y) : (Mathf.FloorToInt(display.End.X) - Inset, FootWordsY(display));
         foreach (Button button in buttons)
         {
@@ -195,7 +192,7 @@ public sealed partial class CornerButtons : Node2D
             string words = kept == said.Length ? said : said[..kept].TrimEnd() + "...";
             (Node2D laid, int width) = Holding(_font, words) is { } font
                 ? TitleRestLook.Tight("Notice", words, font, left, y)
-                : TitleRestLook.Tight("Notice", words, OptionsMenuLook.Lettering.Small, left, y);
+                : TitleRestLook.Tight(_session.Content, "Notice", words, OptionsMenuLook.Lettering.Small, left, y);
             if (left + width <= edge || kept == 0)
                 return laid;
             laid.Free();
@@ -270,7 +267,7 @@ public sealed partial class CornerButtons : Node2D
         font = Holding(font, words);
         (Node2D laid, int wordsWidth) = font is not null
             ? TitleRestLook.Tight("Words", words, font, 0, y)
-            : TitleRestLook.Tight("Words", words, OptionsMenuLook.Lettering.Small, 0, y);
+            : TitleRestLook.Tight(session.Content, "Words", words, OptionsMenuLook.Lettering.Small, 0, y);
         (int top, int end) = wordsInk ?? WordsInk(font);
         string[] keys = mark == TitleMark.Glyph && lettering is not null
             ? [.. new[] { control, paired }.OfType<string>().Select(each => lettering.GlyphOf(PrintedOn(session, each) ?? Schemes.CartridgeControls.ControlOf(session.Options, each))).OfType<string>().Select(button => KeyOf(session, button))]

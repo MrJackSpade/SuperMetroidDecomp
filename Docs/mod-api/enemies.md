@@ -29,6 +29,10 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `hide_jump_speed` | a number | The upward speed its hop back into hiding starts with. |
 | `gravity` | a number | The downward speed it gains each update in the air. |
 | `stride` | a whole number | How far one stride carries it, in pixels. |
+| `pacing_drop` | a whole number | How far down it is moved on each update of its pacing, in pixels, which keeps it to the ground. |
+| `first_pacing_cycles` | a whole number | How many cycles of its walk it paces after landing before it may breathe fire. |
+| `pacing_cycles` | a list, each a whole number | How many cycles of its walk it paces before its next volley, the number last drawn picking one of the four. |
+| `fireball_slant_speed` | a whole number | How fast a fireball breathed up or down rises or falls, in pixels an update. |
 | `muzzle_across` | a whole number | Where a fireball leaves from when it faces right, across and down from its middle, in pixels. |
 | `muzzle_up` | a whole number | How far above its middle a fireball leaves from, in pixels. |
 | `emerge_sound` | text | The sound of it leaping out, by name. |
@@ -51,6 +55,8 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `pulse_beats` | a whole number | How many beats its membrane goes round. |
 | `cry_beat` | a whole number | The beat, counted from nought, on which it may cry. |
 | `beats_a_cry` | a whole number | How many times its membrane comes to that beat for each cry. |
+| `on_its_prey` | a [Point](shared.md#point) | Where its middle is from its prey's as it clamps on. |
+| `kick` | a [Pixels](shared.md#pixels) | What more turns it about, in pixels an update, when it is out of view and flying away across. |
 
 ## BabyTurtleValues
 
@@ -81,6 +87,9 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `kick_speed` | a number | The speed a shot knocks it away with. |
 | `kick_acceleration` | a number | The loss of speed a knock starts with. |
 | `death_with_shots_full` | text | The timeline it bursts in while as many of Samus's shots are out as may be, in place of its death's own. |
+| `last_stage` | a whole number | The last of its stages, counted from 0: growing at its largest size, after which it bursts. |
+| `first_electric_stage` | a whole number | The first stage it has electricity about it as it grows. |
+| `straight_within` | a whole number | How near Samus must be along one axis, in pixels, for its shot to fly straight along the other. |
 
 ## BeetomValues
 
@@ -216,10 +225,8 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `hand_patch` | text | The terrain patch that clears its hand as it wakes; empty for none. |
-| `way_patch` | text | The terrain patch that opens its way as it wakes; it is taken back when it sets Samus down. Empty for none. |
-| `shut_patch` | text | The terrain patch that shuts its way as its room is set up, where the room's layout leaves it part open. Empty for none. |
-| `plug_patches` | text | The terrain patches of what its feet break through, one for each block that can be: this name, "_", the block's column, "_" and its row. A foot that comes down in a block with no such patch breaks nothing. Empty for none. |
+| `hand_patch` | text | The terrain patch that clears its hand, which what it tells lays as it wakes, and as its room is set up where its work was done before. Empty for a statue whose hand pulls no plug. |
+| `plug_patches` | text | The terrain patches of what its feet break through, one for each block that can be: this name, "_", the block's column, "_" and its row. A foot that comes down in a block with no such patch breaks nothing; where there is one, what it tells lays it. Empty for none. |
 | `footstep_depth` | a whole number | How far below its middle its feet come down, in pixels. |
 | `footstep_effect` | text | The effect of a foot breaking through, by the data file of its timeline. |
 | `plug_crumble` | text | The effect of a plug breaking up where it was, by the data file of its timeline. |
@@ -290,6 +297,10 @@ It has all a [HuskValues](#huskvalues) has, and:
 | --- | --- | --- |
 | `pause_updates` | a whole number | How many updates it pauses between hops. |
 | `drain_step_updates` | a whole number | How many updates each shade of its draining lasts. |
+| `drain_stages` | a whole number | How many shades its draining goes through. |
+| `rising_gravity` | a [Pixels](shared.md#pixels) | What its speed down grows by each update while it rises, in pixels an update. |
+| `falling_gravity` | a [Pixels](shared.md#pixels) | What its speed down grows by each update while it falls, in pixels an update. |
+| `launches` | a list, each a [FinePoint](shared.md#finepoint) | The speeds it leaves the ground at, hop after hop, in pixels an update. |
 | `drain` | a list, each an object, each name with an object, each name with text | The steps of the colours of its drain, in order. |
 | `drained` | an object, each name with an object, each name with text | Its colours once drained. |
 
@@ -317,6 +328,7 @@ It has all a [HuskValues](#huskvalues) has, and:
 | `sand_lines` | a whole number | How many of them gather. |
 | `sand_line_updates` | a whole number | How many updates each takes to gather. |
 | `touch_areas` | a list, each a [DeadTorizoAreaData](#deadtorizoareadata) | The areas of it that crumble at a touch. |
+| `sink_gain` | a [Pixels](shared.md#pixels) | What the speed it sinks at grows by each update, in pixels an update. |
 
 ## DiverDebrisData
 
@@ -458,6 +470,9 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `wakes_with` | text | The equipment the world must have given Samus for it to wake: not what she carried over from another. |
 | `glow_updates` | a whole number | How many updates each level of its glow lasts. |
 | `glow` | a list, each an object, each name with an object, each name with text | The levels of its glow, in order; at least one. |
+| `light_strength` | a number | How strongly its light falls about it at the glow's brightest level. |
+| `shine_strength` | a number | How strongly its glowing pixels shine on its surface at the glow's brightest level, the world's dark undone, as a space pirate's eyes shine. |
+| `light_reach` | a number | How far its light's softened shape is spread past its own size. |
 
 ## FallingSparkValues
 
@@ -508,6 +523,15 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | --- | --- | --- |
 | `mouth_drop` | a whole number | How far below its middle its mouth is, in pixels. |
 
+## GametPlaceData
+
+One place of the five Gamets that come out of a pipe together.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `spread_down` | a whole number | How far below where it stops rising it spreads out to, in pixels: above when negative, and nowhere when nothing. |
+| `departure_wait` | a whole number | How many updates after it stops rising it flies off. |
+
 ## GametValues
 
 What the data file of a gamet gives it.
@@ -517,6 +541,7 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `rise_speed` | a whole number | How far it rises, and spreads, each update, in pixels. |
+| `formation` | a list, each a [GametPlaceData](#gametplacedata) | The places of the five, the leader's first and then the others in the order they are made. |
 
 ## GeegaValues
 
@@ -542,6 +567,11 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `activation_sound` | text | The sound of it starting to grow, by name. |
+| `sections` | a whole number | How many sections it grows, one after another. |
+| `section_length` | a whole number | How long each section is, in pixels. |
+| `section_spacing` | a whole number | How far each section starts from the one before, in pixels. |
+| `inset` | a whole number | How far back a section sits while the next is still to come, in pixels. |
+| `section_reach` | a whole number | How far above and below its place it reaches for each section it has out, in pixels. |
 
 ## HibashiValues
 
@@ -656,6 +686,12 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `wing_arc_step` | a whole number | How far along the curve its loose wings slow each update, in 256ths of a mark. |
 | `wing_half_width` | a whole number | Half the width of its loose wings, in pixels, for meeting the ground. |
 | `wing_half_height` | a whole number | Half the height of its loose wings, in pixels, for meeting the ground. |
+| `wingless_fall_speed` | a whole number | How fast it starts to fall as it loses its wings, or is placed without them, in pixels an update. |
+| `recover_climb_speed` | a whole number | How fast it climbs back toward its patrol from a swoop that met something, in pixels an update. |
+| `head_bump_fall_speed` | a whole number | The whole pixels an update it starts back down at when its head meets something in a hop. |
+| `landed_up_speed` | a whole number | The upward speed a hop's landing leaves it with, in pixels an update; its next hop sets its own. |
+| `wing_outward_arc_start` | a whole number | Where on their arc its loose wings start as they swing out, in 256ths of a turn: an eighth of a turn short of a whole one. |
+| `wing_back_arc_start` | a whole number | Where on their arc its loose wings start as they swing back, in 256ths of a turn: three eighths of a turn short of a whole one. |
 | `speed_curve` | text | The data file of the speed curve its loose wings turn by. |
 
 ## KzanValues
@@ -671,6 +707,7 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `fall_quickening` | a number | The speed its drop gains each update. |
 | `fastest_fall` | a number | The fastest it drops. |
 | `landing_sound` | text | The sound of it reaching the bottom, by name. |
+| `standing_bias` | a whole number | How much lower Samus's middle is taken to be when it is asked whether she stands on it, in pixels. |
 
 ## MagdolliteValues
 
@@ -706,6 +743,12 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `awake_half_height` | a whole number | Half her height once awake, in pixels. |
+| `shudder_every` | a whole number | On every how manieth update of the short count she shudders a step up out of the ground. |
+| `shudder_rise` | a whole number | How far each shudder moves her up, in pixels. |
+| `shudder_across` | a whole number | How far each shudder moves her across, left and right by turns, in pixels. |
+| `shudder_rider_shift` | a whole number | How far left each shudder moves whoever stands on her, in pixels. |
+| `hover_rise_speed` | a whole number | How far she rises each update on her way up to hover, in pixels, and whoever stands on her with her. |
+| `rise_drift_speed` | a whole number | The whole pixels an update of speed across she is given as she starts to rise, the way she turned. |
 | `rise_updates` | a whole number | How many updates she rises before she starts to drift. |
 | `hover_quickening` | a number | The speed across she gains each update while hovering, as a number of pixels. |
 | `fastest_hover` | a whole number | The fastest she drifts, in pixels an update. |
@@ -731,6 +774,9 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `aim_above` | a whole number | How far above Samus's middle it aims and clamps on, in pixels. |
 | `latch_distance` | a whole number | How near that spot it must be, in pixels across and down, to clamp on. |
 | `fastest_chase` | a whole number | The fastest it flies, in pixels an update. |
+| `shot_recoil_share` | a whole number | Thrown back by a shot, its speed is one part in so many of how far it is from where the shot stands. |
+| `body_throw_share` | a whole number | Thrown off by Samus's body when it is a weapon, its speed is one part in so many of how far it is from its aim. |
+| `closing_speed_a_pixel` | a whole number | Closing on her head, the whole pixels an update of speed it has for each pixel it is from its aim, before its fastest holds it. |
 | `frozen_updates` | a whole number | How many updates it stays frozen. |
 | `drain_hundredths` | a whole number | The energy it drains each update it touches Samus, in hundredths of a point, before her suit lessens it. |
 | `feeding_sound_every` | a whole number | How many updates pass between the sounds of it feeding. |
@@ -741,6 +787,8 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `ice_flash_updates` | a whole number | How many updates an ice shot that lands on it, unfrozen, makes it flash. |
 | `escape_flash_updates` | a whole number | How many updates it flashes for on each turn it is frozen while its count of escape moves runs on. |
 | `cries` | a list, each text | Its eight cries, by name. |
+| `escape_moves` | a list, each a [Point](shared.md#point) | The moves it makes as a bomb shakes it loose, one an update, in pixels: a small square back to where it was. |
+| `seen_through` | a number | How much of its shell is drawn: half, as the cartridge's every other update shows it. |
 
 ## MochtroidValues
 
@@ -941,6 +989,8 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `speed_curve` | text | The data file of the speed curve its hops follow. |
+| `fastest_mark` | a whole number | The mark of the curve past which a hop moves no faster. |
+| `fall_starts_over_at_mark` | a whole number | The mark of the curve at which a hop on its way down starts the curve over. |
 | `hops` | an object, each name with a [PuyoHopData](#puyohopdata) | The kinds of hop it makes, each by its name. |
 
 ## ReflecValues
@@ -967,6 +1017,7 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `speed` | a number | How fast it flies, as a number of pixels an update. |
 | `view_margin` | a whole number | How far past the edge of the view it may go before it is gone, in pixels. |
 | `puff_effect` | text | The effect of a quiet one going out, by the data file of its timeline. |
+| `respawn_updates` | a whole number | The updates one of Mother Brain's, killed, waits once its hurt is over before it forms again, as the cartridge's waits out its death's respawn delay. |
 
 ## RioValues
 
@@ -1200,6 +1251,9 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `longest_reach` | a whole number | The furthest it reaches, in pixels. |
 | `grab_cooldown` | a whole number | How many updates after letting go, or drawing back, it refuses to catch Samus; it may catch her from the second update after them. |
 | `retracted_hold` | a whole number | How many updates it stays drawn back before it lets go and watches again. |
+| `full_stretch` | a whole number | The steps of curl at which its neck is stretched as far as it goes. |
+| `links` | a whole number | How many links its neck has, the last its mouth; its scene has a visual for each. |
+| `curl_per_bend_step` | a whole number | The steps of curl for each step a link bends by. |
 | `root_distance` | a whole number | How far from its mouth's resting place its root sits, in pixels. |
 | `bite_sound` | text | The sound of it biting, by name, heard only while its mouth is in view. |
 | `speed_curve` | text | The data file of the speed curve its darting follows. |

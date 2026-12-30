@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Engine.Content;
 using Godot;
 using Rebirth.Values;
@@ -6,7 +7,9 @@ namespace Game.Menus;
 
 /// <summary>
 /// The scenes the mods installed are shown by (<see cref="ModPreviewData"/>), each read once for the mod as it is installed
-/// and its options as they are set, so that one shown goes on being shown until either changes.
+/// and its options as they are set, so that one shown goes on being shown until either changes. A page reads one beside
+/// itself, on another thread, and takes it as the reading ends (<see cref="Shown"/>, <see cref="Take"/>), so that no update
+/// waits on the disk as the cursor comes to a mod.
 /// </summary>
 internal sealed class ModPreviews
 {
@@ -26,6 +29,41 @@ internal sealed class ModPreviews
         LiveScene? scene = Read(mod);
         _read[mod.Id] = (mod.Manifest, options, scene);
         return scene;
+    }
+
+    /// <summary>The scenes being read beside the page, by their mods' ids, each for the mod as it was installed and its options as they were set.</summary>
+    private readonly Dictionary<string, (ModManifestData Manifest, string Options, Task<LiveScene?> Reading)> _reading = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The scene <paramref name="mod"/> is shown by, once it is read, which this begins on another thread; null until
+    /// <see cref="Take"/> has taken it, and for one that gives none.
+    /// </summary>
+    public LiveScene? Shown(InstalledMod mod)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        string options = string.Join(' ', mod.Options.Where(option => option.On).Select(option => option.Id));
+        if (_read.TryGetValue(mod.Id, out (ModManifestData Manifest, string Options, LiveScene? Scene) read) && ReferenceEquals(read.Manifest, mod.Manifest) && read.Options == options)
+            return read.Scene;
+        if (!_reading.TryGetValue(mod.Id, out (ModManifestData Manifest, string Options, Task<LiveScene?> Reading) reading) || !ReferenceEquals(reading.Manifest, mod.Manifest) || reading.Options != options)
+            _reading[mod.Id] = (mod.Manifest, options, Task.Run(() => Read(mod)));
+        return null;
+    }
+
+    /// <summary>Takes the scenes whose reading has ended by now. One whose reading failed fails here, as it did read at once.</summary>
+    /// <returns>Whether any has.</returns>
+    public bool Take()
+    {
+        if (_reading.Count == 0)
+            return false;
+        bool any = false;
+        foreach ((string id, (ModManifestData manifest, string options, Task<LiveScene?> reading)) in _reading.Where(each => each.Value.Reading.IsCompleted).ToList())
+        {
+            _reading.Remove(id);
+            _read[id] = (manifest, options, reading.GetAwaiter().GetResult());
+            any = true;
+        }
+
+        return any;
     }
 
     private static LiveScene? Read(InstalledMod mod)

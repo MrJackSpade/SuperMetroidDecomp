@@ -38,16 +38,6 @@ namespace Game.Objects;
 [ModOverridable]
 public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLook, Rooms.IShownAtRest
 {
-    /// <summary>How the shards the tube breaks into fly.</summary>
-    private static class Shard
-    {
-        /// <summary>A shard's speed, from numbers of pixels an update.</summary>
-        /// <param name="across">To the right as a positive number.</param>
-        /// <param name="down">Downward as a positive number.</param>
-        /// <returns>The speed, in pixels an update.</returns>
-        public static PixelVelocity Speed(double across, double down) => new(Pixels.FromNumber(across), Pixels.FromNumber(down));
-    }
-
     /// <inheritdoc/>
     public override GlassTubeValues Values => (GlassTubeValues)base.Values;
 
@@ -70,48 +60,8 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
     /// <summary>The cue its looks are shown as it bursts, at the crack (#5311).</summary>
     public const string ShatteredCue = "glass_tube_shattered";
 
-    /// <summary>Where the crack starts, from where the tube stands, in pixels.</summary>
-    private static readonly PixelOffset CrackAt = PixelOffset.FromWhole(96, 48);
-
-    /// <summary>
-    /// Twice the column of the room a shard is mirrored across, counted along the edges between the room's pixels: the
-    /// middle of the pixels of column 128, which the cartridge draws every mirror image across but one, or the edge at
-    /// their left, which it draws the last shard's across.
-    /// </summary>
-    private const int AcrossColumn = 257, AcrossEdge = 256;
-
-    /// <summary>Where each shard starts from the crack, how it flies, and what it is mirrored across; null for the one shown at its own column alone.</summary>
-    /// <returns>The speed.</returns>
-    private static readonly (PixelOffset From, PixelVelocity Speed, int? MirrorSpan)[] Shards =
-    [
-        (PixelOffset.FromWhole(-56, 8), Shard.Speed(-1.5, 1.25), AcrossColumn), (PixelOffset.FromWhole(-64, -12), Shard.Speed(-1.5, -1), AcrossColumn),
-        (PixelOffset.FromWhole(-20, -26), Shard.Speed(-0.625, -1.625), AcrossColumn), (PixelOffset.FromWhole(-40, -24), Shard.Speed(-1.125, -1.125), AcrossColumn),
-        (PixelOffset.FromWhole(-64, -32), Shard.Speed(-1.125, -1.125), AcrossColumn), (PixelOffset.FromWhole(-48, 28), Shard.Speed(-1.25, 1.75), AcrossColumn),
-        (PixelOffset.FromWhole(-24, 16), Shard.Speed(-0.375, 2.25), AcrossColumn), (PixelOffset.FromWhole(-40, -8), Shard.Speed(-1.375, -0.375), AcrossColumn),
-        (PixelOffset.FromWhole(0, -24), Shard.Speed(0, -1.125), null), (PixelOffset.FromWhole(-8, 16), Shard.Speed(-0.25, 1.5), AcrossEdge),
-    ];
-
-    /// <summary>Where each bubble starts, from where the tube stands.</summary>
-    private static readonly PixelOffset[] Bubbles =
-    [
-        PixelOffset.FromWhole(40, 80), PixelOffset.FromWhole(80, 72), PixelOffset.FromWhole(104, 84),
-        PixelOffset.FromWhole(120, 32), PixelOffset.FromWhole(152, 64), PixelOffset.FromWhole(184, 84),
-    ];
-
-    /// <summary>How fast a bubble rises, the whole of its life.</summary>
-    private static readonly PixelVelocity BubbleSpeed = new(Pixels.Zero, Pixels.FromWhole(-5));
-
-    /// <summary>How fast a shard sinks once it sways.</summary>
-    private static readonly Pixels ShardSinkSpeed = Pixels.FromNumber(0.75);
-
-    /// <summary>How many steps of a turn a shard's sway, and a bubble's, goes round each update.</summary>
-    private const int ShardSwaySteps = 1, BubbleSwaySteps = 2;
-
-    /// <summary>How long the burst tube stays before it is done and the water is in.</summary>
-    private const int ShatteredUpdates = 96;
-
-    /// <summary>How far below the top of the view a shard is taken away.</summary>
-    private const int ShardGoneBelowView = 288;
+    /// <summary>Where the crack starts, from where the tube stands, in pixels (<see cref="GlassTubeValues.CrackAt"/>); nowhere until its data is read.</summary>
+    private PixelOffset _crackAt;
 
     /// <summary>One of its shards or bubbles: where it is, how it moves and is shown, and the visual that shows it.</summary>
     /// <param name="isShard">Whether it is a shard, which flies from the first, and not a bubble, which waits.</param>
@@ -158,7 +108,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
         public int Sway { get; set; }
     }
 
-    /// <summary>The files of its shards' timelines, in the order of <see cref="Shards"/>; none until its data is read.</summary>
+    /// <summary>The files of its shards' timelines, in the order of <see cref="GlassTubeValues.ShardFlights"/>; none until its data is read.</summary>
     private readonly List<string> _shardTimelines = [];
 
     /// <summary>Its shards and bubbles still there, in the order they were let out; none before it bursts.</summary>
@@ -217,8 +167,9 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
         base.ReadValues(content);
         _shardTimelines.Clear();
         _shardTimelines.AddRange(Values.Shards);
-        if (_shardTimelines.Count != Shards.Length)
-            throw new InvalidDataException($"The glass tube must name {Shards.Length} shards.");
+        if (_shardTimelines.Count != Values.ShardFlights.Count)
+            throw new InvalidDataException($"The glass tube must name {Values.ShardFlights.Count} shards.");
+        _crackAt = PixelOffset.FromWhole(Values.CrackAt.X, Values.CrackAt.Y);
     }
 
     /// <summary>The water the tube holds back.</summary>
@@ -333,16 +284,22 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
             // Its own picture is shown before its pieces are let out, whose visuals are theirs.
             glassTube.Show(glassTube.Values.ShatteredPicture);
             glassTube._pieces.Clear();
-            for (int shard = 0; shard < Shards.Length; shard++)
-                glassTube.LetOut(true, glassTube._shardTimelines[shard], CrackAt + Shards[shard].From, Shards[shard].Speed, Shards[shard].MirrorSpan);
-            foreach (PixelOffset bubble in Bubbles)
-                glassTube.LetOut(false, glassTube.Values.BubbleTimeline, bubble, BubbleSpeed, mirrorSpan: null);
+            for (int shard = 0; shard < glassTube.Values.ShardFlights.Count; shard++)
+            {
+                GlassTubeShardData flight = glassTube.Values.ShardFlights[shard];
+                glassTube.LetOut(true, glassTube._shardTimelines[shard], glassTube._crackAt + PixelOffset.FromWhole(flight.From.X, flight.From.Y),
+                    new PixelVelocity(flight.Speed.X, flight.Speed.Y), flight.MirrorSpan);
+            }
+
+            var bubbleSpeed = new PixelVelocity(glassTube.Values.BubbleSpeed.X, glassTube.Values.BubbleSpeed.Y);
+            foreach (Point bubble in glassTube.Values.Bubbles)
+                glassTube.LetOut(false, glassTube.Values.BubbleTimeline, PixelOffset.FromWhole(bubble.X, bubble.Y), bubbleSpeed, mirrorSpan: null);
 
             glassTube.Room.Shake(1, 64, ShakeWay.Both, ShakeReach.TilesAndBackdrops);
             glassTube.Room.Terrain.ApplyPatch(glassTube.Values.OpenPatch);
             if (glassTube.Room.TellsLooks)
-                glassTube.Room.Shows(ShatteredCue, glassTube.Position + CrackAt);
-            glassTube._timer = ShatteredUpdates;
+                glassTube.Room.Shows(ShatteredCue, glassTube.Position + glassTube._crackAt);
+            glassTube._timer = glassTube.Values.ShatteredUpdates;
             glassTube._phase.ChangeTo(new Shattered());
             return glassTube._phase.Current;
         }
@@ -438,7 +395,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
     protected virtual bool StepPiece(Piece piece)
     {
         Move(piece);
-        if (piece.IsShard && piece.Y.Whole - Room.Camera.Top >= ShardGoneBelowView)
+        if (piece.IsShard && piece.Y.Whole - Room.Camera.Top >= Values.ShardGoneBelowView)
             return false;
 
         foreach (string cue in piece.Timeline.Step())
@@ -459,7 +416,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
                     // shard sinks from then on.
                     piece.Sway = Room.Random.Draw().Part(9, 7);
                     if (piece.IsShard)
-                        piece.Speed = piece.Speed.WithY(ShardSinkSpeed);
+                        piece.Speed = piece.Speed.WithY(Values.ShardSinkSpeed);
                     break;
                 case "end":
                     return false;
@@ -485,7 +442,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
                 break;
             case Motion.Swaying:
                 (piece.X, piece.Y) = (piece.X + SwaySpeed(piece.Sway), piece.Y + piece.Speed.Y);
-                piece.Sway = (piece.Sway + (piece.IsShard ? ShardSwaySteps : BubbleSwaySteps)) & 255;
+                piece.Sway = (piece.Sway + (piece.IsShard ? Values.ShardSwaySteps : Values.BubbleSwaySteps)) & 255;
                 break;
             default:
                 throw new InvalidOperationException($"A piece of the glass tube moves in no way {piece.Moving}.");
@@ -532,7 +489,7 @@ public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLoo
     {
         if (effect.Length == 0)
             return;
-        Effect left = Effect.Of(FrameTimeline.Read(Room.Content, effect), Position + CrackAt);
+        Effect left = Effect.Of(FrameTimeline.Read(Room.Content, effect), Position + _crackAt);
         Room.Spawn(left);
         if (mirrored)
             EntityNode.ChildrenOf<ActorVisual>(left).Single().Mirror(true);

@@ -87,8 +87,8 @@ public partial class SporeSpawnSpore : ValuedProjectile<SporeSpawnSporeValues>
             // first's, as the cartridge deletes a spore straight after its drop.
             Leave(room);
         }
-        else if (cue.StartsWith("sound:", StringComparison.Ordinal))
-            room.Sounds.Request(cue["sound:".Length..], channel: "enemies", from: this);
+        else if (Cue.Of(cue) is { Name: "sound" } sound)
+            room.Sounds.Request(sound[1], channel: "enemies", from: this);
         else
             throw new InvalidOperationException($"A spore's timeline gives the cue \"{cue}\", which it does not know.");
     }

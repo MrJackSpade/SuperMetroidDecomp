@@ -1,4 +1,5 @@
 using Engine.Configuration;
+using Engine.Content;
 using Engine.Core;
 using Engine.Input;
 using Engine.Looks;
@@ -161,9 +162,9 @@ public sealed class ChozoScriptChecks
     private sealed record Mark(string Said, double X, double Width);
 
     /// <summary>The script's own font, and what it has of the characters of the game's letterings.</summary>
-    private sealed class Script
+    private sealed class Script(ContentLibrary content)
     {
-        private readonly FontFile _font = GD.Load<FontFile>("res://game/fonts/pixel-chozo/PixelChozo.ttf");
+        private readonly FontFile _font = content.LoadFont(ChozoScript.ScriptFont);
 
         public double Space => Advance(" ");
 
@@ -232,11 +233,11 @@ public sealed class ChozoScriptChecks
     public void EachLineIsLaidAsTheScriptsFontLaysIt()
     {
         int glyphs = 0, leftOut = 0, small = 0, pictures = 0;
-        foreach (string language in new[] { "english", "french", "italian", "spanish", "brazilian_portuguese" })
+        foreach (string language in new[] { "english", "french", "italian", "spanish", "brazilian_portuguese", "german" })
         {
             using ModPlaying play = Looked();
             new PlayerChoices(play.Session.Configuration).Language = language;
-            var script = new Script();
+            var script = new Script(play.Session.Content);
             foreach (string message in Messages(play))
             {
                 using VisorBand band = Opened(play, message);
@@ -303,7 +304,7 @@ public sealed class ChozoScriptChecks
         {
             using ModPlaying play = Looked();
             new PlayerChoices(play.Session.Configuration).Language = language;
-            var script = new Script();
+            var script = new Script(play.Session.Content);
             using VisorBand band = Opened(play, message);
             SeenMessage seen = LooksOf(band).Message;
             IReadOnlyList<MessageLine> lines = seen.Lines;
@@ -426,7 +427,7 @@ public sealed class ChozoScriptChecks
         {
             using ModPlaying play = Looked();
             new PlayerChoices(play.Session.Configuration).Language = language;
-            var script = new Script();
+            var script = new Script(play.Session.Content);
             using VisorBand band = Opened(play, "space_jump");
             IReadOnlyList<MessageLine> lines = LooksOf(band).Message.Lines;
             int at = Enumerable.Range(0, lines.Count).Single(line => lines[line].Keys.Count == 1);

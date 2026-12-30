@@ -12,7 +12,7 @@ namespace Game.Menus;
 /// buttons on a layer of their own, which come up and go away over whatever is behind them, or the page alone over a scene
 /// that goes on into the next menu.
 /// </summary>
-internal sealed class ModernScreen : ITakes<MenusCarried>
+internal sealed class ModernScreen : ITakes<MenusCarried>, IRowsLook
 {
     /// <summary>What the session's menus leave one another, handed as this is made.</summary>
     private MenusCarried _carried = null!;
@@ -20,18 +20,12 @@ internal sealed class ModernScreen : ITakes<MenusCarried>
     /// <inheritdoc/>
     void ITakes<MenusCarried>.Take(MenusCarried service) => _carried = service;
 
-    /// <summary>How many updates a page takes to come up and to go.</summary>
-    public const int Updates = 7;
-
-    /// <summary>How many updates it takes to go dark as the game is left.</summary>
-    private const int EndUpdates = 32;
-
-    /// <summary>How many it takes to go into a saved game, Zebes coming near.</summary>
-    private const int LandUpdates = 50;
+    /// <summary>How many updates its coming and going take, and how far its sheet stands in, as the game's data has them.</summary>
+    private readonly ModernScreenData _numbers;
 
     private readonly Node2D _root;
     private ScreenCover? _dark;
-    private int _ending, _endUpdates = EndUpdates;
+    private int _ending, _endUpdates;
     private bool _lands;
     private readonly ModernScene _scene;
 
@@ -48,7 +42,10 @@ internal sealed class ModernScreen : ITakes<MenusCarried>
     public ModernScreen(Node owner, GameSession session, int depth, bool sheet = false)
     {
         session.Hand(this);
-        ModernTheme theme = ModernTheme.Now;
+        ModernMenuData data = session.Content.Data<ModernMenuData>(ModernPage.DataFile);
+        _numbers = data.Screen;
+        _endUpdates = _numbers.EndUpdates;
+        ModernTheme theme = ModernTheme.Of(session.Content);
         Still = new PlayerSettings(session.Configuration).ReducedMotion;
         Layer = new ScreenLayer { Name = "Screen", Layer = depth };
         owner.AddChild(Layer);
@@ -66,7 +63,7 @@ internal sealed class ModernScreen : ITakes<MenusCarried>
         }
 
         // A sheet's planet stands in its place from the first, to drop with it.
-        _scene = new ModernScene(Still) { Section = sheet ? (int)MainMenuItem.Settings : 0 };
+        _scene = new ModernScene(session, Still, data.Scene) { Section = sheet ? (int)MainMenuItem.Settings : 0 };
         session.Hand(_scene);
         holds.AddChild(_scene);
         // A paused game's own room is behind its sheet.
@@ -77,7 +74,7 @@ internal sealed class ModernScreen : ITakes<MenusCarried>
         }
         Page = new ModernPage(session, theme);
         holds.AddChild(Page);
-        Corner = new CornerButtons(session, goesBack: true) { Modern = theme };
+        Corner = new ModernCornerButtons(session, theme, goesBack: true);
         holds.AddChild(Corner);
         if (_sheet is not null)
         {
@@ -103,6 +100,12 @@ internal sealed class ModernScreen : ITakes<MenusCarried>
 
     public CornerButtons Corner { get; }
 
+    /// <inheritdoc/>
+    int? IRowsLook.RowAt(Pointer pointer) => Page.RowAt(pointer);
+
+    /// <inheritdoc/>
+    void IRowsLook.Flash(int row) => Page.Flash(row);
+
     /// <summary>Whether all of it has gone dark, once <see cref="End"/> began that.</summary>
     public bool Ended => _ending >= _endUpdates;
 
@@ -113,7 +116,7 @@ internal sealed class ModernScreen : ITakes<MenusCarried>
     public void End(bool toPlay = false)
     {
         _ending = 1;
-        (_lands, _endUpdates) = (toPlay, toPlay && !Still ? LandUpdates : EndUpdates);
+        (_lands, _endUpdates) = (toPlay, toPlay && !Still ? _numbers.LandUpdates : _numbers.EndUpdates);
         _dark = new ScreenCover { Name = "Dark", Color = new Color(0, 0, 0, 0) };
         _root.AddChild(_dark);
     }
@@ -163,7 +166,7 @@ internal sealed class ModernScreen : ITakes<MenusCarried>
         }
 
         bool rises = _leaving || Lifted;
-        float by = 1f / (_sheet is null ? Updates : rises ? RiseUpdates : DropUpdates);
+        float by = 1f / (_sheet is null ? _numbers.Updates : rises ? _numbers.RiseUpdates : _numbers.DropUpdates);
         _shown = Math.Clamp(_shown + (rises ? -by : by), 0, 1);
         ShowsRoom = Lifted || (ShowsRoom && !_leaving && _shown < 1);
         if (_alone is not null)
@@ -195,11 +198,8 @@ internal sealed class ModernScreen : ITakes<MenusCarried>
         Page.MapShown = _room.Tells ? 0 : 1 - _room.Shown;
     }
 
-    /// <summary>How many updates a sheet takes to drop from the display's top edge, and to go back up.</summary>
-    private const int DropUpdates = 16, RiseUpdates = 11;
-
-    /// <summary>How far a sheet stands in from the display's sides and foot, no further than the pause screen's own frame and buttons do, and how round its lower corners are.</summary>
-    private const float SheetSide = 2, SheetFoot = 8, SheetRadius = 9;
+    /// <summary>How round a sheet's lower corners are.</summary>
+    private const float SheetRadius = 9;
 
     /// <summary>A sheet dropped over a paused game, its scene, page and buttons on it, and what darkens the game behind it; null at the title.</summary>
     private readonly Node2D? _sheet;
@@ -218,7 +218,7 @@ internal sealed class ModernScreen : ITakes<MenusCarried>
         if (_sheet is null || !_sheet.IsInsideTree())
             return;
         Rect2 display = ScreenLayer.WholeDisplayAround(_sheet);
-        var place = new Rect2(display.Position.X + SheetSide, display.Position.Y, display.Size.X - 2 * SheetSide, display.Size.Y - SheetFoot);
+        var place = new Rect2(display.Position.X + _numbers.SheetSide, display.Position.Y, display.Size.X - 2 * _numbers.SheetSide, display.Size.Y - _numbers.SheetFoot);
         if (place == _sheetPlace)
             return;
         _scene.Within = Page.Within = Corner.Within = _sheetPlace = place;

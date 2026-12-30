@@ -11,7 +11,7 @@ using Godot;
 namespace Game;
 
 /// <summary>
-/// The light Samus's visor gives off (the experiment of #3999). The light is inside her helmet and comes out through
+/// The light Samus's visor gives off (#3999). The light is inside her helmet and comes out through
 /// its glass: a long, bright cone thrown the way she looks, which is the way she aims (ahead, up, down or slanting),
 /// strong enough to see by, and a glint on the glass itself, nothing out behind her; facing the screen, a soft glow
 /// about the glass, and turning around, the one through the other as her head goes round. Spinning in a jump (a wall jump, the space jump and the screw attack too) she looks nowhere for long:
@@ -30,9 +30,6 @@ public partial class VisorLight : Node2D
     /// <summary>How wide her visor's cones are, in degrees.</summary>
     private const float Across = 104;
 
-    /// <summary>How far below the top of her body, and how far toward the way she faces, a standing figure's visor is, in pixels.</summary>
-    private const int Below = 4, Toward = 3;
-
     /// <summary>The bright green of her visor in her pictures, the colour it is pictured in whatever suit she wears.</summary>
     private static readonly Color VisorGreen = Color.Color8(0x00, 0xff, 0x73);
 
@@ -43,7 +40,7 @@ public partial class VisorLight : Node2D
     private const string DarkTube = "rooms/maridia/toilet.room";
 
     /// <summary>The gunship of the room she was last in, looked for once a room; null in a room without one.</summary>
-    private (Room Room, Game.Objects.Gunship? Ship)? _gunshipOf;
+    private (Room Room, Game.Objects.ICarriesHerInside? Ship)? _gunshipOf;
 
     /// <summary>Whether she is aboard the gunship of <paramref name="room"/>, where it has one.</summary>
     /// <param name="room">The room she is in, looked through for a gunship the first time it is asked of.</param>
@@ -51,9 +48,9 @@ public partial class VisorLight : Node2D
     {
         if (_gunshipOf is not { } known || known.Room != room)
         {
-            Game.Objects.Gunship? ship = null;
+            Game.Objects.ICarriesHerInside? ship = null;
             for (int i = 0; i < room.GetChildCount() && ship is null; i++)
-                ship = room.GetChild(i) as Game.Objects.Gunship;
+                ship = room.GetChild(i) as Game.Objects.ICarriesHerInside;
             _gunshipOf = (room, ship);
         }
 
@@ -231,7 +228,7 @@ public partial class VisorLight : Node2D
         if (_seenFromHer is { } seen)
             return samus.GlobalPosition + seen;
         PixelRect body = samus.BodyRect;
-        var standing = new Vector2(body.Left + body.Width / 2f + facing * Toward, body.Top + Below);
+        var standing = new Vector2(body.Left + body.Width / 2f + facing * samus.Values.VisorTowardFacing, body.Top + samus.Values.VisorBelowBodyTop);
         // Where the room is shown turned (the Ceres shaft tilting), she is shown where the turn puts her, and her visor
         // with her.
         if (room.ShownTurn is { } turn)

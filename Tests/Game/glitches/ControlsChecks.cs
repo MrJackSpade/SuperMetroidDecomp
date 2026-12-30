@@ -9,6 +9,7 @@ using Game.Data;
 using Game.Menus;
 using Game.Schemes;
 using Game.Settings;
+using Game.Messages;
 
 namespace Game.Tests.Glitches;
 
@@ -218,20 +219,14 @@ public sealed class ControlsChecks
         // As an options file from before #4896 has it, whose player never chose it (#5046).
         session.Options.Bindings[GameAction.Confirm.Name] = ["key:X", "pad:0"];
         session.Options.Label(ControllerInput.IdOf(0), FaceLabels.PlayStation);
-        int? played = Controllers.Played;
-        Controllers.Played = 0;
-        try
-        {
-            WrittenMessage written = ItemMessages.Write(session, "reserve_tank", lettering)
-                ?? throw new InvalidOperationException("The reserve tank has no written message.");
-            Expect.True(written.Lines.Any(line => line.Any(piece => piece.Drawn is ButtonPicture button && button.Picture == lettering.GlyphOf("cross"))),
-                "the message draws the cross, which the menus confirm on");
-            lettering.Lay(written, session.Content).Free();
-        }
-        finally
-        {
-            Controllers.Played = played;
-        }
+        var pad = new ControllerUsed(ControllerInput.IdOf(0), FaceLabels.Xbox);
+        play.Devices = new DevicesUsed(pad, pad);
+        play.Step();
+        WrittenMessage written = ItemMessages.Write(session, "reserve_tank", lettering)
+            ?? throw new InvalidOperationException("The reserve tank has no written message.");
+        Expect.True(written.Lines.Any(line => line.Any(piece => piece.Drawn is ButtonPicture button && button.Picture == lettering.GlyphOf("cross"))),
+            "the message draws the cross, which the menus confirm on");
+        lettering.Lay(written, session.Content).Free();
     }
 
     /// <summary>

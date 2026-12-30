@@ -18,6 +18,9 @@ public sealed class VisorBandChecks
     /// <summary>How far no lines are typed, put in place of the real ones so that two states of the glass can be held equal but for them.</summary>
     private static readonly float[] NoLines = [];
 
+    /// <summary>The glass's times and measures, as the band's data has them.</summary>
+    private static readonly VisorGlassData Glass = VisorBand.DataOf(Engine.Content.ContentLibrary.ForProject()).Glass;
+
     /// <summary>The lines of a made-up message as the band lays them, in its pixels: a heading, a line, a rule one pixel high and a short line.</summary>
     private static readonly Rect2[] Lines = [new(0, 0, 120, 8), new(0, 10, 175, 6), new(0, 18, 175, 1), new(0, 21, 60, 6)];
 
@@ -29,7 +32,7 @@ public sealed class VisorBandChecks
         GameSession session = play.Session;
         MessageBoxStyle style = MessageBoxStyle.Read(session.Content, session.Definition.MessageBoxFile);
         int checkedLetters = 0;
-        foreach (string language in new[] { "english", "spanish", "brazilian_portuguese", "french", "italian" })
+        foreach (string language in new[] { "english", "spanish", "brazilian_portuguese", "french", "italian", "german" })
         {
             new PlayerChoices(session.Configuration).Language = language;
             foreach (string message in session.Text.Names.Where(name => name.EndsWith("_description", StringComparison.Ordinal)).Select(name => name[..^"_description".Length]).Where(message => session.Text.Has(message + "_title")).ToList())
@@ -70,7 +73,7 @@ public sealed class VisorBandChecks
     {
         for (float t = 0; t < 1.5f; t += 1 / 60f)
         {
-            float[] typed = VisorBandGlass.At(t, null, Lines).Typed;
+            float[] typed = VisorBandGlass.At(Glass, t, null, Lines).Typed;
             for (int line = 1; line < Lines.Length; line++)
                 Expect.True(typed[line] <= typed[line - 1], $"at {t:0.00}s line {line} is typed no further than the one above it");
         }
@@ -80,17 +83,17 @@ public sealed class VisorBandChecks
     [Check]
     public void NothingIsTypedAtFirstAndEverythingIsTypedOnceSettled()
     {
-        Expect.True(VisorBandGlass.At(0, null, Lines).Typed.All(typed => typed == 0), "nothing typed at first");
-        Expect.True(VisorBandGlass.At(2, null, Lines).Typed.All(typed => typed == 1), "everything typed after two seconds");
+        Expect.True(VisorBandGlass.At(Glass, 0, null, Lines).Typed.All(typed => typed == 0), "nothing typed at first");
+        Expect.True(VisorBandGlass.At(Glass, 2, null, Lines).Typed.All(typed => typed == 1), "everything typed after two seconds");
     }
 
     /// <summary>The band is open as its closing begins, and at the closing time's end is folded to a line, not shown, and no longer dims the room.</summary>
     [Check]
     public void TheGlassIsShutWithinTheClosingTime()
     {
-        GlassState open = VisorBandGlass.At(3, 0, Lines);
+        GlassState open = VisorBandGlass.At(Glass, 3, 0, Lines);
         Expect.True(open.Shown && open.Open > 0.9f, "the band is still open as closing starts");
-        GlassState shut = VisorBandGlass.At(3, VisorBandGlass.ClosingSeconds, Lines);
+        GlassState shut = VisorBandGlass.At(Glass, 3, Glass.ClosingSeconds, Lines);
         Expect.True(!shut.Shown, "shut by the end of the closing time");
         Expect.True(shut.Open <= 0.02f + 1e-4f, $"folded to a line: open {shut.Open}");
         Expect.True(shut.Presence <= 1e-4f, $"the room is no longer dimmed: presence {shut.Presence}");
@@ -100,28 +103,28 @@ public sealed class VisorBandChecks
     [Check]
     public void TheFocusPullIsFocusSized()
     {
-        GlassState pulled = VisorBandGlass.At(0.1f, null, Lines);
-        Expect.True(pulled.Blur > 0 && pulled.Blur <= 0.02f * VisorBandGlass.Focus, $"blur {pulled.Blur} is within the focus amount");
-        Expect.True(pulled.Scale > 1 && pulled.Scale <= 1 + 0.16f * VisorBandGlass.Focus, $"scale {pulled.Scale} is within the focus amount");
-        Expect.Equal(0f, VisorBandGlass.At(2, null, Lines).Blur);
+        GlassState pulled = VisorBandGlass.At(Glass, 0.1f, null, Lines);
+        Expect.True(pulled.Blur > 0 && pulled.Blur <= 0.02f * Glass.Focus, $"blur {pulled.Blur} is within the focus amount");
+        Expect.True(pulled.Scale > 1 && pulled.Scale <= 1 + 0.16f * Glass.Focus, $"scale {pulled.Scale} is within the focus amount");
+        Expect.Equal(0f, VisorBandGlass.At(Glass, 2, null, Lines).Blur);
     }
 
     /// <summary>The band is thrown off its place a twentieth of a second after the pickup, and is exactly in it two seconds after.</summary>
     [Check]
     public void ThePickupJoltDiesAway()
     {
-        Expect.Equal(Vector2.Zero, VisorBandGlass.At(2, null, Lines).Jolt);
-        Expect.True(VisorBandGlass.At(0.05f, null, Lines).Jolt != Vector2.Zero, "jolted just after the pickup");
+        Expect.Equal(Vector2.Zero, VisorBandGlass.At(Glass, 2, null, Lines).Jolt);
+        Expect.True(VisorBandGlass.At(Glass, 0.05f, null, Lines).Jolt != Vector2.Zero, "jolted just after the pickup");
     }
 
     /// <summary>Once settled, everything of the band but its living light and its sparks is the same at 2, 5 and 60 seconds.</summary>
     [Check]
     public void TheBandHoldsStillOnceOpen()
     {
-        GlassState settled = VisorBandGlass.At(VisorBandGlass.SettledSeconds, null, Lines);
+        GlassState settled = VisorBandGlass.At(Glass, Glass.SettledSeconds, null, Lines);
         foreach (float t in new[] { 2f, 5f, 60f })
         {
-            GlassState later = VisorBandGlass.At(t, null, Lines);
+            GlassState later = VisorBandGlass.At(Glass, t, null, Lines);
             Expect.Equal(settled with { Typed = NoLines, Breath = 0, Rim = 0, Roll = 0, Letters = default }, later with { Typed = NoLines, Breath = 0, Rim = 0, Roll = 0, Letters = default });
             Expect.True(settled.Typed.SequenceEqual(later.Typed), $"the lines are as typed at {t}s");
         }
@@ -135,7 +138,7 @@ public sealed class VisorBandChecks
     [Check]
     public void OnceOpenTheLightAboutTheWordsBreathesAndALightRunsTheEdges()
     {
-        var life = Enumerable.Range(0, 60 * 30).Select(frame => VisorBandGlass.At(VisorBandGlass.SettledSeconds + frame / 60f, null, Lines)).ToList();
+        var life = Enumerable.Range(0, 60 * 30).Select(frame => VisorBandGlass.At(Glass, Glass.SettledSeconds + frame / 60f, null, Lines)).ToList();
         Expect.True(life.All(state => state.Gain == life[0].Gain), "the words' own light never changes");
         Expect.True(life.All(state => state.Breath is >= 0 and <= 1), "the breath stays between nought and one");
         Expect.True(life.Max(state => state.Breath) > 0.99f && life.Min(state => state.Breath) < 0.01f, "the breath goes all the way in and out");
@@ -143,7 +146,7 @@ public sealed class VisorBandChecks
         Expect.True(steepest < 0.02f, $"the breath is slow, never a flicker: {steepest} a frame at most");
         int runs = life.Zip(life.Skip(1)).Count(pair => pair.First.Rim == -1 && pair.Second.Rim > -1);
         Expect.True(runs is >= 4 and <= 8, $"a light runs the edges now and then: {runs} in thirty seconds");
-        Expect.Equal((0f, -1f), (VisorBandGlass.At(0.5f, null, Lines).Breath, VisorBandGlass.At(0.5f, null, Lines).Rim));
+        Expect.Equal((0f, -1f), (VisorBandGlass.At(Glass, 0.5f, null, Lines).Breath, VisorBandGlass.At(Glass, 0.5f, null, Lines).Rim));
         float rolled = life.Zip(life.Skip(1)).Max(pair => Math.Abs(pair.Second.Roll - pair.First.Roll) is var step && step > 0.5f ? 0 : Math.Abs(pair.Second.Roll - pair.First.Roll));
         Expect.True(rolled is > 0 and < 0.01f, $"the bar behind the words rolls slowly: {rolled} of the band a frame at most");
     }
@@ -152,20 +155,20 @@ public sealed class VisorBandChecks
     [Check]
     public void NoLetterSparksUntilTheBandIsOpen()
     {
-        for (float t = 0; t < VisorBandGlass.SettledSeconds; t += 1 / 60f)
+        for (float t = 0; t < Glass.SettledSeconds; t += 1 / 60f)
         {
-            Sparks sparks = VisorBandGlass.At(t, null, Lines).Letters;
+            Sparks sparks = VisorBandGlass.At(Glass, t, null, Lines).Letters;
             Expect.True(sparks.Glow == 0 && sparks.FlareGlow == 0 && sparks.Fading == 0, $"nothing sparks at {t:0.00}s");
         }
 
-        Expect.True(VisorBandGlass.At(VisorBandGlass.SettledSeconds + 0.1f, null, Lines).Letters.Glow > 0, "the letters spark once open");
+        Expect.True(VisorBandGlass.At(Glass, Glass.SettledSeconds + 0.1f, null, Lines).Letters.Glow > 0, "the letters spark once open");
     }
 
     /// <summary>Over ten seconds, each turn of sparks begins and ends dim and some reach near their full light, while a flaring letter only ever fades, from one turn into the next, and is nearly out by then.</summary>
     [Check]
     public void ASparkSwellsAndFadesRatherThanPopping()
     {
-        var sparks = Enumerable.Range(0, 60 * 10).Select(frame => VisorBandGlass.SparksAt(VisorBandGlass.SettledSeconds + frame / 60f)).ToList();
+        var sparks = Enumerable.Range(0, 60 * 10).Select(frame => VisorBandGlass.SparksAt(Glass, Glass.SettledSeconds + frame / 60f)).ToList();
         foreach ((Sparks before, Sparks after) in sparks.Zip(sparks.Skip(1)))
         {
             if (after.Turn != before.Turn)
@@ -176,8 +179,8 @@ public sealed class VisorBandChecks
                 Expect.True(after.FlareGlow <= before.FlareGlow && after.Fading <= before.Fading, "a flare only fades within its turn");
         }
 
-        Expect.True(sparks.Max(spark => spark.Glow) > 0.8f * VisorBandGlass.SparkGain, "a spark reaches its height");
-        Expect.True(sparks.All(spark => spark.Fading < 0.2f * VisorBandGlass.FlareGain), "a flare is mostly gone a turn later");
+        Expect.True(sparks.Max(spark => spark.Glow) > 0.8f * Glass.SparkGain, "a spark reaches its height");
+        Expect.True(sparks.All(spark => spark.Fading < 0.2f * Glass.FlareGain), "a flare is mostly gone a turn later");
     }
 
     /// <summary>An eighth of a second into closing, the breath, the light at the edges, the bar and the sparks are what they were as it began.</summary>
@@ -186,7 +189,7 @@ public sealed class VisorBandChecks
     {
         foreach (float opened in new[] { 2f, 3.25f, 7.875f })
         {
-            GlassState open = VisorBandGlass.At(opened, null, Lines), closing = VisorBandGlass.At(opened + 0.125f, 0.125f, Lines);
+            GlassState open = VisorBandGlass.At(Glass, opened, null, Lines), closing = VisorBandGlass.At(Glass, opened + 0.125f, 0.125f, Lines);
             Expect.Equal((open.Breath, open.Rim, open.Roll, open.Letters), (closing.Breath, closing.Rim, closing.Roll, closing.Letters));
         }
     }

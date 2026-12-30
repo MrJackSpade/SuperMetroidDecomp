@@ -63,10 +63,6 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
     [Export(PropertyHint.File)]
     public string WingLeftoversFile { get; set; } = "";
 
-    /// <summary>The floor's tint at each whole size it is shown at, from nearest to farthest; empty for none.</summary>
-    [Export]
-    public Godot.Collections.Array<Color> SizeTints { get; set; } = [];
-
     /// <summary>The sound of him leaving, by name.</summary>
     [Export]
     public string GetawaySound { get; set; } = "";
@@ -88,15 +84,11 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
     /// where it goes.
     /// </summary>
     [Export]
-    public string LayoutFolder { get; set; } = "text/typed";
+    public string LayoutFolder { get; set; } = "";
 
     /// <summary>The warning's second wording, shown beneath a moment into the typing; by its name in the warning's layout, empty for none.</summary>
     [Export]
     public string Subtitle { get; set; } = "";
-
-    /// <summary>The colours the warning flashes through, in order; empty for none.</summary>
-    [Export]
-    public Godot.Collections.Array<Color> AlarmColours { get; set; } = [];
 
     /// <summary>The things told "start" as the countdown begins: the room's shaking, say.</summary>
     [Export]
@@ -104,34 +96,29 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
 
     /// <summary>The music of the escape, by name.</summary>
     [Export]
-    public string EscapeMusic { get; set; } = Music.Escape;
-
-    /// <summary>How many updates the flight lasts.</summary>
-    private const int FlightUpdates = 112;
-
-    /// <summary>The update of the flight on which he throws Samus aside.</summary>
-    private const int ShoveUpdate = 104;
-
-    /// <summary>How far the floor turns each update, in 65536ths of a whole turn.</summary>
-    private const int TurnPerUpdate = 48;
+    public string EscapeMusic { get; set; } = "";
 
     /// <summary>
-    /// The size the floor is shown at through the flight, in 256ths of a floor pixel to each screen pixel: where each
-    /// stretch starts, how much it loses each update, and how long it lasts.
+    /// The data file of the getaway's own numbers (<see cref="CeresGetawayData"/>): how long the flight lasts, how the
+    /// floor turns, shrinks and drifts through it, its colours at each size, how long the warning's heading shows alone,
+    /// and the colours the heading flashes through.
     /// </summary>
-    private static readonly (int From, int LostEachUpdate, int Updates)[] SizeCurve =
-    [
-        (8 * 256, 0, 32), (127 * 16, 16, 16), (55 * 32, 32, 22), (67 * 16, 0, 1), (4 * 256, 32, 15),
-        (35 * 16, 0, 1), (2 * 256, 32, 9), (15 * 16, 16, 14), (32, 0, 2),
-    ];
+    internal const string DataFile = "rooms/ceres_getaway.json";
 
-    /// <summary>How far the floor drifts each update through the flight, and for how many updates.</summary>
-    private static readonly (int Across, int Down, int Updates)[] DriftCurve =
-    [
-        (-1, -6, 12), (-1, -4, 10), (-1, -2, 7), (-1, -1, 16), (-1, 0, 35), (0, 1, 8), (1, 2, 8), (2, 3, 1), (2, 4, 1),
-        (3, 6, 1), (3, 8, 1), (4, 10, 1), (4, 12, 1), (5, 14, 1), (5, 16, 1), (8, 20, 1), (12, 24, 1), (16, 44, 1),
-        (20, 48, 1), (32, 128, 1), (32, 256, 3),
-    ];
+    /// <summary>The getaway's numbers, read as it begins; null before.</summary>
+    private CeresGetawayData? _data;
+
+    /// <summary>The name the floor's colours are changed under, as its size changes.</summary>
+    private const string ZoomColours = "CeresGetawayZoom";
+
+    /// <summary>The name the heading's colours are changed under, as it flashes.</summary>
+    private const string AlarmColours = "CeresGetawayAlarm";
+
+    /// <summary>The floor's colours at each whole size it is shown at, from nearest to farthest, read with the numbers.</summary>
+    private ColourChange[] _zoomColours = [];
+
+    /// <summary>The colours the heading flashes through, in order, read with the numbers.</summary>
+    private ColourChange[] _alarmColours = [];
 
     /// <summary>How far it has got, each stage of it a state of its own.</summary>
     private readonly StateMachine<CeresGetaway> _stage;
@@ -169,8 +156,14 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
     /// <summary>Which of his wings' pictures shows, by its place among them.</summary>
     private int _wings;
 
-    /// <summary>Which of the flash's colours the warning is in, by its place among them; -1 before the first.</summary>
-    private int _alarm = -1;
+    /// <summary>
+    /// Which of the flash's colours the heading is in, by its place among them. It is the first before any is shown,
+    /// while the heading shows its own colours: the cartridge counts on before it shows, so the first shown is the second.
+    /// </summary>
+    private int _alarm;
+
+    /// <summary>The heading's lettering, whose colours the flash changes; null until the heading is written, and where there is none.</summary>
+    private HeadingLettering? _heading;
 
     /// <summary>How many updates the words have been typed for, counted only where there is a second wording to show.</summary>
     private int _typedFor;
@@ -267,7 +260,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
             getaway.ShowHeading(room);
             getaway._shownFor = 0;
             room.Sounds.RequestMusic(getaway.EscapeMusic);
-            getaway._wait = HeadingHeld;
+            getaway._wait = getaway.Data().HeadingHeld;
             getaway._stage.ChangeTo(new HoldingHeading());
             getaway.ShowPage();
             getaway._over = false;
@@ -282,8 +275,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
         public override State<CeresGetaway> Step(CeresGetaway getaway)
         {
             Room room = getaway._station;
-            int elapsed = getaway._elapsed;
-            getaway.StepAlarm(elapsed);
+            getaway.StepAlarm(room);
             if (--getaway._wait > 0)
             {
                 getaway.ShowPage();
@@ -305,8 +297,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
         public override State<CeresGetaway> Step(CeresGetaway getaway)
         {
             Room room = getaway._station;
-            int elapsed = getaway._elapsed;
-            getaway.StepAlarm(elapsed);
+            getaway.StepAlarm(room);
             TypedText words = getaway._words ?? throw new InvalidOperationException("The warning is not being typed.");
             if (getaway._subtitle is not null && ++getaway._typedFor == 32)
                 getaway._subtitle.Visible = true;
@@ -338,8 +329,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
         /// <inheritdoc/>
         public override State<CeresGetaway> Step(CeresGetaway getaway)
         {
-            int elapsed = getaway._elapsed;
-            getaway.StepAlarm(elapsed);
+            getaway.StepAlarm(getaway._station);
             getaway.ShowPage();
             getaway._over = false;
             return getaway._stage.Current;
@@ -368,14 +358,21 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
     /// Begins the getaway on its first update: his escape is recorded and the turning floor takes the place of the
     /// room's own, or, where he was killed, the station's last moments begin at once.
     /// </summary>
-    /// <param name="room">The room he leaves, whose content holds the file of what his wings leave behind.</param>
+    /// <param name="room">The room he leaves, whose content holds the getaway's numbers and the file of what his wings leave behind.</param>
     private void Begin(Room room)
     {
+        if (_data is null)
+        {
+            _data = room.Content.Data<CeresGetawayData>(DataFile);
+            _zoomColours = [.. _data.ZoomColours.Select(ColourChange.From)];
+            _alarmColours = [.. _data.AlarmColours.Select(ColourChange.From)];
+        }
+
         room.Progress.Record(StoryEvents.CeresRidleyEscaped);
         (_flown, _angle, _scroll) = (0, 1, new Vector2I(-128, 32));
         _stage.ChangeTo(new Flying());
-        (_capsule, _wings, _alarm, _typedFor) = (0, 0, -1, 0);
-        (_stageOfPage, _shownFor) = (null, 0);
+        (_capsule, _wings, _alarm, _typedFor) = (0, 0, 0, 0);
+        (_stageOfPage, _shownFor, _heading) = (null, 0, null);
         if (room.Progress.Has(StoryEvents.CeresRidleyKilled))
         {
             BeginLastMoments();
@@ -398,7 +395,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
             floor.ShowPart("Capsule", CapsulePictures[0]);
         if (WingPictures.Count > 0)
             floor.ShowPart("Wings", WingPictures[0]);
-        ShowFloor(floor, SizeCurve[0].From);
+        ShowFloor(floor, Data().SizeCurve[0].From);
     }
 
     /// <summary>He is gone: the station's last moments begin, the warning a little after.</summary>
@@ -413,7 +410,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
     private void Fly(Room room)
     {
         TurningFloor floor = FloorOf();
-        if (_flown == FlightUpdates)
+        if (_flown == Data().FlightUpdates)
         {
             // He is gone: the floor is put away and the station's last moments begin.
             floor.Visible = false;
@@ -423,12 +420,15 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
 
         if (_flown == 0 && GetawaySound.Length > 0)
             room.Sounds.Request(GetawaySound, channel: "room");
-        if (_flown == ShoveUpdate && !room.Player.Decides(Decisions.RidleyGetawayLeavesSamusBe))
+        // The room is set shaking on the update of the shove, whether or not she is shoved (#5889).
+        if (_flown == Data().ShoveUpdate)
+            room.Shake(Data().ShoveShakeStrength, Data().ShoveShakeUpdates, ShakeWay.Both, ShakeReach.BackdropsAndThings);
+        if (_flown == Data().ShoveUpdate && !room.Player.Decides(Decisions.RidleyGetawayLeavesSamusBe))
             room.Player.ChangeState(ShovedState.Of(room.Player));
-        (int size, Vector2I drift) = FlightStep(_flown);
+        (int size, Vector2I drift) = FlightStep(Data(), _flown);
         _flown++;
         _scroll = new Vector2I(_scroll.X - drift.X, _scroll.Y + drift.Y);
-        _angle += TurnPerUpdate;
+        _angle += Data().TurnPerUpdate;
         ShowFloor(floor, size);
 
         long updates = room.Clock.Updates;
@@ -450,42 +450,49 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
     }
 
     /// <summary>The floor's size and drift on one update of the flight.</summary>
-    /// <param name="update">Which update of the flight, from 0 and below <see cref="FlightUpdates"/>.</param>
+    /// <param name="data">The getaway's numbers, whose curves of size and drift are read.</param>
+    /// <param name="update">Which update of the flight, from 0 and below <see cref="CeresGetawayData.FlightUpdates"/>.</param>
     /// <returns>The size, in 256ths of a floor pixel to each screen pixel, and the drift in pixels.</returns>
-    private static (int Size, Vector2I Drift) FlightStep(int update)
+    private static (int Size, Vector2I Drift) FlightStep(CeresGetawayData data, int update)
     {
         int size = -1, into = update;
-        foreach ((int from, int lost, int updates) in SizeCurve)
+        foreach (CeresGetawaySizeData stretch in data.SizeCurve)
         {
-            if (into < updates)
+            if (into < stretch.Updates)
             {
-                size = from - lost * into;
+                size = stretch.From - stretch.LostEachUpdate * into;
                 break;
             }
 
-            into -= updates;
+            into -= stretch.Updates;
         }
 
         into = update;
-        foreach ((int across, int down, int updates) in DriftCurve)
+        foreach (CeresGetawayDriftData stretch in data.DriftCurve)
         {
-            if (into < updates)
-                return (size, new Vector2I(across, down));
-            into -= updates;
+            if (into < stretch.Updates)
+                return (size, new Vector2I(stretch.Across, stretch.Down));
+            into -= stretch.Updates;
         }
 
         throw new ArgumentOutOfRangeException(nameof(update), update, "The flight has no such update.");
     }
 
-    /// <summary>Shows the floor as it is now turned and drifted, in the tint of its size.</summary>
+    /// <summary>
+    /// Shows the floor as it is now turned and drifted, in the colours of its size: the cartridge colours the floor, and
+    /// the capsule and the wings shown on it, by how many whole floor pixels lie to each screen pixel, on every update
+    /// of the flight.
+    /// </summary>
     /// <param name="floor">The floor he flies off over.</param>
     /// <param name="size">How many 256ths of a floor pixel lie to each screen pixel: the more, the farther off it looks.</param>
     private void ShowFloor(TurningFloor floor, int size)
     {
         floor.Turn(_angle * Math.Tau / 65536, size / 256.0, new Vector2(64, 64), _scroll);
-        int whole = size / 256;
-        if (SizeTints.Count > 0)
-            floor.Modulate = SizeTints[Math.Min(whole, SizeTints.Count - 1)];
+        if (_zoomColours.Length == 0)
+            return;
+        ColourChange colours = _zoomColours[Math.Min(size / 256, _zoomColours.Length - 1)];
+        foreach (IRecoloured shown in floor.FindChildren("*", owned: false).OfType<IRecoloured>().Prepend(floor))
+            colours.ShowOn(shown, ZoomColours);
     }
 
     /// <summary>Writes the warning's heading, where it is given one.</summary>
@@ -497,7 +504,33 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
         PlacedWordsData words = room.Content.Data<PlacedWordsData>(HeadingWords);
         PixelText heading = PlacedWords.Of(words, Vector2.Zero, room.Content, room.Text);
         heading.Name = "Heading";
+        _heading = new HeadingLettering(heading.Font ?? throw new InvalidOperationException("The warning's heading was given no lettering."));
         Written().AddChild(heading);
+    }
+
+    /// <summary>
+    /// The lettering the warning's heading is written in, which is its own and no other words', as what a change of
+    /// colours is shown on: each colour the lettering has its letters in is shown as the change has it.
+    /// </summary>
+    /// <param name="lettering">The heading's lettering.</param>
+    private sealed class HeadingLettering(LetterFont lettering) : IRecoloured
+    {
+        /// <summary>The colours the lettering has its letters in, in the order of its layers.</summary>
+        private readonly Color[] _own = [.. lettering.Layers.Select(layer => layer.FontColor)];
+
+        /// <inheritdoc/>
+        public void Recolour(string source, IReadOnlyList<Engine.Shared.ColourSwap> swaps)
+        {
+            ArgumentNullException.ThrowIfNull(swaps);
+            for (int layer = 0; layer < _own.Length; layer++)
+            {
+                Color own = _own[layer];
+                lettering.Layers[layer].FontColor = swaps.Where(swap => swap.From == own).Select(swap => swap.To).DefaultIfEmpty(own).First();
+            }
+        }
+
+        /// <inheritdoc/>
+        public bool ShowsPicturesIn(string place) => Recolouring.LiesIn(lettering.File, place);
     }
 
     /// <summary>The file of what his wings' pictures leave behind, which must be given (<see cref="WingLeftoversFile"/>).</summary>
@@ -539,15 +572,17 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
         Written().AddChild(_subtitle);
     }
 
-    /// <summary>Moves the warning's flashing on, every fourth update.</summary>
-    /// <param name="elapsed">How many updates have gone by since the getaway began, which times the flashing.</param>
-    private void StepAlarm(int elapsed)
+    /// <summary>
+    /// Moves the heading's flashing on, on every fourth update of the room's clock, by which the cartridge times it as
+    /// it times the capsule's tumbling: the heading takes the next of its colours, the first after the last.
+    /// </summary>
+    /// <param name="room">The room, whose clock times the flashing.</param>
+    private void StepAlarm(Room room)
     {
-        if (elapsed % 4 != 0 || AlarmColours.Count == 0)
+        if (room.Clock.Updates % 4 != 0 || _alarmColours.Length == 0 || _heading is null)
             return;
-        _alarm = (_alarm + 1) % AlarmColours.Count;
-        foreach (CanvasItem written in Written().GetChildren().OfType<CanvasItem>())
-            written.Modulate = AlarmColours[_alarm];
+        _alarm = (_alarm + 1) % _alarmColours.Length;
+        _alarmColours[_alarm].ShowOn(_heading, AlarmColours);
     }
 
     /// <summary>The warning's layer, which must have come up.</summary>
@@ -556,9 +591,11 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
     /// <summary>What the warning's words are drawn in: the picture a mod's look draws them from, else the warning's layer.</summary>
     private Node Written() => _stageOfPage?.Drawn ?? Warning();
 
-    // The updates the heading is held before the words begin to be typed.
-    /// <summary>How many updates the heading shows alone; a look is told each line comes on so long after the one before.</summary>
-    private const int HeadingHeld = 128;
+    /// <summary>
+    /// The getaway's numbers, which must have been read: they are once it has begun. A look is told each line of the
+    /// warning comes on <see cref="CeresGetawayData.HeadingHeld"/> updates after the one before.
+    /// </summary>
+    private CeresGetawayData Data() => _data ?? throw new InvalidOperationException("Ridley's getaway has not begun.");
 
     /// <summary>
     /// Says how the warning stands to the look that draws it, from the update its heading came up: the heading, then the words,
@@ -569,12 +606,13 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
         FollowStyle();
         if (_stageOfPage is null || !_stageOfPage.IsInsideTree())
             return;
+        int held = Data().HeadingHeld;
         static Rect2I Area(Control written, Vector2 from) => new((Vector2I)(from + written.Position), (Vector2I)written.GetCombinedMinimumSize());
         List<Rect2I> lines = PageLines(
             Written().GetChildren().OfType<Control>().Select(written => Area(written, Vector2.Zero)),
             _subtitle?.GetChildren().OfType<Control>().Select(line => Area(line, _subtitle.Position)) ?? []);
         _stageOfPage.Show(new HudPage(HudPages.EscapeWarning,
-            [.. lines.Select((line, at) => new HudLine(line.Position.X, line.Position.Y, line.Size.X, line.Size.Y, at * HeadingHeld))], _shownFor++, null, null));
+            [.. lines.Select((line, at) => new HudLine(line.Position.X, line.Position.Y, line.Size.X, line.Size.Y, at * held))], _shownFor++, null, null));
     }
 
     /// <summary>Has the warning's words drawn as the HUD's style is now, as the player changes it while they show (#5127).</summary>
@@ -599,7 +637,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep, Engine.Core.ITak
 
         gone?.QueueFree();
         // They have been up a while, and do not come on again.
-        _shownFor = Math.Max(_shownFor, HeadingHeld + 60);
+        _shownFor = Math.Max(_shownFor, Data().HeadingHeld + 60);
     }
 
     /// <summary>

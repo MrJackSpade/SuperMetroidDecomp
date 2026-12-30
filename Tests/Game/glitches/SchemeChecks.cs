@@ -10,6 +10,7 @@ using Game.Data;
 using Game.Menus;
 using Game.Schemes;
 using Game.Settings;
+using Game.Messages;
 
 namespace Game.Tests.Glitches;
 

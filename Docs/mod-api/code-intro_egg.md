@@ -88,6 +88,48 @@ One of its two visuals.
 
 **Gives** something of the game's own, to keep and to give back: the visual.
 
+#### `self:motion()`
+
+How it hatches and its larva moves, as its data says; nothing until its values are read.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_motion(motion)`
+
+Sets it: how it hatches and its larva moves, as its data says; nothing until its values are read.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `motion` | something of the game's own, to keep and to give back | How it hatches and its larva moves, as its data says; nothing until its values are read. |
+
+#### `self:low_throw()`
+
+How fast a thrown thing rises on each of its first updates; after them it falls an eighth of a pixel faster each update.
+
+**Gives** table, a list of number.
+
+#### `self:set_low_throw(low_throw)`
+
+Sets it: how fast a thrown thing rises on each of its first updates; after them it falls an eighth of a pixel faster each update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `low_throw` | table, a list of number | How fast a thrown thing rises on each of its first updates; after them it falls an eighth of a pixel faster each update. |
+
+#### `self:high_throw()`
+
+The same for a thing thrown high: its faster updates, and then those of the low throw.
+
+**Gives** table, a list of number.
+
+#### `self:set_high_throw(high_throw)`
+
+Sets it: the same for a thing thrown high: its faster updates, and then those of the low throw.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `high_throw` | table, a list of number | The same for a thing thrown high: its faster updates, and then those of the low throw. |
+
 #### `self:shell_curve_updates()`
 
 How many updates a piece of shell's curve covers. A piece still in the air after them is gone: the cartridge reads past its curve there and throws the piece thousands of pixels off the screen, never to be seen again.
@@ -104,7 +146,7 @@ Sets it: how many updates a piece of shell's curve covers. A piece still in the 
 
 #### `self:shell_pictures()`
 
-The pictures of the shell's pieces, in the order of shell pieces.
+The pictures of the shell's pieces, in the order of the data's.
 
 **Gives** table, a list of text.
 

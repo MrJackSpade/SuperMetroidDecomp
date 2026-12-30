@@ -117,9 +117,9 @@ public partial class ArmedStation : Station, ISetInRock, Rooms.IShownAtRest
 
         foreach (string cue in played.Step())
         {
-            if (Cue.Of(cue).Name != "sound")
+            if (Cue.Of(cue) is not { Name: "sound" } sound)
                 throw Cue.Unknown(cue, $"An arm of the station \"{Name}\"");
-            Sound(cue["sound:".Length..]);
+            Sound(sound[1]);
         }
 
         arm.Show(played.Shown);

@@ -55,6 +55,20 @@ Sets it: the room's patch that makes its two blocks the spikes they are once it 
 | --- | --- | --- |
 | `broken_patch` | text | The room's patch that makes its two blocks the spikes they are once it is broken. |
 
+#### `self:told_as_it_breaks()`
+
+What is told "break" as it breaks, or as its room is set up where it is broken from the start: what makes its two blocks the spikes they then are.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_as_it_breaks(told_as_it_breaks)`
+
+Sets it: what is told "break" as it breaks, or as its room is set up where it is broken from the start: what makes its two blocks the spikes they then are.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_as_it_breaks` | something of the game's own, to keep and to give back | What is told "break" as it breaks, or as its room is set up where it is broken from the start: what makes its two blocks the spikes they then are. |
+
 #### `self:is_broken()`
 
 Whether it is broken.
@@ -149,7 +163,7 @@ Shows its housing by the timeline of a name for the way it faces.
 
 #### `self:break()`
 
-Breaks it: its shield is gone for good, it spits sparks, and its blocks become spikes.
+Breaks it: its shield is gone for good and it spits sparks. Its blocks become spikes straight after, by its patch.
 
 #### `self:picture_offsets()`
 
@@ -218,6 +232,12 @@ Whether it is already broken when Samus arrives.
 The room's patch that makes its two blocks the spikes they are once it is broken.
 
 **Gives** text.
+
+#### `told_as_it_breaks(self)`
+
+What is told "break" as it breaks, or as its room is set up where it is broken from the start: what makes its two blocks the spikes they then are.
+
+**Gives** something of the game's own, to keep and to give back.
 
 #### `is_broken(self)`
 
@@ -305,4 +325,4 @@ Shows its housing by the timeline of a name for the way it faces.
 
 #### `break(self)`
 
-Breaks it: its shield is gone for good, it spits sparks, and its blocks become spikes.
+Breaks it: its shield is gone for good and it spits sparks. Its blocks become spikes straight after, by its patch.

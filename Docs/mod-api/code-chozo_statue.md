@@ -43,31 +43,31 @@ Sets it: what must be true for its hand to notice her at all; null when nothing 
 
 #### `self:records_fact()`
 
-The fact recorded when it wakes; one whose fact is already recorded has done its work. Empty for none.
+The fact recorded when it wakes, by what it tells then (told as it takes her); one whose fact is already recorded has done its work. Empty for none.
 
 **Gives** text.
 
 #### `self:set_records_fact(records_fact)`
 
-Sets it: the fact recorded when it wakes; one whose fact is already recorded has done its work. Empty for none.
+Sets it: the fact recorded when it wakes, by what it tells then (told as it takes her); one whose fact is already recorded has done its work. Empty for none.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `records_fact` | text | The fact recorded when it wakes; one whose fact is already recorded has done its work. Empty for none. |
+| `records_fact` | text | The fact recorded when it wakes, by what it tells then (told as it takes her); one whose fact is already recorded has done its work. Empty for none. |
 
 #### `self:records_use()`
 
-The fact of its having been used, recorded when it wakes, which changes nothing of it: it wakes again on another visit. Empty for none.
+The fact of its having been used, recorded when it wakes by what it tells then (told as it takes her), which changes nothing of it: it wakes again on another visit. Empty for none.
 
 **Gives** text.
 
 #### `self:set_records_use(records_use)`
 
-Sets it: the fact of its having been used, recorded when it wakes, which changes nothing of it: it wakes again on another visit. Empty for none.
+Sets it: the fact of its having been used, recorded when it wakes by what it tells then (told as it takes her), which changes nothing of it: it wakes again on another visit. Empty for none.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `records_use` | text | The fact of its having been used, recorded when it wakes, which changes nothing of it: it wakes again on another visit. Empty for none. |
+| `records_use` | text | The fact of its having been used, recorded when it wakes by what it tells then (told as it takes her), which changes nothing of it: it wakes again on another visit. Empty for none. |
 
 #### `self:opened_as_it_takes_her()`
 
@@ -125,6 +125,48 @@ Sets it: the screens it opens then with the view aligned to their top.
 | --- | --- | --- |
 | `opened_to_top_as_it_frees_her` | something of the game's own, to keep and to give back | The screens it opens then with the view aligned to their top. |
 
+#### `self:told_of_hand()`
+
+What is told "clear" as its hand takes her, and as its room is set up where its work was done before: what makes the plug its hand pulls empty. It is told "liquid_falls" once the wait its cue "lower_liquid" began is over: the room's liquid is set falling. It is told "liquid_settles" on its cue "settle_liquid": the liquid is put where it lies lowered at once.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_of_hand(told_of_hand)`
+
+Sets it: what is told "clear" as its hand takes her, and as its room is set up where its work was done before: what makes the plug its hand pulls empty. It is told "liquid_falls" once the wait its cue "lower_liquid" began is over: the room's liquid is set falling. It is told "liquid_settles" on its cue "settle_liquid": the liquid is put where it lies lowered at once.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_of_hand` | something of the game's own, to keep and to give back | What is told "clear" as its hand takes her, and as its room is set up where its work was done before: what makes the plug its hand pulls empty. It is told "liquid_falls" once the wait its cue "lower_liquid" began is over: the room's liquid is set falling. It is told "liquid_settles" on its cue "settle_liquid": the liquid is put where it lies lowered at once. |
+
+#### `self:told_of_way()`
+
+What opens its way through the room and takes it back. It is told "shut" as its room is set up, "open" as its hand takes her, "close" as it sets her down, and, as a foot comes down in a block that can be broken through, "tread_", the block's column, "_" and its row.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_of_way(told_of_way)`
+
+Sets it: what opens its way through the room and takes it back. It is told "shut" as its room is set up, "open" as its hand takes her, "close" as it sets her down, and, as a foot comes down in a block that can be broken through, "tread_", the block's column, "_" and its row.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_of_way` | something of the game's own, to keep and to give back | What opens its way through the room and takes it back. It is told "shut" as its room is set up, "open" as its hand takes her, "close" as it sets her down, and, as a foot comes down in a block that can be broken through, "tread_", the block's column, "_" and its row. |
+
+#### `self:told_as_it_takes_her()`
+
+What is told "taken" as its hand takes her, before anything else is told, by a statue that records a fact (records fact, records use): what records it.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_as_it_takes_her(told_as_it_takes_her)`
+
+Sets it: what is told "taken" as its hand takes her, before anything else is told, by a statue that records a fact (records fact, records use): what records it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_as_it_takes_her` | something of the game's own, to keep and to give back | What is told "taken" as its hand takes her, before anything else is told, by a statue that records a fact (records fact, records use): what records it. |
+
 #### `self:step_closing(room)`
 
 As the update ends, a ball her movement has brought into its hand is hers no more: the cartridge takes her controls within the movement that brings her into it, so nothing she presses on the next update is read. The hand notices her on its next turn, as before.
@@ -157,12 +199,12 @@ Its hand has her: she is held, and the room is made ready for what it does.
 
 #### `self:tell(screens, what)`
 
-Tells each of the screens at `screens` how to let the view in.
+Tells each of the things at `screens` a word: a screen how to let the view in, or what changes the room's blocks for it to do so.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `screens` | something of the game's own, to keep and to give back | The paths of the screens from the statue; one that can be told nothing throws. |
-| `what` | text | What they are told: "open_fully", "open_to_top" or "close". |
+| `screens` | something of the game's own, to keep and to give back | The paths of the things from the statue; one that can be told nothing throws. |
+| `what` | text | What they are told: a screen "open_fully", "open_to_top" or "close"; what clears its hand "clear"; what opens its way "shut", "open", "close" or "tread_" with a block's column and row; what records its facts "taken". |
 
 #### `self:stride(samus, stride, hold_across, hold_down)`
 
@@ -177,7 +219,7 @@ Takes one stride with Samus in its hand, as the cartridge's statue does: across,
 
 #### `self:tread(across)`
 
-Its foot comes down: what lies in the block it comes down in, where that can be broken through, gives way, and dust is thrown up a chance distance from the foot.
+Its foot comes down: what lies in the block it comes down in, where that can be broken through (the room's layout has a plug's patch for the block), gives way by what it tells of its way, and dust is thrown up a chance distance from the foot.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -204,16 +246,6 @@ Holds Samus as she is, with the hold it may already have on her.
 
 Lets go of Samus, if it holds her.
 
-#### `self:number(text)`
-
-The number a part of a cue writes.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `text` | text | The part; one that writes no whole number throws. |
-
-**Gives** whole number: the number.
-
 #### `self:ready()`
 
 Whether its timeline has said that it is ready to wake.
@@ -228,61 +260,11 @@ Sets it: whether its timeline has said that it is ready to wake.
 | --- | --- | --- |
 | `ready` | boolean | Whether its timeline has said that it is ready to wake. |
 
-#### `self:hand_taken()`
+#### `self:stage()`
 
-Whether its hand has taken Samus.
+What it is doing: watching for her, about to take her, holding her until it may wake, or awake.
 
-**Gives** boolean.
-
-#### `self:set_hand_taken(hand_taken)`
-
-Sets it: whether its hand has taken Samus.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hand_taken` | boolean | Whether its hand has taken Samus. |
-
-#### `self:hand_pressed()`
-
-Whether she came down onto its hand as it looks for her: her press onto it is met in her own move, which comes after its turn, so it takes her on its next turn, as the cartridge's hand block tells the statue only then.
-
-**Gives** boolean.
-
-#### `self:set_hand_pressed(hand_pressed)`
-
-Sets it: whether she came down onto its hand as it looks for her: her press onto it is met in her own move, which comes after its turn, so it takes her on its next turn, as the cartridge's hand block tells the statue only then.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hand_pressed` | boolean | Whether she came down onto its hand as it looks for her: her press onto it is met in her own move, which comes after its turn, so it takes her on its next turn, as the cartridge's hand block tells the statue only then. |
-
-#### `self:awake()`
-
-Whether it has woken, now or on a visit before, after which its hand looks for her no more.
-
-**Gives** boolean.
-
-#### `self:set_awake(awake)`
-
-Sets it: whether it has woken, now or on a visit before, after which its hand looks for her no more.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `awake` | boolean | Whether it has woken, now or on a visit before, after which its hand looks for her no more. |
-
-#### `self:carrying()`
-
-Whether it holds Samus, from its hand's taking her until it lets her go.
-
-**Gives** boolean.
-
-#### `self:set_carrying(carrying)`
-
-Sets it: whether it holds Samus, from its hand's taking her until it lets her go.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `carrying` | boolean | Whether it holds Samus, from its hand's taking her until it lets her go. |
+**Gives** the name of the state it is in.
 
 #### `self:hold()`
 
@@ -366,13 +348,13 @@ What must be true for its hand to notice her at all; null when nothing need be.
 
 #### `records_fact(self)`
 
-The fact recorded when it wakes; one whose fact is already recorded has done its work. Empty for none.
+The fact recorded when it wakes, by what it tells then (told as it takes her); one whose fact is already recorded has done its work. Empty for none.
 
 **Gives** text.
 
 #### `records_use(self)`
 
-The fact of its having been used, recorded when it wakes, which changes nothing of it: it wakes again on another visit. Empty for none.
+The fact of its having been used, recorded when it wakes by what it tells then (told as it takes her), which changes nothing of it: it wakes again on another visit. Empty for none.
 
 **Gives** text.
 
@@ -397,6 +379,24 @@ The screens it shuts to the view as it gives her back her freedom.
 #### `opened_to_top_as_it_frees_her(self)`
 
 The screens it opens then with the view aligned to their top.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `told_of_hand(self)`
+
+What is told "clear" as its hand takes her, and as its room is set up where its work was done before: what makes the plug its hand pulls empty. It is told "liquid_falls" once the wait its cue "lower_liquid" began is over: the room's liquid is set falling. It is told "liquid_settles" on its cue "settle_liquid": the liquid is put where it lies lowered at once.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `told_of_way(self)`
+
+What opens its way through the room and takes it back. It is told "shut" as its room is set up, "open" as its hand takes her, "close" as it sets her down, and, as a foot comes down in a block that can be broken through, "tread_", the block's column, "_" and its row.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `told_as_it_takes_her(self)`
+
+What is told "taken" as its hand takes her, before anything else is told, by a statue that records a fact (records fact, records use): what records it.
 
 **Gives** something of the game's own, to keep and to give back.
 
@@ -432,12 +432,12 @@ Its hand has her: she is held, and the room is made ready for what it does.
 
 #### `tell(self, screens, what)`
 
-Tells each of the screens at `screens` how to let the view in.
+Tells each of the things at `screens` a word: a screen how to let the view in, or what changes the room's blocks for it to do so.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `screens` | something of the game's own, to keep and to give back | The paths of the screens from the statue; one that can be told nothing throws. |
-| `what` | text | What they are told: "open_fully", "open_to_top" or "close". |
+| `screens` | something of the game's own, to keep and to give back | The paths of the things from the statue; one that can be told nothing throws. |
+| `what` | text | What they are told: a screen "open_fully", "open_to_top" or "close"; what clears its hand "clear"; what opens its way "shut", "open", "close" or "tread_" with a block's column and row; what records its facts "taken". |
 
 #### `stride(self, samus, stride, hold_across, hold_down)`
 
@@ -452,7 +452,7 @@ Takes one stride with Samus in its hand, as the cartridge's statue does: across,
 
 #### `tread(self, across)`
 
-Its foot comes down: what lies in the block it comes down in, where that can be broken through, gives way, and dust is thrown up a chance distance from the foot.
+Its foot comes down: what lies in the block it comes down in, where that can be broken through (the room's layout has a plug's patch for the block), gives way by what it tells of its way, and dust is thrown up a chance distance from the foot.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -478,13 +478,3 @@ Holds Samus as she is, with the hold it may already have on her.
 #### `let_go(self)`
 
 Lets go of Samus, if it holds her.
-
-#### `number(self, text)`
-
-The number a part of a cue writes.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `text` | text | The part; one that writes no whole number throws. |
-
-**Gives** whole number: the number.

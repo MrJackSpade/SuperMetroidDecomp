@@ -43,12 +43,6 @@ public partial class GrowingShutter : Enemy
     [Export]
     public virtual double GrowthSpeed { get; set; } = 1;
 
-    /// <summary>How many sections it grows, one after another.</summary>
-    private const int Sections = 4;
-
-    /// <summary>How long each section is, how far each starts from the one before, and how far back it sits while the next is still to come, in pixels.</summary>
-    private const int SectionLength = 16, SectionSpacing = 8, Inset = 7;
-
     /// <summary>Whether it has been set off; it stays so once it is full grown.</summary>
     private bool _growing;
 
@@ -94,18 +88,19 @@ public partial class GrowingShutter : Enemy
             return;
         }
 
-        if (_section >= Sections)
+        if (_section >= Values.Sections)
             return;
         int way = GrowsUp ? -1 : 1;
         int before = Position.Y.Whole;
         Position += new PixelOffset(Pixels.Zero, Pixels.FromNumber(GrowthSpeed * way));
-        int target = _home + (_section * SectionSpacing + SectionLength) * way;
+        int target = _home + (_section * Values.SectionSpacing + Values.SectionLength) * way;
         bool reached = GrowsUp ? Position.Y.Whole <= target : Position.Y.Whole > target;
         if (reached)
         {
-            // The section is out: it settles, a little back while there is more to come, and the next begins.
-            bool last = _section + 1 >= Sections;
-            Position = new PixelPosition(Position.X, Pixels.FromWhole(last ? target : target - Inset * way));
+            // The section is out: it settles, a little back while there is more to come, and the next begins. It
+            // settles by the whole pixels, keeping the part of a pixel it had grown to, as the cartridge's does.
+            bool last = _section + 1 >= Values.Sections;
+            Position = new PixelPosition(Position.X, Position.Y.WithWhole(last ? target : target - Values.Inset * way));
             _section++;
             if (!last)
                 ShowSection();
@@ -122,8 +117,8 @@ public partial class GrowingShutter : Enemy
     protected virtual void ShowSection()
     {
         // It reaches as far above its place as below it, and its whole picture lies about that place too.
-        const int whole = Sections * SectionLength;
-        int reach = 8 * (_section + 1);
+        int whole = Values.Sections * Values.SectionLength;
+        int reach = Values.SectionReach * (_section + 1);
         int hidden = whole / 2 - reach;
         Visual?.ShowRows(hidden == 0 ? null : [.. Enumerable.Range(0, whole).Select(row => row >= hidden && row < whole - hidden ? row : (int?)null)]);
         foreach (Collider part in GetChildren().OfType<Collider>())

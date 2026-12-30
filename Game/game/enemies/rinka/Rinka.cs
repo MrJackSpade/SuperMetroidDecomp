@@ -25,8 +25,8 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <inheritdoc/>
     protected override RinkaValues NewValues() => new();
 
-    /// <summary>A quarter and a half of a turn, in 256ths of a turn.</summary>
-    private const int QuarterTurn = 64, HalfTurn = 128;
+    /// <summary>A quarter of a turn, in 256ths of a turn.</summary>
+    private const int QuarterTurn = 64;
 
     /// <summary>The source that made it, as those in Mother Brain's room are made; none for one placed in its room.</summary>
     public virtual RinkaSpawner? Source { get; private set; }
@@ -40,12 +40,6 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// place in a little while rather than going (<see cref="DiesAtOnce"/>).
     /// </summary>
     protected virtual bool Quiet => Source is not null;
-
-    /// <summary>
-    /// The updates one of Mother Brain's, killed, waits once its hurt is over before it forms again, as the cartridge's
-    /// waits out its death's respawn delay.
-    /// </summary>
-    private const int RespawnUpdates = 2;
 
     /// <summary>What is left of its wait to form again, killed.</summary>
     private int _respawnIn;
@@ -138,8 +132,9 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <inheritdoc/>
     /// <remarks>
     /// One of Mother Brain's does not die: as the cartridge's, it hides where it is with its puff and gives up the place
-    /// its source holds, and its hurt holds it still as any enemy's does; then it waits <see cref="RespawnUpdates"/>
-    /// and forms again at that same place, its health whole. Killed frozen, it stays frozen until the freeze runs out,
+    /// its source holds, and its hurt holds it still as any enemy's does; then it waits <see cref="RinkaValues.RespawnUpdates"/>
+    /// and forms again, its health whole, at the place its source takes then: its own again unless another has taken it
+    /// meanwhile or the view has left it, as the cartridge's reserves a spawn point anew. Killed frozen, it stays frozen until the freeze runs out,
     /// which its wait waits on, but hidden it is no longer something Samus can stand on, as the cartridge's hidden
     /// Rinka meets her no more (#4705).
     /// </remarks>
@@ -151,7 +146,7 @@ public partial class Rinka : Enemy, IReachedByBlast
         Hide(true);
         DropFrozenSolid();
         _inHiding = true;
-        _respawnIn = RespawnUpdates;
+        _respawnIn = Values.RespawnUpdates;
         _doing.ChangeTo(new Respawning());
         Source!.GiveUpPlace();
         return false;
@@ -213,14 +208,12 @@ public partial class Rinka : Enemy, IReachedByBlast
                 return this;
 
             // As the cartridge aims: between whole pixels, the angle counting up from right, and the speed in
-            // 256ths of a pixel split along it with what is finer dropped.
+            // 256ths of a pixel split along it with what is finer dropped. Such an angle is a quarter turn short of a
+            // heading from straight down.
             int aim = CartridgeAngles.AimAngle(
                 rinka.Room.Player.Position.X.Whole - rinka.Position.X.Whole, rinka.Room.Player.Position.Y.Whole - rinka.Position.Y.Whole);
-            Pixels speed = Pixels.FromNumber(rinka.Values.Speed);
-            int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
-            rinka.Velocity = new PixelVelocity(
-                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + QuarterTurn)),
-                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + HalfTurn)));
+            rinka.Velocity = CartridgeAngles.AlongHeadingFromDown(
+                CartridgeAngles.In256ths(Pixels.FromNumber(rinka.Values.Speed)), aim + QuarterTurn);
 
             // Flying, it takes its turns however far from the view it is, as it goes on doing through its returns
             // home until it is made afresh.
@@ -251,7 +244,7 @@ public partial class Rinka : Enemy, IReachedByBlast
             if (--rinka._respawnIn > 0)
                 return this;
             rinka.Health.Restore(rinka.Health.Maximum);
-            Vector2I spot = rinka.Source!.HoldPlaceAgain();
+            Vector2I spot = rinka.Source!.PlaceAnew();
             rinka.Position = new PixelPosition(rinka.Position.X.WithWhole(spot.X), rinka.Position.Y.WithWhole(spot.Y));
             rinka.BeginForming();
             return rinka._doing.Current;

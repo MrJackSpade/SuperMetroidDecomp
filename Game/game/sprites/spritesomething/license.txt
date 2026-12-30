@@ -1,4 +1,4 @@
-layout.json is SpriteSomething's layout of a Samus sprite sheet, unchanged:
+game/world/sprites/spritesomething/layout.json is SpriteSomething's layout of a Samus sprite sheet, unchanged:
 https://github.com/Artheau/SpriteSomething/blob/f3428d26c4299ed1f7f4e648de69d0e8d05f746a/resources/app/snes/metroid3/samus/manifests/layout.json
 
 SpriteSomething (https://github.com/Artheau/SpriteSomething/) by Artheau & Mike Trethewey is licensed under

@@ -5,7 +5,7 @@ namespace Game.Tests.Mods.Randomizer;
 /// <summary>
 /// Runs the Randomizer mod's own checks (#5242), which are Luau as the mod is, kept beside it outside what is downloaded
 /// (<c>Mods/randomizer/Tests</c>). Each file of them is run by the harness there (<c>tests/run.luau</c>), its every check
-/// given what a job of the mod's is given (<see cref="Game.Menus.ModeWorker"/>): the game's content with the mod laid over it,
+/// given what a job of the mod's is given (<see cref="Game.WaysToPlay.ModeWorker"/>): the game's content with the mod laid over it,
 /// and the world as authored. A check that fails fails here, every failure of the file told with its line.
 /// </summary>
 public sealed class RandomizerModChecks

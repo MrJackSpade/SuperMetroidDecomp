@@ -142,9 +142,24 @@ Shows one of its own pictures; its pieces' visuals show theirs.
 | --- | --- | --- |
 | `picture` | text | The tube whole, cracking or burst, by its path in the assets tree. |
 
+#### `self:crack_at()`
+
+Where the crack starts, from where the tube stands, in pixels (crack at); nowhere until its data is read.
+
+**Gives** x: number, y: number.
+
+#### `self:set_crack_at(x, y)`
+
+Sets it: where the crack starts, from where the tube stands, in pixels (crack at); nowhere until its data is read.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | number | Where the crack starts, from where the tube stands, in pixels (crack at); nowhere until its data is read. Across. |
+| `y` | number | Where the crack starts, from where the tube stands, in pixels (crack at); nowhere until its data is read. Down. |
+
 #### `self:shard_timelines()`
 
-The files of its shards' timelines, in the order of shards; none until its data is read.
+The files of its shards' timelines, in the order of shard flights; none until its data is read.
 
 **Gives** table, a list of text.
 

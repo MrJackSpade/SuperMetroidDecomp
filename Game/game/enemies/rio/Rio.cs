@@ -128,9 +128,7 @@ public partial class Rio : Enemy
             // As the cartridge has it: the aim between whole pixels, counting up from right, and a pixel along its
             // sine across and along its sine a quarter turn on down, in 256ths of a pixel.
             int aim = CartridgeAngles.AimAngle(rio.Target.X.Whole - rio.Position.X.Whole, rio.Target.Y.Whole - rio.Position.Y.Whole);
-            rio.Velocity = new PixelVelocity(
-                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, aim)),
-                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, aim + 64)));
+            rio.Velocity = CartridgeAngles.AlongHeadingFromDown(256, aim);
             rio.MoveAcross(rio.MovesAcross);
             rio.MoveDown(rio.Moves);
             return this;

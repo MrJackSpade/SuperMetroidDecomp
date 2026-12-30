@@ -238,7 +238,7 @@ public sealed class MessageLookChecks
                 pen:rect(if pen:glyph("A", "looks/probe/probe.ttf", 10, 20, 16, 0.5) then 1 else 0, if pen:glyph("Ж", "looks/probe/probe.ttf", 30, 20, 16) then 1 else 0, 1, 1)
             end }
             """;
-        string file = Path.Combine(RepositoryFolder.Of("Game", "game"), "fonts", "pixel-chozo", "PixelChozo.ttf");
+        string file = RepositoryFolder.Of("Extractor", "Engine", "AssetExtraction", "Own", "fonts", "pixel-chozo", "PixelChozo.ttf");
         using var play = new ModPlaying(ModPlaying.NewGame, mods => mods.Install(folder =>
         {
             string look = Path.Combine(folder, "looks", "probe");
@@ -270,7 +270,7 @@ public sealed class MessageLookChecks
                 pen:rect(pen:glyph_width("A", font, 16), pen:glyph_width(" ", font, 16), pen:glyph_width("A", font, 32), if pen:glyph_width("&", font, 16) == nil then 1 else 0)
             end }
             """;
-        string file = Path.Combine(RepositoryFolder.Of("Game", "game"), "fonts", "pixel-chozo", "PixelChozo.ttf");
+        string file = RepositoryFolder.Of("Extractor", "Engine", "AssetExtraction", "Own", "fonts", "pixel-chozo", "PixelChozo.ttf");
         using var play = new ModPlaying(ModPlaying.NewGame, mods => mods.Install(folder =>
         {
             string look = Path.Combine(folder, "looks", "probe");

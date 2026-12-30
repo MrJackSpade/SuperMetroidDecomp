@@ -24,7 +24,7 @@ public partial class EscapeDachora : Creature
 {
     /// <summary>The acid counts as low while its surface is at least this far down the room, in pixels.</summary>
     [Export]
-    public virtual int LowTideSurface { get; set; } = 206;
+    public virtual int LowTideSurface { get; set; }
 
     /// <inheritdoc/>
     /// <remarks>Come into once the animals have escaped, its cell is empty: it has gone (the owner's, 2026-12-03, #4429).</remarks>

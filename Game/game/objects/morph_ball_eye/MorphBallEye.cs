@@ -69,17 +69,11 @@ public partial class MorphBallEye : RoomObject
 
     /// <summary>How near Samus must come for it to open, in pixels across and down.</summary>
     [Export]
-    public virtual Vector2I OpensWithin { get; set; } = new(128, 128);
+    public virtual Vector2I OpensWithin { get; set; }
 
     /// <summary>How near Samus must stay for it to stay open, in pixels across and down.</summary>
     [Export]
-    public virtual Vector2I StaysOpenWithin { get; set; } = new(176, 128);
-
-    /// <summary>How wide the beam is to each side at its fullest, and how much faster it widens each update, in 256ths of a step of angle.</summary>
-    private const int FullHalfWidth = 4 * 256, WidthGrowth = 64;
-
-    /// <summary>How many shades its light goes through, down and back up, and how bright the dimmest is.</summary>
-    private const int LightShades = 16;
+    public virtual Vector2I StaysOpenWithin { get; set; }
 
     /// <summary>The timelines its data gives, their pictures in the look it is drawn in; none until that is read.</summary>
     private TimelineSet _timelines = TimelineSet.None;
@@ -328,11 +322,11 @@ public partial class MorphBallEye : RoomObject
         /// <inheritdoc/>
         public override State<MorphBallEye> Step(MorphBallEye eye)
         {
-            eye._widthGrowth += WidthGrowth;
+            eye._widthGrowth += eye.Values.BeamWidthGrowth;
             eye._halfWidth += eye._widthGrowth;
-            if (eye._halfWidth >= FullHalfWidth)
+            if (eye._halfWidth >= eye.Values.BeamFullHalfWidth)
             {
-                eye._halfWidth = FullHalfWidth;
+                eye._halfWidth = eye.Values.BeamFullHalfWidth;
                 eye._beam.ChangeTo(new Full());
             }
             return eye._beam.Current;
@@ -352,8 +346,9 @@ public partial class MorphBallEye : RoomObject
             }
 
             // It dims by steps to half and brightens again.
-            int along = eye._shade % LightShades;
-            eye._light = (LightShades - (along <= LightShades / 2 ? along : LightShades - along)) / (float)LightShades;
+            int shades = eye.Values.LightShades;
+            int along = eye._shade % shades;
+            eye._light = (shades - (along <= shades / 2 ? along : shades - along)) / (float)shades;
             eye._shade++;
             return eye._beam.Current;
         }
@@ -365,7 +360,7 @@ public partial class MorphBallEye : RoomObject
         /// <inheritdoc/>
         public override State<MorphBallEye> Step(MorphBallEye eye)
         {
-            eye._light -= 1f / LightShades;
+            eye._light -= 1f / eye.Values.LightShades;
             if (eye._light <= 0f)
             {
                 (eye._light, eye._halfWidth) = (0f, 0);
@@ -375,9 +370,6 @@ public partial class MorphBallEye : RoomObject
             return eye._beam.Current;
         }
     }
-
-    /// <summary>How much red and green the light adds at its brightest: level 16 of the cartridge's 31.</summary>
-    private const float FullLight = 16f / 31f;
 
     /// <summary>
     /// Shows its light as a wedge from it toward Samus, as wide as the beam is now and as bright, out to its end 512
@@ -403,19 +395,11 @@ public partial class MorphBallEye : RoomObject
         beam.Visible = shown;
         if (!shown)
             return;
-        beam.ZAsRelative = false;
-        beam.ZIndex = RoomDepth.Overlay;
-        beam.Position = new Vector2(0, -1);
-        beam.Material ??= new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
-        int half = _halfWidth >> 8;
-        const float reach = 512f / 32767f;
-        Vector2 Edge(int angle) => new Vector2(CartridgeAngles.FineSignedSine(angle + Turns.PerTurn / 4), CartridgeAngles.FineSignedSine(angle)) * reach;
-        beam.Polygon = [Vector2.Zero, Edge(_angle - half), Edge(_angle + half)];
-        beam.Color = new Color(_light * FullLight, _light * FullLight, 0f);
+        MorphBallEyeBeam.ShowAdded(beam, _angle, _halfWidth, _light);
     }
 
     /// <summary>
-    /// Its wedge as a light of the room (the experiment of #3999), evenly bright to its sides as the cartridge's wedge
+    /// Its wedge as a light of the room (#3999), evenly bright to its sides as the cartridge's wedge
     /// is: stopped by the terrain, as her visor's is, fading into rock and showing in the room's air.
     /// </summary>
     /// <param name="shown">Whether its light is on with the lights on; otherwise the light is put out.</param>
@@ -426,24 +410,8 @@ public partial class MorphBallEye : RoomObject
         beam.Enabled = shown;
         if (!shown)
             return;
-        beam.Position = new Vector2(0, -1);
-        // Its angles are 256 to a turn, clockwise from the right, as a turn of the light is; each step to a side is
-        // 360/256 of a degree. It reaches 512 pixels out.
-        // An even wedge, as bright to its sides as along its middle, as the cartridge's wedge of added light is.
-        beam.Rotation = _angle * Mathf.Tau / Turns.PerTurn;
-        LightPictures.Cast(beam, LightPictures.Wedge(Math.Max(1, _halfWidth >> 8) * 2 * 360f / Turns.PerTurn), 2f);
-        beam.Color = new Color(1f, 1f, 0f);
-        // At the share every light is given (#4673).
-        beam.Energy = _light * FullLight * LightStrength * Room.Light.Given;
-        beam.Height = 160;
-        beam.ShadowEnabled = true;
-        beam.ShadowItemCullMask = 1 | BlocksLight.Mask;
-        beam.ShadowFilter = Light2D.ShadowFilterEnum.Pcf13;
-        AirLight.ShowIn(beam);
+        MorphBallEyeBeam.ShowLight(beam, _angle, _halfWidth, _light, Room.Light.Given);
     }
-
-    /// <summary>How strong its cone is at its brightest, against the cartridge's level of added light.</summary>
-    private const float LightStrength = 3.5f;
 
     /// <summary>Starts the timeline of that name.</summary>
     /// <param name="name">"closed", "opening" or "closing".</param>

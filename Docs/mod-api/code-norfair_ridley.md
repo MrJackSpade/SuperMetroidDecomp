@@ -13,6 +13,46 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### norfair_ridley: what you can call
 
+#### `self:told_of_liquid()`
+
+What is told "rise" as the room comes out of the dark and "drain" as his death roar ends: what sends the room's liquid up for the fight and away after it.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_of_liquid(told_of_liquid)`
+
+Sets it: what is told "rise" as the room comes out of the dark and "drain" as his death roar ends: what sends the room's liquid up for the fight and away after it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_of_liquid` | something of the game's own, to keep and to give back | What is told "rise" as the room comes out of the dark and "drain" as his death roar ends: what sends the room's liquid up for the fight and away after it. |
+
+#### `self:told_of_arena()`
+
+What shows the arena's colours for him. It is told "hidden" as he is set up: the arena's own pictures are hidden in black. It is told "reveal_" and a step's number, counted from none, as the room comes out of the dark a step at a time; the last stays.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_of_arena(told_of_arena)`
+
+Sets it: what shows the arena's colours for him. It is told "hidden" as he is set up: the arena's own pictures are hidden in black. It is told "reveal_" and a step's number, counted from none, as the room comes out of the dark a step at a time; the last stays.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_of_arena` | something of the game's own, to keep and to give back | What shows the arena's colours for him. It is told "hidden" as he is set up: the arena's own pictures are hidden in black. It is told "reveal_" and a step's number, counted from none, as the room comes out of the dark a step at a time; the last stays. |
+
+#### `self:arena_entry()`
+
+Where it makes for as it leaves the ground, and its fight begins.
+
+**Gives** x: number, y: number.
+
+#### `self:death_spot()`
+
+Where it dies, in the middle of the room.
+
+**Gives** x: number, y: number.
+
 #### `self:meet_shots_with_tail_armour()`
 
 Tries her shots against the armour of his tail where the tail now lies, as the cartridge does once his tail has moved, late in his own turn: the tip and the joint behind it stop the first shot that reaches them, unless he passes through her shots altogether just then.
@@ -149,7 +189,7 @@ Whether Samus is doing anything it can take hold of her in: not spinning, on the
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `samus` | player | The player, asked what state they are in. |
+| `samus` | player | The player, asked whether they can be carried off. |
 
 **Gives** boolean: true while it can take hold of her.
 
@@ -233,37 +273,19 @@ Sets it: the session's explored maps the cartridge keeps, handed as this is made
 | --- | --- | --- |
 | `kept_maps` | something of the game's own, to keep and to give back | The session's explored maps the cartridge keeps, handed as this is made. |
 
-#### `self:liquid_rise()`
+#### `self:arena_reveal_words()`
 
-Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+The word that has his arena shown at each step of its coming out of the dark, by the step's number (told of arena).
 
-**Gives** height: whole number, speed: number, delay: whole number.
+**Gives** table, a list of text.
 
-#### `self:set_liquid_rise(height, speed, delay)`
+#### `self:set_arena_reveal_words(arena_reveal_words)`
 
-Sets it: where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `height` | whole number | Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
-| `speed` | number | Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
-| `delay` | whole number | Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
-
-#### `self:liquid_drain()`
-
-Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
-
-**Gives** height: whole number, speed: number, delay: whole number.
-
-#### `self:set_liquid_drain(height, speed, delay)`
-
-Sets it: where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first.
+Sets it: the word that has his arena shown at each step of its coming out of the dark, by the step's number (told of arena).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `height` | whole number | Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
-| `speed` | number | Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
-| `delay` | whole number | Where the room's liquid heads as the room comes out of the dark, and as his death roar ends: the height, in pixels down from the room's top, how far it moves an update, and how many updates it waits first. |
+| `arena_reveal_words` | table, a list of text | The word that has his arena shown at each step of its coming out of the dark, by the step's number (told of arena). |
 
 #### `self:arena_hidden()`
 
@@ -545,6 +567,30 @@ Sets it: where about it its drops are scattered.
 
 ### norfair_ridley: what your code may give
 
+#### `told_of_liquid(self)`
+
+What is told "rise" as the room comes out of the dark and "drain" as his death roar ends: what sends the room's liquid up for the fight and away after it.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `told_of_arena(self)`
+
+What shows the arena's colours for him. It is told "hidden" as he is set up: the arena's own pictures are hidden in black. It is told "reveal_" and a step's number, counted from none, as the room comes out of the dark a step at a time; the last stays.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `arena_entry(self)`
+
+Where it makes for as it leaves the ground, and its fight begins.
+
+**Gives** x: number, y: number.
+
+#### `death_spot(self)`
+
+Where it dies, in the middle of the room.
+
+**Gives** x: number, y: number.
+
 #### `meet_shots_with_tail_armour(self)`
 
 Tries her shots against the armour of his tail where the tail now lies, as the cartridge does once his tail has moved, late in his own turn: the tip and the joint behind it stop the first shot that reaches them, unless he passes through her shots altogether just then.
@@ -681,7 +727,7 @@ Whether Samus is doing anything it can take hold of her in: not spinning, on the
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `samus` | player | The player, asked what state they are in. |
+| `samus` | player | The player, asked whether they can be carried off. |
 
 **Gives** boolean: true while it can take hold of her.
 

@@ -18,4 +18,7 @@ public sealed partial class KzanValues : EnemyValues
 
     /// <summary>The sound of it reaching the bottom, by name.</summary>
     public string LandingSound { get; set; } = "";
+
+    /// <summary>How much lower Samus's middle is taken to be when it is asked whether she stands on it, in pixels.</summary>
+    public int StandingBias { get; set; } = 5;
 }

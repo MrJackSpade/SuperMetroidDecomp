@@ -60,6 +60,48 @@ public sealed partial class EngineAssetWriter
         return new LiquidMotionData { Height = height, Speed = Pixels.FromNumber((double)Math.Abs(effect.LiquidLevelSpeed.Pixels)), Delay = effect.LiquidMoveDelay };
     }
 
+    /// <summary>The patch that opens her way out, by name.</summary>
+    internal const string MotherBrainEscapeDoorPatch = "escape_door";
+
+    /// <summary>The patches that shut the wall behind Samus as Mother Brain seems to die, in the order they are laid, by name.</summary>
+    internal static IReadOnlyList<string> MotherBrainSealedWallPatches() =>
+        [.. Enumerable.Range(1, MotherBrainFightDefinitions.SealedWall.Count).Select(wall => $"sealed_wall_{wall}")];
+
+    /// <summary>The patch that clears the ceiling over her tank as her room begins to flash, by name.</summary>
+    internal const string MotherBrainCeilingPatch = "ceiling_clear";
+
+    /// <summary>Where her room's acid rises to as she is set up, how fast and after how long.</summary>
+    internal static LiquidMotionData MotherBrainAcidRise() => AcidMotion(MotherBrainRoomFxDefinitions.AcidRises);
+
+    /// <summary>Where her room's acid drains to as her false death starts the room's flash, how fast and after how long.</summary>
+    internal static LiquidMotionData MotherBrainAcidDrain() => AcidMotion(MotherBrainRoomFxDefinitions.AcidDrains);
+
+    /// <summary>The patches that clear where each pipe of her tank stood, in the order the pipes let go, by name.</summary>
+    internal static IReadOnlyList<string> MotherBrainTubeGonePatches() =>
+        [.. Enumerable.Range(1, MotherBrainTubeCollapseDefinitions.Drops.Count).Select(pipe => $"tube_gone_{pipe}")];
+
+    /// <summary>The patches that have the wall behind her show through, a row each, in the order the rows show, by name.</summary>
+    internal static IReadOnlyList<string> MotherBrainMuralPatches() =>
+        [.. MotherBrainMuralRow.All.Select((_, row) => $"mural_row_{row + 1}")];
+
+    /// <summary>
+    /// The data file of her room's colours as her false death has it flash, which her room's relay shows a step of on the word
+    /// she tells it: each image of the flash in turn, and after the last the steady grey the room keeps once her brain has landed.
+    /// </summary>
+    internal const string MotherBrainRoomFlashFile = "rooms/tourian_mother_brain_room_flash.json";
+
+    /// <summary>
+    /// The data file of her room's colours as its lights go out and come back, which her room's relay shows a step of on the
+    /// word it is told: the lights out, and after it each step of their coming back.
+    /// </summary>
+    internal const string MotherBrainRoomLightsFile = "rooms/tourian_mother_brain_room_lights.json";
+
+    /// <summary>How many images her room's flash goes round.</summary>
+    internal static int MotherBrainRoomFlashImages => MotherBrainRoomFlashImage.All.Count();
+
+    /// <summary>How many steps her room's lights come back by.</summary>
+    internal static int MotherBrainLightsBackSteps => MotherBrainFadeDefinitions.RecoveryLights.Images.Count();
+
     /// <summary>Writes Mother Brain, everything of hers, and the giant Metroid of her fight.</summary>
     private void WriteMotherBrain()
     {
@@ -248,6 +290,9 @@ public sealed partial class EngineAssetWriter
                 Top = MotherBrainOnionRingDefinitions.ArenaTopY,
                 Floor = MotherBrainOnionRingDefinitions.ArenaFloorY,
                 ViewRight = MotherBrainOnionRingDefinitions.ScreenRightEdgeX,
+                // The shake of one that bursts at the edge of the fighting floor.
+                BurstShakeStrength = 2,
+                BurstShakeUpdates = 10,
             }.Serialize());
 
         // The fire a bomb leaves: the middle of it, from which flames race away both ways along the floor.
@@ -290,6 +335,15 @@ public sealed partial class EngineAssetWriter
                 ExplosionSound = burstSound,
                 Floor = MotherBrainBombBounceDefinitions.FloorY,
                 RightWall = MotherBrainBombBounceDefinitions.RightWallX,
+                FallAcceleration = Pixels.FromNumber(7 / 256.0),
+                FallDrag = Pixels.FromNumber(1 / 128.0),
+                BounceRise = Pixels.FromWhole(-2),
+                BounceSpeed = Pixels.FromNumber(7 / 16.0),
+                BounceGravities =
+                [
+                    Pixels.FromNumber(1 / 16.0), Pixels.FromNumber(1 / 8.0), Pixels.FromNumber(1 / 4.0), Pixels.FromNumber(7 / 16.0),
+                    Pixels.FromNumber(11 / 16.0), Pixels.FromNumber(15 / 16.0), Pixels.FromNumber(19 / 16.0), Pixels.FromNumber(23 / 16.0),
+                ],
             }.Serialize());
 
         // The laser from her eye is a Space Pirate's, and hurts as much as she does.
@@ -334,6 +388,7 @@ public sealed partial class EngineAssetWriter
                     ReleaseDrop = MotherBrainFightDefinitions.DroolReleaseDrop,
                     SplashRise = MotherBrainFightDefinitions.DroolSplashRise,
                     SplashTimeline = splash,
+                    Gravity = Pixels.FromNumber(3 / 64.0),
                 }.Serialize());
         }
 
@@ -378,7 +433,7 @@ public sealed partial class EngineAssetWriter
         // A pipe that falls clears its cells, and what is left of her tank and the pipes that stood there are gone with them.
         string Gone(int index, MotherBrainTubeDrop drop)
         {
-            string patch = Change($"tube_gone_{index + 1}", drop.Clears);
+            string patch = Change(MotherBrainTubeGonePatches()[index], drop.Clears);
             foreach ((RoomDefinition room, RoomStateSettings state) in states)
                 Layouts.HideFixturesUnder(room, state, patch, [MotherBrainTankRim, EngineLayouts.MotherBrainTubeLeft, EngineLayouts.MotherBrainTubeRight]);
             return patch;
@@ -391,18 +446,19 @@ public sealed partial class EngineAssetWriter
         }
 
         var sealedWall = new List<string>();
+        IReadOnlyList<string> sealedWallNames = MotherBrainSealedWallPatches();
         for (int wall = 0; wall < MotherBrainFightDefinitions.SealedWall.Count; wall++)
-            sealedWall.Add(Change($"sealed_wall_{wall + 1}", MotherBrainFightDefinitions.SealedWall[wall]));
-        string ceiling = Change("ceiling_clear", MotherBrainTubeCollapseDefinitions.CeilingBlock);
+            sealedWall.Add(Change(sealedWallNames[wall], MotherBrainFightDefinitions.SealedWall[wall]));
+        string ceiling = Change(MotherBrainCeilingPatch, MotherBrainTubeCollapseDefinitions.CeilingBlock);
         var mural = new List<string>();
         foreach (MotherBrainMuralRow row in MotherBrainMuralRow.All)
         {
-            string name = $"mural_row_{mural.Count + 1}";
+            string name = MotherBrainMuralPatches()[mural.Count];
             TerrainChangeAt(states, name, row.Block, row.Reveal, fakeDeath, Drawn, leaves: name);
             mural.Add(name);
         }
 
-        string escapeDoor = Change("escape_door", new(MotherBrainDeathDefinitions.EscapeDoorBlock, MotherBrainRoomMutation.EscapeDoor), MotherBrainEscapeDoor);
+        string escapeDoor = Change(MotherBrainEscapeDoorPatch, new(MotherBrainDeathDefinitions.EscapeDoorBlock, MotherBrainRoomMutation.EscapeDoor), MotherBrainEscapeDoor);
 
         WriteObjectiveBarriers(states);
 
@@ -509,6 +565,30 @@ public sealed partial class EngineAssetWriter
         }));
 
         EnemyCollisionHitbox brain = MotherBrainCollisionDefinitions.BrainHitboxes.Single();
+        static MotherBrainStaggerData Stagger(string speed, int neckTurn, int pause, bool forward, bool beamRunsOut = false) =>
+            new() { Speed = speed, NeckTurn = neckTurn, Pause = pause, Forward = forward, BeamRunsOut = beamRunsOut };
+
+        // Her room's flash as her false death starts: its colours at each image, each shown so many updates and over
+        // again, until her brain lands and the room keeps its steady grey. The changes are of her room's own pictures.
+        var roomFlash = new MotherBrainFlashData
+        {
+            Images = EngineNames.List(MotherBrainRoomFlashImage.All.Select(
+                image => ShadeChange(MotherBrainShades.Flash(image).Key, RoomPlacesOf(EnemyDefinitionId.MotherBrainBody)))),
+            ImageUpdates = MotherBrainRoomFlashDefinitions.FlashImageTicks,
+            Grey = ShadeChange(MotherBrainShades.FinalRoom.Key, RoomPlacesOf(EnemyDefinitionId.MotherBrainBody)),
+        };
+        // Her room's lights: out as the giant Metroid is struck its last, and each step of their coming back,
+        // the last of which stays. The changes are of her room's own pictures, its blocks and what lies behind.
+        var roomLights = new MotherBrainLightsData
+        {
+            Out = ShadeChange(MotherBrainShades.LightsOut.Key, RoomPlacesOf(EnemyDefinitionId.MotherBrainBody)),
+            Back = EngineNames.List(MotherBrainFadeDefinitions.RecoveryLights.Images.Select(
+                image => ShadeChange(MotherBrainShades.Fade(image).Key, RoomPlacesOf(EnemyDefinitionId.MotherBrainBody)))),
+        };
+        // Her room's relay shows them, a step on each word it is told: the same changes, written to the room's own files.
+        WriteToldColourSteps(MotherBrainRoomFlashFile, [.. roomFlash.Images, roomFlash.Grey]);
+        WriteToldColourSteps(MotherBrainRoomLightsFile, [roomLights.Out, .. roomLights.Back]);
+
         mother.BodyColliders("Body")
             // Her brain's hurtbox, written as a shot meets the old box: a pixel more at its left and top.
             .Collider("Brain", brain.Left - 1, brain.Top - 1, brain.Right - brain.Left + 1, brain.Bottom - brain.Top + 1)
@@ -538,6 +618,41 @@ public sealed partial class EngineAssetWriter
             .With(v => v.BigBreathEffect = Effect("breath_big", MotherBrainEffectSegment.PurpleBreathBig, BreathCue))
             .With(v => v.SamusStandsEnergy = MotherBrainLateFightDefinitions.SamusStandsInBeamHealth)
             .With(v => v.FinishOffEnergy = MotherBrainLateFightDefinitions.FinishOffSamusHealth)
+            // Her neck: where its joints lie along it, and how fast it turns, in 256ths of a step of angle an update.
+            .With(v => v.NeckLowerLengths = [2, 10, 20])
+            .With(v => v.NeckUpperLengths = [10, 20])
+            .With(v => v.DroolMouthPoints = [At(14, 18), At(8, 23), At(10, 19), At(11, 25), At(12, 18), At(6, 20)])
+            .With(v => v.NeckSteady = 256)
+            .With(v => v.MouthFromHead = At(10, 16))
+            .With(v => v.NeckSlow = 64)
+            .With(v => v.NeckRising = 80)
+            .With(v => v.NeckQuick = 512)
+            .With(v => v.NeckFast = 1280)
+            .With(v => v.NeckTakenAback = 1792)
+            .With(v => v.NeckRecoil = 2304)
+            .With(v => v.NeckDyingDrool = 128)
+            .With(v => v.NeckBobbing = 128)
+            .With(v => v.MostBrainSwitches = 16)
+            // The stages of her stagger as the Metroid drains her: each speed forward and then back, slower and slower.
+            .With(v => v.Staggers =
+            [
+                Stagger("really_fast", 1280, 16, forward: true), Stagger("really_fast", 1280, 16, forward: false),
+                Stagger("medium", 512, 32, forward: true), Stagger("medium", 512, 32, forward: false),
+                Stagger("slow", 192, 48, forward: true), Stagger("slow", 192, 48, forward: false),
+                Stagger("really_slow", 64, 64, forward: true, beamRunsOut: true), Stagger("really_slow", 64, 64, forward: false),
+            ])
+            // Where Samus is thrown to and held by the great beam, and how narrow and wide the beam gets.
+            .With(v => v.BeamWallX = 235)
+            .With(v => v.BeamCeiling = 48)
+            .With(v => v.BeamFloor = 192)
+            .With(v => v.BeamMiddleY = 124)
+            .With(v => v.BeamNarrowest = 4)
+            .With(v => v.BeamWidest = 24)
+            .With(v => v.BeamWidening = 3)
+            .With(v => v.TopTubeDustBelow = 8)
+            .With(v => v.TubeSmokeAcross = [-8, 2, -4, 6])
+            .With(v => v.HyperBeamCost = 266)
+            .With(v => v.CorpseRows = 48)
             .With(v => v.CorpseDustEffect = DustFile(DustExplosionAnimation.CorpseDustCloud))
             // The dust of her rotting corpse joins only a queue holding at most two.
             .With(v => v.CorpseDustSound = EngineNames.Sound(EnemySound.LiquidDamage, SoundRequestPriority.Low))
@@ -550,12 +665,14 @@ public sealed partial class EngineAssetWriter
                 ["neck"] = Rects(MotherBrainContactHitboxDefinitions.Parts[MotherBrainContactPart.Neck]),
             })
             .With(v => v.TubeDrops = drops)
+            .With(v => v.FakeDeathBlastEvery = 9)
             .With(v => v.FakeDeathExplosions = Places(MotherBrainTubeCollapseDefinitions.FakeDeathExplosionPositions))
             .With(v => v.AscentDust = Places(MotherBrainAscentDustDefinitions.DustPositions))
             .With(v => v.SealedWallDust = Places(MotherBrainFightDefinitions.SealedWallDust))
             .With(v => v.SealedWallPatches = sealedWall)
             .With(v => v.MuralPatches = mural)
             .With(v => v.CeilingPatch = ceiling)
+            .With(v => v.BeamBlastEvery = 9)
             .With(v => v.RainbowExplosions = Offsets(MotherBrainBeamDefinitions.ExplosionOffsets))
             .With(v => v.DeathExplosions = EngineNames.List(MotherBrainDeathExplosionDefinitions.Groups.Select(group => Offsets(group.Mixed))))
             .With(v => v.EscapeDoorDust = Places(MotherBrainDeathDefinitions.EscapeDoorDustPositions))
@@ -572,28 +689,195 @@ public sealed partial class EngineAssetWriter
             // fight gives it where to go, how fast and after how long; her room's own effect only has it at rest.
             .With(v => v.Liquid = new()
             {
-                Rise = AcidMotion(MotherBrainRoomFxDefinitions.AcidRises),
-                Drain = AcidMotion(MotherBrainRoomFxDefinitions.AcidDrains),
+                Rise = MotherBrainAcidRise(),
+                Drain = MotherBrainAcidDrain(),
             })
 
-            // Her room's flash as her false death starts: its colours at each image, each shown so many updates and over
-            // again, until her brain lands and the room keeps its steady grey. The changes are of her room's own pictures.
-            .With(v => v.RoomFlash = new()
-            {
-                Images = EngineNames.List(MotherBrainRoomFlashImage.All.Select(
-                    image => ShadeChange(MotherBrainShades.Flash(image).Key, RoomPlacesOf(EnemyDefinitionId.MotherBrainBody)))),
-                ImageUpdates = MotherBrainRoomFlashDefinitions.FlashImageTicks,
-                Grey = ShadeChange(MotherBrainShades.FinalRoom.Key, RoomPlacesOf(EnemyDefinitionId.MotherBrainBody)),
-            })
-
-            // Her room's lights: out as the giant Metroid is struck its last, and each step of their coming back,
-            // the last of which stays. The changes are of her room's own pictures, its blocks and what lies behind.
-            .With(v => v.RoomLights = new()
-            {
-                Out = ShadeChange(MotherBrainShades.LightsOut.Key, RoomPlacesOf(EnemyDefinitionId.MotherBrainBody)),
-                Back = EngineNames.List(MotherBrainFadeDefinitions.RecoveryLights.Images.Select(
-                    image => ShadeChange(MotherBrainShades.Fade(image).Key, RoomPlacesOf(EnemyDefinitionId.MotherBrainBody)))),
-            })
+            // Her room's flash and its lights, which she keeps as her values give them; her room's relay shows them.
+            .With(v => v.RoomFlash = roomFlash)
+            .With(v => v.RoomLights = roomLights)
+            // The amounts of her fight: its places, waits, speeds and chances, each as the cartridge has it.
+            .With(v => v.ShotWalkCost = 256)
+            .With(v => v.FootfallShakeStrength = 1)
+            .With(v => v.FootfallShakeUpdates = 4)
+            .With(v => v.FakeDeathSamusX = 236)
+            .With(v => v.HeadFromNeck = At(0, -21))
+            .With(v => v.BreathFromHead = At(6, 16))
+            .With(v => v.NeckLowerBobLowest = 40)
+            .With(v => v.NeckLowerBobHighest = 144)
+            .With(v => v.NeckLowerLowered = 48)
+            .With(v => v.NeckLowerRaised = 144)
+            .With(v => v.NeckBobCeiling = 60)
+            .With(v => v.NeckUpperLead = 8)
+            .With(v => v.NeckUpperBobLowest = 32)
+            .With(v => v.NeckUpperLowered = 32)
+            .With(v => v.HeadLevelBelow = 4)
+            .With(v => v.ShoulderFromBody = At(32, -50))
+            .With(v => v.PushTurnsBackAbove = 192)
+            .With(v => v.BodyFrontAcross = 24)
+            .With(v => v.StretchUpdates = 257)
+            .With(v => v.StretchBobUpdates = 65)
+            .With(v => v.LaserFiredUpdates = 17)
+            .With(v => v.AttackRestUpdates = 64)
+            .With(v => v.BombThrownUpdates = 45)
+            .With(v => v.LaserAimUpdates = 5)
+            .With(v => v.FullStrengthAttackChance = 4096)
+            .With(v => v.WornPaceChance = 8192)
+            .With(v => v.WornAttackChance = 40960)
+            .With(v => v.WalkCreditStart = 1)
+            .With(v => v.BackWallX = 48)
+            .With(v => v.PaceCredit = 6)
+            .With(v => v.WalkCreditForStep = 256)
+            .With(v => v.PaceStepChance = 4032)
+            .With(v => v.WalkCreditAfterStep = 128)
+            .With(v => v.FrontWallX = 128)
+            .With(v => v.AirborneRingsChance = 128)
+            .With(v => v.BombChance = 128)
+            .With(v => v.LevelWithin = 32)
+            .With(v => v.LevelNeutralChance = 16)
+            .With(v => v.LevelRingsChance = 32)
+            .With(v => v.LevelLaserChance = 208)
+            .With(v => v.EvenChoiceSpan = 64)
+            .With(v => v.BombBackOffChance = 65408)
+            .With(v => v.BombShortBackOffChance = 24576)
+            .With(v => v.BombShortBackOffX = 96)
+            .With(v => v.BombLongBackOffX = 64)
+            .With(v => v.BackOfRoomX = 40)
+            .With(v => v.HandFromBody = At(64, -48))
+            .With(v => v.HandBeamTop = 34)
+            .With(v => v.HandBeamFloor = 206)
+            .With(v => v.HandBeamLeft = 2)
+            .With(v => v.HandBeamRight = 238)
+            .With(v => v.HandBeamBurstShakeStrength = 2)
+            .With(v => v.HandBeamBurstShakeUpdates = 10)
+            .With(v => v.BrainShakeUpdates = 50)
+            .With(v => v.EyeFromHead = At(16, 4))
+            .With(v => v.BombFromHead = At(12, 16))
+            .With(v => v.BombThrowAcross = Pixels.FromNumber(7 / 8.0))
+            .With(v => v.BombThrowDown = Pixels.FromWhole(1))
+            .With(v => v.HoldLookChance = 15)
+            .With(v => v.LateHoldLookChance = 3776)
+            .With(v => v.DroolAgainChance = 4064)
+            .With(v => v.RingAimLowest = 16)
+            .With(v => v.RingAimHighest = 72)
+            .With(v => v.RingAimBehind = 192)
+            .With(v => v.SealedPauseUpdates = 65)
+            .With(v => v.LockedPauseUpdates = 33)
+            .With(v => v.MusicPauseUpdates = 13)
+            .With(v => v.UnlockedPauseUpdates = 9)
+            .With(v => v.FakeDeathSmokeChance = 16384)
+            .With(v => v.TubeGravity = EngineNames.Distance(MotherBrainTubeCollapseDefinitions.TubeGravity))
+            .With(v => v.MainTubeHiddenBelow = 244)
+            .With(v => v.BrainAboveMainTube = 56)
+            .With(v => v.BrainFloor = 196)
+            .With(v => v.TubeSmokeEvery = 9)
+            .With(v => v.TubeSmokeY = 208)
+            .With(v => v.BrainLandsShakeStrength = 3)
+            .With(v => v.BrainLandsShakeUpdates = 32)
+            .With(v => v.LandedLowerNeck = 72)
+            .With(v => v.LandedUpperNeck = 80)
+            .With(v => v.MuralRowsAnUpdate = 2)
+            .With(v => v.SuspenseUpdates = 129)
+            .With(v => v.BeforeHeadShowsUpdates = 33)
+            .With(v => v.HeadShownUpdates = 12)
+            .With(v => v.BeforeRisingUpdates = 257)
+            .With(v => v.RisingShakeStrength = 1)
+            .With(v => v.RisingShakeUpdates = 256)
+            .With(v => v.RiseEvery = 4)
+            .With(v => v.RiseStep = 2)
+            .With(v => v.RisenPauseUpdates = 24)
+            .With(v => v.MostBabyAttacksCounted = 12)
+            .With(v => v.SilentBabyAttack = 11)
+            .With(v => v.BeamBobUpdates = 257)
+            .With(v => v.BeamChargeUpdates = 257)
+            .With(v => v.BeamWeaponsWait = 8)
+            .With(v => v.BeamAimUpdates = 17)
+            .With(v => v.PinnedShakeStrength = 3)
+            .With(v => v.PinnedShakeUpdates = 8)
+            .With(v => v.BeamDrainUpdates = 300)
+            .With(v => v.BeamDrainShakeStrength = 3)
+            .With(v => v.BeamDrainShakeUpdates = 299)
+            .With(v => v.BeamDrift = Pixels.FromNumber(1 / 4.0))
+            .With(v => v.BeamLetGoAcross = Pixels.FromWhole(-1))
+            .With(v => v.AfterBeamUpdates = 129)
+            .With(v => v.FinishOffStep = 16)
+            .With(v => v.BeamPush = Pixels.FromWhole(16))
+            .With(v => v.BeamDrain = 2)
+            .With(v => v.BeamDrainProtected = 1)
+            .With(v => v.BeamMissilesEvery = 4)
+            .With(v => v.BeamFallDrag = Pixels.FromNumber(1 / 128.0))
+            .With(v => v.BeamFallGravity = Pixels.FromNumber(3 / 32.0))
+            .With(v => v.BeamMouthFromHead = At(14, 5))
+            .With(v => v.BeamLength = 512)
+            .With(v => v.BeamColours = 12)
+            // The great beam as the Godot game draws it, a light of its own (#4711).
+            .With(v => v.BeamLampsAt = [40f, 110f, 190f])
+            .With(v => v.BeamLampEnergy = 2.4f)
+            .With(v => v.BeamCovers = 0.7f)
+            .With(v => v.BeamNarrowestLamp = 24f)
+            .With(v => v.BeamLightThrow = 6f)
+            .With(v => v.DeathBurstingUpdates = 129)
+            .With(v => v.DeathStumbleX = 96)
+            .With(v => v.HeadHangsUpdates = 33)
+            .With(v => v.DeathFadeStepUpdates = MotherBrainLateFightDefinitions.BodyFadeStepUpdates)
+            .With(v => v.LastBurstsUpdates = 17)
+            .With(v => v.BrainFallGravity = Pixels.FromNumber(1 / 8.0))
+            .With(v => v.BrainDropsShakeStrength = 1)
+            .With(v => v.BrainDropsShakeUpdates = 20)
+            .With(v => v.BrainSettlesUpdates = 6)
+            .With(v => v.BrainLiesUpdates = 33)
+            .With(v => v.CorpseTipsUpdates = 257)
+            .With(v => v.EscapeMusicPauseUpdates = 21)
+            .With(v => v.MixedBurstEvery = 9)
+            .With(v => v.BurstEvery = 17)
+            .With(v => v.EarlyBurstPlaces = 2)
+            .With(v => v.BurstBlastChance = 2)
+            .With(v => v.BurstSmokeChance = 7)
+            .With(v => v.CorpseDustFromHead = At(-16, 16))
+            .With(v => v.CorpseDustSoundEvery = 8)
+            .With(v => v.TakenAbackUpdates = 49)
+            .With(v => v.SlumpedUpdates = 65)
+            .With(v => v.StaggerForwardX = 72)
+            .With(v => v.BeforeAlarmUpdates = 7)
+            .With(v => v.AlarmStartUpdates = 2)
+            .With(v => v.AlarmShakeStrength = 2)
+            .With(v => v.EscapeDoorBurstUpdates = 33)
+            .With(v => v.EscapeDoorBurstEvery = 5)
+            .With(v => v.EscapeDoorSmokeChance = 16384)
+            .With(v => v.FragmentDrag = Pixels.FromNumber(1 / 16.0))
+            .With(v => v.FragmentGravity = Pixels.FromNumber(1 / 8.0))
+            .With(v => v.FragmentDustAbove = 4)
+            .With(v => v.FragmentSpeedAcross = 5)
+            .With(v => v.FragmentFlightUpdates = 33)
+            .With(v => v.AdmireUpdates = 17)
+            .With(v => v.LastStretchUpdates = 257)
+            .With(v => v.BeforeBabyUpdates = 4)
+            .With(v => v.LastBeamChargeUpdates = 257)
+            .With(v => v.ToyRings = 4)
+            .With(v => v.ToyEnergyMargin = 20)
+            .With(v => v.ToyWatchChance = 4000)
+            .With(v => v.PostureEvery = 32)
+            .With(v => v.ToyBombChance = 4080)
+            .With(v => v.PostureKeptChance = 192)
+            .With(v => v.LastFormPauseUpdates = 33)
+            .With(v => v.LastFormRetreat = 14)
+            .With(v => v.LastFormAttackChance = 32768)
+            .With(v => v.LastFormBombChance = 128)
+            .With(v => v.LastFormRestUpdates = 65)
+            .With(v => v.LastFormCredit = 32)
+            .With(v => v.LastFormAdvance = 1)
+            .With(v => v.WalkCreditAfterRetreat = 64)
+            .With(v => v.RecoilRecoveryUpdates = 17)
+            .With(v => v.RecoilUpdates = 12)
+            .With(v => v.LifelessUpdates = 769)
+            .With(v => v.BeforeColoursReturnUpdates = 225)
+            .With(v => v.WakingUpdates = 17)
+            .With(v => v.WakeStretchUpdates = 129)
+            .With(v => v.BabyApproachX = 80)
+            .With(v => v.BabyAttackChance = 32768)
+            .With(v => v.BabyAttackRestUpdates = 65)
+            .With(v => v.LastBabyAttackX = 64)
+            .With(v => v.StumbleBack = 1)
             .Write();
     }
 
@@ -688,8 +972,30 @@ public sealed partial class EngineAssetWriter
 
         // It is as big, for what Mother Brain's rings and Samus meet, as the old one's own measure of it.
         int across = BabyMetroidCutsceneState.XHitboxRadius, down = BabyMetroidCutsceneState.YHitboxRadius;
+        static MotherBrainBabyLegData Leg(int x, int y, Pixels kick) => new() { X = x, Y = y, Kick = kick };
+
         baby.Collider("Body", -across, -down, across * 2, down * 2)
             .Collider("Hurtbox", -across, -down, across * 2, down * 2)
+            // The way it takes to Samus: each place, and what turns it about when it strays out of view on the way.
+            .With(v => v.Route =
+            [
+                Leg(160, 120, Pixels.FromNumber(1 / 16.0)), Leg(304, 122, Pixels.FromNumber(1 / 16.0)),
+                Leg(192, 64, Pixels.FromNumber(1 / 16.0)), Leg(192, 112, Pixels.FromNumber(1 / 16.0)),
+                Leg(224, 128, Pixels.FromNumber(1 / 16.0)), Leg(205, 144, Pixels.FromNumber(1 / 32.0)),
+                Leg(204, 160, Pixels.FromNumber(1 / 32.0)), Leg(203, 176, Pixels.FromNumber(1 / 32.0)),
+            ])
+            .With(v => v.ReleaseDust = [At(-16, -8), At(0, -16), At(16, -8)])
+            .With(v => v.DeathBlastEvery = 5)
+            .With(v => v.DeathScatter =
+            [
+                At(-20, 20), At(16, -30), At(30, -3), At(14, -13), At(-2, 18),
+                At(-2, -32), At(-31, 8), At(-4, -10), At(19, 19), At(-24, -24),
+            ])
+            .With(v => v.OnHerHead = At(0, -24))
+            .With(v => v.OnSamus = At(0, -20))
+            .With(v => v.GentleKick = Pixels.FromNumber(1 / 16.0))
+            .With(v => v.HardKick = Pixels.FromWhole(4))
+            .With(v => v.Reach = 36)
             .With(v => v.CrySound = EngineNames.Sound(BabyMetroidSoundDefinitions.DrainCry))
             .With(v => v.RemorseCrySound = EngineNames.Sound(BabyMetroidSoundDefinitions.RemorseCry))
             .With(v => v.DeathSound = EngineNames.Sound(RoomSound.BabyMetroidDeath))
@@ -706,6 +1012,54 @@ public sealed partial class EngineAssetWriter
                 Fade = EngineNames.List(MotherBrainFadeDefinitions.BabyFade.Images.Select(image => ShadeChange(
                     MotherBrainShades.Fade(image).Key, AssetFamilyNames.EnemySheetDirectoryName, baby.Places, keepsUnchanged: true))),
             })
+            // The amounts of what it does: its places, waits, speeds and chances, each as the cartridge has it.
+            .With(v => v.ArrivalWaitUpdates = 249)
+            .With(v => v.RingShakeUpdates = 16)
+            .With(v => v.RingFlashUpdates = 16)
+            .With(v => v.FadesBelow = 128)
+            .With(v => v.FadeStepUpdates = BabyMetroidCutsceneDefinitions.FadeToBlackStepUpdates)
+            .With(v => v.DrawnGently = 16)
+            .With(v => v.NearEnough = 4)
+            .With(v => v.StareLeftOfSamus = 4)
+            .With(v => v.StareY = 96)
+            .With(v => v.RightEdge = At(272, 64))
+            .With(v => v.ChargeStart = At(305, 160))
+            .With(v => v.ChargeHealth = 79)
+            .With(v => v.ChargeAim = At(290, 128))
+            .With(v => v.ChargeAimDraw = 6)
+            .With(v => v.ChargeAtHead = At(0, -32))
+            .With(v => v.ChargeDraw = 4)
+            .With(v => v.FatalBlowUpdates = 17)
+            .With(v => v.FatalBlowLift = Pixels.FromNumber(1 / 256.0))
+            .With(v => v.BeforeThemeUpdates = 57)
+            .With(v => v.BeforeSamusHeldUpdates = 13)
+            .With(v => v.SinkDrag = Pixels.FromNumber(1 / 8.0))
+            .With(v => v.SinkGravity = Pixels.FromNumber(1 / 128.0))
+            .With(v => v.AfterFadeUpdates = 132)
+            .With(v => v.GlowUpdates = 177)
+            .With(v => v.SwoopSpeedStep = Pixels.FromNumber(1 / 8.0))
+            .With(v => v.SwoopHeading = 216)
+            .With(v => v.SwoopSpeed = Pixels.FromWhole(10))
+            .With(v => v.CurveUpdates = 11)
+            .With(v => v.CurveTurn = 384)
+            .With(v => v.CurveHeading = 176)
+            .With(v => v.CurveSpeed = Pixels.FromWhole(10))
+            .With(v => v.FaceUpdates = 10)
+            .With(v => v.FaceTurn = 1536)
+            .With(v => v.FaceHeading = 130)
+            .With(v => v.FaceSpeed = Pixels.FromWhole(14))
+            .With(v => v.OnHeadNearEnough = 8)
+            .With(v => v.HeadClosingGain = Pixels.FromWhole(2))
+            .With(v => v.HoldsOnUpdates = 65)
+            .With(v => v.LetGoUpdates = 33)
+            .With(v => v.RemorseCryChance = 4000)
+            .With(v => v.HealSoundFromEnergy = 81)
+            .With(v => v.HealSoundEvery = 8)
+            .With(v => v.HealEachUpdate = 1)
+            .With(v => v.LastHealth = 320)
+            .With(v => v.GlowWhenWithin = 16)
+            .With(v => v.GlowSlowing = 3)
+            .With(v => v.GlowSlowest = 10)
             .Write();
     }
 }

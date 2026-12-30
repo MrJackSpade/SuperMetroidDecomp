@@ -196,6 +196,17 @@ public sealed partial class EngineAssetWriter
 
         const int block = EngineRoomObjects.Block;
         string intact = $"{folder}/{EngineRoomObjects.GraphicsPlaceholder}/{name}.png";
+
+        // Twice the column of the room a shard is mirrored across, counted along the edges between the room's pixels: the
+        // middle of the pixels of column 128, which the cartridge draws every mirror image across but one, or the edge at
+        // their left, which it draws the last shard's across.
+        const int acrossColumn = 257, acrossEdge = 256;
+        static GlassTubeShardData Flight(int x, int y, double across, double down, int? mirrorSpan) => new()
+        {
+            From = At(x, y),
+            Speed = new FinePoint { X = Pixels.FromNumber(across), Y = Pixels.FromNumber(down) },
+            MirrorSpan = mirrorSpan,
+        };
         new EngineObjectFile<GlassTubeValues>(_tree, "objects/glass_tube.json")
             // Its glass begins a block to the right of where it is placed, stays whole while the crack spreads over it, and is
             // gone as it bursts: what is left are the torn mouths of the pipe, things of their own.
@@ -211,6 +222,24 @@ public sealed partial class EngineAssetWriter
             .With(v => v.BreakSound = EngineNames.SoundOrStop(NoobTubeObjectDefinitions.BreakSound))
             .With(v => v.DudSound = EngineNames.SoundOrStop(NoobTubeObjectDefinitions.IneffectiveShotSound))
             .With(v => v.Shards = shards)
+            .With(v => v.CrackAt = At(96, 48))
+            // Where each shard starts from the crack, how it flies, and what it is mirrored across; none for the one shown
+            // at its own column alone.
+            .With(v => v.ShardFlights =
+            [
+                Flight(-56, 8, -1.5, 1.25, acrossColumn), Flight(-64, -12, -1.5, -1, acrossColumn),
+                Flight(-20, -26, -0.625, -1.625, acrossColumn), Flight(-40, -24, -1.125, -1.125, acrossColumn),
+                Flight(-64, -32, -1.125, -1.125, acrossColumn), Flight(-48, 28, -1.25, 1.75, acrossColumn),
+                Flight(-24, 16, -0.375, 2.25, acrossColumn), Flight(-40, -8, -1.375, -0.375, acrossColumn),
+                Flight(0, -24, 0, -1.125, null), Flight(-8, 16, -0.25, 1.5, acrossEdge),
+            ])
+            .With(v => v.Bubbles = [At(40, 80), At(80, 72), At(104, 84), At(120, 32), At(152, 64), At(184, 84)])
+            .With(v => v.BubbleSpeed = new FinePoint { X = Pixels.Zero, Y = Pixels.FromWhole(-5) })
+            .With(v => v.ShardSinkSpeed = Pixels.FromNumber(0.75))
+            .With(v => v.ShardSwaySteps = 1)
+            .With(v => v.BubbleSwaySteps = 2)
+            .With(v => v.ShatteredUpdates = 96)
+            .With(v => v.ShardGoneBelowView = 288)
             // The one block a power bomb's blast must reach.
             .Collider("Hurtbox", 0, 0, block, block)
             .Write();

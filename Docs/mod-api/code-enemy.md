@@ -11,6 +11,172 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### enemy: what you can call
 
+#### `self:show_look()`
+
+Shows the enemy as it is: frozen, flashing from a hurt, or neither. A look its data gives colours for is its own pictures in those colours; one it gives none for is a tint of its picture.
+
+#### `self:show_colours(colours?, shows, name, shown_on)`
+
+Shows a look's colours on each of the enemy's visuals while the look shows, and takes them back when it does not: one drawn in parts takes the look whole. A change is worked out for a visual by the pictures it shows, so one that shows none yet is left until it does, and one that has the look is shown it again each update, since it may have taken up another set of its pictures.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `colours` | something of the game's own, to keep and to give back; may be left out | The look's colours, as the enemy's data gives them; null for a look shown as a tint. |
+| `shows` | boolean | Whether the look shows on this update. |
+| `name` | text | The name the look's colours are shown under. |
+| `shown_on` | something of the game's own, to keep and to give back | The visuals the look's colours are showing on now. |
+
+#### `self:shows_hurt_flash()`
+
+Whether the picture of this update shows the enemy's hurt flash: while the flash still runs once the turn has counted it down, on so many updates in turn as the game's definition gives the flash, by the enemies' passes counted with this one, which every enemy shares, so all that flash at once flash together. An enemy that shows its hurt its own way, and not by the flash every enemy shares, says so here.
+
+**Gives** boolean.
+
+#### `self:shows_frozen_look()`
+
+Whether the picture of this update shows the frozen look: steadily while as many updates of the freeze are left as the game's definition says, and then on so many updates in turn, by the updates left.
+
+**Gives** boolean.
+
+#### `self:drops()`
+
+What the enemy leaves when it is destroyed, as its data file gives it.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:die()`
+
+Destroys the enemy: it is recorded as gone and taken out of its room, and it leaves its remains, which play its death and then leave its drop. One with no death to play leaves its drop at once. The death is the one its data gives for what destroyed it.
+
+#### `self:die_unstruck()`
+
+Destroys the enemy in the death its data gives when no hit decides it, whatever hit last emptied its health: for an end that does not strike it, as a boss whose form ends takes the small enemies it formed with it, one of which a hit emptied before and which formed again whole since.
+
+#### `self:die_playing(death)`
+
+Destroys the enemy as die does, in the death it names itself: `death`, the data file of the timeline its remains play, in place of the one its data gives for what destroyed it; empty for no death to play. For an enemy whose death is settled by something of its own as it dies.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `death` | text | The data file of the death's timeline; empty for a death that shows nothing. |
+
+#### `self:die_of(death, by?)`
+
+Destroys the enemy in `death`, as die does, struck by `by`, the hit that emptied its health; null for none.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `death` | text | The data file of the timeline its remains play; empty to leave its drop at once. |
+| `by` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health, which only the room's looks are told of here; null for none. |
+
+#### `self:death_facts(death, by?)`
+
+Its death as a look is told of it, in `death`, struck by `by`, as it is now: its body, its colours, the handle the room's looks know it by, whether it is frozen, the hit, and each picture it shows.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `death` | text | The data file of the death's timeline; empty where it plays none. |
+| `by` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health; null for a death nothing struck. |
+
+**Gives** something of the game's own, to keep and to give back: what a look is told of the death.
+
+#### `self:left_remains()`
+
+What it left where it died, for what shows its death another way; none before it dies, or where its death leaves none.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_left_remains(left_remains?)`
+
+Sets it: what it left where it died, for what shows its death another way; none before it dies, or where its death leaves none.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `left_remains` | something of the game's own, to keep and to give back; may be left out | What it left where it died, for what shows its death another way; none before it dies, or where its death leaves none. |
+
+#### `self:sound_of_death()`
+
+The sound of its death, by name, as its data gives it ("death", "sound"); empty when it has none.
+
+**Gives** text.
+
+#### `self:death_effect_for(hit?)`
+
+The timeline of its death by `hit`; of its death by nothing in particular when that is null.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health; null for none. |
+
+**Gives** text: the timeline's data file; empty for a death that shows nothing.
+
+#### `self:leave_effect_standing(file, at_x, at_y, standing?)`
+
+Leaves an effect in the room at `at`, by the data file of its timeline; standing where `standing` says, or where what is launched and left lies.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `file` | text | The timeline's data file, as "effects/dud_shot.json". |
+| `at_x` | number | Where in the room it is left. Across. |
+| `at_y` | number | Where in the room it is left. Down. |
+| `standing` | one of "rearmost", "far_behind", "behind", "just_behind", "in_front", "frontmost", "hindmost", "foremost", "topmost"; may be left out | Where it stands against the player; null for where what is launched and left lies. |
+
+**Gives** something of the game's own, to keep and to give back: the effect left.
+
+#### `self:be_taken_out()`
+
+Takes the enemy out of its room at another's word, with no death: for a kind whose destroyed part deletes another enemy outright.
+
+#### `self:vanish()`
+
+Takes the enemy out of its room with no death: no effect, no drop, and not recorded as gone.
+
+#### `self:drop(table, at_x, at_y)`
+
+Rolls a drop table and leaves what it gives at `at`. Returns the pickup left, if any.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `table` | something of the game's own, to keep and to give back | The table rolled: its own (drops), or another a kind scatters by. |
+| `at_x` | number | Where in the room the pickup is left. Across. |
+| `at_y` | number | Where in the room the pickup is left. Down. |
+
+**Gives** pickup or nil: the pickup; none where the roll came to nothing or the room has no place for it.
+
+#### `self:drop_scattered(table, count, about, from_x, from_y)`
+
+Rolls a drop table `count` times, each drop left where one draw of the play's generator puts it in `about`, laid from `from`: a place is drawn, then that drop is rolled, and so on in turn.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `table` | something of the game's own, to keep and to give back | The chances of each pickup and of nothing. |
+| `count` | whole number | How many times it is rolled. |
+| `about` | something of the game's own, to keep and to give back | Where about the middle each may lie. |
+| `from_x` | number | The middle they are scattered from, in the room. Across. |
+| `from_y` | number | The middle they are scattered from, in the room. Down. |
+
+#### `self:on_died()`
+
+Called as the enemy is destroyed, before it leaves its room.
+
+#### `self:on_replaced_by(replacement)`
+
+Called as an enemy that is replaced when killed dies, with the copy that will take its place, which has not yet entered the room. A kind something of which is not set afresh by its setup, and so is found by the next of its place as the last one left it, hands that on here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `replacement` | enemy | The copy that will take its place, of the same class as it, in no room yet. |
+
+#### `self:counts_among_killed()`
+
+Whether its death counts it among the room's killed (enemies killed), which what opens on so many kills reads. Every enemy's does, but a kind whose death the game leaves out of that count.
+
+**Gives** boolean.
+
+#### `self:count_as_killed()`
+
+Counts the enemy among the room's killed (enemies killed) as its death does, for one that is taken away without dying.
+
 #### `self:energy()`
 
 The energy it has left.
@@ -207,6 +373,235 @@ Health a hit took from it, taken from the pool it shares.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `damage` | whole number | How much energy the hit took from it. |
+
+#### `self:settles_hits_after_acting()`
+
+Whether its hits are settled at the end of its turn, once it has acted and its timeline has moved on, with the parts that turn has shaped, in place of before it acts: for a kind whose part that touches is shaped by the enemy's own acting, and is to take the player's shots and touch the player as it has just been left, not as it was a turn before. No enemy does unless its kind says so.
+
+**Gives** boolean.
+
+#### `self:settle_hits()`
+
+Settles the hits of its turn: the player's shots are tried against it, then its touch against the player, if it is not frozen. Returns whether it is still alive after them.
+
+**Gives** boolean: true while it is still alive after them.
+
+#### `self:shielded_as()`
+
+The answer the whole of it gives a hit while it is in a state that shields it, by the answer's name; empty while nothing shields it, and each part answers as its pose says.
+
+**Gives** text.
+
+#### `self:has_own_answer(name)`
+
+Whether `name` is an answer the kind acts on itself, which its data need give no rules.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | The answer's name, as a pose or a state gives it. |
+
+**Gives** boolean: true for an answer the enemy acts on itself.
+
+#### `self:shot_answer(part)`
+
+The name of the answer `part` gives a hit now: what shields the whole of it, or else what its pose says of the part; empty where neither says. A hitbox named for a hurtbox, with "Touch" after, is the same part.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text, the name of the part | The part a hit landed on. |
+
+**Gives** text: the answer's name; empty for a part that answers by its reactions.
+
+#### `self:touch_answer(part)`
+
+What `part` does at a touch in its pose, in the kind's own words; empty where the pose says nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text, the name of the part | The part the player touches. |
+
+**Gives** text: what it does, in the enemy's own words; empty where its pose says nothing.
+
+#### `self:part_name_of(part)`
+
+The name a pose knows a part by: its collider's own.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text, the name of the part | One of its colliders. |
+
+**Gives** text: the part's name.
+
+#### `self:is_hit_by(side)`
+
+Whether hits of a side can land on it now: not its own side's, and none while it is dead or asleep.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `side` | one of "player", "enemies", "neutral" | Whose hit it is: the player's, the enemies' or the room's. |
+
+**Gives** boolean: true where one can.
+
+#### `self:has_risen_to_fight()`
+
+Whether it has risen to fight, where it is a boss whose fight has started: most have from the first, and one that lies or sits a while, or fights first as something else, says when it has. Presentation alone asks.
+
+**Gives** boolean.
+
+#### `self:is_of_the_room()`
+
+An enemy is not part of the room, unless it is a kind that is made of the room's blocks.
+
+**Gives** boolean.
+
+#### `self:flash_for(updates)`
+
+Makes the enemy flash for `updates` updates, as a hit that hurt it does.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `updates` | whole number | For how many updates, sixty to a second. |
+
+#### `self:be_hurt_for(updates)`
+
+Makes the enemy hurt with no hit, flashing for `updates` updates: whatever a hurt holds off is held off from its next turn, as after a hit that hurt it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `updates` | whole number | For how many updates it flashes; with 0 it is hurt for the one turn alone. |
+
+#### `self:be_unhittable_for(updates)`
+
+Makes it one no hit can land on for `updates` updates, as after a hit whose reaction says so.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `updates` | whole number | For how many updates, sixty to a second; 0 ends it. |
+
+#### `self:end_hurt()`
+
+Ends its hurt and its flash at once: its behaviour is held off no longer, from the turn this is called on.
+
+#### `self:try_player_shots_now()`
+
+Has the player's shots tried against the enemy again, each where it stands and the enemy where it now is: for an enemy a part of which meets shots at a moment of its own turn, and not with the rest of it before it acts. Its own answer to a hit (take hit) says which of its parts answer at which of the two moments.
+
+#### `self:health_of(part)`
+
+The health a hit that landed on `part` is taken from; emptying it destroys the enemy. The engine's enemy has one health. An enemy whose parts each have health of their own says which here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text, the name of the part | The collider of the enemy's the hit met. |
+
+**Gives** something of the game's own, to keep and to give back: the health the hit takes from.
+
+#### `self:aftermath_of_hit()`
+
+What a hit has left of the enemy, as it stands: for a kind that carries a hit of its own onto another enemy (take aftermath).
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:take_aftermath(left)`
+
+Gives the enemy what a hit left of another, or of a part of another: its shake, the time it cannot be hit, its hurt flash and its status take those counts in place of their own, a status of none ending the one it has. It counts them down on its own turns from then. Nothing of its health changes.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `left` | something of the game's own, to keep and to give back | What the hit left, as the enemy it landed on gives it (aftermath of hit). |
+
+#### `self:moves()`
+
+Moves the enemy across by its speed and returns what happened. No solid stops an enemy but one that stands as part of the room, whatever the options say of solids.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:moves_across()`
+
+How its moves across are tried, unless a move says otherwise (enemy moves across).
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:move_across_by(distance, options?)`
+
+Moves it across by `distance`, leftward when less than nothing, and says what stopped it: tried as its moves across are (moves across), or as `options` say.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | number | How far, in pixels; less than nothing for leftward. |
+| `options` | something of the game's own, to keep and to give back; may be left out | How the move is tried; as the game's enemies move across where none is given. |
+
+**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
+
+#### `self:move_down_by(distance, options?)`
+
+Moves it down by `distance`, upward when less than nothing, and says what stopped it: tried as its moves are (moves), or as `options` say.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | number | How far, in pixels; less than nothing for upward. |
+| `options` | something of the game's own, to keep and to give back; may be left out | How the move is tried; as the game's enemies move where none is given. |
+
+**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
+
+#### `self:is_on_ground_as_enemies_move()`
+
+Whether it stands on the room's blocks, by the way its moves are tried.
+
+**Gives** boolean.
+
+#### `self:settle_on_slope()`
+
+Settles it on the sloped ground it stands in: a move across of no length, tried as its moves down are, which brings it to the slope's surface where it has sunk into it.
+
+#### `self:move_across_at_speed(options)`
+
+Moves it across by its speed, as `options` say, past any solid that is no part of the room.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `options` | something of the game's own, to keep and to give back | How it takes slopes, blocks and ways out as it moves. |
+
+**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
+
+#### `self:move_down_at_speed(options)`
+
+Moves the enemy down by its speed and returns what happened; as across, no solid but the room's stops it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `options` | something of the game's own, to keep and to give back | How it takes slopes, blocks and ways out as it moves. |
+
+**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
+
+#### `self:is_ridden_by_player(feet_above)`
+
+Whether the player stands on the enemy's solid collider: the two overlap across, the player's feet are no more than `feet_above` pixels over its top, and the middle of the player, reckoned that many pixels lower, lies above the collider's own. So a rider sunk into the top rides still, until their middle passes the collider's, and one that close over it rides already. How close is the game's to say, and may be one enemy's own.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `feet_above` | whole number | How far above its top the player's feet may be, in pixels, and still be on it. |
+
+**Gives** boolean: true while the player stands on it.
+
+#### `self:move_with_rider(feet_above, move, ridden_where_it_comes?)`
+
+Makes a move of its own and takes whoever stands on it along: it asks whether the player rides it (is ridden by player), runs `move`, and gives the rider the whole pixels it went (shift player). The rider is the one who stood on it before it moved, unless `ridden_where_it_comes` asks for the one who stands on it where it then is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `feet_above` | whole number | How far above its top the player's feet may be, in pixels, and still be on it. |
+| `move` | something of the game's own, to keep and to give back | What moves the enemy. |
+| `ridden_where_it_comes` | boolean; may be left out | Whether one who is on it only once it has moved is taken along too. |
+
+#### `self:shift_player(offset_x, offset_y)`
+
+Gives the player `offset` to move by: for an enemy that takes its rider with it, or pushes whoever it meets. In its own turn, before the player has moved, the offset becomes part of the player's own move of that update (move from outside), so the enemies whose turns come after meet the player where they were; given at any other time it moves them at once, as far as terrain lets them go.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `offset_x` | number | How far to move them, in pixels across and down. Across. |
+| `offset_y` | number | How far to move them, in pixels across and down. Down. |
 
 #### `self:parts_playing()`
 
@@ -470,6 +865,418 @@ Whether it sees the player: they are within a box about it, the terrain leaves a
 | `down` | whole number | How near up or down, in pixels. |
 
 **Gives** boolean: true while the player is that near, in a clear line, and where it can see them.
+
+#### `self:tell_freeze(was_frozen)`
+
+Tells the room's looks that it was frozen or thawed, where that is what `was_frozen` says has just happened and it lives on, and any look is told what happens.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `was_frozen` | boolean | Whether it was frozen before the status it is in now began, or the last one ended. |
+
+#### `self:is_solid_when_not_frozen()`
+
+Whether the enemy is solid when it is not frozen, as a platform is: one that is not blocks only while frozen.
+
+**Gives** boolean.
+
+#### `self:thaw()`
+
+Runs a freeze's time out: the enemy is let go of it on its next turn, as a freeze whose time has run out is. An enemy that is not frozen is left as it is.
+
+#### `self:begin_status(status, updates)`
+
+Puts the enemy in a status for a number of updates. Frozen, it stops and blocks and carries: by its solid collider, or, having none, by one the shape of its body.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `status` | text | The status, by its name, as "frozen". |
+| `updates` | whole number | For how many updates, sixty to a second. |
+
+#### `self:on_status_began(status)`
+
+Called as the enemy is put in a status.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `status` | text | The status, by its name. |
+
+#### `self:on_status_ended(status)`
+
+Called as a status the enemy was in ends.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `status` | text | The status, by its name. |
+
+#### `self:drop_frozen_solid()`
+
+Takes away the solid the engine made for the enemy's freeze, if it has one. Its freeze goes on: an enemy that no longer meets the player while it stands frozen, as one that has hidden, gives up the solid it stood as.
+
+#### `self:while_frozen()`
+
+Called in its behaviour's place on each turn that begins with it frozen and no hurt holding it, as while hurt is on a turn a hurt holds it: what of the enemy goes on while its body stands frozen. The turn that finds the freeze's time run out is one of them: the freeze has ended by the time this is called on it (is frozen is false), and its behaviour comes back on the turn after. Nothing, unless the enemy says otherwise.
+
+#### `self:end_freeze()`
+
+Ends its being frozen at once, as the freeze's time running out does. Nothing for an enemy that is not frozen.
+
+#### `self:freeze_holds()`
+
+Whether a freeze holds the enemy's body: it is frozen with time of its freeze left. While it does the enemy blocks and is carried on, and touches no one; once the time has run out it stands still until the freeze ends on its next turn, but is no block and touches again.
+
+**Gives** boolean.
+
+#### `self:let_go_of_frozen_body()`
+
+Lets go of the solid a freeze gave the enemy's body: its own solid goes back to how it is when not frozen.
+
+#### `self:end_status()`
+
+Ends the enemy's status.
+
+#### `self:timelines()`
+
+Its timelines, by name.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_timelines(timelines)`
+
+Sets it: its timelines, by name.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `timelines` | something of the game's own, to keep and to give back | Its timelines, by name. |
+
+#### `self:playing()`
+
+The name of the timeline it is showing; empty for none.
+
+**Gives** text.
+
+#### `self:set_playing(playing)`
+
+Sets it: the name of the timeline it is showing; empty for none.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `playing` | text | The name of the timeline it is showing; empty for none. |
+
+#### `self:holds_timeline()`
+
+Whether its timeline is held where it is rather than moving on each update. An enemy sets this for as long as something keeps it from acting.
+
+**Gives** boolean.
+
+#### `self:set_holds_timeline(holds_timeline)`
+
+Sets it: whether its timeline is held where it is rather than moving on each update. An enemy sets this for as long as something keeps it from acting.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `holds_timeline` | boolean | Whether its timeline is held where it is rather than moving on each update. An enemy sets this for as long as something keeps it from acting. |
+
+#### `self:end_timeline_step()`
+
+Ends the step of its timeline it is on, whatever time the step had left (end step): what it shows stays, and its timeline's next update is the first of what follows.
+
+#### `self:animation_is_over()`
+
+Whether the timeline it is showing, one that does not loop, has played through.
+
+**Gives** boolean.
+
+#### `self:play(name, restart?)`
+
+Shows the timeline named `name` from its start. Naming the one showing changes nothing unless `restart` is asked for.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | The timeline, by its name among the definition's `timelines`. |
+| `restart` | boolean; may be left out | Whether it begins again where it is the one showing already; it goes on when not given. |
+
+#### `self:play_after_step(name)`
+
+Shows the timeline named `name` from its start once the step showing has had its time: the picture showing stays out its updates, none of the cues left of the timeline it leaves come, and the new timeline's first cues come as its first step begins. It is the timeline playing from now.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | The timeline, by its name among the definition's `timelines`. |
+
+#### `self:play_after_holding(name, updates)`
+
+Shows the timeline named `name` from its start once the picture showing has been held `updates` more updates, whatever time its step had left: none of the cues left of the timeline it leaves come. It is the timeline playing from now.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | The timeline, by its name among the definition's `timelines`. |
+| `updates` | whole number | How many more updates the picture showing is held, at least 1. |
+
+#### `self:mark_timeline()`
+
+The place its timeline has reached, to pick it up from again later. Asked while a cue is being acted on, that is just past that cue, with the rest of the step still to come; asked at any other time, it is the start of the step that follows the one showing.
+
+**Gives** something of the game's own, to keep and to give back: the place, to be given back to resume the timeline from.
+
+#### `self:resume_timeline(mark)`
+
+Picks its timeline up again from a place marked earlier.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `mark` | something of the game's own, to keep and to give back | The place, as mark timeline gave it. |
+
+#### `self:picture_of(step)`
+
+The picture shown for a step of its timeline. The engine's enemy shows the step's own; an enemy whose pictures depend on something more, such as what state its body is in, says which here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `step` | something of the game's own, to keep and to give back | The step about to be shown. |
+
+**Gives** text: the picture's file; empty to show nothing.
+
+#### `self:show_step(step)`
+
+Shows a step of its timeline on its own visual: the picture it shows for the step, where the step puts its picture. A timeline that places its own pictures is shown where it places them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `step` | something of the game's own, to keep and to give back | The step to show, of its own timeline or of the copy played for the look alone. |
+
+#### `self:on_cue(cue)`
+
+Called for each cue the enemy's timeline reaches that is the enemy's own. The base acts on three itself: "sound:" and a sound's name asks for that sound, "always_active" makes the enemy go on behaving however far from the view it is, and "not_always_active" ends that. For an enemy whose colliders have poses (pose colliders) it acts on a fourth: "pose:" and a pose's name puts them in that pose. And two let a timeline react: "branch:" with a condition and a timeline goes to that timeline where the condition holds, and "interrupt:" with the same breaks off for it and comes back (condition holds, interrupt).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `cue` | text | The cue, as the timeline's step writes it. |
+
+#### `self:takes_any_cue()`
+
+Whether a cue it does not act on is no error: so for a kind whose cues are for code the engine cannot read, as a mod's enemy's are. For every other kind a cue nothing acts on is a mistake in its data, and stops the game.
+
+**Gives** boolean.
+
+#### `self:condition_holds(condition)`
+
+Whether a condition one of its timelines names holds now: asked as the timeline reaches a "branch:" or an "interrupt:" cue, by the condition's name, as a cue is answered by its name. The timeline's data says what is shown and asked; the enemy's code says what is so. The engine's enemy knows no condition: one it is asked is an error.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `condition` | text | The condition's name, as the timeline's cue has it. |
+
+**Gives** boolean: true where it holds now.
+
+#### `self:interrupt(timeline)`
+
+Breaks its timeline off for `timeline` and comes back: the place it has reached is kept (mark timeline), the other plays from its start, and when that has played to its end the first goes on from the place kept. Something else played meanwhile leaves the place kept, to be come back to by resume interrupted. Breaking off again before coming back keeps only the later place.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `timeline` | text | The name of the timeline to play in between. |
+
+#### `self:has_interrupted()`
+
+Whether it has broken a timeline off that it has yet to come back to.
+
+**Gives** boolean.
+
+#### `self:resume_interrupted()`
+
+Goes on with the timeline it broke off, from the place kept.
+
+#### `self:after_timeline()`
+
+Called in each of its turns once its timeline has moved on, or would have: what of the enemy goes by where its timeline has left it takes its place here, as a part that is an enemy of its own and follows this one, taking its turn after this one's.
+
+#### `self:step_animation()`
+
+Moves its timeline on by one update, acts on the cues reached, going straight on into a timeline a cue starts, and shows the picture of the step the update fell in. Nothing while its timeline is held.
+
+#### `self:new_hold(hold)`
+
+Keeps `hold` as a hold of this enemy's on the player: it is let go, if it holds, as the enemy dies, is frozen or leaves its room, so that the enemy does not have to remember to. Returns the hold.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | something of the game's own, to keep and to give back | The hold, which has not begun. |
+
+**Gives** something of the game's own, to keep and to give back: the same hold, kept.
+
+#### `self:new_tether(tether)`
+
+Keeps `tether` as a tether of this enemy's on the player: it is ended, if it ties, as the enemy dies, is frozen or leaves its room, and by a hit that lands on the enemy of a kind the tether says severs it. Returns the tether.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tether` | something of the game's own, to keep and to give back | The tether, which ties no one yet. |
+
+**Gives** something of the game's own, to keep and to give back: the same tether, kept.
+
+#### `self:let_go_of_all()`
+
+Lets go of every hold it has on the player, and ends every tether.
+
+#### `self:player_is_safe_from_being_taken()`
+
+Whether the player is safe from being taken by it now. A player still safe from their last hurt is, unless their body is itself an attack, and that meeting ends their safety. What takes hold of the player on touching them asks this once, in place of testing it itself.
+
+**Gives** boolean: true while it may not take hold of them.
+
+#### `self:touch_player()`
+
+Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
+
+#### `self:own_size()`
+
+The collider that is the enemy's own size: the one it moves through the room by, whatever shape its pose gives what can be hit of it; failing one, as for an enemy that never meets terrain, the solid it stands in the way by; failing that, its first hurtbox; failing any, its first hitbox. Null where it has none of the four.
+
+**Gives** text, the name of the part or nil.
+
+#### `self:body_half_width()`
+
+Half the width of the enemy's own size (own size); nothing where it has none.
+
+**Gives** whole number.
+
+#### `self:own_rect()`
+
+The enemy's own size where it stands, in room pixels (own size); null where it has none. What measures itself against the enemy and not against what its pose gives of it to be hit, as a game's grappling line may, asks this.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
+
+#### `self:is_safe_from_hits()`
+
+Whether no hit can land on it for the moment, as for the updates a hit whose reaction says so leaves it so.
+
+**Gives** boolean.
+
+#### `self:part_touching_player()`
+
+The part of the enemy that overlaps the player's body, if one does: a hitbox, or failing any hitboxes a hurtbox.
+
+**Gives** text, the name of the part or nil: the part; none while they do not touch.
+
+#### `self:player_rests_against_it()`
+
+Whether the player is standing on the enemy's solid or pressed against it.
+
+**Gives** boolean: true while they stand on it or press against it.
+
+#### `self:touches_without_damage()`
+
+Whether the enemy's touch is a hit on the player though it does no damage: it takes no energy, and leaves them safe for a while and knocked back as any hit does. An enemy with no contact damage otherwise does nothing by touching.
+
+**Gives** boolean.
+
+#### `self:on_touching_player(part)`
+
+Called each update that a part of the enemy touches the player. The engine's enemy hurts the player with its contact damage; an enemy that does something else to whoever it touches says so here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text, the name of the part | The collider of the enemy's that touches the player, by its name. |
+
+#### `self:strike_player(damage)`
+
+Strikes the player with the enemy's body for `damage`, as its touch does: they are knocked away from it, unless they are safe from hits or their own body is an attack, which strikes the enemy. Returns whether it hurt them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `damage` | whole number | The energy it takes before the player's suits lessen it, a whole number from 0 up. |
+
+**Gives** boolean: whether it hurt the player: false where they were safe from hits, or struck the enemy instead.
+
+#### `self:on_touched_player()`
+
+Called when the enemy's touch has hurt the player.
+
+#### `self:shot(name)`
+
+The shot of the given name from its data file.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | The shot, by its name among the definition's `shots`. |
+
+**Gives** something of the game's own, to keep and to give back: the shot, ready to be launched; a name its data has none of is an error.
+
+#### `self:fire(shot, at_x, at_y, velocity_x, velocity_y, keeps_part_pixel?)`
+
+Launches one of its shots from `at` at `velocity`, and returns the projectile. The shot begins on the whole pixels of the place given, whatever part of a pixel the enemy's own place lends it, which keeps a shot's path the same wherever the enemy stands within its pixel; with `keeps_part_pixel` it begins exactly there, part of a pixel and all, for a kind that asks it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot, by its name among the definition's `shots`. |
+| `at_x` | number | Where in the room it is launched from. Across. |
+| `at_y` | number | Where in the room it is launched from. Down. |
+| `velocity_x` | number | Its speed across and down, in pixels an update. Across. |
+| `velocity_y` | number | Its speed across and down, in pixels an update. Down. |
+| `keeps_part_pixel` | boolean; may be left out | Whether it begins exactly there, and not on the whole pixel; on the whole pixel when not given. |
+
+**Gives** shot: the shot launched. One the room had no place for is in no room: it has ended.
+
+#### `self:fire_at(shot, at_x, at_y, target_x, target_y, speed)`
+
+Launches one of its shots from `at` straight toward `target` at `speed`.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot, by its name among the definition's `shots`. |
+| `at_x` | number | Where in the room it is launched from. Across. |
+| `at_y` | number | Where in the room it is launched from. Down. |
+| `target_x` | number | Where in the room it is aimed. Across. |
+| `target_y` | number | Where in the room it is aimed. Down. |
+| `speed` | number | How fast it flies, in pixels an update. |
+
+**Gives** shot: the shot launched.
+
+#### `self:fire_volley(shot, at_x, at_y, speed, headings)`
+
+Launches a volley of one of its shots from `at`, one along each of `headings` in the order given, each at `speed`. Returns the shots launched, in that order.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot, by its name among the definition's `shots`. |
+| `at_x` | number | Where in the room they are launched from. Across. |
+| `at_y` | number | Where in the room they are launched from. Down. |
+| `speed` | number | How fast each flies, in pixels an update. |
+| `headings` | something of the game's own, to keep and to give back | The way each flies, in the order they are launched. |
+
+**Gives** table, a list of shot: the shots launched, in that order.
+
+#### `self:fire_fan(shot, at_x, at_y, speed, middle, count, between)`
+
+Launches a fan of `count` of one of its shots from `at`, spread evenly about `middle` with `between` of a turn from each to the next (per turn to a whole turn), from the one furthest back round to the one furthest on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot, by its name among the definition's `shots`. |
+| `at_x` | number | Where in the room they are launched from. Across. |
+| `at_y` | number | Where in the room they are launched from. Down. |
+| `speed` | number | How fast each flies, in pixels an update. |
+| `middle` | something of the game's own, to keep and to give back | The way the middle of the fan points. |
+| `count` | whole number | How many shots. |
+| `between` | whole number | The angle between one and the next, in steps of a turn of 65536. |
+
+**Gives** table, a list of shot: the shots launched, from one edge of the fan to the other.
+
+#### `self:fire_ring(shot, at_x, at_y, speed, count, from?)`
+
+Launches a ring of `count` of one of its shots from `at`, evenly all the way round, the first along `from`.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot, by its name among the definition's `shots`. |
+| `at_x` | number | Where in the room they are launched from. Across. |
+| `at_y` | number | Where in the room they are launched from. Down. |
+| `speed` | number | How fast each flies, in pixels an update. |
+| `count` | whole number | How many shots. |
+| `from` | something of the game's own, to keep and to give back; may be left out | The way the first flies; straight right where none is given. |
+
+**Gives** table, a list of shot: the shots launched, in turn round the ring.
 
 #### `self:data_file()`
 
@@ -757,58 +1564,6 @@ How many updates of its hurt's flash are left, none when it is not flashing: for
 
 **Gives** whole number.
 
-#### `self:timelines()`
-
-Its timelines, by name.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:set_timelines(timelines)`
-
-Sets it: its timelines, by name.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `timelines` | something of the game's own, to keep and to give back | Its timelines, by name. |
-
-#### `self:playing()`
-
-The name of the timeline it is showing; empty for none.
-
-**Gives** text.
-
-#### `self:set_playing(playing)`
-
-Sets it: the name of the timeline it is showing; empty for none.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `playing` | text | The name of the timeline it is showing; empty for none. |
-
-#### `self:holds_timeline()`
-
-Whether its timeline is held where it is rather than moving on each update. An enemy sets this for as long as something keeps it from acting.
-
-**Gives** boolean.
-
-#### `self:set_holds_timeline(holds_timeline)`
-
-Sets it: whether its timeline is held where it is rather than moving on each update. An enemy sets this for as long as something keeps it from acting.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `holds_timeline` | boolean | Whether its timeline is held where it is rather than moving on each update. An enemy sets this for as long as something keeps it from acting. |
-
-#### `self:end_timeline_step()`
-
-Ends the step of its timeline it is on, whatever time the step had left (end step): what it shows stays, and its timeline's next update is the first of what follows.
-
-#### `self:animation_is_over()`
-
-Whether the timeline it is showing, one that does not loop, has played through.
-
-**Gives** boolean.
-
 #### `self:body()`
 
 The collider it moves through terrain with, if it has one.
@@ -874,6 +1629,14 @@ The side of it the player is on, by whole pixels: left when the player's whole p
 The gameplay random generator.
 
 **Gives** something of the game's own, to keep and to give back.
+
+#### `self:try_values(content)`
+
+Reads its values as it does when it enters a room, in no room, for what is wrong in them: what an editor asks of an enemy's data before it lets the enemy be placed.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The files they are read from. |
 
 #### `self:read_definition(content)`
 
@@ -1005,18 +1768,6 @@ Whether what it launches takes the room's places for what enemies launch and lea
 
 **Gives** boolean.
 
-#### `self:settles_hits_after_acting()`
-
-Whether its hits are settled at the end of its turn, once it has acted and its timeline has moved on, with the parts that turn has shaped, in place of before it acts: for a kind whose part that touches is shaped by the enemy's own acting, and is to take the player's shots and touch the player as it has just been left, not as it was a turn before. No enemy does unless its kind says so.
-
-**Gives** boolean.
-
-#### `self:settle_hits()`
-
-Settles the hits of its turn: the player's shots are tried against it, then its touch against the player, if it is not frozen. Returns whether it is still alive after them.
-
-**Gives** boolean: true while it is still alive after them.
-
 #### `self:behave()`
 
 This enemy's own behaviour for one update.
@@ -1024,106 +1775,6 @@ This enemy's own behaviour for one update.
 #### `self:while_hurt()`
 
 Called in its behaviour's place on each turn a hurt holds the behaviour off: what of the enemy goes on while its body flashes. Nothing, unless the enemy says otherwise.
-
-#### `self:play(name, restart?)`
-
-Shows the timeline named `name` from its start. Naming the one showing changes nothing unless `restart` is asked for.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The timeline, by its name among the definition's `timelines`. |
-| `restart` | boolean; may be left out | Whether it begins again where it is the one showing already; it goes on when not given. |
-
-#### `self:play_after_step(name)`
-
-Shows the timeline named `name` from its start once the step showing has had its time: the picture showing stays out its updates, none of the cues left of the timeline it leaves come, and the new timeline's first cues come as its first step begins. It is the timeline playing from now.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The timeline, by its name among the definition's `timelines`. |
-
-#### `self:play_after_holding(name, updates)`
-
-Shows the timeline named `name` from its start once the picture showing has been held `updates` more updates, whatever time its step had left: none of the cues left of the timeline it leaves come. It is the timeline playing from now.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The timeline, by its name among the definition's `timelines`. |
-| `updates` | whole number | How many more updates the picture showing is held, at least 1. |
-
-#### `self:mark_timeline()`
-
-The place its timeline has reached, to pick it up from again later. Asked while a cue is being acted on, that is just past that cue, with the rest of the step still to come; asked at any other time, it is the start of the step that follows the one showing.
-
-**Gives** something of the game's own, to keep and to give back: the place, to be given back to resume the timeline from.
-
-#### `self:resume_timeline(mark)`
-
-Picks its timeline up again from a place marked earlier.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `mark` | something of the game's own, to keep and to give back | The place, as mark timeline gave it. |
-
-#### `self:picture_of(step)`
-
-The picture shown for a step of its timeline. The engine's enemy shows the step's own; an enemy whose pictures depend on something more, such as what state its body is in, says which here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `step` | something of the game's own, to keep and to give back | The step about to be shown. |
-
-**Gives** text: the picture's file; empty to show nothing.
-
-#### `self:show_step(step)`
-
-Shows a step of its timeline on its own visual: the picture it shows for the step, where the step puts its picture. A timeline that places its own pictures is shown where it places them.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `step` | something of the game's own, to keep and to give back | The step to show, of its own timeline or of the copy played for the look alone. |
-
-#### `self:on_cue(cue)`
-
-Called for each cue the enemy's timeline reaches that is the enemy's own. The base acts on three itself: "sound:" and a sound's name asks for that sound, "always_active" makes the enemy go on behaving however far from the view it is, and "not_always_active" ends that. For an enemy whose colliders have poses (pose colliders) it acts on a fourth: "pose:" and a pose's name puts them in that pose. And two let a timeline react: "branch:" with a condition and a timeline goes to that timeline where the condition holds, and "interrupt:" with the same breaks off for it and comes back (condition holds, interrupt).
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `cue` | text | The cue, as the timeline's step writes it. |
-
-#### `self:takes_any_cue()`
-
-Whether a cue it does not act on is no error: so for a kind whose cues are for code the engine cannot read, as a mod's enemy's are. For every other kind a cue nothing acts on is a mistake in its data, and stops the game.
-
-**Gives** boolean.
-
-#### `self:condition_holds(condition)`
-
-Whether a condition one of its timelines names holds now: asked as the timeline reaches a "branch:" or an "interrupt:" cue, by the condition's name, as a cue is answered by its name. The timeline's data says what is shown and asked; the enemy's code says what is so. The engine's enemy knows no condition: one it is asked is an error.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `condition` | text | The condition's name, as the timeline's cue has it. |
-
-**Gives** boolean: true where it holds now.
-
-#### `self:interrupt(timeline)`
-
-Breaks its timeline off for `timeline` and comes back: the place it has reached is kept (mark timeline), the other plays from its start, and when that has played to its end the first goes on from the place kept. Something else played meanwhile leaves the place kept, to be come back to by resume interrupted. Breaking off again before coming back keeps only the later place.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `timeline` | text | The name of the timeline to play in between. |
-
-#### `self:has_interrupted()`
-
-Whether it has broken a timeline off that it has yet to come back to.
-
-**Gives** boolean.
-
-#### `self:resume_interrupted()`
-
-Goes on with the timeline it broke off, from the place kept.
 
 #### `self:condition_and_timeline(cue, kind)`
 
@@ -1150,52 +1801,6 @@ Sets it: where its colliders are in each pose it takes, by the pose's name; none
 | --- | --- | --- |
 | `pose_colliders` | something of the game's own, to keep and to give back; may be left out | Where its colliders are in each pose it takes, by the pose's name; none for an enemy whose colliders stay as its scene has them. A kind with poses sets it as it reads its values, and a "pose:" cue of its timeline then takes one. |
 
-#### `self:shielded_as()`
-
-The answer the whole of it gives a hit while it is in a state that shields it, by the answer's name; empty while nothing shields it, and each part answers as its pose says.
-
-**Gives** text.
-
-#### `self:has_own_answer(name)`
-
-Whether `name` is an answer the kind acts on itself, which its data need give no rules.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The answer's name, as a pose or a state gives it. |
-
-**Gives** boolean: true for an answer the enemy acts on itself.
-
-#### `self:shot_answer(part)`
-
-The name of the answer `part` gives a hit now: what shields the whole of it, or else what its pose says of the part; empty where neither says. A hitbox named for a hurtbox, with "Touch" after, is the same part.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `part` | text, the name of the part | The part a hit landed on. |
-
-**Gives** text: the answer's name; empty for a part that answers by its reactions.
-
-#### `self:touch_answer(part)`
-
-What `part` does at a touch in its pose, in the kind's own words; empty where the pose says nothing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `part` | text, the name of the part | The part the player touches. |
-
-**Gives** text: what it does, in the enemy's own words; empty where its pose says nothing.
-
-#### `self:part_name_of(part)`
-
-The name a pose knows a part by: its collider's own.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `part` | text, the name of the part | One of its colliders. |
-
-**Gives** text: the part's name.
-
 #### `self:pose_name()`
 
 The pose its colliders are in, by name; empty before its first, and for an enemy with none.
@@ -1210,91 +1815,6 @@ Called once a "pose:" cue has put its colliders in the pose `pose`: for what els
 | --- | --- | --- |
 | `pose` | text | The pose's name among those its data gives. |
 
-#### `self:shot(name)`
-
-The shot of the given name from its data file.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The shot, by its name among the definition's `shots`. |
-
-**Gives** something of the game's own, to keep and to give back: the shot, ready to be launched; a name its data has none of is an error.
-
-#### `self:fire(shot, at_x, at_y, velocity_x, velocity_y, keeps_part_pixel?)`
-
-Launches one of its shots from `at` at `velocity`, and returns the projectile. The shot begins on the whole pixels of the place given, whatever part of a pixel the enemy's own place lends it, which keeps a shot's path the same wherever the enemy stands within its pixel; with `keeps_part_pixel` it begins exactly there, part of a pixel and all, for a kind that asks it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot, by its name among the definition's `shots`. |
-| `at_x` | number | Where in the room it is launched from. Across. |
-| `at_y` | number | Where in the room it is launched from. Down. |
-| `velocity_x` | number | Its speed across and down, in pixels an update. Across. |
-| `velocity_y` | number | Its speed across and down, in pixels an update. Down. |
-| `keeps_part_pixel` | boolean; may be left out | Whether it begins exactly there, and not on the whole pixel; on the whole pixel when not given. |
-
-**Gives** shot: the shot launched. One the room had no place for is in no room: it has ended.
-
-#### `self:fire_at(shot, at_x, at_y, target_x, target_y, speed)`
-
-Launches one of its shots from `at` straight toward `target` at `speed`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot, by its name among the definition's `shots`. |
-| `at_x` | number | Where in the room it is launched from. Across. |
-| `at_y` | number | Where in the room it is launched from. Down. |
-| `target_x` | number | Where in the room it is aimed. Across. |
-| `target_y` | number | Where in the room it is aimed. Down. |
-| `speed` | number | How fast it flies, in pixels an update. |
-
-**Gives** shot: the shot launched.
-
-#### `self:fire_volley(shot, at_x, at_y, speed, headings)`
-
-Launches a volley of one of its shots from `at`, one along each of `headings` in the order given, each at `speed`. Returns the shots launched, in that order.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot, by its name among the definition's `shots`. |
-| `at_x` | number | Where in the room they are launched from. Across. |
-| `at_y` | number | Where in the room they are launched from. Down. |
-| `speed` | number | How fast each flies, in pixels an update. |
-| `headings` | something of the game's own, to keep and to give back | The way each flies, in the order they are launched. |
-
-**Gives** table, a list of shot: the shots launched, in that order.
-
-#### `self:fire_fan(shot, at_x, at_y, speed, middle, count, between)`
-
-Launches a fan of `count` of one of its shots from `at`, spread evenly about `middle` with `between` of a turn from each to the next (per turn to a whole turn), from the one furthest back round to the one furthest on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot, by its name among the definition's `shots`. |
-| `at_x` | number | Where in the room they are launched from. Across. |
-| `at_y` | number | Where in the room they are launched from. Down. |
-| `speed` | number | How fast each flies, in pixels an update. |
-| `middle` | something of the game's own, to keep and to give back | The way the middle of the fan points. |
-| `count` | whole number | How many shots. |
-| `between` | whole number | The angle between one and the next, in steps of a turn of 65536. |
-
-**Gives** table, a list of shot: the shots launched, from one edge of the fan to the other.
-
-#### `self:fire_ring(shot, at_x, at_y, speed, count, from?)`
-
-Launches a ring of `count` of one of its shots from `at`, evenly all the way round, the first along `from`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot, by its name among the definition's `shots`. |
-| `at_x` | number | Where in the room they are launched from. Across. |
-| `at_y` | number | Where in the room they are launched from. Down. |
-| `speed` | number | How fast each flies, in pixels an update. |
-| `count` | whole number | How many shots. |
-| `from` | something of the game's own, to keep and to give back; may be left out | The way the first flies; straight right where none is given. |
-
-**Gives** table, a list of shot: the shots launched, in turn round the ring.
-
 #### `self:sound(sound, priority?)`
 
 Asks for a sound, with a priority for a name that does not say its own.
@@ -1304,384 +1824,11 @@ Asks for a sound, with a priority for a name that does not say its own.
 | `sound` | text | The sound, by its name: its file is `sounds/`, the name, and `.ogg`. |
 | `priority` | one of "when_idle", "low", "normal", "high", "essential"; may be left out | How readily it gives way where many of the game's own sounds wait; normal when not given. |
 
-#### `self:is_hit_by(side)`
-
-Whether hits of a side can land on it now: not its own side's, and none while it is dead or asleep.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `side` | one of "player", "enemies", "neutral" | Whose hit it is: the player's, the enemies' or the room's. |
-
-**Gives** boolean: true where one can.
-
-#### `self:has_risen_to_fight()`
-
-Whether it has risen to fight, where it is a boss whose fight has started: most have from the first, and one that lies or sits a while, or fights first as something else, says when it has. Presentation alone asks.
-
-**Gives** boolean.
-
-#### `self:is_of_the_room()`
-
-An enemy is not part of the room, unless it is a kind that is made of the room's blocks.
-
-**Gives** boolean.
-
-#### `self:flash_for(updates)`
-
-Makes the enemy flash for `updates` updates, as a hit that hurt it does.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `updates` | whole number | For how many updates, sixty to a second. |
-
-#### `self:be_hurt_for(updates)`
-
-Makes the enemy hurt with no hit, flashing for `updates` updates: whatever a hurt holds off is held off from its next turn, as after a hit that hurt it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `updates` | whole number | For how many updates it flashes; with 0 it is hurt for the one turn alone. |
-
-#### `self:be_unhittable_for(updates)`
-
-Makes it one no hit can land on for `updates` updates, as after a hit whose reaction says so.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `updates` | whole number | For how many updates, sixty to a second; 0 ends it. |
-
-#### `self:end_hurt()`
-
-Ends its hurt and its flash at once: its behaviour is held off no longer, from the turn this is called on.
-
-#### `self:try_player_shots_now()`
-
-Has the player's shots tried against the enemy again, each where it stands and the enemy where it now is: for an enemy a part of which meets shots at a moment of its own turn, and not with the rest of it before it acts. Its own answer to a hit (take hit) says which of its parts answer at which of the two moments.
-
-#### `self:health_of(part)`
-
-The health a hit that landed on `part` is taken from; emptying it destroys the enemy. The engine's enemy has one health. An enemy whose parts each have health of their own says which here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `part` | text, the name of the part | The collider of the enemy's the hit met. |
-
-**Gives** something of the game's own, to keep and to give back: the health the hit takes from.
-
-#### `self:drops()`
-
-What the enemy leaves when it is destroyed, as its data file gives it.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:die()`
-
-Destroys the enemy: it is recorded as gone and taken out of its room, and it leaves its remains, which play its death and then leave its drop. One with no death to play leaves its drop at once. The death is the one its data gives for what destroyed it.
-
-#### `self:die_unstruck()`
-
-Destroys the enemy in the death its data gives when no hit decides it, whatever hit last emptied its health: for an end that does not strike it, as a boss whose form ends takes the small enemies it formed with it, one of which a hit emptied before and which formed again whole since.
-
-#### `self:die_playing(death)`
-
-Destroys the enemy as die does, in the death it names itself: `death`, the data file of the timeline its remains play, in place of the one its data gives for what destroyed it; empty for no death to play. For an enemy whose death is settled by something of its own as it dies.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `death` | text | The data file of the death's timeline; empty for a death that shows nothing. |
-
-#### `self:die_of(death, by?)`
-
-Destroys the enemy in `death`, as die does, struck by `by`, the hit that emptied its health; null for none.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `death` | text | The data file of the timeline its remains play; empty to leave its drop at once. |
-| `by` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health, which only the room's looks are told of here; null for none. |
-
-#### `self:death_facts(death, by?)`
-
-Its death as a look is told of it, in `death`, struck by `by`, as it is now: its body, its colours, the handle the room's looks know it by, whether it is frozen, the hit, and each picture it shows.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `death` | text | The data file of the death's timeline; empty where it plays none. |
-| `by` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health; null for a death nothing struck. |
-
-**Gives** something of the game's own, to keep and to give back: what a look is told of the death.
-
 #### `self:look_facts()`
 
 It as a look is told of it: its body and the colours of the pictures it shows, as they are now.
 
 **Gives** table, a Thing.
-
-#### `self:tell_freeze(was_frozen)`
-
-Tells the room's looks that it was frozen or thawed, where that is what `was_frozen` says has just happened and it lives on, and any look is told what happens.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `was_frozen` | boolean | Whether it was frozen before the status it is in now began, or the last one ended. |
-
-#### `self:left_remains()`
-
-What it left where it died, for what shows its death another way; none before it dies, or where its death leaves none.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_left_remains(left_remains?)`
-
-Sets it: what it left where it died, for what shows its death another way; none before it dies, or where its death leaves none.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `left_remains` | something of the game's own, to keep and to give back; may be left out | What it left where it died, for what shows its death another way; none before it dies, or where its death leaves none. |
-
-#### `self:sound_of_death()`
-
-The sound of its death, by name, as its data gives it ("death", "sound"); empty when it has none.
-
-**Gives** text.
-
-#### `self:death_effect_for(hit?)`
-
-The timeline of its death by `hit`; of its death by nothing in particular when that is null.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health; null for none. |
-
-**Gives** text: the timeline's data file; empty for a death that shows nothing.
-
-#### `self:leave_effect_standing(file, at_x, at_y, standing?)`
-
-Leaves an effect in the room at `at`, by the data file of its timeline; standing where `standing` says, or where what is launched and left lies.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `file` | text | The timeline's data file, as "effects/dud_shot.json". |
-| `at_x` | number | Where in the room it is left. Across. |
-| `at_y` | number | Where in the room it is left. Down. |
-| `standing` | one of "rearmost", "far_behind", "behind", "just_behind", "in_front", "frontmost", "hindmost", "foremost", "topmost"; may be left out | Where it stands against the player; null for where what is launched and left lies. |
-
-**Gives** something of the game's own, to keep and to give back: the effect left.
-
-#### `self:aftermath_of_hit()`
-
-What a hit has left of the enemy, as it stands: for a kind that carries a hit of its own onto another enemy (take aftermath).
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:take_aftermath(left)`
-
-Gives the enemy what a hit left of another, or of a part of another: its shake, the time it cannot be hit, its hurt flash and its status take those counts in place of their own, a status of none ending the one it has. It counts them down on its own turns from then. Nothing of its health changes.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `left` | something of the game's own, to keep and to give back | What the hit left, as the enemy it landed on gives it (aftermath of hit). |
-
-#### `self:be_taken_out()`
-
-Takes the enemy out of its room at another's word, with no death: for a kind whose destroyed part deletes another enemy outright.
-
-#### `self:new_hold(hold)`
-
-Keeps `hold` as a hold of this enemy's on the player: it is let go, if it holds, as the enemy dies, is frozen or leaves its room, so that the enemy does not have to remember to. Returns the hold.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hold` | something of the game's own, to keep and to give back | The hold, which has not begun. |
-
-**Gives** something of the game's own, to keep and to give back: the same hold, kept.
-
-#### `self:new_tether(tether)`
-
-Keeps `tether` as a tether of this enemy's on the player: it is ended, if it ties, as the enemy dies, is frozen or leaves its room, and by a hit that lands on the enemy of a kind the tether says severs it. Returns the tether.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `tether` | something of the game's own, to keep and to give back | The tether, which ties no one yet. |
-
-**Gives** something of the game's own, to keep and to give back: the same tether, kept.
-
-#### `self:let_go_of_all()`
-
-Lets go of every hold it has on the player, and ends every tether.
-
-#### `self:player_is_safe_from_being_taken()`
-
-Whether the player is safe from being taken by it now. A player still safe from their last hurt is, unless their body is itself an attack, and that meeting ends their safety. What takes hold of the player on touching them asks this once, in place of testing it itself.
-
-**Gives** boolean: true while it may not take hold of them.
-
-#### `self:vanish()`
-
-Takes the enemy out of its room with no death: no effect, no drop, and not recorded as gone.
-
-#### `self:drop(table, at_x, at_y)`
-
-Rolls a drop table and leaves what it gives at `at`. Returns the pickup left, if any.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `table` | something of the game's own, to keep and to give back | The table rolled: its own (drops), or another a kind scatters by. |
-| `at_x` | number | Where in the room the pickup is left. Across. |
-| `at_y` | number | Where in the room the pickup is left. Down. |
-
-**Gives** pickup or nil: the pickup; none where the roll came to nothing or the room has no place for it.
-
-#### `self:drop_scattered(table, count, about, from_x, from_y)`
-
-Rolls a drop table `count` times, each drop left where one draw of the play's generator puts it in `about`, laid from `from`: a place is drawn, then that drop is rolled, and so on in turn.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `table` | something of the game's own, to keep and to give back | The chances of each pickup and of nothing. |
-| `count` | whole number | How many times it is rolled. |
-| `about` | something of the game's own, to keep and to give back | Where about the middle each may lie. |
-| `from_x` | number | The middle they are scattered from, in the room. Across. |
-| `from_y` | number | The middle they are scattered from, in the room. Down. |
-
-#### `self:on_died()`
-
-Called as the enemy is destroyed, before it leaves its room.
-
-#### `self:on_replaced_by(replacement)`
-
-Called as an enemy that is replaced when killed dies, with the copy that will take its place, which has not yet entered the room. A kind something of which is not set afresh by its setup, and so is found by the next of its place as the last one left it, hands that on here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `replacement` | enemy | The copy that will take its place, of the same class as it, in no room yet. |
-
-#### `self:is_solid_when_not_frozen()`
-
-Whether the enemy is solid when it is not frozen, as a platform is: one that is not blocks only while frozen.
-
-**Gives** boolean.
-
-#### `self:thaw()`
-
-Runs a freeze's time out: the enemy is let go of it on its next turn, as a freeze whose time has run out is. An enemy that is not frozen is left as it is.
-
-#### `self:begin_status(status, updates)`
-
-Puts the enemy in a status for a number of updates. Frozen, it stops and blocks and carries: by its solid collider, or, having none, by one the shape of its body.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `status` | text | The status, by its name, as "frozen". |
-| `updates` | whole number | For how many updates, sixty to a second. |
-
-#### `self:on_status_began(status)`
-
-Called as the enemy is put in a status.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `status` | text | The status, by its name. |
-
-#### `self:on_status_ended(status)`
-
-Called as a status the enemy was in ends.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `status` | text | The status, by its name. |
-
-#### `self:moves()`
-
-Moves the enemy across by its speed and returns what happened. No solid stops an enemy but one that stands as part of the room, whatever the options say of solids.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:moves_across()`
-
-How its moves across are tried, unless a move says otherwise (enemy moves across).
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:move_across_by(distance, options?)`
-
-Moves it across by `distance`, leftward when less than nothing, and says what stopped it: tried as its moves across are (moves across), or as `options` say.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | number | How far, in pixels; less than nothing for leftward. |
-| `options` | something of the game's own, to keep and to give back; may be left out | How the move is tried; as the game's enemies move across where none is given. |
-
-**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
-
-#### `self:move_down_by(distance, options?)`
-
-Moves it down by `distance`, upward when less than nothing, and says what stopped it: tried as its moves are (moves), or as `options` say.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | number | How far, in pixels; less than nothing for upward. |
-| `options` | something of the game's own, to keep and to give back; may be left out | How the move is tried; as the game's enemies move where none is given. |
-
-**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
-
-#### `self:is_on_ground_as_enemies_move()`
-
-Whether it stands on the room's blocks, by the way its moves are tried.
-
-**Gives** boolean.
-
-#### `self:settle_on_slope()`
-
-Settles it on the sloped ground it stands in: a move across of no length, tried as its moves down are, which brings it to the slope's surface where it has sunk into it.
-
-#### `self:move_across_at_speed(options)`
-
-Moves it across by its speed, as `options` say, past any solid that is no part of the room.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `options` | something of the game's own, to keep and to give back | How it takes slopes, blocks and ways out as it moves. |
-
-**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
-
-#### `self:move_down_at_speed(options)`
-
-Moves the enemy down by its speed and returns what happened; as across, no solid but the room's stops it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `options` | something of the game's own, to keep and to give back | How it takes slopes, blocks and ways out as it moves. |
-
-**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
-
-#### `self:is_ridden_by_player(feet_above)`
-
-Whether the player stands on the enemy's solid collider: the two overlap across, the player's feet are no more than `feet_above` pixels over its top, and the middle of the player, reckoned that many pixels lower, lies above the collider's own. So a rider sunk into the top rides still, until their middle passes the collider's, and one that close over it rides already. How close is the game's to say, and may be one enemy's own.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `feet_above` | whole number | How far above its top the player's feet may be, in pixels, and still be on it. |
-
-**Gives** boolean: true while the player stands on it.
-
-#### `self:move_with_rider(feet_above, move, ridden_where_it_comes?)`
-
-Makes a move of its own and takes whoever stands on it along: it asks whether the player rides it (is ridden by player), runs `move`, and gives the rider the whole pixels it went (shift player). The rider is the one who stood on it before it moved, unless `ridden_where_it_comes` asks for the one who stands on it where it then is.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `feet_above` | whole number | How far above its top the player's feet may be, in pixels, and still be on it. |
-| `move` | something of the game's own, to keep and to give back | What moves the enemy. |
-| `ridden_where_it_comes` | boolean; may be left out | Whether one who is on it only once it has moved is taken along too. |
-
-#### `self:shift_player(offset_x, offset_y)`
-
-Gives the player `offset` to move by: for an enemy that takes its rider with it, or pushes whoever it meets. In its own turn, before the player has moved, the offset becomes part of the player's own move of that update (move from outside), so the enemies whose turns come after meet the player where they were; given at any other time it moves them at once, as far as terrain lets them go.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `offset_x` | number | How far to move them, in pixels across and down. Across. |
-| `offset_y` | number | How far to move them, in pixels across and down. Down. |
 
 #### `self:show_position()`
 
@@ -1714,111 +1861,6 @@ Whether a blow is still pushing it back.
 
 Called on a turn the enemy is held off from outside (hold off), in place of its behaviour: for what of it is a thing of its own and goes on meanwhile. The engine's enemy does nothing.
 
-#### `self:after_timeline()`
-
-Called in each of its turns once its timeline has moved on, or would have: what of the enemy goes by where its timeline has left it takes its place here, as a part that is an enemy of its own and follows this one, taking its turn after this one's.
-
-#### `self:step_animation()`
-
-Moves its timeline on by one update, acts on the cues reached, going straight on into a timeline a cue starts, and shows the picture of the step the update fell in. Nothing while its timeline is held.
-
-#### `self:show_look()`
-
-Shows the enemy as it is: frozen, flashing from a hurt, or neither. A look its data gives colours for is its own pictures in those colours; one it gives none for is a tint of its picture.
-
-#### `self:show_colours(colours?, shows, name, shown_on)`
-
-Shows a look's colours on each of the enemy's visuals while the look shows, and takes them back when it does not: one drawn in parts takes the look whole. A change is worked out for a visual by the pictures it shows, so one that shows none yet is left until it does, and one that has the look is shown it again each update, since it may have taken up another set of its pictures.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `colours` | something of the game's own, to keep and to give back; may be left out | The look's colours, as the enemy's data gives them; null for a look shown as a tint. |
-| `shows` | boolean | Whether the look shows on this update. |
-| `name` | text | The name the look's colours are shown under. |
-| `shown_on` | something of the game's own, to keep and to give back | The visuals the look's colours are showing on now. |
-
-#### `self:shows_hurt_flash()`
-
-Whether the picture of this update shows the enemy's hurt flash: while the flash still runs once the turn has counted it down, on so many updates in turn as the game's definition gives the flash, by the enemies' passes counted with this one, which every enemy shares, so all that flash at once flash together. An enemy that shows its hurt its own way, and not by the flash every enemy shares, says so here.
-
-**Gives** boolean.
-
-#### `self:shows_frozen_look()`
-
-Whether the picture of this update shows the frozen look: steadily while as many updates of the freeze are left as the game's definition says, and then on so many updates in turn, by the updates left.
-
-**Gives** boolean.
-
-#### `self:drop_frozen_solid()`
-
-Takes away the solid the engine made for the enemy's freeze, if it has one. Its freeze goes on: an enemy that no longer meets the player while it stands frozen, as one that has hidden, gives up the solid it stood as.
-
-#### `self:while_frozen()`
-
-Called in its behaviour's place on each turn that begins with it frozen and no hurt holding it, as while hurt is on a turn a hurt holds it: what of the enemy goes on while its body stands frozen. The turn that finds the freeze's time run out is one of them: the freeze has ended by the time this is called on it (is frozen is false), and its behaviour comes back on the turn after. Nothing, unless the enemy says otherwise.
-
-#### `self:end_freeze()`
-
-Ends its being frozen at once, as the freeze's time running out does. Nothing for an enemy that is not frozen.
-
-#### `self:counts_among_killed()`
-
-Whether its death counts it among the room's killed (enemies killed), which what opens on so many kills reads. Every enemy's does, but a kind whose death the game leaves out of that count.
-
-**Gives** boolean.
-
-#### `self:count_as_killed()`
-
-Counts the enemy among the room's killed (enemies killed) as its death does, for one that is taken away without dying.
-
-#### `self:freeze_holds()`
-
-Whether a freeze holds the enemy's body: it is frozen with time of its freeze left. While it does the enemy blocks and is carried on, and touches no one; once the time has run out it stands still until the freeze ends on its next turn, but is no block and touches again.
-
-**Gives** boolean.
-
-#### `self:let_go_of_frozen_body()`
-
-Lets go of the solid a freeze gave the enemy's body: its own solid goes back to how it is when not frozen.
-
-#### `self:end_status()`
-
-Ends the enemy's status.
-
-#### `self:touch_player()`
-
-Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
-
-#### `self:own_size()`
-
-The collider that is the enemy's own size: the one it moves through the room by, whatever shape its pose gives what can be hit of it; failing one, as for an enemy that never meets terrain, the solid it stands in the way by; failing that, its first hurtbox; failing any, its first hitbox. Null where it has none of the four.
-
-**Gives** text, the name of the part or nil.
-
-#### `self:body_half_width()`
-
-Half the width of the enemy's own size (own size); nothing where it has none.
-
-**Gives** whole number.
-
-#### `self:own_rect()`
-
-The enemy's own size where it stands, in room pixels (own size); null where it has none. What measures itself against the enemy and not against what its pose gives of it to be hit, as a game's grappling line may, asks this.
-
-**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
-
-#### `self:is_safe_from_hits()`
-
-Whether no hit can land on it for the moment, as for the updates a hit whose reaction says so leaves it so.
-
-**Gives** boolean.
-
-#### `self:part_touching_player()`
-
-The part of the enemy that overlaps the player's body, if one does: a hitbox, or failing any hitboxes a hurtbox.
-
-**Gives** text, the name of the part or nil: the part; none while they do not touch.
-
 #### `self:touching(role, player_left, player_top, player_width, player_height)`
 
 The first of its enabled colliders of `role` that overlaps `player`; whether it has any enabled.
@@ -1833,45 +1875,51 @@ The first of its enabled colliders of `role` that overlaps `player`; whether it 
 
 **Gives** part: text, the name of the part, has_any: boolean: the collider that overlaps the player, null for none; and whether it has any enabled collider of that role, whether or not one overlaps the player.
 
-#### `self:player_rests_against_it()`
-
-Whether the player is standing on the enemy's solid or pressed against it.
-
-**Gives** boolean: true while they stand on it or press against it.
-
-#### `self:touches_without_damage()`
-
-Whether the enemy's touch is a hit on the player though it does no damage: it takes no energy, and leaves them safe for a while and knocked back as any hit does. An enemy with no contact damage otherwise does nothing by touching.
-
-**Gives** boolean.
-
-#### `self:on_touching_player(part)`
-
-Called each update that a part of the enemy touches the player. The engine's enemy hurts the player with its contact damage; an enemy that does something else to whoever it touches says so here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `part` | text, the name of the part | The collider of the enemy's that touches the player, by its name. |
-
-#### `self:strike_player(damage)`
-
-Strikes the player with the enemy's body for `damage`, as its touch does: they are knocked away from it, unless they are safe from hits or their own body is an attack, which strikes the enemy. Returns whether it hurt them.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `damage` | whole number | The energy it takes before the player's suits lessen it, a whole number from 0 up. |
-
-**Gives** boolean: whether it hurt the player: false where they were safe from hits, or struck the enemy instead.
-
-#### `self:on_touched_player()`
-
-Called when the enemy's touch has hurt the player.
-
 #### `self:require_body()`
 
 The enemy's body collider, which moving needs.
 
 **Gives** text, the name of the part: the collider; an enemy with none is an error.
+
+#### `self:frozen_colours()`
+
+The colours its pictures are shown in while it shows frozen, as its data gives them ("frozen_colours"); null for one whose data gives none, which is tinted instead.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_frozen_colours(frozen_colours?)`
+
+Sets it: the colours its pictures are shown in while it shows frozen, as its data gives them ("frozen_colours"); null for one whose data gives none, which is tinted instead.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `frozen_colours` | something of the game's own, to keep and to give back; may be left out | The colours its pictures are shown in while it shows frozen, as its data gives them ("frozen_colours"); null for one whose data gives none, which is tinted instead. |
+
+#### `self:frozen_shown_on()`
+
+The visuals of its own its frozen look's colours are showing on now.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:hurt_colours()`
+
+The colours its pictures are shown in while its hurt flash shows, as its data gives them ("hurt_colours"); null for one whose data gives none, which is shown brighter instead.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_hurt_colours(hurt_colours?)`
+
+Sets it: the colours its pictures are shown in while its hurt flash shows, as its data gives them ("hurt_colours"); null for one whose data gives none, which is shown brighter instead.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hurt_colours` | something of the game's own, to keep and to give back; may be left out | The colours its pictures are shown in while its hurt flash shows, as its data gives them ("hurt_colours"); null for one whose data gives none, which is shown brighter instead. |
+
+#### `self:flash_shown_on()`
+
+The visuals of its own its hurt flash's colours are showing on now.
+
+**Gives** something of the game's own, to keep and to give back.
 
 #### `self:values_field()`
 
@@ -2219,46 +2267,6 @@ Sets it: the timeline it showed first, as it entered the room: its rest.
 | --- | --- | --- |
 | `rest_timeline` | text | The timeline it showed first, as it entered the room: its rest. |
 
-#### `self:interrupted()`
-
-The place in the timeline it broke off for another (interrupt); none while it has broken off none.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_interrupted(interrupted?)`
-
-Sets it: the place in the timeline it broke off for another (interrupt); none while it has broken off none.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `interrupted` | something of the game's own, to keep and to give back; may be left out | The place in the timeline it broke off for another (interrupt); none while it has broken off none. |
-
-#### `self:interrupting()`
-
-The playing of the timeline it broke off for, which gives way when it has played to its end.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_interrupting(interrupting?)`
-
-Sets it: the playing of the timeline it broke off for, which gives way when it has played to its end.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `interrupting` | something of the game's own, to keep and to give back; may be left out | The playing of the timeline it broke off for, which gives way when it has played to its end. |
-
-#### `self:holds_on_player()`
-
-The holds it has on the player, each let go as it dies, is frozen or leaves its room.
-
-**Gives** table, a list of something of the game's own, to keep and to give back.
-
-#### `self:tethers_on_player()`
-
-The tethers it has on the player, each ended as it dies, is frozen or leaves its room.
-
-**Gives** table, a list of something of the game's own, to keep and to give back.
-
 #### `self:shake()`
 
 The updates left for which it is shown shaken.
@@ -2329,88 +2337,6 @@ Sets it: how far across it is pushed on each of those turns; leftward below noug
 | --- | --- | --- |
 | `knocked_back_by` | number | How far across it is pushed on each of those turns; leftward below nought. |
 
-#### `self:cue_step()`
-
-The step whose cues are being acted on, and which of them; the latter is below nothing when none is.
-
-**Gives** whole number.
-
-#### `self:set_cue_step(cue_step)`
-
-Sets it: the step whose cues are being acted on, and which of them; the latter is below nothing when none is.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `cue_step` | whole number | The step whose cues are being acted on, and which of them; the latter is below nothing when none is. |
-
-#### `self:cue_being_acted_on()`
-
-Which of the cues of cue step is being acted on, counted from 0; -1 when none is.
-
-**Gives** whole number.
-
-#### `self:set_cue_being_acted_on(cue_being_acted_on)`
-
-Sets it: which of the cues of cue step is being acted on, counted from 0; -1 when none is.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `cue_being_acted_on` | whole number | Which of the cues of cue step is being acted on, counted from 0; -1 when none is. |
-
-#### `self:frozen_colours()`
-
-The colours its pictures are shown in while it shows frozen, as its data gives them ("frozen_colours"); null for one whose data gives none, which is tinted instead.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_frozen_colours(frozen_colours?)`
-
-Sets it: the colours its pictures are shown in while it shows frozen, as its data gives them ("frozen_colours"); null for one whose data gives none, which is tinted instead.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `frozen_colours` | something of the game's own, to keep and to give back; may be left out | The colours its pictures are shown in while it shows frozen, as its data gives them ("frozen_colours"); null for one whose data gives none, which is tinted instead. |
-
-#### `self:frozen_shown_on()`
-
-The visuals of its own its frozen look's colours are showing on now.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:hurt_colours()`
-
-The colours its pictures are shown in while its hurt flash shows, as its data gives them ("hurt_colours"); null for one whose data gives none, which is shown brighter instead.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_hurt_colours(hurt_colours?)`
-
-Sets it: the colours its pictures are shown in while its hurt flash shows, as its data gives them ("hurt_colours"); null for one whose data gives none, which is shown brighter instead.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hurt_colours` | something of the game's own, to keep and to give back; may be left out | The colours its pictures are shown in while its hurt flash shows, as its data gives them ("hurt_colours"); null for one whose data gives none, which is shown brighter instead. |
-
-#### `self:flash_shown_on()`
-
-The visuals of its own its hurt flash's colours are showing on now.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `self:solid_when_not_frozen()`
-
-Whether the enemy's solid collider is on when it is not frozen.
-
-**Gives** boolean.
-
-#### `self:set_solid_when_not_frozen(solid_when_not_frozen)`
-
-Sets it: whether the enemy's solid collider is on when it is not frozen.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `solid_when_not_frozen` | boolean | Whether the enemy's solid collider is on when it is not frozen. |
-
 #### `self:taking_group_status()`
 
 Whether it is being given a status by its group now, so that it does not give the status back to the group in its turn.
@@ -2451,7 +2377,247 @@ Sets it: whether the cues left of the step a part is being moved on through are 
 | --- | --- | --- |
 | `part_cues_dropped` | boolean | Whether the cues left of the step a part is being moved on through are dropped. |
 
+#### `self:solid_when_not_frozen()`
+
+Whether the enemy's solid collider is on when it is not frozen.
+
+**Gives** boolean.
+
+#### `self:set_solid_when_not_frozen(solid_when_not_frozen)`
+
+Sets it: whether the enemy's solid collider is on when it is not frozen.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `solid_when_not_frozen` | boolean | Whether the enemy's solid collider is on when it is not frozen. |
+
+#### `self:interrupted()`
+
+The place in the timeline it broke off for another (interrupt); none while it has broken off none.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_interrupted(interrupted?)`
+
+Sets it: the place in the timeline it broke off for another (interrupt); none while it has broken off none.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `interrupted` | something of the game's own, to keep and to give back; may be left out | The place in the timeline it broke off for another (interrupt); none while it has broken off none. |
+
+#### `self:interrupting()`
+
+The playing of the timeline it broke off for, which gives way when it has played to its end.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_interrupting(interrupting?)`
+
+Sets it: the playing of the timeline it broke off for, which gives way when it has played to its end.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `interrupting` | something of the game's own, to keep and to give back; may be left out | The playing of the timeline it broke off for, which gives way when it has played to its end. |
+
+#### `self:cue_step()`
+
+The step whose cues are being acted on, and which of them; the latter is below nothing when none is.
+
+**Gives** whole number.
+
+#### `self:set_cue_step(cue_step)`
+
+Sets it: the step whose cues are being acted on, and which of them; the latter is below nothing when none is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `cue_step` | whole number | The step whose cues are being acted on, and which of them; the latter is below nothing when none is. |
+
+#### `self:cue_being_acted_on()`
+
+Which of the cues of cue step is being acted on, counted from 0; -1 when none is.
+
+**Gives** whole number.
+
+#### `self:set_cue_being_acted_on(cue_being_acted_on)`
+
+Sets it: which of the cues of cue step is being acted on, counted from 0; -1 when none is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `cue_being_acted_on` | whole number | Which of the cues of cue step is being acted on, counted from 0; -1 when none is. |
+
+#### `self:holds_on_player()`
+
+The holds it has on the player, each let go as it dies, is frozen or leaves its room.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
+#### `self:tethers_on_player()`
+
+The tethers it has on the player, each ended as it dies, is frozen or leaves its room.
+
+**Gives** table, a list of something of the game's own, to keep and to give back.
+
 ### enemy: what your code may give
+
+#### `show_look(self)`
+
+Shows the enemy as it is: frozen, flashing from a hurt, or neither. A look its data gives colours for is its own pictures in those colours; one it gives none for is a tint of its picture.
+
+#### `show_colours(self, colours?, shows, name, shown_on)`
+
+Shows a look's colours on each of the enemy's visuals while the look shows, and takes them back when it does not: one drawn in parts takes the look whole. A change is worked out for a visual by the pictures it shows, so one that shows none yet is left until it does, and one that has the look is shown it again each update, since it may have taken up another set of its pictures.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `colours` | something of the game's own, to keep and to give back; may be left out | The look's colours, as the enemy's data gives them; null for a look shown as a tint. |
+| `shows` | boolean | Whether the look shows on this update. |
+| `name` | text | The name the look's colours are shown under. |
+| `shown_on` | something of the game's own, to keep and to give back | The visuals the look's colours are showing on now. |
+
+#### `shows_hurt_flash(self)`
+
+Whether the picture of this update shows the enemy's hurt flash: while the flash still runs once the turn has counted it down, on so many updates in turn as the game's definition gives the flash, by the enemies' passes counted with this one, which every enemy shares, so all that flash at once flash together. An enemy that shows its hurt its own way, and not by the flash every enemy shares, says so here.
+
+**Gives** boolean.
+
+#### `shows_frozen_look(self)`
+
+Whether the picture of this update shows the frozen look: steadily while as many updates of the freeze are left as the game's definition says, and then on so many updates in turn, by the updates left.
+
+**Gives** boolean.
+
+#### `drops(self)`
+
+What the enemy leaves when it is destroyed, as its data file gives it.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `die(self)`
+
+Destroys the enemy: it is recorded as gone and taken out of its room, and it leaves its remains, which play its death and then leave its drop. One with no death to play leaves its drop at once. The death is the one its data gives for what destroyed it.
+
+#### `die_unstruck(self)`
+
+Destroys the enemy in the death its data gives when no hit decides it, whatever hit last emptied its health: for an end that does not strike it, as a boss whose form ends takes the small enemies it formed with it, one of which a hit emptied before and which formed again whole since.
+
+#### `die_playing(self, death)`
+
+Destroys the enemy as die does, in the death it names itself: `death`, the data file of the timeline its remains play, in place of the one its data gives for what destroyed it; empty for no death to play. For an enemy whose death is settled by something of its own as it dies.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `death` | text | The data file of the death's timeline; empty for a death that shows nothing. |
+
+#### `die_of(self, death, by?)`
+
+Destroys the enemy in `death`, as die does, struck by `by`, the hit that emptied its health; null for none.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `death` | text | The data file of the timeline its remains play; empty to leave its drop at once. |
+| `by` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health, which only the room's looks are told of here; null for none. |
+
+#### `death_facts(self, death, by?)`
+
+Its death as a look is told of it, in `death`, struck by `by`, as it is now: its body, its colours, the handle the room's looks know it by, whether it is frozen, the hit, and each picture it shows.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `death` | text | The data file of the death's timeline; empty where it plays none. |
+| `by` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health; null for a death nothing struck. |
+
+**Gives** something of the game's own, to keep and to give back: what a look is told of the death.
+
+#### `left_remains(self)`
+
+What it left where it died, for what shows its death another way; none before it dies, or where its death leaves none.
+
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `sound_of_death(self)`
+
+The sound of its death, by name, as its data gives it ("death", "sound"); empty when it has none.
+
+**Gives** text.
+
+#### `death_effect_for(self, hit?)`
+
+The timeline of its death by `hit`; of its death by nothing in particular when that is null.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health; null for none. |
+
+**Gives** text: the timeline's data file; empty for a death that shows nothing.
+
+#### `leave_effect_standing(self, file, at_x, at_y, standing?)`
+
+Leaves an effect in the room at `at`, by the data file of its timeline; standing where `standing` says, or where what is launched and left lies.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `file` | text | The timeline's data file, as "effects/dud_shot.json". |
+| `at_x` | number | Where in the room it is left. Across. |
+| `at_y` | number | Where in the room it is left. Down. |
+| `standing` | one of "rearmost", "far_behind", "behind", "just_behind", "in_front", "frontmost", "hindmost", "foremost", "topmost"; may be left out | Where it stands against the player; null for where what is launched and left lies. |
+
+**Gives** something of the game's own, to keep and to give back: the effect left.
+
+#### `be_taken_out(self)`
+
+Takes the enemy out of its room at another's word, with no death: for a kind whose destroyed part deletes another enemy outright.
+
+#### `vanish(self)`
+
+Takes the enemy out of its room with no death: no effect, no drop, and not recorded as gone.
+
+#### `drop(self, table, at_x, at_y)`
+
+Rolls a drop table and leaves what it gives at `at`. Returns the pickup left, if any.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `table` | something of the game's own, to keep and to give back | The table rolled: its own (drops), or another a kind scatters by. |
+| `at_x` | number | Where in the room the pickup is left. Across. |
+| `at_y` | number | Where in the room the pickup is left. Down. |
+
+**Gives** pickup or nil: the pickup; none where the roll came to nothing or the room has no place for it.
+
+#### `drop_scattered(self, table, count, about, from_x, from_y)`
+
+Rolls a drop table `count` times, each drop left where one draw of the play's generator puts it in `about`, laid from `from`: a place is drawn, then that drop is rolled, and so on in turn.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `table` | something of the game's own, to keep and to give back | The chances of each pickup and of nothing. |
+| `count` | whole number | How many times it is rolled. |
+| `about` | something of the game's own, to keep and to give back | Where about the middle each may lie. |
+| `from_x` | number | The middle they are scattered from, in the room. Across. |
+| `from_y` | number | The middle they are scattered from, in the room. Down. |
+
+#### `on_died(self)`
+
+Called as the enemy is destroyed, before it leaves its room.
+
+#### `on_replaced_by(self, replacement)`
+
+Called as an enemy that is replaced when killed dies, with the copy that will take its place, which has not yet entered the room. A kind something of which is not set afresh by its setup, and so is found by the next of its place as the last one left it, hands that on here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `replacement` | enemy | The copy that will take its place, of the same class as it, in no room yet. |
+
+#### `counts_among_killed(self)`
+
+Whether its death counts it among the room's killed (enemies killed), which what opens on so many kills reads. Every enemy's does, but a kind whose death the game leaves out of that count.
+
+**Gives** boolean.
+
+#### `count_as_killed(self)`
+
+Counts the enemy among the room's killed (enemies killed) as its death does, for one that is taken away without dying.
 
 #### `energy(self)`
 
@@ -2609,6 +2775,353 @@ Health a hit took from it, taken from the pool it shares.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `damage` | whole number | How much energy the hit took from it. |
+
+#### `settles_hits_after_acting(self)`
+
+Whether its hits are settled at the end of its turn, once it has acted and its timeline has moved on, with the parts that turn has shaped, in place of before it acts: for a kind whose part that touches is shaped by the enemy's own acting, and is to take the player's shots and touch the player as it has just been left, not as it was a turn before. No enemy does unless its kind says so.
+
+**Gives** boolean.
+
+#### `settle_hits(self)`
+
+Settles the hits of its turn: the player's shots are tried against it, then its touch against the player, if it is not frozen. Returns whether it is still alive after them.
+
+**Gives** boolean: true while it is still alive after them.
+
+#### `shielded_as(self)`
+
+The answer the whole of it gives a hit while it is in a state that shields it, by the answer's name; empty while nothing shields it, and each part answers as its pose says.
+
+**Gives** text.
+
+#### `has_own_answer(self, name)`
+
+Whether `name` is an answer the kind acts on itself, which its data need give no rules.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | The answer's name, as a pose or a state gives it. |
+
+**Gives** boolean: true for an answer the enemy acts on itself.
+
+#### `shot_answer(self, part)`
+
+The name of the answer `part` gives a hit now: what shields the whole of it, or else what its pose says of the part; empty where neither says. A hitbox named for a hurtbox, with "Touch" after, is the same part.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text, the name of the part | The part a hit landed on. |
+
+**Gives** text: the answer's name; empty for a part that answers by its reactions.
+
+#### `touch_answer(self, part)`
+
+What `part` does at a touch in its pose, in the kind's own words; empty where the pose says nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text, the name of the part | The part the player touches. |
+
+**Gives** text: what it does, in the enemy's own words; empty where its pose says nothing.
+
+#### `part_name_of(self, part)`
+
+The name a pose knows a part by: its collider's own.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text, the name of the part | One of its colliders. |
+
+**Gives** text: the part's name.
+
+#### `on_turned_back(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
+
+Called as a hit is turned back by the answer of `part`: for what the enemy does besides.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+| `part` | text, the name of the part | The part that turned it back. |
+
+#### `is_hit_by(self, side)`
+
+Whether hits of a side can land on it now: not its own side's, and none while it is dead or asleep.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `side` | one of "player", "enemies", "neutral" | Whose hit it is: the player's, the enemies' or the room's. |
+
+**Gives** boolean: true where one can.
+
+#### `has_risen_to_fight(self)`
+
+Whether it has risen to fight, where it is a boss whose fight has started: most have from the first, and one that lies or sits a while, or fights first as something else, says when it has. Presentation alone asks.
+
+**Gives** boolean.
+
+#### `is_of_the_room(self)`
+
+An enemy is not part of the room, unless it is a kind that is made of the room's blocks.
+
+**Gives** boolean.
+
+#### `stops(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
+
+Whether it stops `hit`, a shot that would go on through it, where the shot met `part` of it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+| `part` | text, the name of the part | The collider of the enemy's it met, by its name. |
+
+**Gives** boolean: true to stop the shot there, false to let it go on.
+
+#### `flash_for(self, updates)`
+
+Makes the enemy flash for `updates` updates, as a hit that hurt it does.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `updates` | whole number | For how many updates, sixty to a second. |
+
+#### `be_hurt_for(self, updates)`
+
+Makes the enemy hurt with no hit, flashing for `updates` updates: whatever a hurt holds off is held off from its next turn, as after a hit that hurt it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `updates` | whole number | For how many updates it flashes; with 0 it is hurt for the one turn alone. |
+
+#### `be_unhittable_for(self, updates)`
+
+Makes it one no hit can land on for `updates` updates, as after a hit whose reaction says so.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `updates` | whole number | For how many updates, sixty to a second; 0 ends it. |
+
+#### `end_hurt(self)`
+
+Ends its hurt and its flash at once: its behaviour is held off no longer, from the turn this is called on.
+
+#### `try_player_shots_now(self)`
+
+Has the player's shots tried against the enemy again, each where it stands and the enemy where it now is: for an enemy a part of which meets shots at a moment of its own turn, and not with the rest of it before it acts. Its own answer to a hit (take hit) says which of its parts answer at which of the two moments.
+
+#### `damage_of(self, reaction, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
+
+The damage `hit` does to the enemy, by its answer to it (`reaction`): the damage the hit brings in this game (damage to enemies), lessened or added to by the answer.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `reaction` | something of the game's own, to keep and to give back | Its answer to the hit, as reaction to gives it. |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+
+**Gives** whole number: the damage, a whole number.
+
+#### `take_hit(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
+
+Takes a hit that landed on it: it answers as the part struck does, by its pose or its reactions, and is hurt, frozen, killed or unharmed by it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+| `part` | text, the name of the part | The part of it the hit landed on. |
+
+**Gives** one of "ignored", "absorbed", "dud", "hurt", "destroyed", "turned_back", "touched": what became of the hit, which says whether a shot is spent on it.
+
+#### `dies_at_once(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
+
+Called when a hit has emptied the enemy's health. An enemy whose death plays out over some updates returns false, takes no more hits, and calls die itself when it is done.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+
+**Gives** boolean: true to die now, false to be dead only once `die` is called.
+
+#### `reaction_to(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
+
+The reaction to a hit that landed on `part`: what its reactions say, as the answer the part gives (shot answer) changes it. An enemy whose parts react differently yet says so here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+| `part` | text, the name of the part | The part it landed on. |
+
+**Gives** something of the game's own, to keep and to give back: what the hit does to it.
+
+#### `health_of(self, part)`
+
+The health a hit that landed on `part` is taken from; emptying it destroys the enemy. The engine's enemy has one health. An enemy whose parts each have health of their own says which here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text, the name of the part | The collider of the enemy's the hit met. |
+
+**Gives** something of the game's own, to keep and to give back: the health the hit takes from.
+
+#### `leave_dud(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
+
+Leaves what the enemy's data gives for a shot that does it no harm ("dud"), where the shot is, and asks for the dud's sound. Only a hit that comes of something with a place leaves it, and only an enemy whose data gives one: the answer is then that the hit was a dud, and otherwise that it was absorbed. An enemy that answers a hit itself answers a harmless one with this.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+
+**Gives** one of "ignored", "absorbed", "dud", "hurt", "destroyed", "turned_back", "touched": what becomes of the shot: it is spent, and did no harm.
+
+#### `on_absorbed(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
+
+Called when a hit landed on the enemy and did it no damage and gave it no status.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+| `part` | text, the name of the part | The collider of the enemy's it met. |
+
+#### `on_hurt(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
+
+Called when a hit hurt the enemy without destroying it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+| `part` | text, the name of the part | The collider of the enemy's it met, by its name. |
+
+#### `aftermath_of_hit(self)`
+
+What a hit has left of the enemy, as it stands: for a kind that carries a hit of its own onto another enemy (take aftermath).
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `take_aftermath(self, left)`
+
+Gives the enemy what a hit left of another, or of a part of another: its shake, the time it cannot be hit, its hurt flash and its status take those counts in place of their own, a status of none ending the one it has. It counts them down on its own turns from then. Nothing of its health changes.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `left` | something of the game's own, to keep and to give back | What the hit left, as the enemy it landed on gives it (aftermath of hit). |
+
+#### `moves(self)`
+
+Moves the enemy across by its speed and returns what happened. No solid stops an enemy but one that stands as part of the room, whatever the options say of solids.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `moves_across(self)`
+
+How its moves across are tried, unless a move says otherwise (enemy moves across).
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `move_across_by(self, distance, options?)`
+
+Moves it across by `distance`, leftward when less than nothing, and says what stopped it: tried as its moves across are (moves across), or as `options` say.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | number | How far, in pixels; less than nothing for leftward. |
+| `options` | something of the game's own, to keep and to give back; may be left out | How the move is tried; as the game's enemies move across where none is given. |
+
+**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
+
+#### `move_down_by(self, distance, options?)`
+
+Moves it down by `distance`, upward when less than nothing, and says what stopped it: tried as its moves are (moves), or as `options` say.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | number | How far, in pixels; less than nothing for upward. |
+| `options` | something of the game's own, to keep and to give back; may be left out | How the move is tried; as the game's enemies move where none is given. |
+
+**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
+
+#### `is_on_ground_as_enemies_move(self)`
+
+Whether it stands on the room's blocks, by the way its moves are tried.
+
+**Gives** boolean.
+
+#### `settle_on_slope(self)`
+
+Settles it on the sloped ground it stands in: a move across of no length, tried as its moves down are, which brings it to the slope's surface where it has sunk into it.
+
+#### `move_across_at_speed(self, options)`
+
+Moves it across by its speed, as `options` say, past any solid that is no part of the room.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `options` | something of the game's own, to keep and to give back | How it takes slopes, blocks and ways out as it moves. |
+
+**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
+
+#### `move_down_at_speed(self, options)`
+
+Moves the enemy down by its speed and returns what happened; as across, no solid but the room's stops it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `options` | something of the game's own, to keep and to give back | How it takes slopes, blocks and ways out as it moves. |
+
+**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
+
+#### `is_ridden_by_player(self, feet_above)`
+
+Whether the player stands on the enemy's solid collider: the two overlap across, the player's feet are no more than `feet_above` pixels over its top, and the middle of the player, reckoned that many pixels lower, lies above the collider's own. So a rider sunk into the top rides still, until their middle passes the collider's, and one that close over it rides already. How close is the game's to say, and may be one enemy's own.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `feet_above` | whole number | How far above its top the player's feet may be, in pixels, and still be on it. |
+
+**Gives** boolean: true while the player stands on it.
+
+#### `move_with_rider(self, feet_above, move, ridden_where_it_comes)`
+
+Makes a move of its own and takes whoever stands on it along: it asks whether the player rides it (is ridden by player), runs `move`, and gives the rider the whole pixels it went (shift player). The rider is the one who stood on it before it moved, unless `ridden_where_it_comes` asks for the one who stands on it where it then is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `feet_above` | whole number | How far above its top the player's feet may be, in pixels, and still be on it. |
+| `move` | something of the game's own, to keep and to give back | What moves the enemy. |
+| `ridden_where_it_comes` | boolean | Whether one who is on it only once it has moved is taken along too. |
+
+#### `shift_player(self, offset_x, offset_y)`
+
+Gives the player `offset` to move by: for an enemy that takes its rider with it, or pushes whoever it meets. In its own turn, before the player has moved, the offset becomes part of the player's own move of that update (move from outside), so the enemies whose turns come after meet the player where they were; given at any other time it moves them at once, as far as terrain lets them go.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `offset_x` | number | How far to move them, in pixels across and down. Across. |
+| `offset_y` | number | How far to move them, in pixels across and down. Down. |
 
 #### `parts_playing(self)`
 
@@ -2873,6 +3386,394 @@ Whether it sees the player: they are within a box about it, the terrain leaves a
 
 **Gives** boolean: true while the player is that near, in a clear line, and where it can see them.
 
+#### `tell_freeze(self, was_frozen)`
+
+Tells the room's looks that it was frozen or thawed, where that is what `was_frozen` says has just happened and it lives on, and any look is told what happens.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `was_frozen` | boolean | Whether it was frozen before the status it is in now began, or the last one ended. |
+
+#### `is_solid_when_not_frozen(self)`
+
+Whether the enemy is solid when it is not frozen, as a platform is: one that is not blocks only while frozen.
+
+**Gives** boolean.
+
+#### `thaw(self)`
+
+Runs a freeze's time out: the enemy is let go of it on its next turn, as a freeze whose time has run out is. An enemy that is not frozen is left as it is.
+
+#### `begin_status(self, status, updates)`
+
+Puts the enemy in a status for a number of updates. Frozen, it stops and blocks and carries: by its solid collider, or, having none, by one the shape of its body.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `status` | text | The status, by its name, as "frozen". |
+| `updates` | whole number | For how many updates, sixty to a second. |
+
+#### `on_status_began(self, status)`
+
+Called as the enemy is put in a status.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `status` | text | The status, by its name. |
+
+#### `on_status_ended(self, status)`
+
+Called as a status the enemy was in ends.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `status` | text | The status, by its name. |
+
+#### `drop_frozen_solid(self)`
+
+Takes away the solid the engine made for the enemy's freeze, if it has one. Its freeze goes on: an enemy that no longer meets the player while it stands frozen, as one that has hidden, gives up the solid it stood as.
+
+#### `while_frozen(self)`
+
+Called in its behaviour's place on each turn that begins with it frozen and no hurt holding it, as while hurt is on a turn a hurt holds it: what of the enemy goes on while its body stands frozen. The turn that finds the freeze's time run out is one of them: the freeze has ended by the time this is called on it (is frozen is false), and its behaviour comes back on the turn after. Nothing, unless the enemy says otherwise.
+
+#### `end_freeze(self)`
+
+Ends its being frozen at once, as the freeze's time running out does. Nothing for an enemy that is not frozen.
+
+#### `freeze_holds(self)`
+
+Whether a freeze holds the enemy's body: it is frozen with time of its freeze left. While it does the enemy blocks and is carried on, and touches no one; once the time has run out it stands still until the freeze ends on its next turn, but is no block and touches again.
+
+**Gives** boolean.
+
+#### `let_go_of_frozen_body(self)`
+
+Lets go of the solid a freeze gave the enemy's body: its own solid goes back to how it is when not frozen.
+
+#### `end_status(self)`
+
+Ends the enemy's status.
+
+#### `timelines(self)`
+
+Its timelines, by name.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `playing(self)`
+
+The name of the timeline it is showing; empty for none.
+
+**Gives** text.
+
+#### `holds_timeline(self)`
+
+Whether its timeline is held where it is rather than moving on each update. An enemy sets this for as long as something keeps it from acting.
+
+**Gives** boolean.
+
+#### `end_timeline_step(self)`
+
+Ends the step of its timeline it is on, whatever time the step had left (end step): what it shows stays, and its timeline's next update is the first of what follows.
+
+#### `animation_is_over(self)`
+
+Whether the timeline it is showing, one that does not loop, has played through.
+
+**Gives** boolean.
+
+#### `play(self, name, restart)`
+
+Shows the timeline named `name` from its start. Naming the one showing changes nothing unless `restart` is asked for.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | The timeline, by its name among the definition's `timelines`. |
+| `restart` | boolean | Whether it begins again where it is the one showing already; it goes on when not given. |
+
+#### `play_after_step(self, name)`
+
+Shows the timeline named `name` from its start once the step showing has had its time: the picture showing stays out its updates, none of the cues left of the timeline it leaves come, and the new timeline's first cues come as its first step begins. It is the timeline playing from now.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | The timeline, by its name among the definition's `timelines`. |
+
+#### `play_after_holding(self, name, updates)`
+
+Shows the timeline named `name` from its start once the picture showing has been held `updates` more updates, whatever time its step had left: none of the cues left of the timeline it leaves come. It is the timeline playing from now.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | The timeline, by its name among the definition's `timelines`. |
+| `updates` | whole number | How many more updates the picture showing is held, at least 1. |
+
+#### `mark_timeline(self)`
+
+The place its timeline has reached, to pick it up from again later. Asked while a cue is being acted on, that is just past that cue, with the rest of the step still to come; asked at any other time, it is the start of the step that follows the one showing.
+
+**Gives** something of the game's own, to keep and to give back: the place, to be given back to resume the timeline from.
+
+#### `resume_timeline(self, mark)`
+
+Picks its timeline up again from a place marked earlier.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `mark` | something of the game's own, to keep and to give back | The place, as mark timeline gave it. |
+
+#### `picture_of(self, step)`
+
+The picture shown for a step of its timeline. The engine's enemy shows the step's own; an enemy whose pictures depend on something more, such as what state its body is in, says which here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `step` | something of the game's own, to keep and to give back | The step about to be shown. |
+
+**Gives** text: the picture's file; empty to show nothing.
+
+#### `show_step(self, step)`
+
+Shows a step of its timeline on its own visual: the picture it shows for the step, where the step puts its picture. A timeline that places its own pictures is shown where it places them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `step` | something of the game's own, to keep and to give back | The step to show, of its own timeline or of the copy played for the look alone. |
+
+#### `on_cue(self, cue)`
+
+Called for each cue the enemy's timeline reaches that is the enemy's own. The base acts on three itself: "sound:" and a sound's name asks for that sound, "always_active" makes the enemy go on behaving however far from the view it is, and "not_always_active" ends that. For an enemy whose colliders have poses (pose colliders) it acts on a fourth: "pose:" and a pose's name puts them in that pose. And two let a timeline react: "branch:" with a condition and a timeline goes to that timeline where the condition holds, and "interrupt:" with the same breaks off for it and comes back (condition holds, interrupt).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `cue` | text | The cue, as the timeline's step writes it. |
+
+#### `takes_any_cue(self)`
+
+Whether a cue it does not act on is no error: so for a kind whose cues are for code the engine cannot read, as a mod's enemy's are. For every other kind a cue nothing acts on is a mistake in its data, and stops the game.
+
+**Gives** boolean.
+
+#### `condition_holds(self, condition)`
+
+Whether a condition one of its timelines names holds now: asked as the timeline reaches a "branch:" or an "interrupt:" cue, by the condition's name, as a cue is answered by its name. The timeline's data says what is shown and asked; the enemy's code says what is so. The engine's enemy knows no condition: one it is asked is an error.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `condition` | text | The condition's name, as the timeline's cue has it. |
+
+**Gives** boolean: true where it holds now.
+
+#### `interrupt(self, timeline)`
+
+Breaks its timeline off for `timeline` and comes back: the place it has reached is kept (mark timeline), the other plays from its start, and when that has played to its end the first goes on from the place kept. Something else played meanwhile leaves the place kept, to be come back to by resume interrupted. Breaking off again before coming back keeps only the later place.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `timeline` | text | The name of the timeline to play in between. |
+
+#### `has_interrupted(self)`
+
+Whether it has broken a timeline off that it has yet to come back to.
+
+**Gives** boolean.
+
+#### `resume_interrupted(self)`
+
+Goes on with the timeline it broke off, from the place kept.
+
+#### `after_timeline(self)`
+
+Called in each of its turns once its timeline has moved on, or would have: what of the enemy goes by where its timeline has left it takes its place here, as a part that is an enemy of its own and follows this one, taking its turn after this one's.
+
+#### `step_animation(self)`
+
+Moves its timeline on by one update, acts on the cues reached, going straight on into a timeline a cue starts, and shows the picture of the step the update fell in. Nothing while its timeline is held.
+
+#### `new_hold(self, hold)`
+
+Keeps `hold` as a hold of this enemy's on the player: it is let go, if it holds, as the enemy dies, is frozen or leaves its room, so that the enemy does not have to remember to. Returns the hold.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hold` | something of the game's own, to keep and to give back | The hold, which has not begun. |
+
+**Gives** something of the game's own, to keep and to give back: the same hold, kept.
+
+#### `new_tether(self, tether)`
+
+Keeps `tether` as a tether of this enemy's on the player: it is ended, if it ties, as the enemy dies, is frozen or leaves its room, and by a hit that lands on the enemy of a kind the tether says severs it. Returns the tether.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tether` | something of the game's own, to keep and to give back | The tether, which ties no one yet. |
+
+**Gives** something of the game's own, to keep and to give back: the same tether, kept.
+
+#### `let_go_of_all(self)`
+
+Lets go of every hold it has on the player, and ends every tether.
+
+#### `player_is_safe_from_being_taken(self)`
+
+Whether the player is safe from being taken by it now. A player still safe from their last hurt is, unless their body is itself an attack, and that meeting ends their safety. What takes hold of the player on touching them asks this once, in place of testing it itself.
+
+**Gives** boolean: true while it may not take hold of them.
+
+#### `touch_player(self)`
+
+Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
+
+#### `own_size(self)`
+
+The collider that is the enemy's own size: the one it moves through the room by, whatever shape its pose gives what can be hit of it; failing one, as for an enemy that never meets terrain, the solid it stands in the way by; failing that, its first hurtbox; failing any, its first hitbox. Null where it has none of the four.
+
+**Gives** text, the name of the part or nil.
+
+#### `body_half_width(self)`
+
+Half the width of the enemy's own size (own size); nothing where it has none.
+
+**Gives** whole number.
+
+#### `own_rect(self)`
+
+The enemy's own size where it stands, in room pixels (own size); null where it has none. What measures itself against the enemy and not against what its pose gives of it to be hit, as a game's grappling line may, asks this.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
+
+#### `is_safe_from_hits(self)`
+
+Whether no hit can land on it for the moment, as for the updates a hit whose reaction says so leaves it so.
+
+**Gives** boolean.
+
+#### `part_touching_player(self)`
+
+The part of the enemy that overlaps the player's body, if one does: a hitbox, or failing any hitboxes a hurtbox.
+
+**Gives** text, the name of the part or nil: the part; none while they do not touch.
+
+#### `player_rests_against_it(self)`
+
+Whether the player is standing on the enemy's solid or pressed against it.
+
+**Gives** boolean: true while they stand on it or press against it.
+
+#### `touches_without_damage(self)`
+
+Whether the enemy's touch is a hit on the player though it does no damage: it takes no energy, and leaves them safe for a while and knocked back as any hit does. An enemy with no contact damage otherwise does nothing by touching.
+
+**Gives** boolean.
+
+#### `on_touching_player(self, part)`
+
+Called each update that a part of the enemy touches the player. The engine's enemy hurts the player with its contact damage; an enemy that does something else to whoever it touches says so here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text, the name of the part | The collider of the enemy's that touches the player, by its name. |
+
+#### `strike_player(self, damage)`
+
+Strikes the player with the enemy's body for `damage`, as its touch does: they are knocked away from it, unless they are safe from hits or their own body is an attack, which strikes the enemy. Returns whether it hurt them.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `damage` | whole number | The energy it takes before the player's suits lessen it, a whole number from 0 up. |
+
+**Gives** boolean: whether it hurt the player: false where they were safe from hits, or struck the enemy instead.
+
+#### `on_touched_player(self)`
+
+Called when the enemy's touch has hurt the player.
+
+#### `shot(self, name)`
+
+The shot of the given name from its data file.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | The shot, by its name among the definition's `shots`. |
+
+**Gives** something of the game's own, to keep and to give back: the shot, ready to be launched; a name its data has none of is an error.
+
+#### `fire(self, shot, at_x, at_y, velocity_x, velocity_y, keeps_part_pixel)`
+
+Launches one of its shots from `at` at `velocity`, and returns the projectile. The shot begins on the whole pixels of the place given, whatever part of a pixel the enemy's own place lends it, which keeps a shot's path the same wherever the enemy stands within its pixel; with `keeps_part_pixel` it begins exactly there, part of a pixel and all, for a kind that asks it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot, by its name among the definition's `shots`. |
+| `at_x` | number | Where in the room it is launched from. Across. |
+| `at_y` | number | Where in the room it is launched from. Down. |
+| `velocity_x` | number | Its speed across and down, in pixels an update. Across. |
+| `velocity_y` | number | Its speed across and down, in pixels an update. Down. |
+| `keeps_part_pixel` | boolean | Whether it begins exactly there, and not on the whole pixel; on the whole pixel when not given. |
+
+**Gives** shot: the shot launched. One the room had no place for is in no room: it has ended.
+
+#### `fire_at(self, shot, at_x, at_y, target_x, target_y, speed)`
+
+Launches one of its shots from `at` straight toward `target` at `speed`.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot, by its name among the definition's `shots`. |
+| `at_x` | number | Where in the room it is launched from. Across. |
+| `at_y` | number | Where in the room it is launched from. Down. |
+| `target_x` | number | Where in the room it is aimed. Across. |
+| `target_y` | number | Where in the room it is aimed. Down. |
+| `speed` | number | How fast it flies, in pixels an update. |
+
+**Gives** shot: the shot launched.
+
+#### `fire_volley(self, shot, at_x, at_y, speed, headings)`
+
+Launches a volley of one of its shots from `at`, one along each of `headings` in the order given, each at `speed`. Returns the shots launched, in that order.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot, by its name among the definition's `shots`. |
+| `at_x` | number | Where in the room they are launched from. Across. |
+| `at_y` | number | Where in the room they are launched from. Down. |
+| `speed` | number | How fast each flies, in pixels an update. |
+| `headings` | something of the game's own, to keep and to give back | The way each flies, in the order they are launched. |
+
+**Gives** table, a list of shot: the shots launched, in that order.
+
+#### `fire_fan(self, shot, at_x, at_y, speed, middle, count, between)`
+
+Launches a fan of `count` of one of its shots from `at`, spread evenly about `middle` with `between` of a turn from each to the next (per turn to a whole turn), from the one furthest back round to the one furthest on.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot, by its name among the definition's `shots`. |
+| `at_x` | number | Where in the room they are launched from. Across. |
+| `at_y` | number | Where in the room they are launched from. Down. |
+| `speed` | number | How fast each flies, in pixels an update. |
+| `middle` | something of the game's own, to keep and to give back | The way the middle of the fan points. |
+| `count` | whole number | How many shots. |
+| `between` | whole number | The angle between one and the next, in steps of a turn of 65536. |
+
+**Gives** table, a list of shot: the shots launched, from one edge of the fan to the other.
+
+#### `fire_ring(self, shot, at_x, at_y, speed, count, from)`
+
+Launches a ring of `count` of one of its shots from `at`, evenly all the way round, the first along `from`.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shot` | text | The shot, by its name among the definition's `shots`. |
+| `at_x` | number | Where in the room they are launched from. Across. |
+| `at_y` | number | Where in the room they are launched from. Down. |
+| `speed` | number | How fast each flies, in pixels an update. |
+| `count` | whole number | How many shots. |
+| `from` | something of the game's own, to keep and to give back | The way the first flies; straight right where none is given. |
+
+**Gives** table, a list of shot: the shots launched, in turn round the ring.
+
 #### `data_file(self)`
 
 The data file its values are read from (values).
@@ -3037,34 +3938,6 @@ How many updates of its hurt's flash are left, none when it is not flashing: for
 
 **Gives** whole number.
 
-#### `timelines(self)`
-
-Its timelines, by name.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `playing(self)`
-
-The name of the timeline it is showing; empty for none.
-
-**Gives** text.
-
-#### `holds_timeline(self)`
-
-Whether its timeline is held where it is rather than moving on each update. An enemy sets this for as long as something keeps it from acting.
-
-**Gives** boolean.
-
-#### `end_timeline_step(self)`
-
-Ends the step of its timeline it is on, whatever time the step had left (end step): what it shows stays, and its timeline's next update is the first of what follows.
-
-#### `animation_is_over(self)`
-
-Whether the timeline it is showing, one that does not loop, has played through.
-
-**Gives** boolean.
-
 #### `body(self)`
 
 The collider it moves through terrain with, if it has one.
@@ -3106,6 +3979,14 @@ The side of it the player is on, by whole pixels: left when the player's whole p
 The gameplay random generator.
 
 **Gives** something of the game's own, to keep and to give back.
+
+#### `try_values(self, content)`
+
+Reads its values as it does when it enters a room, in no room, for what is wrong in them: what an editor asks of an enemy's data before it lets the enemy be placed.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The files they are read from. |
 
 #### `read_definition(self, content)`
 
@@ -3213,18 +4094,6 @@ Whether what it launches takes the room's places for what enemies launch and lea
 
 **Gives** boolean.
 
-#### `settles_hits_after_acting(self)`
-
-Whether its hits are settled at the end of its turn, once it has acted and its timeline has moved on, with the parts that turn has shaped, in place of before it acts: for a kind whose part that touches is shaped by the enemy's own acting, and is to take the player's shots and touch the player as it has just been left, not as it was a turn before. No enemy does unless its kind says so.
-
-**Gives** boolean.
-
-#### `settle_hits(self)`
-
-Settles the hits of its turn: the player's shots are tried against it, then its touch against the player, if it is not frozen. Returns whether it is still alive after them.
-
-**Gives** boolean: true while it is still alive after them.
-
 #### `behave(self)`
 
 This enemy's own behaviour for one update.
@@ -3232,106 +4101,6 @@ This enemy's own behaviour for one update.
 #### `while_hurt(self)`
 
 Called in its behaviour's place on each turn a hurt holds the behaviour off: what of the enemy goes on while its body flashes. Nothing, unless the enemy says otherwise.
-
-#### `play(self, name, restart)`
-
-Shows the timeline named `name` from its start. Naming the one showing changes nothing unless `restart` is asked for.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The timeline, by its name among the definition's `timelines`. |
-| `restart` | boolean | Whether it begins again where it is the one showing already; it goes on when not given. |
-
-#### `play_after_step(self, name)`
-
-Shows the timeline named `name` from its start once the step showing has had its time: the picture showing stays out its updates, none of the cues left of the timeline it leaves come, and the new timeline's first cues come as its first step begins. It is the timeline playing from now.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The timeline, by its name among the definition's `timelines`. |
-
-#### `play_after_holding(self, name, updates)`
-
-Shows the timeline named `name` from its start once the picture showing has been held `updates` more updates, whatever time its step had left: none of the cues left of the timeline it leaves come. It is the timeline playing from now.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The timeline, by its name among the definition's `timelines`. |
-| `updates` | whole number | How many more updates the picture showing is held, at least 1. |
-
-#### `mark_timeline(self)`
-
-The place its timeline has reached, to pick it up from again later. Asked while a cue is being acted on, that is just past that cue, with the rest of the step still to come; asked at any other time, it is the start of the step that follows the one showing.
-
-**Gives** something of the game's own, to keep and to give back: the place, to be given back to resume the timeline from.
-
-#### `resume_timeline(self, mark)`
-
-Picks its timeline up again from a place marked earlier.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `mark` | something of the game's own, to keep and to give back | The place, as mark timeline gave it. |
-
-#### `picture_of(self, step)`
-
-The picture shown for a step of its timeline. The engine's enemy shows the step's own; an enemy whose pictures depend on something more, such as what state its body is in, says which here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `step` | something of the game's own, to keep and to give back | The step about to be shown. |
-
-**Gives** text: the picture's file; empty to show nothing.
-
-#### `show_step(self, step)`
-
-Shows a step of its timeline on its own visual: the picture it shows for the step, where the step puts its picture. A timeline that places its own pictures is shown where it places them.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `step` | something of the game's own, to keep and to give back | The step to show, of its own timeline or of the copy played for the look alone. |
-
-#### `on_cue(self, cue)`
-
-Called for each cue the enemy's timeline reaches that is the enemy's own. The base acts on three itself: "sound:" and a sound's name asks for that sound, "always_active" makes the enemy go on behaving however far from the view it is, and "not_always_active" ends that. For an enemy whose colliders have poses (pose colliders) it acts on a fourth: "pose:" and a pose's name puts them in that pose. And two let a timeline react: "branch:" with a condition and a timeline goes to that timeline where the condition holds, and "interrupt:" with the same breaks off for it and comes back (condition holds, interrupt).
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `cue` | text | The cue, as the timeline's step writes it. |
-
-#### `takes_any_cue(self)`
-
-Whether a cue it does not act on is no error: so for a kind whose cues are for code the engine cannot read, as a mod's enemy's are. For every other kind a cue nothing acts on is a mistake in its data, and stops the game.
-
-**Gives** boolean.
-
-#### `condition_holds(self, condition)`
-
-Whether a condition one of its timelines names holds now: asked as the timeline reaches a "branch:" or an "interrupt:" cue, by the condition's name, as a cue is answered by its name. The timeline's data says what is shown and asked; the enemy's code says what is so. The engine's enemy knows no condition: one it is asked is an error.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `condition` | text | The condition's name, as the timeline's cue has it. |
-
-**Gives** boolean: true where it holds now.
-
-#### `interrupt(self, timeline)`
-
-Breaks its timeline off for `timeline` and comes back: the place it has reached is kept (mark timeline), the other plays from its start, and when that has played to its end the first goes on from the place kept. Something else played meanwhile leaves the place kept, to be come back to by resume interrupted. Breaking off again before coming back keeps only the later place.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `timeline` | text | The name of the timeline to play in between. |
-
-#### `has_interrupted(self)`
-
-Whether it has broken a timeline off that it has yet to come back to.
-
-**Gives** boolean.
-
-#### `resume_interrupted(self)`
-
-Goes on with the timeline it broke off, from the place kept.
 
 #### `condition_and_timeline(self, cue, kind)`
 
@@ -3350,64 +4119,6 @@ Where its colliders are in each pose it takes, by the pose's name; none for an e
 
 **Gives** something of the game's own, to keep and to give back or nil.
 
-#### `shielded_as(self)`
-
-The answer the whole of it gives a hit while it is in a state that shields it, by the answer's name; empty while nothing shields it, and each part answers as its pose says.
-
-**Gives** text.
-
-#### `has_own_answer(self, name)`
-
-Whether `name` is an answer the kind acts on itself, which its data need give no rules.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The answer's name, as a pose or a state gives it. |
-
-**Gives** boolean: true for an answer the enemy acts on itself.
-
-#### `shot_answer(self, part)`
-
-The name of the answer `part` gives a hit now: what shields the whole of it, or else what its pose says of the part; empty where neither says. A hitbox named for a hurtbox, with "Touch" after, is the same part.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `part` | text, the name of the part | The part a hit landed on. |
-
-**Gives** text: the answer's name; empty for a part that answers by its reactions.
-
-#### `touch_answer(self, part)`
-
-What `part` does at a touch in its pose, in the kind's own words; empty where the pose says nothing.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `part` | text, the name of the part | The part the player touches. |
-
-**Gives** text: what it does, in the enemy's own words; empty where its pose says nothing.
-
-#### `part_name_of(self, part)`
-
-The name a pose knows a part by: its collider's own.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `part` | text, the name of the part | One of its colliders. |
-
-**Gives** text: the part's name.
-
-#### `on_turned_back(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
-
-Called as a hit is turned back by the answer of `part`: for what the enemy does besides.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
-| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
-| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
-| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-| `part` | text, the name of the part | The part that turned it back. |
-
 #### `pose_name(self)`
 
 The pose its colliders are in, by name; empty before its first, and for an enemy with none.
@@ -3422,91 +4133,6 @@ Called once a "pose:" cue has put its colliders in the pose `pose`: for what els
 | --- | --- | --- |
 | `pose` | text | The pose's name among those its data gives. |
 
-#### `shot(self, name)`
-
-The shot of the given name from its data file.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The shot, by its name among the definition's `shots`. |
-
-**Gives** something of the game's own, to keep and to give back: the shot, ready to be launched; a name its data has none of is an error.
-
-#### `fire(self, shot, at_x, at_y, velocity_x, velocity_y, keeps_part_pixel)`
-
-Launches one of its shots from `at` at `velocity`, and returns the projectile. The shot begins on the whole pixels of the place given, whatever part of a pixel the enemy's own place lends it, which keeps a shot's path the same wherever the enemy stands within its pixel; with `keeps_part_pixel` it begins exactly there, part of a pixel and all, for a kind that asks it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot, by its name among the definition's `shots`. |
-| `at_x` | number | Where in the room it is launched from. Across. |
-| `at_y` | number | Where in the room it is launched from. Down. |
-| `velocity_x` | number | Its speed across and down, in pixels an update. Across. |
-| `velocity_y` | number | Its speed across and down, in pixels an update. Down. |
-| `keeps_part_pixel` | boolean | Whether it begins exactly there, and not on the whole pixel; on the whole pixel when not given. |
-
-**Gives** shot: the shot launched. One the room had no place for is in no room: it has ended.
-
-#### `fire_at(self, shot, at_x, at_y, target_x, target_y, speed)`
-
-Launches one of its shots from `at` straight toward `target` at `speed`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot, by its name among the definition's `shots`. |
-| `at_x` | number | Where in the room it is launched from. Across. |
-| `at_y` | number | Where in the room it is launched from. Down. |
-| `target_x` | number | Where in the room it is aimed. Across. |
-| `target_y` | number | Where in the room it is aimed. Down. |
-| `speed` | number | How fast it flies, in pixels an update. |
-
-**Gives** shot: the shot launched.
-
-#### `fire_volley(self, shot, at_x, at_y, speed, headings)`
-
-Launches a volley of one of its shots from `at`, one along each of `headings` in the order given, each at `speed`. Returns the shots launched, in that order.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot, by its name among the definition's `shots`. |
-| `at_x` | number | Where in the room they are launched from. Across. |
-| `at_y` | number | Where in the room they are launched from. Down. |
-| `speed` | number | How fast each flies, in pixels an update. |
-| `headings` | something of the game's own, to keep and to give back | The way each flies, in the order they are launched. |
-
-**Gives** table, a list of shot: the shots launched, in that order.
-
-#### `fire_fan(self, shot, at_x, at_y, speed, middle, count, between)`
-
-Launches a fan of `count` of one of its shots from `at`, spread evenly about `middle` with `between` of a turn from each to the next (per turn to a whole turn), from the one furthest back round to the one furthest on.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot, by its name among the definition's `shots`. |
-| `at_x` | number | Where in the room they are launched from. Across. |
-| `at_y` | number | Where in the room they are launched from. Down. |
-| `speed` | number | How fast each flies, in pixels an update. |
-| `middle` | something of the game's own, to keep and to give back | The way the middle of the fan points. |
-| `count` | whole number | How many shots. |
-| `between` | whole number | The angle between one and the next, in steps of a turn of 65536. |
-
-**Gives** table, a list of shot: the shots launched, from one edge of the fan to the other.
-
-#### `fire_ring(self, shot, at_x, at_y, speed, count, from)`
-
-Launches a ring of `count` of one of its shots from `at`, evenly all the way round, the first along `from`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `shot` | text | The shot, by its name among the definition's `shots`. |
-| `at_x` | number | Where in the room they are launched from. Across. |
-| `at_y` | number | Where in the room they are launched from. Down. |
-| `speed` | number | How fast each flies, in pixels an update. |
-| `count` | whole number | How many shots. |
-| `from` | something of the game's own, to keep and to give back | The way the first flies; straight right where none is given. |
-
-**Gives** table, a list of shot: the shots launched, in turn round the ring.
-
 #### `sound(self, sound, priority)`
 
 Asks for a sound, with a priority for a name that does not say its own.
@@ -3516,482 +4142,11 @@ Asks for a sound, with a priority for a name that does not say its own.
 | `sound` | text | The sound, by its name: its file is `sounds/`, the name, and `.ogg`. |
 | `priority` | one of "when_idle", "low", "normal", "high", "essential" | How readily it gives way where many of the game's own sounds wait; normal when not given. |
 
-#### `is_hit_by(self, side)`
-
-Whether hits of a side can land on it now: not its own side's, and none while it is dead or asleep.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `side` | one of "player", "enemies", "neutral" | Whose hit it is: the player's, the enemies' or the room's. |
-
-**Gives** boolean: true where one can.
-
-#### `has_risen_to_fight(self)`
-
-Whether it has risen to fight, where it is a boss whose fight has started: most have from the first, and one that lies or sits a while, or fights first as something else, says when it has. Presentation alone asks.
-
-**Gives** boolean.
-
-#### `is_of_the_room(self)`
-
-An enemy is not part of the room, unless it is a kind that is made of the room's blocks.
-
-**Gives** boolean.
-
-#### `stops(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
-
-Whether it stops `hit`, a shot that would go on through it, where the shot met `part` of it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
-| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
-| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
-| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-| `part` | text, the name of the part | The collider of the enemy's it met, by its name. |
-
-**Gives** boolean: true to stop the shot there, false to let it go on.
-
-#### `flash_for(self, updates)`
-
-Makes the enemy flash for `updates` updates, as a hit that hurt it does.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `updates` | whole number | For how many updates, sixty to a second. |
-
-#### `be_hurt_for(self, updates)`
-
-Makes the enemy hurt with no hit, flashing for `updates` updates: whatever a hurt holds off is held off from its next turn, as after a hit that hurt it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `updates` | whole number | For how many updates it flashes; with 0 it is hurt for the one turn alone. |
-
-#### `be_unhittable_for(self, updates)`
-
-Makes it one no hit can land on for `updates` updates, as after a hit whose reaction says so.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `updates` | whole number | For how many updates, sixty to a second; 0 ends it. |
-
-#### `end_hurt(self)`
-
-Ends its hurt and its flash at once: its behaviour is held off no longer, from the turn this is called on.
-
-#### `try_player_shots_now(self)`
-
-Has the player's shots tried against the enemy again, each where it stands and the enemy where it now is: for an enemy a part of which meets shots at a moment of its own turn, and not with the rest of it before it acts. Its own answer to a hit (take hit) says which of its parts answer at which of the two moments.
-
-#### `damage_of(self, reaction, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
-
-The damage `hit` does to the enemy, by its answer to it (`reaction`): the damage the hit brings in this game (damage to enemies), lessened or added to by the answer.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `reaction` | something of the game's own, to keep and to give back | Its answer to the hit, as reaction to gives it. |
-| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
-| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
-| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
-| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-
-**Gives** whole number: the damage, a whole number.
-
-#### `take_hit(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
-
-Takes a hit that landed on it: it answers as the part struck does, by its pose or its reactions, and is hurt, frozen, killed or unharmed by it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
-| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
-| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
-| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-| `part` | text, the name of the part | The part of it the hit landed on. |
-
-**Gives** one of "ignored", "absorbed", "dud", "hurt", "destroyed", "turned_back", "touched": what became of the hit, which says whether a shot is spent on it.
-
-#### `dies_at_once(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
-
-Called when a hit has emptied the enemy's health. An enemy whose death plays out over some updates returns false, takes no more hits, and calls die itself when it is done.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
-| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
-| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
-| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-
-**Gives** boolean: true to die now, false to be dead only once `die` is called.
-
-#### `reaction_to(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
-
-The reaction to a hit that landed on `part`: what its reactions say, as the answer the part gives (shot answer) changes it. An enemy whose parts react differently yet says so here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
-| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
-| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
-| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-| `part` | text, the name of the part | The part it landed on. |
-
-**Gives** something of the game's own, to keep and to give back: what the hit does to it.
-
-#### `health_of(self, part)`
-
-The health a hit that landed on `part` is taken from; emptying it destroys the enemy. The engine's enemy has one health. An enemy whose parts each have health of their own says which here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `part` | text, the name of the part | The collider of the enemy's the hit met. |
-
-**Gives** something of the game's own, to keep and to give back: the health the hit takes from.
-
-#### `drops(self)`
-
-What the enemy leaves when it is destroyed, as its data file gives it.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `leave_dud(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
-
-Leaves what the enemy's data gives for a shot that does it no harm ("dud"), where the shot is, and asks for the dud's sound. Only a hit that comes of something with a place leaves it, and only an enemy whose data gives one: the answer is then that the hit was a dud, and otherwise that it was absorbed. An enemy that answers a hit itself answers a harmless one with this.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
-| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
-| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
-| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-
-**Gives** one of "ignored", "absorbed", "dud", "hurt", "destroyed", "turned_back", "touched": what becomes of the shot: it is spent, and did no harm.
-
-#### `on_absorbed(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
-
-Called when a hit landed on the enemy and did it no damage and gave it no status.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
-| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
-| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
-| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-| `part` | text, the name of the part | The collider of the enemy's it met. |
-
-#### `on_hurt(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, part)`
-
-Called when a hit hurt the enemy without destroying it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
-| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
-| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
-| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-| `part` | text, the name of the part | The collider of the enemy's it met, by its name. |
-
-#### `die(self)`
-
-Destroys the enemy: it is recorded as gone and taken out of its room, and it leaves its remains, which play its death and then leave its drop. One with no death to play leaves its drop at once. The death is the one its data gives for what destroyed it.
-
-#### `die_unstruck(self)`
-
-Destroys the enemy in the death its data gives when no hit decides it, whatever hit last emptied its health: for an end that does not strike it, as a boss whose form ends takes the small enemies it formed with it, one of which a hit emptied before and which formed again whole since.
-
-#### `die_playing(self, death)`
-
-Destroys the enemy as die does, in the death it names itself: `death`, the data file of the timeline its remains play, in place of the one its data gives for what destroyed it; empty for no death to play. For an enemy whose death is settled by something of its own as it dies.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `death` | text | The data file of the death's timeline; empty for a death that shows nothing. |
-
-#### `die_of(self, death, by?)`
-
-Destroys the enemy in `death`, as die does, struck by `by`, the hit that emptied its health; null for none.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `death` | text | The data file of the timeline its remains play; empty to leave its drop at once. |
-| `by` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health, which only the room's looks are told of here; null for none. |
-
-#### `death_facts(self, death, by?)`
-
-Its death as a look is told of it, in `death`, struck by `by`, as it is now: its body, its colours, the handle the room's looks know it by, whether it is frozen, the hit, and each picture it shows.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `death` | text | The data file of the death's timeline; empty where it plays none. |
-| `by` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health; null for a death nothing struck. |
-
-**Gives** something of the game's own, to keep and to give back: what a look is told of the death.
-
 #### `look_facts(self)`
 
 It as a look is told of it: its body and the colours of the pictures it shows, as they are now.
 
 **Gives** table, a Thing.
-
-#### `tell_freeze(self, was_frozen)`
-
-Tells the room's looks that it was frozen or thawed, where that is what `was_frozen` says has just happened and it lives on, and any look is told what happens.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `was_frozen` | boolean | Whether it was frozen before the status it is in now began, or the last one ended. |
-
-#### `left_remains(self)`
-
-What it left where it died, for what shows its death another way; none before it dies, or where its death leaves none.
-
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `sound_of_death(self)`
-
-The sound of its death, by name, as its data gives it ("death", "sound"); empty when it has none.
-
-**Gives** text.
-
-#### `death_effect_for(self, hit?)`
-
-The timeline of its death by `hit`; of its death by nothing in particular when that is null.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hit` | something of the game's own, to keep and to give back; may be left out | The hit that emptied its health; null for none. |
-
-**Gives** text: the timeline's data file; empty for a death that shows nothing.
-
-#### `leave_effect_standing(self, file, at_x, at_y, standing?)`
-
-Leaves an effect in the room at `at`, by the data file of its timeline; standing where `standing` says, or where what is launched and left lies.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `file` | text | The timeline's data file, as "effects/dud_shot.json". |
-| `at_x` | number | Where in the room it is left. Across. |
-| `at_y` | number | Where in the room it is left. Down. |
-| `standing` | one of "rearmost", "far_behind", "behind", "just_behind", "in_front", "frontmost", "hindmost", "foremost", "topmost"; may be left out | Where it stands against the player; null for where what is launched and left lies. |
-
-**Gives** something of the game's own, to keep and to give back: the effect left.
-
-#### `aftermath_of_hit(self)`
-
-What a hit has left of the enemy, as it stands: for a kind that carries a hit of its own onto another enemy (take aftermath).
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `take_aftermath(self, left)`
-
-Gives the enemy what a hit left of another, or of a part of another: its shake, the time it cannot be hit, its hurt flash and its status take those counts in place of their own, a status of none ending the one it has. It counts them down on its own turns from then. Nothing of its health changes.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `left` | something of the game's own, to keep and to give back | What the hit left, as the enemy it landed on gives it (aftermath of hit). |
-
-#### `be_taken_out(self)`
-
-Takes the enemy out of its room at another's word, with no death: for a kind whose destroyed part deletes another enemy outright.
-
-#### `new_hold(self, hold)`
-
-Keeps `hold` as a hold of this enemy's on the player: it is let go, if it holds, as the enemy dies, is frozen or leaves its room, so that the enemy does not have to remember to. Returns the hold.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `hold` | something of the game's own, to keep and to give back | The hold, which has not begun. |
-
-**Gives** something of the game's own, to keep and to give back: the same hold, kept.
-
-#### `new_tether(self, tether)`
-
-Keeps `tether` as a tether of this enemy's on the player: it is ended, if it ties, as the enemy dies, is frozen or leaves its room, and by a hit that lands on the enemy of a kind the tether says severs it. Returns the tether.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `tether` | something of the game's own, to keep and to give back | The tether, which ties no one yet. |
-
-**Gives** something of the game's own, to keep and to give back: the same tether, kept.
-
-#### `let_go_of_all(self)`
-
-Lets go of every hold it has on the player, and ends every tether.
-
-#### `player_is_safe_from_being_taken(self)`
-
-Whether the player is safe from being taken by it now. A player still safe from their last hurt is, unless their body is itself an attack, and that meeting ends their safety. What takes hold of the player on touching them asks this once, in place of testing it itself.
-
-**Gives** boolean: true while it may not take hold of them.
-
-#### `vanish(self)`
-
-Takes the enemy out of its room with no death: no effect, no drop, and not recorded as gone.
-
-#### `drop(self, table, at_x, at_y)`
-
-Rolls a drop table and leaves what it gives at `at`. Returns the pickup left, if any.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `table` | something of the game's own, to keep and to give back | The table rolled: its own (drops), or another a kind scatters by. |
-| `at_x` | number | Where in the room the pickup is left. Across. |
-| `at_y` | number | Where in the room the pickup is left. Down. |
-
-**Gives** pickup or nil: the pickup; none where the roll came to nothing or the room has no place for it.
-
-#### `drop_scattered(self, table, count, about, from_x, from_y)`
-
-Rolls a drop table `count` times, each drop left where one draw of the play's generator puts it in `about`, laid from `from`: a place is drawn, then that drop is rolled, and so on in turn.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `table` | something of the game's own, to keep and to give back | The chances of each pickup and of nothing. |
-| `count` | whole number | How many times it is rolled. |
-| `about` | something of the game's own, to keep and to give back | Where about the middle each may lie. |
-| `from_x` | number | The middle they are scattered from, in the room. Across. |
-| `from_y` | number | The middle they are scattered from, in the room. Down. |
-
-#### `on_died(self)`
-
-Called as the enemy is destroyed, before it leaves its room.
-
-#### `on_replaced_by(self, replacement)`
-
-Called as an enemy that is replaced when killed dies, with the copy that will take its place, which has not yet entered the room. A kind something of which is not set afresh by its setup, and so is found by the next of its place as the last one left it, hands that on here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `replacement` | enemy | The copy that will take its place, of the same class as it, in no room yet. |
-
-#### `is_solid_when_not_frozen(self)`
-
-Whether the enemy is solid when it is not frozen, as a platform is: one that is not blocks only while frozen.
-
-**Gives** boolean.
-
-#### `thaw(self)`
-
-Runs a freeze's time out: the enemy is let go of it on its next turn, as a freeze whose time has run out is. An enemy that is not frozen is left as it is.
-
-#### `begin_status(self, status, updates)`
-
-Puts the enemy in a status for a number of updates. Frozen, it stops and blocks and carries: by its solid collider, or, having none, by one the shape of its body.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `status` | text | The status, by its name, as "frozen". |
-| `updates` | whole number | For how many updates, sixty to a second. |
-
-#### `on_status_began(self, status)`
-
-Called as the enemy is put in a status.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `status` | text | The status, by its name. |
-
-#### `on_status_ended(self, status)`
-
-Called as a status the enemy was in ends.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `status` | text | The status, by its name. |
-
-#### `moves(self)`
-
-Moves the enemy across by its speed and returns what happened. No solid stops an enemy but one that stands as part of the room, whatever the options say of solids.
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `moves_across(self)`
-
-How its moves across are tried, unless a move says otherwise (enemy moves across).
-
-**Gives** something of the game's own, to keep and to give back.
-
-#### `move_across_by(self, distance, options?)`
-
-Moves it across by `distance`, leftward when less than nothing, and says what stopped it: tried as its moves across are (moves across), or as `options` say.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | number | How far, in pixels; less than nothing for leftward. |
-| `options` | something of the game's own, to keep and to give back; may be left out | How the move is tried; as the game's enemies move across where none is given. |
-
-**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
-
-#### `move_down_by(self, distance, options?)`
-
-Moves it down by `distance`, upward when less than nothing, and says what stopped it: tried as its moves are (moves), or as `options` say.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `distance` | number | How far, in pixels; less than nothing for upward. |
-| `options` | something of the game's own, to keep and to give back; may be left out | How the move is tried; as the game's enemies move where none is given. |
-
-**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
-
-#### `is_on_ground_as_enemies_move(self)`
-
-Whether it stands on the room's blocks, by the way its moves are tried.
-
-**Gives** boolean.
-
-#### `settle_on_slope(self)`
-
-Settles it on the sloped ground it stands in: a move across of no length, tried as its moves down are, which brings it to the slope's surface where it has sunk into it.
-
-#### `move_across_at_speed(self, options)`
-
-Moves it across by its speed, as `options` say, past any solid that is no part of the room.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `options` | something of the game's own, to keep and to give back | How it takes slopes, blocks and ways out as it moves. |
-
-**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
-
-#### `move_down_at_speed(self, options)`
-
-Moves the enemy down by its speed and returns what happened; as across, no solid but the room's stops it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `options` | something of the game's own, to keep and to give back | How it takes slopes, blocks and ways out as it moves. |
-
-**Gives** boolean, whether it was stopped: how far it went, and what stopped it.
-
-#### `is_ridden_by_player(self, feet_above)`
-
-Whether the player stands on the enemy's solid collider: the two overlap across, the player's feet are no more than `feet_above` pixels over its top, and the middle of the player, reckoned that many pixels lower, lies above the collider's own. So a rider sunk into the top rides still, until their middle passes the collider's, and one that close over it rides already. How close is the game's to say, and may be one enemy's own.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `feet_above` | whole number | How far above its top the player's feet may be, in pixels, and still be on it. |
-
-**Gives** boolean: true while the player stands on it.
-
-#### `move_with_rider(self, feet_above, move, ridden_where_it_comes)`
-
-Makes a move of its own and takes whoever stands on it along: it asks whether the player rides it (is ridden by player), runs `move`, and gives the rider the whole pixels it went (shift player). The rider is the one who stood on it before it moved, unless `ridden_where_it_comes` asks for the one who stands on it where it then is.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `feet_above` | whole number | How far above its top the player's feet may be, in pixels, and still be on it. |
-| `move` | something of the game's own, to keep and to give back | What moves the enemy. |
-| `ridden_where_it_comes` | boolean | Whether one who is on it only once it has moved is taken along too. |
-
-#### `shift_player(self, offset_x, offset_y)`
-
-Gives the player `offset` to move by: for an enemy that takes its rider with it, or pushes whoever it meets. In its own turn, before the player has moved, the offset becomes part of the player's own move of that update (move from outside), so the enemies whose turns come after meet the player where they were; given at any other time it moves them at once, as far as terrain lets them go.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `offset_x` | number | How far to move them, in pixels across and down. Across. |
-| `offset_y` | number | How far to move them, in pixels across and down. Down. |
 
 #### `show_position(self)`
 
@@ -4024,111 +4179,6 @@ Whether a blow is still pushing it back.
 
 Called on a turn the enemy is held off from outside (hold off), in place of its behaviour: for what of it is a thing of its own and goes on meanwhile. The engine's enemy does nothing.
 
-#### `after_timeline(self)`
-
-Called in each of its turns once its timeline has moved on, or would have: what of the enemy goes by where its timeline has left it takes its place here, as a part that is an enemy of its own and follows this one, taking its turn after this one's.
-
-#### `step_animation(self)`
-
-Moves its timeline on by one update, acts on the cues reached, going straight on into a timeline a cue starts, and shows the picture of the step the update fell in. Nothing while its timeline is held.
-
-#### `show_look(self)`
-
-Shows the enemy as it is: frozen, flashing from a hurt, or neither. A look its data gives colours for is its own pictures in those colours; one it gives none for is a tint of its picture.
-
-#### `show_colours(self, colours?, shows, name, shown_on)`
-
-Shows a look's colours on each of the enemy's visuals while the look shows, and takes them back when it does not: one drawn in parts takes the look whole. A change is worked out for a visual by the pictures it shows, so one that shows none yet is left until it does, and one that has the look is shown it again each update, since it may have taken up another set of its pictures.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `colours` | something of the game's own, to keep and to give back; may be left out | The look's colours, as the enemy's data gives them; null for a look shown as a tint. |
-| `shows` | boolean | Whether the look shows on this update. |
-| `name` | text | The name the look's colours are shown under. |
-| `shown_on` | something of the game's own, to keep and to give back | The visuals the look's colours are showing on now. |
-
-#### `shows_hurt_flash(self)`
-
-Whether the picture of this update shows the enemy's hurt flash: while the flash still runs once the turn has counted it down, on so many updates in turn as the game's definition gives the flash, by the enemies' passes counted with this one, which every enemy shares, so all that flash at once flash together. An enemy that shows its hurt its own way, and not by the flash every enemy shares, says so here.
-
-**Gives** boolean.
-
-#### `shows_frozen_look(self)`
-
-Whether the picture of this update shows the frozen look: steadily while as many updates of the freeze are left as the game's definition says, and then on so many updates in turn, by the updates left.
-
-**Gives** boolean.
-
-#### `drop_frozen_solid(self)`
-
-Takes away the solid the engine made for the enemy's freeze, if it has one. Its freeze goes on: an enemy that no longer meets the player while it stands frozen, as one that has hidden, gives up the solid it stood as.
-
-#### `while_frozen(self)`
-
-Called in its behaviour's place on each turn that begins with it frozen and no hurt holding it, as while hurt is on a turn a hurt holds it: what of the enemy goes on while its body stands frozen. The turn that finds the freeze's time run out is one of them: the freeze has ended by the time this is called on it (is frozen is false), and its behaviour comes back on the turn after. Nothing, unless the enemy says otherwise.
-
-#### `end_freeze(self)`
-
-Ends its being frozen at once, as the freeze's time running out does. Nothing for an enemy that is not frozen.
-
-#### `counts_among_killed(self)`
-
-Whether its death counts it among the room's killed (enemies killed), which what opens on so many kills reads. Every enemy's does, but a kind whose death the game leaves out of that count.
-
-**Gives** boolean.
-
-#### `count_as_killed(self)`
-
-Counts the enemy among the room's killed (enemies killed) as its death does, for one that is taken away without dying.
-
-#### `freeze_holds(self)`
-
-Whether a freeze holds the enemy's body: it is frozen with time of its freeze left. While it does the enemy blocks and is carried on, and touches no one; once the time has run out it stands still until the freeze ends on its next turn, but is no block and touches again.
-
-**Gives** boolean.
-
-#### `let_go_of_frozen_body(self)`
-
-Lets go of the solid a freeze gave the enemy's body: its own solid goes back to how it is when not frozen.
-
-#### `end_status(self)`
-
-Ends the enemy's status.
-
-#### `touch_player(self)`
-
-Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
-
-#### `own_size(self)`
-
-The collider that is the enemy's own size: the one it moves through the room by, whatever shape its pose gives what can be hit of it; failing one, as for an enemy that never meets terrain, the solid it stands in the way by; failing that, its first hurtbox; failing any, its first hitbox. Null where it has none of the four.
-
-**Gives** text, the name of the part or nil.
-
-#### `body_half_width(self)`
-
-Half the width of the enemy's own size (own size); nothing where it has none.
-
-**Gives** whole number.
-
-#### `own_rect(self)`
-
-The enemy's own size where it stands, in room pixels (own size); null where it has none. What measures itself against the enemy and not against what its pose gives of it to be hit, as a game's grappling line may, asks this.
-
-**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
-
-#### `is_safe_from_hits(self)`
-
-Whether no hit can land on it for the moment, as for the updates a hit whose reaction says so leaves it so.
-
-**Gives** boolean.
-
-#### `part_touching_player(self)`
-
-The part of the enemy that overlaps the player's body, if one does: a hitbox, or failing any hitboxes a hurtbox.
-
-**Gives** text, the name of the part or nil: the part; none while they do not touch.
-
 #### `touching(self, role, player_left, player_top, player_width, player_height)`
 
 The first of its enabled colliders of `role` that overlaps `player`; whether it has any enabled.
@@ -4142,40 +4192,6 @@ The first of its enabled colliders of `role` that overlaps `player`; whether it 
 | `player_height` | whole number | The player's body, in room pixels. |
 
 **Gives** part: text, the name of the part, has_any: boolean: the collider that overlaps the player, null for none; and whether it has any enabled collider of that role, whether or not one overlaps the player.
-
-#### `player_rests_against_it(self)`
-
-Whether the player is standing on the enemy's solid or pressed against it.
-
-**Gives** boolean: true while they stand on it or press against it.
-
-#### `touches_without_damage(self)`
-
-Whether the enemy's touch is a hit on the player though it does no damage: it takes no energy, and leaves them safe for a while and knocked back as any hit does. An enemy with no contact damage otherwise does nothing by touching.
-
-**Gives** boolean.
-
-#### `on_touching_player(self, part)`
-
-Called each update that a part of the enemy touches the player. The engine's enemy hurts the player with its contact damage; an enemy that does something else to whoever it touches says so here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `part` | text, the name of the part | The collider of the enemy's that touches the player, by its name. |
-
-#### `strike_player(self, damage)`
-
-Strikes the player with the enemy's body for `damage`, as its touch does: they are knocked away from it, unless they are safe from hits or their own body is an attack, which strikes the enemy. Returns whether it hurt them.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `damage` | whole number | The energy it takes before the player's suits lessen it, a whole number from 0 up. |
-
-**Gives** boolean: whether it hurt the player: false where they were safe from hits, or struck the enemy instead.
-
-#### `on_touched_player(self)`
-
-Called when the enemy's touch has hurt the player.
 
 #### `require_body(self)`
 

@@ -15,7 +15,7 @@ namespace Game;
 public partial class PauseScreen
 {
     /// <summary>How wide each end of the backdrop kept as it is is: past its edge, into the grid.</summary>
-    private const int WideEnd = 16;
+    private int WideEnd => ScreenData().WideEnd;
 
     /// <summary>What the wide map's frame is drawn in: over the area's backdrop, under the map.</summary>
     private Node2D? _wide;
@@ -47,16 +47,15 @@ public partial class PauseScreen
         }
 
         _wideBy = WideBy();
-        int by = _pageShown == Page.Map && _shownArea.Length > 0 ? _wideBy : 0;
-        _map?.Widen(by / Data().Map.Cell);
-        foreach ((string way, Sprite2D arrow) in _arrows)
-            LayArrow(way, arrow, moved: way switch { "left" => -by, "right" => by, _ => 0 });
+        PauseMap map = MapPage();
+        int by = _pageShown == Page.Map && map.ShownArea.Length > 0 ? _wideBy : 0;
+        map.Widen(by);
 
         if (by == 0)
             return;
 
         // The backdrop's ends, moved out, and between each and the backdrop as it is, its column past the end drawn again.
-        PlacedPictureData backdrop = BackdropOf(_shownArea);
+        PlacedPictureData backdrop = map.Backdrop;
         Texture2D picture = Session.Content.LoadTexture(backdrop.Picture);
         int width = (int)picture.GetWidth(), height = Data().Frame.Min(bar => bar.Y) - backdrop.Y;
         int column = Data().Map.Cell;

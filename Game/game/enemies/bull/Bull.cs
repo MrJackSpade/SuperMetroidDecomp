@@ -5,7 +5,6 @@ using Engine.Content;
 using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
-using Game.Compatibility;
 using Godot;
 
 namespace Game.Enemies;
@@ -17,7 +16,7 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>Its timelines are "idle" and "shot".</remarks>
 [ModOverridable]
-public partial class Bull : Enemy
+public partial class Bull : Drifter
 {
     /// <inheritdoc/>
     public override BullValues Values => (BullValues)base.Values;
@@ -46,20 +45,8 @@ public partial class Bull : Enemy
     /// <summary>The updates it goes on waiting.</summary>
     private Countdown _wait;
 
-    /// <summary>The updates until its speed next changes.</summary>
-    private Countdown _interval;
-
     /// <summary>The updates it cannot be knocked again for.</summary>
     private Countdown _guard = Countdown.Over;
-
-    /// <summary>The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.</summary>
-    private int _angle;
-
-    /// <summary>Its speed, in pixels an update, of which it drifts at half.</summary>
-    private Pixels _speed;
-
-    /// <summary>What its speed next grows by, or lessens by as it slows; it changes itself each time.</summary>
-    private Pixels _gain;
 
     /// <summary>
     /// How much its gain of speed itself changes each time: its acceleration step from when it takes aim, and nothing
@@ -82,7 +69,7 @@ public partial class Bull : Enemy
     {
         Play("idle");
         _wait = Countdown.Of(Values.WaitUpdates);
-        _interval = Countdown.Of(AccelerationInterval);
+        Interval = Countdown.Of(AccelerationInterval);
     }
 
     /// <inheritdoc/>
@@ -112,7 +99,7 @@ public partial class Bull : Enemy
         /// <inheritdoc/>
         public override State<Bull> Step(Bull bull)
         {
-            bull._angle = bull.AngleToSamus();
+            bull.Angle = bull.AngleToSamus();
             bull._gainStep = Pixels.FromNumber(bull.Values.AccelerationStep);
             return new Gathering();
         }
@@ -124,17 +111,17 @@ public partial class Bull : Enemy
         /// <inheritdoc/>
         public override State<Bull> Step(Bull bull)
         {
-            if (bull._speed < Pixels.FromNumber(bull.MaximumSpeed) && bull.Tick(bull.AccelerationInterval))
+            if (bull.Speed < Pixels.FromNumber(bull.MaximumSpeed) && bull.Tick(bull.AccelerationInterval))
             {
-                bull._gain += bull._gainStep;
-                bull._speed += bull._gain;
+                bull.Gain += bull._gainStep;
+                bull.Speed += bull.Gain;
             }
 
             bull.Drift();
 
             // The cartridge counts the turn the short way round only when Samus's bearing is a half turn or more on
             // from its heading; one behind its heading it counts as it stands, which may be the long way round.
-            int turn = bull.AngleToSamus() - bull._angle;
+            int turn = bull.AngleToSamus() - bull.Angle;
             int off = turn >= Turns.PerTurn / 2 ? Turns.PerTurn - turn : Math.Abs(turn);
             if (off < bull.Values.OffTargetTurn)
                 return this;
@@ -149,19 +136,19 @@ public partial class Bull : Enemy
         /// <inheritdoc/>
         public override State<Bull> Step(Bull bull)
         {
-            if (bull._speed.IsZero || bull._speed.IsNegative || bull._gain.IsZero || bull._gain.IsNegative)
+            if (bull.Speed.IsZero || bull.Speed.IsNegative || bull.Gain.IsZero || bull.Gain.IsNegative)
             {
-                bull._gain = Pixels.Zero;
+                bull.Gain = Pixels.Zero;
                 bull._gainStep = Pixels.Zero;
-                bull._speed = Pixels.Zero;
+                bull.Speed = Pixels.Zero;
                 return new Waiting();
             }
 
             bull.Drift();
             if (bull.Tick(bull.DecelerationInterval))
             {
-                bull._gain -= bull._gainStep;
-                bull._speed -= bull._gain;
+                bull.Gain -= bull._gainStep;
+                bull.Speed -= bull.Gain;
             }
 
             return this;
@@ -196,31 +183,12 @@ public partial class Bull : Enemy
     {
         if (_guard.IsRunning)
             return;
-        _angle = CartridgeDrift.AngleOfKnock(hit.Direction);
+        Angle = CartridgeDrift.AngleOfKnock(hit.Direction);
         // The count between changes of speed runs on from where it stood.
-        _gain = Pixels.FromNumber(Values.KickAcceleration);
-        _speed = Pixels.FromNumber(Values.KickSpeed);
+        Gain = Pixels.FromNumber(Values.KickAcceleration);
+        Speed = Pixels.FromNumber(Values.KickSpeed);
         _doing.ChangeTo(new Slowing());
         _guard = Countdown.Of(Values.KickGuardUpdates);
         Play("shot", restart: true);
     }
-
-    /// <summary>Counts down the interval between changes of speed, and says when one is due.</summary>
-    /// <param name="interval">How many updates the next interval lasts, once this one is over.</param>
-    /// <returns>True on the update a change is due.</returns>
-    protected virtual bool Tick(int interval)
-    {
-        _interval = _interval.Stepped();
-        if (_interval.IsRunning)
-            return false;
-        _interval = Countdown.Of(interval);
-        return true;
-    }
-
-    /// <summary>The angle from it to Samus, 0 straight right and a quarter turn straight down.</summary>
-    /// <returns>The angle, in 256ths of a turn.</returns>
-    protected virtual int AngleToSamus() => CartridgeDrift.AngleToward(Position, Target);
-
-    /// <summary>Drifts one update along its line.</summary>
-    protected virtual void Drift() => Position += CartridgeDrift.Step(_angle, _speed);
 }

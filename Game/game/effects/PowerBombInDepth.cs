@@ -7,7 +7,7 @@ using Godot;
 namespace Game.Effects;
 
 /// <summary>
-/// A power bomb's explosion drawn anew (#4320, the experiment of #3999), in place of the cartridge's oval and its glow.
+/// A power bomb's explosion drawn anew (#4320, #3999), in place of the cartridge's oval and its glow.
 /// Over the fuse's last updates the picture within the blast's full reach is drawn in toward the bomb. As the fuse
 /// runs out the pinch is let go from the bomb outward: its release ripples out as a ring through the picture, a stone's
 /// ripple on a pond, the pinch still held beyond the ring until it passes (#4385), while the cartridge's first quick

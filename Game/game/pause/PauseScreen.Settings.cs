@@ -16,8 +16,81 @@ public partial class PauseScreen
     /// <summary>The letters of the settings' plate; null until they are first asked for.</summary>
     private LetterFont? _settingsLetters;
 
-    /// <summary>Whether L drops the settings rather than turning to the page before.</summary>
-    private bool LeftIsSettings => Menus.MainMenu.Drawn(Session);
+    /// <summary>The bar as the menus are drawn now: the settings can change that while the screen is up.</summary>
+    private Bar BarNow => Menus.MainMenu.Drawn(Session) ? _settingsBar ??= new SettingsBar(this) : s_bar;
+
+    private static readonly Bar s_bar = new();
+
+    private SettingsBar? _settingsBar;
+
+    /// <summary>The pause screen's bar as the cartridge has it: L and R turn through the pages, the options one of them.</summary>
+    private class Bar
+    {
+        /// <summary>The screen opens at the player's asking.</summary>
+        public virtual void Opened()
+        {
+        }
+
+        /// <summary>Whether L turns to the page before.</summary>
+        public virtual bool LeftTurnsBack => true;
+
+        /// <summary>Adds the options to <paramref name="ring"/>, the pages turned through, where they are one of them.</summary>
+        public virtual void AddOptions(List<Named> ring) => ring.Add(Named.Options);
+
+        /// <summary>What L and R turn to from the page at <paramref name="at"/> of <paramref name="ring"/>, <paramref name="next"/> being the one after it.</summary>
+        public virtual (Named? Left, Named? Right) Sides(List<Named> ring, int at, Named next) => (ring[(at + ring.Count - 1) % ring.Count], next);
+
+        /// <summary>How much wider the plates at both sides of the bar are than their pictures.</summary>
+        public virtual int Widened => 0;
+
+        /// <summary>Whether <paramref name="input"/> asks for the settings by the bar.</summary>
+        public virtual bool AsksForSettings(GameInput input) => false;
+
+        /// <summary>Shows the plate that names the options at <paramref name="at"/> in <paramref name="parent"/>, where the bar has one of its own; whether it did.</summary>
+        public virtual bool ShowsOptionsPlate(Node2D parent, Vector2 at) => false;
+    }
+
+    /// <summary>The bar with the menus' modern look: L is the settings' own on every page, and drops them over the page it is pressed on.</summary>
+    private sealed class SettingsBar(PauseScreen screen) : Bar
+    {
+        /// <summary>The planet the settings show is made while the screen opens, to be there as their sheet drops.</summary>
+        /// <inheritdoc/>
+        public override void Opened() => Menus.ZebesMap.Begin();
+
+        /// <inheritdoc/>
+        public override bool LeftTurnsBack => false;
+
+        /// <inheritdoc/>
+        public override void AddOptions(List<Named> ring)
+        {
+        }
+
+        /// <summary>The settings, and the next page round, none where there is but one.</summary>
+        /// <inheritdoc/>
+        public override (Named? Left, Named? Right) Sides(List<Named> ring, int at, Named next) => (Named.Options, ring.Count > 1 ? next : null);
+
+        /// <summary>For the settings' word to fit its own plate and the bar to stay even about its middle, each plate is widened toward EXIT.</summary>
+        /// <inheritdoc/>
+        public override int Widened
+        {
+            get
+            {
+                (LetterFont letters, string words) = screen.SettingsLettering();
+                return Math.Max(0, 2 * (int)screen.OptionsButtonWords.X + letters.WidthOf(words) - screen.OptionsButton.GetWidth());
+            }
+        }
+
+        /// <summary>L pressed, or its side of the bar clicked or tapped. Only as it goes down: held on from play or from the settings just closed, it drops none.</summary>
+        /// <inheritdoc/>
+        public override bool AsksForSettings(GameInput input) => input.WasPressed(Actions.MenuPageLeft) || PressedOn(input, screen._sides?.Left);
+
+        /// <inheritdoc/>
+        public override bool ShowsOptionsPlate(Node2D parent, Vector2 at)
+        {
+            screen.ShowSettingsPlate(parent, at);
+            return true;
+        }
+    }
 
     /// <summary>The settings' word and the letters it is written in: its own, or CONFIG in CONFIG's where a language's word has a letter they lack.</summary>
     private (LetterFont Letters, string Words) SettingsLettering()
@@ -28,23 +101,11 @@ public partial class PauseScreen
             : (_optionsButtonLetters ??= LetterFont.Read(Session.Content, "pause/config_letters.json"), Session.Text.Get("pause_config"));
     }
 
-    /// <summary>
-    /// How much wider the plates at both sides of the bar are than their pictures, each toward EXIT, for the settings' word to
-    /// fit its own and the bar to stay even about its middle; none where the bar is the cartridge's.
-    /// </summary>
-    private int Widened
-    {
-        get
-        {
-            if (!LeftIsSettings)
-                return 0;
-            (LetterFont letters, string words) = SettingsLettering();
-            return Math.Max(0, 2 * (int)OptionsButtonWords.X + letters.WidthOf(words) - OptionsButton.GetWidth());
-        }
-    }
+    /// <summary>How much wider the plates at both sides of the bar are than their pictures, each toward EXIT; none where the bar is the cartridge's.</summary>
+    private int Widened => BarNow.Widened;
 
     /// <summary>The bar's light edge, as the plates' own top rows have it; read as it is first shown, once <see cref="OptionsButton"/> is there.</summary>
-    private static Color BarEdge => s_barEdge ??= OptionsButton.GetImage().GetPixel(0, 0);
+    private Color BarEdge => s_barEdge ??= OptionsButton.GetImage().GetPixel(0, 0);
 
     private static Color? s_barEdge;
 
@@ -53,10 +114,11 @@ public partial class PauseScreen
     {
         if (Widened == 0)
         {
-            Place(parent, plate, at);
+            PauseDrawing.Place(parent, plate, at);
             return;
         }
 
+        EdgesData margins = ScreenData().OptionsButtonMargins;
         parent.AddChild(new ColorRect
         {
             Name = "Edge", Color = BarEdge, Position = at - new Vector2(1, 0), Size = plate.GetSize() + new Vector2(Widened + 2, 0),
@@ -65,7 +127,7 @@ public partial class PauseScreen
         parent.AddChild(new NinePatchRect
         {
             Name = "Plate", Texture = plate, Position = at, Size = plate.GetSize() + new Vector2(Widened, 0),
-            PatchMarginLeft = 2, PatchMarginTop = 2, PatchMarginRight = 3, PatchMarginBottom = 4,
+            PatchMarginLeft = margins.Left, PatchMarginTop = margins.Top, PatchMarginRight = margins.Right, PatchMarginBottom = margins.Bottom,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
         });
     }
@@ -84,18 +146,15 @@ public partial class PauseScreen
         });
     }
 
-    /// <summary>
-    /// Whether <paramref name="input"/> presses L where it is the settings' own, or clicks or taps its side of the bar. Only
-    /// as it goes down: held on from play or from the settings just closed, it drops none.
-    /// </summary>
-    private bool AsksForSettings(GameInput input) =>
-        LeftIsSettings && (input.WasPressed(Actions.MenuPageLeft) || PressedOn(input, _sides?.Left));
+    /// <summary>Whether <paramref name="input"/> asks for the settings by the bar.</summary>
+    private bool AsksForSettings(GameInput input) => BarNow.AsksForSettings(input);
 
     /// <summary>Drops the settings over the page showing, which stays as it is, once this update is done; L stays pressed till they lift.</summary>
     private void DropSettings()
     {
         Sound(_ => Sounds.SheetDrop);
         ShowPressed(_sides?.Left);
-        (_lit, _turn) = (Lit.OnOptionsPage, PageTurn.Loading);
+        _lit = Named.Options;
+        Turn().Load();
     }
 }

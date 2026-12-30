@@ -3,7 +3,6 @@ using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Mods;
 using Engine.Shared;
-using Game.Compatibility;
 
 namespace Game.Enemies;
 
@@ -24,7 +23,7 @@ namespace Game.Enemies;
 /// <para>Its timelines are "shut", "part_open" and "wide_open", drawn facing right and shown mirrored as it faces left.</para>
 /// </remarks>
 [ModOverridable]
-public partial class MouthCreature : Enemy
+public partial class MouthCreature : Drifter
 {
     /// <summary>The timelines of its mouth, by how far it is open.</summary>
     private const string Shut = "shut", PartOpen = "part_open", WideOpen = "wide_open";
@@ -40,12 +39,6 @@ public partial class MouthCreature : Enemy
 
     /// <summary>A mouth creature, floating still.</summary>
     public MouthCreature() => _doing = new StateMachine<MouthCreature>(this, new Waiting(Countdown.Over));
-
-    /// <summary>The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.</summary>
-    private int _angle;
-
-    /// <summary>Its speed, in pixels an update, of which it drifts at nearly half.</summary>
-    private Pixels _speed;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -77,41 +70,30 @@ public partial class MouthCreature : Enemy
             if (!_left.IsOver)
                 return this;
 
-            // It takes its line toward where Samus is, to drift along from its next turn, from no speed.
-            creature._angle = CartridgeDrift.AngleToward(creature.Position, creature.Target);
-            creature._speed = Pixels.Zero;
-            return new Chasing(Countdown.Of(creature.Values.AccelerationInterval));
+            // It takes its line toward where Samus is, to drift along from its next turn, from no speed and no gain of it.
+            creature.Angle = creature.AngleToSamus();
+            (creature.Speed, creature.Gain) = (Pixels.Zero, Pixels.Zero);
+            creature.Interval = Countdown.Of(creature.Values.AccelerationInterval);
+            return new Chasing();
         }
     }
 
     /// <summary>It drifts along its line, gathering speed, until she is well off it.</summary>
-    /// <param name="interval">The updates until its speed first grows.</param>
-    private sealed class Chasing(Countdown interval) : State<MouthCreature>
+    private sealed class Chasing : State<MouthCreature>
     {
-        /// <summary>The updates until its speed next grows.</summary>
-        private Countdown _interval = interval;
-
-        /// <summary>What its speed last grew by.</summary>
-        private Pixels _gain;
-
         /// <inheritdoc/>
         public override State<MouthCreature> Step(MouthCreature creature)
         {
             creature.Drift();
-            _interval = _interval.Stepped();
-            if (_interval.IsOver)
+            if (creature.Tick(creature.Values.AccelerationInterval) && creature.Speed < Pixels.FromNumber(creature.Values.MaximumSpeed))
             {
-                _interval = Countdown.Of(creature.Values.AccelerationInterval);
-                if (creature._speed < Pixels.FromNumber(creature.Values.MaximumSpeed))
-                {
-                    _gain += Pixels.FromNumber(creature.Values.AccelerationStep);
-                    creature._speed += _gain;
-                }
+                creature.Gain += Pixels.FromNumber(creature.Values.AccelerationStep);
+                creature.Speed += creature.Gain;
             }
 
             // How far she is off its line, the short way round, from where it has just moved to.
-            int off = Turns.Wrap(CartridgeDrift.AngleToward(creature.Position, creature.Target) - creature._angle);
-            return Math.Min(off, Turns.PerTurn - off) >= creature.Values.OffTargetTurn
+            int off = CartridgeDrift.OffLine(creature.Angle, creature.AngleToSamus());
+            return off >= creature.Values.OffTargetTurn
                 ? new Waiting(Countdown.Of(creature.Values.WaitUpdates))
                 : this;
         }
@@ -134,9 +116,9 @@ public partial class MouthCreature : Enemy
     }
 
     /// <summary>Drifts one update along its line, facing the way it goes; going straight up or down it faces as it did.</summary>
-    protected virtual void Drift()
+    protected override void Drift()
     {
-        PixelOffset step = CartridgeDrift.Step(_angle, _speed);
+        PixelOffset step = CartridgeDrift.Step(Angle, Speed);
         Position += step;
         if (step.X.IsZero)
             return;
@@ -158,8 +140,8 @@ public partial class MouthCreature : Enemy
     /// <summary>It has bitten her: it draws back, straight away from her.</summary>
     protected override void OnTouchedPlayer()
     {
-        _angle = Turns.Wrap(CartridgeDrift.AngleToward(Position, Target) + Turns.PerTurn / 2);
-        _speed = Pixels.FromNumber(Values.DrawBackSpeed);
+        Angle = Turns.Wrap(AngleToSamus() + Turns.PerTurn / 2);
+        Speed = Pixels.FromNumber(Values.DrawBackSpeed);
         _doing.ChangeTo(new DrawingBack(Countdown.Of(Values.DrawBackUpdates)));
     }
 }

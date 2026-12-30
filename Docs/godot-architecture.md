@@ -72,7 +72,7 @@ a person describing the game to someone would never mention it. Add it here when
   including its compatibility layer) and `assets/` (Super Metroid's art, audio and room layouts as plain, neutral,
   editable files). `engine/` never references `game/`. What is the project's own and yet data,
   what the definitions and equipment say, is in `game/world/`, laid out as the assets are, beneath them (`OwnFiles`). The
-  rooms are the cartridge's, and assets: the extractor writes them (#5821). The project's own pictures and sounds, those that are no part of the cartridge's, are kept with the asset
+  rooms are the cartridge's, and assets: the extractor writes them (#5821). The project's own pictures, sounds and font files, those that are no part of the cartridge's, are kept with the asset
   extractor (`Own/`, and `Shapes/` for the shapes it draws symbols and its own letters and figures from), which writes them into the assets with the rest.
 - [The type system](godot-types.md) gives the folder tree, every kind of type the game is made of, what each owns
   and manages, the rules for access and inheritance, and the questions that decide where a thing belongs. Work
@@ -320,7 +320,9 @@ rotation. That is small enough to own.
   of its own. Tiles keep to whole pixels of the room, and the HUD and the screens to whole pixels of the display.
   Nothing of play reads what is drawn: the view of play and everything placed by the view are in whole pixels.
 - One mover moves a body along one axis by a displacement and reports how far it got and what stopped it. The
-  player, enemies and projectiles all use it.
+  player, enemies and projectiles all use it. What flies straight at any angle and meets things a pixel at a time, as a
+  shot does, is moved along both axes at once (`Mover.MoveAlong`), and a move may ask its mover at each pixel whether
+  it carries on (`MoveOptions.AtEachPixel`): a shot meets what it comes upon so, and what it meets is its own to say.
 - Any actor may have a solid collider. A solid blocks the player and can be stood on, and when a solid moves, the
   mover carries what stands on it. Platforms, frozen enemies and anything else stood on work this one way.
   The solid asks whether it is ridden, moves, and gives its rider the whole pixels it went (`Riders`); in a turn taken
@@ -507,7 +509,7 @@ How what the player does becomes what Samus and the menus are told to do, by the
   - What code works out once on the computer for a shader is a picture of the look's own (`LookPicture`), written once and gone
     with the look, which pens draw and their shaders read a texel a pixel.
   - Words are written in the game's letterings (`pen:words`), and a character at a time in a font file of the mod's (`pen:glyph`,
-    `ContentLibrary.LoadFont`, #5471), so that some of a line can be in each, laid by how wide the font has each (`pen:glyph_width`). The font is kept until the mods are laid again.
+    `ContentLibrary.LoadFont`, #5471), so that some of a line can be in each, laid by how wide the font has each (`pen:glyph_width`). The font is kept until the mods are laid again. The game's own menus ask for theirs the same way, and say how each is drawn (`FontDrawing`): hard, smoothed, or as the pictures a font of emoji holds.
   - Where the room is solid (`reads_solid`, `LookSolid`) is a texel a tile, solid as a look's code is told at any of the tile's
     pixels. The room's tiles as they are drawn (`reads_tiles`, `LookTiles`), for a pass, are the pages the terrain draws its
     tiles' pictures from, with where on them each tile's picture lies and its part in front, and the picture behind the
@@ -729,7 +731,7 @@ How what the player does becomes what Samus and the menus are told to do, by the
     `VisorBand.DarkUnder`) until the words are drawn again. The lines' own widths go on timing how they are typed.
   - The message sees to its own opening, hold and closing as with no look (`MessageBoxMode`): it asks the looks nothing.
 - **A page of words in the HUD's style** (`HudPages`: the game over page, the warning at Ceres, the map of a saved game) is laid on a stage of its own where the
-  look of the style chosen draws pages (`HudStage.ForPage`), which the session has draw each frame shown. The page keeps its own
+  look of the style chosen draws pages (`HudStage.ForPage`; `HudStage.DrawsPages` says whether it does, of its data and code, with nothing made), which the session has draw each frame shown. The page keeps its own
   clock and tells the look how it stands (`HudPage`). A new such page is a name of `HudPages`, and what shows it says so.
   - The map of a saved game (`VisorSaveMapMode`) is shown in place of the cartridge's (`SaveMapMode`) where the look draws pages,
     but not while play is held to the cartridge's, nor for an area with no place among the `save_map` of `hud/styles.json`. What it
@@ -793,13 +795,9 @@ How what the player does becomes what Samus and the menus are told to do, by the
   room is compiled as the room is entered, on each visit, whatever was drawn before play, and a driver whose
   compiler cannot be called on several threads at once crashes there (#4898). Extending it: no class makes a `Shader` of
   its own; a filter's, read from a player's file, is the one exception, and goes with its filter.
-- **One graphics card's fault.** A driver can fail at a shader that breaks no rule and draws everywhere else, and no one
-  shader suits every driver there is. So a known fault is one card's, not everyone's: `CardFault` names what fails and the
-  cards it fails on, what draws it draws something else there that looks the same, and `ShaderSetup` leaves out what those
-  cards cannot draw. Everyone else is drawn what they were. Extending it: a card that fails as a known one does is added
-  to that fault, by the name the crash's screen gives; a fault of another kind is another `CardFault`, with a drawing for
-  it where the thing is drawn. The first is Godot's lighting in 3D (`LightingIn3D`, #4960), in whose place the thing's own
-  shader works the same light out (`WorkedOutLight`).
+- **Light in 3D.** 3D things work their own light out (`WorkedOutLight`) on every card: Godot's lit shader is never
+  drawn, as the drivers of several cards crash compiling it (#4960, #5886). Extending it: a 3D look is `unshaded`, and
+  shows light by working it out as `WorkedOutLight` does.
 - **The light's fields.** The light on a room's rock and in its open air is not worked out by Godot's lights
   (`LightFields`, #4737, #4892): Godot works a light out again for every lit item at every pixel of the display,
   and the rock's layers and the air, each lit whole by every light, were the dearest things a room drew. The room's
@@ -828,7 +826,8 @@ How what the player does becomes what Samus and the menus are told to do, by the
   (`SoftFlashes`), so nothing flashes from dark to full at once. A light asked each frame drawn moves once for each update
   of the look clock (`SteadyLight`), so a faster display steadies it no faster and a held game holds it: a glow that
   follows its picture's colours (`SurfaceEmission`), Kraid's eyes, Samus's body glow, the Wrecked Ship's sparks, the power
-  bomb's light and a hyper shot's rainbow. A room's colour effect, the lightning's among them, nears each step's colours
+  bomb's light, a hyper shot's rainbow, the lights of what enemies spit, of the blasts, of the charge flare and of the
+  pirates' eye beams, and the title's screens. A room's colour effect, the lightning's among them, nears each step's colours
   once an update as it steps (`ColourSteps.Steadies`), in place of showing them at once; its steps, their timing and their
   sounds are as they were, and nothing of play reads what it shows. With it off each light shows what it wants at once, as
   it did before the setting was, and does no more work than asking whether it is on. A look asks it as a condition of the
@@ -877,6 +876,10 @@ placed from the `ShownView` and fills the display, not the standard screen.
   `pieces`, each moved by the step. The library lays the picture so shown (`ContentLibrary.Laid`) and gives it a
   name, so it is lit, glows, changes colour and is seen by a look as any picture is. A thing that turns about as it
   plays is mirrored (`ActorVisual.Mirror`), which reads no other picture.
+- A step may name its `form`: what whatever draws the thing otherwise than by its picture draws for that step. The engine
+  carries the name (`TimelineStep.Form`, `ActorVisual.Form`) and reads nothing of it. The game's effects in depth go by it
+  (`effects/in_depth.json`, `forms`): nothing is known by a piece of its picture's or its timeline's name, so a step that
+  names no form is shown as its picture, whatever the picture is called.
 - Godot's `AnimationPlayer` and `SpriteFrames` are used only for motion that is purely for show, and never hold a
   direct reference to an asset file (type system, "Assets").
 - Every frame of an actor shares one origin. Frames are not centred independently.
@@ -964,7 +967,7 @@ placed from the `ShownView` and fills the display, not the standard screen.
   game makes is named for what it was made of (`InstalledMods.MadeManifest`).
 - A failure of a mod, as the mods are laid or in play, is a `ModFailure`: the mod, the file, the line and what is wrong. It
   is caught in `GameSession.Step`, and as the looks draw for a frame (`GameSession.DrawLooks`), which hand play to the
-  game's screen for it (`ModFailureMode`) and go on
+  game's screen for it (`ModFailureMode`, or `ModernModFailureMode` in the menus' modern look) and go on
   with nothing of the game it stopped. Every other exception still ends the program.
 - A saved game holds nothing of mods. Every game is played with them as the MODS page has them, on or off, with their options
   as they are there, at the version installed; TAS SYNC sets aside what changes play in every game. A recording names the
@@ -982,7 +985,7 @@ placed from the `ShownView` and fills the display, not the standard screen.
   its own, so that the folder moved or copied takes them along (#4860, #4791). Where earlier versions kept them on the
   device the game takes them in as it starts (`PlayerFiles.TakeIntoGame`): the saves and the mods in place of any there,
   the options where it has none. A value the options hold that its setting cannot be is taken away as it is read, the setting
-  having its default, and the player is told before the title (`ConfigurationRoot.PassedOver`, `SettingsPassedOverMode`, #5803). On Android, which deletes that folder as the game is uninstalled, the player may choose
+  having its default, and the player is told before the title (`ConfigurationRoot.PassedOver`, `SettingsPassedOverMode` or `ModernSettingsPassedOverMode`, #5803). On Android, which deletes that folder as the game is uninstalled, the player may choose
   another, of their own, for all three (#5091, `ChosenFolder`, `PlayerFiles.PathOfPlay`): the game asks before
   anything of them is opened (`ChosenFolderScreen`), just before the title, once the assets are made and the shaders drawn
   (#5169), the first time it starts, when the player asks from the options, and

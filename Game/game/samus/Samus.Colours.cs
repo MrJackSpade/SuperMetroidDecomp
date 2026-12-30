@@ -511,14 +511,14 @@ public partial class Samus
     }
 
     /// <summary>
-    /// The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw
+    /// The colouring she shows now that her body glows with (#3999): the speed booster's, the screw
     /// attack's, the pseudo screw attack's, a full charge's pulse's (#4397) or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal
     /// flash; null otherwise. Presentation alone: nothing of play reads it.
     /// </summary>
     internal virtual string? BodyGlowShade { get; private set; }
 
     /// <summary>
-    /// Whether her body shines as a lamp does now (the experiment of #3999): through a shinespark, a crystal flash and the
+    /// Whether her body shines as a lamp does now (#3999): through a shinespark, a crystal flash and the
     /// screw attack's spin,
     /// when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark.
     /// Presentation alone: nothing of play reads it.

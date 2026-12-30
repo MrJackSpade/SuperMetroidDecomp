@@ -49,21 +49,6 @@ internal sealed class HudNames
     /// <summary>The channel a name's sound plays on, so that a new name's takes the place of the last one's.</summary>
     private const string SoundChannel = "hud_name";
 
-    /// <summary>How many updates a name shows for.</summary>
-    public const int ShownFor = 180;
-
-    /// <summary>How many updates in, a name's first letter begins to settle, how many after it the next, and how many each is scrambled for; and over how many updates the rules draw outward.</summary>
-    private const int LettersFrom = 6, LetterApart = 3, LetterScrambled = 4, RulesDrawnBy = 5;
-
-    /// <summary>
-    /// How many updates in all a boss must show itself to be named, so that one dropping in has landed; not in a row, so that one
-    /// that keeps darting in and out, as Draygon swooping past, is named too.
-    /// </summary>
-    private const int BossSeenFor = 45;
-
-    /// <summary>How solid a boss must be shown to be seen.</summary>
-    private const double SeenSolid = 0.5;
-
     private readonly HudNamesData _data;
     private readonly LetterFont _letters, _small;
 
@@ -111,7 +96,7 @@ internal sealed class HudNames
         else if (_shown is { } shown)
         {
             shown.Updates++;
-            if (shown.Room != room || shown.Updates >= ShownFor)
+            if (shown.Room != room || shown.Updates >= _data.ShownFor)
                 _shown = null;
         }
 
@@ -145,17 +130,17 @@ internal sealed class HudNames
 
         string said = string.Join('\n', lines);
         var written = new List<HudName.Line>();
-        string[] now = (moves ? Settling(said, shown.Updates - LettersFrom, _data.Scrambled) : said).Split('\n');
+        string[] now = (moves ? Settling(said, shown.Updates - _data.LettersFrom, _data.Scrambled, _data) : said).Split('\n');
         for (int line = 0; line < now.Length; line++)
             Write(now[line], width, top + line * (at.Line + at.LineGap), under: false);
         if (under > 0)
         {
-            string small = moves ? Settling(shown.Under, shown.Updates - LetterApart * said.Length - LettersFrom, _data.UnderScrambled) : shown.Under;
+            string small = moves ? Settling(shown.Under, shown.Updates - _data.LetterApart * said.Length - _data.LettersFrom, _data.UnderScrambled, _data) : shown.Under;
             Write(small, under, top + tall + at.LineGap, under: true);
         }
 
         var rules = new List<Rect2>();
-        float come = moves ? Math.Clamp(shown.Updates / (float)RulesDrawnBy, 0, 1) : 1, drawn = place.Rule * come * come * (3 - 2 * come);
+        float come = moves ? Math.Clamp(shown.Updates / (float)_data.RulesDrawnBy, 0, 1) : 1, drawn = place.Rule * come * come * (3 - 2 * come);
         if (drawn > 0)
         {
             int left = place.Middle - width / 2;
@@ -168,7 +153,7 @@ internal sealed class HudNames
         var takes = new Rect2I(place.Middle - reach, top - 2, 2 * reach, 5 + tall + (under > 0 ? at.LineGap + at.Line : 0));
         return new Showing(
             written, rules, place, UnderStrip: atTop is null, shown.Whole, shown.Under, shown.IsBoss,
-            Reads: shown.Updates > 0 && (!moves || shown.Updates >= LettersFrom + SettledBy(said)), shown.Updates, takes);
+            Reads: shown.Updates > 0 && (!moves || shown.Updates >= _data.LettersFrom + SettledBy(said)), shown.Updates, takes);
 
         // Each line is centred in the width of the words it settles to.
         void Write(string text, int wide, int y, bool under) =>
@@ -193,7 +178,7 @@ internal sealed class HudNames
         [.. now.Lines.Select(line => new HudNameLine(
             line.Text, line.At.X, line.At.Y, line.Under ? _data.UnderLettering : _data.Lettering, LookColour.Of(line.Under ? new Color(_data.UnderColour) : Colors.White)))],
         [.. now.Rules.Select(rule => new LookRect(rule.Position.X, rule.Position.Y, rule.Size.X, rule.Size.Y))], LookColour.Of(new Color(_data.RuleColour)),
-        now.Whole, now.Under, now.IsBoss, now.Reads, now.Updates, ShownFor, now.Stands.Middle, now.Stands.Rule, now.Stands.TwoLines, now.UnderStrip,
+        now.Whole, now.Under, now.IsBoss, now.Reads, now.Updates, _data.ShownFor, now.Stands.Middle, now.Stands.Rule, now.Stands.TwoLines, now.UnderStrip,
         new LookRect(now.Takes.Position.X, now.Takes.Position.Y, now.Takes.Size.X, now.Takes.Size.Y));
 
     /// <summary>A name on two lines, broken at the space that leaves its longer line shortest, the later on a tie; a single word stays one line.</summary>
@@ -234,22 +219,23 @@ internal sealed class HudNames
 
     /// <summary>
     /// The words as they settle, so many updates in: each letter one of <paramref name="scrambled"/> a moment, then itself, left to right.
-    /// A space or a line's end is there from the first.
+    /// A space or a line's end is there from the first. How far apart the letters begin and how long each is scrambled are as <paramref name="timing"/> has them.
     /// </summary>
-    internal static string Settling(string words, int updates, string scrambled) => string.Create(words.Length, (words, updates, scrambled), static (shown, told) =>
+    internal static string Settling(string words, int updates, string scrambled, HudNamesData timing) =>
+        string.Create(words.Length, (words, updates, scrambled, apart: timing.LetterApart, scrambledFor: timing.LetterScrambled), static (shown, told) =>
     {
         for (int index = 0; index < shown.Length; index++)
         {
             char letter = told.words[index];
-            int at = index * LetterApart;
-            shown[index] = letter is ' ' or '\n' || told.updates >= at + LetterScrambled ? letter
+            int at = index * told.apart;
+            shown[index] = letter is ' ' or '\n' || told.updates >= at + told.scrambledFor ? letter
                 : told.updates < at ? ' '
                 : told.scrambled[(int)((index * 374761393L + told.updates / 2 * 668265263L) % (1L << 32) % told.scrambled.Length)];
         }
     });
 
     /// <summary>How many updates words take to settle: from then each letter is itself.</summary>
-    private static int SettledBy(string words) => (words.Length - 1) * LetterApart + LetterScrambled;
+    private int SettledBy(string words) => (words.Length - 1) * _data.LetterApart + _data.LetterScrambled;
 
     /// <summary>What the stations of a room are called; none without a station.</summary>
     private static string? StationWords(Room room)
@@ -281,9 +267,9 @@ internal sealed class HudNames
             if (!fight.HasStarted || fight.IsFinished || fight.GetNodeOrNull(fight.Boss) is not Enemy { HasRisenToFight: true } boss
                 || !_data.Bosses.TryGetValue(Path.GetFileNameWithoutExtension(boss.DataFile), out string? words))
                 continue;
-            if (ShowsItself(boss, room, session.Shown.RectOf(session.Camera)))
+            if (ShowsItself(boss, room, session.Shown.RectOf(session.Camera), _data.SeenSolid))
                 _bossSeen++;
-            _bossNamed = _bossSeen >= BossSeenFor;
+            _bossNamed = _bossSeen >= _data.BossSeenFor;
             return _bossNamed ? words : null;
         }
 
@@ -294,16 +280,17 @@ internal sealed class HudNames
     /// Whether a boss shows itself: half of its pictures shown at least half solid, or a quarter of the view for one too big to show half,
     /// lie in <paramref name="view"/>, and it can be shot there, or has nothing to shoot or touch at all. A picture's edge is no proof:
     /// Draygon's reaches the view before he does. Nor is a picture alone: Kraid's lies in view under the floor before he rises, and
-    /// Ridley's in the dark before he comes out of it. Phantoon, fading in, has nothing to shoot or touch.
+    /// Ridley's in the dark before he comes out of it. Phantoon, fading in, has nothing to shoot or touch. A picture is seen that is shown
+    /// at least <paramref name="solid"/> solid.
     /// </summary>
-    private static bool ShowsItself(Enemy boss, Room room, PixelRect view)
+    private static bool ShowsItself(Enemy boss, Room room, PixelRect view, double solid)
     {
         Collider[] parts = [.. EntityNode.CollidersOf(boss).Where(part => part.Enabled && part.Role is ColliderRole.Hurtbox or ColliderRole.Hitbox)];
         if (parts.Length > 0 && !(boss.IsHitBy(HitSide.Player) && parts.Any(part => part.Role == ColliderRole.Hurtbox && part.RoomRect.Overlaps(view))))
             return false;
         var shown = new Rect2(view.Left, view.Top, view.Width, view.Height);
         double seen = 0, whole = 0;
-        foreach (SeenPicture picture in boss.Visuals.Select(visual => SeenPicture.Of(visual, room)).OfType<SeenPicture>().Where(picture => picture.Solidity >= SeenSolid))
+        foreach (SeenPicture picture in boss.Visuals.Select(visual => SeenPicture.Of(visual, room)).OfType<SeenPicture>().Where(picture => picture.Solidity >= solid))
         {
             seen += picture.Place.Intersection(shown).Area;
             whole += picture.Place.Area;

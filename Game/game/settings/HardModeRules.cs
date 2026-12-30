@@ -19,19 +19,20 @@ namespace Game.Settings;
 /// </summary>
 public static class HardModeRules
 {
+    /// <summary>The data file of what hard mode does that is this game's own to read (<see cref="HardModeData"/>).</summary>
+    public const string DataFile = "difficulties_hard.json";
+
     /// <summary>
     /// What a save station fills in hard mode before it asks to save, as VARIA's refill does
     /// (<see cref="SaveRefill"/>): her energy and her reserve by five an update, her Missiles, Super Missiles and Power
-    /// Bombs by two.
+    /// Bombs by two, as <see cref="DataFile"/> has them.
     /// </summary>
-    public static IReadOnlyList<SaveRefillData> SaveRefills { get; } =
-    [
-        new() { Amount = Amounts.Energy, EachUpdate = 5 },
-        new() { Amount = Amounts.ReserveEnergy, EachUpdate = 5 },
-        new() { Amount = Amounts.Missiles, EachUpdate = 2 },
-        new() { Amount = Amounts.SuperMissiles, EachUpdate = 2 },
-        new() { Amount = Amounts.PowerBombs, EachUpdate = 2 },
-    ];
+    /// <param name="session">The game, whose content the data file is read from.</param>
+    public static IReadOnlyList<SaveRefillData> SaveRefills(GameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.Content.Data<HardModeData>(DataFile).SaveRefills;
+    }
 
     /// <summary>How many 65536ths of a point of energy one point is: the cartridge keeps parts of a point so.</summary>
     private const int PartsPerPoint = 0x10000;

@@ -3,6 +3,8 @@ using Engine.Shared;
 using Engine.Tests;
 using Engine.World;
 using Game.Menus;
+using Game.Demos;
+using Game.Loading;
 
 namespace Game.Tests.Glitches;
 

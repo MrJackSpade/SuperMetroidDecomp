@@ -21,28 +21,10 @@ namespace Game.Enemies;
 [ModOverridable]
 public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
 {
-    private static readonly Pixels FallAcceleration = Pixels.FromNumber(7 / 256.0);
-
-    /// <summary>The speed across it loses each update of its first fall.</summary>
-    private static readonly Pixels FallDrag = Pixels.FromNumber(1 / 128.0);
-
-    /// <summary>The speed down each bounce starts with, which is up.</summary>
-    private static readonly Pixels BounceRise = Pixels.FromWhole(-2);
-
-    /// <summary>The speed across of every bounce, whichever way it goes.</summary>
-    private static readonly Pixels BounceSpeed = Pixels.FromNumber(7 / 16.0);
-
-    /// <summary>How hard each bounce in turn is pulled back down.</summary>
-    private static readonly Pixels[] BounceGravities =
-    [
-        Pixels.FromNumber(1 / 16.0), Pixels.FromNumber(1 / 8.0), Pixels.FromNumber(1 / 4.0), Pixels.FromNumber(7 / 16.0),
-        Pixels.FromNumber(11 / 16.0), Pixels.FromNumber(15 / 16.0), Pixels.FromNumber(19 / 16.0), Pixels.FromNumber(23 / 16.0),
-    ];
-
     /// <summary>How fast it moves, across and down, begun at the velocity it was launched with.</summary>
     private PixelVelocity _speed;
 
-    /// <summary>The number in <see cref="BounceGravities"/> of the bounce it is in; -1 in its first fall, and past the last when it bursts.</summary>
+    /// <summary>The number in <see cref="MotherBrainBombValues.BounceGravities"/> of the bounce it is in; -1 in its first fall, and past the last when it bursts.</summary>
     private int _bounce = -1;
 
     /// <summary>How many flames follow one another each way from its burst.</summary>
@@ -76,13 +58,13 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
     protected override void BeforeTravel(Room room)
     {
         // It looks for a burst before all else, where its last turn left it. The burst goes on as it was.
-        if (room.Projectiles.OfType<BombBurst>().Any(burst => burst.Reaches(Area)))
+        if (BombBursts.AnyReaches(room, Area))
         {
             GoBombed(room);
             return;
         }
 
-        if (_bounce >= BounceGravities.Length)
+        if (_bounce >= Values.BounceGravities.Count)
         {
             Burst(room);
             return;
@@ -91,14 +73,14 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
         Pixels pull;
         if (_bounce >= 0)
         {
-            pull = BounceGravities[_bounce];
+            pull = Values.BounceGravities[_bounce];
         }
         else
         {
             // On its first fall it loses its speed across as it goes.
-            Pixels across = _speed.X.Abs() - FallDrag;
+            Pixels across = _speed.X.Abs() - Values.FallDrag;
             _speed = _speed.WithX(across.IsNegative ? Pixels.Zero : _speed.X.IsNegative ? -across : across);
-            pull = FallAcceleration;
+            pull = Values.FallAcceleration;
         }
 
         _speed = _speed.WithY(_speed.Y + pull);
@@ -108,7 +90,7 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
         if (Position.Y.Whole < Values.Floor)
             return;
         Position = new PixelPosition(Position.X, Position.Y.WithWhole(Values.Floor));
-        _speed = new PixelVelocity(_speed.X.IsNegative ? -BounceSpeed : BounceSpeed, BounceRise);
+        _speed = new PixelVelocity(_speed.X.IsNegative ? -Values.BounceSpeed : Values.BounceSpeed, Values.BounceRise);
         _bounce++;
     }
 

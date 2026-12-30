@@ -29,12 +29,6 @@ public partial class BombBurst : Projectile
     /// </summary>
     private static readonly Pixels SentSpeed = Pixels.FromNumber((240 + 256) / 256.0);
 
-    /// <summary>
-    /// The width and height of a beam's explosion and of a missile's, in pixels. The cartridge's beam's explosion is its
-    /// middle point alone; this is the least a projectile that meets anything may be.
-    /// </summary>
-    private const int BeamExplosionSize = 2, MissileExplosionSize = 16;
-
     /// <summary>Whether it is one that was sent on, and flies.</summary>
     private bool _sent;
 
@@ -78,7 +72,7 @@ public partial class BombBurst : Projectile
         if (shown.EndingEffect.Length == 0)
             throw new InvalidOperationException($"The burst of a bomb was sent on as the explosion of a {(asBeams ? "beam" : "missile")} that has none.");
 
-        int size = asBeams ? BeamExplosionSize : MissileExplosionSize;
+        int size = asBeams ? samus.Values.BombBurstBeamExplosionSize : samus.Values.BombBurstMissileExplosionSize;
         ProjectileSettings settings = missile.Projectile with
         {
             Width = size,

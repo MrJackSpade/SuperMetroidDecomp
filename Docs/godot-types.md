@@ -96,7 +96,11 @@ res://
     enemies/<name>/  bosses/<name>/  objects/<name>/  rooms/<area>/  effects/
     world/         the project's own data, laid out as the assets are: definitions, equipment, the opening's own rooms
     hud/  pause/  menus/  cinematics/  escape/  settings/  assists/
-    fonts/  icon/  the project's own font files, and the pictures a program is known by
+    ways_to_play/  the ways to play that mods give: the world their code reads and lays out anew, and their screens
+    loading/       a game loaded, and play brought up from black after it
+    demos/         the title's demos, and the game as the menus play a scene of it
+    messages/      the messages of play written out: the items', the stations' and the gunship's
+    fonts/  icon/  the licences and archives of the fonts the project ships, and the pictures a program is known by
     data/          the names this game's code refers to
     saves/  sprites/  musicpacks/    what players import
     assets/        the making of the assets from the player's ROM, as the game starts
@@ -454,7 +458,7 @@ kind any game would use, `game/objects/<name>/` for one only this game has.
 | `Hazard` | Hitting the player on contact, without being killable. |
 | `Fixture` | Standing in the room and being seen: a statue, a frame, a column, one thing with a picture of its own where the cartridge drew it out of the room's tiles. It shows a timeline of its data file, shakes with the rock, and may be there only while a change to the layout is applied or until one is. Nothing of play reads it; what is solid where it stands is the layout's. |
 | `BossEncounter` | Starting the boss and recording the defeat. |
-| `Relay` | Turning a word it is told into a patch of the terrain. |
+| `Relay` | Turning a word it is told into what the room does about it: a patch of the terrain at once or at the terrain's own turn, the liquid sent somewhere or stilled, facts recorded, where the player is kept in the view, the room recoloured, the view's edge moved, things beside it shown, hidden or told a word if they are in the room (`RelayRule`). |
 | `Creature` (base) | A harmless animal that moves by its own behaviour and cannot be hurt. |
 
 **Barriers and exits.** What a door is made of is two separate things, and neither knows about the other. A room's file says a
@@ -668,7 +672,7 @@ updates one of them gives exactly is built of it; one that differs in a stage ke
 | Component | Job |
 | --- | --- |
 | `Collider` | A rectangle with a role: body, hurtbox, hitbox or solid. Holds no behaviour. |
-| `Mover` | Moving a body through terrain and solids, one axis at a time, and reporting what stopped it. |
+| `Mover` | Moving a body through terrain and solids, one axis at a time, or along both for what flies straight at an angle, and reporting what stopped it. |
 | `Health` | Current and maximum health, and reporting when it runs out. |
 | `StateMachine`, `State` (base), `Pause` | One current state; each holds its own data and names what it changes to, and is called by its class's name for a check or a mod to read. It serves an enemy, a boss or a room object as it does the player: each stage is a small class nested in the thing, its data the parameters it is made with, and a wait between two stages is a `Pause`. A stage kept as a value of an enumeration, with every stage's data as fields of the whole thing, is the older way, replaced as each thing is next worked on. |
 | `TimelinePlayer` | Stepping a `FrameTimeline` once per update, and reporting the step and any cue reached. The owner acts on the cue. An enemy with parts that each move by themselves, a head, an arm and a tail, has the engine keep a player for each by the part's name (`Enemy.PlayPart`, `StepParts`, `OnPartCue`), and keeps none of its own. |
@@ -768,14 +772,16 @@ in `game/pause/`, its HUD in `game/hud/`, and what each setting is in `game/sett
   (`WorldLight.SoftensFlashes`) each moves by a fifth of its peak an update at most (`SoftFlashes`), and with it off each is
   what it wants.
 - **An effect drawn in three dimensions** (`game/effects/`, in `ShotsInDepth`'s scenes) is designed from what its pictures
-  mean, not from their pixels: a reimagining of the sprite, not a copy of it.
+  mean, not from their pixels: a reimagining of the sprite, not a copy of it. Which effect a thing is given is said by the
+  form the step of the timeline it shows names (`ActorVisual.Form`), and what each form is drawn as by data
+  (`InDepthData.Forms`, `effects/in_depth.json`): a mod's own shot or effect is given one by naming a form on its steps.
 
 **Audio and input**
 
 | Type | Job | Does not |
 | --- | --- | --- |
 | `AudioDirector` | Playing the music and the sounds the session's `ISoundFlow` has started. | Affect gameplay by its timing. |
-| `InputSampler`, `IInputSource` | Producing one `InputSample` per update, of what the player does, from their devices or a recording. | Let anything else read devices, or say what is meant. |
+| `InputSampler`, `IInputSource` | Producing one `InputSample` per update, of what the player does and which controllers they have (`DevicesUsed`), from their devices or a recording. | Let anything else read devices, or say what is meant. |
 | `InputMapping` | The player's buttons for each input of a control scheme: read, bound and put back. A scheme on the buttons the options have always kept says what name each input's are under. | Know what an input is for. |
 | `ButtonMapping`, `ControllerSetup` | What a page of buttons works by: the button pressed, which input takes it and which give it up, the buttons no row is given, a button's name in the game's words; and the making of a layout for a controller that reports its controls wrongly. A game one of whose schemes is bound another way says how. | Draw anything, or know what an input is for. |
 | `TouchScheme` (base), `ScriptedScheme`, `ScriptedTouchScheme`, `SchemeCode` (base), `InstalledSchemes` (base) | A scheme with controls of its own laid over play; a mod's scheme, its data and its code; the schemes there are to choose from, the game's own and the mods', and the one in use. | Say which schemes are a game's own, or what code is told of its player: the game's classes made from them do. |
@@ -809,7 +815,7 @@ in `game/pause/`, its HUD in `game/hud/`, and what each setting is in `game/sett
 | `LookSolid`, `LookTiles` | Where the room is solid, and its tiles and the picture behind it as they are drawn, for the shaders of the looks that ask, one for all of them. | Exist where no look asks, or be written but when the room's tiles change. |
 | `LookPass`, `LookBits` | A picture a look's shader draws anew from its last; the bits of one kind a look has thrown. | Be read back from the graphics card; be moved by a look's code. |
 | `LookLights`, `LightOptions` | The lights a look makes each frame, a mod's or the game's own; what a light has beyond its place, reach, strength and colour. | Light by a route of their own, or have a depth among the room's pictures. |
-| `HudStage`, `HudFacts`, `HudPage`, `HudDepths` | Where a look of the HUD, or a page of words in its style, is shown; what the HUD shows, and how such a page stands, as the look sees them; the depths its pens draw at. | Exist with one of the game's own styles, or draw the HUD: the game's HUD does. |
+| `HudStage`, `HudFacts`, `HudPage`, `HudDepths` | Where a look of the HUD, or a page of words in its style, is shown; what the HUD shows, a record of the game's own that the engine hands the look untyped, and how such a page stands, as the look sees them; the depths its pens draw at. | Exist with one of the game's own styles, or draw the HUD: the game's HUD does. |
 | `MessageLooks`, `SeenMessage`, `MessageDepths`; the game's `SeenBandMessage` | The looks of one message on a band, and how far each line they draw reaches; the message as they see it; the depth their pens draw at. | Exist where no mod gives such a look or the message is in the cartridge's box, or open, hold or close the message. |
 | `LookSignals`, `LookSignal` | What play tells looks has happened, by name, told after the update. | Carry anything play follows. |
 | `IOnlyLook`, `ISeenInItsPlace`, `IDrawnByLook` | A thing only looked at that a look's `load_` takes the place of, and one that hands that look what it sees of it; a thing play needs that a look's `draw_` draws. | Name what takes them over in data. |
@@ -875,7 +881,7 @@ story waits for.
 
 **Play rules.** The small rules of the engine's own play that a game may have another way are one record its definition
 gives (`PlayRules`, `GameDefinition.PlayRules`): whether an enemy answers one shot a turn, whether a barrier takes only the
-last hit, how a liquid waits and where its surface begins, how far in the view asks after a screen. Each is the plain way unless the game says otherwise, and no
+last hit, how a liquid waits and where its surface begins, how far in the view asks after a screen, and its numbers: how long a hurt enemy flashes, the clock's periods, how far the view drifts past a closed screen. Each is the plain way unless the game says otherwise, and no
 mod answers them: they are the game's, where a decision is a rule a mod may change.
 
 **Decision.** A rule of play that could go another way: a question by name, answered the plain way (`Decision.Plainly`) unless the game

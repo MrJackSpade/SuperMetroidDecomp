@@ -164,6 +164,13 @@ internal sealed partial class RoomFileWriter
     {
         private readonly RoomContext _context;
 
+        /// <summary>
+        /// A gate's waits, in updates: from the one it opens on to the one its column has risen out of sight, four blocks at a
+        /// pixel an update; and from the one it starts to shut on to the one its column starts down, the open gate's wait.
+        /// </summary>
+        private const int GateRiseUpdates = 64;
+        private const int GateLowerDelay = 16;
+
         // The caps of the room by their blocks, in the order they were put there; each with what stands with it.
         private readonly OrderedDictionary<(int X, int Y), List<Placed>> _caps = [];
 
@@ -193,6 +200,8 @@ internal sealed partial class RoomFileWriter
                     Placed gate = Placed.Of("objects/gate.json", "Gate");
                     gate.At = Corner(placement.Block.X, placement.Block.Y);
                     gate.Enemy = false;
+                    gate.Settings["rise_updates"] = GateRiseUpdates;
+                    gate.Settings["lower_delay"] = GateLowerDelay;
                     gates[(placement.Block.X, placement.Block.Y)] = gate;
                     Things.Add(gate);
                 }
@@ -586,12 +595,11 @@ internal sealed partial class RoomFileWriter
             // patch that shows the tank so.
             Placed glass = Placed.Of("bosses/mother_brain_glass.json", "MotherBrainGlass")
                 .With("always_active", true)
-                .With("records_fact", "mother_brain_glass_destroyed")
 
                 // Mother Brain finds her glass and turrets by the group they share.
                 .With("group", "mother_brain");
             glass.At = Corner(block.X, block.Y);
-            glass.OnlyWhen = RoomJson.None([RoomJson.Fact("mother_brain_glass_destroyed"), RoomJson.Fact("mother_brain_defeated")]);
+            glass.OnlyWhen = RoomJson.None([RoomJson.Fact(MotherBrainGlassGone), RoomJson.Fact("mother_brain_defeated")]);
             Things.Add(glass);
         }
 

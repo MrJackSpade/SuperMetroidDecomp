@@ -6,6 +6,7 @@ using Engine.Input;
 using Engine.Shared;
 using Engine.Ui;
 using Godot;
+using Game.Loading;
 
 namespace Game.Menus;
 

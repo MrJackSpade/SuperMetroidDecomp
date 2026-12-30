@@ -7,7 +7,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 A Bull: a floating bag of gas that waits a moment, takes aim at Samus, and drifts toward where she was, gathering speed; once she is well off its line it slows to a stop and starts again. A shot that cannot hurt it knocks it away the way the shot was going. Nothing in the room stops it.
 
-It has all a [enemy](code-enemy.md) has.
+It has all a [drifter](code-drifter.md) has.
 
 A mod's code may take the place of any of what is under "what your code may give", for a thing whose data names the code. What it leaves out goes on as the game's own. The game's own of each is called by its name after `base_`, as `self:base_behave()`: given what the function takes, or, where that holds a hit, nothing, as it is given again what your function was. It is for your own thing alone.
 
@@ -55,26 +55,6 @@ Sets it: the speed at which it stops gathering more, as a number of pixels.
 | --- | --- | --- |
 | `maximum_speed` | number | The speed at which it stops gathering more, as a number of pixels. |
 
-#### `self:tick(interval)`
-
-Counts down the interval between changes of speed, and says when one is due.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `interval` | whole number | How many updates the next interval lasts, once this one is over. |
-
-**Gives** boolean: true on the update a change is due.
-
-#### `self:angle_to_samus()`
-
-The angle from it to Samus, 0 straight right and a quarter turn straight down.
-
-**Gives** whole number: the angle, in 256ths of a turn.
-
-#### `self:drift()`
-
-Drifts one update along its line.
-
 #### `self:doing()`
 
 What it is doing, each stage of it a state of its own.
@@ -95,20 +75,6 @@ Sets it: the updates it goes on waiting.
 | --- | --- | --- |
 | `wait` | whole number of updates left | The updates it goes on waiting. |
 
-#### `self:interval()`
-
-The updates until its speed next changes.
-
-**Gives** whole number of updates left.
-
-#### `self:set_interval(interval)`
-
-Sets it: the updates until its speed next changes.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `interval` | whole number of updates left | The updates until its speed next changes. |
-
 #### `self:guard()`
 
 The updates it cannot be knocked again for.
@@ -122,48 +88,6 @@ Sets it: the updates it cannot be knocked again for.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `guard` | whole number of updates left | The updates it cannot be knocked again for. |
-
-#### `self:angle()`
-
-The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.
-
-**Gives** whole number.
-
-#### `self:set_angle(angle)`
-
-Sets it: the line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `angle` | whole number | The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down. |
-
-#### `self:speed()`
-
-Its speed, in pixels an update, of which it drifts at half.
-
-**Gives** number.
-
-#### `self:set_speed(speed)`
-
-Sets it: its speed, in pixels an update, of which it drifts at half.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `speed` | number | Its speed, in pixels an update, of which it drifts at half. |
-
-#### `self:gain()`
-
-What its speed next grows by, or lessens by as it slows; it changes itself each time.
-
-**Gives** number.
-
-#### `self:set_gain(gain)`
-
-Sets it: what its speed next grows by, or lessens by as it slows; it changes itself each time.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `gain` | number | What its speed next grows by, or lessens by as it slows; it changes itself each time. |
 
 #### `self:gain_step()`
 
@@ -223,23 +147,3 @@ Knocks it away along `hit`, unless a knock not long before still guards it.
 | `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
 | `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
 | `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
-
-#### `tick(self, interval)`
-
-Counts down the interval between changes of speed, and says when one is due.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `interval` | whole number | How many updates the next interval lasts, once this one is over. |
-
-**Gives** boolean: true on the update a change is due.
-
-#### `angle_to_samus(self)`
-
-The angle from it to Samus, 0 straight right and a quarter turn straight down.
-
-**Gives** whole number: the angle, in 256ths of a turn.
-
-#### `drift(self)`
-
-Drifts one update along its line.

@@ -35,34 +35,19 @@ public partial class Dachora : Creature
 
     /// <summary>How near Samus must come for it to start, in pixels across and down.</summary>
     [Export]
-    public virtual Vector2I StartsWithin { get; set; } = new(96, 64);
+    public virtual Vector2I StartsWithin { get; set; }
 
     /// <summary>How far across the room it turns back when running left, in pixels.</summary>
     [Export]
-    public virtual int TurnsBackAt { get; set; } = 96;
+    public virtual int TurnsBackAt { get; set; }
 
     /// <summary>How far across the room the foot of its shaft is, in pixels: running right, it shoots up from here.</summary>
     [Export]
-    public virtual int ShootsUpAt { get; set; } = 1152;
+    public virtual int ShootsUpAt { get; set; }
 
     /// <summary>How fast things fall here, in pixels an update each update.</summary>
     [Export]
-    public virtual double Gravity { get; set; } = 0.109375;
-
-    /// <summary>The fastest it runs, in pixels an update, at which it is heard and glows.</summary>
-    private static readonly Pixels TopSpeed = Pixels.FromWhole(8);
-
-    /// <summary>The speed at which its legs are first shown going faster, in pixels an update.</summary>
-    private static readonly Pixels FastSpeed = Pixels.FromWhole(4);
-
-    /// <summary>How much faster it runs each update until it is at its fastest.</summary>
-    private static readonly Pixels Acceleration = Pixels.FromNumber(1 / 16.0);
-
-    /// <summary>The fastest it falls, in pixels an update.</summary>
-    private static readonly Pixels FastestFall = Pixels.FromWhole(10);
-
-    /// <summary>The updates each frame of the speed glow shows before the next; it stays on its last, brightest frame.</summary>
-    private const int SpeedGlowFrameUpdates = 16;
+    public virtual double Gravity { get; set; }
 
     /// <summary>The frames of its speed glow, each the colours of its pictures it shows changed.</summary>
     private ColourSwap[][] _speedGlow = [];
@@ -258,8 +243,8 @@ public partial class Dachora : Creature
         public override State<Dachora> Step(Dachora dachora)
         {
             dachora._speed += Pixels.FromNumber(dachora.Gravity);
-            if (dachora._speed >= FastestFall)
-                dachora._speed = FastestFall;
+            if (dachora._speed >= dachora.Values.FastestFall)
+                dachora._speed = dachora.Values.FastestFall;
             if (dachora.MoveDownBy(dachora._speed).Blocked)
                 dachora.BeginRun(afterStop: true);
             return dachora._doing.Current;
@@ -292,21 +277,21 @@ public partial class Dachora : Creature
     {
         // At full speed a run from its blink or its turn is heard and glows the colours of speed, as Samus does,
         // brighter and brighter; a run after a wall or the ceiling stopped it is silent and shows no glow.
-        if (_speed >= TopSpeed && !_runAfterStop)
+        if (_speed >= Values.TopSpeed && !_runAfterStop)
         {
             int update = ++_glowing;
             if (update == 1)
                 Sound(Values.SpeedSound);
-            ShowColours(_speedGlow[Math.Min((update - 1) / SpeedGlowFrameUpdates, _speedGlow.Length - 1)]);
+            ShowColours(_speedGlow[Math.Min((update - 1) / Values.SpeedGlowFrameUpdates, _speedGlow.Length - 1)]);
         }
 
         MoveDownBy(Pixels.FromWhole(1), OverGround);
-        if (_speed < TopSpeed)
+        if (_speed < Values.TopSpeed)
         {
-            _speed += Acceleration;
-            if (_speed == FastSpeed)
+            _speed += Values.Acceleration;
+            if (_speed == Values.FastSpeed)
                 Play($"running_fast_{Side}", restart: true);
-            else if (_speed == TopSpeed)
+            else if (_speed == Values.TopSpeed)
                 Play($"running_very_fast_{Side}", restart: true);
         }
 

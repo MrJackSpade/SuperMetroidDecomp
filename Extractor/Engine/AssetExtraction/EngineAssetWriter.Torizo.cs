@@ -489,6 +489,51 @@ public sealed partial class EngineAssetWriter
             .With(v => v.StaggerHealth = TorizoDecisionDefinitions.GoldenStaggerHealth)
             .With(v => v.SpaceJumpUpdates = TorizoDecisionDefinitions.SpaceJumpLeapFrames)
             .With(v => v.RepeatedJumpSteps = TorizoDecisionDefinitions.RepeatedJumpSteps)
+            .With(v => v.SharedFadeLastStep = 13)
+            .With(v => v.FarthestGroundReach = 15)
+            .With(v => v.StandingGroundReach = 1)
+            .With(v => v.RestingFall = 1)
+            .With(v => v.StatueGravity = 0.15625)
+            .With(v => v.LeapGravity = 0.15625)
+            // The rest of a Torizo's numbers, as the cartridge's code has them, one file's keys for both kinds: its
+            // landing, the flash of its death, and where its orbs and sonic booms leave it.
+            .With(v => v.LandingShakeUpdates = 32)
+            .With(v => v.LandingDustOffset = At(24, 48))
+            .With(v => v.DeathExplosionFlash = TorizoDeathDefinitions.DeathExplosionFlash)
+            .With(v => v.OrbFrom = At((int)orb.Offset.X, (int)orb.Offset.Y))
+            .With(v => v.SonicBoomFromHigh = At(32, -12))
+            .With(v => v.SonicBoomFromLow = At(32, 20))
+            .With(v => v.JumpBackSpeedAcross = 3)
+            .With(v => v.JumpBackFall = -4.5)
+            // Its drool, and the gobs of Bomb Torizo's broken gut: a pixel an update, an eighth of a turn ahead of up.
+            .With(v => v.MouthOffset = At(8, -5))
+            .With(v => v.DroolLeastFall = 49)
+            .With(v => v.DroolHeading = 32)
+            .With(v => v.DroolSpeed = 256)
+            .With(v => v.GutExplosionSite = At(12, -8))
+            .With(v => v.FaceExplosionSite = At(16, -20))
+            .With(v => v.LowHealthExplosions = 6)
+            .With(v => v.LowHealthExplosionFlash = TorizoDeathDefinitions.LowHealthExplosionFlash)
+            .With(v => v.GutPieces = 6)
+            // The golden one's egg, the super missile it catches, its eye beam, its sitting down and its leap.
+            .With(v => v.EggFrom = At(16, -1))
+            .With(v => v.EggSpeedAcross = 0.5)
+            .With(v => v.EggSpeedUp = 1.5)
+            .With(v => v.SuperMissileFrom = At(30, -52))
+            .With(v => v.EyeBeamFrom = At(20, -30))
+            .With(v => v.EyeBeamHeading = 96)
+            .With(v => v.EyeBeamNearest = 32)
+            .With(v => v.EyeBeamFarthest = 96)
+            .With(v => v.SitNearest = 4)
+            .With(v => v.SitFarthest = 40)
+            .With(v => v.LeapNearest = 112)
+            .With(v => v.LeapSpeedAcross = 2)
+            .With(v => v.LeapFall = -5.75)
+            .With(v => v.CodeEnergy = GoldenTorizoCodeDefinitions.Energy)
+            .With(v => v.CodeReserveEnergy = GoldenTorizoCodeDefinitions.ReserveEnergy)
+            .With(v => v.CodeMissiles = GoldenTorizoCodeDefinitions.Missiles)
+            .With(v => v.CodeSuperMissiles = GoldenTorizoCodeDefinitions.SuperMissiles)
+            .With(v => v.CodePowerBombs = GoldenTorizoCodeDefinitions.PowerBombs)
             .With(v => v.DeathDrops = TorizoDeathDefinitions.DeathDrops)
             .With(v => v.ScatteredDrops = Drops(EnemyDrops.Rolling(TorizoDeathDefinitions.DeathDropChances))
                 ?? throw new InvalidDataException("A Torizo scatters nothing when it is gone."))
@@ -536,6 +581,11 @@ public sealed partial class EngineAssetWriter
                 Gravity = EngineNames.Number(golden ? TorizoMotionDefinitions.GoldenOrbGravity : TorizoMotionDefinitions.BombOrbGravity),
                 Bounces = golden,
                 BounceDrag = EngineNames.Number(TorizoMotionDefinitions.GoldenOrbBounceDrag),
+                // Half its fall comes back as rise, a bounce of half a pixel an update or less is its landing, and it
+                // bursts six pixels down the block it lands on.
+                BounceRiseDivisor = 2,
+                LeastBounceRise = 0.5,
+                FloorImpactDepth = 6,
             },
             new(StringComparer.Ordinal)
             {
@@ -575,6 +625,8 @@ public sealed partial class EngineAssetWriter
                 Gravity = EngineNames.Number(TorizoMotionDefinitions.DroolAndMissileGravity),
                 Drag = EngineNames.Number(TorizoMotionDefinitions.DroolDrag),
                 Drift = EngineNames.Number(TorizoMotionDefinitions.DroolPastRestDrift),
+                // It is lifted three pixels as it lands.
+                FloorImpactRise = 3,
             },
             new(StringComparer.Ordinal)
             {
@@ -622,6 +674,8 @@ public sealed partial class EngineAssetWriter
                     HatchUpdates = TorizoMotionDefinitions.EggHatchUpdates,
                     Quickening = EngineNames.Number(TorizoMotionDefinitions.EggAcceleration),
                     BounceDrag = EngineNames.Number(TorizoMotionDefinitions.EggBounceDrag),
+                    // Hatching, it moves a pixel an update the way it faces.
+                    HatchSpeed = 1,
                 },
                 new(StringComparer.Ordinal)
                 {
@@ -654,6 +708,8 @@ public sealed partial class EngineAssetWriter
                 {
                     ThrowSpeed = (int)TorizoMotionDefinitions.ThrownSuperMissileSpeed.Pixels,
                     Gravity = EngineNames.Number(TorizoMotionDefinitions.DroolAndMissileGravity),
+                    // Where the Torizo holds it, by its hand.
+                    HeldOffset = At(32, -52),
                 },
                 new(StringComparer.Ordinal)
                 {
@@ -671,7 +727,8 @@ public sealed partial class EngineAssetWriter
             // The beams of its eyes.
             string beam = Timeline("eye_beam", TorizoProjectileSegment.EyeBeam, startsHarmless: Harmless(RoomEnemyProjectileKind.GoldenTorizoEyeBeam));
             TorizoProjectileData("bosses/torizo_eye_beam.json",
-                new CuedProjectileValues(),
+                // It bursts six pixels down the block of the floor it meets.
+                new TorizoEyeBeamValues { FloorImpactDepth = 6 },
                 new(StringComparer.Ordinal)
                 {
                     ["wall_impact"] = Timeline("eye_beam_wall_impact", TorizoProjectileSegment.EyeBeamWallImpact),
@@ -792,6 +849,7 @@ public sealed partial class EngineAssetWriter
                 Fragment = step.FragmentBefore is { } thrown ? EngineSheets.FileName(thrown.ToString()) : "",
             })))
             .With(v => v.Fragments = fragments)
+            .With(v => v.FragmentFallSpeed = (int)BombTorizoStatueFragmentDefinitions.InitialFallSpeed.Pixels)
             .Collider("Fingers", runs[0].Left * block, runs[0].Top * block, runs[0].Columns * block, runs[0].Rows * block)
             .Collider("Palm", runs[1].Left * block, runs[1].Top * block, runs[1].Columns * block, runs[1].Rows * block)
             .Write();

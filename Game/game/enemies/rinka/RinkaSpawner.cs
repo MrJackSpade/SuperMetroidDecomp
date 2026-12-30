@@ -88,19 +88,8 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     public virtual void GiveUpPlace() => HeldPlace = -1;
 
     /// <summary>
-    /// Holds again the place it last took, for a Rinka of its killed that now forms again there, as the cartridge's
-    /// takes back the spawn point it last reserved: the place, in the room's pixels.
-    /// </summary>
-    /// <returns>The place, in the room's pixels.</returns>
-    public virtual Vector2I HoldPlaceAgain()
-    {
-        HeldPlace = LastPlace;
-        return Places[LastPlace];
-    }
-
-    /// <summary>
     /// Gives up the place its Rinka held and takes one again by the view as it stands, for a Rinka of its that has
-    /// left its window and forms again: the place it is to form at, in the room's pixels.
+    /// left its window, or was killed and has waited, and forms again: the place it is to form at, in the room's pixels.
     /// </summary>
     /// <returns>The place, in the room's pixels.</returns>
     public virtual Vector2I PlaceAnew()

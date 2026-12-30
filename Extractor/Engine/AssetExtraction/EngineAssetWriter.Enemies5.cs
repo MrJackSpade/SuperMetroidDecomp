@@ -68,6 +68,12 @@ public sealed partial class EngineAssetWriter
             .With(v => v.AimAbove = MetroidBehaviorDefinitions.AimAboveSamus)
             .With(v => v.LatchDistance = MetroidBehaviorDefinitions.LatchDistance)
             .With(v => v.FastestChase = MetroidBehaviorDefinitions.FastestChase)
+            // Thrown back by a shot it flies at an eighth of how far it is from where the shot stands, and thrown off by
+            // Samus's body at a quarter of how far it is from its aim; closing on her it has 32 pixels an update of speed
+            // for each pixel it is off, which its fastest then holds.
+            .With(v => v.ShotRecoilShare = 8)
+            .With(v => v.BodyThrowShare = 4)
+            .With(v => v.ClosingSpeedAPixel = 32)
             .With(v => v.FrozenUpdates = MetroidBehaviorDefinitions.FrozenDuration)
             .With(v => v.FeedingSoundLeastEnergy = MetroidBehaviorDefinitions.DrainSoundLeastHealth)
             // What it drains from Samus in her first suit; her other suits lessen it.
@@ -76,6 +82,8 @@ public sealed partial class EngineAssetWriter
             .With(v => v.DropCount = MetroidBehaviorDefinitions.FrozenDeathDropCount)
             .With(v => v.IceFlashUpdates = MetroidBehaviorDefinitions.IceFlashDuration)
             .With(v => v.EscapeFlashUpdates = MetroidBehaviorDefinitions.EscapeFlashDuration)
+            .With(v => v.EscapeMoves = [At(2, 0), At(0, 2), At(-2, 0), At(0, -2)])
+            .With(v => v.SeenThrough = 0.5f)
             .With(v => v.FeedingSound = EngineNames.Sound(RoomSound.IncrementalEnergy))
             .With(v => v.RecoilSound = EngineNames.Sound(EnemySoundEffectDefinitions.MetroidRecoilSoundEffect))
             // The eight cries its cry is picked from by a number drawn.
@@ -109,6 +117,10 @@ public sealed partial class EngineAssetWriter
             .With(v => v.RetractedHold = YappingMawAttackDefinitions.RetractedHold)
             .With(v => v.RootDistance = YappingMawAttackDefinitions.RootDistance)
             .With(v => v.LongestReach = YappingMawAttackGeometry.MaximumTargetDistance)
+            // Its neck is stretched as far as it goes at 128 steps of curl, and each link bends a step for every four.
+            .With(v => v.FullStretch = 128)
+            .With(v => v.Links = 4)
+            .With(v => v.CurlPerBendStep = 4)
             .With(v => v.BiteSound = EngineNames.Sound(EnemySoundEffectDefinitions.YappingMawAttackSound))
             .With(v => v.HeldOffsets = heldOffsets);
         foreach (YappingMawAim aim in Enum.GetValues<YappingMawAim>())

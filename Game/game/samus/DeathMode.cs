@@ -60,8 +60,8 @@ public partial class DeathMode : GameMode, Engine.Core.ITakes<Compatibility.Shar
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "samus/death.json";
 
-    /// <summary>What a step's cue begins with that names the step of her death's colours it is shown in, its number following.</summary>
-    private const string ShadeCue = "shade:";
+    /// <summary>The name of a step's cue that names the step of her death's colours it is shown in, its number following.</summary>
+    private const string ShadeCue = "shade";
 
     /// <summary>The layer of the cover over everything but her: above the HUD, beneath the screen's darkness.</summary>
     private const int CoverLayer = 20;
@@ -409,9 +409,9 @@ public partial class DeathMode : GameMode, Engine.Core.ITakes<Compatibility.Shar
     /// <param name="step">The picture's step of the timeline; one with no cue "shade:" throws.</param>
     private static int ShadeOf(TimelineStep step)
     {
-        string cue = step.Cues.FirstOrDefault(cue => cue.StartsWith(ShadeCue, StringComparison.Ordinal))
+        string cue = step.Cues.FirstOrDefault(cue => Engine.Actors.Cue.Of(cue).Name == ShadeCue)
             ?? throw new InvalidOperationException($"The picture {step.Picture} of Samus's death names no step of her death's colours.");
-        return int.Parse(cue[ShadeCue.Length..], System.Globalization.CultureInfo.InvariantCulture);
+        return Engine.Actors.Cue.Of(cue).Whole(1);
     }
 
     /// <summary>Everything but her shows a colour of the whiteout, and her beams' colours whiten with it.</summary>

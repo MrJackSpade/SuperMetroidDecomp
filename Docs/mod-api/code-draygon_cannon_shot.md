@@ -19,6 +19,12 @@ Whether its timeline has let it loose, or it still gathers at its cannon's muzzl
 
 **Gives** boolean.
 
+#### `self:is_shown_in_depth()`
+
+Whether it is shown in depth yet: once it is let loose.
+
+**Gives** boolean.
+
 #### `self:aimed()`
 
 The speed it flies at once it is let loose.
@@ -53,5 +59,11 @@ Sets it: whether its timeline has let it loose: it flies from its next move.
 #### `is_let_loose(self)`
 
 Whether its timeline has let it loose, or it still gathers at its cannon's muzzle.
+
+**Gives** boolean.
+
+#### `is_shown_in_depth(self)`
+
+Whether it is shown in depth yet: once it is let loose.
 
 **Gives** boolean.

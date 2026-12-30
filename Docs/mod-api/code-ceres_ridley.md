@@ -27,6 +27,20 @@ Sets it: the things told once it has flown off, so that the station's last momen
 | --- | --- | --- |
 | `told_when_gone` | something of the game's own, to keep and to give back | The things told once it has flown off, so that the station's last moments may begin. |
 
+#### `self:told_when_killed()`
+
+What is told "killed" once it has been killed and its capsule lies on the floor, before those that wait for it to be gone are told: what records that it was killed here.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_told_when_killed(told_when_killed)`
+
+Sets it: what is told "killed" once it has been killed and its capsule lies on the floor, before those that wait for it to be gone are told: what records that it was killed here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `told_when_killed` | something of the game's own, to keep and to give back | What is told "killed" once it has been killed and its capsule lies on the floor, before those that wait for it to be gone are told: what records that it was killed here. |
+
 #### `self:gone_message()`
 
 What they are told.
@@ -40,6 +54,18 @@ Sets it: what they are told.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `gone_message` | text | What they are told. |
+
+#### `self:hover_point()`
+
+Where it hovers between its attacks aboard Ceres.
+
+**Gives** x: number, y: number.
+
+#### `self:retreat_point()`
+
+Where it makes for as it leaves Ceres, above the room.
+
+**Gives** x: number, y: number.
 
 #### `self:hits_times()`
 
@@ -324,11 +350,29 @@ The things told once it has flown off, so that the station's last moments may be
 
 **Gives** something of the game's own, to keep and to give back.
 
+#### `told_when_killed(self)`
+
+What is told "killed" once it has been killed and its capsule lies on the floor, before those that wait for it to be gone are told: what records that it was killed here.
+
+**Gives** something of the game's own, to keep and to give back.
+
 #### `gone_message(self)`
 
 What they are told.
 
 **Gives** text.
+
+#### `hover_point(self)`
+
+Where it hovers between its attacks aboard Ceres.
+
+**Gives** x: number, y: number.
+
+#### `retreat_point(self)`
+
+Where it makes for as it leaves Ceres, above the room.
+
+**Gives** x: number, y: number.
 
 #### `hits_times(self)`
 

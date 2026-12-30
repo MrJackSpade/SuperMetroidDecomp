@@ -20,6 +20,12 @@ public sealed partial class KraidNailValues : EnemyValues
     /// </summary>
     public int PastLedgesLeft { get; set; }
 
+    /// <summary>How fast it flies each way, in pixels an update.</summary>
+    public int FlightSpeed { get; set; } = 1;
+
+    /// <summary>One that starts from the far left waits there until the top spike is at or right of here, in the room's pixels.</summary>
+    public int SpikePassedX { get; set; } = 256;
+
     /// <summary>
     /// The effect of the second death the cartridge gives one a blow of Samus's own body has killed while another is to
     /// follow it.

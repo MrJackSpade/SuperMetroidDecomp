@@ -22,7 +22,8 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>
 /// As well as what both fights share it plays "ceres_lunge_left", "ceres_lunge_right", "retrieve_baby_left",
-/// "retrieve_baby_right", "fireballing_end_left" and "fireballing_end_right". Its visual "Baby" is the capsule,
+/// "retrieve_baby_right", "fireballing_end_left" and "fireballing_end_right"; the first four have the cue "claws:"
+/// and "standing", "half" or "extended", which says how its claws hang. Its visual "Baby" is the capsule,
 /// the first of its visuals and so drawn behind all the rest of it: while it is unseen the capsule shows alone, and
 /// once it has faded in it holds the capsule in front of itself no more than its claws do. The capsule
 /// plays "baby_idle" and "baby_expressive"; their cue "reacts" livens it when it is falling, and "cries" has it cry
@@ -78,6 +79,28 @@ public partial class CeresRidley : Ridley
     /// <inheritdoc/>
     protected override void OnMoving(PixelPosition proposed) => ShakeOnHittingWall(proposed);
 
+    /// <summary>Acts on the cue that is its alone: how its claws hang, which its lunge and its reach for the capsule say.</summary>
+    /// <param name="cue">The cue, its name and what follows it.</param>
+    protected override void OnOwnCue(Cue cue)
+    {
+        switch (cue[0])
+        {
+            case "claws":
+                ClawHeight = cue[1] switch
+                {
+                    "standing" => Claws.Standing,
+                    "half" => Claws.Half,
+                    "extended" => Claws.Extended,
+                    _ => throw new InvalidOperationException($"Ridley's claws have no height \"{cue[1]}\"."),
+                };
+                break;
+
+            default:
+                base.OnOwnCue(cue);
+                break;
+        }
+    }
+
     /// <inheritdoc/>
     protected override bool TailMayWhip => _fighting;
 
@@ -85,9 +108,13 @@ public partial class CeresRidley : Ridley
     [Export]
     public virtual Godot.Collections.Array<NodePath> ToldWhenGone { get; set; } = [];
 
+    /// <summary>What is told "killed" once it has been killed and its capsule lies on the floor, before those that wait for it to be gone are told: what records that it was killed here.</summary>
+    [Export]
+    public virtual Godot.Collections.Array<NodePath> ToldWhenKilled { get; set; } = [];
+
     /// <summary>What they are told.</summary>
     [Export]
-    public virtual string GoneMessage { get; set; } = "start";
+    public virtual string GoneMessage { get; set; } = "";
 
     /// <summary>Its own colours, once it has shown itself.</summary>
     private ColourChange _ownColours = ColourChange.None;
@@ -107,10 +134,10 @@ public partial class CeresRidley : Ridley
     private const string CapsuleVisual = "Baby";
 
     /// <summary>Where it hovers between its attacks aboard Ceres.</summary>
-    private static readonly PixelPosition HoverPoint = PixelPosition.FromWhole(192, 100);
+    protected virtual PixelPosition HoverPoint => PixelPosition.FromWhole(Values.HoverPoint.X, Values.HoverPoint.Y);
 
     /// <summary>Where it makes for as it leaves Ceres, above the room.</summary>
-    private static readonly PixelPosition RetreatPoint = PixelPosition.FromWhole(192, -128);
+    protected virtual PixelPosition RetreatPoint => PixelPosition.FromWhole(Values.RetreatPoint.X, Values.RetreatPoint.Y);
 
     /// <summary>What it is doing in its fight aboard Ceres, each stage of it a state of its own.</summary>
     private readonly StateMachine<CeresRidley> _ceresPhase;
@@ -197,12 +224,12 @@ public partial class CeresRidley : Ridley
     /// <summary>Sets it up for its fight aboard Ceres.</summary>
     protected virtual void EnterCeres()
     {
-        Position = PixelPosition.FromWhole(186, 169);
+        Position = PixelPosition.FromWhole(Values.StartPlace.X, Values.StartPlace.Y);
         Facing = Facing.Left;
         PlayFacing("standing");
         Tail.WhipWhenIdle(true);
         _baby.ChangeTo(new InArms());
-        _babyPosition = Position + PixelOffset.FromWhole(-16, 22);
+        _babyPosition = Position + PixelOffset.FromWhole(Values.BabyInArms.X, Values.BabyInArms.Y);
         _babyTimeline = new TimelinePlayer(Timelines.Get("baby_idle"));
         Room.Sounds.RequestMusic("");
     }
@@ -214,7 +241,7 @@ public partial class CeresRidley : Ridley
         // With Samus nearly spent it stops breathing fire.
         if (Room.Player.Inventory.Amount(Inventory.Energy) >= Values.SamusLowEnergy)
             return null;
-        _ceresTimer = 9;
+        _ceresTimer = Values.FireCutShortUpdates;
         return $"fireballing_end_{Side}";
     }
 
@@ -224,8 +251,8 @@ public partial class CeresRidley : Ridley
     {
         // Flying hard into the left wall shakes the room.
         Pixels fastest = Velocity.X.Abs() > Velocity.Y.Abs() ? Velocity.X.Abs() : Velocity.Y.Abs();
-        if (proposed.X.Whole < FlightBounds.Position.X && fastest >= Pixels.FromNumber(2.5))
-            Room.Shake(3, 12, ShakeWay.Across, ShakeReach.BackdropsAndThings);
+        if (proposed.X.Whole < FlightBounds.Position.X && fastest >= Values.WallShakeSpeed)
+            Room.Shake(Values.WallShakeStrength, Values.WallShakeUpdates, ShakeWay.Across, ShakeReach.BackdropsAndThings);
     }
 
     /// <summary>One update of it aboard Ceres.</summary>
@@ -246,7 +273,7 @@ public partial class CeresRidley : Ridley
             // great as it can be, by as much as its lowest digits say.
             RandomDraw chance = Random.Last;
             if (chance.Part(8, 8) == 255)
-                Tail.LinkSpacing = 8 + chance.Part(0, 4);
+                Tail.LinkSpacing = Values.CurlLeastSpacing + chance.Part(0, 4);
             ShowCeresBand();
         }
 
@@ -267,8 +294,8 @@ public partial class CeresRidley : Ridley
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
             int y = ridley.Position.Y.Whole;
-            ridley.Velocity = ridley.Velocity.WithY(ridley.Velocity.Y - Pixels.FromNumber(0.0625));
-            if (y >= 112)
+            ridley.Velocity = ridley.Velocity.WithY(ridley.Velocity.Y - ridley.Values.LiftOffGain);
+            if (y >= ridley.Values.LiftOffSlowsAbove)
                 return ridley._ceresPhase.Current;
             ridley._ceresPhase.ChangeTo(new LiftoffDecelerating());
             return new LiftoffDecelerating().Step(ridley);
@@ -282,8 +309,8 @@ public partial class CeresRidley : Ridley
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
             int y = ridley.Position.Y.Whole;
-            ridley.Velocity = ridley.Velocity.WithY(ridley.Velocity.Y + Pixels.FromNumber(0.078125));
-            if (y >= 80)
+            ridley.Velocity = ridley.Velocity.WithY(ridley.Velocity.Y + ridley.Values.LiftOffSlowing);
+            if (y >= ridley.Values.LiftOffEndsAbove)
                 return ridley._ceresPhase.Current;
             ridley.BeginHover();
             ridley._fighting = true;
@@ -305,7 +332,7 @@ public partial class CeresRidley : Ridley
                 {
                     ridley.IsIntangible = true;
                     ridley.PlayFacing("death_roar");
-                    ridley._ceresTimer = DeathRoarUpdates;
+                    ridley._ceresTimer = ridley.Values.DeathRoarUpdates;
                     ridley._ceresPhase.ChangeTo(new CeresPhaseDeathRoar());
                     return new CeresPhaseDeathRoar().Step(ridley);
                 }
@@ -321,13 +348,15 @@ public partial class CeresRidley : Ridley
                 return new Retreat().Step(ridley);
             }
 
-            ridley.FlyPlainlyToward(HoverPoint, 16);
-            if (!ridley.IsNear(HoverPoint, 8, 8) && --ridley._hoverWait > 0)
+            RidleyValues values = ridley.Values;
+            ridley.FlyPlainlyToward(ridley.HoverPoint, values.CeresHoverDivisor);
+            if (!ridley.IsNear(ridley.HoverPoint, values.ArrivalReach, values.ArrivalReach) && --ridley._hoverWait > 0)
                 return ridley._ceresPhase.Current;
-            // Of sixteen chances six are to breathe fire, five to lunge and five to swoop.
+            // Of sixteen chances six are to breathe fire, five to lunge and five to swoop, as its data has them.
             int roll = ridley.Random.Last.Part(0, 4);
-            ridley._ceresPhase.ChangeTo(roll is >= 4 and < 9 ? new LungeSetup() : roll is >= 10 and < 15 ? new CeresPhaseSwoopSetup() : new FireballMove());
-            ridley._fireballWait = 48;
+            ridley._ceresPhase.ChangeTo(roll >= values.LungeRollFrom && roll < values.LungeRollBelow ? new LungeSetup()
+                : roll >= values.SwoopRollFrom && roll < values.SwoopRollBelow ? new CeresPhaseSwoopSetup() : new FireballMove());
+            ridley._fireballWait = values.FireballWaitUpdates;
             return ridley._ceresPhase.Current;
         }
     }
@@ -339,23 +368,23 @@ public partial class CeresRidley : Ridley
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
             int y = ridley.Position.Y.Whole;
-            Pixels least = Pixels.FromNumber(0.5);
+            Pixels least = ridley.Values.FireballLeastSpeed;
             ridley.Velocity = ridley.Velocity.WithY(ridley.Velocity.Y.IsNegative
                 ? (ridley.Velocity.Y < -least ? ridley.Velocity.Y : -least)
                 : (ridley.Velocity.Y > least ? ridley.Velocity.Y : least));
-            ridley.FlyPlainlyToward(PixelPosition.FromWhole(ridley.Position.X.Whole, 88), 16);
-            if (y < 80)
+            ridley.FlyPlainlyToward(PixelPosition.FromWhole(ridley.Position.X.Whole, ridley.Values.FireballHeight), ridley.Values.FireballDivisor);
+            if (y < ridley.Values.FireballTooHigh)
             {
                 if (--ridley._fireballWait <= 0)
                     ridley._ceresPhase.ChangeTo(new CeresPhaseSwoopSetup());
                 return ridley._ceresPhase.Current;
             }
 
-            if (y >= 128)
+            if (y >= ridley.Values.FireballTooLow)
                 return ridley._ceresPhase.Current;
             ridley._fireballBase = PixelPosition.FromWhole(ridley.Position.X.Whole, y);
             ridley.PlayFacing("fireballing");
-            ridley._ceresTimer = 225;
+            ridley._ceresTimer = ridley.Values.FireballUpdates;
             ridley._ceresPhase.ChangeTo(new FireballShooting());
             return new FireballShooting().Step(ridley);
         }
@@ -370,7 +399,7 @@ public partial class CeresRidley : Ridley
             // It wavers about where it began to breathe fire.
             RandomDraw draw = ridley.Random.Last;
             int waver = draw.Part(15, 1) == 1 ? -draw.Part(0, 3) : draw.Part(0, 3);
-            ridley.FlyPlainlyToward(ridley._fireballBase + PixelOffset.FromWhole(waver, waver + (waver < 0 ? 1 : 0)), 16);
+            ridley.FlyPlainlyToward(ridley._fireballBase + PixelOffset.FromWhole(waver, waver + (waver < 0 ? 1 : 0)), ridley.Values.FireballDivisor);
             if (--ridley._ceresTimer <= 0)
                 ridley.BeginHover();
             return ridley._ceresPhase.Current;
@@ -384,7 +413,7 @@ public partial class CeresRidley : Ridley
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
             ridley.PlayFacing("ceres_lunge");
-            ridley._ceresTimer = 65;
+            ridley._ceresTimer = ridley.Values.LungeUpdates;
             ridley._ceresPhase.ChangeTo(new Lunge());
             return new Lunge().Step(ridley);
         }
@@ -397,11 +426,11 @@ public partial class CeresRidley : Ridley
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
             Player samus = ridley.Room.Player;
-            PixelPosition over = samus.Position.Y.Whole < 132
-                ? PixelPosition.FromWhole(samus.Position.X.Whole, 64)
-                : PixelPosition.FromWhole(samus.Position.X.Whole, samus.Position.Y.Whole - 68);
-            ridley.FlyPlainlyToward(over, 3);
-            bool reached = ridley.IsNear(over, 2, 2);
+            PixelPosition over = samus.Position.Y.Whole < ridley.Values.LungeHighSamus
+                ? PixelPosition.FromWhole(samus.Position.X.Whole, ridley.Values.LungeHighest)
+                : PixelPosition.FromWhole(samus.Position.X.Whole, samus.Position.Y.Whole - ridley.Values.LungeAboveSamus);
+            ridley.FlyPlainlyToward(over, ridley.Values.LungeDivisor);
+            bool reached = ridley.IsNear(over, ridley.Values.LungeReach, ridley.Values.LungeReach);
             if (--ridley._ceresTimer <= 0 || reached)
                 ridley.BeginHover();
             return ridley._ceresPhase.Current;
@@ -430,23 +459,23 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            ridley.FlyPlainlyToward(PixelPosition.FromWhole(192, 80), 15);
-            if (ridley.Position.Y.Whole < 96)
+            ridley.FlyPlainlyToward(PixelPosition.FromWhole(ridley.Values.SwoopStartPoint.X, ridley.Values.SwoopStartPoint.Y), ridley.Values.SwoopStartDivisor);
+            if (ridley.Position.Y.Whole < ridley.Values.SwoopBeginsAbove)
             {
-                (ridley._ceresTimer, ridley.SwoopHeading) = (11, 0);
+                (ridley._ceresTimer, ridley.SwoopHeading) = (ridley.Values.CeresSwoopDive.Updates, 0);
                 ridley._ceresPhase.ChangeTo(new SwoopDive());
             }
             return ridley._ceresPhase.Current;
         }
     }
 
-    /// <summary>It dives from there for eleven updates, three pixels each, its heading turned a little leftward.</summary>
+    /// <summary>It dives from there, its heading turned a little leftward.</summary>
     private sealed class SwoopDive : State<CeresRidley>
     {
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            if (ridley.CeresSwoop(32, -4 * 256, 37))
+            if (ridley.CeresSwoop(ridley.Values.CeresSwoopDive.Turn, ridley.Values.CeresSwoopDive.Heading, ridley.Values.CeresSwoopSweep.Updates))
                 ridley._ceresPhase.ChangeTo(new SwoopSweep());
             return ridley._ceresPhase.Current;
         }
@@ -458,7 +487,7 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            if (ridley.CeresSwoop(512, -64 * 256, 29))
+            if (ridley.CeresSwoop(ridley.Values.CeresSwoopSweep.Turn, ridley.Values.CeresSwoopSweep.Heading, ridley.Values.CeresSwoopClimb.Updates))
                 ridley._ceresPhase.ChangeTo(new CeresPhaseSwoopClimb());
             if (ridley._ceresPhase.Current is CeresPhaseSwoopClimb)
                 ridley.Tail.OrderWhip();
@@ -475,7 +504,7 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            if (ridley.CeresSwoop(512, -120 * 256, 2))
+            if (ridley.CeresSwoop(ridley.Values.CeresSwoopClimb.Turn, ridley.Values.CeresSwoopClimb.Heading, ridley.Values.CeresSwoopFinalClimb.Updates))
                 ridley._ceresPhase.ChangeTo(new SwoopFinalClimb());
             return ridley._ceresPhase.Current;
         }
@@ -487,7 +516,7 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            ridley.SetSwoopSpeed(768, true, -120 * 256, Pixels.FromWhole(3));
+            ridley.SetSwoopSpeed(ridley.Values.CeresSwoopFinalClimb.Turn, true, ridley.Values.CeresSwoopFinalClimb.Heading, ridley.Values.CeresSwoopSpeed);
             if (--ridley._ceresTimer > 0)
                 return ridley._ceresPhase.Current;
             ridley.BeginHover();
@@ -502,8 +531,8 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            ridley.FlyPlainlyToward(PixelPosition.FromWhole(192, 128), 15);
-            if (ridley.Position.X.Whole >= 192)
+            ridley.FlyPlainlyToward(PixelPosition.FromWhole(ridley.Values.FakeRetreatPoint.X, ridley.Values.FakeRetreatPoint.Y), ridley.Values.RetreatDivisor);
+            if (ridley.Position.X.Whole >= ridley.Values.FakeRetreatAcross)
                 ridley._ceresPhase.ChangeTo(new FakeRetreatRising());
             return ridley._ceresPhase.Current;
         }
@@ -516,11 +545,11 @@ public partial class CeresRidley : Ridley
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
             ridley.RaiseCeiling();
-            ridley.FlyPlainlyToward(RetreatPoint, 15);
-            if (ridley.Position.Y.Whole >= 32)
+            ridley.FlyPlainlyToward(ridley.RetreatPoint, ridley.Values.RetreatDivisor);
+            if (ridley.Position.Y.Whole >= ridley.Values.DropsBabyAbove)
                 return ridley._ceresPhase.Current;
             ridley._baby.ChangeTo(new Dropping());
-            ridley._ceresTimer = 22;
+            ridley._ceresTimer = ridley.Values.BeforeRetrievingUpdates;
             ridley._ceresPhase.ChangeTo(new WaitBeforeRetrieving());
             return ridley._ceresPhase.Current;
         }
@@ -546,12 +575,13 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            ridley.FlyPlainlyToward(ridley._babyPosition - PixelOffset.FromWhole(10, 56), 4);
-            PixelOffset fromFeet = ridley._babyPosition - (ridley.Position + PixelOffset.FromWhole(14, 66));
-            if (Math.Abs(fromFeet.X.Whole) >= 8 || Math.Abs(fromFeet.Y.Whole) >= 8)
+            RidleyValues values = ridley.Values;
+            ridley.FlyPlainlyToward(ridley._babyPosition - PixelOffset.FromWhole(values.RetrieveFrom.X, values.RetrieveFrom.Y), values.RetrieveDivisor);
+            PixelOffset fromFeet = ridley._babyPosition - (ridley.Position + PixelOffset.FromWhole(values.BabyInFeet.X, values.BabyInFeet.Y));
+            if (Math.Abs(fromFeet.X.Whole) >= values.RetrieveReach || Math.Abs(fromFeet.Y.Whole) >= values.RetrieveReach)
                 return ridley._ceresPhase.Current;
             ridley._baby.ChangeTo(new InFeet());
-            ridley.Velocity = ridley.Velocity.WithY(Pixels.FromWhole(-2));
+            ridley.Velocity = ridley.Velocity.WithY(values.RetrieveVelocity);
             ridley.BeginRetreat();
             return ridley._ceresPhase.Current;
         }
@@ -563,10 +593,10 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            ridley.FlyPlainlyToward(RetreatPoint, 15);
-            if (ridley.Position.Y.Whole >= -128)
+            ridley.FlyPlainlyToward(ridley.RetreatPoint, ridley.Values.RetreatDivisor);
+            if (ridley.Position.Y.Whole >= ridley.Values.GoneAbove)
                 return ridley._ceresPhase.Current;
-            ridley._ceresTimer = 65;
+            ridley._ceresTimer = ridley.Values.GoneDelayUpdates;
             ridley._ceresPhase.ChangeTo(new RetreatDelay());
             return new RetreatDelay().Step(ridley);
         }
@@ -620,12 +650,12 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            ridley.FlyPlainlyToward(HoverPoint, 16);
+            ridley.FlyPlainlyToward(ridley.HoverPoint, ridley.Values.DeathDivisor);
             if (--ridley._ceresTimer > 0)
                 return ridley._ceresPhase.Current;
             ridley.Velocity = PixelVelocity.Zero;
             ridley.BeginExploding();
-            ridley._ceresTimer = DeathExplosionsUpdates;
+            ridley._ceresTimer = ridley.Values.DeathExplosionsUpdates;
             ridley._ceresPhase.ChangeTo(new CeresPhaseDeathExplosions());
             return new CeresPhaseDeathExplosions().Step(ridley);
         }
@@ -680,7 +710,7 @@ public partial class CeresRidley : Ridley
                 return ridley._ceresPhase.Current;
             // It stays in the room for the capsule's sake, which is one of its visuals.
             ridley._ceresPhase.ChangeTo(new Dead());
-            ridley.Room.Progress.Record(StoryEvents.CeresRidleyKilled);
+            ridley.Tell(ridley.ToldWhenKilled, "killed");
             ridley.TellGone();
             return ridley._ceresPhase.Current;
         }
@@ -716,7 +746,7 @@ public partial class CeresRidley : Ridley
     /// <returns>True once the leg is over.</returns>
     protected virtual bool CeresSwoop(int turn, int heading, int nextUpdates)
     {
-        SetSwoopSpeed(turn, true, heading, Pixels.FromWhole(3));
+        SetSwoopSpeed(turn, true, heading, Values.CeresSwoopSpeed);
         if (--_ceresTimer > 0)
             return false;
         _ceresTimer = nextUpdates;
@@ -726,7 +756,7 @@ public partial class CeresRidley : Ridley
     /// <summary>Has it hover, before chance picks its next attack.</summary>
     protected virtual void BeginHover()
     {
-        _hoverWait = 124;
+        _hoverWait = Values.HoverWaitUpdates;
         _ceresPhase.ChangeTo(new Hovering());
     }
 
@@ -741,7 +771,7 @@ public partial class CeresRidley : Ridley
     protected virtual void RaiseCeiling()
     {
         Rect2I bounds = FlightBounds;
-        FlightBounds = new Rect2I(bounds.Position.X, -192, bounds.Size.X, bounds.End.Y + 192);
+        FlightBounds = new Rect2I(bounds.Position.X, -Values.RetreatCeiling, bounds.Size.X, bounds.End.Y + Values.RetreatCeiling);
     }
 
     /// <summary>Moves the capsule: in its arms or its feet, or falling to the floor.</summary>
@@ -786,7 +816,7 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            ridley._babyPosition = ridley.Position + PixelOffset.FromWhole(-16, 22);
+            ridley._babyPosition = ridley.Position + PixelOffset.FromWhole(ridley.Values.BabyInArms.X, ridley.Values.BabyInArms.Y);
             return ridley._baby.Current;
         }
     }
@@ -797,7 +827,7 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            ridley._babyPosition = ridley.Position + PixelOffset.FromWhole(14, 66);
+            ridley._babyPosition = ridley.Position + PixelOffset.FromWhole(ridley.Values.BabyInFeet.X, ridley.Values.BabyInFeet.Y);
             return ridley._baby.Current;
         }
     }
@@ -821,11 +851,11 @@ public partial class CeresRidley : Ridley
         /// <inheritdoc/>
         public override State<CeresRidley> Step(CeresRidley ridley)
         {
-            ridley._babyFall += Pixels.FromNumber(0.03125);
+            ridley._babyFall += ridley.Values.BabyFallGain;
             ridley._babyPosition += new PixelOffset(Pixels.Zero, ridley._babyFall);
-            if (ridley._babyPosition.Y.Whole < 192)
+            if (ridley._babyPosition.Y.Whole < ridley.Values.BabyFloor)
                 return ridley._baby.Current;
-            ridley._babyPosition = PixelPosition.FromWhole(ridley._babyPosition.X.Whole, 192);
+            ridley._babyPosition = PixelPosition.FromWhole(ridley._babyPosition.X.Whole, ridley.Values.BabyFloor);
             ridley._babyFall = Pixels.Zero;
             ridley._baby.ChangeTo(new Lying());
             return ridley._baby.Current;

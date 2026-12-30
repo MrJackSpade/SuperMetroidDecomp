@@ -4,23 +4,16 @@ namespace Rebirth.Values.Game;
 [Engine.Json.JsonSerializable]
 public sealed partial class ChozoStatueValues : EnemyValues
 {
-    /// <summary>The terrain patch that clears its hand as it wakes; empty for none.</summary>
+    /// <summary>
+    /// The terrain patch that clears its hand, which what it tells lays as it wakes, and as its room is set up where its
+    /// work was done before. Empty for a statue whose hand pulls no plug.
+    /// </summary>
     public string HandPatch { get; set; } = "";
 
     /// <summary>
-    /// The terrain patch that opens its way as it wakes; it is taken back when it sets Samus down. Empty for none.
-    /// </summary>
-    public string WayPatch { get; set; } = "";
-
-    /// <summary>
-    /// The terrain patch that shuts its way as its room is set up, where the room's layout leaves it part open. Empty
-    /// for none.
-    /// </summary>
-    public string ShutPatch { get; set; } = "";
-
-    /// <summary>
     /// The terrain patches of what its feet break through, one for each block that can be: this name, "_", the block's
-    /// column, "_" and its row. A foot that comes down in a block with no such patch breaks nothing. Empty for none.
+    /// column, "_" and its row. A foot that comes down in a block with no such patch breaks nothing; where there is one,
+    /// what it tells lays it. Empty for none.
     /// </summary>
     public string PlugPatches { get; set; } = "";
 

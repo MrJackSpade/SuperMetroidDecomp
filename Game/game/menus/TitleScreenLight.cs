@@ -91,6 +91,9 @@ public partial class TitleScreenLight : Node2D
     /// <summary>How much of its light the flicker takes away in the look held now.</summary>
     private float _depth;
 
+    /// <summary>Its light's strength, steadied with SOFT FLASHES.</summary>
+    private readonly SteadyLight _steady = new();
+
     /// <summary>
     /// The light the screen <paramref name="screen"/>, one of the title's "screens", throws on <paramref name="floor"/>,
     /// whose picture is loaded from <paramref name="content"/>; <paramref name="index"/> is its place among the screens,
@@ -131,12 +134,16 @@ public partial class TitleScreenLight : Node2D
 
     /// <summary>
     /// One update of its flicker: once its look has held, a new one, mostly a little dimmer than full, at times a dip;
-    /// given off at <paramref name="given"/> of its strength, the share every light is given (<see
-    /// cref="Engine.World.WorldLight.Given"/>, #4673).
+    /// given off at the share of its strength every light is given (<see cref="Engine.World.WorldLight.Given"/>, #4673),
+    /// and with SOFT FLASHES moving by a fifth of its strength at most, once for update <paramref name="update"/> of the
+    /// look clock.
     /// </summary>
-    /// <param name="given">From 0 to 1, asked for anew each update.</param>
-    public void Step(float given)
+    /// <param name="world">The world's light, which says how lights are given and whether flashes are softened.</param>
+    /// <param name="update">The number of the look clock's update.</param>
+    public void Step(WorldLight world, long update)
     {
+        ArgumentNullException.ThrowIfNull(world);
+        float given = world.Given;
         if (--_hold <= 0)
         {
             uint dipDraw = Next(), depthDraw = Next(), holdDraw = Next();
@@ -144,7 +151,7 @@ public partial class TitleScreenLight : Node2D
             _hold = ShortestHold + (int)(holdDraw % (LongestHold - ShortestHold + 1));
         }
 
-        (_look ?? throw new InvalidOperationException($"The screen light \"{Name}\" has no look.")).SetShaderParameter(EnergyUniform, FullEnergy * (1 - _depth) * given);
+        (_look ?? throw new InvalidOperationException($"The screen light \"{Name}\" has no look.")).SetShaderParameter(EnergyUniform, _steady.Energy(world, update, FullEnergy * (1 - _depth) * given, FullEnergy * given));
     }
 
     /// <summary>The share of its light its flicker gives in the look held now: one at its brightest.</summary>

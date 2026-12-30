@@ -31,6 +31,16 @@ public sealed partial class PowerBombValues
     /// </summary>
     public int RehitAfter { get; set; } = 48;
 
+    /// <summary>
+    /// How far the blast reaches across, for the rest of an update's sweep of the enemies, once it has killed one that
+    /// comes back: the cartridge's sweep keeps its reach across where a death leaves that enemy's mark of coming back,
+    /// which is this much, or nothing for an enemy that stays dead.
+    /// </summary>
+    public int ReachAfterRespawningKill { get; set; } = 16384;
+
+    /// <summary>How many points the oval's outline is drawn with.</summary>
+    public int OvalPoints { get; set; } = 128;
+
     /// <summary>How far across the oval shown on each update of the blast is, in pixels; nought shows none.</summary>
     public int[] BlastOvals { get; set; } = [];
 

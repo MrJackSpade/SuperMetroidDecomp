@@ -51,6 +51,20 @@ Counts down the blasts to come, and sets off those whose wait is over.
 
 Brings in the next wave of rings when it is due, and moves the rings there are until each strikes Samus or is gone.
 
+#### `self:fight()`
+
+How her fight goes, as her data says; nothing until her values are read.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_fight(fight)`
+
+Sets it: how her fight goes, as her data says; nothing until her values are read.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `fight` | something of the game's own, to keep and to give back | How her fight goes, as her data says; nothing until her values are read. |
+
 #### `self:rings()`
 
 The rings in the room: whether each strikes Samus, how far across it drifts each update, and how many updates it has been there.
@@ -156,17 +170,17 @@ Sets it: where the room's picture lies while nothing shakes it, as the room has 
 
 #### `self:wave()`
 
-The number in waves of the wave of rings to come next; past the last once all have come.
+The number in the data's of the wave of rings to come next; past the last once all have come.
 
 **Gives** whole number.
 
 #### `self:set_wave(wave)`
 
-Sets it: the number in waves of the wave of rings to come next; past the last once all have come.
+Sets it: the number in the data's of the wave of rings to come next; past the last once all have come.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `wave` | whole number | The number in waves of the wave of rings to come next; past the last once all have come. |
+| `wave` | whole number | The number in the data's of the wave of rings to come next; past the last once all have come. |
 
 #### `self:wave_wait()`
 

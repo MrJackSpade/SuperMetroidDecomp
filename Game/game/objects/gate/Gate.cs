@@ -55,11 +55,11 @@ public partial class Gate : Barrier, ILaysThings
     /// update.
     /// </summary>
     [Export]
-    public virtual int RiseUpdates { get; set; } = 64;
+    public virtual int RiseUpdates { get; set; }
 
     /// <summary>The updates from the one it starts to shut on to the one its column starts down: the open gate's wait.</summary>
     [Export]
-    public virtual int LowerDelay { get; set; } = 16;
+    public virtual int LowerDelay { get; set; }
 
     /// <summary>The place its column holds, or null while it holds none.</summary>
     private Effect? _place;

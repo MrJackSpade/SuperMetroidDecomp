@@ -13,4 +13,16 @@ public sealed partial class FaceBlockValues : EnemyValues
     public int GlowUpdates { get; set; } = 16;
     /// <summary>The levels of its glow, in order; at least one.</summary>
     public List<ColourChangeData> Glow { get; set; } = [];
+
+    /// <summary>How strongly its light falls about it at the glow's brightest level.</summary>
+    public float LightStrength { get; set; } = 2.4f;
+
+    /// <summary>
+    /// How strongly its glowing pixels shine on its surface at the glow's brightest level, the world's dark undone, as a
+    /// space pirate's eyes shine.
+    /// </summary>
+    public float ShineStrength { get; set; } = 1.1f;
+
+    /// <summary>How far its light's softened shape is spread past its own size.</summary>
+    public float LightReach { get; set; } = 2;
 }

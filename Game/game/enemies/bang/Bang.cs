@@ -3,7 +3,6 @@ using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Mods;
 using Engine.Shared;
-using Game.Compatibility;
 using Game.Data;
 using Godot;
 
@@ -29,16 +28,10 @@ namespace Game.Enemies;
 /// Plasma with Ice and Wave, not at all. That is kept.</para>
 /// </remarks>
 [ModOverridable]
-public partial class Bang : Enemy
+public partial class Bang : Drifter
 {
     /// <summary>The names of its parts beside its core, which are those of the visuals they are shown on.</summary>
     private const string Shell = "Shell", Electricity = "Electricity";
-
-    /// <summary>The last of its stages, counted from 0: growing at its largest size, after which it bursts.</summary>
-    private const int LastStage = 9;
-
-    /// <summary>The first stage it has electricity about it as it grows.</summary>
-    private const int FirstElectricStage = 7;
 
     /// <inheritdoc/>
     public override BangValues Values => (BangValues)base.Values;
@@ -71,23 +64,11 @@ public partial class Bang : Enemy
     /// <summary>The updates it goes on waiting. A knock leaves the count where it stands.</summary>
     private Countdown _wait;
 
-    /// <summary>The updates until its speed next changes, one count for gaining and for losing it.</summary>
-    private Countdown _interval;
-
-    /// <summary>The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.</summary>
-    private int _angle;
-
-    /// <summary>Its speed, in pixels an update, of which it drifts at nearly half; and what that next grows or lessens by.</summary>
-    private Pixels _speed, _gain;
-
     /// <summary>Its stage, from 0: idling at a size where it is even, growing from that size where it is odd.</summary>
     private int _stage;
 
     /// <summary>The damage of every hit that has made it grow, which the shot it bursts with gives back.</summary>
     private int _dealt;
-
-    /// <summary>How near Samus must be along one axis, in pixels, for its shot to fly straight along the other.</summary>
-    private const int StraightWithin = 32;
 
     /// <summary>Its stage as its last turn left it, which is what its electricity goes by.</summary>
     private int _stageLastTurn;
@@ -116,7 +97,7 @@ public partial class Bang : Enemy
     protected override void OnEnterRoom()
     {
         _wait = Countdown.Of(Values.WaitUpdates);
-        _interval = Countdown.Of(AccelerationInterval);
+        Interval = Countdown.Of(AccelerationInterval);
         Play(TimelineOf("core", _stage));
     }
 
@@ -141,7 +122,7 @@ public partial class Bang : Enemy
         if (!_grown)
             return;
         _grown = false;
-        if (_stage == LastStage)
+        if (_stage == Values.LastStage)
             Burst();
         else
             Enter(_stage + 1);
@@ -181,7 +162,7 @@ public partial class Bang : Enemy
 
     /// <summary>
     /// Fires the charged shot of the beams Samus has on from its middle, toward her as she stands: level where she is
-    /// within <see cref="StraightWithin"/> pixels of its height, else straight up or down where she is within as many
+    /// within <see cref="BangValues.StraightWithin"/> pixels of its height, else straight up or down where she is within as many
     /// of its column, else along the diagonal; one neither left nor right of it, or neither above nor below, counts as
     /// right and as below.
     /// </summary>
@@ -191,9 +172,9 @@ public partial class Bang : Enemy
         WeaponStats beam = samus.Weapons.Named(Arsenal.Beam);
         int right = samus.Position.X.Whole - Position.X.Whole, below = samus.Position.Y.Whole - Position.Y.Whole;
         int across = right < 0 ? -1 : 1, down = below < 0 ? -1 : 1;
-        if (Math.Abs(below) < StraightWithin)
+        if (Math.Abs(below) < Values.StraightWithin)
             down = 0;
-        else if (Math.Abs(right) < StraightWithin)
+        else if (Math.Abs(right) < Values.StraightWithin)
             across = 0;
 
         // Her beams as they are on, charged whether or not she has the Charge Beam on.
@@ -236,8 +217,8 @@ public partial class Bang : Enemy
         /// <inheritdoc/>
         public override State<Bang> Step(Bang bang)
         {
-            bang._angle = CartridgeDrift.AngleToward(bang.Position, bang.Target);
-            (bang._speed, bang._gain) = (Pixels.Zero, Pixels.Zero);
+            bang.Angle = bang.AngleToSamus();
+            (bang.Speed, bang.Gain) = (Pixels.Zero, Pixels.Zero);
             return new Gathering();
         }
     }
@@ -248,16 +229,16 @@ public partial class Bang : Enemy
         /// <inheritdoc/>
         public override State<Bang> Step(Bang bang)
         {
-            bang.Position += CartridgeDrift.Step(bang._angle, bang._speed);
-            if (bang.Tick(bang.AccelerationInterval) && bang._speed < Pixels.FromNumber(bang.MaximumSpeed))
+            bang.Drift();
+            if (bang.Tick(bang.AccelerationInterval) && bang.Speed < Pixels.FromNumber(bang.MaximumSpeed))
             {
-                bang._gain += Pixels.FromNumber(bang.Values.AccelerationStep);
-                bang._speed += bang._gain;
+                bang.Gain += Pixels.FromNumber(bang.Values.AccelerationStep);
+                bang.Speed += bang.Gain;
             }
 
             // How far she is off its line, the short way round, from where it has just moved to.
-            int off = Turns.Wrap(CartridgeDrift.AngleToward(bang.Position, bang.Target) - bang._angle);
-            return Math.Min(off, Turns.PerTurn - off) >= bang.Values.OffTargetTurn ? new Slowing() : this;
+            int off = CartridgeDrift.OffLine(bang.Angle, bang.AngleToSamus());
+            return off >= bang.Values.OffTargetTurn ? new Slowing() : this;
         }
     }
 
@@ -267,29 +248,17 @@ public partial class Bang : Enemy
         /// <inheritdoc/>
         public override State<Bang> Step(Bang bang)
         {
-            bang.Position += CartridgeDrift.Step(bang._angle, bang._speed);
+            bang.Drift();
             if (bang.Tick(bang.DecelerationInterval))
             {
-                bang._gain -= Pixels.FromNumber(bang.Values.AccelerationStep);
-                bang._speed -= bang._gain;
+                bang.Gain -= Pixels.FromNumber(bang.Values.AccelerationStep);
+                bang.Speed -= bang.Gain;
             }
 
             // The cartridge's fault, kept: it means to slow until its speed is gone, and asks whether there is any left
             // the wrong way round. So it drifts one update at the speed it had, and stops dead.
-            return !bang._speed.IsZero || bang._gain.IsZero || bang._gain.IsNegative ? new Waiting() : this;
+            return !bang.Speed.IsZero || bang.Gain.IsZero || bang.Gain.IsNegative ? new Waiting() : this;
         }
-    }
-
-    /// <summary>Counts down the interval between changes of speed, and says when one is due.</summary>
-    /// <param name="interval">How many updates the next interval lasts, once this one is over.</param>
-    /// <returns>True on the update a change is due.</returns>
-    protected virtual bool Tick(int interval)
-    {
-        _interval = _interval.Stepped();
-        if (_interval.IsRunning)
-            return false;
-        _interval = Countdown.Of(interval);
-        return true;
     }
 
     /// <inheritdoc/>
@@ -309,12 +278,12 @@ public partial class Bang : Enemy
             return;
         if (Chases)
         {
-            _angle = CartridgeDrift.AngleOfKnock(hit.Direction);
-            (_speed, _gain) = (Pixels.FromNumber(Values.KickSpeed), Pixels.FromNumber(Values.KickAcceleration));
+            Angle = CartridgeDrift.AngleOfKnock(hit.Direction);
+            (Speed, Gain) = (Pixels.FromNumber(Values.KickSpeed), Pixels.FromNumber(Values.KickAcceleration));
             _doing.ChangeTo(new Slowing());
         }
 
-        if (_stage < LastStage)
+        if (_stage < Values.LastStage)
         {
             _dealt += hit.Damage;
             Enter(_stage + 1);
@@ -325,7 +294,7 @@ public partial class Bang : Enemy
     protected override void AfterTimeline()
     {
         ShowCoreColours();
-        _electricityStage = ShowStage(Electricity, _electricityStage, _stageLastTurn, Grows(_stageLastTurn) && _stageLastTurn >= FirstElectricStage ? "electricity" : "no_electricity");
+        _electricityStage = ShowStage(Electricity, _electricityStage, _stageLastTurn, Grows(_stageLastTurn) && _stageLastTurn >= Values.FirstElectricStage ? "electricity" : "no_electricity");
         _shellStage = ShowStage(Shell, _shellStage, _stage, TimelineOf("shell", _stage));
         _stageLastTurn = _stage;
     }

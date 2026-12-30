@@ -12,7 +12,7 @@ namespace Game;
 /// she comes to is named (<see cref="HudNames"/>). How far the HUD's parts move with her, each by its depth (<see cref="HudMotion"/>), is
 /// worked out for a mod's style alone. With REDUCED MOTION her energy shows at once, a name whole at once, and nothing moves. The HUD
 /// draws by it in FLOATING, its parts still; in a mod's style it draws her energy by it, and tells the look of it all
-/// (<see cref="Engine.Looks.HudFacts"/>), which draws the rest.
+/// (<see cref="HudFacts"/>), which draws the rest.
 /// </summary>
 /// <remarks>
 /// It reads play and changes nothing of it: it counts updates of its own, one for each the HUD is shown for, and what moves by play

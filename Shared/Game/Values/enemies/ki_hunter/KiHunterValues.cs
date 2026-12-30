@@ -74,6 +74,24 @@ public sealed partial class KiHunterValues : EnemyValues, IFollowsSpeedCurve
     /// <summary>Half the height of its loose wings, in pixels, for meeting the ground.</summary>
     public int WingHalfHeight { get; set; } = 10;
 
+    /// <summary>How fast it starts to fall as it loses its wings, or is placed without them, in pixels an update.</summary>
+    public int WinglessFallSpeed { get; set; } = 1;
+
+    /// <summary>How fast it climbs back toward its patrol from a swoop that met something, in pixels an update.</summary>
+    public int RecoverClimbSpeed { get; set; } = 1;
+
+    /// <summary>The whole pixels an update it starts back down at when its head meets something in a hop.</summary>
+    public int HeadBumpFallSpeed { get; set; } = 1;
+
+    /// <summary>The upward speed a hop's landing leaves it with, in pixels an update; its next hop sets its own.</summary>
+    public int LandedUpSpeed { get; set; } = 4;
+
+    /// <summary>Where on their arc its loose wings start as they swing out, in 256ths of a turn: an eighth of a turn short of a whole one.</summary>
+    public int WingOutwardArcStart { get; set; } = 224;
+
+    /// <summary>Where on their arc its loose wings start as they swing back, in 256ths of a turn: three eighths of a turn short of a whole one.</summary>
+    public int WingBackArcStart { get; set; } = 160;
+
     /// <summary>The data file of the speed curve its loose wings turn by.</summary>
     [Engine.Json.JsonName("speed_curve")]
     public string SpeedCurveFile { get; set; } = "";

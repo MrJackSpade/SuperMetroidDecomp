@@ -93,6 +93,24 @@
   "hud/readout/figure_9.glow_2.png"
  ],
  "inset": 8,
+ "column": {
+  "wide": 17,
+  "tall": 30,
+  "figure_pitch": 6,
+  "most_shown": 999,
+  "section_holds": [5, 10, 25, 50, 100],
+  "most_sections": 8,
+  "put_away_updates": 30,
+  "picture_in": 3,
+  "picture_tall": 10,
+  "shake": [0, 2, -2, 2, -1, 1, -1, 0],
+  "charge_light": 10,
+  "picture_lit": 3,
+  "kick_updates": 5,
+  "pickup_flash": 50,
+  "empty_flash": 24,
+  "release_light": 8
+ },
  "energy": {
   "left": 8,
   "tanks_y": 16,
@@ -115,6 +133,7 @@
  "tank": "f773b5",
  "empty_tank": "5a2942",
  "hurt": "ff4a39",
+ "hurt_updates": 20,
  "reserve": "ffb500",
  "empty_reserve": "5a4210"
 }

@@ -56,46 +56,31 @@ public partial class Etecoon : Creature
 
     /// <summary>How far across the room, in pixels, the first lesson is given.</summary>
     [Export]
-    public virtual int FirstTeachingX { get; set; } = 537;
+    public virtual int FirstTeachingX { get; set; }
 
     /// <summary>Where its runs to the right start their leaps.</summary>
     [Export]
-    public virtual int RunStartX { get; set; } = 600;
+    public virtual int RunStartX { get; set; }
 
     /// <summary>The middle of its long leap.</summary>
     [Export]
-    public virtual int LongLeapMiddleX { get; set; } = 680;
+    public virtual int LongLeapMiddleX { get; set; }
 
     /// <summary>The end of its long leap.</summary>
     [Export]
-    public virtual int LongLeapEndX { get; set; } = 840;
+    public virtual int LongLeapEndX { get; set; }
 
     /// <summary>The furthest across it takes the long leap from.</summary>
     [Export]
-    public virtual int LongRunFromBefore { get; set; } = 832;
+    public virtual int LongRunFromBefore { get; set; }
 
     /// <summary>Samus hears it only when she is at least this far across the room.</summary>
     [Export]
-    public virtual int HeardFromSamusX { get; set; } = 256;
+    public virtual int HeardFromSamusX { get; set; }
 
     /// <summary>How fast things fall here, in pixels an update each update.</summary>
     [Export]
-    public virtual double Gravity { get; set; } = 0.109375;
-
-    /// <summary>The speed a hop or a kick off a wall sends it up at, in pixels an update.</summary>
-    private static readonly Pixels Hop = Pixels.FromWhole(-3);
-
-    /// <summary>How fast it goes to the right, on the ground or in the air, in pixels an update.</summary>
-    private static readonly Pixels RunRight = Pixels.FromWhole(2);
-
-    /// <summary>How fast it goes to the left, as a number below nothing.</summary>
-    private static readonly Pixels RunLeft = Pixels.FromWhole(-2);
-
-    /// <summary>The speed past which its fall gathers no more, in pixels an update.</summary>
-    private static readonly Pixels FastestFall = Pixels.FromWhole(5);
-
-    /// <summary>How long it crouches before a hop, and how near counts as near, in updates and pixels.</summary>
-    private const int HopCrouch = 11, Near = 64;
+    public virtual double Gravity { get; set; }
 
     /// <summary>What it is doing now, each stage of it a state of its own.</summary>
     private readonly StateMachine<Etecoon> _doing;
@@ -180,7 +165,7 @@ public partial class Etecoon : Creature
             if (--etecoon._timer > 0)
                 return etecoon._doing.Current;
             etecoon.Play("hopping_left", restart: true);
-            etecoon._timer = HopCrouch;
+            etecoon._timer = etecoon.Values.HopCrouch;
             etecoon._doing.ChangeTo(new PreJumpCountdown());
             return etecoon._doing.Current;
         }
@@ -195,7 +180,7 @@ public partial class Etecoon : Creature
             Player samus = etecoon.Room.Player;
             if (--etecoon._timer > 0)
                 return etecoon._doing.Current;
-            etecoon.Velocity = etecoon.Velocity.WithY(Hop);
+            etecoon.Velocity = etecoon.Velocity.WithY(etecoon.Values.Hop);
             etecoon.Play("continue_hopping_left", restart: true);
             etecoon._doing.ChangeTo(new InitialJump());
             etecoon.JumpCry(samus);
@@ -218,7 +203,7 @@ public partial class Etecoon : Creature
                 return etecoon._doing.Current;
             }
 
-            if (etecoon.WithinDown(samus, Near) && etecoon.WithinAcross(samus, Near))
+            if (etecoon.WithinDown(samus, etecoon.Values.Near) && etecoon.WithinAcross(samus, etecoon.Values.Near))
             {
                 // It looks at her, and then runs the other way.
                 bool samusLeft = etecoon.SamusIsToItsLeft(samus);
@@ -229,7 +214,7 @@ public partial class Etecoon : Creature
             }
             else
             {
-                etecoon._timer = HopCrouch;
+                etecoon._timer = etecoon.Values.HopCrouch;
                 etecoon._doing.ChangeTo(new PreJumpCountdown());
                 etecoon.Play("hopping_left", restart: true);
             }
@@ -247,7 +232,7 @@ public partial class Etecoon : Creature
             if (--etecoon._timer > 0)
                 return etecoon._doing.Current;
             etecoon.Play(etecoon._headsRight ? "begin_running_right" : "begin_running_left", restart: true);
-            etecoon.Velocity = new PixelVelocity(etecoon._headsRight ? RunRight : RunLeft, Hop);
+            etecoon.Velocity = new PixelVelocity(etecoon._headsRight ? etecoon.Values.RunRight : etecoon.Values.RunLeft, etecoon.Values.Hop);
             etecoon._doing.ChangeTo(etecoon._headsRight ? new RunRightToWall() : new RunLeftToWall());
             return etecoon._doing.Current;
         }
@@ -261,7 +246,7 @@ public partial class Etecoon : Creature
         {
             if (!etecoon.MoveAcross())
                 return etecoon._doing.Current;
-            etecoon.Velocity = etecoon.Velocity.WithX(RunRight);
+            etecoon.Velocity = etecoon.Velocity.WithX(etecoon.Values.RunRight);
             etecoon._doing.ChangeTo(new RunRightToWall());
             etecoon.Play("running_right", restart: true);
             etecoon.Head(right: true);
@@ -311,9 +296,9 @@ public partial class Etecoon : Creature
             if (!etecoon.MoveDown())
                 return etecoon._doing.Current;
             etecoon.Play(etecoon._headsRight ? "hopping_left" : "hopping_right", restart: true);
-            etecoon._timer = HopCrouch;
+            etecoon._timer = etecoon.Values.HopCrouch;
             etecoon._doing.ChangeTo(new RouteAfterLanding());
-            etecoon.Velocity = etecoon.Velocity.WithY(Hop);
+            etecoon.Velocity = etecoon.Velocity.WithY(etecoon.Values.Hop);
             return etecoon._doing.Current;
         }
     }
@@ -328,7 +313,7 @@ public partial class Etecoon : Creature
             if (--etecoon._timer > 0)
                 return etecoon._doing.Current;
             etecoon.Play(etecoon._headsRight ? "wall_jump_right" : "wall_jump_left", restart: true);
-            etecoon.Velocity = new PixelVelocity(etecoon._headsRight ? RunRight : RunLeft, Hop);
+            etecoon.Velocity = new PixelVelocity(etecoon._headsRight ? etecoon.Values.RunRight : etecoon.Values.RunLeft, etecoon.Values.Hop);
             etecoon._doing.ChangeTo(new Airborne());
             return etecoon._doing.Current;
         }
@@ -342,7 +327,7 @@ public partial class Etecoon : Creature
         {
             if (--etecoon._timer > 0)
                 return etecoon._doing.Current;
-            etecoon.Velocity = etecoon.Velocity.WithY(Hop);
+            etecoon.Velocity = etecoon.Velocity.WithY(etecoon.Values.Hop);
             etecoon.TakeRoute();
             return etecoon._doing.Current;
         }
@@ -450,7 +435,7 @@ public partial class Etecoon : Creature
                 return etecoon._doing.Current;
             }
 
-            etecoon._timer = HopCrouch;
+            etecoon._timer = etecoon.Values.HopCrouch;
             etecoon.Play("hopping_left", restart: true);
             etecoon._doing.ChangeTo(etecoon.Route == Routes.TeachAtOnce && etecoon.Position.X.Whole < etecoon.LongRunFromBefore
                 ? new WaitForSamusBeforeLongRun()
@@ -482,10 +467,10 @@ public partial class Etecoon : Creature
             {
                 etecoon._doing.ChangeTo(new RunRightToReturnJump());
                 etecoon.Play("running_right", restart: true);
-                etecoon.Velocity = etecoon.Velocity.WithX(RunRight);
+                etecoon.Velocity = etecoon.Velocity.WithX(etecoon.Values.RunRight);
             }
 
-            etecoon.Velocity = etecoon.Velocity.WithY(Hop);
+            etecoon.Velocity = etecoon.Velocity.WithY(etecoon.Values.Hop);
             etecoon.JumpCry(samus);
             return etecoon._doing.Current;
         }
@@ -501,14 +486,14 @@ public partial class Etecoon : Creature
             etecoon.PauseForQuake();
             if (--etecoon._timer > 0)
                 return etecoon._doing.Current;
-            if (etecoon.WithinDown(samus, Near) && etecoon.WithinAcross(samus, 48))
+            if (etecoon.WithinDown(samus, etecoon.Values.Near) && etecoon.WithinAcross(samus, 48))
             {
                 etecoon.Play("running_right", restart: true);
                 etecoon._doing.ChangeTo(new RunRightToLongJump());
                 return etecoon._doing.Current;
             }
 
-            etecoon.Velocity = etecoon.Velocity.WithY(Hop);
+            etecoon.Velocity = etecoon.Velocity.WithY(etecoon.Values.Hop);
             etecoon.Play("continue_hopping_left", restart: true);
             etecoon._doing.ChangeTo(new TeachingJump());
             etecoon.JumpCry(samus);
@@ -540,7 +525,7 @@ public partial class Etecoon : Creature
             etecoon.MoveAcross();
             if (!etecoon.MoveDown())
                 return etecoon._doing.Current;
-            etecoon.Velocity = new PixelVelocity(RunLeft, Hop);
+            etecoon.Velocity = new PixelVelocity(etecoon.Values.RunLeft, etecoon.Values.Hop);
             etecoon._doing.ChangeTo(new RunLeftToWall());
             etecoon.Play("running_left", restart: true);
             return etecoon._doing.Current;
@@ -555,17 +540,17 @@ public partial class Etecoon : Creature
             case Routes.RunLeftToTeachingStart:
                 _doing.ChangeTo(new MoveLeftToTeachingStart());
                 Play("running_left", restart: true);
-                Velocity = Velocity.WithX(RunLeft);
+                Velocity = Velocity.WithX(Values.RunLeft);
                 break;
             case Routes.RunRightToTeachingStart:
                 _doing.ChangeTo(new MoveRightToTeachingStart());
                 Play("running_right", restart: true);
-                Velocity = Velocity.WithX(RunRight);
+                Velocity = Velocity.WithX(Values.RunRight);
                 break;
             case Routes.TeachAtOnce:
                 _doing.ChangeTo(new TeachingJump());
                 Play(_headsRight ? "continue_hopping_left" : "continue_hopping_right", restart: true);
-                Velocity = Velocity.WithX(RunRight);
+                Velocity = Velocity.WithX(Values.RunRight);
                 break;
             default:
                 throw new InvalidOperationException($"The Etecoon has no route {Route}.");
@@ -575,7 +560,7 @@ public partial class Etecoon : Creature
     /// <summary>Crouches where it has got to, before a hop of the lesson.</summary>
     protected virtual void BeginLessonPause()
     {
-        _timer = HopCrouch;
+        _timer = Values.HopCrouch;
         _doing.ChangeTo(new IdleBetweenTeachingJumps());
         Play("hopping_left", restart: true);
     }
@@ -622,7 +607,7 @@ public partial class Etecoon : Creature
     protected virtual bool MoveDown()
     {
         Pixels by = Velocity.Y;
-        if (Velocity.Y < FastestFall)
+        if (Velocity.Y < Values.FastestFall)
             Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(Gravity));
         return MoveDownBy(by).Blocked;
     }

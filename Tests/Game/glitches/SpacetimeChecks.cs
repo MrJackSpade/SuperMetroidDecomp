@@ -87,7 +87,7 @@ public sealed class SpacetimeChecks
         Expect.True(play.Session.Mode is SpacetimeFold, $"held short of three seconds, it still charges ({play.Session.Mode.GetType().Name})");
         PlayingMode playing = PlayAgain(play);
         Expect.False(playing.Room.Name == "spacetime", "let go, the beam warps her");
-        Expect.False(playing.Room.SceneFilePath == Menus.GameLoad.NewGame(play.Session.Content).Room, "let go short of the charge's end, the world is not reset");
+        Expect.False(playing.Room.SceneFilePath == Loading.GameLoad.NewGame(play.Session.Content).Room, "let go short of the charge's end, the world is not reset");
     }
 
     /// <summary>
@@ -126,7 +126,7 @@ public sealed class SpacetimeChecks
 
         Expect.Equal(SpacetimeFold.ChargeUpdates, held, "the reset comes as the hold reaches three seconds, the attack still held");
         PlayingMode playing = PlayAgain(play, GameAction.Attack);
-        Expect.Equal(Menus.GameLoad.NewGame(play.Session.Content).Room, playing.Room.SceneFilePath, "she arrives in the game's first room");
+        Expect.Equal(Loading.GameLoad.NewGame(play.Session.Content).Room, playing.Room.SceneFilePath, "she arrives in the game's first room");
         Expect.False(play.Session.Progress.Has("spacetime_check_fact"), "what had happened in the game is forgotten");
         Engine.Actors.Inventory kept = play.Samus.Inventory;
         Expect.True(kept.Owns(Equipment.ChargeBeam) && kept.Owns(Equipment.IceBeam) && kept.Owns(Equipment.Spazer) && kept.Owns(Equipment.PlasmaBeam),
@@ -176,7 +176,7 @@ public sealed class SpacetimeChecks
         }
 
         inventory.Switch(Equipment.Spazer, false);
-        NewGameData begins = Menus.GameLoad.NewGame(play.Session.Content);
+        NewGameData begins = Loading.GameLoad.NewGame(play.Session.Content);
         play.Session.Saves.Write(play.Session.Slot, SaveData.Capture(play.Session, begins.Room, begins.EntryPoint));
 
         // She dies, and the game over's continue loads the save: confirmed now and then until play has control again.

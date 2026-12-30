@@ -52,7 +52,7 @@ public partial class TorizoDrool : CuedProjectile
         if (MoveDownMeetingTerrain(room, Speed.Y) && !Speed.Y.IsNegative)
         {
             Moving = false;
-            Position -= PixelOffset.FromWhole(0, 3);
+            Position -= PixelOffset.FromWhole(0, Values.FloorImpactRise);
             ShowTimeline("floor_impact");
             return;
         }

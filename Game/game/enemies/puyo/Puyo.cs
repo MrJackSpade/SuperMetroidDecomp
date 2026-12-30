@@ -234,7 +234,7 @@ public partial class Puyo : Enemy
     {
         HopValues hop = _hops[_hop];
         SpeedCurve curve = Curve;
-        Pixels speed = curve.SpeedAt(Math.Min(_place, 64 * SpeedCurve.PartsPerMark));
+        Pixels speed = curve.SpeedAt(Math.Min(_place, Values.FastestMark * SpeedCurve.PartsPerMark));
         if (MoveDownBy(rising ? -speed : speed).Blocked)
         {
             if (rising)
@@ -265,7 +265,7 @@ public partial class Puyo : Enemy
         else
         {
             _place += hop.CurveStep;
-            if (_place >= 128 * SpeedCurve.PartsPerMark)
+            if (_place >= Values.FallStartsOverAtMark * SpeedCurve.PartsPerMark)
                 _place = 0;
         }
 

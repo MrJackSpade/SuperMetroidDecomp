@@ -62,12 +62,12 @@ public sealed class PowerBombInDepthLookChecks
         for (int update = 0; update < Waited && bomb.FuseLeft is not (> 0 and <= 12); update++)
         {
             play.Session.Step(Engine.Input.GameInput.None);
-            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
+            Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "play does not stop at a failure of the look");
         }
 
         Expect.True(bomb.FuseLeft is > 0 and <= 12, "the bomb's fuse comes to its last updates");
         play.Session.DrawLooks();
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play does not stop at a failure of the look");
+        Expect.True(play.Session.Mode is not Game.Menus.IModFailureScreen, "play does not stop at a failure of the look");
         return bomb.GetChildren().OfType<PowerBombInDepth>().SingleOrDefault();
     }
 }

@@ -64,6 +64,8 @@ public sealed partial class EngineAssetWriter
             .With(v => v.PulseBeats = BabyMetroidMembranePulse.All.Count)
             .With(v => v.CryBeat = BabyMetroidMembranePulse.CryPhase.Step)
             .With(v => v.BeatsACry = BabyMetroidFightDefinitions.PulsesPerCry)
+            .With(v => v.OnItsPrey = At(0, -32))
+            .With(v => v.Kick = Pixels.FromWhole(4))
             .PictureSets("{shade}")
             .Write();
     }

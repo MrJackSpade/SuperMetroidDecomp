@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Core;
@@ -50,16 +51,6 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// <summary>A power bomb is not tried against the enemies' shots as her shots are.</summary>
     protected override bool MeetsShots => false;
 
-    /// <summary>How many points the oval's outline is drawn with.</summary>
-    private const int OvalPoints = 128;
-
-    /// <summary>
-    /// How far the blast reaches across, for the rest of an update's sweep of the enemies, once it has killed one that
-    /// comes back: the cartridge's sweep keeps its reach across where a death leaves that enemy's mark of coming back,
-    /// which is this much, or nothing for an enemy that stays dead.
-    /// </summary>
-    private const int ReachAfterRespawningKill = 1 << 14;
-
     /// <summary>
     /// The update of the blast on which each thing that is no enemy was last hit, which it is not hit again within so
     /// many of ("rehit_after").
@@ -72,43 +63,112 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// <summary>How far across the blast reaches now either way, in pixels; none before it grows and once it is over.</summary>
     private int _reach;
 
-    /// <summary>Whether its fuse is out, from when it is a blast and no bomb, a wait for a crystal flash among it.</summary>
-    private bool _blasting;
+    /// <summary>
+    /// What it is now: a bomb whose fuse runs, a blast that reaches out (its own or a crystal flash's), a blast done that
+    /// waits to learn whether a crystal flash takes it, or a blast whose last reach is done. Its stages change as the
+    /// update opens; the fuse runs out in the shots' own step.
+    /// </summary>
+    private readonly StateMachine<PowerBomb> _stage;
 
-    /// <summary>Whether its blast is done and it waits to learn whether a crystal flash takes it.</summary>
-    private bool _awaiting;
+    /// <summary>A power bomb, its fuse running.</summary>
+    public PowerBomb() => _stage = new StateMachine<PowerBomb>(this, new Fused());
 
-    /// <summary>Whether the blast it plays is a crystal flash's.</summary>
-    private bool _flash;
+    /// <summary>The bomb lies there, its fuse running.</summary>
+    private sealed class Fused : State<PowerBomb>
+    {
+        /// <inheritdoc/>
+        public override State<PowerBomb> Step(PowerBomb bomb) => this;
+    }
 
-    /// <summary>Whether the last reach of the blast it plays is done.</summary>
-    private bool _over;
+    /// <summary>Its blast reaches out, a reach further each update.</summary>
+    /// <param name="ofFlash">Whether the blast is a crystal flash's, and not the bomb's own.</param>
+    private sealed class Blasting(bool ofFlash) : State<PowerBomb>
+    {
+        /// <summary>Whether the blast is a crystal flash's.</summary>
+        public bool OfFlash => ofFlash;
+
+        /// <inheritdoc/>
+        public override State<PowerBomb> Step(PowerBomb bomb)
+        {
+            int[] reaches = ofFlash ? bomb.Values.FlashBlastReaches : bomb.Values.BlastReaches;
+            if (bomb._blastUpdate < reaches.Length)
+            {
+                bomb._reach = reaches[bomb._blastUpdate];
+                bomb._blastUpdate++;
+                bomb.QueueRedraw();
+                return this;
+            }
+
+            // The blast is over before anything is asked for again.
+            Room room = bomb.Room;
+            bomb._reach = 0;
+            bomb.QueueRedraw();
+            if (bomb.Launcher is not Samus samus)
+            {
+                bomb._stage.ChangeTo(new Ended(ofFlash));
+                bomb.Leave(room);
+                return bomb._stage.Current;
+            }
+
+            if (ofFlash)
+            {
+                bomb._stage.ChangeTo(new Ended(ofFlash));
+                samus.CrystalFlashBlastEnded();
+                bomb.Leave(room);
+                return bomb._stage.Current;
+            }
+
+            // The blast's end offers a crystal flash to the Samus who laid it, should she lie exactly where it lay.
+            // She says on this update whether one begins: the bomb waits for that, and leaves if none does.
+            bomb._stage.ChangeTo(new Awaiting());
+            samus.PowerBombBlastEnded(bomb);
+            return bomb._stage.Current;
+        }
+    }
+
+    /// <summary>Its blast is done, and it waits to learn whether a crystal flash takes it.</summary>
+    private sealed class Awaiting : State<PowerBomb>
+    {
+        /// <inheritdoc/>
+        public override State<PowerBomb> Step(PowerBomb bomb) => this;
+    }
+
+    /// <summary>The last reach of the blast it played is done, and it has left.</summary>
+    /// <param name="ofFlash">Whether the blast was a crystal flash's.</param>
+    private sealed class Ended(bool ofFlash) : State<PowerBomb>
+    {
+        /// <summary>Whether the blast was a crystal flash's.</summary>
+        public bool OfFlash => ofFlash;
+
+        /// <inheritdoc/>
+        public override State<PowerBomb> Step(PowerBomb bomb) => this;
+    }
 
     /// <summary>
     /// Whether its blast, or the blast of the crystal flash it started, is under way: from the fuse's end, once the
     /// blast's own sound has been asked for, until its last reach is done. While it waits for a flash's rise no blast
     /// is under way.
     /// </summary>
-    public virtual bool IsExploding => _blasting && !_awaiting && !_over;
+    public virtual bool IsExploding => _stage.Current is Blasting;
 
     /// <summary>
     /// The step of the blast's ovals and glows (<see cref="ShownOvals"/>, <see cref="ShownGlows"/>) shown now: the
     /// update the blast last played, from nought; -1 while none is, before the fuse is out, through a crystal flash's
     /// rise and once the blast is over.
     /// </summary>
-    public virtual int BlastShown => _blasting && !_awaiting && !_over ? _blastUpdate - 1 : -1;
+    public virtual int BlastShown => _stage.Current is Blasting ? _blastUpdate - 1 : -1;
 
     /// <summary>Whether the blast it plays is a crystal flash's, not its own.</summary>
-    public virtual bool PlaysFlashBlast => _flash;
+    public virtual bool PlaysFlashBlast => _stage.Current is Blasting { OfFlash: true } or Ended { OfFlash: true };
 
     /// <summary>The ovals of the blast it plays, its own or a crystal flash's.</summary>
-    public virtual IReadOnlyList<int> ShownOvals => _flash ? Values.FlashBlastOvals : Values.BlastOvals;
+    public virtual IReadOnlyList<int> ShownOvals => _stage.Current is Blasting { OfFlash: true } or Ended { OfFlash: true } ? Values.FlashBlastOvals : Values.BlastOvals;
 
     /// <summary>The glows of the blast it plays, its own or a crystal flash's.</summary>
-    public virtual IReadOnlyList<int> ShownGlows => _flash ? Values.FlashBlastGlows : Values.BlastGlows;
+    public virtual IReadOnlyList<int> ShownGlows => _stage.Current is Blasting { OfFlash: true } or Ended { OfFlash: true } ? Values.FlashBlastGlows : Values.BlastGlows;
 
     /// <summary>The reaches of the blast it plays, its own or a crystal flash's, one an update.</summary>
-    public virtual IReadOnlyList<int> ShownReaches => _flash ? Values.FlashBlastReaches : Values.BlastReaches;
+    public virtual IReadOnlyList<int> ShownReaches => _stage.Current is Blasting { OfFlash: true } or Ended { OfFlash: true } ? Values.FlashBlastReaches : Values.BlastReaches;
 
     /// <summary>
     /// How many updates it lies there before its blast begins: its values' fuse, unless a game's rule has laid it with a
@@ -121,7 +181,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     public virtual void ShortenFuse(int updates) => FuseUpdates = Math.Min(FuseUpdates, updates);
 
     /// <summary>How many updates are left of its fuse; nought once it is out.</summary>
-    public virtual int FuseLeft => _blasting ? 0 : Math.Max(0, FuseUpdates - Age);
+    public virtual int FuseLeft => _stage.Current is Fused ? Math.Max(0, FuseUpdates - Age) : 0;
 
     /// <summary>How far down an oval reaches that reaches <paramref name="across"/> across.</summary>
     /// <param name="across">How far the oval reaches either side of the bomb, in pixels.</param>
@@ -147,7 +207,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        // Its purple glows as it pulses, lighting nothing (the experiment of #3999): the extractor's map of its pictures
+        // Its purple glows as it pulses, lighting nothing (#3999): the extractor's map of its pictures
         // holds that purple alone, as pictured. Presentation alone.
         AddChild(new Engine.Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true, FollowsColours = true, Strength = 0 });
         LoadValues(room.Content);
@@ -215,7 +275,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     protected override void BeforeTravel(Room room)
     {
         // Blasting, it strikes the terrain along the border of its reach here, in the shots' own step.
-        if (_blasting)
+        if (_stage.Current is not Fused)
         {
             if (StrikesItsBorder)
                 StrikeBorder(room, Hit);
@@ -231,7 +291,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
         room.Sounds.Request(Data.Sounds.PowerBombExplosion, channel: "explosions", priority: SoundPriority.Essential);
         // The blast is felt, heavy, for as long as it reaches out: one reach an update.
         room.Sounds.RequestRumble(new Rumble(RumbleStrength.Heavy, Values.BlastReaches.Length));
-        _blasting = true;
+        _stage.ChangeTo(new Blasting(ofFlash: false));
         StopShowing();
     }
 
@@ -243,39 +303,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// <param name="room">The room it lies in, which it leaves once its blast is over.</param>
     public virtual void StepOpening(Room room)
     {
-        if (!_blasting || _awaiting)
-            return;
-
-        int[] reaches = _flash ? Values.FlashBlastReaches : Values.BlastReaches;
-        if (_blastUpdate >= reaches.Length)
-        {
-            // The blast is over before anything is asked for again.
-            _over = true;
-            _reach = 0;
-            QueueRedraw();
-            if (Launcher is not Samus samus)
-            {
-                Leave(room);
-                return;
-            }
-
-            if (_flash)
-            {
-                samus.CrystalFlashBlastEnded();
-                Leave(room);
-                return;
-            }
-
-            // The blast's end offers a crystal flash to the Samus who laid it, should she lie exactly where it lay.
-            // She says on this update whether one begins: the bomb waits for that, and leaves if none does.
-            _awaiting = true;
-            samus.PowerBombBlastEnded(this);
-            return;
-        }
-
-        _reach = reaches[_blastUpdate];
-        _blastUpdate++;
-        QueueRedraw();
+        _stage.Step();
     }
 
     /// <summary>No crystal flash takes the bomb whose blast is done: it leaves.</summary>
@@ -283,7 +311,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     public virtual void LeaveAfterBlast(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);
-        if (_awaiting)
+        if (_stage.Current is Awaiting)
             Leave(room);
     }
 
@@ -295,10 +323,11 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// <exception cref="InvalidOperationException">The bomb does not wait for a crystal flash, or its data gives the flash's blast no reach.</exception>
     public virtual void BeginFlashBlast(PixelPosition at)
     {
-        if (!_awaiting || Values.FlashBlastReaches.Length == 0)
+        if (_stage.Current is not Awaiting || Values.FlashBlastReaches.Length == 0)
             throw new InvalidOperationException("A power bomb begins a crystal flash's blast only while it waits for one, with reaches to give it.");
         Position = at;
-        (_awaiting, _flash, _over, _reach, _blastUpdate) = (false, true, false, Values.FlashBlastReaches[0], 1);
+        _stage.ChangeTo(new Blasting(ofFlash: true));
+        (_reach, _blastUpdate) = (Values.FlashBlastReaches[0], 1);
         QueueRedraw();
     }
 
@@ -309,7 +338,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// <param name="room">The room, whose enemies and other things it reaches.</param>
     public virtual void StepClosing(Room room)
     {
-        if (!_blasting || _awaiting || _blastUpdate == 0 || _reach <= 0)
+        if (_stage.Current is Fused or Awaiting || _blastUpdate == 0 || _reach <= 0)
             return;
         int parts = Math.Max(1, Values.WidthParts);
         int across = _reach, down = (across * Values.HeightParts + (parts - 1) / 2) / parts;
@@ -344,7 +373,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
             enemy.AlwaysActive = true;
             if (result == HitResult.Destroyed)
             {
-                across = enemy.RespawnsWhenKilled ? ReachAfterRespawningKill : 0;
+                across = enemy.RespawnsWhenKilled ? Values.ReachAfterRespawningKill : 0;
                 Effects.DustCrumble.Begin(enemy);
             }
         }
@@ -364,7 +393,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// Whether the blast strikes the border of its reach on this update: it has grown, and it is no crystal flash's,
     /// which strikes no terrain, nor a bomb's that waits.
     /// </summary>
-    public virtual bool StrikesItsBorder => _blasting && _blastUpdate > 0 && !_flash && !_awaiting;
+    public virtual bool StrikesItsBorder => _blastUpdate > 0 && _stage.Current is Blasting { OfFlash: false } or Ended { OfFlash: false };
 
     /// <summary>
     /// Strikes the border of the blast's reach as it stands with <paramref name="hit"/>, as its own strike does: what a
@@ -437,7 +466,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
         int glow = glows[shown];
         var colour = new Color(((glow >> 16) & 255) / 255f, ((glow >> 8) & 255) / 255f, (glow & 255) / 255f);
         float across = ovals[shown], down = DownOf(ovals[shown]);
-        var points = new Vector2[OvalPoints];
+        var points = new Vector2[Values.OvalPoints];
         for (int point = 0; point < points.Length; point++)
         {
             float angle = Mathf.Tau * point / points.Length;

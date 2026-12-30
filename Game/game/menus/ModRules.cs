@@ -90,6 +90,7 @@ public static class ModRules
         GitHubNotFoundException => "mods_not_found",
         GitHubUnreachableException => "mods_failed_connection",
         GitHubException => "mods_failed_download",
+        TrackChosenAloneException => "mods_failed_one_track",
         InvalidDataException => "mods_failed_wrong",
         _ => "mods_failed_other",
     };

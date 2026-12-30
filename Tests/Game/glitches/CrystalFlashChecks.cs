@@ -393,7 +393,7 @@ public sealed class CrystalFlashChecks
             while ((play.Session.Clock.Updates + firstDrain) % 8 != 0)
                 play.Step();
             samus.Position = PixelPosition.FromWhole(startX, 400);
-            samus.Velocity = PixelVelocity.Zero;
+            samus.BeGivenSpeed(PixelVelocity.Zero);
             samus.FallFromRest();
             if (gripFirst)
                 samus.Seize(new Grip(60));

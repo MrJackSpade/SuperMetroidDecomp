@@ -36,7 +36,7 @@ public partial class Zebetite : Enemy, Rooms.IShownAtRest
 
     /// <summary>The fact recorded for each one that has fallen, with its number after it.</summary>
     [Export]
-    public virtual string FallenFact { get; set; } = "zebetite_destroyed_";
+    public virtual string FallenFact { get; set; } = "";
 
     /// <summary>One of the barriers that stand in turn, as its data gives it.</summary>
     /// <param name="X">Where in the room its middle is across, in pixels.</param>

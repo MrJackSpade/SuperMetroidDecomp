@@ -49,6 +49,12 @@ internal sealed partial class RoomFileWriter
     private const int ChozoAcidDelay = 32;
     private const string ChozoAcidLowered = "lower_norfair_acid_lowered";
 
+    /// <summary>The fact of the Bowling Alley's statue having been used, which it is given and its room's relay records as its hand takes her: Rebirth's own, not the cartridge's.</summary>
+    private const string BowlingStatueUsed = "bowling_statue_used";
+
+    /// <summary>The fact recorded once the glass of Mother Brain's tank is gone for good, which her room is without it by from then on.</summary>
+    private const string MotherBrainGlassGone = "mother_brain_glass_destroyed";
+
     /// <summary>The speed the lavaquake gives its hall's lava as it begins (SpeedBoosterEscapeDefinitions.InitialLavaquakeVelocity).</summary>
     private const double LavaquakeStart = 0.5;
 
@@ -61,7 +67,7 @@ internal sealed partial class RoomFileWriter
     private const double EscapeAcidRise = 0.40625;
     private const int EscapeAcidDelay = 16;
 
-    /// <summary>The rooms whose quakes are silent, and those whose boss moves the room's liquid by its own values.</summary>
+    /// <summary>The rooms whose quakes are silent, and those whose boss has the room's liquid moved, at setup by its own values and in play by the words it tells a relay.</summary>
     private static readonly HashSet<string> SilentQuakes = new(StringComparer.Ordinal) { "Climb", "BombTorizo", "Ridley", "Pillar", "MotherBrain", "TourianEscape4" };
     private static readonly HashSet<string> BossMovedLiquids = new(StringComparer.Ordinal) { "Ridley", "MotherBrain" };
 
@@ -153,7 +159,10 @@ internal sealed partial class RoomFileWriter
                 if (placed.Boss.Length > 0)
                     things.AddRange(BossExtras(context, room, placed, links));
                 if (placed.Chozo == "WreckedShip")
+                {
                     placed.Settings["wakes_when"] = RoomJson.Fact("phantoon_defeated");
+                    placed.Settings["records_use"] = BowlingStatueUsed;
+                }
                 else if (placed.Chozo == "LowerNorfair")
                 {
                     placed.Settings["wakes_when"] = RoomJson.Owns("space_jump");
@@ -202,9 +211,56 @@ internal sealed partial class RoomFileWriter
             things.AddRange(objects.Placed);
             foreach (Placed boss in things.Where(thing => thing.Boss == "phantoon").ToList())
             {
-                // The door of Phantoon's room is drawn shut over its cap while the fight lasts, so the cap is put out of sight: it still
-                // stands there, sealed, and takes the shots that meet the door.
-                LinksOf(links, boss)["hidden_in_fight"] = objects.Placed.Where(thing => thing.Name.EndsWith("Cap", StringComparison.Ordinal)).ToList();
+                // The door is drawn for the fight and as it was again by what he tells: closing, unless the door is drawn shut
+                // or its top block held already, the block is held solid at once and the door drawn at the terrain's own turn;
+                // opening, if it is drawn shut, it is drawn as it was at that turn.
+                Placed door = Placed.Kinded("relay", "PhantoonDoor").With("rules", new List<object>
+                {
+                    new RoomFields
+                    {
+                        ["hears"] = "close", ["unless_patch_applied"] = RoomJson.Texts([EngineAssetWriter.FightDoorPatch, EngineAssetWriter.FightDoorHeldPatch]),
+                        ["applies_patch"] = EngineAssetWriter.FightDoorHeldPatch, ["plays_change"] = EngineAssetWriter.PhantoonDoorClosesFile,
+                    },
+                    new RoomFields { ["hears"] = "open", ["only_if_patch_applied"] = EngineAssetWriter.FightDoorPatch, ["plays_change"] = EngineAssetWriter.PhantoonDoorOpensFile },
+                    // The door is drawn shut over its cap while the fight lasts, so the cap is put out of sight, whatever the
+                    // door's blocks are already: it still stands there, sealed, and takes the shots that meet the door.
+                    new RoomFields { ["hears"] = "close" },
+                    new RoomFields { ["hears"] = "open" },
+                });
+                door.Enemy = false;
+                things.Add(door);
+                List<Placed> doorCaps = objects.Placed.Where(thing => thing.Name.EndsWith("Cap", StringComparison.Ordinal)).ToList();
+                LinksOf(links, door)["rules/2/hides"] = doorCaps;
+                LinksOf(links, door)["rules/3/shows"] = doorCaps;
+                LinksOf(links, boss)["told_of_door"] = (List<Placed>)[door];
+                // The ship's power comes back over its room once it is gone, a step on each word it tells: the step's number.
+                var power = new List<object>();
+                for (int step = 0; step < EngineAssetWriter.PhantoonPowerSteps; step++)
+                {
+                    power.Add(new RoomFields
+                    {
+                        ["hears"] = "power_" + step.ToString(CultureInfo.InvariantCulture),
+                        ["recolours_as"] = "PhantoonPower", ["recolour_steps"] = EngineAssetWriter.PhantoonPowerFile, ["recolour_step"] = step,
+                    });
+                }
+
+                Placed changes = Placed.Kinded("relay", "PhantoonRoom").With("rules", power);
+                changes.Enemy = false;
+                things.Add(changes);
+                LinksOf(links, boss)["told_of_room"] = (List<Placed>)[changes];
+            }
+
+            foreach (Placed boss in things.Where(thing => thing.Boss == "mother_brain").ToList())
+            {
+                // Her Rinkas' sources stop as she seems to die.
+                LinksOf(links, boss)["stopped_as_she_falls"] = things.Where(thing => thing.Name.StartsWith("RinkaSource", StringComparison.Ordinal)).ToList();
+            }
+
+            foreach (Placed boss in things.Where(thing => thing.Boss == "bomb_torizo").ToList())
+            {
+                // The Torizo sits until the hand that holds its item has crumbled away, and takes its dusty look from it.
+                foreach (Placed hand in objects.Placed.Where(thing => thing.Name == "BombTorizoHand"))
+                    LinksOf(links, boss)["hand"] = hand;
             }
 
             foreach ((Placed teller, string name, object told) in objects.Tells)
@@ -395,6 +451,14 @@ internal sealed partial class RoomFileWriter
                     }
 
                     LinksOf(links, placed)["told_when_wall_falls"] = zones;
+                    // Its wall starts to crumble as it begins to fall, at the terrain's own turn.
+                    Placed wall = Placed.Kinded("relay", "BotwoonRoom").With("rules", new List<object>
+                    {
+                        new RoomFields { ["hears"] = "wall_falls", ["plays_change"] = EngineAssetWriter.BotwoonWallCrumbleFile },
+                    });
+                    wall.Enemy = false;
+                    things.Add(wall);
+                    LinksOf(links, placed)["told_of_room"] = (List<Placed>)[wall];
                 }
             }
 
@@ -432,6 +496,136 @@ internal sealed partial class RoomFileWriter
                     walls.Enemy = false;
                     things.Add(walls);
                     LinksOf(links, placed)["told_of_room"] = (List<Placed>)[.. zones, walls];
+                    // The view's left edge is put at its arena's as it wakes, before the screens and the walls are told.
+                    Placed babyView = Placed.Kinded("relay", "BabyMetroidView").With("rules", new List<object>
+                    {
+                        new RoomFields { ["hears"] = "arena_reached", ["moves_view_left_edge"] = true, ["view_left_edge"] = EnemyRules.BabyMetroidArenaLeft },
+                    });
+                    babyView.Enemy = false;
+                    things.Add(babyView);
+                    LinksOf(links, placed)["told_of_view"] = (List<Placed>)[babyView];
+                }
+
+                if (placed.Chozo == "LowerNorfair")
+                {
+                    // The plug its hand pulls is made empty as its hand takes her, and as its room is set up where it has before;
+                    // and its fact is recorded as its hand takes her.
+                    Placed hand = Placed.Kinded("relay", "ChozoStatueHand").With("rules", new List<object>
+                    {
+                        new RoomFields { ["hears"] = "clear", ["applies_patch"] = EngineAssetWriter.ChozoPlugGonePatch },
+                        new RoomFields { ["hears"] = "taken", ["records"] = RoomJson.Texts([ChozoAcidLowered]) },
+                        // The acid is set falling once the statue has waited, and put where it lies lowered as the statue lets her go.
+                        new RoomFields { ["hears"] = "liquid_falls", ["tells_liquid"] = "fall" },
+                        new RoomFields { ["hears"] = "liquid_settles", ["puts_liquid_low"] = true },
+                    });
+                    hand.Enemy = false;
+                    things.Add(hand);
+                    LinksOf(links, placed)["told_of_hand"] = (List<Placed>)[hand];
+                    LinksOf(links, placed)["told_as_it_takes_her"] = (List<Placed>)[hand];
+                }
+
+                if (placed.Chozo == "WreckedShip")
+                {
+                    // Its way through the spikes is shut as its room is set up, opened as its hand takes her, and taken back as it
+                    // sets her down; its use is recorded as its hand takes her; and each block its feet break through is made empty
+                    // as a foot comes down in it: a rule for every block a layout of the room's has a plug's patch for, by the
+                    // patch's own column and row.
+                    string plugs = EngineAssetWriter.ChozoPlugPatches + "_";
+                    List<object> wayRules =
+                    [
+                        new RoomFields { ["hears"] = "shut", ["applies_patch"] = EngineAssetWriter.ChozoWayShutPatch },
+                        new RoomFields { ["hears"] = "open", ["applies_patch"] = EngineAssetWriter.ChozoWayOpenPatch },
+                        new RoomFields { ["hears"] = "close", ["reverts_patch"] = EngineAssetWriter.ChozoWayOpenPatch },
+                        new RoomFields { ["hears"] = "taken", ["records"] = RoomJson.Texts([BowlingStatueUsed]) },
+                        .. versions.SelectMany(each => _layouts.PatchesOf(LayoutOf(room, each.State)))
+                            .Where(patch => patch.StartsWith(plugs, StringComparison.Ordinal))
+                            .Distinct(StringComparer.Ordinal)
+                            .Order(StringComparer.Ordinal)
+                            .Select(patch => (object)new RoomFields { ["hears"] = "tread_" + patch[plugs.Length..], ["applies_patch"] = patch }),
+                    ];
+                    Placed way = Placed.Kinded("relay", "ChozoStatueWay").With("rules", wayRules);
+                    way.Enemy = false;
+                    things.Add(way);
+                    LinksOf(links, placed)["told_of_way"] = (List<Placed>)[way];
+                    LinksOf(links, placed)["told_as_it_takes_her"] = (List<Placed>)[way];
+                }
+
+                if (placed.Name == "MotherBrainGlass")
+                {
+                    // The tank's blocks are made what each stage of the glass has them as it comes to that stage, and what they
+                    // are with the glass gone as its last pane bursts. It comes to its first stage as its room is set up.
+                    // Once it is gone for good that is recorded.
+                    var rules = new List<object>();
+                    IReadOnlyList<string> stages = EngineAssetWriter.MotherBrainGlassStagePatches();
+                    for (int stage = 0; stage < stages.Count; stage++)
+                        rules.Add(new RoomFields { ["hears"] = "stage_" + stage.ToString(CultureInfo.InvariantCulture), ["applies_patch"] = stages[stage] });
+                    rules.Add(new RoomFields { ["hears"] = "shattered", ["applies_patch"] = EngineAssetWriter.MotherBrainGlassShatteredPatch() });
+                    rules.Add(new RoomFields { ["hears"] = "gone", ["records"] = RoomJson.Texts([MotherBrainGlassGone]) });
+                    Placed tank = Placed.Kinded("relay", "MotherBrainTankBlocks").With("rules", rules);
+                    tank.Enemy = false;
+                    things.Add(tank);
+                    LinksOf(links, placed)["told_of_tank"] = (List<Placed>)[tank];
+                }
+
+                if (placed.Is("bosses/draygon_cannon.json"))
+                {
+                    // Its two blocks are made spikes as it breaks, or as its room is set up where it is broken from the start.
+                    Placed spikes = Placed.Kinded("relay", placed.Name + "Spikes").With("rules", new List<object>
+                    {
+                        new RoomFields { ["hears"] = "break", ["applies_patch"] = (string)placed.Settings["broken_patch"]! },
+                    });
+                    spikes.Enemy = false;
+                    things.Add(spikes);
+                    LinksOf(links, placed)["told_as_it_breaks"] = (List<Placed>)[spikes];
+                }
+
+                if (placed.Is("bosses/ceres_ridley.json"))
+                {
+                    // That he was killed aboard the station, as he can be where play is not held to the cartridge's, is recorded as his
+                    // capsule comes to lie on the floor, before the station's last moments are told to begin.
+                    Placed killed = Placed.Kinded("relay", "CeresRidleyKilled").With("rules", new List<object>
+                    {
+                        new RoomFields { ["hears"] = "killed", ["records"] = RoomJson.Texts(["ceres_ridley_killed"]) },
+                    });
+                    killed.Enemy = false;
+                    things.Add(killed);
+                    LinksOf(links, placed)["told_when_killed"] = (List<Placed>)[killed];
+                }
+
+                if (placed.Is("bosses/ridley.json"))
+                {
+                    // The room's acid is sent up for the fight as his reveal completes, and away as his death roar ends.
+                    static RoomFields Sent(string hears, (int Height, double Speed, int Delay) motion) => new()
+                    {
+                        ["hears"] = hears, ["moves_liquid"] = true, ["liquid_height"] = motion.Height, ["liquid_speed"] = motion.Speed, ["liquid_delay"] = motion.Delay,
+                    };
+                    Placed liquid = Placed.Kinded("relay", "RidleyLiquid").With("rules", new List<object>
+                    {
+                        Sent("rise", EngineAssetWriter.RidleyLiquidRise),
+                        Sent("drain", EngineAssetWriter.RidleyLiquidDrain),
+                    });
+                    liquid.Enemy = false;
+                    things.Add(liquid);
+                    LinksOf(links, placed)["told_of_liquid"] = (List<Placed>)[liquid];
+                    // His arena is hidden in black as he is set up, and comes out of the dark a step at a time as he tells each
+                    // step's number: hidden is the file's first step, and each step of the reveal follows it.
+                    var arenaRules = new List<object>
+                    {
+                        new RoomFields { ["hears"] = "hidden", ["recolours_as"] = "RidleyArena", ["recolour_steps"] = EngineAssetWriter.RidleyArenaFile, ["recolour_step"] = 0 },
+                    };
+                    for (int step = 0; step < EngineAssetWriter.RidleyArenaRevealSteps; step++)
+                    {
+                        arenaRules.Add(new RoomFields
+                        {
+                            ["hears"] = "reveal_" + step.ToString(CultureInfo.InvariantCulture),
+                            ["recolours_as"] = "RidleyArena", ["recolour_steps"] = EngineAssetWriter.RidleyArenaFile, ["recolour_step"] = step + 1,
+                        });
+                    }
+
+                    Placed arena = Placed.Kinded("relay", "RidleyArena").With("rules", arenaRules);
+                    arena.Enemy = false;
+                    things.Add(arena);
+                    LinksOf(links, placed)["told_of_arena"] = (List<Placed>)[arena];
                 }
 
                 if (placed.Boss == "mother_brain")
@@ -586,8 +780,32 @@ internal sealed partial class RoomFileWriter
             above.Enemy = false;
             above.At = (0, SporeSpawnLowestCameraY);
             above.OnlyWhen = RoomJson.None([defeated, RoomJson.Fact(RandomizerGameFact)]);
-            LinksOf(links, boss)["arena_view"] = above;
             extras.Add(above);
+            // The ceiling above it starts to come down on the update of the shot that kills it, at the terrain's own turn. The
+            // husk is the same thing and is given what it tells too.
+            var sporeSpawnRules = new List<object>
+            {
+                // The floor of the view lets go first, where it is in the room.
+                new RoomFields { ["hears"] = "dying", ["tells_if_there_word"] = "release" },
+                new RoomFields { ["hears"] = "dying", ["plays_change"] = EngineAssetWriter.SporeSpawnCeilingCrumbleFile },
+            };
+            // The room's own pictures take the colours of each step of its hardening as it tells the step's number, and the
+            // husk's room those of the last as the husk is set up.
+            for (int step = 0; step < EngineAssetWriter.SporeSpawnHardeningSteps; step++)
+            {
+                sporeSpawnRules.Add(new RoomFields
+                {
+                    ["hears"] = "hardening_" + step.ToString(CultureInfo.InvariantCulture),
+                    ["recolours_as"] = "SporeSpawn", ["recolour_steps"] = EngineAssetWriter.SporeSpawnHardeningFile, ["recolour_step"] = step,
+                });
+            }
+
+            Placed changes = Placed.Kinded("relay", "SporeSpawnRoom").With("rules", sporeSpawnRules);
+            changes.Enemy = false;
+            extras.Add(changes);
+            LinksOf(links, changes)["rules/0/tells_if_there"] = (List<Placed>)[above];
+            LinksOf(links, boss)["told_of_room"] = (List<Placed>)[changes];
+            LinksOf(links, husk)["told_of_room"] = (List<Placed>)[changes];
         }
 
         if (boss.Boss == "crocomire")
@@ -597,6 +815,20 @@ internal sealed partial class RoomFileWriter
             skeleton.At = CrocomireCorpse;
             skeleton.OnlyWhen = defeated;
             extras.Add(skeleton);
+            // Its fight keeps Samus where a boss's does in the view, from when its room is set up. She is kept toward the view's
+            // right edge, whichever way she faces, from when its skeleton comes to the hidden wall, and the room's own place for
+            // her is given back as its skeleton is carried off and as its fight is won.
+            (int facingRight, int facingLeft) = EngineAssetWriter.CrocomireSamusInView;
+            int atBreakOut = EngineAssetWriter.CrocomireSamusInViewAtBreakOut;
+            Placed view = Placed.Kinded("relay", "CrocomireView").With("rules", new List<object>
+            {
+                new RoomFields { ["hears"] = "set_up", ["keeps_player_in_view"] = true, ["player_in_view"] = RoomJson.Numbers(facingRight, facingLeft) },
+                new RoomFields { ["hears"] = "reached_the_wall", ["keeps_player_in_view"] = true, ["player_in_view"] = RoomJson.Numbers(atBreakOut, atBreakOut) },
+                new RoomFields { ["hears"] = "release", ["gives_view_back"] = true },
+            });
+            view.Enemy = false;
+            extras.Add(view);
+            LinksOf(links, boss)["told_of_view"] = (List<Placed>)[view];
         }
 
         if (boss.Boss == "kraid")
@@ -604,6 +836,8 @@ internal sealed partial class RoomFileWriter
             // A room where it has been beaten places the same as what is left of it: sunk and never seen, it takes its sinking's last
             // steps over each time the room is entered.
             Placed sunk = Placed.Of(boss.Definition!, "KraidSunk").With("sunk", true).With("victory_music", boss.Settings["victory_music"]);
+            foreach ((string key, object value) in KraidsRoom())
+                sunk.Settings[key] = value;
             sunk.At = boss.At;
             sunk.OnlyWhen = defeated;
             extras.Add(sunk);
@@ -638,12 +872,54 @@ internal sealed partial class RoomFileWriter
             LinksOf(links, boss)["told_when_grown"] = told;
             extras.AddRange(told);
             extras.AddRange(first);
+            // Its fight keeps Samus where a boss's does in the view, from when its room is set up; once it has sunk the room's own
+            // place for her is given back.
+            (int facingRight, int facingLeft) = EngineAssetWriter.KraidSamusInView;
+            Placed view = Placed.Kinded("relay", "KraidView").With("rules", new List<object>
+            {
+                new RoomFields { ["hears"] = "set_up", ["keeps_player_in_view"] = true, ["player_in_view"] = RoomJson.Numbers(facingRight, facingLeft) },
+                new RoomFields { ["hears"] = "sunk", ["gives_view_back"] = true },
+            });
+            view.Enemy = false;
+            extras.Add(view);
+            LinksOf(links, boss)["told_when_sunk"] = (List<Placed>)[view];
+            // The spikes of its floor start to crumble on the update of the shot that kills it, at the terrain's own turn. Each
+            // piece of the ceiling crumbles as the rock of its number breaks it, and the filled pieces that break with it after
+            // it, in their order; each piece of the platforms crumbles as it sinks past it. Kraid says which, by its number.
+            var changed = new List<object> { new RoomFields { ["hears"] = "dying", ["plays_change"] = EngineAssetWriter.KraidDeathSpikesFile } };
+            IReadOnlyList<IReadOnlyList<string>> rocks = EngineAssetWriter.KraidCeilingRockFiles();
+            for (int rock = 0; rock < rocks.Count; rock++)
+            {
+                foreach (string file in rocks[rock])
+                    changed.Add(new RoomFields { ["hears"] = "ceiling_rock_" + rock.ToString(CultureInfo.InvariantCulture), ["plays_change"] = file });
+            }
+
+            IReadOnlyList<string> crumbles = EngineAssetWriter.KraidSinkCrumbleFiles();
+            for (int crumble = 0; crumble < crumbles.Count; crumble++)
+                changed.Add(new RoomFields { ["hears"] = "sink_crumble_" + crumble.ToString(CultureInfo.InvariantCulture), ["plays_change"] = crumbles[crumble] });
+            // The room's backdrop fades a step at a time as it grows, dies and has sunk: it tells the fade and the step's number.
+            foreach (string fade in EngineAssetWriter.KraidBackdropFades)
+            {
+                for (int step = 0; step < EngineAssetWriter.KraidBackdropFadeSteps; step++)
+                {
+                    changed.Add(new RoomFields
+                    {
+                        ["hears"] = $"backdrop_{fade}_" + step.ToString(CultureInfo.InvariantCulture),
+                        ["recolours_as"] = "KraidBackdrop", ["recolour_steps"] = EngineAssetWriter.KraidBackdropFile(fade), ["recolour_step"] = step,
+                    });
+                }
+            }
+
+            Placed changes = Placed.Kinded("relay", "KraidRoom").With("rules", changed);
+            changes.Enemy = false;
+            extras.Add(changes);
+            LinksOf(links, boss)["told_of_room"] = (List<Placed>)[changes];
         }
 
         return extras;
     }
 
-    /// <summary>What Mother Brain's room places with her: her turrets, the zone she shuts the view into, the warning of her death and the escape's red flashes.</summary>
+    /// <summary>What Mother Brain's room places with her: her turrets, the zone she shuts the view into, what changes the room for her, the warning of her death and the escape's red flashes.</summary>
     private void PlaceMotherBrainsRoom(RoomContext context, Placed placed, List<Placed> things, Dictionary<Placed, Dictionary<string, object>> links)
     {
         RoomFields alive = RoomJson.None([RoomJson.Fact("mother_brain_defeated")]);
@@ -691,8 +967,77 @@ internal sealed partial class RoomFileWriter
         things.AddRange(flashes);
         things.Add(red);
         links[red] = new Dictionary<string, object>(StringComparer.Ordinal) { ["glows_with"] = flashes };
+        // What changes her room for her, on the word she tells it as each thing happens to her. As her room is set up the acid is
+        // sent on its rise.
+        var rise = EngineAssetWriter.MotherBrainAcidRise();
+        var rules = new List<object>
+        {
+            new RoomFields
+            {
+                ["hears"] = "set_up", ["moves_liquid"] = true, ["liquid_height"] = rise.Height, ["liquid_speed"] = rise.Speed.ToNumber(), ["liquid_delay"] = rise.Delay,
+            },
+        };
+        // As her seeming death begins her way out is taken back where it stands open, and then the wall behind Samus is laid, each
+        // at the terrain's own turn.
+        rules.Add(new RoomFields { ["hears"] = "wall_off", ["plays_revert_of"] = EngineAssetWriter.MotherBrainEscapeDoorPatch });
+        foreach (string wall in EngineAssetWriter.MotherBrainSealedWallPatches())
+            rules.Add(new RoomFields { ["hears"] = "wall_off", ["plays_patch"] = wall });
+        // As her room begins to flash the ceiling over her tank is cleared, at the terrain's own turn, and the acid drains.
+        var drain = EngineAssetWriter.MotherBrainAcidDrain();
+        rules.Add(new RoomFields
+        {
+            ["hears"] = "flash_begins", ["plays_patch"] = EngineAssetWriter.MotherBrainCeilingPatch,
+            ["moves_liquid"] = true, ["liquid_height"] = drain.Height, ["liquid_speed"] = drain.Speed.ToNumber(), ["liquid_delay"] = drain.Delay,
+        });
+        // Where each pipe of her tank stood is cleared the update after it lets go, at the terrain's own turn.
+        IReadOnlyList<string> pipes = EngineAssetWriter.MotherBrainTubeGonePatches();
+        for (int pipe = 0; pipe < pipes.Count; pipe++)
+            rules.Add(new RoomFields { ["hears"] = "pipe_falls_" + pipe.ToString(CultureInfo.InvariantCulture), ["plays_patch"] = pipes[pipe] });
+        // Her room flashes through her seeming death: each update of it she tells the image the flash has come to, by its number.
+        const string flashed = "MotherBrainRoomFlash", lit = "MotherBrainLights";
+        int flashImages = EngineAssetWriter.MotherBrainRoomFlashImages;
+        for (int image = 0; image < flashImages; image++)
+        {
+            rules.Add(new RoomFields
+            {
+                ["hears"] = "flash_" + image.ToString(CultureInfo.InvariantCulture),
+                ["recolours_as"] = flashed, ["recolour_steps"] = EngineAssetWriter.MotherBrainRoomFlashFile, ["recolour_step"] = image,
+            });
+        }
+
+        // The acid lies still once her brain has come to rest on the floor, and the room keeps its steady grey in place of the
+        // flash: the step after the flash's images.
+        rules.Add(new RoomFields
+        {
+            ["hears"] = "brain_lands", ["stills_liquid"] = true,
+            ["recolours_as"] = flashed, ["recolour_steps"] = EngineAssetWriter.MotherBrainRoomFlashFile, ["recolour_step"] = flashImages,
+        });
+        // Her room's lights go out as the giant Metroid is struck its last, and come back a step at a time: the lights out is the
+        // file's first step, and each step of their coming back follows it.
+        rules.Add(new RoomFields { ["hears"] = "lights_out", ["recolours_as"] = lit, ["recolour_steps"] = EngineAssetWriter.MotherBrainRoomLightsFile, ["recolour_step"] = 0 });
+        for (int step = 0; step < EngineAssetWriter.MotherBrainLightsBackSteps; step++)
+        {
+            rules.Add(new RoomFields
+            {
+                ["hears"] = "lights_back_" + step.ToString(CultureInfo.InvariantCulture),
+                ["recolours_as"] = lit, ["recolour_steps"] = EngineAssetWriter.MotherBrainRoomLightsFile, ["recolour_step"] = step + 1,
+            });
+        }
+
+        // The wall behind her shows through a row at a time as she is about to rise, each row at the terrain's own turn.
+        IReadOnlyList<string> mural = EngineAssetWriter.MotherBrainMuralPatches();
+        for (int row = 0; row < mural.Count; row++)
+            rules.Add(new RoomFields { ["hears"] = "mural_shows_" + row.ToString(CultureInfo.InvariantCulture), ["plays_patch"] = mural[row] });
+        // The escape is recorded as started once the dust at her way out has ended, after her death.
+        rules.Add(new RoomFields { ["hears"] = "escape_begins", ["records"] = RoomJson.Texts([EventName(StoryEvent.ZebesTimebombSet)]) });
+        // Her way out opens as she blows it up, at the terrain's own turn.
+        rules.Add(new RoomFields { ["hears"] = "way_out_opens", ["plays_patch"] = EngineAssetWriter.MotherBrainEscapeDoorPatch });
+        Placed changes = Placed.Kinded("relay", "MotherBrainRoom").With("rules", rules);
+        changes.Enemy = false;
+        things.Add(changes);
         Dictionary<string, object> hers = LinksOf(links, placed);
         hers["told_when_locked"] = new List<Placed> { arena };
+        hers["told_of_room"] = new List<Placed> { changes };
         hers["told_when_escape_begins"] = (List<Placed>)[warning, .. flashes];
         placed.Settings["escape_music"] = "escape";
     }
@@ -790,7 +1135,14 @@ internal sealed partial class RoomFileWriter
             foreach ((string key, object value) in placed.Settings.Members)
                 thing[key] = value;
             foreach ((string key, object target) in each.Named)
-                thing[key] = target is List<string> many ? RoomJson.Texts(many.Select(one => names[one])) : names[(string)target];
+            {
+                object named = target is List<string> many ? RoomJson.Texts(many.Select(one => names[one])) : names[(string)target];
+                // A link written as "rules/2/hides" is a setting of the third of a relay's rules.
+                if (key.Split('/') is ["rules", string index, string inRule])
+                    ((RoomFields)((List<object>)thing["rules"]!)[int.Parse(index, CultureInfo.InvariantCulture)])[inRule] = named;
+                else
+                    thing[key] = named;
+            }
             bool everyVersion = placed.EveryVersion || placed.Settings["remembered_as"] is string remembered && EveryVersionItems.Contains(remembered);
             RoomFields? present = everyVersion ? null : PresentWhen(room, each.PresentIn);
             if (present is not null && placed.OnlyWhen is not null)

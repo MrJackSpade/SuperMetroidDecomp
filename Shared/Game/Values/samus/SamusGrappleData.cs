@@ -31,6 +31,9 @@ public sealed partial class SamusGrappleData
     /// <summary>How far it reaches.</summary>
     public int Reach { get; set; }
 
+    /// <summary>How many updates from its firing a line still reaching out is fired afresh when she aims another way.</summary>
+    public int RefireUpdates { get; set; }
+
     /// <summary>The damage it does.</summary>
     public int Damage { get; set; }
 

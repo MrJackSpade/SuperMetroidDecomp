@@ -64,7 +64,7 @@ public partial class RidingElevatorState : PlayerState, IPlayerLook
     {
         // The ride's setup gives her input back, which a crystal flash cut short had locked.
         owner.UnlockInputToState();
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
         // Her run's speed ends; her boost does not (Samus.OnMomentumLost), as the cartridge's setup leaves its count.
         owner.LoseMomentum();
         ((Samus)owner).TurnToFaceForward();
@@ -73,7 +73,7 @@ public partial class RidingElevatorState : PlayerState, IPlayerLook
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
         ElevatorJourney journey = ((Samus)owner)._journey;
         _stepped = null;
         if (!journey.MovesSamus)

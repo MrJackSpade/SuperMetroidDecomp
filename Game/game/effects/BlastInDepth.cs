@@ -6,7 +6,7 @@ using Godot;
 namespace Game.Effects;
 
 /// <summary>
-/// One blast of Samus's weapons drawn as a designed 3D effect (the experiment of #3999), not a copy of its pictures:
+/// One blast of Samus's weapons drawn as a designed 3D effect (#3999), not a copy of its pictures:
 /// what the pictures mean, built from an orb or a fireball with a shader of its own, a shockwave, particles and a light,
 /// timed over the blast's whole life. The blasts:
 /// <list type="bullet">
@@ -24,7 +24,7 @@ namespace Game.Effects;
 /// outward, shrinking and cooling to smoke, throwing embers.</item>
 /// <item>An eye door's spit bursting on the room is an energy burst in its blue; struck by a shot, the missile's fire.</item>
 /// </list>
-/// Which blast it is comes from its first picture, and from the timeline that shows it where two blasts share pictures; how far through its life, from how long it has burned against how
+/// Which blast it is comes from the form the step it is first seen on names (<see cref="InDepthFormData.Blast"/>); how far through its life, from how long it has burned against how
 /// long the blast's pictures last. It lies in a scene drawn a unit to a game pixel (<see cref="ShotsInDepth"/>).
 /// Presentation alone: nothing of play reads it.
 /// </summary>
@@ -270,114 +270,52 @@ public sealed class BlastInDepth
     }
 
     /// <summary>
-    /// The blast a picture begins, its colour and how long its pictures last, or null for a picture that begins none.
-    /// Her missile's burst shows a small explosion's pictures and her super missile's a big one's (#5528), and each burns as
-    /// long as its own timeline shows them, by which it is known; so is the death of an enemy Samus's touch kills, shown in
-    /// other effects' pictures (#5532). A picture with the pixels of one that begins a blast
-    /// (<see cref="ContentLibrary.TwinsOf"/>: a boss's explosion cut from an enemy's death, a statue's orb bursting as a dud
-    /// shot flashes) begins that blast, wherever it comes from.
+    /// The blast a form begins (<see cref="InDepthFormData.Blast"/>), in a colour, burning as long as its data says. Her
+    /// missile's burst shows a small explosion's pictures and her super missile's a big one's (#5528), and each burns as
+    /// long as its own timeline shows them: the steps of each name a form of their own. So do those of the death of an
+    /// enemy Samus's touch kills, shown in other effects' pictures (#5532).
     /// </summary>
     /// <param name="scene">The 3D scene the blast is to lie in.</param>
-    /// <param name="picture">The picture's path in the assets tree.</param>
-    /// <param name="timeline">The name of the timeline that shows it, as <see cref="Engine.Actors.Effect.LookName"/> gives an effect's and <see cref="Engine.Actors.Remains.LookName"/> an enemy's remains'; empty for a thing that has none.</param>
+    /// <param name="blast">Which blast it is and how long it burns (<see cref="InDepthBlastsData.Forms"/>).</param>
     /// <param name="colour">The colour the blast is to have.</param>
-    /// <param name="content">The library that knows which pictures have the same pixels.</param>
-    public static BlastInDepth? Begin(Node scene, string picture, string timeline, Color colour, ContentLibrary content)
+    public static BlastInDepth Begin(Node scene, InDepthBlastFormData blast, Color colour)
     {
-        ArgumentNullException.ThrowIfNull(content);
-        if (IsShownFlat(timeline))
+        ArgumentNullException.ThrowIfNull(blast);
+        // The data says: the death of an enemy Samus's touch kills is a cluster flying apart, whichever of its steps it
+        // is first seen on. A small explosion, which a small enemy's death is too, is a fireball; a big one, an enemy's
+        // usual death, a fireball with its ring. Her missile's burst is a small explosion on its spark, and a big one
+        // where it is first seen on a later step. An eye door's spit bursting on the room is a burst of its blue energy;
+        // struck by a shot, a cloud of fire.
+        return new BlastInDepth(scene, KindNamed(blast.Kind), colour, (float)blast.Updates / 60f);
+    }
+
+    /// <summary>
+    /// The blast a form begins, as the data tells of it; none for a form that begins none. A form that names a blast the
+    /// data has none of throws.
+    /// </summary>
+    /// <param name="form">What the data says of the form a thing shows; none for a thing that shows no form.</param>
+    /// <param name="told">What the effects in depth are told (<see cref="ShotsInDepth.DataFile"/>).</param>
+    public static InDepthBlastFormData? Of(InDepthFormData? form, InDepthData told)
+    {
+        ArgumentNullException.ThrowIfNull(told);
+        if (form?.Blast is not { } name)
             return null;
-        foreach (string twin in content.TwinsOf(picture))
-        {
-            if (Begin(scene, twin, timeline, colour) is { } begun)
-                return begun;
-        }
-
-        return null;
+        return told.Blasts.Forms.TryGetValue(name, out InDepthBlastFormData? blast) ? blast
+            : throw new InvalidOperationException($"The effects in depth are told of a form that begins a blast there is none of: \"{name}\".");
     }
 
-    /// <summary>The names of the timelines of her missile's burst and her super missile's.</summary>
-    private const string MissileBurst = "missile_burst", SuperMissileBurst = "super_missile_burst";
-
-    /// <summary>
-    /// The name of the timeline of the explosions of Mother Brain's rainbow beam: it shows the pictures of the burst of
-    /// Samus's bomb, and is no blast.
-    /// </summary>
-    private const string RainbowBeamExplosion = "dust_mother_brain_rainbow_beam_explosion";
-
-    /// <summary>The name of the timeline of the death of an enemy Samus's touch kills, a blast by that name alone: it shows other effects' pictures, together.</summary>
-    private const string TouchDeath = "enemy_death_samus_contact";
-
-    /// <summary>The blast a picture of a blast's own begins, by its name; null for a picture that begins none.</summary>
-    /// <param name="scene">The 3D scene the blast is to lie in.</param>
-    /// <param name="picture">The picture's path in the assets tree.</param>
-    /// <param name="timeline">The name of the timeline that shows it; empty for a thing that has none.</param>
-    /// <param name="colour">The colour the blast is to have.</param>
-    private static BlastInDepth? Begin(Node scene, string picture, string timeline, Color colour)
+    /// <summary>The blast the data names <paramref name="name"/>; a name that is no blast's throws.</summary>
+    /// <param name="name">The blast's name, as <see cref="InDepthBlastFormData.Kind"/> says it.</param>
+    private static Kind KindNamed(string name) => name switch
     {
-        string name = Path.GetFileNameWithoutExtension(picture);
-        (Kind Kind, float Updates)? begun =
-            // The death of an enemy Samus's touch kills: a cluster flying apart, whichever of its pictures it is first seen on.
-            timeline == TouchDeath ? (Kind.Cluster, 33)
-            : picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal) ? (Kind.Energy, 24)
-            // A small explosion, which a small enemy's death is too: a fireball. A big one, an enemy's usual death: a fireball
-            // with its ring.
-            // Her missile's burst is a small explosion on its spark, and a big one where it is first seen on a later picture.
-            : picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal)
-                ? timeline != MissileBurst ? (Kind.Missile, 31) : name.EndsWith("_spark", StringComparison.Ordinal) ? (Kind.Missile, 18) : (Kind.SuperMissile, 30)
-            : picture.StartsWith("effects/dust_big_explosion/", StringComparison.Ordinal) ? (Kind.SuperMissile, timeline == SuperMissileBurst ? 30 : 31)
-            : name.StartsWith("beam_explosion_", StringComparison.Ordinal) ? (Kind.Energy, 18)
-            : name.StartsWith("bomb_explosion_", StringComparison.Ordinal) ? (Kind.Bomb, 10)
-            : picture.StartsWith("effects/smoke/", StringComparison.Ordinal) ? (Kind.Puff, 32)
-            // An eye door's spit bursting on the room, a burst of its blue energy; struck by a shot, a cloud of fire.
-            : picture.StartsWith("enemies/eye_door_spit/burst/", StringComparison.Ordinal) ? (Kind.Energy, 10)
-            : picture.StartsWith("enemies/eye_door_spit/shot/", StringComparison.Ordinal) ? (Kind.Missile, 16)
-            : null;
-        return begun is { } found ? new BlastInDepth(scene, found.Kind, colour, found.Updates / 60f) : null;
-    }
-
-    /// <summary>
-    /// Whether the timeline named <paramref name="timeline"/> shows a blast's pictures and is no blast: that of the explosions
-    /// of Mother Brain's rainbow beam, drawn as the burst of Samus's bomb, whose pictures show as they are.
-    /// </summary>
-    /// <param name="timeline">The timeline's name, as <see cref="Engine.Actors.Effect.LookName"/> gives an effect's.</param>
-    public static bool IsShownFlat(string timeline) => timeline == RainbowBeamExplosion;
-
-    /// <summary>Whether a thing that shows <paramref name="picture"/> by the timeline named <paramref name="timeline"/> shows a blast.</summary>
-    /// <param name="picture">The picture's path in the assets tree.</param>
-    /// <param name="timeline">The timeline's name, as <see cref="Begin(Node, string, string, Color, ContentLibrary)"/> is given it; empty for a thing that has none.</param>
-    /// <param name="content">The library that knows which pictures have the same pixels.</param>
-    public static bool IsShownBy(string picture, string timeline, ContentLibrary content) =>
-        timeline == TouchDeath || (!IsShownFlat(timeline) && IsBlast(picture, content));
-
-    /// <summary>Whether a picture is one of a blast's, or has the pixels of one, wherever it comes from.</summary>
-    /// <param name="picture">The picture's path in the assets tree.</param>
-    /// <param name="content">The library that knows which pictures have the same pixels.</param>
-    public static bool IsBlast(string picture, ContentLibrary content)
-    {
-        ArgumentNullException.ThrowIfNull(content);
-        Dictionary<string, bool> blasts = Blasts.For(content);
-        if (!blasts.TryGetValue(picture, out bool blast))
-            blasts[picture] = blast = content.TwinsOf(picture).Any(IsBlastPicture);
-        return blast;
-    }
-
-    /// <summary>
-    /// Which pictures are a blast's, as each is first asked of: asked of every shot and effect shown each frame, a
-    /// picture's twins were read as a new list each time, for the collector to take up (#4326).
-    /// </summary>
-    private static readonly KeptOfLibrary<string, bool> Blasts = new();
-
-    /// <summary>Whether a picture is one of a blast's own, by its name.</summary>
-    /// <param name="picture">The picture's path in the assets tree.</param>
-    private static bool IsBlastPicture(string picture) =>
-        (picture.StartsWith("samus/shots/", StringComparison.Ordinal) && picture.Contains("_explosion_", StringComparison.Ordinal))
-        || picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal)
-        || picture.StartsWith("effects/dust_big_explosion/", StringComparison.Ordinal)
-        || picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal)
-        || picture.StartsWith("effects/smoke/", StringComparison.Ordinal)
-        || picture.StartsWith("enemies/eye_door_spit/burst/", StringComparison.Ordinal)
-        || picture.StartsWith("enemies/eye_door_spit/shot/", StringComparison.Ordinal);
+        "energy" => Kind.Energy,
+        "missile" => Kind.Missile,
+        "super_missile" => Kind.SuperMissile,
+        "bomb" => Kind.Bomb,
+        "cluster" => Kind.Cluster,
+        "puff" => Kind.Puff,
+        _ => throw new InvalidOperationException($"The effects in depth are told of a blast of no kind there is: \"{name}\"."),
+    };
 
     /// <summary>Moves it on by <paramref name="delta"/> seconds, standing at <paramref name="at"/> in the scene.</summary>
     /// <param name="at">Where its middle is in the scene.</param>

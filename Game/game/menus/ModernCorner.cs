@@ -35,7 +35,7 @@ internal sealed partial class ModernCorner : Control
         {
             if (split && first - edge >= all / 2)
                 (edge, y, split) = (first, y - (_touch ? 22 : 14), false);
-            string words = ModernWords.Cased(button.Said ?? session.Text.Get(button.Words));
+            string words = ModernWords.Cased(session.Text, button.Said ?? session.Text.Get(button.Words));
             string[] glyphs = GlyphsOf(session, button);
             float width = WidthOf(session, button), height = _touch ? 18 : 12;
             var area = new Rect2(edge - width, y - height / 2, width, height);
@@ -55,7 +55,7 @@ internal sealed partial class ModernCorner : Control
         if (notice is { } said)
         {
             float left = display.Position.X + (display.Size.X >= 360 ? 42 : 18);
-            _notice = (ModernPage.Fit(theme.Regular, ModernWords.Cased(said.Words), ModernPage.SmallSize, edge - left), said.Colour, new Vector2(left, y));
+            _notice = (ModernFit.Fit(theme.Regular, ModernWords.Cased(session.Text, said.Words), ModernPage.SmallSize, edge - left), said.Colour, new Vector2(left, y));
         }
     }
 
@@ -67,7 +67,7 @@ internal sealed partial class ModernCorner : Control
     {
         string[] glyphs = GlyphsOf(session, button);
         return glyphs.Sum(RingWidth) + Math.Max(0, glyphs.Length - 1) * 1.5f + (glyphs.Length > 0 ? 4 : 14)
-            + ModernPage.Wide(_theme.Regular, ModernWords.Cased(button.Said ?? session.Text.Get(button.Words)), ModernPage.SmallSize);
+            + ModernFit.Wide(_theme.Regular, ModernWords.Cased(session.Text, button.Said ?? session.Text.Get(button.Words)), ModernPage.SmallSize);
     }
 
     /// <summary>
@@ -106,7 +106,7 @@ internal sealed partial class ModernCorner : Control
                 on.DrawPolyline([At(0, 0.75f), At(1.15f, 0.75f), At(0, -1.2f), At(-1.15f, 0.75f), At(0, 0.75f)], colour, line, antialiased: true);
                 break;
             default:
-                on.DrawString(theme.Strong, new Vector2(centre.X - ModernPage.Wide(theme.Strong, glyph, size) / 2, centre.Y + size * theme.Capitals / 2), glyph, HorizontalAlignment.Left, -1, size, colour);
+                on.DrawString(theme.Strong, new Vector2(centre.X - ModernFit.Wide(theme.Strong, glyph, size) / 2, centre.Y + size * theme.Capitals / 2), glyph, HorizontalAlignment.Left, -1, size, colour);
                 break;
         }
     }
@@ -116,7 +116,7 @@ internal sealed partial class ModernCorner : Control
 
     private float RingWidth(string glyph) => RingWidth(_theme, glyph);
 
-    public static float RingWidth(ModernTheme theme, string glyph) => glyph is "L" or "R" ? Shoulder : glyph.Length <= 1 ? Ring : ModernPage.Wide(theme.Strong, glyph, 6) + 7;
+    public static float RingWidth(ModernTheme theme, string glyph) => glyph is "L" or "R" ? Shoulder : glyph.Length <= 1 ? Ring : ModernFit.Wide(theme.Strong, glyph, 6) + 7;
 
     /// <summary>
     /// Lays the title's prompt, centred on (0, 0): Press and the button that begins, in its ring; Tap to start where the
@@ -124,22 +124,24 @@ internal sealed partial class ModernCorner : Control
     /// </summary>
     public static Control Prompt(GameSession session, ModernTheme theme, TitleMark mark)
     {
-        const int size = 13, letterSize = 9;
-        const float ring = 14, gap = 5;
+        ModernCornerData look = session.Content.Data<ModernMenuData>(ModernPage.DataFile).Corner;
+        int size = look.PromptSize, letterSize = look.PromptLetterSize, shadeReach = look.ShadeReach;
+        float ring = look.PromptRing, gap = look.PromptGap;
+        Color shade = new Color(look.Shade) with { A = look.ShadeShown };
         string? glyph = mark == TitleMark.None ? null : Letter(session, Data.Controls.A);
-        string words = glyph is null ? ModernWords.Cased(session.Text.Get("title_menu_tap")) : session.Text.Get("menus_press");
-        float said = ModernPage.Wide(theme.Regular, words, size), letter = glyph is null ? 0 : ModernPage.Wide(theme.Strong, glyph, letterSize);
+        string words = glyph is null ? ModernWords.Cased(session.Text, session.Text.Get("title_menu_tap")) : session.Text.Get("menus_press");
+        float said = ModernFit.Wide(theme.Regular, words, size), letter = glyph is null ? 0 : ModernFit.Wide(theme.Strong, glyph, letterSize);
         float ringed = glyph is { Length: > 1 } ? letter + 9 : ring, left = -(said + (glyph is null ? 0 : gap + ringed)) / 2;
         var prompt = new Control { Name = "Words", MouseFilter = MouseFilterEnum.Ignore };
         prompt.Draw += () =>
         {
             var at = new Vector2(left, size * theme.Capitals / 2);
-            Shaded(prompt, theme.Regular, at, words, size, theme.Ink);
+            Shaded(prompt, theme.Regular, at, words, size, theme.Ink, shade, shadeReach);
             if (glyph is null)
                 return;
             var round = new Rect2(left + said + gap, -ring / 2, ringed, ring);
-            for (float past = ShadeReach; past > 0; past -= 0.5f)
-                ModernPage.Round(prompt, round.Grow(past), Shade, ring / 2 + past);
+            for (float past = shadeReach; past > 0; past -= 0.5f)
+                ModernPage.Round(prompt, round.Grow(past), shade, ring / 2 + past);
             ModernPage.Round(prompt, round, theme.Ink, ring / 2);
             DrawMark(prompt, theme, glyph, round.GetCenter(), letterSize, theme.Key);
         };
@@ -149,23 +151,23 @@ internal sealed partial class ModernCorner : Control
     /// <summary>The copyright under the prompt, its middle on (0, 0).</summary>
     public static Control Copyright(GameSession session, ModernTheme theme)
     {
-        const int size = 8;
+        ModernCornerData look = session.Content.Data<ModernMenuData>(ModernPage.DataFile).Corner;
+        int size = look.CopyrightSize, shadeReach = look.ShadeReach;
+        Color shade = new Color(look.Shade) with { A = look.ShadeShown };
         string words = session.Text.Get("menus_copyright");
         var said = new Control { Name = "Copyright", MouseFilter = MouseFilterEnum.Ignore };
-        said.Draw += () => Shaded(said, theme.Regular, new Vector2(-ModernPage.Wide(theme.Regular, words, size) / 2, size * theme.Capitals / 2), words, size, theme.Muted);
+        said.Draw += () => Shaded(said, theme.Regular, new Vector2(-ModernFit.Wide(theme.Regular, words, size) / 2, size * theme.Capitals / 2), words, size, theme.Muted, shade, shadeReach);
         return said;
     }
 
-    /// <summary>One layer of the shade behind words over the lab, and how many units past them it reaches: laid over itself half a unit at a time, it is darkest at the letters and has no edge.</summary>
-    private static readonly Color Shade = new(0, 0, 0, 0.08f);
-    private const int ShadeReach = 5;
-
-    /// <summary>Words in a soft shade, to read over the lab.</summary>
-    private static void Shaded(CanvasItem on, Font font, Vector2 at, string words, int size, Color colour)
+    /// <summary>Words in a soft shade, to read over the lab: one layer of it laid over itself half a unit at a time, darkest at the letters and with no edge.</summary>
+    /// <param name="shade">One layer of the shade, as the data has it.</param>
+    /// <param name="reach">How many units past the words the shade reaches.</param>
+    private static void Shaded(CanvasItem on, Font font, Vector2 at, string words, int size, Color colour, Color shade, int reach)
     {
         // An outline's size is both its sides'.
-        for (int across = 2 * ShadeReach; across > 0; across--)
-            on.DrawStringOutline(font, at, words, HorizontalAlignment.Left, -1, size, across, Shade);
+        for (int across = 2 * reach; across > 0; across--)
+            on.DrawStringOutline(font, at, words, HorizontalAlignment.Left, -1, size, across, shade);
         on.DrawString(font, at, words, HorizontalAlignment.Left, -1, size, colour);
     }
 

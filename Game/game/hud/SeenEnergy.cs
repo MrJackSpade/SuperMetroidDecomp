@@ -35,7 +35,7 @@ public sealed partial class SeenEnergy(Hud hud) : IViewOf
         get
         {
             Hud.EnergyDrawn drawn = hud.EnergyShown;
-            int over = Math.Max(0, drawn.Whole) % Hud.EnergyPerTank;
+            int over = Math.Max(0, drawn.Whole) % Data.Tank.Energy;
             return [Figure(over / 10, drawn.On.All[drawn.Figures]), Figure(over % 10, drawn.On.All[drawn.Figures + 1])];
 
             HudFigure Figure(int shows, HudDrawing.Drawn at) =>

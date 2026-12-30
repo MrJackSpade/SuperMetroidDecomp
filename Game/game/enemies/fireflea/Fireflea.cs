@@ -14,7 +14,7 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>Its timeline is "flying". Nothing in the room stops it. Its glowing body shines (its "BodyGlow", which
 /// lights nothing about it), and it lights the tiles about it alone, a three by three of them with it at the middle (its
-/// "Glow", a light that casts the terrain's shadows and shows in the room's air, the experiment of #3999), going with it
+/// "Glow", a light that casts the terrain's shadows and shows in the room's air, #3999), going with it
 /// as it dies. Presentation alone: nothing of play reads them.</remarks>
 [ModOverridable]
 public partial class Fireflea : Enemy

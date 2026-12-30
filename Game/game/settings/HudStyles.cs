@@ -85,15 +85,9 @@ public sealed class HudStyles : ISessionService
         settings.HudStyle = chosen;
     }
 
-    /// <summary>Whether the look of the style chosen draws the page of words named <paramref name="page"/> (<see cref="StageOf"/>).</summary>
+    /// <summary>Whether the look of the style chosen draws the pages of words the game shows in the style of the HUD, so that <see cref="StageOf"/> gives a stage: asked of the look's data and code, and nothing is made (<see cref="HudStage.DrawsPages"/>).</summary>
     /// <param name="session">The game, for the player's settings and the mods laid.</param>
-    /// <param name="page">The page's name.</param>
-    public bool Draws(GameSession session, string page)
-    {
-        HudStage? stage = StageOf(session, page);
-        stage?.Free();
-        return stage is not null;
-    }
+    public bool DrawsPages(GameSession session) => LookOf(session) is not null && HudStage.DrawsPages(session.Content, Chosen(session));
 
     /// <summary>The stage of the page of words named <paramref name="page"/> for the look of the style chosen to draw it on; none where the style is one of the game's own, or a mod's that draws no pages.</summary>
     /// <param name="session">The game, for the player's settings and the mods laid.</param>

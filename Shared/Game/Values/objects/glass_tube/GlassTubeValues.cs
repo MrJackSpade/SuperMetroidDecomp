@@ -40,4 +40,31 @@ public sealed partial class GlassTubeValues : RoomObjectValues
     public string DudSound { get; set; } = "";
     /// <summary>The timelines of its shards, one for each.</summary>
     public List<string> Shards { get; set; } = [];
+
+    /// <summary>Where the crack starts, from where the tube stands, in pixels.</summary>
+    public Point CrackAt { get; set; } = new();
+
+    /// <summary>How each of its shards flies from the crack, in the order of their timelines.</summary>
+    public List<GlassTubeShardData> ShardFlights { get; set; } = [];
+
+    /// <summary>Where each bubble starts, from where the tube stands.</summary>
+    public List<Point> Bubbles { get; set; } = [];
+
+    /// <summary>How fast a bubble rises, the whole of its life, in pixels an update.</summary>
+    public FinePoint BubbleSpeed { get; set; } = new();
+
+    /// <summary>How fast a shard sinks once it sways, in pixels an update.</summary>
+    public Pixels ShardSinkSpeed { get; set; }
+
+    /// <summary>How many steps of a turn a shard's sway goes round each update.</summary>
+    public int ShardSwaySteps { get; set; }
+
+    /// <summary>How many steps of a turn a bubble's sway goes round each update.</summary>
+    public int BubbleSwaySteps { get; set; }
+
+    /// <summary>How long the burst tube stays before it is done and the water is in, in updates.</summary>
+    public int ShatteredUpdates { get; set; }
+
+    /// <summary>How far below the top of the view a shard is taken away, in pixels.</summary>
+    public int ShardGoneBelowView { get; set; }
 }

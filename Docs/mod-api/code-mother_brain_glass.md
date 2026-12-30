@@ -13,19 +13,19 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### mother_brain_glass: what you can call
 
-#### `self:records_fact()`
+#### `self:told_of_tank()`
 
-What is recorded once it is gone for good, so that the room is without it from then on.
+What is told "stage_" and a stage's number, counted from none, as it comes to that stage, its first as its room is set up, "shattered" as its last pane bursts, and "gone" once it is gone for good: what makes the room's blocks the tank as it then is, and records that it is gone, so that the room is without it from then on.
 
-**Gives** text.
+**Gives** something of the game's own, to keep and to give back.
 
-#### `self:set_records_fact(records_fact)`
+#### `self:set_told_of_tank(told_of_tank)`
 
-Sets it: what is recorded once it is gone for good, so that the room is without it from then on.
+Sets it: what is told "stage_" and a stage's number, counted from none, as it comes to that stage, its first as its room is set up, "shattered" as its last pane bursts, and "gone" once it is gone for good: what makes the room's blocks the tank as it then is, and records that it is gone, so that the room is without it from then on.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `records_fact` | text | What is recorded once it is gone for good, so that the room is without it from then on. |
+| `told_of_tank` | something of the game's own, to keep and to give back | What is told "stage_" and a stage's number, counted from none, as it comes to that stage, its first as its room is set up, "shattered" as its last pane bursts, and "gone" once it is gone for good: what makes the room's blocks the tank as it then is, and records that it is gone, so that the room is without it from then on. |
 
 #### `self:count_head_shot()`
 
@@ -33,7 +33,7 @@ Counts a shot that landed on Mother Brain's head inside the tank.
 
 #### `self:show(stage)`
 
-Shows `stage`: the room's blocks as its patch has them, and the glass over its cells.
+Shows `stage`, one it comes to as it breaks: what it tells makes the room's blocks as that stage's patch has them, and the glass stands over its cells.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -139,11 +139,11 @@ Sets it: whether its last pane has burst and thrown all its shards, so that it i
 
 ### mother_brain_glass: what your code may give
 
-#### `records_fact(self)`
+#### `told_of_tank(self)`
 
-What is recorded once it is gone for good, so that the room is without it from then on.
+What is told "stage_" and a stage's number, counted from none, as it comes to that stage, its first as its room is set up, "shattered" as its last pane bursts, and "gone" once it is gone for good: what makes the room's blocks the tank as it then is, and records that it is gone, so that the room is without it from then on.
 
-**Gives** text.
+**Gives** something of the game's own, to keep and to give back.
 
 #### `count_head_shot(self)`
 
@@ -151,7 +151,7 @@ Counts a shot that landed on Mother Brain's head inside the tank.
 
 #### `show(self, stage)`
 
-Shows `stage`: the room's blocks as its patch has them, and the glass over its cells.
+Shows `stage`, one it comes to as it breaks: what it tells makes the room's blocks as that stage's patch has them, and the glass stands over its cells.
 
 | Given | Written as | What it is |
 | --- | --- | --- |

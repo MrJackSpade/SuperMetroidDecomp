@@ -213,61 +213,11 @@ Sets it: how far across the blast reaches now either way, in pixels; none before
 | --- | --- | --- |
 | `reach` | whole number | How far across the blast reaches now either way, in pixels; none before it grows and once it is over. |
 
-#### `self:blasting()`
+#### `self:stage()`
 
-Whether its fuse is out, from when it is a blast and no bomb, a wait for a crystal flash among it.
+What it is now: a bomb whose fuse runs, a blast that reaches out (its own or a crystal flash's), a blast done that waits to learn whether a crystal flash takes it, or a blast whose last reach is done. Its stages change as the update opens; the fuse runs out in the shots' own step.
 
-**Gives** boolean.
-
-#### `self:set_blasting(blasting)`
-
-Sets it: whether its fuse is out, from when it is a blast and no bomb, a wait for a crystal flash among it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `blasting` | boolean | Whether its fuse is out, from when it is a blast and no bomb, a wait for a crystal flash among it. |
-
-#### `self:awaiting()`
-
-Whether its blast is done and it waits to learn whether a crystal flash takes it.
-
-**Gives** boolean.
-
-#### `self:set_awaiting(awaiting)`
-
-Sets it: whether its blast is done and it waits to learn whether a crystal flash takes it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `awaiting` | boolean | Whether its blast is done and it waits to learn whether a crystal flash takes it. |
-
-#### `self:flash()`
-
-Whether the blast it plays is a crystal flash's.
-
-**Gives** boolean.
-
-#### `self:set_flash(flash)`
-
-Sets it: whether the blast it plays is a crystal flash's.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `flash` | boolean | Whether the blast it plays is a crystal flash's. |
-
-#### `self:over()`
-
-Whether the last reach of the blast it plays is done.
-
-**Gives** boolean.
-
-#### `self:set_over(over)`
-
-Sets it: whether the last reach of the blast it plays is done.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `over` | boolean | Whether the last reach of the blast it plays is done. |
+**Gives** the name of the state it is in.
 
 #### `self:in_depth()`
 

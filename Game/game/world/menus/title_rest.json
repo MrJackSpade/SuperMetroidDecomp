@@ -1,0 +1,18 @@
+{
+ "prompt_y": 191,
+ "press_y": 199.5,
+ "copyright_up": 7.5,
+ "near_miss": 6,
+ "prompt_wait": 20,
+ "prompt_fade_in": 40,
+ "prompt_shown": 48,
+ "prompt_hidden": 16,
+ "box_width": 176,
+ "box_height": 60,
+ "question_y": 11,
+ "choices_y": 32,
+ "frame_corner": 8,
+ "cursor_left": 10,
+ "box_fill": "#000000",
+ "box_fill_shown": 0.85
+}

@@ -4,7 +4,7 @@ using Godot;
 namespace Game.Effects;
 
 /// <summary>
-/// A bolt of lightning in a 3D scene (the experiment of #3999): energy crackling from one point to another along a
+/// A bolt of lightning in a 3D scene (#3999): energy crackling from one point to another along a
 /// jagged path that jumps to a new one every few updates, in one of its shapes (<see cref="Shape"/>): a sharp zigzag of
 /// even teeth that still shivers (a pirate's eye beam), or a bundle of thin strands of tight, jumpy lightning (the
 /// grapple's line, whose picture is a squiggle of electricity, and the arcs of the Wrecked Ship's sparks); drawn as a ribbon facing

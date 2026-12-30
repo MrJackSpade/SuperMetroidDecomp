@@ -58,9 +58,6 @@ public partial class Kzan : Enemy
         _wait = FallWait;
     }
 
-    /// <summary>How much lower Samus's middle is taken to be when it is asked whether she stands on a Kzan.</summary>
-    private const int StandingBias = 5;
-
     /// <summary>
     /// Moves it to a height, and gives Samus the whole pixels it went to move by, if she rides it where it then is
     /// (<see cref="Enemy.IsRiddenByPlayer"/>, by its own closeness): her feet need not be at its top, and risen into
@@ -71,7 +68,7 @@ public partial class Kzan : Enemy
     /// <param name="height">Where in the room it goes to, down from the top, part of a pixel and all.</param>
     protected virtual void MoveTo(Pixels height)
     {
-        MoveWithRider(StandingBias, () => Position = Position with { Y = height }, riddenWhereItComes: true);
+        MoveWithRider(Values.StandingBias, () => Position = Position with { Y = height }, riddenWhereItComes: true);
     }
 
     /// <inheritdoc/>

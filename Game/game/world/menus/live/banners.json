@@ -1,0 +1,16 @@
+{
+ "room": "rooms/brinstar/first_missile.room",
+ "entry_point": "",
+ "inputs": [
+  { "held": [], "updates": 30 },
+  { "held": ["left"], "updates": 25 },
+  { "held": [], "updates": 4 },
+  { "held": ["attack"], "updates": 3 },
+  { "held": [], "updates": 34 },
+  { "held": ["left"], "updates": 60 },
+  { "held": [], "updates": 100 }
+ ],
+ "start": { "x": 190, "y": 139, "facing": "left", "as": "standing" },
+ "view": { "x": 62, "y": 0 },
+ "lasts_updates": 256
+}

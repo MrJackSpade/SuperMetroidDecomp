@@ -20,6 +20,19 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// <summary>Crocomire: its body and tongue, its fire, the bridge and walls of its room, and its long death.</summary>
 public sealed partial class EngineAssetWriter
 {
+    /// <summary>
+    /// How many pixels from the view's left edge Samus is kept, whichever way she faces, from when Crocomire's skeleton comes to
+    /// the hidden wall: the right edge's place. The room's relay keeps her there, as Crocomire tells it.
+    /// </summary>
+    internal static int CrocomireSamusInViewAtBreakOut => HorizontalCameraTargets.Offset(CameraDistanceMode.RightEdge, HorizontalDirection.Right);
+
+    /// <summary>
+    /// How many pixels from the view's left edge Crocomire's fight keeps Samus, facing right and facing left: the boss's
+    /// place. The room's relay keeps her there, as Crocomire tells it while its room is set up.
+    /// </summary>
+    internal static (int FacingRight, int FacingLeft) CrocomireSamusInView =>
+        (HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Right), HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Left));
+
     /// <summary>Writes Crocomire and the patches of its room.</summary>
     private void WriteCrocomire()
     {
@@ -268,11 +281,6 @@ public sealed partial class EngineAssetWriter
             .With(v => v.SpikedWallUpdates = CrocomireSkeletonDefinitions.SpikedWallUpdates)
             .With(v => v.FallDelay = CrocomireSkeletonDefinitions.FallDelay)
             .With(v => v.DeathDrops = CrocomireSkeletonDefinitions.DropCount)
-            // Where it keeps Samus in the view, by the way she faces: the boss's place through its fight, the right
-            // edge's as its skeleton breaks out.
-            .With(v => v.SamusInViewFacingRight = HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Right))
-            .With(v => v.SamusInViewFacingLeft = HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Left))
-            .With(v => v.SamusInViewAtBreakOut = HorizontalCameraTargets.Offset(CameraDistanceMode.RightEdge, HorizontalDirection.Right))
             .With(v => v.StepBackScreenReach = CrocomireFightDefinitions.StepBackScreenReach)
             .With(v => v.MouthShotScreenReach = CrocomireFightDefinitions.MouthShotScreenReach)
             .With(v => v.MouthShotHold = CrocomireFightDefinitions.MouthShotReactionHoldFrames)
@@ -298,6 +306,48 @@ public sealed partial class EngineAssetWriter
             .With(v => v.WallBreakSound = EngineNames.Sound(CrocomireSoundDefinitions.SpikeWallBreak))
             .With(v => v.Poses = poses)
             .With(v => v.BridgeLeftShutFromX = CrocomireCameraDefinitions.BridgeVisibleSamusX)
+            // The rest of its numbers, as the cartridge's code for it has them. The shake of its heavy step, counted
+            // from one, the lightest; its charge near the spike wall; its dust; and what it does to a Samus in its way.
+            .With(v => v.ShakeStrength = 2)
+            .With(v => v.ShakeUpdates = 5)
+            .With(v => v.WallChargeStep = -4)
+            .With(v => v.WallChargeDustAcross = 32)
+            .With(v => v.DustAboveFeet = 16)
+            .With(v => v.BlockPush = At(-4, -1))
+            .With(v => v.PowerBombChargeLeastSteps = 2)
+            // The bridge: a stage and its dust each block of it, and seven puffs along it as it gives way, the first
+            // and the third on the row of the approach's dust and the rest a block lower.
+            .With(v => v.BridgeStageWidth = 16)
+            .With(v => v.BridgeDustY = CrocomireBridgeCollapseDefinitions.DustY)
+            .With(v => v.BridgeCollapsePuffSpacing = 16)
+            .With(v => v.BridgeCollapsePuffYs = [176, 192, 176, 192, 192, 192, 192])
+            // Its sinking and rising in the acid.
+            .With(v => v.SinkQuickeningFromRest = Pixels.FromNumber(1.0 / 32))
+            .With(v => v.SinkQuickeningGrowth = Pixels.FromNumber(7.0 / 512))
+            .With(v => v.MostSinkQuickening = Pixels.FromNumber(3.0 / 16))
+            .With(v => v.FastestSink = 3)
+            .With(v => v.RiseStartSpeed = 3)
+            .With(v => v.RiseSlowingGrowth = Pixels.FromNumber(1.0 / 256))
+            .With(v => v.MostRiseSlowing = Pixels.FromNumber(31.0 / 256))
+            .With(v => v.RiseSpeedOnceSpent = Pixels.FromNumber(255.0 / 256))
+            // Its skeleton: down the river, behind the wall, its fall forward, and where it lies and what it leaves.
+            .With(v => v.RiverSpeed = 2)
+            .With(v => v.RiverY = 220)
+            .With(v => v.BehindWallPlace = At(480, 54))
+            .With(v => v.SkeletonQuickening = Pixels.FromNumber(1.0 / 32))
+            .With(v => v.SkeletonFastestAcross = 5)
+            .With(v => v.SkeletonFallSpeed = Pixels.FromNumber(0.875))
+            .With(v => v.SkeletonLandsX = 576)
+            .With(v => v.DeadShift = At(64, 21))
+            .With(v => v.DropScatter = new ScatterData
+            {
+                X = 576,
+                Y = 96,
+                Across = new DigitFieldData { From = 0, Digits = 7 },
+                Down = new DigitFieldData { From = 8, Digits = 6 },
+            })
+            .With(v => v.SettlingUpdates = 4)
+            .With(v => v.FinalDustAcross = 16)
             .With(v => v.Volley = new()
             {
                 Reach = CrocomireProjectileDefinitions.AimReachLeft,

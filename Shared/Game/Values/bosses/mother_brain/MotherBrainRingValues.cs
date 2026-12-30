@@ -15,4 +15,10 @@ public sealed partial class MotherBrainRingValues
 
     /// <summary>How far across the view a ring may go before it bursts.</summary>
     public int ViewRight { get; set; } = 248;
+
+    /// <summary>How hard a ring that bursts at the edge of the fighting floor shakes the room.</summary>
+    public int BurstShakeStrength { get; set; } = 2;
+
+    /// <summary>How many updates a ring that bursts at the edge of the fighting floor shakes the room.</summary>
+    public int BurstShakeUpdates { get; set; } = 10;
 }

@@ -17,13 +17,38 @@ public sealed partial class EngineAssetWriter
     /// <summary>The scene of one of Phantoon's flames.</summary>
     private const string PhantoonFlameScene = "res://game/bosses/phantoon/phantoon_flame.tscn";
 
-    /// <summary>Writes Phantoon: its body's and parts' timelines, where it can be hit, its path, its rains, its sounds and its flames.</summary>
+    /// <summary>
+    /// The data file of its room's colours at each step of the ship's power coming back once it is gone, which its room's
+    /// relay shows a step of on the word Phantoon tells it.
+    /// </summary>
+    internal const string PhantoonPowerFile = "rooms/wrecked_ship_phantoon_power.json";
+
+    /// <summary>How many steps the ship's power comes back over Phantoon's room by.</summary>
+    internal static int PhantoonPowerSteps => PhantoonColorDefinitions.PowerOnSteps;
+
+    /// <summary>The data files of the door of Phantoon's room being drawn for the fight and as it was again, which its room's relay plays.</summary>
+    internal const string PhantoonDoorClosesFile = "rooms/wrecked_ship_phantoon_door_closes.json", PhantoonDoorOpensFile = "rooms/wrecked_ship_phantoon_door_opens.json";
+
+    /// <summary>Writes Phantoon: its body's and parts' timelines, where it can be hit, its path, its rains, its sounds, its flames and its door's changes.</summary>
     private void WritePhantoon()
     {
+        // His door's changes, which his room's relay plays on the words he tells it: the top block of its column is
+        // held solid from his turn (PhantoonDoorObjects), and the door is drawn, for the fight or as it was, on the
+        // change's first update, as the room's objects take theirs.
+        _tree.WriteData(PhantoonDoorClosesFile, new PatchSequenceData { Steps = [new PatchStepData { Reverts = FightDoorHeldPatch, Patch = FightDoorPatch }] }.Serialize());
+        _tree.WriteData(PhantoonDoorOpensFile, new PatchSequenceData { Steps = [new PatchStepData { Reverts = FightDoorPatch }] }.Serialize());
         const string file = "bosses/phantoon.json";
         BossBody body = CutBossBody("Phantoon", file[..file.LastIndexOf('.')]);
         var phantoon = BossWithBody<PhantoonValues>(file, EnemyDefinitionId.PhantoonBody, body, EnemyFrameId.PhantoonBody);
         (int X, int Y) origin = body.Anchor(EnemyFrameId.PhantoonBody);
+
+        // The ship's power coming back over its room once it is gone: the room's own pictures at each step of
+        // the way to their powered colours, the last of which stays. Its room's relay shows them, a step on each word
+        // Phantoon tells it: the same changes, written to a file of the room's own.
+        var powerOn = EngineNames.List(Enumerable.Range(1, PhantoonPowerSteps).Select(step => ChangePartWay(
+            ShadeChange(PhantoonShades.Powered.Key, RoomPlacesOf(EnemyDefinitionId.PhantoonBody)),
+            new SuperMetroid.Core.Assets.FadeLevel(step, PhantoonColorDefinitions.PowerOnSteps))));
+        WriteToldColourSteps(PhantoonPowerFile, powerOn);
 
         static string? Cue(PhantoonPartCue cue) => cue switch
         {
@@ -94,8 +119,107 @@ public sealed partial class EngineAssetWriter
 
         if (PhantoonSoundDefinitions.StartingFlame != PhantoonSoundDefinitions.CasualFlame)
             throw new InvalidDataException("Phantoon's opening flames and the flames of its mouth sound different, where the Godot Phantoon has one sound for both.");
+        static PhantoonExplosionData Explosion(int x, int y, bool big, int wait) => new() { X = x, Y = y, Big = big, Wait = wait };
+
         phantoon
             .With(v => v.FadeSteps = PhantoonColorDefinitions.BodyFadeSteps)
+            .With(v => v.RainFadeSteps = 1)
+            .With(v => v.FadeEvery = 2)
+            .With(v => v.FlameCentreDown = 16)
+            .With(v => v.MouthDown = 32)
+            // Its opening ring of flames, and its first coming into sight.
+            .With(v => v.FirstFlameWait = 120)
+            .With(v => v.RingFlames = 8)
+            .With(v => v.RingFlameEvery = 30)
+            .With(v => v.RingHangUpdates = 240)
+            .With(v => v.BeforeFirstRoundUpdates = 30)
+            // The flames that spiral out from it as its eye opens, the first up and to the left.
+            .With(v => v.SpiralFlames = 8)
+            .With(v => v.SpiralFirstAngle = 224)
+            .With(v => v.BeforeSwoopUpdates = 60)
+            .With(v => v.RoundWaitUpdates = 60)
+            .With(v => v.HurtWindowUpdates = 16)
+            // Its drifting in its figure of eight: easing in, surging and settling.
+            .With(v => v.DriftEasing = Pixels.FromWhole(3).Share(1, 128))
+            .With(v => v.DriftSurge = Pixels.FromWhole(1).Share(1, 16))
+            .With(v => v.DriftSurgesAt = 2)
+            .With(v => v.DriftSettlesAt = 7)
+            .With(v => v.DriftMostForward = 7)
+            .With(v => v.DriftMostBackward = -6)
+            .With(v => v.BurstPauseUpdates = 180)
+            // Its swoop: pulled after a spot that sweeps the room, and toward a height above Samus.
+            .With(v => v.SwoopStartAcross = Pixels.FromWhole(4))
+            .With(v => v.SwoopStartDown = Pixels.FromWhole(4))
+            .With(v => v.SwoopUpdates = 360)
+            .With(v => v.SwoopAboveTarget = 48)
+            .With(v => v.SwoopSpotStep = 2)
+            .With(v => v.SwoopSpotMost = 256)
+            .With(v => v.SwoopMostLeft = Pixels.FromNumber(-2047.0 / 256))
+            .With(v => v.SwoopMostRight = Pixels.FromWhole(8))
+            .With(v => v.SwoopGainAcross = Pixels.FromNumber(0.125))
+            .With(v => v.SwoopMostUp = Pixels.FromNumber(-1535.0 / 256))
+            .With(v => v.SwoopMostDown = Pixels.FromWhole(6))
+            .With(v => v.SwoopGainDown = Pixels.FromNumber(0.25))
+            .With(v => v.SwoopBounds = new EdgesData { Left = -64, Top = 64, Right = 448, Bottom = 216 })
+            .With(v => v.LookLevelWithin = 32)
+            .With(v => v.LookAboveWithin = 32)
+            // Its being out of sight, and where it comes back.
+            .With(v => v.HiddenUpdates = 120)
+            .With(v => v.HiddenBeforeRageUpdates = 120)
+            .With(v => v.AppearsRight = new PhantoonRainData { PathPlace = 136, X = 208, Y = 96 })
+            .With(v => v.AppearsLeft = new PhantoonRainData { PathPlace = 399, X = 48, Y = 96 })
+            // Its rains of flames.
+            .With(v => v.RainWindowUpdates = 90)
+            .With(v => v.RainLeft = PhantoonFlameSpawnDefinitions.RainXs[0])
+            .With(v => v.RainColumnWidth = PhantoonFlameSpawnDefinitions.RainXs[1] - PhantoonFlameSpawnDefinitions.RainXs[0])
+            .With(v => v.RainColumns = PhantoonFlameSpawnDefinitions.RainXs.Count)
+            .With(v => v.RainFlames = 8)
+            .With(v => v.RainHeight = 40)
+            .With(v => v.RainHangStep = 8)
+            // Its rage.
+            .With(v => v.RagePlace = At(128, 32))
+            .With(v => v.BeforeRageUpdates = 4)
+            .With(v => v.RageWaves = 8)
+            .With(v => v.RageWaveUpdates = 128)
+            .With(v => v.RageFlamesEven = 7)
+            .With(v => v.RageFlamesOdd = 8)
+            .With(v => v.RageEvenFirstAngle = 112)
+            .With(v => v.RageFlameApart = 16)
+            .With(v => v.RageFlameTurn = 2)
+            // Its death.
+            .With(v => v.FatalSwoopHeight = 112)
+            .With(v => v.FatalSwoopEndsFrom = 96)
+            .With(v => v.FatalSwoopEndsBelow = 160)
+            .With(v => v.DyingFadeCount = 10)
+            .With(v => v.BeforeExplosionsUpdates = 15)
+            .With(v => v.RepeatedExplosionsFrom = 5)
+            .With(v => v.ExplosionPasses = 3)
+            // Its wavering as it first appears, and the wavering's dying away: twelve pixels of it, a quarter of a
+            // pixel an update, and the update that finds it gone.
+            .With(v => v.WaverUpdates = 120)
+            .With(v => v.WaverSettlingUpdates = 12 * 4 + 1)
+            // Its body's wave, as the cartridge moves the lines of the layer its body is drawn on.
+            .With(v => v.WaveTurn = 8)
+            .With(v => v.AppearingWaveLines = 64)
+            .With(v => v.DyingWaveLines = 128)
+            .With(v => v.AppearingWaveQuarters = 12 * 4)
+            .With(v => v.DyingWaveGrowth = 4)
+            .With(v => v.DyingWaveQuarters = 240 * 4)
+            .With(v => v.DissolveSizes = 16)
+            .With(v => v.DissolveEvery = 16)
+            .With(v => v.PowerWaitUpdates = 61)
+            .With(v => v.PowerStepEvery = 4)
+            .With(v => v.VulnerableWindows = [60, 30, 15, 30, 60, 30, 15, 60])
+            .With(v => v.EyeClosedWaits = [720, 60, 360, 720, 360, 60, 360, 720])
+            .With(v => v.RainHidingWaits = [60, 120, 30, 60, 30, 60, 30, 30])
+            .With(v => v.FlameBursts = [[32, 32, 32, 32, 32], [16, 16, 16], [48, 48, 48, 48, 48, 48, 48], [32, 16, 32, 64, 32, 64, 16]])
+            // The explosions of its death: where from its middle, whether big, and the wait after.
+            .With(v => v.DeathExplosions =
+            [
+                Explosion(0, 0, true, 16), Explosion(32, -32, true, 16), Explosion(-32, 32, true, 16), Explosion(-32, -32, true, 16), Explosion(32, 32, true, 32),
+                Explosion(-32, -8, true, 8), Explosion(0, 0, false, 8), Explosion(32, -8, true, 8), Explosion(0, 0, false, 8), Explosion(0, 24, false, 8),
+                Explosion(0, 48, true, 8), Explosion(-24, 24, false, 8), Explosion(24, 24, false, 8),
+            ])
             .With(v => v.RoundDamage = PhantoonPatternDefinitions.RoundDamageThreshold)
             .With(v => v.DeathDrops = PhantoonArenaDefinitions.DeathDropCount)
             // Where the cartridge puts his body as what is left of him is cleared away, by its whole pixels: read off
@@ -110,14 +234,6 @@ public sealed partial class EngineAssetWriter
             .With(v => v.RageSound = EngineNames.Sound(PhantoonRageDefinitions.WaveSound))
             .With(v => v.BigExplosionSound = EngineNames.Sound(PhantoonSoundDefinitions.DeathExplosionSounds[DustExplosionAnimation.BigExplosion]))
             .With(v => v.SmallExplosionSound = EngineNames.Sound(PhantoonSoundDefinitions.DeathExplosionSound))
-            // His door's changes: the top block of its column is held solid from his turn (PhantoonDoorObjects), and
-            // the door is drawn, for the fight or as it was, on the change's first update, as the room's objects take theirs.
-            .With(v => v.FightDoor = new PhantoonDoorData
-            {
-                Held = FightDoorHeldPatch,
-                Closes = new PatchSequenceData { Steps = [new PatchStepData { Reverts = FightDoorHeldPatch, Patch = FightDoorPatch }] },
-                Opens = new PatchSequenceData { Steps = [new PatchStepData { Reverts = FightDoorPatch }] },
-            })
             .With(v => v.Path = PhantoonPathDefinitions.Directions)
             .With(v => v.RainPatterns = EngineNames.List(rains.Select(rain => new PhantoonRainData
             {
@@ -131,11 +247,9 @@ public sealed partial class EngineAssetWriter
             .PictureSets("{health}")
             .With(v => v.ScatteredDrops = Drops(phantoon.Definition.Drops) ?? throw new InvalidDataException("Phantoon scatters nothing when it is gone."))
 
-            // The ship's power coming back over its room once it is gone: the room's own pictures at each step of
-            // the way to their powered colours, the last of which stays.
-            .With(v => v.PowerOn = EngineNames.List(Enumerable.Range(1, PhantoonColorDefinitions.PowerOnSteps).Select(step => ChangePartWay(
-                ShadeChange(PhantoonShades.Powered.Key, RoomPlacesOf(EnemyDefinitionId.PhantoonBody)),
-                new SuperMetroid.Core.Assets.FadeLevel(step, PhantoonColorDefinitions.PowerOnSteps)))))
+            // The ship's power coming back over its room once it is gone, which it keeps as its values give it; its
+            // room's relay shows it.
+            .With(v => v.PowerOn = powerOn)
             .With(v => v.DropScatter = new ScatterData
             {
                 X = (int)PhantoonArenaDefinitions.DeathDropOrigin.X,
@@ -182,6 +296,11 @@ public sealed partial class EngineAssetWriter
                 LandingPause = new PhantoonCasualFlameState().LandingPause.UpdatesLeft,
                 LeapSpeed = (int)-PhantoonArenaDefinitions.CasualRiseSpeed.Pixels,
                 DriftSpeed = EngineNames.Number(PhantoonArenaDefinitions.CasualDriftSpeed),
+                Bounces = 3,
+                RingTurn = 1,
+                SpiralTurn = 2,
+                SpiralSpeed = 2,
+                RageSpeed = 4,
                 FallingTimeline = Flame("flame_falling", PhantoonFlameSegment.CasualFallingKindling),
                 LandingTimeline = Landing(),
                 BurningTimeline = burning,

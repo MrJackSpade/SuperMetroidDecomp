@@ -23,12 +23,6 @@ public partial class DrainedState : PlayerState, IPlayerLook
     /// <summary>The updates of her collapse still to come as she is let fall (<see cref="Samus.LetFallDrained"/>), through which she is held still.</summary>
     private int _collapseLeft;
 
-    /// <summary>
-    /// How many counts her landing on her knees holds for, the update she lands on counting the first: Up is taken only
-    /// once they have run out, as the cartridge's drained crouch takes it only from its held kneel, after its landing.
-    /// </summary>
-    private const int LandingCounts = 8;
-
     /// <summary>The counts of her landing still to run, once she has landed on her knees; none before she has.</summary>
     private int _landingLeft;
 
@@ -189,14 +183,14 @@ public partial class DrainedState : PlayerState, IPlayerLook
         if (_collapseLeft > 0)
         {
             owner.ComeToRest();
-            owner.Velocity = PixelVelocity.Zero;
+            owner.BeGivenSpeed(PixelVelocity.Zero);
             return;
         }
 
         owner.StopAcross();
         // Her charge is kept as it stands, as the cartridge keeps it: the drain only takes her control.
         owner.LoseMomentum();
-        owner.Velocity = PixelVelocity.Zero;
+        owner.BeGivenSpeed(PixelVelocity.Zero);
         if (Posed == Pose.Pinned)
             owner.Facing = Facing.Left;
     }
@@ -249,7 +243,7 @@ public partial class DrainedState : PlayerState, IPlayerLook
         {
             if (_collapseLeft > 0)
                 _collapseLeft--;
-            owner.Velocity = PixelVelocity.Zero;
+            owner.BeGivenSpeed(PixelVelocity.Zero);
             return null;
         }
 
@@ -258,13 +252,13 @@ public partial class DrainedState : PlayerState, IPlayerLook
         bool wasOnGround = owner.IsOnGround;
         owner.MoveDown();
         if (wasOnGround && owner.IsOnGround)
-            owner.Velocity = owner.Velocity.WithY(Pixels.Zero);
+            owner.BeGivenSpeed(owner.Velocity.WithY(Pixels.Zero));
         else
             owner.Fall();
 
         // Landing on her knees, she plays her landing first; its first count is this update's.
         if (Posed == Pose.Kneeling && !wasOnGround && owner.IsOnGround)
-            _landingLeft = LandingCounts - 1;
+            _landingLeft = ((Samus)owner).Values.DrainedLandingCounts - 1;
         return null;
     }
 

@@ -73,35 +73,40 @@ public partial class Ending
         """;
 
     /// <summary>How long the screen stays dark after the credits.</summary>
-    private const int BlankUpdates = 60;
+    private int BlankUpdates => Staging().BlankUpdates;
 
     /// <summary>
     /// The screen then comes up a level on the second update and every fourth after it, so that it is fully lit on the
-    /// fifty-eighth.
+    /// fifty-eighth: the update it first comes up on.
     /// </summary>
-    private const int PostCreditsFadeFirstStep = 2, PostCreditsFadeStepUpdates = 4;
+    private int PostCreditsFadeFirstStep => Staging().PostCreditsFadeFirstStep;
 
-    /// <summary>How long the waiting backdrop takes to come in, how long it is watched, and how long the result is shown.</summary>
-    private const int BackdropFadeUpdates = 32, BackdropUpdates = 180, ResultUpdates = 180;
+    /// <summary>How many updates pass between one level of that lighting and the next.</summary>
+    private int PostCreditsFadeStepUpdates => Staging().PostCreditsFadeStepUpdates;
 
-    /// <summary>How long each half of Samus's reveal lasts, and how long the copyright is held between them.</summary>
-    private const int RevealHalfUpdates = 64, CopyrightUpdates = 180;
+    /// <summary>How long the waiting backdrop takes to come in.</summary>
+    private int BackdropFadeUpdates => Staging().BackdropFadeUpdates;
+
+    /// <summary>How long the waiting backdrop is watched.</summary>
+    private int BackdropUpdates => Staging().BackdropUpdates;
+
+    /// <summary>How long the result is shown.</summary>
+    private int ResultUpdates => Staging().ResultUpdates;
+
+    /// <summary>How long each half of Samus's reveal lasts.</summary>
+    private int RevealHalfUpdates => Staging().RevealHalfUpdates;
+
+    /// <summary>How long the copyright is held between the halves of her reveal.</summary>
+    private int CopyrightUpdates => Staging().CopyrightUpdates;
 
     /// <summary>
     /// The shooting stars: how much speed each gains across and down every update, in 256ths of a pixel; how long each
     /// of its looks lasts as it brightens, or zero for one that stays faint; and how long it waits before it first sets out.
     /// </summary>
-    private static readonly (int Across, int Down, int Period, int Delay)[] ShootingStars =
-    [
-        (16, -16, 6, 8), (12, -1, 6, 0), (13, -10, 6, 6), (8, -16, 6, 0), (2, -14, 6, 8), (16, -8, 6, 0), (2, -1, 0, 0), (1, -2, 0, 0),
-        (0, -3, 0, 0), (2, -5, 32, 4), (15, 16, 6, 8), (2, 9, 8, 0), (12, 8, 6, 0), (16, 4, 6, 8), (8, 12, 8, 0), (2, 8, 8, 0),
-        (2, 4, 0, 0), (2, 1, 0, 0), (-13, 13, 4, 8), (-14, 8, 4, 0), (-7, 14, 6, 0), (-5, 16, 4, 8), (-4, 5, 32, 0), (-2, 3, 0, 0),
-        (-2, 4, 0, 0), (-3, 1, 0, 0), (-12, 2, 4, 0), (-6, 5, 32, 0), (-3, 8, 32, 0), (-14, -9, 4, 8), (-8, -12, 4, 0), (-6, -14, 6, 0),
-        (-12, -16, 4, 8), (-8, -4, 32, 0), (-3, -6, 32, 0), (-7, -8, 32, 0), (-2, -3, 0, 0), (-4, -4, 0, 0), (-8, -2, 0, 0), (-8, -4, 0, 0),
-    ];
+    private List<ShootingStarData> ShootingStars => Staging().ShootingStars;
 
     /// <summary>How long a shooting star flies unseen before it shows.</summary>
-    private const int StarLeadIn = 32;
+    private int StarLeadIn => Staging().StarLeadIn;
 
     /// <summary>
     /// The shooting stars as they fly, in the order of <see cref="ShootingStars"/>: where each is and how fast it goes, in
@@ -265,8 +270,9 @@ public partial class Ending
         _starSprites.Clear();
         _starField = new Node2D { Name = "ShootingStars" };
         (_sprites ?? throw NotEntered()).AddChild(_starField);
-        foreach ((_, _, _, int delay) in ShootingStars)
+        foreach (ShootingStarData star in ShootingStars)
         {
+            int delay = star.Delay;
             // A star that waits counts its wait, and one update more on which its wait runs out.
             _stars.Add((128 * 256, 128 * 256, 0, 0, 0, delay == 0 ? 0 : delay + 1));
             PlaceData offset = Data().ShootingStarOffset;
@@ -386,7 +392,8 @@ public partial class Ending
         for (int index = 0; index < _stars.Count; index++)
         {
             (int x, int y, int speedX, int speedY, int age, int delay) = _stars[index];
-            (int across, int down, int period, _) = ShootingStars[index];
+            ShootingStarData star = ShootingStars[index];
+            (int across, int down, int period) = (star.Across, star.Down, star.Period);
             Sprite2D sprite = _starSprites[index];
             if (delay > 0)
             {
@@ -428,6 +435,6 @@ public partial class Ending
     /// <param name="age">How many updates of its flight it has played.</param>
     /// <param name="period">How many updates each of its looks lasts; none for one that stays faint.</param>
     /// <returns>The number of its picture, from 0, the faintest, to 3; -1 while it is unseen.</returns>
-    private static int StarLook(int age, int period) =>
+    private int StarLook(int age, int period) =>
         age < StarLeadIn ? -1 : period == 0 ? 0 : Math.Min(3, (age - StarLeadIn) / period);
 }

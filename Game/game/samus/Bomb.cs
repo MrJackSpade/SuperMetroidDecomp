@@ -30,7 +30,7 @@ public partial class Bomb : Projectile
 
     /// <inheritdoc/>
     /// <remarks>
-    /// It shines and lights what is about it while it lies ticking (the experiment of #3999), as a face block
+    /// It shines and lights what is about it while it lies ticking (#3999), as a face block
     /// glows; its burst is a blast drawn in three dimensions, which its glow gives way to. Presentation alone.
     /// </remarks>
     protected override void OnLaunched(Room room)

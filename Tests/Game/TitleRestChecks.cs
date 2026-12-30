@@ -9,6 +9,9 @@ public sealed class TitleRestChecks
     /// <summary>The title as it rests at first, with no box open.</summary>
     private static readonly TitleRest Offering = default;
 
+    /// <summary>When PRESS START shows, as the game's own assets have it.</summary>
+    private static readonly TitleRestData Rest = Engine.Content.ContentLibrary.ForProject().Data<TitleRestData>(TitleRestLook.DataFile);
+
     /// <summary>The title with the box open that asks whether to quit, NO chosen.</summary>
     private static readonly TitleRest Asking = new(Asking: true);
 
@@ -119,25 +122,25 @@ public sealed class TitleRestChecks
     [Check]
     public void PressStartIsUnseenAtFirstThenFadesInThenBlinks()
     {
-        Expect.Equal(0f, TitleRestLook.PromptAlpha(0));
-        Expect.Equal(0f, TitleRestLook.PromptAlpha(TitleRestLook.PromptWait));
-        float half = TitleRestLook.PromptAlpha(TitleRestLook.PromptWait + TitleRestLook.PromptFadeIn / 2);
+        Expect.Equal(0f, TitleRestLook.PromptAlpha(Rest, 0));
+        Expect.Equal(0f, TitleRestLook.PromptAlpha(Rest, Rest.PromptWait));
+        float half = TitleRestLook.PromptAlpha(Rest, Rest.PromptWait + Rest.PromptFadeIn / 2);
         Expect.True(half > 0.4f && half < 0.6f);
-        int blinking = TitleRestLook.PromptWait + TitleRestLook.PromptFadeIn;
-        Expect.Equal(1f, TitleRestLook.PromptAlpha(blinking));
-        Expect.Equal(1f, TitleRestLook.PromptAlpha(blinking + TitleRestLook.PromptShown - 1));
-        Expect.Equal(0f, TitleRestLook.PromptAlpha(blinking + TitleRestLook.PromptShown));
-        Expect.Equal(1f, TitleRestLook.PromptAlpha(blinking + TitleRestLook.PromptShown + TitleRestLook.PromptHidden));
+        int blinking = Rest.PromptWait + Rest.PromptFadeIn;
+        Expect.Equal(1f, TitleRestLook.PromptAlpha(Rest, blinking));
+        Expect.Equal(1f, TitleRestLook.PromptAlpha(Rest, blinking + Rest.PromptShown - 1));
+        Expect.Equal(0f, TitleRestLook.PromptAlpha(Rest, blinking + Rest.PromptShown));
+        Expect.Equal(1f, TitleRestLook.PromptAlpha(Rest, blinking + Rest.PromptShown + Rest.PromptHidden));
     }
 
     /// <summary>The corner is as much seen as PRESS START until both are whole, and is still whole when PRESS START is first hidden.</summary>
     [Check]
     public void TheCornerFadesInWithPressStartAndThenStaysWithoutBlinking()
     {
-        int blinking = TitleRestLook.PromptWait + TitleRestLook.PromptFadeIn;
-        foreach (int age in new[] { 0, TitleRestLook.PromptWait, TitleRestLook.PromptWait + TitleRestLook.PromptFadeIn / 2, blinking })
-            Expect.Equal(TitleRestLook.PromptAlpha(age), TitleRestLook.CornerAlpha(age));
-        Expect.Equal(0f, TitleRestLook.PromptAlpha(blinking + TitleRestLook.PromptShown));
-        Expect.Equal(1f, TitleRestLook.CornerAlpha(blinking + TitleRestLook.PromptShown));
+        int blinking = Rest.PromptWait + Rest.PromptFadeIn;
+        foreach (int age in new[] { 0, Rest.PromptWait, Rest.PromptWait + Rest.PromptFadeIn / 2, blinking })
+            Expect.Equal(TitleRestLook.PromptAlpha(Rest, age), TitleRestLook.CornerAlpha(Rest, age));
+        Expect.Equal(0f, TitleRestLook.PromptAlpha(Rest, blinking + Rest.PromptShown));
+        Expect.Equal(1f, TitleRestLook.CornerAlpha(Rest, blinking + Rest.PromptShown));
     }
 }

@@ -1,0 +1,15 @@
+{
+ "room": "rooms/crateria/statues_hallway.room",
+ "entry_point": "",
+ "inputs": [
+  { "held": [], "updates": 30 },
+  { "held": ["right", "run"], "updates": 105 },
+  { "held": ["right", "run", "jump"], "updates": 8 },
+  { "held": ["right", "run"], "updates": 95 },
+  { "held": [], "updates": 10 }
+ ],
+ "start": { "x": 100, "y": 171, "facing": "right", "as": "standing" },
+ "view": { "x": 0, "y": 21 },
+ "lasts_updates": 248,
+ "equipment": ["speed_booster"]
+}

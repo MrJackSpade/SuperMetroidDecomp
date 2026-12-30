@@ -79,7 +79,7 @@ public sealed class SamusSpriteImport
     private SamusSpriteImport(SheetPixels sheet, ContentLibrary assets)
     {
         _assets = assets;
-        _layout = SpriteSheetLayout.Read();
+        _layout = SpriteSheetLayout.Read(assets);
         _images = _layout.Cut(sheet);
         SheetPixels block = _images[SpriteSheetLayout.PaletteBlock];
         _writes = SpriteSheetPalettes.Writes(block);

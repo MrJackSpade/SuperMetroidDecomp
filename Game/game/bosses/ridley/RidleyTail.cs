@@ -38,30 +38,42 @@ public sealed class RidleyTail
         Stabbing,
     }
 
-    /// <summary>The swing each update of a slow sway, a fast sway, a lash and a stab.</summary>
-    public const int SlowSwing = 1, FastSwing = 2, WhipSwing = 8, StabSwing = 3;
+    /// <summary>What Ridley's values give of it: its links, its swings and its limits.</summary>
+    private readonly RidleyTailData _values;
 
-    private readonly ChainSwing _swing = new()
-    {
-        Reach = CartridgeAngles.ReachRoundedDown,
-        FirstStagger = 17,
-        LashStretch = Pixels.FromWhole(12),
-        SwingStep = SlowSwing,
-        JointSpacing = 16,
-        ExtensionSpeed = Pixels.FromNumber(0.9375),
-        Limits = (-16, 64),
-    };
+    private readonly ChainSwing _swing;
 
-    /// <summary>A tail of the usual seven links.</summary>
-    public RidleyTail()
+    /// <summary>A tail as Ridley's values give it, made once they are read.</summary>
+    /// <param name="values">Its links, from its base to its tip, its swings and its limits.</param>
+    public RidleyTail(RidleyTailData values)
     {
-        _swing.Add(Pixels.FromWhole(2), Pixels.FromWhole(2), 0);
-        (int Longest, int Angle)[] shaft = [(24, 16), (24, 32), (22, 48), (22, 64), (18, 80)];
-        foreach ((int longest, int angle) in shaft)
-            _swing.Add(Pixels.FromWhole(8), Pixels.FromWhole(longest), angle);
-        _swing.Add(Pixels.FromWhole(5), Pixels.FromWhole(5), 96);
+        _values = values;
+        _swing = new ChainSwing
+        {
+            Reach = CartridgeAngles.ReachRoundedDown,
+            FirstStagger = values.FirstStagger,
+            LashStretch = values.LashStretch,
+            SwingStep = values.SlowSwing,
+            JointSpacing = values.Spacing,
+            ExtensionSpeed = values.ExtensionSpeed,
+            Limits = (-values.SwayAhead, values.SwayBehind),
+        };
+        foreach (RidleyTailLinkData link in values.Links)
+            _swing.Add(link.Rest, link.Longest, link.Angle);
         Chain = new Chain(_swing.Joints.Count, _swing);
     }
+
+    /// <summary>The swing each update of a slow sway.</summary>
+    public int SlowSwing => _values.SlowSwing;
+
+    /// <summary>The swing each update of a fast sway.</summary>
+    public int FastSwing => _values.FastSwing;
+
+    /// <summary>The swing each update of a lash.</summary>
+    public int WhipSwing => _values.WhipSwing;
+
+    /// <summary>The swing each update of a stab.</summary>
+    public int StabSwing => _values.StabSwing;
 
     /// <summary>The chain its links are: what shows them and what stops shots at them is given to these.</summary>
     public Chain Chain { get; }
@@ -143,7 +155,7 @@ public sealed class RidleyTail
     public void ActivateAll() => _swing.ActivateAll();
 
     /// <summary>Sets its limits for the way Ridley faces; turning counts as facing left.</summary>
-    public void SetLimits(bool facingRight) => _swing.Limits = facingRight ? (-64, 16) : (-16, 64);
+    public void SetLimits(bool facingRight) => _swing.Limits = facingRight ? (-_values.SwayBehind, _values.SwayAhead) : (-_values.SwayAhead, _values.SwayBehind);
 
     /// <summary>Turns the tail over as Ridley turns about.</summary>
     public void Mirror() => _swing.Mirror();
@@ -171,17 +183,17 @@ public sealed class RidleyTail
     /// <param name="turnsBeyond">How many whole turns the lash goes round beyond the way straight to the place; less than none for fewer.</param>
     public void AimWhip(int towardTarget, bool facingRight, int turnsBeyond)
     {
-        bool throughBody = towardTarget is >= 24 and < 232;
+        bool throughBody = towardTarget >= _values.BodyArcStart && towardTarget < _values.BodyArcEnd;
         if (!facingRight)
         {
-            int target = -Turns.PerTurn - turnsBeyond * Turns.PerTurn + (throughBody ? 232 : towardTarget);
+            int target = -Turns.PerTurn - turnsBeyond * Turns.PerTurn + (throughBody ? _values.BodyArcEnd : towardTarget);
             if (target >= Base.Angle)
                 return;
             LeftwardTarget = target;
         }
         else
         {
-            int target = turnsBeyond * Turns.PerTurn + (throughBody ? 24 : towardTarget);
+            int target = turnsBeyond * Turns.PerTurn + (throughBody ? _values.BodyArcStart : towardTarget);
             if (target < Base.Angle)
                 return;
             RightwardTarget = target;

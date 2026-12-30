@@ -65,33 +65,24 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
     /// <inheritdoc/>
     protected override TorizoValues NewValues() => new();
 
+    /// <summary>
+    /// The hand that holds its item (<see cref="ICrumblingHand"/>): it sits until the hand has crumbled away, and takes
+    /// the look the hand asks of it as the hand goes. Empty for one that waits on none.
+    /// </summary>
+    [Export]
+    public virtual NodePath Hand { get; set; } = new();
+
     /// <summary>The music as it wakes, by name.</summary>
     [Export]
     public virtual string AwakeningMusic { get; set; } = "";
 
-    /// <summary>
-    /// The last value of the fades' shared count at which a step of his body's fade counts as one: the step after
-    /// completes a fade by that count, whatever his own steps show. His fade's colours move in as many parts, one
-    /// for each of its own steps after its first.
-    /// </summary>
-    private const int SharedFadeLastStep = 13;
-
-    /// <summary>The name its own colours are shown under.</summary>
-    private const string OwnColours = nameof(Torizo);
-
-    /// <summary>The colouring of its hurt flash, which hides its belly's glow while it shows.</summary>
-    private const string WhiteColouring = "white";
-
     /// <summary>The golden one wakes when Samus is right of here and below it, in the room's pixels.</summary>
     [Export]
-    public virtual Vector2I WakeCorner { get; set; } = new(368, 320);
+    public virtual Vector2I WakeCorner { get; set; }
 
     /// <summary>How far down the room the golden one comes to rest, in pixels.</summary>
     [Export]
-    public virtual int FloorY { get; set; } = 375;
-
-    /// <summary>The farthest down it ever feels for the ground as it walks, in pixels.</summary>
-    private const int FarthestGroundReach = 15;
+    public virtual int FloorY { get; set; }
 
     /// <summary>How much of Bomb Torizo has blown up; a dying Torizo of either kind counts as having lost both.</summary>
     protected internal enum Breakage
@@ -106,31 +97,11 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
         GutAndFaceBlownUp,
     }
 
-    private static readonly Pixels RestingFall = Pixels.FromWhole(1);
-
-    /// <summary>The speed down it gains each update as it falls.</summary>
-    private static readonly Pixels StatueGravity = Pixels.FromNumber(0.15625);
-
-    /// <summary>The speed down it gains each update of a leap.</summary>
-    private static readonly Pixels LeapGravity = Pixels.FromNumber(0.15625);
-
-    /// <summary>Its colourings by name, each a change of the colours of its pictures.</summary>
-    private readonly Dictionary<string, ColourChange> _colourings = new(StringComparer.Ordinal);
-
-    /// <summary>The colours its belly's glow changes as each colouring a fade runs toward shows them, by the colouring's name.</summary>
-    private readonly Dictionary<string, ColourChange> _glowingBellies = new(StringComparer.Ordinal);
-
-    /// <summary>The steps of its belly's glow, each with how many updates it shows for.</summary>
-    private readonly List<(int Updates, ColourChange Colours)> _bellyGlowSteps = [];
-
-    /// <summary>The number of the step its belly's glow goes on from after its last.</summary>
-    private int _bellyGlowLoopsTo;
-
     /// <summary>The eggs it has laid, those gone left in until it next looks whether any are left.</summary>
-    private readonly List<Projectile> _eggs = [];
+    private protected readonly List<Projectile> _eggs = [];
 
     /// <summary>What it does of itself each update, each stage of it a state of its own.</summary>
-    private readonly StateMachine<Torizo> _stage;
+    private protected readonly StateMachine<Torizo> _stage;
 
     /// <summary>How its body moves while it fights, each stage of it a state of its own.</summary>
     private readonly StateMachine<Torizo> _motion;
@@ -144,7 +115,7 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
     }
 
     /// <summary>How much of it has blown up.</summary>
-    private Breakage _breakage;
+    private protected Breakage _breakage;
 
     /// <summary>Whether it is turning about, facing out of the screen, until its next step.</summary>
     private bool _turning;
@@ -152,59 +123,11 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
     /// <summary>Whether its health is gone and it blows apart.</summary>
     private bool _dying;
 
-    /// <summary>Whether its speed down is only its pressing on the ground at rest, so that meeting the ground is no landing.</summary>
-    private bool _restingFall;
-
-    /// <summary>
-    /// How far down it feels for the ground as it walks, in pixels: one more than its stride, and as far as it ever
-    /// feels from a leap until its next step, the speed of the leap being what the old game measures it by.
-    /// </summary>
-    private int _groundReach = 1;
-
-    /// <summary>The updates left before it turns about after a Samus who has got behind it; null while it is not to.</summary>
-    private Countdown? _turnTowardSamus;
-
-    /// <summary>The speed down it gains each update of the leap it is in.</summary>
-    private Pixels _jumpGravity;
-
-    /// <summary>The name of the timeline its leap lands with, as its timeline last said.</summary>
-    private string _landing = "";
-
     /// <summary>The look its body has, put into its pictures' names.</summary>
     private string _look = "";
 
     /// <summary>Where its timeline was as its gut blew up, for it to go on from.</summary>
-    private TimelineMark _leftOffAt;
-
-    /// <summary>The colouring last shown whole: the one it starts in, one its hurt shows, or one a fade reached.</summary>
-    private ColourChange _settled = ColourChange.None;
-
-    /// <summary>
-    /// The colouring its fade runs toward, by name: the one it starts in until a timeline names another, so a fade
-    /// before then runs toward the colours shown.
-    /// </summary>
-    private string _fadeGoal = "";
-
-    /// <summary>How many parts of the way its fade has moved from <see cref="_settled"/>; null while none runs.</summary>
-    private int? _fadeMoved;
-
-    /// <summary>Where its belly's glow stands, each stage of it a state of its own.</summary>
-    private readonly StateMachine<Torizo> _bellyGlow;
-
-    /// <summary>The step of its belly's glow that shows, once it has shown one.</summary>
-    private int _glowStep;
-
-    /// <summary>The updates the step of its belly's glow has left to show.</summary>
-    private int _glowStepLeft;
-
-    /// <summary>
-    /// The parts its fade had moved when it first stepped over the step of the glow showing, or null for none: the glow
-    /// going on to its next step starts the fade's part over it afresh.
-    /// </summary>
-    private int? _glowFadeFrom;
-
-    /// <summary>Whether its colours have changed since they were last shown.</summary>
-    private bool _coloursToShow;
+    private protected TimelineMark _leftOffAt;
 
     /// <summary>The last picture its timeline gave, which it goes on showing through steps with none; it may hold "{look}".</summary>
     private string _shown = "";
@@ -218,7 +141,7 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
     private PixelRect? _fightBody;
 
     /// <summary>Whether the flames its eye beams leave on the floor are let burn at the moment.</summary>
-    public virtual bool EyeBeamFlames { get; private set; }
+    public virtual bool EyeBeamFlames { get; protected set; }
 
     /// <summary>The foot that leads in the step it is in, its right or its left.</summary>
     protected virtual Facing LeadingFoot { get; private set; } = Facing.Left;
@@ -238,12 +161,6 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
     /// <summary>How many steps it has taken since it last leapt, sat or opened its chest: with enough of them a golden one jumps back wherever Samus is.</summary>
     protected virtual int Decisions { get; set; }
 
-    /// <summary>Has it do nothing of itself, its timeline alone moving it.</summary>
-    protected virtual void StandIdle() => _stage.ChangeTo(new Idle());
-
-    /// <summary>Whether it faces right.</summary>
-    public virtual bool FacesRight => Facing == Facing.Right;
-
     /// <summary>Gives its body a look.</summary>
     /// <param name="look">The look's name, which stands in its pictures' names from its next picture on.</param>
     [ModName("take_look")]
@@ -253,6 +170,7 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
     protected override void ReadValues(ContentLibrary content)
     {
         base.ReadValues(content);
+        _groundReach = Values.StandingGroundReach;
         _colourings.Clear();
         foreach ((string name, ColourChangeData colours) in Values.Colourings)
             _colourings[name] = ColourChange.From(colours);
@@ -268,9 +186,6 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
         _dropScatter = Scatter.From(scatter);
         _fightBody = Values.FightBody is { } body ? new PixelRect(body.Left, body.Top, body.Width, body.Height) : null;
     }
-
-    /// <inheritdoc/>
-    public override bool IsHitBy(HitSide side) => !_dying && base.IsHitBy(side);
 
     /// <inheritdoc/>
     /// <remarks>Its fight lights its belly as it stands upright from its seat ("start_fight").</remarks>
@@ -310,46 +225,6 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
     }
 
     /// <inheritdoc/>
-    public override HitResult TakeHit(Hit hit, Collider part)
-    {
-        bool bomb = hit.Carries(new HitKind(HitKinds.Bomb));
-        bool shot = !bomb && IsProjectileHit(hit);
-        if (TakesAnotherWay(hit, bomb, shot) is { } taken)
-            return taken;
-        return base.TakeHit(hit, part);
-    }
-
-    /// <summary>What a hit it does not take as any enemy does comes to, as its kind takes shots and bombs.</summary>
-    /// <param name="hit">The hit.</param>
-    /// <param name="bomb">Whether it is a bomb's.</param>
-    /// <param name="shot">Whether it is a shot's: a beam's, a missile's or a super missile's.</param>
-    /// <returns>What the hit comes to; null for one it takes as any enemy does.</returns>
-    protected abstract HitResult? TakesAnotherWay(Hit hit, bool bomb, bool shot);
-
-    /// <summary>Whether a hit is a shot's: a beam's, a missile's or a super missile's.</summary>
-    /// <param name="hit">The hit, told by its kinds.</param>
-    /// <returns>True for a shot's hit.</returns>
-    protected virtual bool IsProjectileHit(Hit hit) => hit.CarriesAny(
-    [
-        new HitKind(HitKinds.Beam), new HitKind(HitKinds.Charged), new HitKind(HitKinds.Ice), new HitKind(HitKinds.Wave),
-        new HitKind(HitKinds.Spazer), new HitKind(HitKinds.Plasma), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile),
-    ]);
-
-    /// <inheritdoc/>
-    protected override bool DiesAtOnce(Hit hit)
-    {
-        BeginDeath();
-        return false;
-    }
-
-    /// <inheritdoc/>
-    protected override void Touch(Collider part)
-    {
-        if (!_dying)
-            base.Touch(part);
-    }
-
-    /// <inheritdoc/>
     protected override void Behave()
     {
         StepBellyGlow();
@@ -364,212 +239,6 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
     {
     }
 
-    /// <summary>Nothing: its timeline alone moves it.</summary>
-    private sealed class Idle : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            return torizo._stage.Current;
-        }
-    }
-
-    /// <summary>It falls, or presses down where it rests.</summary>
-    private sealed class Falling : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            torizo.MaybeDrool();
-            torizo.ApplyGravity();
-            return torizo._stage.Current;
-        }
-    }
-
-    /// <summary>Bomb Torizo sits, solid, until the hand that holds its item has crumbled away.</summary>
-    private sealed class WaitForHand : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            if (torizo.Solid is { } solid)
-                solid.Enabled = true;
-            if (torizo.Room.GetChildren().OfType<BombTorizoHand>().Any(hand => !torizo.Room.IsLeaving(hand)))
-                return torizo._stage.Current;
-            if (torizo.AwakeningMusic.Length > 0)
-                torizo.Room.Sounds.RequestMusic(torizo.AwakeningMusic);
-            if (torizo.Solid is { } body)
-                body.Enabled = false;
-            torizo.Play(torizo.Values.AwakeningTimeline, restart: true);
-            return torizo._stage.Current;
-        }
-    }
-
-    /// <summary>Bomb Torizo fights, losing its gut and then its face as its health runs down.</summary>
-    private sealed class Active : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            torizo.MaybeDrool();
-            if (torizo._breakage == Breakage.Whole && torizo.Health.Current < torizo.Values.GutHealth)
-            {
-                torizo._leftOffAt = torizo.MarkTimeline();
-                torizo.Play("bomb_torizo_gut_blowing_up", restart: true);
-                return torizo._stage.Current;
-            }
-
-            if (torizo._breakage != Breakage.GutAndFaceBlownUp && torizo.Health.Current < torizo.Values.FaceHealth)
-            {
-                torizo.Play("bomb_torizo_face_blowing_up", restart: true);
-                return torizo._stage.Current;
-            }
-
-            torizo.MoveBody();
-            return torizo._stage.Current;
-        }
-    }
-
-    /// <summary>Golden Torizo waits above for Samus to walk under it.</summary>
-    private sealed class GoldenWait : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            Player samus = torizo.Room.Player;
-            if (samus.Position.Y.Whole > torizo.WakeCorner.Y && samus.Position.X.Whole > torizo.WakeCorner.X)
-                torizo.Play(torizo.Values.AwakeningTimeline, restart: true);
-            return torizo._stage.Current;
-        }
-    }
-
-    /// <summary>Golden Torizo fights.</summary>
-    private sealed class GoldenActive : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            torizo.MaybeDrool();
-            torizo.MoveBody();
-            return torizo._stage.Current;
-        }
-    }
-
-    /// <summary>Moves its body as what it is doing says.</summary>
-    protected virtual void MoveBody()
-    {
-        _motion.Step();
-    }
-
-    /// <summary>It does not move of itself.</summary>
-    private sealed class Still : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            return torizo._motion.Current;
-        }
-    }
-
-    /// <summary>It walks, feeling for the ground under its stride and turning about when Samus has got behind it.</summary>
-    private sealed class Walking : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            if (torizo._turnTowardSamus is { } wait)
-            {
-                wait = wait.Stepped();
-                torizo._turnTowardSamus = wait;
-                if (wait.IsOver)
-                {
-                    torizo._turnTowardSamus = null;
-                    torizo.Play(torizo.TurnAbout(), restart: true);
-                    return torizo._motion.Current;
-                }
-            }
-
-            // It feels for the ground under its stride; with none there it falls.
-            if (!torizo.MoveDownBy(Pixels.FromWhole(torizo._groundReach)).Blocked)
-            {
-                torizo.Play($"facing_{torizo.Side}_falling", restart: true);
-                torizo.Velocity = PixelVelocity.Zero;
-                torizo._groundReach = 1;
-                torizo.FallAtRest();
-            }
-
-            return torizo._motion.Current;
-        }
-    }
-
-    /// <summary>It stands, and falls where nothing holds it up.</summary>
-    private sealed class StandingStage : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override string Name => "Standing";
-
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            torizo.ApplyGravity();
-            return torizo._motion.Current;
-        }
-    }
-
-    /// <summary>It leaps, forward or back, until it lands.</summary>
-    private sealed class Leaping : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            torizo.MoveAcrossBy(torizo.Velocity.X);
-            torizo.SettleOnSlope();
-            if (torizo.MoveDownBy(torizo.Velocity.Y).Blocked)
-            {
-                torizo.Play(torizo._landing, restart: true);
-                torizo.FallAtRest();
-                torizo.Room.Shake(torizo.Values.LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
-                return torizo._motion.Current;
-            }
-
-            torizo.SetFall(torizo.Velocity.Y + torizo._jumpGravity);
-            return torizo._motion.Current;
-        }
-    }
-
-    /// <summary>Lets it fall, faster and faster; landing from a real fall shakes the room.</summary>
-    protected virtual void ApplyGravity()
-    {
-        if (MoveDownBy(Velocity.Y).Blocked)
-        {
-            if (!Velocity.Y.IsNegative && !_restingFall)
-            {
-                Room.Shake(Values.LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
-                FallAtRest();
-            }
-
-            return;
-        }
-
-        SetFall(Velocity.Y + StatueGravity);
-    }
-
-    /// <summary>Sets its speed down; any speed but the one it rests at means it is really falling.</summary>
-    /// <param name="speed">Its speed down from now; up, where less than nothing.</param>
-    protected virtual void SetFall(Pixels speed)
-    {
-        if (speed != Velocity.Y)
-            _restingFall = false;
-        Velocity = Velocity.WithY(speed);
-    }
-
-    /// <summary>Leaves it pressing down on the ground at rest.</summary>
-    protected virtual void FallAtRest()
-    {
-        Velocity = Velocity.WithY(RestingFall);
-        _restingFall = true;
-    }
-
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
@@ -578,16 +247,7 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
         switch (parts[0])
         {
             case "stage":
-                _stage.ChangeTo(parts[1] switch
-                {
-                    "idle" => new Idle(),
-                    "falling" => new Falling(),
-                    "wait_for_hand" => new WaitForHand(),
-                    "active" => new Active(),
-                    "golden_wait" => new GoldenWait(),
-                    "golden_active" => new GoldenActive(),
-                    _ => throw new InvalidOperationException($"A Torizo has no stage \"{parts[1]}\"."),
-                });
+                EnterStage(parts[1]);
                 break;
 
             case "motion":
@@ -610,7 +270,7 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
 
             case "walk":
                 int stride = parts.Whole(1);
-                _groundReach = Math.Min(Math.Abs(stride) + 1, FarthestGroundReach);
+                _groundReach = Math.Min(Math.Abs(stride) + 1, Values.FarthestGroundReach);
                 if (MoveAcrossBy(Pixels.FromWhole(stride)).Blocked)
                 {
                     // A wall turns it about at once.
@@ -632,10 +292,6 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
 
             case "play":
                 Play(parts[1], restart: true);
-                break;
-
-            case "turn":
-                Play(FacesRight ? parts[1] : parts[2], restart: true);
                 break;
 
             case "land_in":
@@ -706,41 +362,9 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
                 ResumeInterrupted();
                 break;
 
-            case "resume_interrupted":
-                ResumeTimeline(_leftOffAt);
-                break;
-
-            case "swipe":
-                int across = parts.Whole(1), down = parts.Whole(2);
-                Fire("swipe", Position + PixelOffset.FromWhole(FacesRight ? -across : across, down), PixelVelocity.Zero);
-                break;
-
-            case "explosions":
-                PixelOffset site = parts[1] switch
-                {
-                    "gut" => PixelOffset.FromWhole(FacesRight ? 12 : -12, -8),
-                    "face" => PixelOffset.FromWhole(FacesRight ? 16 : -16, -20),
-                    _ => throw new InvalidOperationException($"A Torizo has nothing called \"{parts[1]}\" to blow up."),
-                };
-                for (int explosion = 0; explosion < 6; explosion++)
-                    Fire("low_health_explosion", Position + site, PixelVelocity.Zero);
-                FlashFor(40);
-                break;
-
-            case "blow_up_gut":
-                if (_breakage == Breakage.Whole)
-                    _breakage = Breakage.GutBlownUp;
-                for (int piece = 0; piece < 6; piece++)
-                    SpewDrool();
-                break;
-
-            case "face_blown_up":
-                _breakage = Breakage.GutAndFaceBlownUp;
-                break;
-
             case "death_explosion":
                 Fire("death_explosion", Position, PixelVelocity.Zero);
-                FlashFor(1);
+                FlashFor(Values.DeathExplosionFlash);
                 break;
 
             case "finish_death":
@@ -748,13 +372,8 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
                 break;
 
             case "landing_dust":
-                Fire("landing_dust_right", Position + PixelOffset.FromWhole(24, 48), PixelVelocity.Zero);
-                Fire("landing_dust_left", Position + PixelOffset.FromWhole(-24, 48), PixelVelocity.Zero);
-                break;
-
-            case "drool":
-                if (Health.Current < Values.GutHealth)
-                    Drool();
+                Fire("landing_dust_right", Position + PixelOffset.FromWhole(Values.LandingDustOffset.X, Values.LandingDustOffset.Y), PixelVelocity.Zero);
+                Fire("landing_dust_left", Position + PixelOffset.FromWhole(-Values.LandingDustOffset.X, Values.LandingDustOffset.Y), PixelVelocity.Zero);
                 break;
 
             case "turning_around":
@@ -765,11 +384,6 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
                 // Once it is past the top of its leap it shows itself falling.
                 if (!Velocity.Y.IsNegative)
                     Play(_landing, restart: true);
-                break;
-
-            case "dropping":
-                if (Position.Y.Whole == FloorY)
-                    Play("golden_torizo_settling", restart: true);
                 break;
 
             case "start_fight":
@@ -783,67 +397,41 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
 
             case "orbs":
                 for (int orb = 0; orb < Values.OrbsPerBurst; orb++)
-                    SpewOrb("orb", PixelOffset.FromWhole(27, -40), Pixels.FromNumber(Values.OrbSpeedAcross), Pixels.FromNumber(Values.OrbSpeedUp));
+                    SpewOrb("orb", PixelOffset.FromWhole(Values.OrbFrom.X, Values.OrbFrom.Y), Pixels.FromNumber(Values.OrbSpeedAcross), Pixels.FromNumber(Values.OrbSpeedUp));
                 break;
 
             case "sonic_boom":
                 // With no place free in the room there is no boom, and no number is drawn for its height.
                 if (!Room.HasFreePlace)
                     break;
-                PixelOffset from = Random.Draw().Part(0, 1) == 1 ? PixelOffset.FromWhole(32, -12) : PixelOffset.FromWhole(32, 20);
+                PixelOffset from = Random.Draw().Part(0, 1) == 1
+                    ? PixelOffset.FromWhole(Values.SonicBoomFromHigh.X, Values.SonicBoomFromHigh.Y)
+                    : PixelOffset.FromWhole(Values.SonicBoomFromLow.X, Values.SonicBoomFromLow.Y);
                 Fire("sonic_boom", Position + Ahead(from), new PixelVelocity(Facing.Toward(Shot("sonic_boom").Speed), Pixels.Zero));
                 break;
 
-            case "egg":
-                // An egg with no place free in the room is not laid, and is not waited for.
-                if (SpewOrb("egg", PixelOffset.FromWhole(16, -1), Pixels.FromNumber(0.5), Pixels.FromNumber(1.5)) is not { } spewed)
-                    break;
-                var egg = (TorizoEgg)spewed;
-                egg.Laid(Facing);
-                _eggs.Add(egg);
-                break;
-
-            case "chest_held_open":
-                _eggs.RemoveAll(laid => !IsInstanceValid(laid) || laid.HasEnded);
-                if (_eggs.Count == 0)
-                    Play("golden_chest_closing", restart: true);
-                break;
-
-            case "super_missile":
-                // A missile with no place free in the room is not made, and is not held.
-                var missile = (TorizoSuperMissile)Fire("super_missile", Position + Ahead(PixelOffset.FromWhole(30, -52)), PixelVelocity.Zero);
-                if (missile.GetParent() == Room)
-                    missile.HeldBy(this);
-                break;
-
-            case "clear_caught":
-                HasCaught = false;
-                break;
-
-            case "eye_beam":
-                // Two draws go by unused before the one that spreads the beam. With no place free in the room there is
-                // no beam, and none of the three is drawn.
-                if (!Room.HasFreePlace)
-                    break;
-                Random.Draw();
-                Random.Draw();
-                int heading = (FacesRight ? 96 : 160) + Random.Draw().Part(1, 4) - 8;
-                var beam = (TorizoEyeBeam)Fire("eye_beam", Position + Ahead(PixelOffset.FromWhole(20, -30)), CartridgeAngles.AlongHeadingFromUp(CartridgeAngles.In256ths(Shot("eye_beam").Speed), heading));
-                beam.FiredBy(this);
-                break;
-
-            case "eye_beam_flames":
-                EyeBeamFlames = parts[1] == "on";
-                break;
-
-            case "unstun":
-                IsStunned = false;
-                break;
-
             default:
-                throw new InvalidOperationException($"A Torizo's timeline \"{Playing}\" gives it the cue \"{cue}\", which it does not know.");
+                OnOwnCue(parts);
+                break;
         }
     }
+
+    /// <summary>Enters the stage a timeline names: one of those any Torizo has. Each kind answers its own.</summary>
+    /// <param name="stage">The stage's name, as the timeline's cue has it.</param>
+    /// <exception cref="InvalidOperationException">It has no stage of that name.</exception>
+    protected virtual void EnterStage(string stage) =>
+        _stage.ChangeTo(stage switch
+        {
+            "idle" => new Idle(),
+            "falling" => new Falling(),
+            _ => throw new InvalidOperationException($"A Torizo has no stage \"{stage}\"."),
+        });
+
+    /// <summary>Called for a cue that is not one both Torizos share.</summary>
+    /// <param name="cue">The cue, its name and what follows it.</param>
+    /// <exception cref="InvalidOperationException">It does not know the cue.</exception>
+    protected virtual void OnOwnCue(Cue cue) =>
+        throw new InvalidOperationException($"A Torizo's timeline \"{Playing}\" gives it the cue \"{cue.Text}\", which it does not know.");
 
     /// <summary>Takes one of the ways out of its walk that a timeline offers, if Samus is where that way calls for.</summary>
     /// <param name="which">The way out: "jump_back", "sit" or "leap".</param>
@@ -864,26 +452,13 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
         }
 
         // It jumps back, to land on the foot it leads with.
-        Leap(Facing.Opposite().Toward(Pixels.FromWhole(3)), Pixels.FromNumber(-4.5), $"facing_{Side}_jumping_backward_to_{foot}_foot");
+        Leap(Facing.Opposite().Toward(Pixels.FromWhole(Values.JumpBackSpeedAcross)), Pixels.FromNumber(Values.JumpBackFall), $"facing_{Side}_jumping_backward_to_{foot}_foot");
     }
 
     /// <summary>Whether it jumps back now, Samus being <paramref name="distance"/> from it across.</summary>
     /// <param name="distance">How far across she is from it, in pixels.</param>
     /// <returns>True where it does.</returns>
     protected abstract bool JumpsBack(int distance);
-
-    /// <summary>Has it leave the ground, feeling as far for the ground as it ever does until its next step.</summary>
-    /// <param name="across">Its speed across.</param>
-    /// <param name="down">Its speed down as it leaves; up, being less than nothing.</param>
-    /// <param name="timeline">The timeline it leaps by.</param>
-    protected virtual void Leap(Pixels across, Pixels down, string timeline)
-    {
-        Velocity = new PixelVelocity(across, Velocity.Y);
-        _groundReach = FarthestGroundReach;
-        SetFall(down);
-        _jumpGravity = LeapGravity;
-        Play(timeline, restart: true);
-    }
 
     /// <summary>Walks on from a landing its own way, whole; nothing, but for the golden one.</summary>
     /// <param name="golden">The timeline a golden one walks on by.</param>
@@ -893,56 +468,12 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
 
     /// <summary>
     /// Whether what its walk would break off for is called for now: its walk's timelines ask as they reach an
-    /// "interrupt:" cue, and the engine's enemy breaks the walk off and picks it up again afterwards.
+    /// "interrupt:" cue, and the engine's enemy breaks the walk off and picks it up again afterwards. Each kind answers
+    /// its own; the two share none.
     /// </summary>
-    protected override bool ConditionHolds(string condition)
-    {
-        Player samus = Room.Player;
-        int distance = Math.Abs(samus.Position.X.Whole - Position.X.Whole);
-        switch (condition)
-        {
-            case "swipe":
-                return distance < Values.CloseBehind && !FacesAwayFromSamus();
-
-            case "stagger":
-                return Health.Current > Values.StaggerHealth && IsStunned;
-
-            case "eye_beam":
-                if (!FacesSamus() || distance < 32 || distance >= 96)
-                    return false;
-                RandomDraw chance = Random.Draw();
-                return chance.Part(4, 1) == 0 && chance.Part(8, 1) == 0;
-
-            case "eggs":
-                if (Health.Current > Values.EggsHealth)
-                    return false;
-                RandomDraw luck = Random.Draw();
-                if (luck.Part(1, 1) != 0 || luck.Part(8, 1) != 0)
-                    return false;
-                Decisions = 0;
-                return true;
-
-            default:
-                throw new InvalidOperationException($"A Torizo has nothing called \"{condition}\" to break off its walk for.");
-        }
-    }
-
-    /// <summary>
-    /// Gives it the part of it that can be touched and shot, which changes with its pose; none for a pose that has
-    /// none. Its sitting and standing-up poses take shots another way from the rest.
-    /// </summary>
-    /// <param name="box">The part a shot meets, from its place in pixels, her touch meeting the same a pixel down and right; null for none.</param>
-    /// <param name="sitting">Whether the pose is one of its sitting or standing-up ones.</param>
-    protected virtual void SetBox(PixelRect? box, bool sitting)
-    {
-        IsSitting = sitting;
-        foreach (Collider part in EntityNode.CollidersOf(this).Where(collider => collider.Role is ColliderRole.Hitbox or ColliderRole.Hurtbox))
-        {
-            part.Enabled = box is not null;
-            if (box is { } rect)
-                part.Rect = part.Role == ColliderRole.Hitbox ? rect.MovedBy(1, 1) : rect;
-        }
-    }
+    /// <exception cref="InvalidOperationException">It has nothing of that name to break off for.</exception>
+    protected override bool ConditionHolds(string condition) =>
+        throw new InvalidOperationException($"A Torizo has nothing called \"{condition}\" to break off its walk for.");
 
     /// <summary>Starts its death: it blows apart where it stands.</summary>
     protected virtual void BeginDeath()
@@ -975,270 +506,4 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
         MaybeDrool();
         ShowColouring(HurtFlashLeft % 2 == 1 ? Colouring(WhiteColouring) : ColouringBetweenFlashes());
     }
-
-    /// <summary>
-    /// Shows <paramref name="colouring"/> at once: a fade running goes on from it on its next step, and its belly's
-    /// glow shows over it unless it is the white of its flash.
-    /// </summary>
-    /// <param name="colouring">The change of its pictures' colours.</param>
-    protected virtual void ShowColouring(ColourChange colouring)
-    {
-        _settled = colouring;
-        _fadeMoved = null;
-        _glowFadeFrom = null;
-        _coloursToShow = true;
-        ShowColours();
-    }
-
-    /// <summary>Names the colouring its fade runs toward; unless one has moved already, the fade starts from the colours shown.</summary>
-    /// <param name="colouring">The colouring's name in its data.</param>
-    protected virtual void FadeToward(string colouring)
-    {
-        if (_fadeMoved is not > 0)
-        {
-            _fadeMoved = null;
-            _glowFadeFrom = null;
-        }
-
-        _fadeGoal = colouring;
-        _coloursToShow = true;
-        ShowColours();
-    }
-
-    /// <summary>
-    /// Takes a step of its fade by the count every gradual fade shares, which his waking leaves at one. The step the
-    /// count completes a fade on leaves it in the colouring faded toward, or in a colouring its hurt showed since its
-    /// last step; on any other, its first step shows the colours it starts from and each one after moves a part more.
-    /// </summary>
-    protected virtual void StepFade()
-    {
-        if (_fadeCount.TakeStep(SharedFadeLastStep))
-        {
-            if (_fadeMoved is not null)
-                _settled = Colouring(_fadeGoal);
-            _fadeMoved = null;
-            _glowFadeFrom = null;
-        }
-        else
-        {
-            int movedBefore = _fadeMoved ?? 0;
-            _fadeMoved = _fadeMoved is { } moved ? Math.Min(moved + 1, SharedFadeLastStep) : 0;
-            if (_bellyGlow.Current is Glowing or Out)
-                _glowFadeFrom ??= movedBefore;
-        }
-
-        _coloursToShow = true;
-        ShowColours();
-    }
-
-    /// <summary>
-    /// Moves its belly's glow on, as the update begins and before anything of its own: once lit, its first step shows,
-    /// and each step after when the one before has had its updates, round and round; on the first update it has no
-    /// health it ends, and the step it was on stays shown.
-    /// </summary>
-    protected virtual void StepBellyGlow()
-    {
-        _bellyGlow.Step();
-    }
-
-    /// <summary>Its fight has not lit it.</summary>
-    private sealed class Unlit : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            return torizo._bellyGlow.Current;
-        }
-    }
-
-    /// <summary>Its fight lit it this update: its first step shows from the next.</summary>
-    private sealed class Lit : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            torizo._bellyGlow.ChangeTo(new Glowing());
-            torizo.ShowGlowStep(0);
-            return torizo._bellyGlow.Current;
-        }
-    }
-
-    /// <summary>It steps on, round and round.</summary>
-    private sealed class Glowing : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            // Its health as the update began is gone when it has none and no hit of this turn hurt it: its death is
-            // its last hurt, and nothing hits it after.
-            if (torizo.Health.Current == 0 && !torizo.WasJustHurt)
-            {
-                torizo._bellyGlow.ChangeTo(new Out());
-                return torizo._bellyGlow.Current;
-            }
-
-            if (--torizo._glowStepLeft == 0)
-                torizo.ShowGlowStep(torizo._glowStep + 1 < torizo._bellyGlowSteps.Count ? torizo._glowStep + 1 : torizo._bellyGlowLoopsTo);
-            return torizo._bellyGlow.Current;
-        }
-    }
-
-    /// <summary>It ended as the Torizo's health ran out: the step it was on stays shown.</summary>
-    private sealed class Out : State<Torizo>
-    {
-        /// <inheritdoc/>
-        public override State<Torizo> Step(Torizo torizo)
-        {
-            return torizo._bellyGlow.Current;
-        }
-    }
-
-    /// <summary>Shows step <paramref name="step"/> of its belly's glow for that step's updates; a fade running goes on over it afresh.</summary>
-    /// <param name="step">The step's number in <see cref="_bellyGlowSteps"/>.</param>
-    protected virtual void ShowGlowStep(int step)
-    {
-        _glowStep = step;
-        _glowStepLeft = _bellyGlowSteps[step].Updates;
-        _glowFadeFrom = null;
-        _coloursToShow = true;
-    }
-
-    /// <summary>Shows its colours on its visual, once they have changed and it shows a picture to change them on.</summary>
-    [ModName("show_own_colours")]
-    protected virtual void ShowColours()
-    {
-        if (!_coloursToShow || Visual is not { } visual || visual.Picture.Length == 0)
-            return;
-        visual.Recolour(OwnColours, ColoursOn(visual));
-        _coloursToShow = false;
-    }
-
-    /// <summary>
-    /// The colours it shows on <paramref name="visual"/> now: its colouring, or its fade's part of the way from it to the
-    /// colouring faded toward; and over that, but for the white of its flash, its belly's glow, which a moving fade
-    /// takes toward the glowing colours of the colouring faded toward, from the step of the glow showing, by the parts
-    /// the fade has moved since it first stepped over that step.
-    /// </summary>
-    /// <param name="visual">What draws it, by whose picture the changes are worked out.</param>
-    /// <returns>The colours, each with what it is shown as.</returns>
-    protected virtual IReadOnlyList<ColourSwap> ColoursOn(IRecoloured visual)
-    {
-        ColourChange? goal = _fadeMoved is > 0 ? Colouring(_fadeGoal) : null;
-        IReadOnlyList<ColourSwap> shown = goal is null
-            ? _settled.On(visual)
-            : CartridgeColours.PartWay(_settled.On(visual), goal.On(visual), _fadeMoved!.Value, SharedFadeLastStep);
-        if (_bellyGlow.Current is not (Glowing or Out) || ReferenceEquals(_settled, Colouring(WhiteColouring)))
-            return shown;
-        IReadOnlyList<ColourSwap> glowing = CartridgeColours.LaidOver(shown, _bellyGlowSteps[_glowStep].Colours.On(visual));
-        if (goal is null)
-            return glowing;
-        ColourChange glowingGoal = _glowingBellies.TryGetValue(_fadeGoal, out ColourChange? belly)
-            ? belly
-            : throw new InvalidOperationException($"The Torizo \"{Name}\" has no glowing belly for the colouring \"{_fadeGoal}\".");
-        (int moved, int parts) = _glowFadeFrom is not { } overGlowFrom ? (0, SharedFadeLastStep)
-            : SharedFadeLastStep == overGlowFrom ? (1, 1)
-            : (_fadeMoved!.Value - overGlowFrom, SharedFadeLastStep - overGlowFrom);
-        return CartridgeColours.PartWay(glowing, CartridgeColours.LaidOver(shown, glowingGoal.On(visual)), moved, parts);
-    }
-
-    /// <summary>The colouring it shows between the white of its hurt flash.</summary>
-    /// <returns>The change of colours.</returns>
-    protected abstract ColourChange ColouringBetweenFlashes();
-
-    /// <summary>Now and then, when its health is low, a drop falls from it.</summary>
-    protected virtual void MaybeDrool()
-    {
-        if (Health.Current == 0 || Health.Current >= Values.GutHealth)
-            return;
-        RandomDraw chance = Random.Last;
-        if (chance.Part(1, 1) == 0 && chance.Part(6, 1) == 0 && chance.Part(8, 1) == 0 && chance.Part(15, 1) == 0)
-            Drool();
-    }
-
-    /// <summary>Lets a drop fall from about its middle; with no place free in the room none falls, and no number is drawn for it.</summary>
-    protected virtual void Drool()
-    {
-        if (!Room.HasFreePlace)
-            return;
-        RandomDraw draw = Random.Draw();
-        int y = Position.Y.Whole + draw.Part(0, 2) - 5;
-        Pixels fall = Pixels.FromNumber((49 + draw.Part(0, 5)) / 256.0);
-        int x = Position.X.Whole + Random.Draw().Part(0, 2);
-        if (!_turning)
-            x += FacesRight ? 8 : -8;
-        Fire("initial_drool", PixelPosition.FromWhole(x, y), new PixelVelocity(Pixels.Zero, fall));
-    }
-
-    /// <summary>Throws a gob out of its broken gut; with no place free in the room none is thrown, and no number is drawn for it.</summary>
-    protected virtual void SpewDrool()
-    {
-        if (!Room.HasFreePlace)
-            return;
-        int form = Random.Draw().Part(2, 3) % 3;
-        RandomDraw draw = Random.Draw();
-        int heading = _turning ? draw.Part(1, 8) : (FacesRight ? 32 : 224) + draw.Part(0, 4) - 8;
-        Fire($"drool_{form}", Position + Ahead(PixelOffset.FromWhole(8, -5)), CartridgeAngles.AlongHeadingFromUp(256, heading));
-    }
-
-    /// <summary>
-    /// Spews something ahead of it, up and forward, with chance nudging its speed each way, and returns it. With no place
-    /// free in the room nothing is spewed and no number is drawn for it, and this returns null.
-    /// </summary>
-    /// <param name="shot">The shot's name in its data: "orb" or "egg".</param>
-    /// <param name="from">Where it leaves the Torizo, from its place, as when it faces right.</param>
-    /// <param name="across">Its speed the way the Torizo faces, before chance's nudge of up to half a pixel.</param>
-    /// <param name="up">Its speed up, before the same.</param>
-    /// <returns>The shot; none where the room had no place for it.</returns>
-    protected virtual Projectile? SpewOrb(string shot, PixelOffset from, Pixels across, Pixels up)
-    {
-        if (!Room.HasFreePlace)
-            return null;
-        Pixels nudgeAcross = Pixels.FromNumber((Random.Draw().Part(0, 8) - 128) / 256.0);
-        Pixels nudgeDown = Pixels.FromNumber((Random.Draw().Part(0, 8) - 128) / 256.0);
-        return Fire(shot, Position + Ahead(from), new PixelVelocity(Facing.Toward(across) + nudgeAcross, -up + nudgeDown));
-    }
-
-    /// <summary>A place given for when it faces right, turned to the way it faces.</summary>
-    /// <param name="facingRight">How far the place lies from it when it faces right.</param>
-    /// <returns>The place, for the way it faces.</returns>
-    public virtual PixelOffset Ahead(PixelOffset facingRight) => FacesRight ? facingRight : new PixelOffset(-facingRight.X, facingRight.Y);
-
-    /// <summary>Whether it faces Samus; one facing left faces her when she is level with it too.</summary>
-    /// <returns>True while it does.</returns>
-    protected virtual bool FacesSamus() => FacesRight == Position.X.Whole < Room.Player.Position.X.Whole;
-
-    /// <summary>Whether Samus is behind it; behind one facing right is anywhere left of it, behind one facing left anywhere not left of it.</summary>
-    /// <returns>True while she is behind it.</returns>
-    protected virtual bool FacesAwayFromSamus() => FacesRight == Room.Player.Position.X.Whole < Position.X.Whole;
-
-    /// <summary>The timeline that turns it about, for the kind of Torizo it is now.</summary>
-    /// <returns>The timeline's name.</returns>
-    protected virtual string TurnAbout()
-    {
-        string kind = _breakage == Breakage.GutAndFaceBlownUp ? "faceless_" : TurningKind;
-        return $"{kind}turning_{(FacesRight ? "left" : "right")}";
-    }
-
-    /// <summary>What begins the names of the timelines a whole one of its kind turns about by.</summary>
-    protected virtual string TurningKind => "";
-
-    /// <summary>The way it faces, as its timelines name it.</summary>
-    protected virtual string Side => FacesRight ? "right" : "left";
-
-    /// <summary>The way a cue names.</summary>
-    /// <param name="side">"left" or "right"; anything else throws.</param>
-    /// <returns>The way.</returns>
-    protected virtual Facing SideNamed(string side) => side switch
-    {
-        "left" => Facing.Left,
-        "right" => Facing.Right,
-        _ => throw new InvalidOperationException($"A Torizo's cue names the side \"{side}\", which is neither left nor right."),
-    };
-
-    /// <summary>The colouring of a name from its data.</summary>
-    /// <param name="name">The name; one its data does not have throws.</param>
-    /// <returns>The change of colours.</returns>
-    protected virtual ColourChange Colouring(string name) => _colourings.TryGetValue(name, out ColourChange? colouring)
-        ? colouring
-        : throw new InvalidOperationException($"The Torizo \"{Name}\" has no colouring named \"{name}\".");
 }

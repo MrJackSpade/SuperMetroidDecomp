@@ -1,6 +1,6 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 2012
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WindowsDiagnostic", "WindowsDiagnostic.csproj", "{7ADB4829-33A5-4D45-9760-ED5E47867A8C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopDiagnostic", "DesktopDiagnostic.csproj", "{7ADB4829-33A5-4D45-9760-ED5E47867A8C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

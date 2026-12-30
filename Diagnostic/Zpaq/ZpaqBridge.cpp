@@ -3,8 +3,14 @@
 // goes. libzpaq (libzpaq.cpp, libzpaq.h) is Matt Mahoney's, public domain, kept here unchanged; see COPYING.
 #include "libzpaq.h"
 
+#include <cstdio>
 #include <cstring>
 #include <stdexcept>
+
+// The calling convention only Windows names; on Linux there is the one (#5893).
+#ifndef _WIN32
+#define __cdecl
+#endif
 
 // libzpaq calls this on any error; it is turned into a failure the bridge returns.
 void libzpaq::error(const char* message) { throw std::runtime_error(message); }
@@ -75,7 +81,7 @@ extern "C" int __cdecl ZpaqCompressBlock(const unsigned char* input, int length,
     out.Flush();
     return 0;
   } catch (const std::exception& failure) {
-    strncpy_s(error, errorSize, failure.what(), _TRUNCATE);
+    std::snprintf(error, static_cast<size_t>(errorSize), "%s", failure.what());
     return 1;
   }
 }

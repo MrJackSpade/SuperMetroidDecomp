@@ -17,7 +17,7 @@ namespace Engine.Core;
 /// </summary>
 /// <remarks>
 /// What a run does as it begins, once its play is over and when it is left is its build's own (<see cref="Begun"/>,
-/// <see cref="Finished"/>, <see cref="Left"/>): the Windows build's is worked around by the launcher that records the
+/// <see cref="Finished"/>, <see cref="Left"/>): the desktop build's is worked around by the launcher that records the
 /// CPU, the Android build's saves its report where the player chooses.
 /// </remarks>
 public sealed partial class FrameTimes : Node

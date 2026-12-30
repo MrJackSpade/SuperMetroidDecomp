@@ -6,7 +6,7 @@ using Godot;
 namespace Engine.Core;
 
 /// <summary>
-/// The Windows build's run, worked around by the launcher that records the CPU (<see cref="DiagnosticHost"/>): it shows
+/// The desktop build's run, on Windows and Linux, worked around by the launcher that records the CPU (<see cref="DiagnosticHost"/>): it shows
 /// on a screen of words what the launcher is doing (<see cref="StatusScreen"/>): before its play, that the recording is
 /// starting, and it plays nothing until the launcher says it has begun; after it, the launcher's steps as it saves, cuts
 /// down and packs what it recorded, with how far each has come. Once the launcher is done the folder to send is shown and

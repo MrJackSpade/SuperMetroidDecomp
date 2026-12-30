@@ -61,6 +61,12 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing SuperMetroidRebirthAssets"):
                 release.package("rebirth-linux-x86_64", source, Path(root) / "out")
             (source / "SuperMetroidRebirthAssets").write_bytes(b"synthetic tool")
+            # The desktop diagnostic's launcher and build of the game, on a branch that has it (#5893).
+            diagnostic = release.linux_programs("x86_64")[2:]
+            for name in diagnostic:
+                with self.assertRaisesRegex(ValueError, f"missing {name}"):
+                    release.package("rebirth-linux-x86_64", source, Path(root) / "out")
+                (source / name).write_bytes(b"synthetic program")
             for name in release.SETUP_GUIDE:
                 (source / name).write_text("setup")
             (source / "CREDITS.md").write_text("credits")
@@ -77,7 +83,8 @@ class ReleaseTests(unittest.TestCase):
                 "data_Engine_linuxbsd_x86_64": 0o755,
                 "data_Engine_linuxbsd_x86_64/SuperMetroidRebirth.dll": 0o644,
                 "SuperMetroidRebirth.x86_64": 0o755, "SuperMetroidRebirthAssets": 0o755,
-                "CREDITS.md": 0o644} | {name: 0o644 for name in (*launcher, *release.SETUP_GUIDE)})
+                "CREDITS.md": 0o644} | {name: 0o644 for name in (*launcher, *release.SETUP_GUIDE)}
+                | {name: 0o755 for name in diagnostic})
             (source / "assets").mkdir()
             (source / "assets/room.json").write_text("{}")
             with self.assertRaisesRegex(ValueError, "never ship"):
@@ -147,6 +154,26 @@ class ReleaseTests(unittest.TestCase):
             if release.LAUNCHER_ON_LINUX:
                 del places["APPIMAGE"]
                 self.assertEqual(ran_from(), folder.resolve(), "unpacked by RecompLauncher, it runs where it lies")
+
+    @unittest.skipIf(os.name == "nt", "runs the AppImage's own program, which Linux runs")
+    @unittest.skipUnless(release.DESKTOP_DIAGNOSTIC, "the branch's Linux builds carry no diagnostic")
+    def test_appimage_given_diagnostic_runs_the_diagnostics_launcher_in_the_games_place(self):
+        # #5893: the AppImage starts the frame-time diagnostic's launcher, from the folder the game is laid out in.
+        with tempfile.TemporaryDirectory() as root:
+            source, folder, kept = (Path(root) / name for name in ("export", "AppDir", "kept"))
+            for made in (source, folder, kept):
+                made.mkdir()
+            for name in release.REBIRTH_DESKTOP_FILES["rebirth-appimage-arm64"]:
+                (source / name).write_text('#!/bin/sh\necho "$0 $*"\n')
+            release.lay_out_appimage(source, [p for p in source.rglob("*") if p.is_file()], "arm64", folder)
+            places = dict(os.environ, APPIMAGE=str(kept / "Game.AppImage"))
+
+            def ran(*arguments):
+                return subprocess.run([folder / "AppRun", *arguments], env=places, check=True, capture_output=True, text=True).stdout.strip()
+
+            home = kept.resolve() / "SuperMetroidRebirth"
+            self.assertEqual(ran("--diagnostic", "more"), f"{home / 'SuperMetroidRebirthDiagnostic'} more")
+            self.assertEqual(ran("more"), f"{home / 'SuperMetroidRebirth.arm64'} more")
 
     def test_an_appimage_is_told_by_its_marks(self):
         with tempfile.TemporaryDirectory() as root:

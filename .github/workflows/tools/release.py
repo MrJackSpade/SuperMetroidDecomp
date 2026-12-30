@@ -33,6 +33,10 @@ NEW_LAYOUT = (REPOSITORY / "Game" / "project.godot").is_file()
 GAME = REPOSITORY / ("Game" if NEW_LAYOUT else "godot")
 # Whether the branch has the map editor, a Godot project of its own shipped beside the Windows game.
 MAP_EDITOR = (REPOSITORY / "MapEditor" / "project.godot").is_file()
+# Whether the branch's frame-time diagnostic is one Godot project for Windows and Linux (Diagnostic/Desktop, #5893), its
+# launcher and its build of the game shipped in the Linux downloads too; a branch cut before has the Windows one alone,
+# in Diagnostic/Windows.
+DESKTOP_DIAGNOSTIC = (REPOSITORY / "Diagnostic" / "Desktop" / "project.godot").is_file()
 
 
 def tool_folder(old, new):
@@ -148,8 +152,10 @@ LINUX_MACHINES = ("x86_64", "arm64")
 
 
 def linux_programs(machine):
-    # The programs of the Linux build, which the player runs: the archive gives them leave to run, and nothing else.
-    return (f"SuperMetroidRebirth.{machine}", "SuperMetroidRebirthAssets")
+    # The programs of the Linux build, which the player runs: the archive gives them leave to run, and nothing else. With
+    # the desktop diagnostic, its launcher and the diagnostic's own build of the game are among them (#5893).
+    diagnostic = ("SuperMetroidRebirthDiagnostic", f"SuperMetroidRebirthDemos.{machine}") if DESKTOP_DIAGNOSTIC else ()
+    return (f"SuperMetroidRebirth.{machine}", "SuperMetroidRebirthAssets", *diagnostic)
 
 
 def linux_machine(name):
@@ -915,6 +921,10 @@ def main():
         values += f"MAP_EDITOR={'true' if MAP_EDITOR else 'false'}\n"
         if NEW_LAYOUT:
             values += f"EDITOR_RELEASE={editor_release()}\nEDITOR_NAME={fork_name()}_editor\n"
+            # The diagnostic's Godot project and its C# project, and whether the Linux builds carry it (#5893).
+            values += (f"DIAGNOSTIC_GODOT={'Diagnostic/Desktop' if DESKTOP_DIAGNOSTIC else 'Diagnostic/Windows'}\n"
+                       f"DIAGNOSTIC_GODOT_PROJECT={'DesktopDiagnostic.csproj' if DESKTOP_DIAGNOSTIC else 'WindowsDiagnostic.csproj'}\n"
+                       f"LINUX_DIAGNOSTIC={'true' if DESKTOP_DIAGNOSTIC else 'false'}\n")
         if MACOS:
             values += f"MACOS_EDITOR_RELEASE={macos_editor_release()}\n"
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:

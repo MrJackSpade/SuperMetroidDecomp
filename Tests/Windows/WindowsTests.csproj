@@ -29,7 +29,7 @@
     <Compile Include="../../Mods/*/Tests/Game/**/*.cs" />
     <!-- The checks of the diagnostic (Tests/Diagnostic), and what they check of it: plain C#, which no scene names. -->
     <Compile Include="../Diagnostic/**/*.cs" />
-    <Compile Include="../../Diagnostic/Shared/FrameTime.cs;../../Diagnostic/Shared/FrameSummary.cs;../../Diagnostic/Windows/DiagnosticWords.cs;../../Diagnostic/Windows/DiagnosticHost.cs" />
+    <Compile Include="../../Diagnostic/Shared/FrameTime.cs;../../Diagnostic/Shared/FrameSummary.cs;../../Diagnostic/Desktop/DiagnosticWords.cs;../../Diagnostic/Desktop/DiagnosticHost.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Engine/Shared/Scripting/Engine.Scripting.csproj" />

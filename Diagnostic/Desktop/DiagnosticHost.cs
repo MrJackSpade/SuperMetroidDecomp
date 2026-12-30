@@ -5,8 +5,8 @@ using Engine.Content;
 namespace Engine.Core;
 
 /// <summary>
-/// The program that started a diagnostic run and works around it (#4907): the Windows build's
-/// <c>SuperMetroidRebirthDiagnostic</c>, which records the CPU while the run plays and packs what it recorded once it is
+/// The program that started a diagnostic run and works around it (#4907): the desktop build's
+/// <c>SuperMetroidRebirthDiagnostic</c>, on Windows and Linux (#5893), which records the CPU while the run plays and packs what it recorded once it is
 /// over. The run, started with <see cref="Flag"/>, talks with it over its standard
 /// input and output, a line each. It is told <c>begin</c> once the recording has started, and plays only then; it says
 /// <see cref="PlayedLine"/> and the folder its frame times are written in once its play is over; and it is then told

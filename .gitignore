@@ -92,8 +92,8 @@ Game/.godot/
 /Game/options.json
 
 # What Godot makes for the projects beside the game, and their export templates, fetched or made as the game's are.
-/Diagnostic/Windows/.godot/
-/Diagnostic/Windows/.export-engine/
+/Diagnostic/Desktop/.godot/
+/Diagnostic/Desktop/.export-engine/
 /Diagnostic/Android/.godot/
 /Diagnostic/Android/.export-engine/
 /Tests/Windows/.godot/

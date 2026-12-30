@@ -174,20 +174,137 @@ float left_of(float from, float to, float feet) {
 	return clamp(ceil(feet - 0.5) - from, 0.0, max(to - from, 0.0));
 }
 
+// Hyperbolic tangent without exp(2*v) overflowing to inf/inf = NaN on 16-bit floats.
+float safe_tanh(float v) {
+	float e = exp(-2.0 * abs(v));
+	return sign(v) * (1.0 - e) / (1.0 + e);
+}
+
+// Each body's span, under-surface push and each point set moving, asked for by its place in a loop and never by a local array,
+// which Adreno drivers misread (#5741).
+vec4 displace_at(int n) {
+	switch (n) {
+		case 0: return displace0;
+		case 1: return displace1;
+		case 2: return displace2;
+		case 3: return displace3;
+		case 4: return displace4;
+		case 5: return displace5;
+		case 6: return displace6;
+		case 7: return displace7;
+		case 8: return displace8;
+		case 9: return displace9;
+		case 10: return displace10;
+		case 11: return displace11;
+		case 12: return displace12;
+		case 13: return displace13;
+		case 14: return displace14;
+		case 15: return displace15;
+		case 16: return displace16;
+		case 17: return displace17;
+		case 18: return displace18;
+		case 19: return displace19;
+		case 20: return displace20;
+		case 21: return displace21;
+		case 22: return displace22;
+		case 23: return displace23;
+		case 24: return displace24;
+		case 25: return displace25;
+		case 26: return displace26;
+		case 27: return displace27;
+		case 28: return displace28;
+		case 29: return displace29;
+		case 30: return displace30;
+		default: return displace31;
+	}
+}
+
+vec4 displaced_at(int n) {
+	switch (n) {
+		case 0: return displaced0;
+		case 1: return displaced1;
+		case 2: return displaced2;
+		case 3: return displaced3;
+		case 4: return displaced4;
+		case 5: return displaced5;
+		case 6: return displaced6;
+		case 7: return displaced7;
+		case 8: return displaced8;
+		case 9: return displaced9;
+		case 10: return displaced10;
+		case 11: return displaced11;
+		case 12: return displaced12;
+		case 13: return displaced13;
+		case 14: return displaced14;
+		case 15: return displaced15;
+		case 16: return displaced16;
+		case 17: return displaced17;
+		case 18: return displaced18;
+		case 19: return displaced19;
+		case 20: return displaced20;
+		case 21: return displaced21;
+		case 22: return displaced22;
+		case 23: return displaced23;
+		case 24: return displaced24;
+		case 25: return displaced25;
+		case 26: return displaced26;
+		case 27: return displaced27;
+		case 28: return displaced28;
+		case 29: return displaced29;
+		case 30: return displaced30;
+		default: return displaced31;
+	}
+}
+
+vec4 push_at(int n) {
+	switch (n) {
+		case 0: return push0;
+		case 1: return push1;
+		case 2: return push2;
+		case 3: return push3;
+		case 4: return push4;
+		case 5: return push5;
+		case 6: return push6;
+		case 7: return push7;
+		case 8: return push8;
+		case 9: return push9;
+		case 10: return push10;
+		case 11: return push11;
+		case 12: return push12;
+		case 13: return push13;
+		case 14: return push14;
+		case 15: return push15;
+		case 16: return push16;
+		case 17: return push17;
+		case 18: return push18;
+		case 19: return push19;
+		case 20: return push20;
+		case 21: return push21;
+		case 22: return push22;
+		case 23: return push23;
+		case 24: return push24;
+		case 25: return push25;
+		case 26: return push26;
+		case 27: return push27;
+		case 28: return push28;
+		case 29: return push29;
+		case 30: return push30;
+		default: return push31;
+	}
+}
+
 // How much column x was raised this frame, and how much where it was the update before, as the pull request raises and pushes
 // it: liquid moved there comes with half its moving.
 vec2 stirred(int x) {
 	vec2 by = vec2(0.0);
 	float c = float(x);
-	vec4 spans[32] = vec4[32](displace0, displace1, displace2, displace3, displace4, displace5, displace6, displace7, displace8, displace9, displace10, displace11, displace12, displace13, displace14, displace15, displace16, displace17, displace18, displace19, displace20, displace21, displace22, displace23, displace24, displace25, displace26, displace27, displace28, displace29, displace30, displace31);
-	vec4 unders[32] = vec4[32](displaced0, displaced1, displaced2, displaced3, displaced4, displaced5, displaced6, displaced7, displaced8, displaced9, displaced10, displaced11, displaced12, displaced13, displaced14, displaced15, displaced16, displaced17, displaced18, displaced19, displaced20, displaced21, displaced22, displaced23, displaced24, displaced25, displaced26, displaced27, displaced28, displaced29, displaced30, displaced31);
 	int bodies = int(round(displaces));
 	for (int n = 0; n < 32; n++) {
 		if (n >= bodies) {
 			break;
 		}
-		vec4 s = spans[n];
-		vec4 u = unders[n];
+		vec4 s = displace_at(n);
+		vec4 u = displaced_at(n);
 		// More of it under the surface at a column pushes the liquid there down; less, and it flows back in.
 		float pushed = (c >= s.x && c < s.y ? u.x : 0.0) - (c >= s.z && c < s.w ? u.y : 0.0);
 		float raised = -pushed;
@@ -202,13 +319,12 @@ vec2 stirred(int x) {
 		}
 		by += vec2(raised, raised * 0.5);
 	}
-	vec4 sets[32] = vec4[32](push0, push1, push2, push3, push4, push5, push6, push7, push8, push9, push10, push11, push12, push13, push14, push15, push16, push17, push18, push19, push20, push21, push22, push23, push24, push25, push26, push27, push28, push29, push30, push31);
 	int moved = int(round(pushes));
 	for (int n = 0; n < 32; n++) {
 		if (n >= moved) {
 			break;
 		}
-		vec4 p = sets[n];
+		vec4 p = push_at(n);
 		if (c >= floor(p.x - p.y) && c <= ceil(p.x + p.y)) {
 			// Its moving is how far it went since the update before: pushing it puts where it was behind it.
 			float near = max(0.0, 1.0 - abs(c + 0.5 - p.x) / (p.y + 1.0));
@@ -233,8 +349,10 @@ void fragment() {
 		COLOR = vec4(texelFetch(last, ivec2(x, 0), 0).rg, 0.0, 1.0);
 	} else {
 		// Read outward from the column; meeting rock or an edge, the reading turns back, as the wave does.
-		int reads[17];
-		reads[REACH] = x;
+		vec2 own = column(x);
+		float pulled = pull(0) * own.x;
+		vec2 left = own;
+		vec2 right = own;
 		for (int side = -1; side <= 1; side += 2) {
 			int at = x;
 			int way = side;
@@ -245,21 +363,22 @@ void fragment() {
 				} else {
 					at = next;
 				}
-				reads[REACH + side * n] = at;
+				vec2 col = column(at);
+				pulled += pull(n) * col.x;
+				if (n == 1) {
+					if (side < 0) {
+						left = col;
+					} else {
+						right = col;
+					}
+				}
 			}
 		}
-		vec2 own = column(x);
-		float pulled = 0.0;
-		for (int n = 0; n < 17; n++) {
-			pulled += pull(n - REACH) * column(reads[n]).x;
-		}
 		float moving = own.x - own.y;
-		vec2 left = column(reads[REACH - 1]);
-		vec2 right = column(reads[REACH + 1]);
 		float fine = left.x - left.y + right.x - right.y - 2.0 * moving;
 		// Shallow, the bottom drags on it, and a wave dies sooner.
-		float slowed = tanh(depth_of(x) / SHALLOW);
+		float slowed = safe_tanh(depth_of(x) / SHALLOW);
 		float next = own.x + (1.0 - damping - 0.08 * (1.0 - slowed)) * moving - gravity * slowed * pulled + viscosity * fine - tension * own.x;
-		COLOR = vec4(FARTHEST * tanh(next / FARTHEST), own.x, 0.0, 1.0);
+		COLOR = vec4(FARTHEST * safe_tanh(next / FARTHEST), own.x, 0.0, 1.0);
 	}
 }

@@ -27,7 +27,7 @@ window/stretch/scale_mode="integer"
 
 [dotnet]
 
-project/assembly_name="WindowsDiagnostic"
+project/assembly_name="DesktopDiagnostic"
 
 [editor_overrides]
 

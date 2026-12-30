@@ -150,8 +150,8 @@ jobs:
           python .github/workflows/tools/release.py fetch-template windows "$env:GAME_DIR/$env:ENGINE_FOLDER"
           if ($LASTEXITCODE) { throw "fetch-template windows failed with $LASTEXITCODE" }
           if ($env:NEW_LAYOUT -eq 'true') {
-            # The Windows diagnostic's own build runs on it too.
-            python .github/workflows/tools/release.py fetch-template windows "Diagnostic/Windows/$env:ENGINE_FOLDER"
+            # The diagnostic's own build runs on it too.
+            python .github/workflows/tools/release.py fetch-template windows "$env:DIAGNOSTIC_GODOT/$env:ENGINE_FOLDER"
             if ($LASTEXITCODE) { throw "fetch-template windows failed with $LASTEXITCODE" }
             # Our editor, checked against the sums its release keeps.
             $ours = Join-Path $env:RUNNER_TEMP 'our-editor'
@@ -198,15 +198,15 @@ jobs:
           if ($env:NEW_LAYOUT -eq 'true') {
             # Its project names the game's assets folder, which a release never has: it is made, empty.
             New-Item -ItemType Directory -Force Game/assets | Out-Null
-            python .github/workflows/tools/release.py stamp-version Diagnostic/Windows/project.godot $env:RELEASE_VERSION diagnostic
+            python .github/workflows/tools/release.py stamp-version "$env:DIAGNOSTIC_GODOT/project.godot" $env:RELEASE_VERSION diagnostic
             if ($LASTEXITCODE) { throw "stamp-version failed with $LASTEXITCODE" }
-            python .github/workflows/tools/release.py stamp-windows Diagnostic/Windows/export_presets.cfg $env:RELEASE_VERSION $env:RELEASE_CODE
+            python .github/workflows/tools/release.py stamp-windows "$env:DIAGNOSTIC_GODOT/export_presets.cfg" $env:RELEASE_VERSION $env:RELEASE_CODE
             if ($LASTEXITCODE) { throw "stamp-windows failed with $LASTEXITCODE" }
-            dotnet build Diagnostic/Windows/WindowsDiagnostic.csproj --configuration Debug --nologo
+            dotnet build "$env:DIAGNOSTIC_GODOT/$env:DIAGNOSTIC_GODOT_PROJECT" --configuration Debug --nologo
             if ($LASTEXITCODE) { throw "the diagnostic's build failed with $LASTEXITCODE" }
-            & $env:GODOT --headless --path Diagnostic/Windows --import
+            & $env:GODOT --headless --path $env:DIAGNOSTIC_GODOT --import
             if ($LASTEXITCODE) { throw "the diagnostic's import failed with $LASTEXITCODE" }
-            & $env:GODOT --headless --path Diagnostic/Windows --export-release "Windows Diagnostic" "$PWD/out/rebirth-windows/SuperMetroidRebirthDemos.exe"
+            & $env:GODOT --headless --path $env:DIAGNOSTIC_GODOT --export-release "Windows Diagnostic" "$PWD/out/rebirth-windows/SuperMetroidRebirthDemos.exe"
             if ($LASTEXITCODE) { throw "the diagnostic's export failed with $LASTEXITCODE" }
             if (-not (Test-Path out/rebirth-windows/SuperMetroidRebirthDemos.exe)) { throw "The diagnostic's export made no build." }
           }
@@ -338,6 +338,20 @@ jobs:
           [ -s out/rebirth-linux/SuperMetroidRebirth.${{ matrix.machine }} ]
           dotnet publish "$ASSETS_PROJECT" -c Release -r ${{ matrix.runtime }} -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
           cp out/rebirth-assets-tool-linux/SuperMetroidRebirthAssets out/rebirth-linux/
+          # The frame-time diagnostic goes beside the game too, on a branch whose diagnostic is the desktop one (#5893):
+          # its launcher, compiled ahead of time, and the diagnostic's own build of the game, exported on our template.
+          if [ "${LINUX_DIAGNOSTIC:-false}" = true ]; then
+            dotnet publish "$DIAGNOSTIC_PROJECT" -c Release -r ${{ matrix.runtime }} -p:Version="$RELEASE_VERSION" -o out/rebirth-diagnostic-linux
+            cp out/rebirth-diagnostic-linux/SuperMetroidRebirthDiagnostic out/rebirth-linux/
+            # Its project names the game's assets folder, which a release never has: it is made, empty.
+            mkdir -p Game/assets
+            python3 .github/workflows/tools/release.py fetch-template ${{ matrix.template }} "$DIAGNOSTIC_GODOT/$ENGINE_FOLDER"
+            python3 .github/workflows/tools/release.py stamp-version "$DIAGNOSTIC_GODOT/project.godot" "$RELEASE_VERSION" diagnostic
+            dotnet build "$DIAGNOSTIC_GODOT/$DIAGNOSTIC_GODOT_PROJECT" --configuration Debug --nologo
+            "$GODOT" --headless --path "$DIAGNOSTIC_GODOT" --import
+            "$GODOT" --headless --path "$DIAGNOSTIC_GODOT" --export-release "${{ matrix.preset }} Diagnostic" "$PWD/out/rebirth-linux/SuperMetroidRebirthDemos.${{ matrix.machine }}"
+            [ -s out/rebirth-linux/SuperMetroidRebirthDemos.${{ matrix.machine }} ]
+          fi
           cp "$GAME_DIR/CREDITS.md" out/rebirth-linux/
           # A branch from before the guides were on the wiki carries how to set the game up as a file.
           if [ -f "$GAME_DIR/REBIRTH-SETUP.md" ]; then cp "$GAME_DIR/REBIRTH-SETUP.md" out/rebirth-linux/; fi
@@ -356,6 +370,10 @@ jobs:
           out/appimage/SuperMetroid-Rebirth-linux-${{ matrix.machine }}.AppImage --appimage-extract-and-run --headless --version
           [ -x out/appimage/SuperMetroidRebirth/SuperMetroidRebirth.${{ matrix.machine }} ]
           [ -x out/appimage/SuperMetroidRebirth/SuperMetroidRebirthAssets ]
+          if [ "${LINUX_DIAGNOSTIC:-false}" = true ]; then
+            [ -x out/appimage/SuperMetroidRebirth/SuperMetroidRebirthDiagnostic ]
+            [ -x out/appimage/SuperMetroidRebirth/SuperMetroidRebirthDemos.${{ matrix.machine }} ]
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux-${{ matrix.machine }}-release

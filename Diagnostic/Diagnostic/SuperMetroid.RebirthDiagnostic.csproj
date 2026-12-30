@@ -1,4 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- The desktop diagnostic's launcher, for Windows (#4907) and Linux (#5893), built on the system it is for: NativeAOT
+       compiles for the system it runs on. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -9,24 +11,41 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- LibraryImport's generated code, the relogger's COM interfaces and the ZPAQ bridge's buffers. -->
+    <!-- LibraryImport's generated code, the relogger's COM interfaces, the ZPAQ bridge's buffers and the perf events' ring buffers. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <ApplicationIcon>../../Game/game/icon/icon.ico</ApplicationIcon>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- Published compiled ahead of time (NativeAOT), as every program the Windows build carries is (#4865): one native
+    <!-- Published compiled ahead of time (NativeAOT), as every program the desktop builds carry is (#4865): one native
          executable, no .NET runtime. -->
     <PublishAot>true</PublishAot>
     <!-- libzpaq and its bridge, compiled into a static library linked into the executable (#4907). -->
     <ZpaqSource>$(MSBuildThisFileDirectory)../Zpaq/</ZpaqSource>
     <ZpaqOutput>$(MSBuildThisFileDirectory)$(BaseIntermediateOutputPath)zpaq/</ZpaqOutput>
   </PropertyGroup>
+  <PropertyGroup Condition=" '$(OS)' == 'Windows_NT' ">
+    <ApplicationIcon>../../Game/game/icon/icon.ico</ApplicationIcon>
+    <!-- Asks for an administrator's rights, which Windows' CPU recorder needs, once as it starts. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
   <ItemGroup>
-    <NativeLibrary Include="$(ZpaqOutput)zpaq.lib" />
     <DirectPInvoke Include="zpaq" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(OS)' == 'Windows_NT' ">
+    <NativeLibrary Include="$(ZpaqOutput)zpaq.lib" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(OS)' != 'Windows_NT' ">
+    <NativeLibrary Include="$(ZpaqOutput)libzpaq.a" />
+    <!-- libzpaq is C++: its library's standard library is linked in with it. -->
+    <LinkerArg Include="-lstdc++" />
+    <!-- The C library's calls the Linux recording makes (Linux/Native.cs), bound as the executable is linked. -->
+    <DirectPInvoke Include="libc" />
   </ItemGroup>
   <Target Name="BuildZpaq" BeforeTargets="Build" Condition=" '$(OS)' == 'Windows_NT' "
           Inputs="$(ZpaqSource)libzpaq.cpp;$(ZpaqSource)libzpaq.h;$(ZpaqSource)ZpaqBridge.cpp;$(ZpaqSource)build.cmd"
           Outputs="$(ZpaqOutput)zpaq.lib">
     <Exec Command="&quot;$(ZpaqSource)build.cmd&quot; &quot;$(ZpaqOutput.TrimEnd('/'))&quot;" />
+  </Target>
+  <Target Name="BuildZpaqLinux" BeforeTargets="Build" Condition=" '$(OS)' != 'Windows_NT' "
+          Inputs="$(ZpaqSource)libzpaq.cpp;$(ZpaqSource)libzpaq.h;$(ZpaqSource)ZpaqBridge.cpp;$(ZpaqSource)build.sh"
+          Outputs="$(ZpaqOutput)libzpaq.a">
+    <Exec Command="sh &quot;$(ZpaqSource)build.sh&quot; &quot;$(ZpaqOutput.TrimEnd('/'))&quot;" />
   </Target>
 </Project>

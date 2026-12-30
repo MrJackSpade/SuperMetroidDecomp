@@ -59,10 +59,31 @@ vec4 column(int x) {
     return texelFetch(last, ivec2(clamp(x, 0, int(room_size.x) - 1), 0), 0);
 }
 
+// Each body pressing on the sand, asked for by its place in a loop and never by a local array, which Adreno drivers misread (#5741).
+vec4 press_at(int n) {
+    switch (n) {
+        case 0: return press0;
+        case 1: return press1;
+        case 2: return press2;
+        case 3: return press3;
+        case 4: return press4;
+        case 5: return press5;
+        case 6: return press6;
+        case 7: return press7;
+        case 8: return press8;
+        case 9: return press9;
+        case 10: return press10;
+        case 11: return press11;
+        case 12: return press12;
+        case 13: return press13;
+        case 14: return press14;
+        default: return press15;
+    }
+}
+
 void fragment() {
     int x = int(floor(UV.x * float(textureSize(last, 0).x)));
     int width = int(room_size.x);
-    vec4 own = column(x);
     if (x >= width) {
         COLOR = vec4(0.0, 0.0, 0.0, 1.0);
     } else if (fresh > 0.5) {
@@ -74,56 +95,59 @@ void fragment() {
             }
         }
         COLOR = vec4(0.0, has ? 1.0 : 0.0, 0.0, 1.0);
-    } else if (steady > 0.5 || own.g < 0.5) {
-        COLOR = vec4(0.0, own.g, 0.0, 1.0);
     } else {
-        int round_ = pass_round % ROUNDS;
-        float lift = own.r;
-        if (round_ == 0) {
-            // Heaps the sand up about each body standing in it: by the first column under it, from its left, whose top lies
-            // from its top down to a pixel under its feet.
-            vec4 bodies[16] = vec4[16](press0, press1, press2, press3, press4, press5, press6, press7, press8, press9, press10, press11, press12, press13, press14, press15);
-            for (int b = 0; b < 16; b++) {
-                if (b >= int(press_count)) {
-                    break;
-                }
-                vec4 body = bodies[b];
-                if (float(x) < body.x - SPREAD || float(x) >= body.z + SPREAD) {
-                    continue;
-                }
-                float high = -1.0;
-                for (int across = max(0, int(body.x)); across < min(width, int(body.z)) && high < 0.0; across++) {
-                    for (int y = max(0, int(body.y)); y <= min(int(room_size.y) - 1, int(body.w) + 1); y++) {
-                        if (top_at(across, y)) {
-                            high = clamp(1.0 + (body.w - float(y)) * 0.25, 1.0, 2.0);
-                            break;
+        vec4 own = column(x);
+        if (steady > 0.5 || own.g < 0.5) {
+            COLOR = vec4(0.0, own.g, 0.0, 1.0);
+        } else {
+            int round_ = pass_round % ROUNDS;
+            float lift = own.r;
+            if (round_ == 0) {
+                // Heaps the sand up about each body standing in it: by the first column under it, from its left, whose top lies
+                // from its top down to a pixel under its feet.
+                int pressed = int(round(press_count));
+                for (int b = 0; b < 16; b++) {
+                    if (b >= pressed) {
+                        break;
+                    }
+                    vec4 body = press_at(b);
+                    if (float(x) < body.x - SPREAD || float(x) >= body.z + SPREAD) {
+                        continue;
+                    }
+                    float high = -1.0;
+                    for (int across = max(0, int(body.x)); across < min(width, int(body.z)) && high < 0.0; across++) {
+                        for (int y = max(0, int(body.y)); y <= min(int(room_size.y) - 1, int(body.w) + 1); y++) {
+                            if (top_at(across, y)) {
+                                high = clamp(1.0 + (body.w - float(y)) * 0.25, 1.0, 2.0);
+                                break;
+                            }
                         }
                     }
+                    if (high < 0.0) {
+                        continue;
+                    }
+                    float beyond = max(max(body.x - float(x), float(x) - body.z + 1.0), 0.0);
+                    lift = max(lift, high * (0.5 + 0.5 * cos(PI * min(beyond / SPREAD, 1.0))));
                 }
-                if (high < 0.0) {
-                    continue;
+            } else {
+                // Slumps where it stands over a pixel above a column beside it along the top.
+                vec4 left = column(x - 1);
+                vec4 right = column(x + 1);
+                if (x > 0 && left.g > 0.5) {
+                    lift = min(lift, left.r + REPOSE);
                 }
-                float beyond = max(max(body.x - float(x), float(x) - body.z + 1.0), 0.0);
-                lift = max(lift, high * (0.5 + 0.5 * cos(PI * min(beyond / SPREAD, 1.0))));
-            }
-        } else {
-            // Slumps where it stands over a pixel above a column beside it along the top.
-            vec4 left = column(x - 1);
-            vec4 right = column(x + 1);
-            if (x > 0 && left.g > 0.5) {
-                lift = min(lift, left.r + REPOSE);
-            }
-            if (x + 1 < width && right.g > 0.5) {
-                lift = min(lift, right.r + REPOSE);
-            }
-            if (round_ == ROUNDS - 1) {
-                lift = clamp(lift * SETTLES, 0.0, MOST_LIFT);
-                // A heap settled to under a twentieth of a pixel lies level.
-                if (lift < 0.05) {
-                    lift = 0.0;
+                if (x + 1 < width && right.g > 0.5) {
+                    lift = min(lift, right.r + REPOSE);
+                }
+                if (round_ == ROUNDS - 1) {
+                    lift = clamp(lift * SETTLES, 0.0, MOST_LIFT);
+                    // A heap settled to under a twentieth of a pixel lies level.
+                    if (lift < 0.05) {
+                        lift = 0.0;
+                    }
                 }
             }
+            COLOR = vec4(lift, own.g, 0.0, 1.0);
         }
-        COLOR = vec4(lift, own.g, 0.0, 1.0);
     }
 }

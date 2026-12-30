@@ -1036,7 +1036,7 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 ## Building and checking
 
 - The Godot projects are built and run from the command line without opening the editor.
-  `Tools/build-godot.ps1 -Project <folder>` builds one (`Game`, `Tests/Windows`, `Diagnostic/Windows`), and
+  `Tools/build-godot.ps1 -Project <folder>` builds one (`Game`, `Tests/Windows`, `Diagnostic/Desktop`), and
   `Tests/check.ps1` builds the checks' project, has Godot import what it holds when that has changed
   (`Tools/import-godot.ps1`), and runs its checks; they are the only way they are built or checked.
   The glitch checks' fixtures come through Git LFS, which a clone skips; the README says how to fetch them.

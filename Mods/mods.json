@@ -753,7 +753,7 @@
       "name": "Pixel Effects",
       "author": "benwolfram",
       "description": "The 3D effects drawn on the game's pixels: the surfaces of water, lava and acid moving as liquids do, splashes spreading along them, bouncing off rock and settling, pushed aside by Samus and the enemies as they go in, wade, come out and swim just under, lava thick and oozing back, and water's a faint line a pixel high that steps with its waves and glints; heat shimmering through the room itself as the view moves, and Maridia's falling sand pouring solid and round, churning and clouding the water where it lands and breaking over Samus's head, and its still and sinking sand solid, heaped up about what stands in it; and the glass tubes of Crateria and Maridia round and clear, bending what is seen through them and catching the light; and Maridia's holding the water out of its air, long cracks running over it, its pieces flying, turning over and sinking, a flash as it bursts, and the water rushing in as the air rises out in bubbles, clouded with froth and the powder and chips of its glass, heard cracking and bursting as glass and water, and sweeping Samus along as it does; and the void the Murder Beam's charged shot tears in space drawing in what is about it by whole pixels.",
-      "revision": 12,
+      "revision": 14,
       "options": [
         {
           "id": "tube_inrush",
@@ -783,7 +783,7 @@
         "looks/liquids/liquid.gdshader": 11924,
         "looks/liquids/liquids.luau": 20493,
         "looks/liquids/look.json": 8313,
-        "looks/liquids/surface.gdshader": 10582,
+        "looks/liquids/surface.gdshader": 12685,
         "looks/liquids/tube_bubbles.gdshader": 11473,
         "looks/liquids/tube_chips.gdshader": 4963,
         "looks/liquids/tube_flow.gdshader": 21843,
@@ -804,7 +804,7 @@
         "looks/sand/fall_veil.gdshader": 2656,
         "looks/sand/falls.gdshader": 18224,
         "looks/sand/in_falls.gdshader": 4015,
-        "looks/sand/lift.gdshader": 5917,
+        "looks/sand/lift.gdshader": 6702,
         "looks/sand/look.json": 4687,
         "looks/sand/palette.gdshader": 1952,
         "looks/sand/sand.luau": 34112,

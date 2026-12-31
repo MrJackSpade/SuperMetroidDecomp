@@ -3,6 +3,8 @@
        cartridge. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- The files it carries in itself (Shared/CarriedFiles.targets). -->
+    <CarriedClass>SuperMetroid.AssetExtraction.CarriedFiles</CarriedClass>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/SuperMetroid.Core.csproj" />
@@ -17,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- VARIA's map (#3032): its area maps and map tiles, which the extractor carries in itself (Frontend/Map/VariaMap.cs). -->
-    <EmbeddedResource Include="Frontend/Map/Varia/*.bin;Frontend/Map/Varia/*.gfx;Frontend/Map/Varia/*.png" LogicalName="Varia.%(Filename)%(Extension)" />
+    <CarriedFile Include="Frontend/Map/Varia/*.bin;Frontend/Map/Varia/*.gfx;Frontend/Map/Varia/*.png" CarriedAs="Varia.%(Filename)%(Extension)" />
   </ItemGroup>
+  <Import Project="../../Shared/CarriedFiles.targets" />
 </Project>

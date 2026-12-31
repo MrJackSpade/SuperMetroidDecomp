@@ -20,7 +20,7 @@ internal static partial class GameSwitchesFilter
     public static void Filter(string recording, string filtered, int game)
     {
         Check(CoInitializeEx(0, MultiThreaded), "CoInitializeEx", allowFalse: true);
-        Guid relogger = TraceReloggerClass, reloggerInterface = typeof(ITraceRelogger).GUID;
+        Guid relogger = TraceReloggerClass, reloggerInterface = TraceReloggerInterface;
         Check(CoCreateInstance(relogger, 0, InProcessServer, reloggerInterface, out nint instance), "CoCreateInstance(TraceRelogger)");
         var wrappers = new StrategyBasedComWrappers();
         var traces = (ITraceRelogger)wrappers.GetOrCreateObjectForComInstance(instance, CreateObjectFlags.None);
@@ -139,6 +139,9 @@ internal static partial class GameSwitchesFilter
 
     /// <summary>Windows' own name of its trace relogger.</summary>
     private static readonly Guid TraceReloggerClass = new("7b40792d-05ff-44c4-9058-f440c71f17d4");
+
+    /// <summary>The relogger's interface (<see cref="ITraceRelogger"/>), as its attribute gives it: known here, not read off the attribute, which would be reflection.</summary>
+    private static readonly Guid TraceReloggerInterface = new("F754AD43-3BCC-4286-8009-9C5DA214E84E");
 
     /// <summary>Windows' own: starts COM on this thread.</summary>
     /// <param name="reserved">Always 0.</param>

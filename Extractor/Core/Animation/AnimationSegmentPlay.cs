@@ -50,14 +50,6 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
         beats = segments.ToDictionary(pair => pair.Key, pair => (TBeat[])[.. pair.Value]);
     }
 
-    /// <summary>Every member of the enum segment identity <typeparamref name="TSegment"/>, which the segments must all hold.</summary>
-    /// <param name="parameter">The caller's own parameter, which the exception names.</param>
-    /// <exception cref="ArgumentException">
-    /// <typeparamref name="TSegment"/> is not an enum, so it names no members to require.
-    /// </exception>
-    private protected static IEnumerable<TSegment> EveryMember(string parameter) => typeof(TSegment).IsEnum
-        ? Enum.GetValuesAsUnderlyingType(typeof(TSegment)).Cast<object>().Select(value => (TSegment)Enum.ToObject(typeof(TSegment), value)).ToHashSet()
-        : throw new ArgumentException($"{typeof(TSegment).Name} is not an enum; name the segments it requires.", parameter);
 
     /// <summary>The beats of <paramref name="segment"/>.</summary>
     /// <param name="segment">A segment these hold; any other throws.</param>

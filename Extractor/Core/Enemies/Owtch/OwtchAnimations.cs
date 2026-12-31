@@ -34,7 +34,7 @@ internal static partial class OwtchAnimations
             Show(EnemyFrameId.OwtchCrawlingFeetShuffling, 8),
             Show(EnemyFrameId.OwtchCrawlingFeetAtRest, 8),
         ],
-    });
+    }, EveryMember.Of<OwtchSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at: its entry cue once, then its crawl

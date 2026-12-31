@@ -23,7 +23,7 @@ internal static partial class FuneNamiheAnimations
         [P.NamiheActiveLeft] = NamiheSpit(EnemyFrameId.NamiheFacingLeftMouthClosed, EnemyFrameId.NamiheFacingLeftMouthOpening, EnemyFrameId.NamiheFacingLeftMouthHalfOpen, EnemyFrameId.NamiheFacingLeftMouthOpen, EnemyFrameId.NamiheFacingLeftMouthWide, HorizontalDirection.Left, EnemyFrameId.NamiheFacingLeftMouthWidest),
         [P.NamiheIdleRight] = [Hold(EnemyFrameId.NamiheFacingRightMouthClosed)],
         [P.NamiheActiveRight] = NamiheSpit(EnemyFrameId.NamiheFacingRightMouthClosed, EnemyFrameId.NamiheFacingRightMouthOpening, EnemyFrameId.NamiheFacingRightMouthHalfOpen, EnemyFrameId.NamiheFacingRightMouthOpen, EnemyFrameId.NamiheFacingRightMouthWide, HorizontalDirection.Right, EnemyFrameId.NamiheFacingRightMouthWidest),
-    });
+    }, EveryMember.Of<FuneNamiheSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<FuneNamiheSegment, Animation<FuneNamiheSegment>> StartingAt { get; } = new Dictionary<FuneNamiheSegment, Animation<FuneNamiheSegment>>

@@ -1055,10 +1055,18 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   contains a space.
 - Checks run with `--headless`: no window opens and nothing is drawn, so running them does not use the graphics
   card.
+- No code uses reflection: not to find what a type holds, to make or call by a name, to read an attribute as the game
+  runs, nor through what the libraries mark as needing it, `dynamic` among them. Every project of the engine and the game,
+  the file-based tools too, is built with an analyzer that fails the build where code does (`Engine.Reflection.Analyzer`,
+  RRF0001); only a compiler extension, a generator or an analyzer, may. What reflection was for is written as the project is
+  compiled: the list of checks (above), what a group of settings is made of (`ISettingsGroup`, which the configuration
+  generator writes), and the files a program carries in itself, written into its code as it is built
+  (`Shared/CarriedFiles.targets`) and not embedded and read back through its assembly.
 - A check is a public, parameterless method marked `[Check]`, on a class under `Engine/Tests/Engine/` or `Tests/Game/` in the
   folder mirroring what it checks, or, for a check of one of the project's mods, under `Mods/<id>/Tests/Game/`. The
-  one test-runner scene finds every such method, runs each on a fresh instance, prints every failure in full and exits
-  with a failing code if any failed. `check.ps1` followed by names runs only the checks whose class or method name
+  checks generator lists every such method as the project is compiled (`FoundChecks`, `Engine.Checks.Generator`), and a
+  `[Check]` that could not be called so is a compile error; the one test-runner scene runs each on a fresh instance, prints
+  every failure in full and exits with a failing code if any failed. `check.ps1` followed by names runs only the checks whose class or method name
   contains one of them, and `--mod=Mods/<id>` those the mod keeps with it, which `Mods/<id>/Tests/check.ps1` asks for.
   No third-party test framework.
 - `check.ps1` shares the checks among as many runner processes as half the machine's processors, side by side at idle

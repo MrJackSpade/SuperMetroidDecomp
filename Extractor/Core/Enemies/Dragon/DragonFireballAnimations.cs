@@ -34,7 +34,7 @@ internal static partial class DragonFireballAnimations
             Show(EnemyProjectileFrameId.DragonFireballFallingRightFlaring, 5),
             Show(EnemyProjectileFrameId.DragonFireballFallingRightCompact, 5),
         ],
-    });
+    }, EveryMember.Of<DragonFireballSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<DragonFireballSegment, Animation<DragonFireballSegment>> StartingAt { get; } = Segments.EachLooping(

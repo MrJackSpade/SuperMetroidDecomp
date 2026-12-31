@@ -35,7 +35,7 @@ internal static partial class DeadTourianAnimations
         [P.RipperCorpseLevel] = [Hold(EnemyFrameId.DeadRipperCorpseLevel)],
         [P.RipperCorpseTilted] = [Hold(EnemyFrameId.DeadRipperCorpseTilted)],
         [P.SkreeCorpse] = [Hold(EnemyFrameId.DeadSkreeCorpse)],
-    });
+    }, EveryMember.Of<DeadTourianSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<DeadTourianSegment, Animation<DeadTourianSegment>> StartingAt { get; } = Segments.EachEnding(AnimationEnd.Holds,

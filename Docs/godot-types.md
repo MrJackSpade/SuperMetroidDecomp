@@ -279,7 +279,7 @@ the engine's drop table, with their numbers in the game's data.
 | `Progress` | Every remembered fact, by name, the map explored, and play time. | Decide consequences. |
 | `SaveFile` | The save slots. | Exist as live state during play. |
 | `Options` | The bindings, and the player's configuration as it is kept, one shared by every saved game. | Change during an update. Know any setting's meaning. |
-| `IConfiguration`, `ConfigurationRoot`, `ConfigurationBinder` | The player's configuration: values by their keys, and the groups of them the settings' generated code reads and writes. | Know any setting's meaning, or hold a value read by name for the game to go by. |
+| `IConfiguration`, `ConfigurationRoot`, `ConfigurationBinder`, `ISettingsGroup` | The player's configuration: values by their keys, and the groups of them the settings' generated code reads and writes, each of which says what it is made of. | Know any setting's meaning, or hold a value read by name for the game to go by. |
 | `SoundRequests`, `ISoundFlow` | Where gameplay asks to hear something; the game's way of deciding what is let in and when it starts. | Play anything, or depend on a sound device. |
 | `ISessionService` | What a session-long service of a game's is: begun again with the session, stepped once for each update of play, and able to ask to take play over. | Belong to a room. |
 | `IRoomPlay`, `PlayTerms` | What plays a room and has a part in its update; what may follow from one update of play. | Step the room's own things. |

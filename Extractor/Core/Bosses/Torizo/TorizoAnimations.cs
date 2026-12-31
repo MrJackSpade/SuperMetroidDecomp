@@ -21,7 +21,7 @@ internal static partial class TorizoAnimations
     /// <summary>Every segment's steps.</summary>
     internal static AnimationSegments<TorizoBodySegment, EnemyFrameId, TorizoCue> Segments { get; } = new(
         new Dictionary<TorizoBodySegment, AnimationBeat<EnemyFrameId, TorizoCue>[]>(
-            [.. TorizoEncounterAnimations.Segments, .. TorizoFacedAnimations.Segments, .. GoldenTorizoAnimations.Segments]));
+            [.. TorizoEncounterAnimations.Segments, .. TorizoFacedAnimations.Segments, .. GoldenTorizoAnimations.Segments]), EveryMember.Of<TorizoBodySegment>());
 
     /// <summary>How many bursts of Chozo orbs Bomb Torizo spews in one spewing attack.</summary>
     private const int BombSpewBursts = 3;

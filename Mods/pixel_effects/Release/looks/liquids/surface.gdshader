@@ -20,6 +20,8 @@ uniform vec2 room_size;
 uniform float rest = 0.0;
 // 1 with REDUCED MOTION: the surface holds as it was.
 uniform float steady = 0.0;
+// 1 on the room's first frame, before last has been drawn: ignores uninitialized render-target memory.
+uniform float fresh = 1.0;
 // The liquid's feel: how fast its waves run, how fast they die, how much faster its fine ripples die, and how hard it is drawn
 // back level.
 uniform float gravity = 0.2;
@@ -334,9 +336,16 @@ vec2 stirred(int x) {
 	return by;
 }
 
+// Keeps a surface height finite and within [-FARTHEST, FARTHEST], turning NaN, infinity or out-of-range values to rest without
+// relying on isnan()/isinf(), which mobile GLES3 fast-math compilers can optimize away.
+float clean(float v) {
+	return v >= -FARTHEST && v <= FARTHEST ? v : 0.0;
+}
+
 // The height of column x and its height the update before, as this round begins: as last drawn, stirred on the frame's first.
 vec2 column(int x) {
-	vec2 at = texelFetch(last, ivec2(x, 0), 0).rg;
+	vec2 at = fresh > 0.5 && pass_round == 0 ? vec2(0.0) : texelFetch(last, ivec2(x, 0), 0).rg;
+	at = vec2(clean(at.x), clean(at.y));
 	return pass_round == 0 ? at + stirred(x) : at;
 }
 
@@ -346,7 +355,8 @@ void fragment() {
 	if (x >= width || rock(x)) {
 		COLOR = vec4(0.0, 0.0, 0.0, 1.0);
 	} else if (steady > 0.5) {
-		COLOR = vec4(texelFetch(last, ivec2(x, 0), 0).rg, 0.0, 1.0);
+		vec2 held = fresh > 0.5 && pass_round == 0 ? vec2(0.0) : texelFetch(last, ivec2(x, 0), 0).rg;
+		COLOR = vec4(clean(held.x), clean(held.y), 0.0, 1.0);
 	} else {
 		// Read outward from the column; meeting rock or an edge, the reading turns back, as the wave does.
 		vec2 own = column(x);
@@ -379,6 +389,8 @@ void fragment() {
 		// Shallow, the bottom drags on it, and a wave dies sooner.
 		float slowed = safe_tanh(depth_of(x) / SHALLOW);
 		float next = own.x + (1.0 - damping - 0.08 * (1.0 - slowed)) * moving - gravity * slowed * pulled + viscosity * fine - tension * own.x;
-		COLOR = vec4(FARTHEST * safe_tanh(next / FARTHEST), own.x, 0.0, 1.0);
+		float h = FARTHEST * safe_tanh(next / FARTHEST);
+		float prev = clamp(own.x, -FARTHEST, FARTHEST);
+		COLOR = vec4(clean(h), clean(prev), 0.0, 1.0);
 	}
 }

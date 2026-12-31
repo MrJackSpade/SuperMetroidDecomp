@@ -54,7 +54,7 @@ internal static partial class WallSpacePirateAnimations
             Cue(new WallSpacePirateCue.BeginOnWall(WallSpacePirateAction.Climbing, HorizontalDirection.Right)),
         ],
         [P.ClimbingUpRightWall] = Climbing(WallSpacePirateClimbPoses.RightWall, -ClimbStepPixels),
-    });
+    }, EveryMember.Of<WallSpacePirateSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<WallSpacePirateSegment, Animation<WallSpacePirateSegment>> StartingAt { get; } = new Dictionary<WallSpacePirateSegment, Animation<WallSpacePirateSegment>>

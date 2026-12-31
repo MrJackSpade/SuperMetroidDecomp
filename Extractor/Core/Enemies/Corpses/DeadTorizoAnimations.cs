@@ -15,7 +15,7 @@ internal static partial class DeadTorizoAnimations
         new Dictionary<DeadTorizoSegment, AnimationBeat<EnemyFrameId, NoAnimationCue>[]>
     {
         [P.Stationary] = [Hold(EnemyFrameId.DeadTorizoStanding)],
-    });
+    }, EveryMember.Of<DeadTorizoSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<DeadTorizoSegment, Animation<DeadTorizoSegment>> StartingAt { get; } = new Dictionary<DeadTorizoSegment, Animation<DeadTorizoSegment>>

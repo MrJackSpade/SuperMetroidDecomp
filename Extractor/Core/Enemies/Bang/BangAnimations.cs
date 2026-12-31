@@ -258,7 +258,7 @@ internal static partial class BangAnimations
             Show(EnemyFrameId.BangElectricityLowerSecond, 2),
             Show(EnemyFrameId.BangElectricityLowerThird, 4),
         ],
-    });
+    }, EveryMember.Of<BangSegment>());
 
     /// <summary>The animation that starts at each segment: idling and the electricity repeat, and growing rests on its last frame.</summary>
     internal static Dictionary<BangSegment, Animation<BangSegment>> StartingAt { get; } = new Dictionary<BangSegment, Animation<BangSegment>>

@@ -23,6 +23,9 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen, Settings.I
     /// <summary>The rows, each by the name of its words.</summary>
     private const string Title = "mod_failure_title", Mods = "mods_heading", Update = "mods_update";
 
+    /// <summary>What went wrong, in which mod.</summary>
+    public ModFailure Failure => failure;
+
     /// <summary>Where the lines of what is wrong stand, how far apart, how many of them there is room for, and how many letters fit in one.</summary>
     private const int LinesX = 8, LinesY = 36, LineStep = 9, LinesMost = 13, LineLetters = (OptionsMenuLook.ScreenWidth - 2 * LinesX) / OptionsMenuLook.CellWidth;
 

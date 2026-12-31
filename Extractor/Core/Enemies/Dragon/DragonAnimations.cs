@@ -45,7 +45,7 @@ internal static partial class DragonAnimations
             Show(EnemyFrameId.DragonSpittingFacingRightHeadBack, 1),
             Cue(new(K.FinishAttack)),
         ],
-    });
+    }, EveryMember.Of<DragonSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<DragonSegment, Animation<DragonSegment>> StartingAt { get; } = Segments.Starts(Segments.EachEnding(AnimationEnd.Holds,

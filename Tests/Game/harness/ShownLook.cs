@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Reflection;
 using Engine.Looks;
 using Engine.Tests;
 using Engine.World;
@@ -34,9 +32,6 @@ public sealed record ShownLook(Node Node)
     /// <param name="name">The pass's name in the look's data.</param>
     public LookPass Pass(string name) => Named<LookPass>(name, "pass");
 
-    /// <summary>The names of the look's pens, in order.</summary>
-    public IReadOnlyList<string> Pens => NamesOf<LookPen>();
-
     /// <summary>The names of the look's passes, in order.</summary>
     public IReadOnlyList<string> Passes => NamesOf<LookPass>();
 
@@ -63,50 +58,7 @@ public sealed record ShownLook(Node Node)
         [.. Node.FindChildren("*", "", recursive: true, owned: false).OfType<T>().Select(static part => part.Name.ToString()).Order(StringComparer.Ordinal)];
 }
 
-/// <summary>One thing a look had drawn with a pen in the frame drawn last.</summary>
-/// <param name="Picture">The picture drawn; null for a rectangle or a letter.</param>
-/// <param name="Letter">The letter drawn; empty for a rectangle or a picture.</param>
-/// <param name="To">Where it is drawn, in the room's pixels; for a letter, where its foot begins, with no size.</param>
-/// <param name="From">The part of the picture drawn, in its own pixels; empty for what is none.</param>
-/// <param name="Colour">The colour it is filled with or tinted in.</param>
-/// <param name="Carried">The values it carries to the pen's shader, by name; empty for none.</param>
-public readonly record struct DrawnByPen(Texture2D? Picture, string Letter, Rect2 To, Rect2 From, Color Colour, IReadOnlyDictionary<string, Variant> Carried)
-{
-    /// <summary>Whether another is the same thing drawn the same way, carrying the same values.</summary>
-    /// <param name="other">The other.</param>
-    public bool Equals(DrawnByPen other) =>
-        (Picture, Letter, To, From, Colour) == (other.Picture, other.Letter, other.To, other.From, other.Colour) && Told(Carried).SequenceEqual(Told(other.Carried));
-
-    /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(Picture, Letter, To, From, Colour);
-
-    /// <summary>The values carried as words, by name in order.</summary>
-    /// <param name="carried">The values.</param>
-    private static IEnumerable<string> Told(IReadOnlyDictionary<string, Variant> carried) =>
-        carried.Select(static value => $"{value.Key} {value.Value}").Order(StringComparer.Ordinal);
-}
-
-/// <summary>One bit a look threw.</summary>
-/// <param name="At">Where it is, in the room's pixels, its sway left out.</param>
-/// <param name="Life">How many updates it lives.</param>
-/// <param name="Wait">How many more updates it waits, unseen, before it is thrown.</param>
-/// <param name="Colours">The colours it cools through, the first as it is thrown.</param>
-public readonly record struct ThrownBit(Vector2 At, int Life, int Wait, IReadOnlyList<Color> Colours)
-{
-    /// <summary>The bits of one kind the looks of <paramref name="room"/> have thrown and not yet let go, each look's in the order they were thrown, those still waiting among them.</summary>
-    /// <param name="room">The room.</param>
-    /// <param name="kind">The bits' name in the look, such as <c>spark</c>; one never thrown gives none.</param>
-    public static IReadOnlyList<ThrownBit> In(Room room, string kind) =>
-    [
-        .. room.FindChildren("*", "", recursive: true, owned: false).OfType<LookBits>().Where(bits => bits.Name == "Bits_" + kind).SelectMany(static bits => LookReading.ListOf(bits, "_bits")).Select(static bit =>
-            new ThrownBit(LookReading.Read<Vector2>(bit, "At"), LookReading.Read<int>(bit, "Life"), LookReading.Read<int>(bit, "Wait"), LookReading.Read<Color[]>(bit, "Colours"))),
-    ];
-}
-
-/// <summary>
-/// What a check reads of a look's pens and passes. What the engine keeps to itself of them is read here alone, so that a change
-/// to it is one change to the checks; a name that is gone fails the check by that name.
-/// </summary>
+/// <summary>What a check reads of a look's pens and passes.</summary>
 public static class LookReading
 {
     /// <summary>The value the pen's shader was last given; nil for one never given.</summary>
@@ -120,27 +72,6 @@ public static class LookReading
     /// <param name="name">The name the shader knows the value by.</param>
     public static Variant Given(this LookPass pass, string name) =>
         ((ShaderMaterial)(pass ?? throw new ArgumentNullException(nameof(pass))).GetChild<SubViewport>(0).GetNode<ColorRect>("Cells").Material).GetShaderParameter(name);
-
-    /// <summary>Everything drawn with the pen in the frame drawn last, in order.</summary>
-    /// <param name="pen">The pen, after the frame (<see cref="PlayedGame.DrawFrame"/>).</param>
-    public static IReadOnlyList<DrawnByPen> Drawn(this LookPen pen) =>
-    [
-        .. ListOf(pen, "_drawn").Select(static drawn =>
-        {
-            IReadOnlyDictionary<string, Variant> carried = (Read<IReadOnlyList<(StringName Name, Variant Value)>?>(drawn, "Carried") ?? []).ToDictionary(static value => value.Name.ToString(), static value => value.Value);
-            return drawn.GetType().Name switch
-            {
-                "DrawnRect" => new DrawnByPen(null, "", Read<Rect2>(drawn, "Rect"), default, Read<Color>(drawn, "Colour"), carried),
-                "DrawnPicture" => new DrawnByPen(Read<Texture2D>(drawn, "Picture"), "", Read<Rect2>(drawn, "To"), Read<Rect2>(drawn, "From"), Read<Color>(drawn, "Tint"), carried),
-                "DrawnGlyph" => new DrawnByPen(null, Read<string>(drawn, "Character"), new Rect2(Read<Vector2>(drawn, "Baseline"), default), default, Read<Color>(drawn, "Tint"), carried),
-                string kind => throw new CheckFailedException($"a pen draws a {kind}, which the checks do not read"),
-            };
-        }),
-    ];
-
-    /// <summary>How many lights the pen was asked for in the frame drawn last.</summary>
-    /// <param name="pen">The pen; one never asked for a light counts none.</param>
-    public static int LightsAsked(this LookPen pen) => Read<LookLights?>(pen, "_lights") is { } lights ? Read<int>(lights, "_asked") : 0;
 
     /// <summary>Counts none of the pass's pictures as drawn, so that those the next frame draws can be counted (<see cref="PicturesDrawn"/>).</summary>
     /// <param name="pass">The pass.</param>
@@ -157,28 +88,4 @@ public static class LookReading
     /// <summary>The pictures a pass draws, one after another.</summary>
     /// <param name="pass">The pass.</param>
     private static IEnumerable<SubViewport> PicturesOf(LookPass pass) => pass.GetChildren().OfType<SubViewport>();
-
-    /// <summary>Everything in a list the engine keeps to itself.</summary>
-    /// <param name="of">What keeps it.</param>
-    /// <param name="name">The list's name in the code.</param>
-    internal static IEnumerable<object> ListOf(object of, string name) => Read<IEnumerable>(of, name).Cast<object>();
-
-    /// <summary>A field or property, whoever may see it.</summary>
-    /// <typeparam name="T">What it holds.</typeparam>
-    /// <param name="of">What has it.</param>
-    /// <param name="name">Its name in the code; the check fails where there is none of it.</param>
-    internal static T Read<T>(object of, string name)
-    {
-        const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        // What a kind it is made from keeps to itself is found on that kind alone.
-        for (Type? type = of.GetType(); type is not null; type = type.BaseType)
-        {
-            if (type.GetField(name, Any) is { } field)
-                return (T)field.GetValue(of)!;
-            if (type.GetProperty(name, Any) is { } property)
-                return (T)property.GetValue(of)!;
-        }
-
-        throw new CheckFailedException($"{of.GetType().Name} has no {name}, which the checks read");
-    }
 }

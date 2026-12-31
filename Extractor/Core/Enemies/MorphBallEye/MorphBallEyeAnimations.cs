@@ -45,7 +45,7 @@ internal static partial class MorphBallEyeAnimations
         [
             Hold(EnemyFrameId.MorphEyeMountUp),
         ],
-    });
+    }, EveryMember.Of<MorphBallEyeSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<MorphBallEyeSegment, Animation<MorphBallEyeSegment>> StartingAt { get; } = new Dictionary<MorphBallEyeSegment, Animation<MorphBallEyeSegment>>

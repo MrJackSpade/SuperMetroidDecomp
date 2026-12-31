@@ -60,7 +60,7 @@ internal static partial class DraygonProjectileAnimations
                 Show(EnemyProjectileFrameId.DraygonWallTurretOrbFlickering, 8),
                 Show(EnemyProjectileFrameId.DraygonWallTurretOrbDimmed, 8),
             ],
-        });
+        }, EveryMember.Of<DraygonProjectileSegment>());
 
     /// <summary>
     /// The animation that starts at each segment: the touch runs on into the goop loop, the burst holds after its deletion,

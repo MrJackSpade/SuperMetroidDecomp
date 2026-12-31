@@ -31,7 +31,7 @@ internal static partial class KiHunterAnimations
         [P.LandRight] = Landing(EnemyFrameId.KiHunterCrouchedFacingRight, EnemyFrameId.KiHunterCrouchingLowFacingRight, EnemyFrameId.KiHunterSpringingFacingRight),
         [P.SpitLeft] = Spit(EnemyFrameId.KiHunterCrouchedFacingLeft, EnemyFrameId.KiHunterSpittingFacingLeftAcidGathering, EnemyFrameId.KiHunterSpittingFacingLeftAcidSwollen, EnemyFrameId.KiHunterSpittingFacingLeftAcidSpat, HorizontalDirection.Left, EnemyFrameId.KiHunterSpittingFacingLeftAcidSpent),
         [P.SpitRight] = Spit(EnemyFrameId.KiHunterCrouchedFacingRight, EnemyFrameId.KiHunterSpittingFacingRightAcidGathering, EnemyFrameId.KiHunterSpittingFacingRightAcidSwollen, EnemyFrameId.KiHunterSpittingFacingRightAcidSpat, HorizontalDirection.Right, EnemyFrameId.KiHunterSpittingFacingRightAcidSpent),
-    });
+    }, EveryMember.Of<KiHunterSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at. A flight ends at its return-to-flying

@@ -53,7 +53,7 @@ internal static partial class KagoBugProjectileAnimations
         [
             Hold(EnemyProjectileFrameId.KagoBugCurledUp),
         ],
-    });
+    }, EveryMember.Of<KagoBugProjectileSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<KagoBugProjectileSegment, Animation<KagoBugProjectileSegment>> StartingAt { get; } = new Dictionary<KagoBugProjectileSegment, Animation<KagoBugProjectileSegment>>

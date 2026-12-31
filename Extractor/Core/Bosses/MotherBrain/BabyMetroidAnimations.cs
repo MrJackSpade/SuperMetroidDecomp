@@ -30,7 +30,7 @@ internal static partial class BabyMetroidAnimations
             .. BabyMetroidPulses.Pulse<BabyMetroidCue>(2, 3, 4, 5),
             .. BabyMetroidPulses.Pulse<BabyMetroidCue>(6, 7, 8, 9),
         ],
-    });
+    }, EveryMember.Of<BabyMetroidSegment>());
 
     /// <summary>
     /// The animation that starts at each segment: the pulses cycle for good, the end of draining runs on into the ordinary

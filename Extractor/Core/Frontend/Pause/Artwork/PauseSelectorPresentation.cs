@@ -25,7 +25,7 @@ public sealed partial class PauseSelectorPresentation
         {
             [PauseSelectorSegment.Cycle] =
                 [.. parts.Steps.Select(step => new AnimationBeat<PauseSelectorLook, NoAnimationCue>.Frame(step.Look, step.Duration))],
-        });
+        }, EveryMember.Of<PauseSelectorSegment>());
         Cycling = Animation<PauseSelectorSegment>.Looping([Segments.Whole(PauseSelectorSegment.Cycle)]);
         InitialDurationTicks = parts.InitialDuration;
     }

@@ -24,7 +24,7 @@ internal static partial class FakeKraidAnimations
         [P.StepForwardsFacingRight] = StepForwards(FakeKraidPoses.Right),
         [P.StepBackwardsFacingRight] = StepBackwards(FakeKraidPoses.Right),
         [P.FireSpitFacingRight] = FireSpit(FakeKraidPoses.Right),
-    });
+    }, EveryMember.Of<FakeKraidSegment>());
 
     /// <summary>
     /// The animation that starts at each step and spit (#2214): it plays, then chooses the next action, which always

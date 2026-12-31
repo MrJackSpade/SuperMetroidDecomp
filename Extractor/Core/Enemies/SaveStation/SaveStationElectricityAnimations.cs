@@ -26,7 +26,7 @@ internal static partial class SaveStationElectricityAnimations
         [
             Cue(new EnemyProjectileCommonCue.Signal(CK.Delete)),
         ],
-    });
+    }, EveryMember.Of<SaveStationElectricitySegment>());
 
     /// <summary>The electricity's discharge (#2061): twenty sweeps, then the deletion.</summary>
     internal static Animation<SaveStationElectricitySegment> Discharge { get; } = new([Segments.Repeated(P.Cycle, 20), Segments.Whole(P.Deletion)], AnimationEnd.Holds);

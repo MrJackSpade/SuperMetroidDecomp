@@ -131,10 +131,6 @@ internal static class BeamShooting
     public static int BodiesShown(ShotsInDepth depth) =>
         depth.GetNode("ShotsScene").GetChildren().OfType<MeshInstance3D>().Count(body => body.Visible && !body.IsQueuedForDeletion());
 
-    /// <summary>How many blasts the game's shots in depth draw now.</summary>
-    /// <param name="play">The game being played, a frame having been drawn.</param>
-    public static int BlastsInDepth(PlayedGame play) => LookReading.Read<System.Collections.ICollection>(DepthOf(play), "_blasts").Count;
-
     /// <summary>The beams Samus has on at once for a charged shot to be the Murder Beam's.</summary>
     public static string[] MurderBeam => [Data.Equipment.IceBeam, Data.Equipment.WaveBeam, Data.Equipment.Spazer, Data.Equipment.PlasmaBeam];
 }

@@ -26,7 +26,7 @@ internal static partial class KiHunterAcidSpitAnimations
             Cue(new KiHunterAcidSpitCue.Signal(KiHunterAcidSpitCueKind.Delete)),
         ],
         [P.Right] = Spat(EnemyProjectileFrameId.KiHunterAcidSpitRightDroplet, EnemyProjectileFrameId.KiHunterAcidSpitRightStreak, EnemyProjectileFrameId.KiHunterAcidSpitRightBlob, EnemyProjectileFrameId.KiHunterAcidSpitRightBlobTrailing, EnemyProjectileFrameId.KiHunterAcidSpitRightBlobSpattering, EnemyProjectileFrameId.KiHunterAcidSpitRightBall),
-    });
+    }, EveryMember.Of<KiHunterAcidSpitSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at. A launched spit flies on its ball, held

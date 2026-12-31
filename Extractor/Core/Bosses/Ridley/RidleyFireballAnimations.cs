@@ -46,7 +46,7 @@ internal static partial class RidleyFireballAnimations
             Show(EnemyProjectileFrameId.RidleyFireballFireCloudEmbers, 5),
             Cue(C.Delete),
         ],
-    });
+    }, EveryMember.Of<RidleyFireballSegment>());
 
     /// <summary>Every afterburn run's opening: the fire stops where it is and sparks, before the run raises its spawn.</summary>
     private static AnimationBeat<EnemyProjectileFrameId, RidleyFireballCue>.Unpaused[] AfterburnSpark =>

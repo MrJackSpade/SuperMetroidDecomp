@@ -1,7 +1,6 @@
 using Engine.World.Effects;
 using Engine.Configuration;
 using Game.Settings;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using Engine.Content;
 using Engine.Core;
@@ -602,9 +601,6 @@ public partial class FxShots : Node
     /// <summary>The player's options the row plays with, for a row that changes them in play.</summary>
     private Options? _options;
 
-    /// <summary>Whether a "_killph" row has dealt Phantoon his death, which is done once in the whole run.</summary>
-    private bool _phantoonKilled;
-
     /// <summary>Reads the command line, puts the window behind the others and begins the first row; a failure ends the run.</summary>
     public override void _Ready()
     {
@@ -1052,8 +1048,8 @@ public partial class FxShots : Node
                 }
             }
 
-            // One-offs of 2026-12-04's round: X-ray selected at the third update ("_xray"); Phantoon dealt its fatal hit
-            // at the 250th ("_killph"); a Fireflea killed every fifty updates from the 50th, the room's dark printed ("_killff").
+            // One-offs of 2026-12-04's round: X-ray selected at the third update ("_xray"); a Fireflea killed every fifty
+            // updates from the 50th, the room's dark printed ("_killff").
             string round = Rooms[_index].Name;
             if (round.Contains("_spend40", StringComparison.Ordinal) && _frames == 40 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } spent)
                 spent.Inventory.Spend(Engine.Actors.Inventory.Energy, 40);
@@ -1061,20 +1057,13 @@ public partial class FxShots : Node
                 armed.Arm(Game.Data.Amounts.Missiles);
             if (round.Contains("_kraideye", StringComparison.Ordinal) && _frames % 5 == 0)
             {
-                const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
                 var eyes = Everything(_loop).OfType<Game.Enemies.EyeDoorEye>().ToList();
-                foreach (var eye in eyes)
-                    GD.Print($"[eye] f{_frames} {eye.Name} doing {typeof(Game.Enemies.EyeDoorEye).GetField("_doing", Inside)!.GetValue(eye)} hits {typeof(Game.Enemies.EyeDoorEye).GetField("_hits", Inside)!.GetValue(eye)} lid {typeof(Game.Enemies.EyeDoorEye).GetField("_lidUp", Inside)!.GetValue(eye)} destroyed {eye.IsDestroyed} visible {eye.IsVisibleInTree()} intree {eye.IsInsideTree()} picture {eye.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.ShownPicture?.ResourcePath} shown {eye.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.IsVisibleInTree()} fact {_loop.Session.Progress.Has(eye.DestroyedFact)}");
                 if (eyes.Count == 0)
                     GD.Print($"[eye] f{_frames} none");
                 if (_frames % 40 == 0)
                 {
-                    foreach (var cap in Everything(_loop).OfType<Engine.World.Objects.Barrier>())
-                        GD.Print($"[cap] f{_frames} {cap.Name} at {cap.Position} open {cap.IsOpen} sealed {cap.IsSealed} look {typeof(Engine.World.Objects.Barrier).GetField("_showingName", Inside)!.GetValue(cap)} plain {typeof(Engine.World.Objects.Barrier).GetField("_plain", Inside)!.GetValue(cap)}");
                     foreach (var fx in Everything(_loop).OfType<Engine.Actors.Effect>())
                     {
-                        var tl = typeof(Engine.Actors.Effect).GetField("_timeline", Inside)!.GetValue(fx);
-                        var pl = typeof(Engine.Actors.Effect).GetField("_player", Inside)!.GetValue(fx);
                         GD.Print($"[fx] f{_frames} {fx.Name} at {fx.Position} holds {fx.HoldsPlace} visual {fx.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.ShownPicture?.GetSize()} shown {fx.IsVisibleInTree()}");
                         if (_frames == 480 && fx.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.ShownPicture is { } tex)
                             tex.GetImage().SavePng($"C:/Users/Service Account/Videos/ticket-shots/looks/t4655_fx_{fx.Name}.png");
@@ -1097,10 +1086,6 @@ public partial class FxShots : Node
             }
             if (round.Contains("_mbglass", StringComparison.Ordinal))
             {
-                const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                foreach (var glass in Everything(_loop).OfType<Game.Enemies.MotherBrainGlass>())
-                    if (_frames % 15 == 0)
-                        GD.Print($"[glass] f{_frames} stage {typeof(Game.Enemies.MotherBrainGlass).GetField("_stage", Inside)!.GetValue(glass)} hits {typeof(Game.Enemies.MotherBrainGlass).GetField("_hits", Inside)!.GetValue(glass)} cells {string.Join(" ", glass.GetChildren().OfType<Engine.Collision.Collider>().Where(c => c.Enabled).Select(c => c.Role + ":" + c.RoomRect.Left + "," + c.RoomRect.Top))}");
                 foreach (var shot in Everything(_loop).OfType<Engine.Actors.Projectile>())
                     if (shot.Side == Engine.Shared.HitSide.Player)
                         GD.Print($"[shot] f{_frames} {shot.Name} at {shot.Area.Left},{shot.Area.Top} ended {shot.HasEnded}");
@@ -1116,26 +1101,6 @@ public partial class FxShots : Node
             if (round.Contains("_xray", StringComparison.Ordinal) && _frames == 3 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } scoped)
             {
                 scoped.Arm(Game.Data.Equipment.XrayScope);
-            }
-            if (round.Contains("_killph", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.Phantoon>().FirstOrDefault() is { } ghost)
-            {
-                const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                string phase = typeof(Game.Enemies.Phantoon).GetField("_phase", Inside)!.GetValue(ghost)!.ToString()!;
-                if (_frames % 25 == 0)
-                    GD.Print($"[ph] f{_frames} phase {phase} flames {Everything(_loop).OfType<Game.Enemies.PhantoonFlame>().Count()}");
-                if (_frames % 25 == 0 && phase is "Dissolving" or "DyingFadeOut" or "FadeInAtStart")
-                {
-                    var whole = Everything(ghost).OfType<Engine.Actors.Components.VisualGroup>().First();
-                    string Field(string name) => typeof(Game.Enemies.Phantoon).GetField(name, Inside)?.GetValue(ghost)?.ToString() ?? "null";
-                    var shiftImage = (Image?)typeof(Engine.Actors.Components.VisualGroup).GetField("_shiftImage", Inside)!.GetValue(whole);
-                    GD.Print($"[wave] f{_frames} {phase} waving {Field("_waving")} shown {Field("_waveShown")} quarters {Field("_waveQuarters")} lines {Field("_waveLines")} material {whole.Material?.GetType().Name} rows {shiftImage?.GetHeight()} shift100 {shiftImage?.GetPixel(0, 100).R} shift140 {shiftImage?.GetPixel(0, 140).R} gpu {(((ImageTexture?)typeof(Engine.Actors.Components.VisualGroup).GetField("_shiftTexture", Inside)!.GetValue(whole))?.GetImage() is { } back ? back.GetFormat() + " " + back.GetPixel(0, 100).R + " " + back.GetPixel(0, 140).R : "none")} viewport {whole.GetViewportRect().Size} pos {whole.GetGlobalTransformWithCanvas().Origin}");
-                }
-                if (!_phantoonKilled && phase == "EyeTracks")
-                {
-                    _phantoonKilled = true;
-                    GD.Print($"[ph] f{_frames} killed while its eye tracks");
-                    typeof(Game.Enemies.Phantoon).GetMethod("DiesAtOnce", Inside)!.Invoke(ghost, [null]);
-                }
             }
             if (round.Contains("_killff", StringComparison.Ordinal) && _frames % 50 == 0 && Everything(_loop).OfType<Game.Enemies.Fireflea>().FirstOrDefault(f => f.IsInsideTree() && f.Visible) is { } fly)
             {
@@ -1168,26 +1133,11 @@ public partial class FxShots : Node
                 }
             }
 
-            if (Rooms[_index].Name.StartsWith("eye", StringComparison.Ordinal))
-            {
-                foreach (Game.Objects.MorphBallEye eye in Everything(_loop).OfType<Game.Objects.MorphBallEye>())
-                {
-                    var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-                    Type type = typeof(Game.Objects.MorphBallEye);
-                    type.GetField("_beam", flags)!.SetValue(eye, Enum.ToObject(type.GetNestedType("Beam", flags)!, 2));
-                    type.GetField("_halfWidth", flags)!.SetValue(eye, 4 * 256);
-                    type.GetField("_light", flags)!.SetValue(eye, 1f);
-                    type.GetField("_angle", flags)!.SetValue(eye, 20);
-                    type.GetMethod("ShowBeam", flags)!.Invoke(eye, null);
-                }
-            }
-
             if (Rooms[_index].Name.EndsWith("log", StringComparison.Ordinal))
             {
                 Engine.Core.GameSession session = _loop.Session;
                 string cells = string.Join(" ", Enumerable.Range(0, 5).Select(row => string.Concat(Enumerable.Range(0, 5).Select(column => (int)session.ScrollCells.Read(column, row)))));
                 GD.Print($"[cells] {Rooms[_index].Name} {_frames} {cells}");
-                GD.Print($"[shown] {Rooms[_index].Name} {_frames} size {session.Shown.Size} shift {session.Shown.Shift} held {session.Shown.IsHeld} stretches {typeof(Engine.World.ShownView).GetField("_lastStretches", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(session.Shown)}");
                 GD.Print($"[fall] {Rooms[_index].Name} {_frames} upd {session.Clock.Updates} samus {session.Player.Position.X.Whole},{session.Player.Position.Y.Whole} view {session.Camera.Left},{session.Camera.Top} display {session.Shown.RectOf(session.Camera).Left},{session.Shown.RectOf(session.Camera).Top}");
             }
 
@@ -1328,20 +1278,6 @@ public partial class FxShots : Node
                 }
                 foreach (Node found in GetTree().Root.FindChildren("Floor", "", true, false))
                     if (found is CanvasItem item) GD.Print($"[t4537] {item.GetPath()} mask {item.LightMask} z {item.ZIndex} material {item.Material}");
-            }
-
-            if (name.StartsWith("t4520_parlor_shaft_left", StringComparison.Ordinal) && _frames == 5)
-            {
-                foreach (Engine.World.Terrain terrain in Everything(_loop).OfType<Engine.World.Terrain>())
-                {
-                    object shadows = typeof(Engine.World.Terrain).GetField("_shadows", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(terrain)!;
-                    var depth = (ImageTexture)shadows.GetType().GetProperty("Depth")!.GetValue(shadows)!;
-                    string saved = System.IO.Path.Combine(Out, $"t4520_depth_{terrain.GetParent().Name}_{terrain.Name}.png");
-                    Error error = depth.GetImage().SavePng(saved);
-                    if (error != Error.Ok)
-                        throw new InvalidOperationException($"The depth of {terrain.Name} was not saved to {saved}: {error}.");
-                    GD.Print($"[4520] saved {saved}");
-                }
             }
 
             // A row "_cap-<amount>" holds 300 more of that amount at its 10th update, so a tank is not her first (#4523, #4569).
@@ -1541,24 +1477,8 @@ public partial class FxShots : Node
                 GD.Print($"[grapple] f{_frames} selected {grappler.Armed()} line {grappler.Grapple?.ShownLine} children {grappler.Grapple?.GetChildCount()}");
             }
 
-            // A row "_crocoskel" starts Crocomire's skeleton drifting back behind its wall, as after the bridge gives way.
-            if (name.Contains("_crocoskel", StringComparison.Ordinal) && _frames == 2 && Everything(_loop).OfType<Game.Enemies.Crocomire>().FirstOrDefault() is { } croc)
-            {
-                const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                System.Reflection.FieldInfo dying = typeof(Game.Enemies.Crocomire).GetField("_dying", Hidden)!;
-                dying.SetValue(croc, Enum.Parse(dying.FieldType, "FlowingDownRiver"));
-                croc.Position = Engine.Shared.PixelPosition.FromWhole(481, 220);
-                typeof(Game.Enemies.Crocomire).GetMethod("ReleaseSamusInView", Hidden)!.Invoke(croc, null);
-            }
             if (name.Contains("_crocoskel", StringComparison.Ordinal) && _frames == 30 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } walker)
                 walker.Position = Engine.Shared.PixelPosition.FromWhole(600, walker.Position.Y.Whole);
-
-            if (name.Contains("_crocoskel", StringComparison.Ordinal) && _frames % 10 == 0 && Everything(_loop).OfType<Game.Enemies.Crocomire>().FirstOrDefault() is { } skel && skel.GetParent() is Engine.World.Room skelRoom)
-            {
-                var session = skelRoom.Session;
-                Vector2I corner = session.Shown.CornerOf(session.Camera);
-                GD.Print($"[croc] f{_frames} dying {typeof(Game.Enemies.Crocomire).GetField("_dying", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(skel)} at {skel.Position.X.Whole},{skel.Position.Y.Whole} samus {skelRoom.Player.Position.X.Whole} corner {corner.X} displayleft {corner.X - session.Shown.Margin.X} size {session.Shown.Size.X}");
-            }
 
             // The Charge Beam's pocket (#4199): once fallen in, Samus is set beside the statue.
             if (name.StartsWith("t4199_pocket", StringComparison.Ordinal) && _frames is 60 or 120 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } inPocket)
@@ -1572,7 +1492,6 @@ public partial class FxShots : Node
 
             if (name.StartsWith("kraid_", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.Kraid>().FirstOrDefault() is { } kraid)
             {
-                const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
                 if (name.Contains("red", StringComparison.Ordinal) && _frames == 300)
                     kraid.Health.Take(850);
                 // An eighth of its health gone, as the 100% movie's missiles do not take before it dies: it rises to its full height (#4390).
@@ -1585,16 +1504,6 @@ public partial class FxShots : Node
                     kraid.TakeHit(new Engine.Shared.Hit(100, Engine.Shared.HitSide.Player, new Engine.Shared.HitKind(Game.Data.HitKinds.Missile)), mouth);
                 if (name.Contains("_naillog", StringComparison.Ordinal) && _frames >= 880 && _frames % 20 == 0)
                     GD.Print($"[nails] f{_frames} finished {kraid.IsFinished} nails {string.Join(" ", Everything(_loop).OfType<Game.Enemies.KraidNail>().Select(nail => nail.Name + "@" + nail.Position.X.Whole + "," + nail.Position.Y.Whole + (nail.IsDead ? "(dead)" : "")))} remains {Everything(_loop).OfType<Engine.Actors.Remains>().Count()}");
-                if (name.Contains("eyeglow", StringComparison.Ordinal) && _frames == 430)
-                {
-                    System.Reflection.FieldInfo fight = typeof(Game.Enemies.Kraid).GetField("_fight", Hidden)!;
-                    fight.SetValue(kraid, Enum.Parse(fight.FieldType, "BeginEyeGlow"));
-                }
-                if (name.Contains("hurt", StringComparison.Ordinal) && _frames == Rooms[_index].Frames - 3)
-                {
-                    typeof(Game.Enemies.Kraid).GetField("_flashStep", Hidden)!.SetValue(kraid, 0);
-                    typeof(Game.Enemies.Kraid).GetField("_flashLeft", Hidden)!.SetValue(kraid, 1);
-                }
                 if (_frames % 4 == 0 && _frames >= 420)
                     GD.Print($"[kraid] f{_frames} eyes {string.Join(" ", kraid.EyesShown.Select(eye => eye.Now.ToHtml(false)))}");
             }
@@ -1651,10 +1560,6 @@ public partial class FxShots : Node
                 string shown = Everything(_loop).OfType<Game.SamusVisual>().First().GetNode<Engine.Actors.Components.ActorVisual>("Picture").Picture;
                 GD.Print($"[spinlog] f{_frames} state {spinner.State.GetType().Name} wholly {spinner.IsWhollyInLiquid} picture {System.IO.Path.GetFileName(shown)}");
             }
-
-            // #4505: where the display stands against the room's drawn area, and where the liquid is drawn.
-            if (name.Contains("_lavalog", StringComparison.Ordinal) && _frames % 10 == 0 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } lavaSamus && lavaSamus.GetParent() is Engine.World.Room lavaRoom)
-                GD.Print($"[lava] f{_frames} samus {lavaSamus.Position.X.Whole},{lavaSamus.Position.Y.Whole} camera {lavaRoom.Session.Camera.Left},{lavaRoom.Session.Camera.Top} display {lavaRoom.Session.Shown.RectOf(lavaRoom.Session.Camera)} drawn {lavaRoom.DrawnArea} liquid view {typeof(Engine.World.Liquid).GetField("_view", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(lavaRoom.Liquid)}");
 
             // #4503: knocked back from the right; the input holds the jump and left from then on, a damage boost.
             if (name.StartsWith("boost_", StringComparison.Ordinal) && _frames == 10)
@@ -1735,11 +1640,6 @@ public partial class FxShots : Node
             if (name.Contains("_lightlog", StringComparison.Ordinal) && (_frames == 60 || _frames == 12))
                 foreach (PointLight2D lamp in Everything(_loop).OfType<PointLight2D>().Where(lamp => lamp.Enabled && lamp.IsVisibleInTree()))
                     GD.Print($"[light] {lamp.GetPath()} at {lamp.GetGlobalTransformWithCanvas().Origin} offset {lamp.Offset} colour {lamp.Color} energy {lamp.Energy:0.00} scale {lamp.TextureScale:0.00}");
-
-            // A row "_spitleft" has Ridley launch a fireball at (60, 120) heading left at four pixels an update, on its twentieth update (#4648).
-            if (name.Contains("_spitleft", StringComparison.Ordinal) && _frames == 20)
-                typeof(Engine.Actors.Enemy).GetMethod("Fire", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(Everything(_loop).OfType<Game.Enemies.Ridley>().First(),
-                    ["fireball", Engine.Shared.PixelPosition.FromWhole(60, 120), new Engine.Shared.PixelVelocity(Pixels.FromWhole(-4), Pixels.FromWhole(0)), false]);
 
             if (name.Contains("_fireballlog", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.RidleyFireball>().Any())
                 GD.Print($"[fireball] f{_frames} " + string.Join(" | ", Everything(_loop).OfType<Game.Enemies.RidleyFireball>().Select(f => $"{f.Position} ended {f.HasEnded}")));
@@ -1829,24 +1729,6 @@ public partial class FxShots : Node
                 // A spores row moves Samus: down the room four pixels an update after the tenth.
                 if (_frames >= 10 && name.Contains("_move", StringComparison.Ordinal))
                     s2.Player.Position = Engine.Shared.PixelPosition.FromWhole(760, Math.Min(150 + (_frames - 10) * 6, 1500));
-                foreach (Engine.World.Effects.FallingSpores spores in Everything(_loop).OfType<Engine.World.Effects.FallingSpores>())
-                {
-                    var field = typeof(Engine.World.Effects.FallingSpores).GetField("_petals", BindingFlags.NonPublic | BindingFlags.Instance)!;
-                    var petals = (System.Collections.IList)field.GetValue(spores)!;
-                    Engine.Shared.PixelRect shownRect = s2.Shown.RectOf(s2.Camera);
-                    int[] quarters = new int[4];
-                    int inView = 0;
-                    foreach (object petal in petals)
-                    {
-                        Vector2 at = (Vector2)petal.GetType().GetField("At")!.GetValue(petal)!;
-                        if (at.X < shownRect.Left || at.X >= shownRect.Right || at.Y < shownRect.Top || at.Y >= shownRect.Bottom)
-                            continue;
-                        inView++;
-                        quarters[Math.Clamp((int)((at.Y - shownRect.Top) / shownRect.Height * 4), 0, 3)]++;
-                    }
-                    if (_frames % 6 == 0)
-                        GD.Print($"[spores] {name} f{_frames} view {shownRect.Left},{shownRect.Top} petals {petals.Count} inView {inView} quarters {string.Join("/", quarters)}");
-                }
             }
 
             if (name.StartsWith("landing_map", StringComparison.Ordinal) && _frames == 20)
@@ -1913,25 +1795,6 @@ public partial class FxShots : Node
             if (name.Contains("_resize43", StringComparison.Ordinal) && _frames is 21 or 40)
                 GD.Print($"[t4540] f{_frames} window {GetWindow().Size} content {GetWindow().ContentScaleSize} mode {GetWindow().ContentScaleMode} aspect {GetWindow().ContentScaleAspect}");
 
-            // A row "_phantoondies" kills Phantoon once his eye first tracks Samus, as a fatal shot does, and saves a shot
-            // every 8 updates of his death's first part from then.
-            if (name.Contains("_phantoondies", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.Phantoon>().FirstOrDefault() is { } phantoon)
-            {
-                const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                string phase = typeof(Game.Enemies.Phantoon).GetField("_phase", Hidden)!.GetValue(phantoon)!.ToString()!;
-                if (_burstAt < 0 && phase == "EyeTracks")
-                {
-                    phantoon.Health.Take(phantoon.Health.Current);
-                    typeof(Game.Enemies.Phantoon).GetMethod("DiesAtOnce", Hidden)!.Invoke(phantoon, [null]);
-                    _burstAt = _frames;
-                }
-                if (_burstAt >= 0 && (_frames - _burstAt) % 8 == 4 && _frames - _burstAt < 200)
-                {
-                    GD.Print($"[phantoon] f{_frames} dying+{_frames - _burstAt} phase {phase}");
-                    SaveShot($"{name}_dying{_frames - _burstAt:000}");
-                }
-            }
-
             // A row "_wakebomb" has the Bomb Torizo's hand taken away on its second update, as taking its item does: he wakes.
             if (name.Contains("_wakebomb", StringComparison.Ordinal) && _frames == 2)
             {
@@ -1958,25 +1821,6 @@ public partial class FxShots : Node
                     cap.Open();
             }
 
-            // A row "_mblate" starts Mother Brain's seeming death, then ends her second health as that part begins.
-            if (name.Contains("_mblate", StringComparison.Ordinal))
-            {
-                var mb = Everything(_loop).OfType<Game.Enemies.MotherBrain>().First();
-                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
-                if (_frames == 2)
-                {
-                    foreach (var glass in Everything(_loop).OfType<Game.Enemies.MotherBrainGlass>().ToList())
-                        glass.GetType().GetMethod("Vanish", flags)!.Invoke(glass, null);
-                    // As the game does once her glass is gone: her turrets and Rinkas stop too (#4712, #4713).
-                    typeof(Game.Enemies.MotherBrain).GetMethod("SeemToDie", flags)!.Invoke(mb, null);
-                }
-                string stage = typeof(Game.Enemies.MotherBrain).GetProperty("CurrentStage", flags)!.GetValue(mb)!.ToString()!;
-                if (stage == "SecondPhase")
-                    typeof(Game.Enemies.MotherBrain).GetProperty("HeadHealth", flags)!.SetValue(mb, 0);
-                if (_frames % 30 == 0)
-                    GD.Print($"[mblate] f{_frames} stage {stage} late {typeof(Game.Enemies.MotherBrain).GetProperty("LateStage", flags)?.GetValue(mb)} rainbow {typeof(Game.Enemies.MotherBrain).GetProperty("RainbowStage", flags)?.GetValue(mb)} energy {_loop.Session.Player.Inventory.Amount(Game.Data.Amounts.Energy)}");
-            }
-
             // A row "_mbbeams", with "_mblate", keeps Samus's energy full, so that Mother Brain fires her great beam again and
             // again, stands Samus 200 pixels across as each is charged, and saves a shot on the first three updates of each
             // beam's hold on Samus, and on the update each ends and 30 updates after (#5891, #5892).
@@ -2000,21 +1844,6 @@ public partial class FxShots : Node
                     SaveShot($"{name}_beam{_beamsBegun}_end{_frames - _beamEndedAt:00}");
             }
 
-            // A row "_mbfake" starts, on its second update, Mother Brain's seeming death, and logs her stage each update.
-            if (name.Contains("_mbfake", StringComparison.Ordinal))
-            {
-                var mb = Everything(_loop).OfType<Game.Enemies.MotherBrain>().First();
-                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
-                if (_frames == 2)
-                {
-                    foreach (var glass in Everything(_loop).OfType<Game.Enemies.MotherBrainGlass>().ToList())
-                        glass.GetType().GetMethod("Vanish", flags)!.Invoke(glass, null);
-                    // As the game does once her glass is gone: her turrets and Rinkas stop too (#4712, #4713).
-                    typeof(Game.Enemies.MotherBrain).GetMethod("SeemToDie", flags)!.Invoke(mb, null);
-                }
-                GD.Print($"[mbfake] f{_frames} stage {typeof(Game.Enemies.MotherBrain).GetProperty("CurrentStage", flags)!.GetValue(mb)} descent {typeof(Game.Enemies.MotherBrain).GetField("_descent", flags)!.GetValue(mb)} ascent {typeof(Game.Enemies.MotherBrain).GetField("_ascent", flags)!.GetValue(mb)}");
-            }
-
             // A row "_storeshine" stores a shine in Samus on its second update.
             if (name.Contains("_storeshine", StringComparison.Ordinal) && _frames == 2)
                 ((Game.Samus)_loop.Session.Player).StoreShine();
@@ -2036,13 +1865,6 @@ public partial class FxShots : Node
             // A row "_hyper" gives Samus the hyper beam on its second update.
             if (name.Contains("_hyper", StringComparison.Ordinal) && _frames == 2)
                 ((Samus)_loop.Session.Player).GiveHyperBeam();
-
-            // A row "_breakcannons" breaks every Draygon cannon on its second update.
-            if (name.Contains("_breakcannons", StringComparison.Ordinal) && _frames == 2)
-            {
-                foreach (Game.Enemies.DraygonCannon cannon in Everything(_loop).OfType<Game.Enemies.DraygonCannon>())
-                    typeof(Game.Enemies.DraygonCannon).GetMethod("Break", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(cannon, null);
-            }
 
             // A row "_xray" gives Samus the X-ray scope and puts her in it on its tenth update.
             if (name.Contains("_xray", StringComparison.Ordinal) && _frames == 10)
@@ -2208,31 +2030,6 @@ public partial class FxShots : Node
             // A row "_msg-<message>" asks for that message on its 20th update, held as an item's is.
             if (System.Text.RegularExpressions.Regex.Match(name, "_msg-([a-z_]+?)(?=_set-|_at[0-9]|$)") is { Success: true } asked && _frames == 20)
                 _loop.Session.RequestMessage(asked.Groups[1].Value, holdUpdates: 360);
-            // A row "fileselect..._filepage-<question>" turns the choice of saved game to that question (copyto, copyconfirm,
-            // clearconfirm, and on the cartridge's copydone, cleardone) on its 40th update, asking about the first saved game and the second.
-            if (System.Text.RegularExpressions.Regex.Match(name, "_filepage-([a-z]+)") is { Success: true } filePage && _frames == 40)
-            {
-                GameMode select = Everything(_loop).OfType<GameMode>().First(mode => mode is Game.Menus.FileSelectMode or Game.Menus.SavedGamesMode);
-                Type of = select.GetType(), asking = of.GetNestedType("Asking", BindingFlags.NonPublic)!;
-                void Set(string field, object value) => of.GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(select, value);
-                Set("_from", 0);
-                Set("_to", 1);
-                // As play asks them: the first saved game to copy over is pointed at, and NO is chosen.
-                Set(select is Game.Menus.SavedGamesMode ? "_target" : "_dataRow", 1);
-                Set("_yes", false);
-                object filePageAsked = Enum.Parse(asking, filePage.Groups[1].Value, ignoreCase: true);
-                of.GetMethod("Show", BindingFlags.NonPublic | BindingFlags.Instance, [asking])!.Invoke(select, [filePageAsked]);
-            }
-
-            // A row "options..._optpage-<page>" turns the cartridge's options to that page (special, buttons) on its 40th update.
-            if (System.Text.RegularExpressions.Regex.Match(name, "_optpage-([a-z]+)") is { Success: true } optPage && _frames == 40)
-            {
-                Game.Menus.OptionsMode options = Everything(_loop).OfType<Game.Menus.OptionsMode>().First();
-                Type pages = typeof(Game.Menus.OptionsMode).GetNestedType("Page", BindingFlags.NonPublic)!;
-                object shown = Enum.Parse(pages, optPage.Groups[1].Value, ignoreCase: true);
-                typeof(Game.Menus.OptionsMode).GetMethod("Show", BindingFlags.NonPublic | BindingFlags.Instance, [pages])!.Invoke(options, [shown]);
-            }
-
             // A row "_startseq-<Node>" starts the room's sequence of that name on its 20th update.
             if (System.Text.RegularExpressions.Regex.Match(name, "_startseq-([A-Za-z]+)") is { Success: true } sequence && _frames == 20)
             {
@@ -2256,40 +2053,9 @@ public partial class FxShots : Node
                     halfwayRoom.Terrain.TakeHitOnSecondBlock(new Hit(1, HitSide.Player, new HitKind(Game.Data.HitKinds.Beam)), column, 1);
             }
 
-            // A row "importsave..._row<N>" puts IMPORT's cursor on the file's saved game N (from 0) on its 30th update (#4944).
-            if (name.StartsWith("importsave", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.Match(name, "_row([0-9])") is { Success: true } importRow && _frames == 30)
-            {
-                Game.Menus.ImportSaveMode import = Everything(_loop).OfType<Game.Menus.ImportSaveMode>().First();
-                typeof(Game.Menus.ImportSaveMode).GetField("_row", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(import, int.Parse(importRow.Groups[1].Value));
-                typeof(Game.Menus.ImportSaveMode).GetMethod("PlaceCursor", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(import, []);
-            }
-
-            // A row "optionsmenu..._page<N>" opens the options menu's page N (from 1, after the first page, which lists them) on
-            // its first update, its row "_row<M>" (from 1); a row "pauseopts..._page<N>" on its 180th, the options laid over
-            // the pause screen by then.
-            if (System.Text.RegularExpressions.Regex.Match(name, "^(optionsmenu|pauseopts)[a-z]*_page([0-9]+)(?:_row([0-9]+))?") is { Success: true } page
-                && _frames == (page.Groups[1].Value == "pauseopts" ? 180 : 1))
-            {
-                Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
-                int row = page.Groups[3].Success ? int.Parse(page.Groups[3].Value) - 1 : 0;
-                ((Engine.Ui.OptionsBook)typeof(Game.Menus.OptionsMenuMode).GetField("_book", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!).Show(int.Parse(page.Groups[2].Value), row);
-            }
-
-            // A row "optionsmenu..._pagenamed-<page>" opens the options menu's page of that name on its first update (#4927), its row "_row<M>" (from 1).
-            if (System.Text.RegularExpressions.Regex.Match(name, "^optionsmenu.*_pagenamed-(.+?)(?:_row([0-9]+))?$") is { Success: true } named && _frames == 1)
-            {
-                Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
-                Engine.Ui.OptionsBook book = ((Engine.Ui.OptionsBook)typeof(Game.Menus.OptionsMenuMode).GetField("_book", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!);
-                book.Show(book.Named(named.Groups[1].Value), named.Groups[2].Success ? int.Parse(named.Groups[2].Value) - 1 : 0);
-            }
-
-            // A row "optionsmenu..._search-<letters>" asks for the Filter page's search on its 10th update and types the
-            // letters, and Enter, as real key presses on its 20th (#4927).
+            // A row "optionsmenu..._search-<letters>" types the letters, and Enter, as real key presses on its 20th update (#4927).
             if (System.Text.RegularExpressions.Regex.Match(name, "^optionsmenu.*_search-([a-z]+)") is { Success: true } searched)
             {
-                Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
-                if (_frames == 10)
-                    typeof(Game.Menus.OptionsMenuMode).GetMethod("AskPresetSearch", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, []);
                 if (_frames == 20)
                 {
                     foreach (char letter in searched.Groups[1].Value)
@@ -2302,19 +2068,10 @@ public partial class FxShots : Node
                         Input.ParseInputEvent(new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, Pressed = down });
                     Input.FlushBufferedEvents();
                 }
-
-                // "_pick" then presses the first preset listed on its 40th update, as confirm does, and shows what it set.
-                if (name.Contains("_pick", StringComparison.Ordinal) && _frames == 40)
-                {
-                    Engine.Ui.OptionsRow[] rows = ((Engine.Ui.OptionsBook)typeof(Game.Menus.OptionsMenuMode).GetField("_book", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!).Rows;
-                    rows[1].Changes!(1);
-                    Game.Settings.ShownSettings.Apply(_loop.Session);
-                    ((Engine.Ui.IOptionsLook)typeof(Game.Menus.OptionsMenuMode).GetField("_look", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!).ShowValues();
-                }
             }
 
             // A row "titlemods..._type-<letters>" types the letters on the keyboard, and Enter, as real key presses through
-            // Godot's input, 30 updates after its last tap, and says what the page of mods made of them (#4859).
+            // Godot's input, 30 updates after its last tap (#4859).
             if (System.Text.RegularExpressions.Regex.Match(name, "_type-([a-z]+)") is { Success: true } typed && name.StartsWith("titlemods", StringComparison.Ordinal))
             {
                 int at = ModsTaps(name).Keys.Max() + 30;
@@ -2329,14 +2086,6 @@ public partial class FxShots : Node
                     foreach (bool down in new[] { true, false })
                         Input.ParseInputEvent(new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, Pressed = down });
                     Input.FlushBufferedEvents();
-                }
-
-                if (_frames == at + 1 || _frames == at + 10)
-                {
-                    Game.Menus.ModsMode mods = Everything(_loop).OfType<Game.Menus.ModsMode>().First();
-                    object? entry = typeof(Game.Menus.ModsMode).GetField("_entry", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mods);
-                    object? search = typeof(Game.Menus.ModsMode).GetField("_search", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mods);
-                    GD.Print($"[type] f{_frames} entry {(entry is LineEdit line ? $"open, text \"{line.Text}\", focused {line.HasFocus()}, in {line.GetViewport().GetType().Name} {line.GetViewport().Name}, its focus {line.GetViewport().GuiGetFocusOwner()?.Name}, its input off {line.GetViewport().GuiDisableInput}, path {line.GetPath()}" : "closed")}, search \"{search}\"");
                 }
             }
 
@@ -2374,44 +2123,6 @@ public partial class FxShots : Node
             {
                 Engine.World.Room broken = Everything(_loop).OfType<Engine.World.Room>().First();
                 broken.Terrain.TakeHit(new Hit(1, HitSide.Player, new HitKind("speed_boost")), new PixelRect(0, 0, 4096, 4096), atOnce: true);
-            }
-
-            // A row "_fire-<EnemyClass>-<shot>" has the first enemy of that class fire that shot toward Samus every 20 frames.
-            if (System.Text.RegularExpressions.Regex.Match(name, "_fire-([A-Za-z]+)-([a-z_]+)") is { Success: true } firing && _frames % 20 == 10)
-            {
-                foreach (Engine.Actors.Enemy shooter in Everything(_loop).OfType<Engine.Actors.Enemy>().Where(e => e.GetType().Name == firing.Groups[1].Value).OrderBy(e => Math.Abs(e.Position.X.Whole - _loop.Session.Player.Position.X.Whole) + Math.Abs(e.Position.Y.Whole - _loop.Session.Player.Position.Y.Whole)).Take(1))
-                {
-                    var samusAt = _loop.Session.Player.Position;
-                    int across = samusAt.X.Whole < shooter.Position.X.Whole ? -2 : 2;
-                    typeof(Engine.Actors.Enemy).GetMethod("Fire", BindingFlags.NonPublic | BindingFlags.Instance)!
-                        .Invoke(shooter, [firing.Groups[2].Value, shooter.Position, new Engine.Shared.PixelVelocity(Pixels.FromWhole(across), Pixels.Zero), false]);
-                }
-            }
-
-            if (_frames is 10 or 60 && System.Text.RegularExpressions.Regex.Match(name, "^browse-([a-z_]+?)(?=_every|_at|$)") is { Success: true } browse)
-            {
-                const BindingFlags Within = BindingFlags.NonPublic | BindingFlags.Instance;
-                string id = browse.Groups[1].Value;
-                var browsed = (Game.Menus.ModsMode)_loop.Session.Mode;
-                var clips = _loop.Session.Service<Game.Menus.OfferedClips>();
-                var listed = new Engine.Values.ModRepositoryData();
-                listed.Deserialize(File.ReadAllText(Engine.Tests.RepositoryFolder.Of("Mods", ModRepository.Manifest)));
-                List<RepositoryMod> offered = [.. listed.Mods.Select(mod => new RepositoryMod("tree", "commit", ModRepository.Described(mod.Key, mod.Value, "MrJackSpade/SuperMetroidDecomp")))];
-                RepositoryMod shown = offered.Single(mod => mod.Id == id);
-                if (_frames == 10)
-                {
-                    typeof(Game.Menus.ModsMode).GetField("_offered", Within)!.SetValue(browsed, offered);
-                    typeof(Game.Menus.ModsMode).GetField("_onTabs", Within)!.SetValue(browsed, false);
-                    ((HashSet<(string, string, string)>)typeof(Game.Menus.OfferedClips).GetField("_held", Within)!.GetValue(clips)!).Add((shown.Repository, id, "commit"));
-                    MethodInfo open = typeof(Game.Menus.ModsMode).GetMethod("Open", Within)!;
-                    open.Invoke(browsed, [Enum.Parse(open.GetParameters()[0].ParameterType, "Browse"), null, 2 + offered.OrderBy(static mod => mod.Manifest.Name, StringComparer.OrdinalIgnoreCase).ToList().IndexOf(shown)]);
-                }
-                else
-                {
-                    IReadOnlyList<(string, byte[])> files = ModClip.FilesIn(File.ReadAllBytes(Engine.Tests.RepositoryFolder.Of("Mods", ModRepository.Clips, id + ModClip.Ending)));
-                    typeof(Game.Menus.OfferedClips).GetField("_bringing", Within)!.SetValue(clips,
-                        ((RepositoryMod, System.Threading.Tasks.Task<IReadOnlyList<(string, byte[])>>)?)(shown, System.Threading.Tasks.Task.FromResult(files)));
-                }
             }
 
             if (_frames == 0 && name.StartsWith("clip-", StringComparison.Ordinal))

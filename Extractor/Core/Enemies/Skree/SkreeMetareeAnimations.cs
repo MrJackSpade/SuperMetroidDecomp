@@ -23,7 +23,7 @@ internal static partial class SkreeMetareeAnimations
         [P.SkreePreparingAttack] = PreparingAttack(EnemyFrameId.SkreeFacingViewer, EnemyFrameId.SkreeWingsFlared),
         [P.SkreeDiving] = DiveStart,
         [P.SkreeDivingSpin] = DivingSpin(EnemyFrameId.SkreeTurningOblique, EnemyFrameId.SkreeEdgeOn, EnemyFrameId.SkreeReturningOblique, EnemyFrameId.SkreeFacingViewer),
-    });
+    }, EveryMember.Of<SkreeMetareeSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at, each segment played whole; a dive's

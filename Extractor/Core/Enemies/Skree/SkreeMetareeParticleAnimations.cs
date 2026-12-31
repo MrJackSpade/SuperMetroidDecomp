@@ -22,7 +22,7 @@ internal static partial class SkreeMetareeParticleAnimations
         [
             Hold(EnemyProjectileFrameId.MetareeDebris),
         ],
-    });
+    }, EveryMember.Of<SkreeMetareeParticleSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<SkreeMetareeParticleSegment, Animation<SkreeMetareeParticleSegment>> StartingAt { get; } = new Dictionary<SkreeMetareeParticleSegment, Animation<SkreeMetareeParticleSegment>>

@@ -88,6 +88,7 @@ local rest_told: number? = nil
 local feel_told: number? = nil
 local steady_told: boolean? = nil
 local pulled = false
+local fresh_told = true
 
 -- Begins again where the look is shown in a room it was not shown in before.
 local function begin(look)
@@ -110,6 +111,7 @@ local function begin(look)
 	pushes_told = 0
 	rest_told, feel_told, steady_told = nil, nil, nil
 	pulled = false
+	fresh_told = true
 end
 
 -- A number as the graphics card and the pull request's code hold it, in 32 bits.
@@ -287,6 +289,10 @@ local function begin_frame(look)
 	end
 	if pushes_told > 0 then
 		pass:set("pushes", 0)
+	end
+	if pulled and fresh_told then
+		pass:set("fresh", 0)
+		fresh_told = false
 	end
 	bodies_told, pushes_told = 0, 0
 end

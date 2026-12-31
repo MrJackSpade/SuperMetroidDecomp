@@ -46,10 +46,6 @@ public abstract partial class PlayedGame
     /// <param name="file">The look's data file, as <see cref="Look"/> takes it.</param>
     public ShownLook? LookOrNone(string file) => ShownLook.FoundIn(Room, file);
 
-    /// <summary>The bits of the kind <paramref name="kind"/> the room's looks have thrown and not yet let go, those still waiting among them.</summary>
-    /// <param name="kind">The bits' name in the look, such as <c>spark</c>; one never thrown gives none.</param>
-    public IReadOnlyList<ThrownBit> Bits(string kind) => ThrownBit.In(Room, kind);
-
     /// <summary>The HUD over the room, while a menu or a message is over it too; the check fails where play shows none.</summary>
     public Hud Hud
     {

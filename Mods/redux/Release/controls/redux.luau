@@ -106,14 +106,20 @@ local function keep_angle(wants, inputs, situation)
 	end
 end
 
--- The next of the round.
-local function after(item: string): string
-	return ROUND[(table.find(ROUND, item) :: number) % #ROUND + 1]
+-- The next of the round that she has collected, whatever she has left of it, as Redux's next item goes ($90:C52D); with none, the same.
+local function after(item: string, owns: { [string]: boolean }): string
+	local at = table.find(ROUND, item) :: number
+	for step = 1, #ROUND do
+		local next = ROUND[(at + step - 1) % #ROUND + 1]
+		if owns[next] then
+			return next
+		end
+	end
+	return item
 end
 
 -- Arms her with the chosen item while ARM is held, and puts it away after. What is armed is known an update after it is asked for.
--- The next item is taken out for an update even without ARM: so one she has none of is passed over at once, and the missiles chosen
--- are the ones shown as ready.
+-- One she has collected and has none left of is armed all the same, and the shot fires nothing ($90:C4FD, $90:BF20).
 local function arm(self: any, wants: any, inputs, situation)
 	local was_played = played.updates ~= self.played
 	self.played = played.updates
@@ -129,9 +135,6 @@ local function arm(self: any, wants: any, inputs, situation)
 	-- What was asked for is ARM's though the scope or another has her by now.
 	if was_played and self.asked ~= nil and armed == self.asked then
 		self.out = armed
-	elseif settled and self.asked ~= nil then
-		self.chosen = after(self.chosen)
-		self.seeks -= 1
 	end
 	if settled then
 		if armed ~= self.out then
@@ -144,15 +147,12 @@ local function arm(self: any, wants: any, inputs, situation)
 		if armed == self.out then
 			self.puts_away = false
 		end
-		if armed == self.chosen then
-			self.seeks = 0
-		end
 	end
 	self.asked = nil
 
 	-- Pressed while the game is paused, the button is the pause screen's.
 	if was_played and self.pressed_next and free then
-		self.chosen, self.seeks = after(self.chosen), #ROUND
+		self.chosen = after(self.chosen, situation.owns)
 		self.puts_away = self.puts_away or (armed ~= "" and armed ~= self.out)
 	end
 	self.pressed_next = inputs.item_select.pressed
@@ -176,9 +176,8 @@ local function arm(self: any, wants: any, inputs, situation)
 	-- The grapple's line is let go of with the shot, and not with ARM or the next item ($90:DD3D).
 	local line = armed == "grapple_beam" and shot.held and not shot.pressed
 
-	-- With no shot asked for now or just before, none is fired as an item taken out without ARM.
-	local seeks = self.seeks > 0 and self.let_go >= LET_GO
-	if settled and not borrows and armed ~= self.chosen and ((ready and (shot.pressed or not shot.held)) or seeks) then
+	local spent = ready and not in_ball and situation.owns[self.chosen] == true and not situation.may_take[self.chosen]
+	if settled and not borrows and not spent and armed ~= self.chosen and ready and (shot.pressed or not shot.held) then
 		wants[CHOOSE[self.chosen]] = TAPPED
 		self.asked = self.chosen
 	elseif armed ~= "" and armed == self.out then
@@ -188,11 +187,14 @@ local function arm(self: any, wants: any, inputs, situation)
 		wants.item_cancel.pressed = true
 	end
 	-- So is one pressed with ARM that finds the item not armed.
-	if shot.held and not in_ball and armed ~= self.chosen and self.asked == nil then
+	if shot.held and not in_ball and not spent and armed ~= self.chosen and self.asked == nil then
 		self.beams = true
 	end
 	if shot.held then
 		wants.special_attack = inputs.item_select
+	end
+	if spent then
+		wants.use_in_hand = false
 	end
 	-- An item is back for an update after the scope, though ARM is not held: the shot is the beam's all the same, and one pressed
 	-- as the scope is looked through is not kept for then.
@@ -201,9 +203,15 @@ local function arm(self: any, wants: any, inputs, situation)
 	end
 end
 
+-- The HUD shows the item the next item chose, armed or not and whatever she has left of it, once she has collected it, as Redux's does
+-- ($80:9C56), and sounds as that changes.
+function Redux.shown(self): string?
+	return self.shows
+end
+
 function Redux.step(self, inputs, situation)
 	if self.chosen == nil then
-		self.chosen, self.let_go, self.out, self.puts_away, self.seeks = ROUND[1], LET_GO, "", true, 0
+		self.chosen, self.let_go, self.out, self.puts_away = ROUND[1], LET_GO, "", true
 	end
 
 	-- Item cancel is asked for where the quick morph is there to take it. An open scope is aimed with down, and stays the scope's.
@@ -225,6 +233,7 @@ function Redux.step(self, inputs, situation)
 		use_xray = inputs.xray,
 	} :: any
 	arm(self, wants, inputs, situation)
+	self.shows = if situation.owns[self.chosen] then self.chosen else ""
 	if inputs.aim.held then
 		keep_angle(wants, inputs, situation)
 	end

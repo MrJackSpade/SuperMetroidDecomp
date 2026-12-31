@@ -25,7 +25,7 @@ internal static partial class WaverAnimations
         ],
         [P.SpinningFacingLeft] = Spinning(EnemyFrameId.WaverRollingFacingLeftEdgeOn, EnemyFrameId.WaverRollingFacingLeftTilted, EnemyFrameId.WaverRollingFacingLeftUnderside, EnemyFrameId.WaverRollingFacingLeftTurningBack),
         [P.SpinningFacingRight] = Spinning(EnemyFrameId.WaverRollingFacingRightEdgeOn, EnemyFrameId.WaverRollingFacingRightTilted, EnemyFrameId.WaverRollingFacingRightUnderside, EnemyFrameId.WaverRollingFacingRightTurningBack),
-    });
+    }, EveryMember.Of<WaverSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<WaverSegment, Animation<WaverSegment>> StartingAt { get; } = new Dictionary<WaverSegment, Animation<WaverSegment>>

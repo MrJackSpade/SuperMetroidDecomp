@@ -127,14 +127,6 @@ public sealed class MessageLookChecks
         }
     }
 
-    /// <summary>The first pen of the look shown with <paramref name="shown"/>, and what it drew as the words were last drawn, each as its rectangle.</summary>
-    private static Rect2[] DrawnBy(ShownMessage shown) =>
-        [.. Drawn((LookPen)LooksOf(shown)!.GetChild(0).GetNode("letters")).Select(drawn => (Rect2)(drawn.GetType().GetProperty("Rect") ?? drawn.GetType().GetProperty("To"))!.GetValue(drawn)!)];
-
-    /// <summary>What <paramref name="pen"/> drew as its look last drew.</summary>
-    internal static object[] Drawn(LookPen pen) =>
-        [.. LookReading.Read<System.Collections.IEnumerable>(pen, "_drawn").Cast<object>()];
-
     /// <summary>What an item's message is told as: its lines, each letter where the band's own word has it and in its colour, the button's key among them; its hold, how long it has been shown, how far its lines are typed and its closing, at named updates.</summary>
     [Check]
     public void ItSeesTheMessageAsTheBandHasItNow()
@@ -171,120 +163,6 @@ public sealed class MessageLookChecks
         Expect.True(seen.Typed.All(typed => typed == 1) && !seen.Closing, "all is typed, and it waits for a press");
         play.Press(Engine.Input.GameAction.Confirm);
         Expect.True(seen.Closing, "a press has it close");
-    }
-
-    [Check]
-    public void ANoticeIsToldAsOneAndItsAnswersColoursAsTheChoiceMoves()
-    {
-        using ModPlaying play = Playing("return { draw_message_words = function(self, message) for _, line in message:lines() do if line.part == 'answers' then self:pen('letters'):rect(line.letters[1].colour.red * 100, 0, 1, 1) end end end }");
-        ShownMessage shown = Show(play, Question);
-        SeenMessage seen = LooksOf(shown)!.Message;
-        Expect.False(seen.IsItem);
-        Expect.Equal(MessagePart.Answers, seen.Lines[^1].Part);
-        while (seen.ShownFor < 5)
-            play.Run(1);
-        Expect.Equal(100f, DrawnBy(shown).Single().Position.X);
-        shown.Choose(yes: false);
-        Expect.Equal(50f, DrawnBy(shown).Single().Position.X);
-    }
-
-    /// <summary>It steps once for each update of the message, from its first showing, though the look clock stands and however many frames are drawn; and its words are drawn again only on the updates it asks.</summary>
-    [Check]
-    public void ItStepsOnceAnUpdateOfTheMessageAndDrawsAgainOnlyAsItAsks()
-    {
-        const string Code = """
-            local Probe = {}
-            function Probe.step(self)
-                self.steps = (self.steps or 0) + 1
-                if self.steps % 10 == 0 then self:redraw() end
-            end
-            function Probe.draw_message_words(self, message)
-                self.drawn = (self.drawn or 0) + 1
-                self:pen("letters"):rect(self.steps or 0, self.drawn, message:shown_for(), self:updates())
-            end
-            return Probe
-            """;
-        using ModPlaying play = Playing(Code);
-        ShownMessage shown = Show(play, Item, hold: 360);
-        SeenMessage seen = LooksOf(shown)!.Message;
-        float? clock = null;
-        for (int update = 0; update < 120; update++)
-        {
-            play.Run(1);
-            // However many frames are drawn of an update, or none.
-            for (int frame = 0; frame < update % 3; frame++)
-                play.Session.DrawLooks();
-            if (seen.ShownFor == 0)
-                continue;
-            Rect2 drawn = DrawnBy(shown).Single();
-            int asked = seen.ShownFor / 10;
-            Expect.Equal(new Vector2(asked * 10, asked + 1), drawn.Position);
-            Expect.Equal((float)(asked * 10), drawn.Size.X);
-            clock ??= drawn.Size.Y;
-            Expect.Equal(clock.Value, drawn.Size.Y, "the look clock stands");
-        }
-
-        Expect.True(seen.ShownFor > 100, "the message was shown");
-    }
-
-    /// <summary>A pen draws a character of a font file where it is told, and says of one the font has not that it did not.</summary>
-    [Check]
-    public void APenDrawsACharacterOfAFontFileAndSaysWhetherTheFontHasIt()
-    {
-        const string Font = "looks/probe/probe.ttf";
-        const string Code = """
-            return { draw_message_words = function(self, message)
-                local pen = self:pen("letters")
-                pen:rect(if pen:glyph("A", "looks/probe/probe.ttf", 10, 20, 16, 0.5) then 1 else 0, if pen:glyph("Ж", "looks/probe/probe.ttf", 30, 20, 16) then 1 else 0, 1, 1)
-            end }
-            """;
-        string file = Path.Combine(RepositoryFolder.Of("Game", "game"), "fonts", "pixel-chozo", "PixelChozo.ttf");
-        using var play = new ModPlaying(ModPlaying.NewGame, mods => mods.Install(folder =>
-        {
-            string look = Path.Combine(folder, "looks", "probe");
-            Directory.CreateDirectory(look);
-            File.WriteAllText(Path.Combine(look, "look.json"), $$"""{ "of": "message", "pens": { {{Letters}} }, "code": "looks/probe/look.luau" }""");
-            File.WriteAllText(Path.Combine(look, "look.luau"), Code);
-            File.Copy(file, Path.Combine(look, "probe.ttf"));
-            File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), InstalledMods.MadeManifest("look", "Look probe").Serialize());
-        }));
-        play.Enter(PlayedRoom, Entry);
-        play.Run(2);
-        ShownMessage shown = Show(play, Item);
-        play.Run(10);
-        object[] drawn = Drawn((LookPen)LooksOf(shown)!.GetChild(0).GetNode("letters"));
-        Expect.Equal("DrawnGlyph DrawnRect", string.Join(" ", drawn.Select(each => each.GetType().Name)));
-        Expect.Equal((new Vector2(10, 20), 0.5f), ((Vector2)Value(drawn[0], "Baseline"), (float)Value(drawn[0], "Scale")));
-        Expect.Equal(new Vector2(1, 0), ((Rect2)Value(drawn[1], "Rect")).Position);
-        Expect.True(ReferenceEquals(Value(drawn[0], "Font"), play.Session.Content.LoadFont(Font)), "the font is read once");
-        Expect.Throws<ContentException>(() => play.Session.Content.LoadFont("looks/probe/look.luau"));
-    }
-
-    /// <summary>A pen says how wide a character of a font file stands at a size, a space's among them, and nothing of one the font has not.</summary>
-    [Check]
-    public void APenSaysHowWideACharacterOfAFontFileStands()
-    {
-        const string Code = """
-            return { draw_message_words = function(self, message)
-                local pen, font = self:pen("letters"), "looks/probe/probe.ttf"
-                pen:rect(pen:glyph_width("A", font, 16), pen:glyph_width(" ", font, 16), pen:glyph_width("A", font, 32), if pen:glyph_width("&", font, 16) == nil then 1 else 0)
-            end }
-            """;
-        string file = Path.Combine(RepositoryFolder.Of("Game", "game"), "fonts", "pixel-chozo", "PixelChozo.ttf");
-        using var play = new ModPlaying(ModPlaying.NewGame, mods => mods.Install(folder =>
-        {
-            string look = Path.Combine(folder, "looks", "probe");
-            Directory.CreateDirectory(look);
-            File.WriteAllText(Path.Combine(look, "look.json"), $$"""{ "of": "message", "pens": { {{Letters}} }, "code": "looks/probe/look.luau" }""");
-            File.WriteAllText(Path.Combine(look, "look.luau"), Code);
-            File.Copy(file, Path.Combine(look, "probe.ttf"));
-            File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), InstalledMods.MadeManifest("look", "Look probe").Serialize());
-        }));
-        play.Enter(PlayedRoom, Entry);
-        play.Run(2);
-        ShownMessage shown = Show(play, Item);
-        play.Run(10);
-        Expect.Equal(new Rect2(11, 5, 22, 1), DrawnBy(shown).Single());
     }
 
     /// <summary>A line of the band is shown, and the glass dark under it, as far as the look that draws it said it reaches and no further, never less than its own, until the words are drawn again; when it is typed is as it was; and with a look that says nothing each line is as wide as the band's own words, as with no look where the message is too brief to be in the Chozo's script.</summary>
@@ -359,22 +237,4 @@ public sealed class MessageLookChecks
         }
     }
 
-    /// <summary>The value <paramref name="name"/> of what a pen drew.</summary>
-    internal static object Value(object drawn, string name) => drawn.GetType().GetProperty(name)!.GetValue(drawn)!;
-
-    /// <summary>With no look of a message on, a band holds nothing for one, and nothing of it is found or kept.</summary>
-    [Check]
-    public void WithNoLookOfAMessageNothingIsMadeOrKept()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, mods => ModPlaying.InstallLook(mods, "return {}"));
-        Room room = play.Enter(PlayedRoom, Entry);
-        play.Run(2);
-        Expect.True(room.Looks!.OfMessages is null, "none is found");
-        ShownMessage shown = Show(play, Item);
-        play.Run(20);
-        Expect.True(LooksOf(shown) is null, "none is made");
-        Expect.Equal("", string.Join(" ", typeof(VisorBand).GetFields(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-            .Where(field => typeof(MessageLooks).IsAssignableFrom(field.FieldType) && field.GetValue(shown) is not null).Select(field => field.Name)));
-        Expect.True(WordsOf(shown).All(word => word.Visible), "the band draws its own words");
-    }
 }

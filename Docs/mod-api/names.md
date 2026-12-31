@@ -478,6 +478,7 @@ The rules a control scheme may play by, as a mod's scheme lists them under `rule
 | `keeps_angle` | While a diagonal is asked for she keeps to it: up and down do not aim her away from it, but crouch her and stand her up once she aims that way already, and a spin jump goes on spinning. Rolled up in the ball it is both diagonals, as a crystal flash asks for. |
 | `readies_ammunition` | Ammunition is out only while `ready_ammunition` is held, with nothing to choose first: the next item is then the other of the Missiles and the Super Missiles, and asked for with a full charge it lets loose the beam's special attack. |
 | `settles_running` | The scheme says itself whether she runs, by `run`: the player's AUTO RUN is not added to it, and the run toggled has her walk where it says she runs. |
+| `shows_its_choice` | The HUD shows what the scheme's code says is chosen (its `shown`), as Redux's shows the item its next item chose whether or not it is armed ($80:9C56), and sounds as that changes: arming it or putting it away sounds nothing. |
 
 ## Sounds
 

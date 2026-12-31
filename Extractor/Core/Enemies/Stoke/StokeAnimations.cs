@@ -49,7 +49,7 @@ internal static partial class StokeAnimations
             Cue(new(K.SpitFireball, HorizontalDirection.Right)),
             Show(EnemyFrameId.StokeSpittingRight, 16),
         ],
-    });
+    }, EveryMember.Of<StokeSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at: a walk's entry cue once, then its poses

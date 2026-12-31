@@ -29,7 +29,7 @@ internal static partial class NuclearWaffleProjectileAnimations
             Show(EnemyProjectileFrameId.NuclearWaffleFireballBlazingRinged, 3),
             Show(EnemyProjectileFrameId.NuclearWaffleFireballMottledSparse, 3),
         ],
-    });
+    }, EveryMember.Of<NuclearWaffleProjectileSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<NuclearWaffleProjectileSegment, Animation<NuclearWaffleProjectileSegment>> StartingAt { get; } = new Dictionary<NuclearWaffleProjectileSegment, Animation<NuclearWaffleProjectileSegment>>

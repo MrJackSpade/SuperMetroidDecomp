@@ -18,7 +18,7 @@ internal static partial class MotherBrainTopTubeAnimations
         [P.TopLeft] = [Show(EnemyProjectileFrameId.MotherBrainTopTubeTopLeft)],
         [P.TopMiddleLeft] = [Show(EnemyProjectileFrameId.MotherBrainTopTubeTopMiddleLeft)],
         [P.TopMiddleRight] = [Show(EnemyProjectileFrameId.MotherBrainTopTubeTopMiddleRight)],
-    });
+    }, EveryMember.Of<MotherBrainTopTubeSegment>());
 
     /// <summary>Each tube's animation: its pose, held.</summary>
     internal static IReadOnlyDictionary<MotherBrainTopTubeSegment, Animation<MotherBrainTopTubeSegment>> StartingAt { get; } =

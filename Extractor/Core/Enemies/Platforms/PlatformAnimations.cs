@@ -69,7 +69,7 @@ internal static partial class PlatformAnimations
             Show(EnemyFrameId.TripperThrustingRightJetMedium, 7),
             Show(EnemyFrameId.TripperThrustingRightJetLong, 8),
         ],
-    });
+    }, EveryMember.Of<PlatformSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at: its heading cue, then the lights, hover or

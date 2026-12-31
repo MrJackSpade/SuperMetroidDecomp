@@ -44,7 +44,7 @@ internal static partial class BoyonAnimations
                 EnemyFrameId.BoyonBouncingStarSpread, EnemyFrameId.BoyonBouncingStarSpiked,
                 EnemyFrameId.BoyonBouncingStarSpread, EnemyFrameId.BoyonBouncingStarShaped),
         ],
-    });
+    }, EveryMember.Of<BoyonSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at (#2275): each raises its own entry cues

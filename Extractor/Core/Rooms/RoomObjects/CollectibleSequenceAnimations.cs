@@ -59,7 +59,7 @@ internal static partial class CollectibleSequenceAnimations
                 Show(ShotBlockObjectDraws.Breakup(BlockArrangement.Single, BlockBreakupStage.Rock), CollectibleTimingDefinitions.RespawnImageUpdates),
             ],
             [C.PickedUpEmpty] = [Show(RoomObjectCollectibleDrawDefinitions.Empty, CollectibleTimingDefinitions.PickedUpEmptyUpdates)],
-        });
+        }, EveryMember.Of<CollectibleSequence>());
 
     /// <summary>A Chozo orb's pulse, again and again until a shot breaks the orb.</summary>
     internal static Animation<CollectibleSequence> OrbPulsing { get; } = Animation<CollectibleSequence>.Looping([Segments.Whole(C.OrbPulsing)]);

@@ -20,7 +20,7 @@ internal static partial class WreckedShipGhostAnimations
             Show(EnemyFrameId.WreckedShipGhostWispsCurling, 16),
             Show(EnemyFrameId.WreckedShipGhostWispsStretched, 16),
         ],
-    });
+    }, EveryMember.Of<WreckedShipGhostSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<WreckedShipGhostSegment, Animation<WreckedShipGhostSegment>> StartingAt { get; } = new Dictionary<WreckedShipGhostSegment, Animation<WreckedShipGhostSegment>>

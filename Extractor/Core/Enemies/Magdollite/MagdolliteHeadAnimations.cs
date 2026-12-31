@@ -111,7 +111,7 @@ internal static partial class MagdolliteHeadAnimations
             Show(EnemyFrameId.MagdolliteHeadFacingRightMid, 5),
             Cue(new MagdolliteHeadCue.Signal(K.FinishEmerge)),
         ],
-    });
+    }, EveryMember.Of<MagdolliteHeadSegment>());
 
     /// <summary>The pixels the pillar rises or lowers in a submerge or emerge, one a play of its mound's step.</summary>
     private const int PillarTravel = 24;

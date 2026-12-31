@@ -27,7 +27,7 @@ internal static partial class WorkRobotLaserAnimations
             Show(EnemyProjectileFrameId.WorkRobotLaserFlareRingFading, 4),
             Show(EnemyProjectileFrameId.WorkRobotLaserFlareRing, 4),
         ],
-    });
+    }, EveryMember.Of<WorkRobotLaserSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at: the flare once, then the ring looping (#2276).</summary>
     internal static IReadOnlyDictionary<WorkRobotLaserSegment, Animation<WorkRobotLaserSegment>> StartingAt { get; } = new Dictionary<WorkRobotLaserSegment, Animation<WorkRobotLaserSegment>>

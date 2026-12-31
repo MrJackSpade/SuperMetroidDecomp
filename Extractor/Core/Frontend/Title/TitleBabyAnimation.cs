@@ -20,7 +20,7 @@ internal static partial class TitleBabyAnimation
                 .. Pulsing(), .. Pulsing(), .. Pulsing(), .. Pulsing(), .. Crying(RoomSound.BabyMetroidHitchedCry),
                 .. Pulsing(), .. Pulsing(), .. Pulsing(), .. Crying(RoomSound.BabyMetroidLowCry),
             ],
-        });
+        }, EveryMember.Of<TitleBabySegment>());
 
     /// <summary>The animation the Baby plays for as long as the title shows: every look and cry, again and again.</summary>
     internal static Animation<TitleBabySegment> Playing { get; } =

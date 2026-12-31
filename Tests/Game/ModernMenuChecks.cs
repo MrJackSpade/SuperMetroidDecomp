@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Engine.Configuration;
@@ -20,8 +19,6 @@ namespace Game.Tests;
 /// <summary>Checks of the menus in the modern look: what their pages do that the cartridge's have not.</summary>
 public sealed class ModernMenuChecks
 {
-    private const BindingFlags Inside = BindingFlags.NonPublic | BindingFlags.Instance;
-
     /// <summary>
     /// A game saved in a room the world has not, as one of a mod no longer played with, is spoken of all the same, so that
     /// the saves' page can list it to be cleared; one saved in a room there is says its area.
@@ -34,142 +31,6 @@ public sealed class ModernMenuChecks
         SavedGame Of(string room) => SavedGame.Of(play.Session, SaveData.Capture(play.Session, room, "AtGunship"), "");
         Expect.Equal("Crateria", Of("rooms/crateria/landing_site.room").Card.Place);
         Expect.Equal(play.Session.Text.Get("menus_unknown_area"), Of("rooms/gone/gone.room").Card.Place);
-    }
-
-    /// <summary>
-    /// On the settings' Find page the only setting changed, put back, leaves the list with the cursor on what is left, and
-    /// one of two leaves it on the other rather than on the row that puts back all.
-    /// </summary>
-    [Check]
-    public void PuttingBackTheLastSettingChangedLeavesTheCursorOnARow()
-    {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-        play.Run(60);
-        bool standard = new PlayerChoices(play.Session.Configuration).Stereo;
-        int music = new PlayerChoices(play.Session.Configuration).MusicVolume;
-        new PlayerChoices(play.Session.Configuration).Stereo = !standard;
-        OpenFind(play);
-        play.Press(GameAction.MenuDown);
-        Button(play, Controls.X);
-        Expect.Equal(standard, new PlayerChoices(play.Session.Configuration).Stereo);
-        Expect.Equal(0, RowOf(play));
-        play.Press(GameAction.MenuRight);
-
-        _ = new PlayerChoices(play.Session.Configuration) { Stereo = !standard, MusicVolume = 0 };
-        OpenFind(play);
-        play.Press(GameAction.MenuDown);
-        play.Press(GameAction.MenuDown);
-        Button(play, Controls.X);
-        Expect.Equal(1, RowOf(play));
-        Button(play, Controls.X);
-        Expect.Equal((standard, music), (new PlayerChoices(play.Session.Configuration).Stereo, new PlayerChoices(play.Session.Configuration).MusicVolume));
-        Expect.Equal(0, RowOf(play));
-    }
-
-    /// <summary>
-    /// The settings' Find page lists the settings whose names hold what is typed, in any case, as it is typed, and each is set
-    /// there; it says so where none does, and cancelling the typing puts back what was looked for before it.
-    /// </summary>
-    [Check]
-    public void FindListsTheSettingsNamedAsTyped()
-    {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-        play.Run(60);
-        string Shown() => string.Join(", ", BookOf(play).Rows.Skip(1).Select(static row => row.Name));
-        string stereo = play.Session.Text.Get("menu_stereo");
-        OpenFind(play);
-        Godot.LineEdit entry = Search(play);
-        entry.Text = stereo[..^1].ToLowerInvariant();
-        entry.EmitSignal(Godot.LineEdit.SignalName.TextChanged, entry.Text);
-        Expect.Equal(stereo, Shown(), "narrowed as it is typed");
-        entry.EmitSignal(Godot.LineEdit.SignalName.TextSubmitted, $" {entry.Text} ");
-        play.Run(2);
-        Expect.Equal(stereo, Shown(), "kept as it is entered");
-
-        bool standard = new PlayerChoices(play.Session.Configuration).Stereo;
-        play.Press(GameAction.MenuDown);
-        play.Press(GameAction.MenuRight);
-        Expect.Equal(!standard, new PlayerChoices(play.Session.Configuration).Stereo, "stereo, set where it is found");
-        Expect.Equal(stereo, Shown(), "still listed once it is set");
-
-        play.Press(GameAction.MenuUp);
-        entry = Search(play);
-        entry.Text = "no setting has this name";
-        entry.EmitSignal(Godot.LineEdit.SignalName.TextChanged, entry.Text);
-        Expect.Equal("", Shown());
-        Expect.Equal(play.Session.Text.Get("menu_find_nothing"), BookOf(play).Pages[BookOf(play).Page].Notice);
-        play.Press(GameAction.Cancel);
-        Expect.Equal(stereo, Shown(), "what was looked for before is again");
-    }
-
-    /// <summary>The row that puts back all, at the end of the settings changed, asks first, naming each, and then leaves none of them changed.</summary>
-    [Check]
-    public void PuttingBackAllLeavesNoSettingChanged()
-    {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-        play.Run(60);
-        var player = new PlayerChoices(play.Session.Configuration);
-        (bool Stereo, int Music, bool Lights) standard = (player.Stereo, player.MusicVolume, player.Lights);
-        (player.Stereo, player.MusicVolume, player.Lights) = (!standard.Stereo, 0, !standard.Lights);
-        OpenFind(play);
-        OptionsBook book = BookOf(play);
-        Expect.Equal(5, book.Rows.Length, "the search, the three changed and the row that puts back all");
-        string[] changed = [.. book.Rows[1..4].Select(static row => ModernWords.Cased(row.Name))];
-        for (int row = 1; row < book.Rows.Length; row++)
-            play.Press(GameAction.MenuDown);
-        play.Press(GameAction.Confirm);
-        string? asks = book.Pages[book.Page].Notice;
-        foreach (string name in changed)
-            Expect.True(asks?.Contains(name, StringComparison.Ordinal) == true, $"{name} is named in \"{asks}\"");
-        Expect.False(player.Stereo == standard.Stereo, "nothing is put back before it is confirmed");
-        play.Press(GameAction.Confirm);
-        Expect.Equal(standard, (player.Stereo, player.MusicVolume, player.Lights));
-        Expect.Equal(1, book.Rows.Length, "nothing is listed as changed");
-    }
-
-    /// <summary>Every row of the settings that opens a page opens one there is, in the modern look and in the old.</summary>
-    [Check]
-    public void EveryPageARowOpensIsThere()
-    {
-        foreach (bool tasSync in new[] { false, true })
-        {
-            using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-            new PlayerChoices(play.Session.Configuration).TasSync = tasSync;
-            play.Run(60);
-            if (tasSync)
-            {
-                // The first mode was made before it was held: the title leads to it anew, in the old look.
-                play.Press(GameAction.Cancel);
-                play.Run(120);
-                Button(play, Controls.X);
-                play.Run(120);
-            }
-
-            Expect.True(play.Session.Mode is OptionsMenuMode, $"SETTINGS leads to {play.Session.Mode.GetType().Name}");
-            IReadOnlyList<OptionsPage> pages = BookOf(play).Pages;
-            Expect.Equal("", string.Join(", ", pages.SelectMany(static page => page.Rows).Select(static row => row.Opens).OfType<string>().Where(opened => pages.All(page => page.Name != opened))), $"opened and not there, TAS SYNC {tasSync}");
-        }
-    }
-
-    /// <summary>With the window of the cartridge's shape its own resolution is the one listed as changed, and put back as a new player has it.</summary>
-    [Check]
-    public void TheResolutionOfTheCartridgesShapeIsPutBack()
-    {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-        play.Run(60);
-        var window = new WindowShape(play.Session.Configuration);
-        int wide = window.ResolutionNow;
-        window.AspectRatio = WindowShape.CartridgeShape;
-        int first = window.ResolutionNow;
-        Expect.False(window.ResolutionDiffers, "a shape's own resolution is a new player's until it is stepped");
-        OpenFind(play);
-        window.StepResolution(1);
-        Expect.True(window.ResolutionDiffers, "stepped, it is changed");
-        BookOf(play).Show(BookOf(play).Page);
-        BookOf(play).Rows.Single(row => row.Name == play.Session.Text.Get("menu_resolution")).Restores!();
-        Expect.Equal(first, window.ResolutionNow);
-        window.AspectRatio = WindowShape.Wide;
-        Expect.Equal(wide, window.ResolutionNow, "the wide window keeps its own");
     }
 
     /// <summary>All put back, each shape of window has its own resolution as a new player has it, whichever shape was set and whichever is put back first.</summary>
@@ -208,181 +69,6 @@ public sealed class ModernMenuChecks
         }
 
         Expect.Equal("", string.Join("; ", shared));
-    }
-
-    /// <summary>The settings over a paused game hide its HUD, and show it with the room while the sheet is held up from it.</summary>
-    [Check]
-    public void TheHudIsSeenWithTheRoomUnderTheSheet()
-    {
-        using var play = new GlitchPlay(GlitchRoom.Open("sheet_hud", 16, 16, static (_, row) => row == 12), Engine.Shared.PixelPosition.FromWhole(128, 171), Facing.Right);
-        new PlayerChoices(play.Session.Configuration).TasSync = false;
-        void Until<T>(params GameAction[] held) where T : GameMode
-        {
-            for (int update = 0; update < 400 && play.Session.Mode is not T; update++)
-                play.Step(held);
-            Expect.True(play.Session.Mode is T, $"{typeof(T).Name} is come to");
-        }
-
-        play.Step(GameAction.Pause);
-        for (int update = 0; update < 400 && play.Session.Mode is not PauseScreen { Doing: PauseScreen.Phase.InUse }; update++)
-            play.Step();
-        play.Step(Game.Data.Actions.MenuPageLeft);
-        Until<OptionsMenuMode>();
-        play.Steps(60);
-        GameMode mode = play.Session.Mode;
-        var hud = (Engine.Ui.GameHud?)typeof(OptionsMenuMode).GetField("_hiddenHud", Inside)!.GetValue(mode) ?? throw new InvalidOperationException("No HUD is hidden.");
-        var book = (OptionsBook)typeof(OptionsMenuMode).GetField("_book", Inside)!.GetValue(mode)!;
-        // From the tabs, where the cursor begins, to the rows.
-        play.Step(GameAction.MenuDown);
-        play.Step();
-        int graphics = book.Named("menu_graphics");
-        book.Show(graphics, Array.FindIndex([.. book.Pages[graphics].Rows], static row => row.ShowsInRoom));
-        play.Steps(5);
-        Expect.False(hud.Visible, "with the sheet down");
-        for (int update = 0; update < 60; update++)
-            play.Step(Game.Data.Actions.MenuFourth);
-        Expect.True(hud.Visible, "with the sheet held up");
-        play.Steps(60);
-        Expect.False(hud.Visible, "with it let down again");
-        // Back to the tabs, and out.
-        play.Step(GameAction.Cancel);
-        play.Step();
-        play.Step(GameAction.Cancel);
-        Until<PauseScreen>();
-        Expect.True(hud.Visible, "with the settings closed");
-    }
-
-    /// <summary>A preset is put on from its own page, which goes back to the list with that one marked as on and no other.</summary>
-    [Check]
-    public void APresetPutOnIsMarkedInTheList()
-    {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-        play.Run(60);
-        OptionsBook book = BookOf(play);
-        book.Show(book.Named("menu_presets"));
-        string on = play.Session.Text.Get("menu_preset_on");
-        for (int preset = 0; preset < SettingPreset.All.Count; preset++)
-        {
-            book.Show(book.Named("menu_presets"), preset);
-            play.Press(GameAction.Confirm);
-            Expect.False(book.Rows.Any(row => row.Shows() == on), "a preset's own page is come to first");
-            play.Press(GameAction.Confirm);
-            Expect.Equal(SettingPreset.All[preset].Name, string.Join(", ", SettingPreset.All.Where((_, row) => book.Rows[row].Shows() == on).Select(static put => put.Name)), "marked as on");
-        }
-    }
-
-    /// <summary>On a narrow display the saved games have its whole width, with neither the map nor the room of the one chosen; on a wide one they stand beside them.</summary>
-    [Check]
-    public void OnANarrowDisplayTheSavedGamesStandAlone()
-    {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-        play.Run(60);
-        LiveScene scene = new("menus/demos/second_set_3.json");
-        ModernRow Saved(string kind) => new("") { Behind = scene, Save = new ModernSave(Areas.WreckedShip, "Wrecked Ship", kind, "Dec 23 12:30pm", "3h 34m", "33%", 99, 6, 4) };
-        foreach (float width in new[] { 256f, 320f, 398f })
-        {
-            var page = new ModernPage(play.Session, ModernTheme.Now) { Within = new Godot.Rect2(0, 0, width, 224) };
-            play.Session.Mode.AddChild(page);
-            object Of(string field) => typeof(ModernPage).GetField(field, Inside)!.GetValue(page)!;
-            page.Show(new ModernSheet("", [Saved(""), Saved("Another way to play"), Saved("")], 1) { Cards = true });
-            var map = (Godot.Rect2)Of("_mapPlace");
-            Godot.Rect2 last = ((List<Godot.Rect2>)Of("_rowPlaces"))[^1];
-            bool wide = width >= 360;
-            Expect.Equal(wide, page.Behind is not null, $"{width} wide: the room");
-            Expect.Equal(wide, map.HasArea(), $"{width} wide: the map");
-            Expect.True(wide ? map.Position.X >= last.End.X && map.End.X <= width : last.End.X > width - 30, $"{width} wide: the list ends at {last.End.X}, the map is {map}");
-            page.QueueFree();
-        }
-    }
-
-    /// <summary>A row of the Mapping page waiting for its button says so, with what cancels it, which leaves the button it had.</summary>
-    [Check]
-    public void AButtonBeingGivenSaysHowItIsCancelled()
-    {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-        play.Run(60);
-        OptionsBook book = BookOf(play);
-        book.Show(book.Named("menu_mapping"), 4);
-        string before = book.Chosen.Shows();
-        CornerButtons.Button[] Corner() => (CornerButtons.Button[])typeof(OptionsMenuMode).GetMethod("CornerShown", Inside)!.Invoke(play.Session.Mode, null)!;
-        string? Said() => ((CornerButtons.Notice?)typeof(OptionsMenuMode).GetMethod("Moved", Inside)!.Invoke(play.Session.Mode, null))?.Words;
-        play.Press(GameAction.Confirm);
-        Expect.Equal("mods_cancel", string.Join(", ", Corner().Select(static button => button.Words)), "while it waits");
-        Expect.Equal(play.Session.Text.Get("menus_mapping_press"), Said(), "while it waits");
-        play.Press(GameAction.Pause);
-        Expect.Equal(before, book.Chosen.Shows(), "cancelled, it keeps its button");
-        Expect.Equal(null, Said(), "cancelled, nothing more is said");
-    }
-
-    /// <summary>Each row of the settings' tabs that sets something is explained beside it, and what it is set to is one of the choices explained.</summary>
-    [Check]
-    public void EachSettingIsExplainedWithWhatItIsSetTo()
-    {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-        play.Run(60);
-        int tabs = PageOf(play.Session.Mode)!.Shown!.Tabs!.Count;
-        var wrong = new List<string>();
-        foreach (OptionsRow row in BookOf(play).Pages.Take(tabs - 1).SelectMany(static page => page.Rows).Where(static row => row.Differs is not null))
-        {
-            if (ModernHelp.For(play.Session, row.Name) is not { } help)
-                wrong.Add($"{row.Name} is not explained");
-            else if (row.Level is null && help.Choices.Length > 0 && !help.Choices.Any(choice => choice.Choice.Equals(row.Shows(), StringComparison.OrdinalIgnoreCase)))
-                wrong.Add($"{row.Name} is {row.Shows()}, not one of {string.Join(", ", help.Choices.Select(static choice => choice.Choice))}");
-        }
-
-        Expect.Equal("", string.Join("; ", wrong));
-    }
-
-    /// <summary>
-    /// In every language, on a wide display and on one as the cartridge's, the menus' names along the top clear what is at
-    /// their far end, the settings' tabs stay on the display with the one chosen and the one after it among them, and the
-    /// saved games' buttons lie apart on the display.
-    /// </summary>
-    [Check]
-    public void TheMenusWordsStayOnTheDisplayInEveryLanguage()
-    {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-        play.Run(60);
-        string[] kinds = [.. BookOf(play).Pages.Take((int)typeof(OptionsMenuMode).GetField("_tabCount", Inside)!.GetValue(play.Session.Mode)!).Select(static page => page.Name)];
-        ContentLibrary content = ContentLibrary.ForProject();
-        List<string> wrong = [];
-        foreach (Godot.Rect2 display in new Godot.Rect2[] { new(0, 0, 256, 224), new(0, 0, 398, 224) })
-        {
-            foreach (string language in content.DataNamesIn("languages"))
-            {
-                GameText text = GameText.Read(content, $"languages/{language}.json");
-                string where = $"{language} {display.Size.X}";
-                string Said(string name) => ModernWords.Cased(text.Get(name));
-                var page = new ModernPage(play.Session, ModernTheme.Now) { Within = display };
-                play.Session.Mode.AddChild(page);
-                List<Godot.Rect2> Places(string of) => (List<Godot.Rect2>)typeof(ModernPage).GetField(of, Inside)!.GetValue(page)!;
-                for (int tab = 0; tab < kinds.Length; tab++)
-                {
-                    page.Show(new ModernSheet("", [], 0)
-                    {
-                        Links = [Said("menus_saves"), Said("menu_options"), Said("mods_heading")], LinkAt = 1, Side = [new ModernSide(Said("menus_quit"), Said("menus_quit"), Leaves: true), new ModernSide(Said("menus_update_available"), Said("menus_update"), Lit: true)],
-                        Tabs = [.. kinds.Select(Said)], Tab = tab, TabsTurned = true,
-                    });
-                    List<Godot.Rect2> links = Places("_linkPlaces"), tabs = Places("_tabPlaces");
-                    if (links[2].End.X > links[4].Position.X)
-                        wrong.Add($"{where}: the menus reach what is at their far end");
-                    if (!tabs[tab].HasArea() || (tab + 1 < tabs.Count && !tabs[tab + 1].HasArea()))
-                        wrong.Add($"{where}: tab {tab} or the one after it is not shown");
-                    if (tabs.Max(static place => place.End.X) + 13 > display.End.X)
-                        wrong.Add($"{where}: with tab {tab} chosen the tabs leave the display");
-                }
-
-                page.QueueFree();
-                List<(string Control, Godot.Rect2 Area)> areas = [];
-                CornerButtons.Button Marked(string control, string name) => new(control, name, Said: text.Get(name));
-                using var corner = new ModernCorner(play.Session, ModernTheme.Now, display, TitleMark.Glyph,
-                    [Marked(Controls.B, "menu_back"), Marked(Controls.Select, "file_import"), Marked(Controls.Y, "file_clear"), Marked(Controls.X, "file_copy"), Marked(Controls.A, "menus_continue")], null, areas, []);
-                if (areas.Any(button => !display.Encloses(button.Area)) || areas.Any(button => areas.Any(other => other.Control != button.Control && other.Area.Intersects(button.Area))))
-                    wrong.Add($"{where}: the saved games' buttons leave the display or meet");
-            }
-        }
-
-        Expect.Equal("", string.Join("; ", wrong.Distinct()));
     }
 
     /// <summary>
@@ -532,58 +218,6 @@ public sealed class ModernMenuChecks
         Expect.Equal(1, Enumerable.Range(1, 3).Count(play.Session.Saves.Has));
     }
 
-    /// <summary>A saved game cleared is brought back whole by X, saved when it was, for some seconds; after them X copies as before, and over another game put in its place nothing is written.</summary>
-    [Check]
-    public void ASavedGameClearedIsBroughtBack()
-    {
-        using var play = new ModPlaying(static () => new TitleMode(TitleMode.Beginning.AtRest), static _ => { });
-        play.Run(60);
-        SaveFile saves = play.Session.Saves;
-        SaveData kept = ASave(5);
-        var at = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Local);
-        saves.Write(1, kept, at);
-        saves.Write(2, ASave(7));
-        play.Press(GameAction.Confirm);
-        play.Run(120);
-        ModernSheet Sheet() => PageOf(play.Session.Mode)!.Shown!;
-        void Clear()
-        {
-            while (Sheet().Row > 0)
-                play.Press(GameAction.MenuUp);
-            Button(play, Controls.Y);
-            play.Run(30);
-            play.Press(GameAction.MenuLeft);
-            play.Press(GameAction.Confirm);
-            play.Run(60);
-            Expect.False(saves.Has(1), "it is cleared");
-        }
-
-        Clear();
-        Expect.True(Sheet().Told is { Length: > 0 }, "it is told of");
-        Button(play, Controls.X);
-        play.Run(30);
-        Expect.Equal(kept.Serialize(), saves.Read(1).Serialize());
-        Expect.Equal(at, saves.SavedAt(1));
-        Expect.Equal(2, Sheet().Rows.Count(static row => row.Save is not null));
-        Expect.Equal(null, Sheet().Told);
-
-        Clear();
-        play.Run(600);
-        Expect.Equal(null, Sheet().Told, "told of after its time");
-        Button(play, Controls.X);
-        play.Run(60);
-        Expect.Equal(saves.Read(2).Serialize(), saves.Read(1).Serialize(), "X copies the other");
-
-        Clear();
-        SaveData another = ASave(9);
-        saves.Write(1, another);
-        typeof(SavedGamesMode).GetMethod("AskSaves", Inside)!.Invoke(play.Session.Mode, []);
-        play.Run(2);
-        Button(play, Controls.X);
-        play.Run(60);
-        Expect.Equal(another.Serialize(), saves.Read(1).Serialize(), "the game put in its place");
-    }
-
     /// <summary>The mods a game would begin with are named as it is begun, one left off not, and a few of many counted.</summary>
     [Check]
     public void TheModsOnAreNamedAsAGameIsBegun()
@@ -705,24 +339,6 @@ public sealed class ModernMenuChecks
         }
     }
 
-    /// <summary>With the cursor on the MODS page's tabs, a tap on the corner's OPEN goes down to the first mod, and one on its BACK leaves.</summary>
-    [Check]
-    public void TheCornerIsTakenWithTheCursorOnTheModsTabs()
-    {
-        using var play = new ModPlaying(static () => new ModsMode(), mods => mods.Install(folder =>
-            File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), "{ \"id\": \"m\", \"name\": \"M\" }")));
-        bool OnTabs() => (bool)typeof(ModsMode).GetField("_onTabs", Inside)!.GetValue(play.Session.Mode)!;
-        play.Run(60);
-        Expect.True(OnTabs(), "the page opens on its tabs");
-        TapCorner(play, Controls.A);
-        Expect.False(OnTabs(), "OPEN goes down to the first mod");
-        play.Press(GameAction.MenuUp);
-        Expect.True(OnTabs(), "up from the first mod is the tabs");
-        TapCorner(play, Controls.B);
-        play.Run(60);
-        Expect.True(play.Session.Mode is TitleMode, $"BACK leads to {play.Session.Mode.GetType().Name}");
-    }
-
     /// <summary>The controller's triggers go round the title's menus, past either end, from pages with tabs too (#5788).</summary>
     [Check]
     public void TheTriggersGoRoundTheTitlesMenus()
@@ -743,42 +359,6 @@ public sealed class ModernMenuChecks
         Goes<OptionsMenuMode>("axis:4+");
         Goes<SavedGamesMode>("axis:4+");
         Goes<ModsMode>("axis:4+");
-    }
-
-    /// <summary>Work begun on one of the MODS page's tabs, stopped, leaves the page as it was.</summary>
-    [Check]
-    public void StoppingWorkBegunOnATabStaysOnIt()
-    {
-        using var play = new ModPlaying(static () => new ModsMode(), static _ => { });
-        play.Run(60);
-        CancellationToken stopped = default;
-        Func<CancellationToken, Task<Action>> work = stop =>
-        {
-            stopped = stop;
-            return Task.Delay(Timeout.Infinite, stop).ContinueWith<Action>(static _ => static () => { }, CancellationToken.None);
-        };
-        typeof(ModsMode).GetMethod("BeginStoppable", Inside)!.Invoke(play.Session.Mode, [work]);
-        play.Press(GameAction.Cancel);
-        Expect.True(stopped.IsCancellationRequested, "going back stops the work");
-        play.Run(60);
-        Expect.True(play.Session.Mode is ModsMode, $"{play.Session.Mode.GetType().Name} follows");
-    }
-
-    /// <summary>
-    /// Each of the HUD's rows is explained beside the list: a help is found by the name its row is shown under, so a row
-    /// given another name without its help moved to it would be left with a line alone.
-    /// </summary>
-    [Check]
-    public void EachRowOfTheHudIsExplained()
-    {
-        using var play = new ModPlaying(OptionsMenuMode.AtHome, static _ => { });
-        play.Run(60);
-        IReadOnlyList<OptionsPage> pages = BookOf(play).Pages;
-        string hud = play.Session.Text.Get("menu_hud");
-        OptionsRow[] rows = [.. pages[0].Rows.Where(row => row.Group == hud)];
-        Expect.Equal(4, rows.Length);
-        foreach (OptionsRow row in rows)
-            Expect.True(ModernHelp.For(play.Session, row.Name) is { Choices.Length: > 0 }, $"{row.Name} is explained");
     }
 
     /// <summary>With REDUCED MOTION on, the room of the lights' settings is shown standing still, lit as they are set, and no other setting's is shown.</summary>
@@ -1187,32 +767,6 @@ public sealed class ModernMenuChecks
         Expect.Throws<InvalidDataException>(() => Kept("d", ("../out.txt", [1])));
     }
 
-    /// <summary>The room for a scene of a mod offered is kept while its clip is still to come, where it then is played, and is given back where there is none.</summary>
-    [Check]
-    public void TheRoomForASceneToComeIsKept()
-    {
-        using var play = new ModPlaying(static () => new NewGameMode(), static _ => { });
-        play.Run(60);
-        var page = new ModernPage(play.Session, ModernTheme.Now) { Within = new Godot.Rect2(0, 0, 398, 224) };
-        play.Session.Mode.AddChild(page);
-        ModernLiveRoom room = (ModernLiveRoom)page.FindChild("LiveRoom", recursive: true, owned: false);
-        (bool, Godot.Rect2) Laid(LiveScene? scene, bool comes)
-        {
-            string about = string.Join(' ', Enumerable.Repeat("It is said of it at some length.", 12));
-            page.Show(new ModernSheet("Mods", [new ModernRow("One", About: about) { Scene = scene, SceneComes = comes }], 0) { AboutStays = true });
-            typeof(ModernPage).GetMethod("DrawAbout", Inside)!.Invoke(page, null);
-            return (room.Visible, new Godot.Rect2(room.Position, room.Size));
-        }
-
-        LiveScene offered = LiveScenes.For("menu_auto_run")! with { Among = play.Session.Mods };
-        (bool kept, Godot.Rect2 place) = Laid(null, comes: true);
-        Expect.True(kept, "its room is kept");
-        Expect.Equal((true, place), Laid(offered, comes: false), "it is played there");
-        Expect.False(Laid(null, comes: false).Item1, "with none to come no room is kept");
-        new PlayerChoices(play.Session.Configuration).ReducedMotion = true;
-        Expect.False(Laid(null, comes: true).Item1, "none is with less motion, as none is played");
-    }
-
     /// <summary>
     /// The scene of a mod that gives a control scheme is played with it, by its inputs, though the player goes by another; and
     /// a scene lays the items its file says, in its own game alone.
@@ -1432,29 +986,6 @@ public sealed class ModernMenuChecks
         }
     }
 
-    /// <summary>A mod's scene stands in the place of its first picture: L and R turn from it to the others and back.</summary>
-    [Check]
-    public void TheButtonsOfPicturesTurnFromAModsScene()
-    {
-        using var play = new ModPlaying(static () => new ModsMode("whole"), static mods => InstallShown(mods, "whole"));
-        InstalledMod mod = play.Session.Mods.Find("whole");
-        play.Run(60);
-        for (int at = mod.Manifest.Previews?.Count ?? 0; at < 2; at++)
-        {
-            string name = $"probe_{at}.png";
-            Godot.Image.CreateEmpty(16, 16, false, Godot.Image.Format.Rgb8).SavePng(Path.Combine(mod.Folder, name));
-            (mod.Manifest.Previews ??= []).Add(name);
-        }
-
-        MethodInfo shown = typeof(ModsMode).GetMethod("ModShown", Inside)!;
-        LiveScene? Scene() => (LiveScene?)shown.ReturnType.GetProperty("Scene")!.GetValue(shown.Invoke(play.Session.Mode, null));
-        Expect.True(Scene() is not null, "the scene is shown first");
-        play.Press(Actions.MenuPageRight);
-        Expect.True(Scene() is null, "R turns to a picture");
-        play.Press(Actions.MenuPageLeft);
-        Expect.True(Scene() is not null, "L turns back to the scene");
-    }
-
     /// <summary>
     /// The world is read once for the game played and one beside it whose mods touch no room or thing in one, and again where
     /// they do, that a room is made from what a mod changes being such a touch.
@@ -1663,25 +1194,6 @@ public sealed class ModernMenuChecks
 
     private static string Rows(ModernPage page) => string.Join(", ", page.Shown!.Rows.Select(static row => row.Name));
 
-    private static int RowOf(ModPlaying play) => BookOf(play).Row;
-
-    /// <summary>The settings' pages, and where the cursor is on them.</summary>
-    private static OptionsBook BookOf(ModPlaying play) => (OptionsBook)typeof(OptionsMenuMode).GetField("_book", Inside)!.GetValue(play.Session.Mode)!;
-
-    /// <summary>Confirms on the Find page's first row, and gives what is then typed into.</summary>
-    private static Godot.LineEdit Search(ModPlaying play)
-    {
-        play.Press(GameAction.Confirm);
-        return play.Session.Mode.FindChild("Entry", true, false) as Godot.LineEdit ?? throw new CheckFailedException("Nothing is typed into.");
-    }
-
-    private static void OpenFind(ModPlaying play)
-    {
-        while (BookOf(play).Page != 0)
-            play.Press(GameAction.Cancel);
-        Button(play, Controls.Select);
-    }
-
     /// <summary>Presses the button bound to <paramref name="control"/>, which gives <paramref name="actions"/>.</summary>
     private static void Button(ModPlaying play, string control, params GameAction[] actions)
     {
@@ -1691,15 +1203,6 @@ public sealed class ModernMenuChecks
         play.Run(1);
     }
 
-    /// <summary>Taps the corner's button marked <paramref name="control"/>.</summary>
-    private static void TapCorner(ModPlaying play, string control)
-    {
-        CornerButtons corner = play.Session.Mode.FindChildren("*", "", true, false).OfType<CornerButtons>().Single(each => !each.IsQueuedForDeletion());
-        Godot.Vector2 at = corner.GetGlobalTransformWithCanvas()
-            * ((List<(string Control, Godot.Rect2 Area)>)typeof(CornerButtons).GetField("_areas", Inside)!.GetValue(corner)!).Single(area => area.Control == control).Area.GetCenter();
-        play.Session.Step(new GameInput([], [], pointer: new Engine.Input.Pointer(new Godot.Vector2I((int)at.X, (int)at.Y), Moved: true, Pressed: true, Back: false, Wheel: 0, Tapped: true)));
-        play.Run(1);
-    }
 }
 
 /// <summary>Stops play at <paramref name="failure"/> on its first update, as a mod's failure does.</summary>

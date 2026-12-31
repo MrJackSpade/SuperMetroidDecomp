@@ -64,6 +64,9 @@ public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
     /// <summary>The rules the scheme plays by (<see cref="SchemeRule"/>), for as long as it is in use. Plainly none.</summary>
     protected virtual IReadOnlySet<string> Rules { get; } = new HashSet<string>();
 
+    /// <summary>What the scheme says is chosen, which the HUD shows under <see cref="SchemeRule.ShowsItsChoice"/>. Plainly nothing.</summary>
+    protected virtual string ChoiceShown => "";
+
     /// <summary>Whether an input of the scheme's own is held that keeps an open scope where it is, though something else has been armed since. Plainly none.</summary>
     protected virtual bool HoldsScopeOpen => false;
 
@@ -91,6 +94,7 @@ public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
             input = SchemeRules.KeepingAngle(input, situation, StanceOf(situation.State), Angles, shoots: Armed.PressesShot(input));
 
         bool forgetsCharge = Armed.Choose(input, situation, rules.Contains(SchemeRule.ReadiesAmmunition));
+        Armed.ShowChoice(rules.Contains(SchemeRule.ShowsItsChoice) ? ChoiceShown : null);
         shared.Held.Take(input, Armed.Shots, usesScope: Armed.Selected == Equipment.XrayScope);
         input = Codes(BombSpread(Shots(input, situation, forgetsCharge), situation, forgetsCharge));
         if (forgetsCharge)

@@ -32,7 +32,7 @@ internal static partial class ChootAnimations
             Show(EnemyFrameId.ChootSpringing, 8),
             Hold(EnemyFrameId.ChootSpreadOut),
         ],
-    });
+    }, EveryMember.Of<ChootSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at: each switches off-screen processing and

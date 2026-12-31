@@ -67,7 +67,7 @@ internal static partial class CacatacAnimations
             Cue(new CacatacCue.SpawnSpike(D.DownRight)),
             Cue(new CacatacCue.SpawnSpike(D.RightFacingDown)),
         ],
-    });
+    }, EveryMember.Of<CacatacSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at (#2275). The upright idle restores the

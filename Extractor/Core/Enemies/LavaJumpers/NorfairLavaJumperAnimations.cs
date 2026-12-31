@@ -42,7 +42,7 @@ internal static partial class NorfairLavaJumperAnimations
             Show(EnemyFrameId.NorfairLavaJumperFlameTall, 1),
             Show(EnemyFrameId.PointAtOrigin, 1),
         ],
-    });
+    }, EveryMember.Of<NorfairLavaJumperSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at: the hidden claws are a still picture,

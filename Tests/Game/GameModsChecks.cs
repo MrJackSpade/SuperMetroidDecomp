@@ -42,7 +42,7 @@ public sealed class GameModsChecks
     [Check]
     public void TheCartridgesInstrumentsAreInTuneAndFallAsTheyAreHeld()
     {
-        string[] names = [.. typeof(Data.Instruments).GetFields().Select(name => (string)name.GetRawConstantValue()!)];
+        string[] names = [Data.Instruments.Brass, Data.Instruments.Whistle, Data.Instruments.Bass, Data.Instruments.Flute, Data.Instruments.Choir];
         Expect.Equal(5, names.Length);
         using var play = new ModPlay();
         play.Install("tunes", folder =>

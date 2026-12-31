@@ -44,7 +44,7 @@ internal static partial class SamusParticleAnimations
                 Show(F.DivingSplashSpoutsHigher, 3), Show(F.DivingSplashSpoutsHighest, 3), Show(F.DivingSplashSpoutsSinking, 3),
                 Show(F.DivingSplashSplashdown, 5), Show(F.DivingSplashDroplets, 5), Show(F.DivingSplashDropletsFading, 6),
             ],
-        });
+        }, EveryMember.Of<SamusParticleKind>());
 
     /// <summary>Each particle's animation: its pictures played once, after which it is gone.</summary>
     internal static IReadOnlyDictionary<K, Animation<K>> Animations { get; } = Segments.EachEnding(AnimationEnd.Stops,

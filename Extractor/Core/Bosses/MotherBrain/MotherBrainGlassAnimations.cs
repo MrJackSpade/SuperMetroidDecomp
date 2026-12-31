@@ -58,7 +58,7 @@ internal static partial class MotherBrainGlassAnimations
             Show(EnemyProjectileFrameId.MotherBrainGlassSparkleDiagonalFaint, 8),
             new Beat.Event(MotherBrainGlassCue.Delete),
         ],
-    });
+    }, EveryMember.Of<MotherBrainGlassSegment>());
 
     /// <summary>The glass segments whose animation holds once shown rather than looping: the deleted sparkle.</summary>
     private static readonly MotherBrainGlassSegment[] HoldingSegments = [P.Sparkle];

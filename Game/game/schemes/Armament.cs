@@ -47,11 +47,24 @@ public sealed partial class Armament(IConfiguration configuration) : ISamusFollo
     /// <summary>Whether the scheme that last settled an update readies ammunition (<see cref="SchemeRule.ReadiesAmmunition"/>).</summary>
     public bool Readies { get; private set; }
 
+    /// <summary>What the scheme that last settled an update says is chosen, where it shows its choice (<see cref="SchemeRule.ShowsItsChoice"/>); null for one that does not.</summary>
+    private string? _choice;
+
+    /// <summary>Whether the scheme that last settled an update shows its own choice (<see cref="SchemeRule.ShowsItsChoice"/>).</summary>
+    public bool ShowsChoice => _choice is not null;
+
+    /// <summary>Takes what the scheme settling this update says is chosen, which is shown; null for a scheme that shows what is armed.</summary>
+    /// <param name="choice">The item, by name; empty for none; null for a scheme that does not show a choice of its own.</param>
+    public void ShowChoice(string? choice) => _choice = choice;
+
     /// <summary>What is selected, by name: ammunition, the grapple beam or the X-ray scope; empty for the beam alone.</summary>
     public string Selected => _hand?.Selected ?? "";
 
-    /// <summary>What is shown as selected: what is, or with nothing selected, the missiles a scheme that readies ammunition would have out.</summary>
-    public string Shown => Selected.Length == 0 && Readies && CanTake(_missiles) ? _missiles : Selected;
+    /// <summary>
+    /// What is shown as selected: what the scheme says is chosen where it shows its choice, whatever she has left of it; otherwise what is,
+    /// or with nothing selected, the missiles a scheme that readies ammunition would have out.
+    /// </summary>
+    public string Shown => _choice ?? (Selected.Length == 0 && Readies && CanTake(_missiles) ? _missiles : Selected);
 
     /// <summary>What can be selected, in the order the choice goes round it, with what each fires and the intent that uses it.</summary>
     public IReadOnlyDictionary<string, HandItemData> Items => _samus?.HandItems ?? new Dictionary<string, HandItemData>();

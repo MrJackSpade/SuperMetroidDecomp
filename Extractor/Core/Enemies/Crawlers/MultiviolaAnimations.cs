@@ -31,7 +31,7 @@ internal static partial class MultiviolaAnimations
             Show(EnemyFrameId.MultiviolaFaceForming, 10),
             Show(EnemyFrameId.MultiviolaFaceFaint, 10),
         ],
-    });
+    }, EveryMember.Of<MultiviolaSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<MultiviolaSegment, Animation<MultiviolaSegment>> StartingAt { get; } = new Dictionary<MultiviolaSegment, Animation<MultiviolaSegment>>

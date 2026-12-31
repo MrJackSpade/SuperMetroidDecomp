@@ -195,7 +195,7 @@ public abstract partial class PlayedGame
     }
 
     /// <summary>What is wrong with a mod, where that has stopped play and the player is being told of it; null while play goes on.</summary>
-    private ModFailure? Failure => Session.Mode is ModFailureMode stopped ? LookReading.Read<ModFailure>(stopped, "<failure>P") : null;
+    private ModFailure? Failure => (Session.Mode as ModFailureMode)?.Failure;
 
     /// <summary>
     /// Has the game do <paramref name="act"/>, and fails the check where a mod's failure has stopped play, then or since it was last

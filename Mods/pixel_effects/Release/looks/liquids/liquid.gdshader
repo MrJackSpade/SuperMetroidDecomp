@@ -55,7 +55,8 @@ float rippled(float x) {
     float h = 0.0;
     for (int k = -2; k <= 2; k++) {
         float weight = k == 0 ? 6.0 : abs(k) == 1 ? 4.0 : 1.0;
-        h += weight * texelFetch(pass_surface, ivec2(clamp(at + k, 0, width - 1), 0), 0).r;
+        float height = texelFetch(pass_surface, ivec2(clamp(at + k, 0, width - 1), 0), 0).r;
+        h += weight * (height >= -8.0 && height <= 8.0 ? height : 0.0);
     }
     return h / 16.0;
 }

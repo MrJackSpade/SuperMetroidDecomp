@@ -34,7 +34,7 @@ internal static partial class CeresBabyAnimations
             Cue(new CeresBabyCue.UpdateColors(Shade: CeresBabyShade.Resting)),
             Cue(new CeresBabyCue.ReactsToMotion()),
         ],
-    });
+    }, EveryMember.Of<CeresBabySegment>());
 
     /// <summary>
     /// The animation that starts at each segment: the resting loop runs on into the expressive loop, which goes back to the

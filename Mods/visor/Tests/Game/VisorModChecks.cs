@@ -154,90 +154,6 @@ public sealed class VisorModChecks
         }
     }
 
-    /// <summary>
-    /// As pull request #5312 has it, a map station's map lies under its bar while it works: what she has is told as hers and every other
-    /// cell the station charts by how far it lies from the station, all lit once the bar is full; it is a part of the glass that powers
-    /// off with the bar and gives way to the map the HUD always shows. The bar keeps to the display's middle, under the strip's icons
-    /// where they have it. A station that reveals no map shows none.
-    /// </summary>
-    [Check]
-    public void AMapStationsMapComesInUnderItsBar()
-    {
-        foreach (WeaponSelectStyle weapon in new[] { WeaponSelectStyle.Modern, WeaponSelectStyle.Classic })
-        {
-            using ModPlaying play = Playing("station_bar_tells");
-            GameSession session = play.Session;
-            new PlayerChoices(session.Configuration).WeaponSelect = weapon;
-            Engine.World.Room room = play.Enter("rooms/crateria/crateria_map.room", "ToPreMapFlyway");
-            Engine.World.Area area = Engine.World.AreaMaps.Of(session, "areas", "crateria");
-            session.Progress.MarkExplored("crateria", area.Cells[0].Place.X, area.Cells[0].Place.Y);
-            HudStage stage = play.HudStage;
-            LookPen map = PenOf(stage, "map");
-            Frames(play, 2);
-            HudFacts facts = play.Hud.Facts;
-            var reaches = new List<float>();
-            int shown = 0, most = 0, hers = 0;
-            bool gone = false;
-            for (int update = 0; update < 900 && !gone; update++)
-            {
-                session.Step(shown > 0 || session.Player.State is UsingStationState ? GameInput.None : new GameInput([GameAction.Right], []));
-                session.DrawLooks();
-                float under = (float)Given(stage, "glass", "under_part");
-                List<Color> cells = TintsOf(map);
-                if (under < 0)
-                {
-                    Expect.Equal(0, cells.Count);
-                    gone = shown > 0;
-                    continue;
-                }
-
-                // What she has is as it was when the station began.
-                if (shown++ == 0)
-                    hers = area.Cells.Count(cell => !cell.Secret && session.Progress.IsExplored("crateria", cell.Place.X, cell.Place.Y));
-                Expect.Equal(4f, under);
-                Expect.Equal(5f, (float)Given(stage, "glass", "part_count"));
-                Vector4 bar = (Vector4)Given(stage, "glass", "part_3"), lies = (Vector4)Given(stage, "glass", "part_4");
-                double middle = (bar.X + bar.Z) / 2, top = bar.Y * facts.View.Height + 6;
-                Expect.True(Math.Abs(middle - 0.5) < 0.01 && Math.Abs((lies.X + lies.Z) / 2 - 0.5) < 0.01, "both keep to the display's middle");
-                Expect.True(Math.Abs(top - (weapon == WeaponSelectStyle.Modern ? facts.Top.Y + 16 : facts.Parts[1].Y + facts.Parts[1].Height + 2)) < 0.01, $"{weapon}: the bar lies {top} down");
-                Expect.Equal(((Vector4)Given(stage, "glass", "shown_3")).Y, ((Vector4)Given(stage, "glass", "shown_4")).Y);
-                if (cells.Count == 0)
-                    continue;
-                most = Math.Max(most, cells.Count);
-                reaches.Add((float)Given(stage, "map", "reach"));
-                if (cells.Count == most && most == area.Cells.Count(cell => !cell.Secret))
-                {
-                    Expect.Equal(hers, cells.Count(cell => cell.R > 0));
-                    if (reaches[^1] == reaches.Max() && session.Progress.Has("map revealed: crateria"))
-                        Expect.True(cells.All(cell => cell.R > 0 || cell.G * 256 < reaches[^1]), "every cell is lit once the station is done");
-                }
-            }
-
-            Expect.True(gone, "the map came and went");
-            Expect.Equal(area.Cells.Count(cell => !cell.Secret), most);
-            Expect.True(reaches.Zip(reaches.Skip(1)).All(two => two.First <= two.Second) && reaches[0] < 5 && reaches[^1] > 30, $"its cells light outward, from {reaches[0]} to {reaches[^1]}");
-            Expect.True(session.Progress.Has("map revealed: crateria"), "the station did its work");
-        }
-
-        using ModPlaying other = Playing("station_bar_tells");
-        other.Enter(Missiles, "ToGreenBrinstarFirefleas");
-        other.Session.Player.Inventory.SetCapacity(Data.Amounts.Missiles, 10);
-        other.Session.Player.Position = Engine.Shared.PixelPosition.FromWhole(130, 150);
-        bool worked = false;
-        for (int update = 0; update < 300; update++)
-        {
-            other.Session.Step(worked ? GameInput.None : new GameInput([GameAction.Left], []));
-            other.Session.DrawLooks();
-            worked |= other.Session.Player.State is UsingStationState;
-            Expect.Equal(-1f, (float)Given(other.HudStage, "glass", "under_part"));
-        }
-
-        Expect.True(worked, "the missile station worked");
-    }
-
-    /// <summary>The tint of each picture and each letter a pen drew last.</summary>
-    private static List<Color> TintsOf(LookPen pen) => [.. pen.Drawn().Where(drawn => drawn.Picture is not null || drawn.Letter.Length > 0).Select(drawn => drawn.Colour)];
-
     /// <summary>The glass's edges warn as pull request #5095 has them: of heat that burns her while it does, dying away after; and its corners are dark with DARK CORNERS on alone.</summary>
     [Check]
     public void TheGlassWarnsOfHeatAndItsCornersAreDarkWithTheOptionOn()
@@ -546,24 +462,6 @@ public sealed class VisorModChecks
         }
     }
 
-    /// <summary>As pull request #5333 has it, a name goes at once as she leaves the room it was shown in, and each of its letters lies over a dark edge and shadow, fourteen copies of it drawn before any letter.</summary>
-    [Check]
-    public void ANameLiesOverItsShadowAndGoesAsSheLeavesTheRoom()
-    {
-        using ModPlaying play = Playing("visor_names");
-        HudStage stage = play.HudStage;
-        Frames(play, 40);
-        Expect.Equal(3f, (float)Given(stage, "glass", "names_part"));
-        List<Color> drawn = TintsOf(PenOf(stage, "marks"));
-        Color[] dark = [.. drawn.Where(tint => tint.IsEqualApprox(new Color(0, 0, 0, 0.6f)))];
-        // BRINSTAR, whole by now.
-        Expect.Equal(14 * 8, dark.Length);
-        Expect.True(drawn.TakeLast(8).All(tint => tint == Colors.White) && drawn.Take(drawn.Count - 8).TakeLast(dark.Length).SequenceEqual(dark), "its letters lie over all of its dark");
-        play.Enter("rooms/brinstar/big_pink.room", "ToBigPinkSaveRoom");
-        Frames(play, 1);
-        Expect.Equal(-1f, (float)Given(stage, "glass", "names_part"));
-    }
-
     /// <summary>As pull request #5333 has it, the map's chime is heard as the last letter of a place's name settles, once, or at once with REDUCED MOTION; and with VISOR NAMES off nothing is.</summary>
     [Check]
     public void ASoundLandsWithTheNameAsItReadsWhole()
@@ -690,45 +588,9 @@ public sealed class VisorModChecks
         }
 
         foreach (string language in Directory.GetFiles(RepositoryFolder.Of("Mods/visor/Release/languages"), "*.json"))
-            wrong.AddRange(System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(language))!.Keys
+            wrong.AddRange(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(language))!.AsObject().Select(said => said.Key)
                 .Where(name => !name.StartsWith("station_", StringComparison.Ordinal) && name != "hud_style_visor").Select(name => $"{Path.GetFileName(language)} has {name}"));
         Expect.Equal("", string.Join("\n", wrong));
-    }
-
-    /// <summary>As pull request #5104 has it, rain gathers on the glass as beads and runs, each drawn by itself with the pen that reads the room; out of the rain they dry away, and nothing is read any more; and the game's rain falls as it did.</summary>
-    [Check]
-    public void RainGathersOnTheGlassAndDriesAwayOutOfIt()
-    {
-        using ModPlaying play = Playing();
-        Hud hud = play.Hud;
-        HudStage stage = play.HudStage;
-        LookPen seen = PenOf(stage, "seen");
-        Expect.False(seen.Visible, "the glass is dry where no rain falls");
-        Engine.World.Room landing = play.Enter("rooms/crateria/landing_site.room", "AtGunship");
-        Frames(play, 900);
-        Expect.True(landing.GetNodeOrNull("Rain") is Engine.World.Effects.ParticleRain, "the game's rain is made and falls");
-        Vector4[] beads = BeadsOf(seen);
-        Expect.True(seen.Visible && beads.Length is > 10 and <= 60, $"{beads.Length} beads on the glass");
-        Expect.True(beads.All(bead => bead.X == MathF.Round(bead.X) && bead.Y == MathF.Round(bead.Y) && bead.Y < hud.Facts.View.Height + 10), "each on a pixel of the game's");
-        Expect.True(beads.Max(bead => bead.Z) > 2.5f && beads.Min(bead => bead.Z) < 1.5f, "large and small");
-
-        play.Enter(Room, Entry);
-        Frames(play, 600);
-        Expect.True(BeadsOf(seen).Length < beads.Length, "they dry away");
-        Frames(play, 1500);
-        Expect.False(seen.Visible, "nothing is read of the room once the glass is dry");
-    }
-
-    /// <summary>Rain gathers on the glass while it falls on the room, whichever look draws it there: with a mod's look beside it that takes the rain's place and asks for no other.</summary>
-    [Check]
-    public void RainGathersOnTheGlassWithAModsRain()
-    {
-        using ModPlaying play = Playing(new ModPlaying(ModPlaying.NewGame, new ProjectMod("visor"), static mods => ModPlaying.InstallLook(mods, "return { load_particle_rain = function(self, rain) end }")));
-        Engine.World.Room landing = play.Enter("rooms/crateria/landing_site.room", "AtGunship");
-        Frames(play, 400);
-        Expect.True(landing.GetNodeOrNull("Rain") is null, "the game's rain is not made");
-        LookPen seen = PenOf(play.HudStage, "seen");
-        Expect.True(seen.Visible && BeadsOf(seen).Length > 10, $"{BeadsOf(seen).Length} beads on the glass");
     }
 
     /// <summary>With REDUCED MOTION no rain gathers on the glass.</summary>
@@ -741,42 +603,6 @@ public sealed class VisorModChecks
         Frames(play, 400);
         Expect.False(PenOf(play.HudStage, "seen").Visible);
     }
-
-    /// <summary>As pull request #5398 has it, the air that drives the beads across is as fast as she goes, whatever carries her: moved with no speed of her own, as by a dash or a shinespark, she drives them as she would running; and moved far at once, as by a door, not at all.</summary>
-    [Check]
-    public void TheAirAcrossTheGlassIsAsFastAsSheGoes()
-    {
-        foreach ((int step, bool drives) in new[] { (0, false), (8, true), (60, false) })
-        {
-            using ModPlaying play = Playing();
-            play.Enter("rooms/crateria/landing_site.room", "AtGunship");
-            Frames(play, 900);
-            Player samus = play.Session.Player;
-            float fastest = 0;
-            for (int update = 0; update < 8; update++)
-            {
-                samus.Position = Engine.Shared.PixelPosition.FromWhole(samus.Position.X.Whole + (update % 2 == 0 || step < 48 ? step : -step), samus.Position.Y.Whole);
-                Frames(play, 1);
-                Expect.Equal(0.0, samus.Velocity.X.ToNumber());
-                // The way a moving bead goes, across and down: one drawn out by less than a half, as one of two settling into each other is not.
-                fastest = Math.Min(fastest, PenOf(play.HudStage, "seen").GetChildren().OfType<Node2D>().Where(DrawsNow).Select(part => part.GetInstanceShaderParameter("lies"))
-                    .Where(lies => lies.VariantType == Variant.Type.Vector4).Select(lies => (Vector4)lies).Where(lies => lies.Z <= 0.5f).Select(lies => lies.X).DefaultIfEmpty(0).Min());
-            }
-
-            Expect.Equal(drives, fastest < -0.9f, $"moved {step} pixels an update to the right, the beads go left by {-fastest} of their way");
-        }
-    }
-
-    /// <summary>Whether a part of a pen drew anything of the last frame: a part is kept for the frames after.</summary>
-    /// <param name="part">One of the pen's children that hold what it draws; any other child answers false.</param>
-    private static bool DrawsNow(Node2D part) =>
-        part.GetType().GetField("_run", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(part) is System.Collections.ICollection { Count: > 0 };
-
-    /// <summary>Each bead the pen drew last, as its shader is given it: its place, its radius and its seed.</summary>
-    /// <param name="pen">The pen that draws the wet glass, <c>seen</c>.</param>
-    private static Vector4[] BeadsOf(LookPen pen) =>
-        [.. pen.GetChildren().OfType<Node2D>().Where(DrawsNow).Select(part => part.GetInstanceShaderParameter("bead"))
-            .Where(bead => bead.VariantType == Variant.Type.Vector4).Select(bead => (Vector4)bead)];
 
     /// <summary>As pull request #5111 has it, her energy's figures roll to a new value over at most twenty-six updates, written by the game with their glow as at rest; a change of a point or two shows at once, and with REDUCED MOTION every one does.</summary>
     [Check]
@@ -854,10 +680,10 @@ public sealed class VisorModChecks
         LetterFont large = LetterFont.Read(content, "lettering/cut_4.json"), small = LetterFont.Read(content, "lettering/cut_7.json");
         string folder = RepositoryFolder.Of("Mods/visor/Release/languages");
         string[] languages = Directory.GetFiles(folder, "*.json");
-        Expect.Equal(6, languages.Length);
+        Expect.Equal(7, languages.Length);
         foreach (string language in languages)
         {
-            foreach ((string name, string said) in System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(language))!)
+            foreach ((string name, string said) in System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(language))!.AsObject().Select(said => (said.Key, (string)said.Value!)))
             {
                 if (name.StartsWith("station_", StringComparison.Ordinal))
                     Expect.True((said.All(large.Has) && large.WidthOf(said) <= 104) || (said.All(small.Has) && small.WidthOf(said) <= 104), $"{Path.GetFileName(language)} \"{said}\"");

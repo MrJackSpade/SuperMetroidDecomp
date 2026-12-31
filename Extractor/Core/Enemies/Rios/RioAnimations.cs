@@ -48,7 +48,7 @@ internal static partial class RioAnimations
             Show(EnemyFrameId.RioWingsUpLegsHanging, 3),
             Cue(new(K.AnimationFinished)),
         ],
-    });
+    }, EveryMember.Of<RioSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at: at the tucked wingbeat the idle, one

@@ -82,15 +82,13 @@ public static partial class RebirthAssets
     private static string CarriedData()
     {
         var hash = new Sha256Hash();
-        foreach (System.Reflection.Assembly carrier in (System.Reflection.Assembly[])[typeof(DecodedCartridge).Assembly, typeof(RebirthAssets).Assembly])
+        foreach ((IReadOnlyList<string> names, Func<string, byte[]> of) in (IEnumerable<(IReadOnlyList<string>, Func<string, byte[]>)>)
+            [(SuperMetroid.AssetExtraction.CarriedFiles.Names, SuperMetroid.AssetExtraction.CarriedFiles.Of), (CarriedFiles.Names, CarriedFiles.Of)])
         {
-            foreach (string name in carrier.GetManifestResourceNames().Order(StringComparer.Ordinal))
+            foreach (string name in names)
             {
                 hash.Append(System.Text.Encoding.UTF8.GetBytes(name + "\0"));
-                using Stream resource = carrier.GetManifestResourceStream(name) ?? throw new InvalidOperationException($"The extractor's resource {name} could not be opened.");
-                using var bytes = new MemoryStream();
-                resource.CopyTo(bytes);
-                hash.Append(bytes.ToArray());
+                hash.Append(of(name));
             }
         }
 

@@ -180,7 +180,7 @@ internal static class Conversion
             var inputs = new JsonArray();
             for (int index = interrupted + 1; index < first; index++)
             {
-                inputs.Add(new JsonObject
+                inputs.Add((JsonNode)new JsonObject
                 {
                     ["sourceFrame"] = updates[index]["sourceFrame"]?.DeepClone(),
                     ["input"] = updates[index]["input"]?.DeepClone(),

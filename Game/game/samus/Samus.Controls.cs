@@ -80,6 +80,8 @@ public partial class Samus
         InputBefore = InputBefore,
         ShotIsHanded = _shotHanded,
         HeldToCartridge = heldToCartridge,
+        Owns = HandItems.Keys.Where(item => Inventory.Capacity(item) > 0 || Inventory.IsOn(item)).ToHashSet(StringComparer.Ordinal),
+        MayTake = HandItems.Keys.Where(new ItemInHand(Inventory).CanSelect).ToHashSet(StringComparer.Ordinal),
     };
 
     /// <summary>What the scheme was told of her last update is done with: it has settled this one by it, and what happens from here on it is told next.</summary>

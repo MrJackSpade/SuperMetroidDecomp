@@ -22,7 +22,7 @@ internal sealed partial class FakeKraidProjectileAnimation
         Enum.GetValues<FakeKraidProjectilePose>().ToDictionary(pose => pose, pose => new AnimationBeat<FakeKraidProjectilePose, NoAnimationCue>.Unpaused[]
         {
             new AnimationBeat<FakeKraidProjectilePose, NoAnimationCue>.HeldFrame(pose),
-        }));
+        }), EveryMember.Of<FakeKraidProjectilePose>());
 
     /// <summary>Each pose's animation: its segment once, then a hold.</summary>
     private static Dictionary<FakeKraidProjectilePose, Animation<FakeKraidProjectilePose>> PoseAnimations { get; } =

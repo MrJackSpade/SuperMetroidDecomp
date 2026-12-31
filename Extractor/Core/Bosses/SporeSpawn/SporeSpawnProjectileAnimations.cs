@@ -36,7 +36,7 @@ internal static partial class SporeSpawnProjectileAnimations
         [
             Hold<SporeSpawnCeilingCue>(EnemyProjectileFrameId.SporeSpawnStalk),
         ],
-    });
+    }, EveryMember.Of<SporeSpawnCeilingSegment>());
 
     /// <summary>
     /// A spore's animations: the falling spore's poses, and a shot spore's burst, which takes its impact properties after its
@@ -65,7 +65,7 @@ internal static partial class SporeSpawnProjectileAnimations
             Cue(SporeSpawnSporeCue.RequestDrop),
             Cue(SporeSpawnSporeCue.Delete),
         ],
-    });
+    }, EveryMember.Of<SporeSpawnSporeSegment>());
 
     /// <summary>The ceiling animation that starts at each of its segments: each plays its segment once and holds.</summary>
     internal static IReadOnlyDictionary<SporeSpawnCeilingSegment, Animation<SporeSpawnCeilingSegment>> CeilingStartingAt { get; } = new Dictionary<SporeSpawnCeilingSegment, Animation<SporeSpawnCeilingSegment>>

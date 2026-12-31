@@ -58,7 +58,7 @@ internal static class Compactor
             TraceFiles.HashFile(Path.Combine(destinationDirectory, TraceFiles.CompactInitial)),
             TraceFiles.HashFile(Path.Combine(destinationDirectory, TraceFiles.CompactExpected)));
         File.WriteAllText(Path.Combine(destinationDirectory, TraceFiles.CompactManifest),
-            JsonSerializer.Serialize(manifest, TraceFiles.ManifestJson) + "\n");
+            JsonSerializer.Serialize(manifest, ManifestJson.Default.CompactManifest) + "\n");
         VerifyRoundTrip(sourceDirectory, destinationDirectory, layout);
         return manifest;
     }
@@ -104,8 +104,8 @@ internal static class Compactor
     /// <param name="layout">The layout it was packed with.</param>
     private static void VerifyRoundTrip(string sourceDirectory, string compactDirectory, TraceLayout layout)
     {
-        CompactManifest manifest = JsonSerializer.Deserialize<CompactManifest>(
-            File.ReadAllText(Path.Combine(compactDirectory, TraceFiles.CompactManifest)), TraceFiles.ManifestJson)
+        CompactManifest manifest = JsonSerializer.Deserialize(
+            File.ReadAllText(Path.Combine(compactDirectory, TraceFiles.CompactManifest)), ManifestJson.Default.CompactManifest)
             ?? throw new InvalidDataException($"Empty {TraceFiles.CompactManifest} in {compactDirectory}.");
         if (manifest.Format != TraceFiles.CompactFormat || manifest.Layout != layout.Name || manifest.LayoutSha256 != layout.Sha256 ||
             manifest.PayloadBytes != layout.PayloadByteCount)
@@ -200,8 +200,8 @@ internal static class Compactor
         int checkedTraces = 0;
         foreach (string trace in Directory.EnumerateDirectories(tracesDirectory).Order(StringComparer.Ordinal))
         {
-            CompactManifest manifest = JsonSerializer.Deserialize<CompactManifest>(
-                File.ReadAllText(Path.Combine(trace, TraceFiles.CompactManifest)), TraceFiles.ManifestJson)
+            CompactManifest manifest = JsonSerializer.Deserialize(
+                File.ReadAllText(Path.Combine(trace, TraceFiles.CompactManifest)), ManifestJson.Default.CompactManifest)
                 ?? throw new InvalidDataException($"Empty {TraceFiles.CompactManifest} in {trace}.");
             TraceLayout layout = layouts.SingleOrDefault(candidate => candidate.Name == manifest.Layout)
                 ?? throw new InvalidDataException($"{trace} is kept in the layout {manifest.Layout}, which layouts.json does not hold.");

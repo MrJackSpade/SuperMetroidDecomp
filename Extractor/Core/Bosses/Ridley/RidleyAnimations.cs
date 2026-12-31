@@ -47,7 +47,7 @@ internal static partial class RidleyAnimations
         [P.FireballingEndFacingRight] = [Cue(K.StopRoaring), Show(F.RidleyBodyRight, 1)],
         [P.TransitionToFlyingFacingLeft] = TransitionToFlyingBeats(Side.Left, new(1, -12), new(-4, -8)),
         [P.TransitionToFlyingFacingRight] = TransitionToFlyingBeats(Side.Right, new(-1, -12), new(4, -8)),
-    });
+    }, EveryMember.Of<RidleyBodySegment>());
 
     /// <summary>The standing pose, which his owner starts as he is placed.</summary>
     internal static RidleyFacedAnimation Standing { get; } = new(P.StandingFacingLeft, P.StandingFacingRight);

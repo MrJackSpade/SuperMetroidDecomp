@@ -21,7 +21,7 @@ internal static partial class FlyAnimations
             Show(EnemyFrameId.FlyWingsLevel, 2),
             Show(EnemyFrameId.FlyWingsLowered, 2),
         ],
-    });
+    }, EveryMember.Of<FlySegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<FlySegment, Animation<FlySegment>> StartingAt { get; } = new Dictionary<FlySegment, Animation<FlySegment>>

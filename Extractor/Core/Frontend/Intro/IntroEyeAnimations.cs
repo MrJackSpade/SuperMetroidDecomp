@@ -31,7 +31,7 @@ internal static partial class IntroEyeAnimations
             Show(E.HalfOpen, 8),
             new AnimationBeat<IntroEyeFrame, NoAnimationCue>.HeldFrame(E.Deadpan),
         ],
-    });
+    }, EveryMember.Of<IntroEyeSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<IntroEyeSegment, Animation<IntroEyeSegment>> StartingAt { get; } = new Dictionary<IntroEyeSegment, Animation<IntroEyeSegment>>

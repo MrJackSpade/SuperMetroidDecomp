@@ -54,7 +54,10 @@ scheme is also given Samus's state and the player's configuration (#5088):
   missiles a scheme that readies ammunition has out. There is one for every scheme in use (`SharedControls`), so what a tap on the HUD selects
   is what the controller's shot fires. Samus does not have it and is not told it: she is told which shot to fire. What
   happens to her that changes it, a shot fired, an amount run out, she tells whoever follows her (`ISamusFollower`), without knowing who, on the update it happens, as the HUD shows it gone on that update. The HUD
-  shows it and sounds its changes, and is only an interface.
+  shows it and sounds its changes, and is only an interface. A scheme that keeps a choice of its own beside what is armed, as
+  REDUX's next item does, plays by `shows_its_choice`: the HUD shows what its code says is chosen (`shown`), armed or not, and
+  sounds as that changes. A scheme's code is told which items she has collected (`owns`) and which she could take in hand now
+  (`may_take`), so that its round may pass over what she never had while it keeps what she has run out of.
 - **What a shot button gives is the use of what is armed** (`use_in_hand`), which the settling turns into that item's own shot, the
   beam's, or looking through the X-ray scope. What reads the player's intents while Samus is not played, as a door or a
   cinematic does, asks the armed state whether a shot is held (`Armament.HoldsShot`). `attack` is the beam, or a bomb in the ball, whatever is armed.

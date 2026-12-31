@@ -81,7 +81,7 @@ internal static partial class BeetomAnimations
             Show(EnemyFrameId.BeetomLatchedFacingRightGemRedDim, 5),
             Show(EnemyFrameId.BeetomLatchedFacingRightGemRed, 5),
         ],
-    });
+    }, EveryMember.Of<BeetomSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at (#2275): a crawl stops processing off

@@ -34,8 +34,7 @@ public sealed class SamusChecks
 
     /// <summary>Every ability the game names (<see cref="Abilities"/>): what a mechanic of hers needs is an ability, which equipment gives.</summary>
     private static readonly HashSet<string> AbilitiesNamed =
-        [.. typeof(Abilities).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            .Where(field => field.IsLiteral && field.FieldType == typeof(string)).Select(field => (string)field.GetRawConstantValue()!)];
+        [Abilities.HeatProtection, Abilities.LavaProtection, Abilities.FreeInLiquid, Abilities.VariaArmour, Abilities.GravityArmour, Abilities.DrainProtection, Abilities.Suited, Abilities.VariaLook, Abilities.GravityLook, Abilities.Morph, Abilities.LayBombs, Abilities.JumpInBall, Abilities.ScrewAttack, Abilities.HighJump, Abilities.SpaceJump, Abilities.SpeedBoost, Abilities.Grapple, Abilities.Xray, Abilities.ChargeShots, Abilities.IceShots, Abilities.WaveShots, Abilities.SpazerShots, Abilities.PlasmaShots, Abilities.HyperShots, Abilities.AutoReserves];
 
     /// <summary>What Samus's data file says she needs to crawl, and to jump as she does, is either nothing or the name of one of the game's abilities.</summary>
     [Check]

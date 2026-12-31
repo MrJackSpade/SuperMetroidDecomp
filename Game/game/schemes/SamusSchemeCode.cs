@@ -19,7 +19,7 @@ namespace Game.Schemes;
     export type SchemeIntents = { [string]: SchemeInput | boolean }
 
     -- Samus as she stands as the update's input is read (#5254): her state ("standing", "crouching", "spin_jumping" and the rest, "" with no one in play), her form, her aim ("forward", "up", "down", "diagonal_up" or "diagonal_down"), the way she faces ("left" or "right"), whether she is on the ground, in another's hands or boosting, whether she may crawl, which she needs to roll up, how her arm is held in a jump or a fall ("at_rest", "out" or "forward"), what the controls have armed ("" for the beam alone), whether she spins toward a wall within reach, and whether play is held to the cartridge's.
-    export type SchemeSituation = { state: string, form: string, aim: string, facing: string, on_ground: boolean, in_anothers_hands: boolean, boosting: boolean, may_crawl: boolean, arm: string, in_hand: string, spins_toward_wall: boolean, held_to_cartridge: boolean }
+    export type SchemeSituation = { state: string, form: string, aim: string, facing: string, on_ground: boolean, in_anothers_hands: boolean, boosting: boolean, may_crawl: boolean, arm: string, in_hand: string, spins_toward_wall: boolean, held_to_cartridge: boolean, owns: { [string]: boolean }, may_take: { [string]: boolean } }
 
     -- The player's settings of the controls (#5253): the control style and the touch screen's scheme, how solid the touch controls are, the sticks' deadzone and diagonal, AUTO RUN, MOONWALK, HAPTICS and BACKGROUND INPUT.
     export type SchemeConfiguration = { control_style: string, touch_scheme: string, touch_opacity: number, deadzone: number, diagonal: number, auto_run: boolean, moonwalk: boolean, haptics: boolean, background_input: boolean }
@@ -29,6 +29,8 @@ namespace Game.Schemes;
         -- One update: what the player wants, by what the scheme's own inputs are doing, each by its name. One the scheme does not declare is an error to ask for.
         -- It is given Samus as she stands and the player's settings of the controls too, and what it answers is settled into what Samus does as the game's own schemes' answers are: AUTO RUN and MOONWALK by the player's settings, unless the rules its data lists say otherwise.
         step: (self: Scheme, inputs: { [string]: SchemeInput }, situation: SchemeSituation, configuration: SchemeConfiguration) -> SchemeIntents,
+        -- What the scheme has chosen of the items, by name, for one whose data plays by shows_its_choice: the HUD shows it whether or not it is armed. Nil or "" for nothing.
+        shown: ((self: Scheme) -> string?)?,
         [string]: any,
     }
     """)]
@@ -68,8 +70,15 @@ internal sealed class SamusSchemeCode : SchemeCode
             ("in_hand", ModValue.Of(armed)),
             ("spins_toward_wall", ModValue.Of(hers.SpinsTowardWall)),
             ("held_to_cartridge", ModValue.Of(hers.HeldToCartridge)),
+            ("owns", Names(hers.Owns)),
+            ("may_take", Names(hers.MayTake)),
         ];
     }
+
+    /// <summary>A table of <paramref name="names"/>, each true.</summary>
+    /// <param name="names">The names.</param>
+    private static ModValue Names(IEnumerable<string> names) =>
+        ModValue.Of(names.Select(name => new KeyValuePair<ModValue, ModValue>(ModValue.Of(name), ModValue.Of(true))).ToList());
 
     /// <summary>The player's settings of the controls as the code is given them (<c>SchemeConfiguration</c>).</summary>
     /// <inheritdoc/>
@@ -112,6 +121,9 @@ public sealed class SettledScheme(ScriptedScheme scheme, SharedControls shared) 
 
     /// <inheritdoc/>
     public override void Step(SchemeInputs inputs, SchemeSituation situation, SchemeIntents intents) => scheme.Step(inputs, situation, intents);
+
+    /// <inheritdoc/>
+    protected override string ChoiceShown => scheme.Shown;
 
     /// <summary>The rules the mod's data lists.</summary>
     /// <param name="scheme">The mod's scheme.</param>

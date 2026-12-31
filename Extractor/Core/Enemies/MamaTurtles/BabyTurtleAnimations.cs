@@ -38,7 +38,7 @@ internal static partial class BabyTurtleAnimations
         [P.CrawlingRight] = Crawl(EnemyFrameId.TurtleBabyCrawlingRightLegsTucked, EnemyFrameId.TurtleBabyCrawlingRightLegsReaching, EnemyFrameId.TurtleBabyCrawlingRightLegsPlanted, EnemyFrameId.TurtleBabyCrawlingRightLegsPushing),
         [P.CrawlingRightLegsTrailing] = CrawlLegsTrailing(EnemyFrameId.TurtleBabyCrawlingRightLegsTucked, EnemyFrameId.TurtleBabyCrawlingRightLegsReaching, EnemyFrameId.TurtleBabyCrawlingRightLegsTrailing, EnemyFrameId.TurtleBabyCrawlingRightLegsLifting, EnemyFrameId.TurtleBabyCrawlingRightLegsReturning),
         [P.HidingRight] = Hiding(EnemyFrameId.TurtleBabyCrawlingRightLegsReturning, EnemyFrameId.TurtleBabyCrawlingRightLegsTrailing, EnemyFrameId.TurtleBabyShellTurned180),
-    });
+    }, EveryMember.Of<BabyTurtleSegment>());
 
     /// <summary>The strides a crawl takes with its legs planting and pushing before its strides with them trailing (#2439).</summary>
     private const int PushingStrides = 2;

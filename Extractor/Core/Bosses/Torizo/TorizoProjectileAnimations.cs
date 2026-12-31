@@ -231,7 +231,7 @@ internal static partial class TorizoProjectileAnimations
             Cue(new TorizoProjectileCue.Signal(K.Hatch)),
         ],
         [P.Deletion] = [Cue(new TorizoProjectileCue.Signal(K.Delete))],
-    });
+    }, EveryMember.Of<TorizoProjectileSegment>());
 
     /// <summary>
     /// The animation that starts at each segment a spawn, a reaction or a cue starts (#2235): the segments it plays whole,

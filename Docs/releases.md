@@ -295,8 +295,10 @@ store's split APKs, is worth.
 **The profile.** `tools/android-engine/BuildProfile.cs` writes it. It does what the Godot editor's "Detect from
 Project" does, step for step, from the project:
 - the classes the project's scenes, resources and imported files use;
-- the classes the Android build's compiled game names (its `Engine.dll`), which the editor leaves to its
-  "force detect" field;
+- the classes the Android build's game names, which the editor leaves to its "force detect" field: the list the build
+  saves as it compiles the game (`GodotClassesNamed.g.cs`, by `Engine.GodotClasses.Generator`, under
+  `Game/.godot/mono/temp/obj/generated/ExportRelease/linux-bionic-arm64/`), not the compiled game read back, which would be
+  reflection;
 - Godot's always-needed classes and the classes they depend on, with every class's parents;
 - the build options decided from those classes and the project's settings, and those of the renderers the player may
   choose in the game (`ChosenInPlay`, #4898): Vulkan, by Godot's Mobile renderer and by Forward+, besides OpenGL;
@@ -384,6 +386,10 @@ a Git submodule in `Engine`.
 - So a tag of the game's is pushed only when the engine commit it names carries a tag of the engine's that is public:
   the sync fails otherwise, and publishes nothing. The order is: tag the engine, name that tag's commit here
   (`git -C Engine checkout <tag>`, then commit `Engine`), then tag the game.
+- The engine is forked with the game: main names a commit of the engine's main, and each release branch (`release/vX.Y.0`)
+  a commit of the engine's branch of the same name, cut from the engine commit that release was made with, which takes
+  that release's engine fixes. `.githooks/pre-push` (`require-engine-branch.sh`) refuses a push of main or a release branch
+  that names any other.
 - The release's builds fetch the submodule, from the engine's public repository. A branch from before the engine had
   its repository holds the engine as its own files, and is built as it was.
 

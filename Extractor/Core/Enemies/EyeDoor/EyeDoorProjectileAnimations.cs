@@ -41,7 +41,7 @@ internal static partial class EyeDoorProjectileAnimations
             Show(EnemyProjectileFrameId.EyeDoorBallFireCloudEmbers, 4),
             Cue(new(K.Delete)),
         ],
-    });
+    }, EveryMember.Of<EyeDoorProjectileSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<EyeDoorProjectileSegment, Animation<EyeDoorProjectileSegment>> StartingAt { get; } = new Dictionary<EyeDoorProjectileSegment, Animation<EyeDoorProjectileSegment>>

@@ -1,0 +1,4 @@
+<Project>
+  <!-- What every project of the game builds with, the file-based tools among them; a folder with props of its own imports these. -->
+  <Import Project="$(MSBuildThisFileDirectory)Engine/Directory.Build.props" />
+</Project>

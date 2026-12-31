@@ -35,9 +35,15 @@ public static class SchemeRule
     /// <summary>The scheme says itself whether she runs, by <c>run</c>: the player's AUTO RUN is not added to it, and the run toggled has her walk where it says she runs.</summary>
     public const string SettlesRunning = "settles_running";
 
+    /// <summary>
+    /// The HUD shows what the scheme's code says is chosen (its <c>shown</c>), as Redux's shows the item its next item chose whether
+    /// or not it is armed ($80:9C56), and sounds as that changes: arming it or putting it away sounds nothing.
+    /// </summary>
+    public const string ShowsItsChoice = "shows_its_choice";
+
     /// <summary>Every one of them.</summary>
     public static IReadOnlySet<string> All { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        NeverMoonwalks, AimsRunning, ShootsAsAimed, KeepsAngle, ReadiesAmmunition, SettlesRunning,
+        NeverMoonwalks, AimsRunning, ShootsAsAimed, KeepsAngle, ReadiesAmmunition, SettlesRunning, ShowsItsChoice,
     };
 }

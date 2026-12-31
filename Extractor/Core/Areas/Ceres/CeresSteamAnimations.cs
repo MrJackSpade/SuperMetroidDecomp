@@ -31,7 +31,7 @@ internal static partial class CeresSteamAnimations
             [P.Dormant] = [Cue(K.Vanish)],
             [P.Resting] = [Cue(K.Vanish), Wait(RestUpdates), Cue(K.Appear)],
             [P.Puffing] = [.. puff.Select(Show)],
-        });
+        }, EveryMember.Of<CeresSteamSegment>());
 
     /// <summary>
     /// The animation each segment a vent starts at starts, over its way's <paramref name="segments"/>: a dormant vent hides

@@ -150,7 +150,7 @@ public partial class BlastSheet : Node
             {
                 string saved = Path.Combine(Out, $"{_blast:00}_{index}.png");
                 _view.GetTexture().GetImage().SavePng(saved);
-                _manifest.Add(JsonSerializer.Serialize(new { row = Blasts[_blast].Row, picture = _captures[index].Picture, render = saved }));
+                _manifest.Add(new System.Text.Json.Nodes.JsonObject { ["row"] = Blasts[_blast].Row, ["picture"] = _captures[index].Picture, ["render"] = saved }.ToJsonString());
             }
 
             if (_update > _captures[^1].At + 1)
@@ -182,7 +182,7 @@ public partial class BlastSheet : Node
         {
             string saved = Path.Combine(Out, $"spit_{_spit:00}.png");
             _view.GetTexture().GetImage().SavePng(saved);
-            _manifest.Add(JsonSerializer.Serialize(new { row = Spits[_spit].Row, picture = Spits[_spit].Picture, render = saved }));
+            _manifest.Add(new System.Text.Json.Nodes.JsonObject { ["row"] = Spits[_spit].Row, ["picture"] = Spits[_spit].Picture, ["render"] = saved }.ToJsonString());
             _spitting.Free();
             _spitting = null;
             _settle = 3;

@@ -23,7 +23,7 @@ internal static partial class KraidRockAnimations
                 new Beat.Event(KraidRockCue.StopFlyingFromNextPass),
                 .. FlareBurst.Steady<KraidRockCue>(Burst, 4),
             ],
-        });
+        }, EveryMember.Of<KraidRockSegment>());
 
     /// <summary>
     /// The animation that starts at each segment: each pose plays its segment once and holds its last frame; the burst plays

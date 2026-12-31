@@ -25,7 +25,7 @@ internal static partial class EyeDoorSweatAnimations
             Show(EnemyProjectileFrameId.EyeDoorSweatSmokePuffScattering, 6),
             Cue(new(K.Delete)),
         ],
-    });
+    }, EveryMember.Of<EyeDoorSweatSegment>());
 
     /// <summary>The animation that starts at each segment: the falling drop holds its picture, and the splash holds once it has deleted the drop.</summary>
     internal static IReadOnlyDictionary<EyeDoorSweatSegment, Animation<EyeDoorSweatSegment>> StartingAt { get; } = new Dictionary<EyeDoorSweatSegment, Animation<EyeDoorSweatSegment>>

@@ -22,7 +22,7 @@ internal static partial class PauseMapIndicatorAnimation
                 Show(MapSpriteId.IndicatorMiddle, 4),
                 new AnimationBeat<MapSpriteId, MapIndicatorCue>.Event(MapIndicatorCue.PulseCompleted),
             ],
-        });
+        }, EveryMember.Of<MapIndicatorSegment>());
 
     /// <summary>The pulse played over and over.</summary>
     internal static Animation<MapIndicatorSegment> Pulsing { get; } = Animation<MapIndicatorSegment>.Looping([Segments.Whole(MapIndicatorSegment.Pulse)]);

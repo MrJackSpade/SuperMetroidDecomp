@@ -67,7 +67,7 @@ internal static partial class YardAnimations
         [P.AirborneFacingLeftTumbling] = Tumbling(EnemyFrameId.YardOnRightWallFacingDownShellClosed, EnemyFrameId.YardOnCeilingFacingRightShellClosed, EnemyFrameId.YardOnLeftWallFacingUpShellClosed),
         [P.AirborneFacingRight] = Airborne(EnemyFrameId.YardOnRightWallFacingUpShellClosed, P.HiddenOnFloorMovingRight),
         [P.AirborneFacingRightTumbling] = Tumbling(EnemyFrameId.YardOnLeftWallFacingDownShellClosed, EnemyFrameId.YardOnCeilingFacingLeftShellClosed, EnemyFrameId.YardOnRightWallFacingUpShellClosed),
-    });
+    }, EveryMember.Of<YardSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at. A hiding animation's closed shell and the

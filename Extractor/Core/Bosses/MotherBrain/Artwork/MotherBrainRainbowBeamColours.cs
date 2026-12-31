@@ -25,7 +25,7 @@ public sealed partial class MotherBrainRainbowBeamColours
         {
             [MotherBrainRainbowBeamSegment.FirstColour] = [new AnimationBeat<RgbColor, NoAnimationCue>.Frame(beamInitial, 1)],
             [MotherBrainRainbowBeamSegment.HueCycle] = [.. BeamCycle.Select(colour => new AnimationBeat<RgbColor, NoAnimationCue>.Frame(colour, 1))],
-        });
+        }, EveryMember.Of<MotherBrainRainbowBeamSegment>());
         BeamAnimation = Animation<MotherBrainRainbowBeamSegment>.LeadingInto(
             [BeamSegments.Whole(MotherBrainRainbowBeamSegment.FirstColour)], [BeamSegments.Whole(MotherBrainRainbowBeamSegment.HueCycle)]);
     }

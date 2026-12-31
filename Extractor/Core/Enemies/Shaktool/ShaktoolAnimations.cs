@@ -105,7 +105,7 @@ internal static partial class ShaktoolAnimations
             Cue(new(K.Recover)),
             Wait(321),
         ],
-    });
+    }, EveryMember.Of<ShaktoolSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at; the final piece's spin only runs on from

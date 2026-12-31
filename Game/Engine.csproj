@@ -9,6 +9,15 @@
     <RootNamespace>Engine</RootNamespace>
     <!-- The reference of what mods reach is the game's, written by its editor's builds. -->
     <WritesModReference>true</WritesModReference>
+    <!-- An exported game's generators list the Godot classes its code names, which the Android engine is built to hold
+         (Tools/AndroidEngine/BuildProfile.cs). -->
+    <WritesGodotClasses Condition=" $(Configuration.StartsWith('Export')) ">true</WritesGodotClasses>
+    <!-- What the generators write is saved, each configuration and platform apart: the documents of what mods reach, which
+         Tools/mod-api.ps1 copies into Docs/mod-api, and an export's list of Godot classes. Read so, nothing is loaded or run
+         to get them, which would be reflection. -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)generated/$(Configuration)</CompilerGeneratedFilesOutputPath>
+    <CompilerGeneratedFilesOutputPath Condition=" '$(RuntimeIdentifier)' != '' ">$(CompilerGeneratedFilesOutputPath)/$(RuntimeIdentifier)</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Engine/Godot/**/*.cs" />
@@ -36,7 +45,7 @@
     <AdditionalFiles Include="../Engine/Godot/**/*.tscn;game/**/*.tscn;game/game_definition.tres" />
   </ItemGroup>
   <Target Name="WriteModReference" AfterTargets="Build" Condition=" !$(Configuration.StartsWith('Export')) ">
-    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)/../Tools/mod-api.ps1&quot; -Assembly &quot;$(TargetPath)&quot;" />
+    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)/../Tools/mod-api.ps1&quot; -Generated &quot;$(CompilerGeneratedFilesOutputPath)&quot;" />
   </Target>
   <Import Project="../Engine/Shared/Scripting/Engine.Luau.targets" />
   <Import Project="ModVersions.targets" />

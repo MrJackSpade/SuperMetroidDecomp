@@ -37,7 +37,7 @@ internal static partial class ShutterAnimations
             Show(EnemyFrameId.PlatformLightLit, 10),
             Show(EnemyFrameId.PlatformLightBright, 10),
         ],
-    });
+    }, EveryMember.Of<ShutterSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<ShutterSegment, Animation<ShutterSegment>> StartingAt { get; } = new Dictionary<ShutterSegment, Animation<ShutterSegment>>

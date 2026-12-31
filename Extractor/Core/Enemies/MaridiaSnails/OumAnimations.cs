@@ -41,7 +41,7 @@ internal static partial class OumAnimations
         [P.FacingRightAttacking] = Attacking(RightTurns, RightJet, splashBeforeVentOpens: [], splashAsVentOpens: [Splash]),
         [P.FacingRightRollingForwards] = Roll(RightTurns, windowAfter: 0),
         [P.FacingRightRollingBackwards] = Roll([.. Enumerable.Reverse(RightTurns)], windowAfter: RightTurns.Length - 2),
-    });
+    }, EveryMember.Of<OumSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<OumSegment, Animation<OumSegment>> StartingAt { get; } = new Dictionary<OumSegment, Animation<OumSegment>>

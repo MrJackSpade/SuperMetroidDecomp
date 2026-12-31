@@ -7,7 +7,7 @@
   "name": "REDUX",
   "for": "physical",
   "code": "controls/redux.luau",
-  "rules": ["never_moonwalks", "readies_ammunition"],
+  "rules": ["never_moonwalks", "readies_ammunition", "shows_its_choice"],
   "inputs": {
     "up": { "name": "mapping_up", "buttons": ["key:Up", "pad:11", "axis:1-"] },
     "down": { "name": "mapping_down", "buttons": ["key:Down", "pad:12", "axis:1+"] },

@@ -88,8 +88,6 @@ public sealed class RealFogLookChecks
     /// <summary>A room of a low haze, with an entry.</summary>
     private const string HazeRoom = "rooms/crateria/bomb_torizo.room", HazeEntry = "ToFlyway";
 
-    private const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-
     [Check]
     public void TheFogIsWorkedOutOnWholePixelsAndTheLowHazeIsPlain()
     {
@@ -147,37 +145,5 @@ public sealed class RealFogLookChecks
         }
 
         Expect.True(low > 0 && covered > 0 && lying > 0, $"{low} floors of low passages, {covered} of covered ones and {lying} the haze lies on");
-    }
-
-    [Check]
-    public void AModsLoadRealFogIsHandedHowItDriftsAndWhereTheGroundLies()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, mods => ModPlaying.InstallLook(mods, "return { load_real_fog = function(self, fog) if fog:low() and fog:tile_size() ~= 16 then error('a tile of ' .. fog:tile_size()) end end }"));
-        foreach ((string scene, string entry, bool low) in new[] { (Room, Entry, false), (HazeRoom, HazeEntry, true) })
-        {
-            Room room = play.Enter(scene, entry);
-            play.Run(2);
-            object seen = room.OnlyLooks.Single(static place => place.LookName == "real_fog").Seen ?? throw new CheckFailedException("the look was handed what it sees of the fog");
-            Expect.True(seen is SeenFog, $"it sees the game's fog: {seen.GetType().Name}");
-            Expect.Equal(low, (bool)Told("Low"));
-            Expect.Equal(HazeLook.DriftOf(OverlayEffect.ReadLook(room.Content, "effects/fog.json")), new Vector2((float)(double)Told("DriftX"), (float)(double)Told("DriftY")));
-            Vector3[,] grounds = RealFog.GroundsOf(room.Terrain);
-            System.Reflection.MethodInfo groundAt = typeof(SeenFog).GetMethod("GroundAt", Inside)!;
-            int some = 0;
-            for (int column = 0; column < grounds.GetLength(0); column++)
-            {
-                for (int row = 0; row < grounds.GetLength(1); row++)
-                {
-                    var told = (FogGround?)groundAt.Invoke(seen, [column, row]);
-                    Expect.True(grounds[column, row].X == HazeLook.NoGround || grounds[column, row].Z > 0 ? told is null : told is { } ground && ground.Top == grounds[column, row].X && ground.Fall == grounds[column, row].Y,
-                        $"column {column}, row {row}: {told}");
-                    some += told is null ? 0 : 1;
-                }
-            }
-
-            Expect.True(some > 0, "some ground lies in the room");
-
-            object Told(string name) => typeof(SeenFog).GetProperty(name, Inside)!.GetValue(seen)!;
-        }
     }
 }

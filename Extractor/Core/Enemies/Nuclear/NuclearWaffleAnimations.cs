@@ -29,7 +29,7 @@ internal static partial class NuclearWaffleAnimations
             Show(EnemyFrameId.NuclearWaffleBodyTurned180, 3),
             Show(EnemyFrameId.NuclearWaffleBodyTurned315, 3),
         ],
-    });
+    }, EveryMember.Of<NuclearWaffleSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<NuclearWaffleSegment, Animation<NuclearWaffleSegment>> StartingAt { get; } = new Dictionary<NuclearWaffleSegment, Animation<NuclearWaffleSegment>>

@@ -49,7 +49,7 @@ internal static partial class ProjectileTrailSparkleAnimations
                 Show(F.MissileSmokeThinning, 4),
                 Show(F.MissileSmokeFading, 4),
             ],
-        });
+        }, EveryMember.Of<ProjectileTrailRun>());
 
     /// <summary>The animation of each sparkle: its runs played once, after which the sparkle is gone.</summary>
     internal static Dictionary<ProjectileTrailSegment, Animation<R>> StartingAt { get; } = new Dictionary<ProjectileTrailSegment, Animation<R>>

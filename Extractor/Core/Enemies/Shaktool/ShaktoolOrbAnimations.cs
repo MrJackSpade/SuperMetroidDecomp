@@ -33,7 +33,7 @@ internal static partial class ShaktoolOrbAnimations
             SetOff,
         ],
         [P.LastFull] = [Show(EnemyProjectileFrameId.ShaktoolOrbSmall, 119)],
-    });
+    }, EveryMember.Of<ShaktoolOrbSegment>());
 
     /// <summary>The animation that starts at each segment an orb is fired in.</summary>
     internal static IReadOnlyDictionary<ShaktoolOrbSegment, Animation<ShaktoolOrbSegment>> StartingAt { get; } = new Dictionary<ShaktoolOrbSegment, Animation<ShaktoolOrbSegment>>

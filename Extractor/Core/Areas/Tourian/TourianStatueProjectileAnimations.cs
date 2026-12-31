@@ -79,7 +79,7 @@ internal static partial class TourianStatueProjectileAnimations
         [
             Hold(EnemyProjectileFrameId.TourianStatuePhantoon),
         ],
-    });
+    }, EveryMember.Of<TourianStatueProjectileSegment>());
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
     /// <param name="frame">The projectile's picture at this beat.</param>

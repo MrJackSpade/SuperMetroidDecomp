@@ -23,7 +23,7 @@ internal static partial class FirefleaAnimations
         [P.DimWingbeat] = Wingbeat(F.FirefleaGlowDimWingsUp, F.FirefleaGlowDimWingsLevel, F.FirefleaGlowDimWingsDown),
         [P.DimmerWingbeat] = Wingbeat(F.FirefleaGlowDimmerWingsUp, F.FirefleaGlowDimmerWingsLevel, F.FirefleaGlowDimmerWingsDown),
         [P.DimmestWingbeat] = Wingbeat(F.FirefleaGlowDimmestWingsUp, F.FirefleaGlowDimmestWingsLevel, F.FirefleaGlowDimmestWingsDown),
-    });
+    }, EveryMember.Of<FirefleaSegment>());
 
     /// <summary>How many times its wings beat at its brightest glow before it dims.</summary>
     private const int BrightestWingbeats = 2;

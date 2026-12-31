@@ -52,13 +52,32 @@ public sealed class RoomIndex
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (_last >= 0)
             Close();
-        var index = new
+        using var written = new MemoryStream();
+        using (var json = new Utf8JsonWriter(written, new JsonWriterOptions { Indented = true }))
         {
-            framesPerSecond = Recording.FramesPerSecond,
-            frames = _last + 1,
-            stretches = _stretches,
-        };
-        File.WriteAllText(path, JsonSerializer.Serialize(index, new JsonSerializerOptions { WriteIndented = true }));
+            json.WriteStartObject();
+            json.WriteNumber("framesPerSecond", Recording.FramesPerSecond);
+            json.WriteNumber("frames", _last + 1);
+            json.WriteStartArray("stretches");
+            foreach (Stretch stretch in _stretches)
+            {
+                json.WriteStartObject();
+                json.WriteString("room", stretch.room);
+                json.WriteString("scene", stretch.scene);
+                json.WriteString("mode", stretch.mode);
+                json.WriteNumber("firstFrame", stretch.firstFrame);
+                json.WriteNumber("lastFrame", stretch.lastFrame);
+                json.WriteNumber("frames", stretch.frames);
+                json.WriteNumber("startSeconds", stretch.startSeconds);
+                json.WriteNumber("endSeconds", stretch.endSeconds);
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+            json.WriteEndObject();
+        }
+
+        File.WriteAllBytes(path, written.ToArray());
         _last = -1;
     }
 

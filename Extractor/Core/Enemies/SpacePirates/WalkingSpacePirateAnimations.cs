@@ -22,7 +22,7 @@ internal static partial class WalkingSpacePirateAnimations
 
     /// <summary>Every segment's beats, each written once over a side (#2557).</summary>
     internal static AnimationSegments<WalkingSpacePirateSegment, EnemyFrameId, WalkingSpacePirateCue> Segments { get; } = new(
-        FacedBeats(WalkingSpacePirateSide.Left, LeftSegments).Concat(FacedBeats(WalkingSpacePirateSide.Right, RightSegments)).ToDictionary());
+        FacedBeats(WalkingSpacePirateSide.Left, LeftSegments).Concat(FacedBeats(WalkingSpacePirateSide.Right, RightSegments)).ToDictionary(), EveryMember.Of<WalkingSpacePirateSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at: a flinch walks on the way the pirate faces,

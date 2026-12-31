@@ -31,7 +31,7 @@ internal static partial class ChozoTourianDustAnimations
         [
             Cue(new EnemyProjectileCommonCue.Signal(CK.Delete)),
         ],
-    });
+    }, EveryMember.Of<ChozoTourianDustSegment>());
 
     /// <summary>The dust's puff growing to a dense cloud, two updates a picture, which both the footsteps and the descent raise.</summary>
     private static AnimationBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>.Unpaused[] PuffToCloud =>

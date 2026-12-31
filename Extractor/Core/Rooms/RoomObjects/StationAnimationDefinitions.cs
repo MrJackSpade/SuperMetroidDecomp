@@ -20,7 +20,7 @@ internal static partial class StationAnimationDefinitions
             [StationAnimation.Missile] = [Show(StationDraw.MissileDim, 6), Show(StationDraw.MissileLit, 6), Show(StationDraw.MissileBright, 6)],
             [StationAnimation.SaveIdle] = [Show(StationDraw.SaveIdle, 1)],
             [StationAnimation.SaveFlash] = [Show(StationDraw.SaveLit, 4), Show(StationDraw.SaveDark, 4)],
-        });
+        }, EveryMember.Of<StationAnimation>());
 
     /// <summary>
     /// How each animation plays: a display's glow and the idle pod again and again; the save's flash its authored loops

@@ -33,7 +33,7 @@ internal static partial class DachoraAnimations
         [P.ChargeRight] = [Hold(EnemyFrameId.DachoraCrouchedFacingRight)],
         [P.EchoRight] = [Hold(EnemyFrameId.DachoraStretchedUpFacingRight)],
         [P.FallingRight] = [Hold(EnemyFrameId.DachoraRunningRightNearLegPassing)],
-    });
+    }, EveryMember.Of<DachoraSegment>());
 
     /// <summary>How many times an idle Dachora pecks at the ground before it stretches back up.</summary>
     private const int IdlePecks = 2;

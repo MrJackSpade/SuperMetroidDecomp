@@ -62,6 +62,15 @@ public sealed record SamusSituation : SchemeSituation
     public bool HeldToCartridge { get; init; }
 
     /// <summary>
+    /// The items of her hand she has collected, by name: one counted that she has room for, whatever she has left of it, and one not counted
+    /// that is on. Redux's next item goes round these ($90:C52D).
+    /// </summary>
+    public IReadOnlySet<string> Owns { get; init; } = new HashSet<string>();
+
+    /// <summary>The items of her hand she could take in hand now, by name: one counted that she has some of, and one not counted that is on.</summary>
+    public IReadOnlySet<string> MayTake { get; init; } = new HashSet<string>();
+
+    /// <summary>
     /// <paramref name="situation"/> as hers: itself where the game gave it of her, and otherwise what it says of any player,
     /// with nothing said of what is hers alone, as before play or with no one in it (<see cref="SchemeSituation.None"/>).
     /// </summary>

@@ -153,7 +153,7 @@ internal static partial class DraygonAnimations
             Cue(new DraygonCue.QueueSound(DraygonSoundDefinitions.Explosion)),
             .. Recoil(DraygonTailPoses.Right, LashRecoilUpdates),
         ],
-    });
+    }, EveryMember.Of<DraygonSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<DraygonSegment, Animation<DraygonSegment>> StartingAt { get; } = new Dictionary<DraygonSegment, Animation<DraygonSegment>>

@@ -32,14 +32,11 @@ internal static class LetteringStyles
     /// <exception cref="InvalidOperationException">It carries none, or one of them could not be opened.</exception>
     private static IReadOnlyDictionary<string, LetteringStyle> Read()
     {
-        System.Reflection.Assembly carrier = typeof(LetteringStyles).Assembly;
         var styles = new SortedDictionary<string, LetteringStyle>(StringComparer.Ordinal);
-        foreach (string resource in carrier.GetManifestResourceNames().Where(name => name.StartsWith(Resource, StringComparison.Ordinal)))
+        foreach (string resource in CarriedFiles.Names.Where(name => name.StartsWith(Resource, StringComparison.Ordinal)))
         {
-            using Stream stream = carrier.GetManifestResourceStream(resource) ?? throw new InvalidOperationException($"The extractor's resource {resource} could not be opened.");
-            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
             string name = Path.GetFileNameWithoutExtension(resource[Resource.Length..]);
-            styles[name] = LetteringStyle.Parse(name, reader.ReadToEnd());
+            styles[name] = LetteringStyle.Parse(name, System.Text.Encoding.UTF8.GetString(CarriedFiles.Of(resource)));
         }
 
         if (styles.Count == 0)

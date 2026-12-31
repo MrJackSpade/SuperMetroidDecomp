@@ -16,7 +16,7 @@ internal static partial class MotherBrainTubeAnimations
         [MotherBrainTubePiece.BottomMiddleLeft] = [Show(EnemyFrameId.MotherBrainTubeStraightLeft)],
         [MotherBrainTubePiece.BottomMiddleRight] = [Show(EnemyFrameId.MotherBrainTubeStraightRight)],
         [MotherBrainTubePiece.Main] = [Show(EnemyFrameId.MotherBrainTubeColumn)],
-    });
+    }, EveryMember.Of<MotherBrainTubePiece>());
 
     /// <summary>Each piece's animation: its pose, which it then keeps.</summary>
     internal static Dictionary<MotherBrainTubePiece, Animation<MotherBrainTubePiece>> StartingAt { get; } =

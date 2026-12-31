@@ -26,7 +26,7 @@ internal static partial class FuneNamiheFireballAnimations
             Show(EnemyProjectileFrameId.FuneNamiheFireballRightRound, 5),
             Show(EnemyProjectileFrameId.FuneNamiheFireballRightDissolving, 5),
         ],
-    });
+    }, EveryMember.Of<FuneNamiheFireballSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<FuneNamiheFireballSegment, Animation<FuneNamiheFireballSegment>> StartingAt { get; } = new Dictionary<FuneNamiheFireballSegment, Animation<FuneNamiheFireballSegment>>

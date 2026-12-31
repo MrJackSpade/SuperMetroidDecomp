@@ -119,7 +119,7 @@ internal static partial class EnemyDeathAndDropAnimations
             Show(EnemyProjectileFrameId.EnemyDeathFourAshDispersing, 2),
             Cue(new EnemyDeathAndDropCue.Signal(K.BecomePickup)),
         ],
-    });
+    }, EveryMember.Of<EnemyDeathAndDropSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<EnemyDeathAndDropSegment, Animation<EnemyDeathAndDropSegment>> StartingAt { get; } = Segments.Starts(Segments.EachEnding(AnimationEnd.Holds,

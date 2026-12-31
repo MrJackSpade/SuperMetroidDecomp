@@ -28,7 +28,7 @@ internal static partial class MochtroidAnimations
             Show(EnemyFrameId.MochtroidLatchedSqueezed, 5),
             Show(EnemyFrameId.MochtroidLatchedSqueezing, 5),
         ],
-    });
+    }, EveryMember.Of<MochtroidSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<MochtroidSegment, Animation<MochtroidSegment>> StartingAt { get; } = new Dictionary<MochtroidSegment, Animation<MochtroidSegment>>

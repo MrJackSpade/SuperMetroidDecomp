@@ -10,7 +10,7 @@ namespace Game.Tests.Mods.Redux;
 
 /// <summary>
 /// The Redux mod's REDUX scheme's ARM and X-RAY. ARM, held, has the shot fire the item the next item chose, and the next item goes
-/// round Missiles, Super Missiles and the Grapple Beam from the Missiles, passing over what she has none of; the Power Bombs are
+/// round Missiles, Super Missiles and the Grapple Beam from the Missiles, passing over what she never collected; the Power Bombs are
 /// for the ball alone. Item cancel's button is the X-ray scope's.
 /// </summary>
 public sealed class ReduxArmChecks
@@ -97,9 +97,12 @@ public sealed class ReduxArmChecks
         Expect.True(play.Samus.LineIsOut, "the Grapple Beam comes after the Super Missiles, and with ARM the shot is its");
     }
 
-    /// <summary>The next item goes round three items from the Missiles, never the scope or the Power Bombs, and passes over what she has none of; one that runs out gives way to the next.</summary>
+    /// <summary>
+    /// The next item goes round three items from the Missiles, never the scope or the Power Bombs; one she has collected stays in the
+    /// round however few she has left ($90:C52D), and one that runs out stays chosen, armed by ARM with nothing to fire ($90:BF20).
+    /// </summary>
     [Check]
-    public void TheNextItemGoesRoundFromTheMissilesAndPassesOverWhatSheHasNoneOf()
+    public void TheNextItemGoesRoundFromTheMissilesAndKeepsWhatSheHasRunOutOf()
     {
         using GlitchPlay play = Play(AllAmmunition, grapple: true);
         Samus samus = play.Samus;
@@ -121,10 +124,11 @@ public sealed class ReduxArmChecks
         Next(play);
         samus.Inventory.Spend(Amounts.Missiles, 10);
         Next(play);
-        Expect.Equal(Amounts.SuperMissiles, WithArm(play), "it passes over missiles she has none of");
+        Expect.Equal("", WithArm(play), "it keeps missiles she has none of, which ARM takes out with nothing to fire");
+        Next(play);
         samus.Inventory.Spend(Amounts.SuperMissiles, 9);
         Expect.Equal(1, Spent(play, Amounts.SuperMissiles, Arm), "the last is fired");
-        Expect.Equal(Equipment.GrappleBeam, WithArm(play), "and the next takes its place");
+        Expect.Equal("", WithArm(play), "and they stay chosen, with nothing to fire");
     }
 
     /// <summary>With nothing to choose, ARM and the shot fire the beam; the first missiles she has are then chosen by themselves.</summary>

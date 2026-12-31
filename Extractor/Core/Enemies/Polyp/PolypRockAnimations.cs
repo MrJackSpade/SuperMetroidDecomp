@@ -18,7 +18,7 @@ internal static partial class PolypRockAnimations
         [
             Hold(EnemyProjectileFrameId.PolypRock),
         ],
-    });
+    }, EveryMember.Of<PolypRockSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<PolypRockSegment, Animation<PolypRockSegment>> StartingAt { get; } = new Dictionary<PolypRockSegment, Animation<PolypRockSegment>>

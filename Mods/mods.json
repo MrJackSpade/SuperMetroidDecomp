@@ -43,7 +43,7 @@
       "name": "Smarter Enemies",
       "author": "MrJackSpade",
       "description": "Enemies all over Zebes watch Samus, aim where she is going and pick their moment. They have no more health and do no more damage.",
-      "revision": 12,
+      "revision": 14,
       "tags": [
         "enemies",
         "code"
@@ -70,7 +70,7 @@
         "code/hopper.luau": 1037,
         "code/kago_bug.luau": 1246,
         "code/ki_hunter.luau": 1016,
-        "code/kzan.luau": 957,
+        "code/kzan.luau": 1213,
         "code/magdollite.luau": 582,
         "code/metroid.luau": 716,
         "code/multiviola.luau": 1307,

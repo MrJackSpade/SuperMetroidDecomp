@@ -279,6 +279,19 @@ public sealed class SmarterPatternChecks
         Expect.True(throws, "the Cacatac throws");
     }
 
+    /// <summary>A Kzan she stands on drops when its wait is out, as the game's own does, and takes her down with it (#5915).</summary>
+    [Check]
+    public void AKzanSheStandsOnDrops()
+    {
+        using GlitchPlay play = Begun(true);
+        Enemy kzan = Put(play, "kzan", Middle, 120, static enemy => ((Kzan)enemy).FallWait = 16);
+        play.Session.Player.Position = PixelPosition.FromWhole(Middle, 87);
+        for (int update = 0; update < 120; update++)
+            Kept(play);
+        Expect.True(kzan.Position.Y.Whole > 150, $"it drops, from 120 to {kzan.Position.Y.Whole}");
+        Expect.True(play.Session.Player.Position.Y.Whole > 117, $"it takes her down, from 87 to {play.Session.Player.Position.Y.Whole}");
+    }
+
     /// <summary>A Yard comes on faster while she looks away.</summary>
     [Check]
     public void AYardCreepsUp()

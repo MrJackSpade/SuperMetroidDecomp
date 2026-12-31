@@ -14,14 +14,30 @@
     <AdditionalFiles Include="@(CarriedFile)" />
   </ItemGroup>
 
-  <!-- Each file's base64 text, a file at a time. -->
-  <Target Name="ReadCarriedFile" Outputs="%(CarriedFile.Identity)" Condition=" '@(CarriedFile)' != '' ">
-    <PropertyGroup>
-      <_CarriedBase64>$([System.Convert]::ToBase64String($([System.IO.File]::ReadAllBytes('%(CarriedFile.FullPath)'))))</_CarriedBase64>
-    </PropertyGroup>
-    <ItemGroup>
-      <_CarriedEntry Include="%(CarriedFile.CarriedAs)" Base64="$(_CarriedBase64)" />
-    </ItemGroup>
+  <!-- Each file's base64 text, by its name. A task reads the files, as MSBuild's own functions read no file's bytes: File's
+       ReadAllBytes is not among those a .NET 10 build may call (MSB4185), though a .NET 11 one allows it. -->
+  <UsingTask TaskName="ReadCarriedFiles" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Read ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Read = new Microsoft.Build.Framework.ITaskItem[Files.Length];
+        for (int i = 0; i < Files.Length; i++)
+        {
+            var entry = new Microsoft.Build.Utilities.TaskItem(Files[i].GetMetadata("CarriedAs"));
+            entry.SetMetadata("Base64", System.Convert.ToBase64String(System.IO.File.ReadAllBytes(Files[i].GetMetadata("FullPath"))));
+            Read[i] = entry;
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="ReadCarriedFile" Condition=" '@(CarriedFile)' != '' ">
+    <ReadCarriedFiles Files="@(CarriedFile)">
+      <Output TaskParameter="Read" ItemName="_CarriedEntry" />
+    </ReadCarriedFiles>
   </Target>
 
   <Target Name="WriteCarriedFiles" BeforeTargets="CoreCompile" DependsOnTargets="ReadCarriedFile" Condition=" '@(CarriedFile)' != '' "

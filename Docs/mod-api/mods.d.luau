@@ -4330,6 +4330,26 @@ export type Player = {
     -- Sets it: the hundredths of a point of ongoing damage kept toward the next whole one, as the plain ongoing points taken keeps them.
     --   ongoing_hundredths: The hundredths of a point of ongoing damage kept toward the next whole one, as the plain ongoing points taken keeps them.
     set_ongoing_hundredths: (self: Player, ongoing_hundredths: number) -> (),
+    -- Makes one, for `change_state` or an answer that wants one: Work a way to play's code has done off the game's own thread, as its code is given it: it says when it is done and what it gave (mode job work).
+    --   things: The way to play's own code and the source of its files, from which the job's state is made anew.
+    --   function: One its file returns by name, as that is how the job's state finds it again.
+    --   given: What the function is given after the worker, in order: plain values and tables of them.
+    --   worker: What it is given first, by which it reads the content, the world and its own time.
+    --   Gives: It, not begun.
+    make_job: (self: Player, things: any, function: any, given: {any}, worker: any) -> Job,
+    -- Makes one, for `change_state` or an answer that wants one: Chance drawn from a seed: the same seed draws the same numbers, in the same order.
+    --   seed: What its numbers are drawn from.
+    --   Gives: It, not begun.
+    make_random: (self: Player, seed: number) -> Random,
+    -- Makes one, for `change_state` or an answer that wants one: A state of the player's that is a mod's code, which other code puts the player in (`enter_state`): nothing moves them in it but what the code does, until it is finished with and they are at rest again. The code takes the place of any member it has a function for: `enter`, `move` and `exit` are the state's own, given the player.
+    --   player: The player it is made for, whom other code puts in it.
+    --   Gives: It, not begun.
+    make_state: (self: Player, player: Player) -> State,
+    -- Makes one, for `change_state` or an answer that wants one: What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked. Mods' code may take the place of any member of it.
+    --   content: The content whose data files it reads.
+    --   world: The world, as read on the game's own thread.
+    --   Gives: It, not begun.
+    make_worker: (self: Player, content: any, world: World) -> Worker,
     -- Makes one, for `change_state` or an answer that wants one: Turning around in the air. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's move values; each update of the turn ends their momentum. The turn does not land, is not cut short, and does not lose its upward speed against a ceiling; when its time is up the jump or the fall it came from goes on, a jump aiming level in the stance of steering the way the player now faces, and one begun aiming diagonally down aiming straight down.
     --   from_jump: Whether it comes out of a jump; otherwise out of a fall.
     --   Gives: It, not begun.
@@ -7637,7 +7657,7 @@ export type SeenShot = {
     [string]: any,
 }
 
--- Work a way to play's code has done off the game's own thread: one of its functions, run in a state of the code of its own that reaches only what it is given, the worker (i job worker), and the values it was given. The game goes on while it works, so it is not code that hangs the game, whose notice (hung script) would stand over a game that answers: the player stops it by leaving the way to play that ran it (stop), and it fails there as stopped code does.
+-- Work a way to play's code has done off the game's own thread, as its code is given it: it says when it is done and what it gave (mode job work).
 export type Job = {
     -- Whether it is done: its function has given its result, or failed.
     --   Gives: Whether it is done.
@@ -7648,12 +7668,34 @@ export type Job = {
     [string]: any,
 }
 
+-- What code may give for a thing of the kind "job"; each left out does as the game does.
+export type JobCode = {
+    -- Whether it is done: its function has given its result, or failed.
+    --   Gives: Whether it is done.
+    is_done: ((self: Job) -> boolean)?,
+    -- What its function gave, once it is done; where it failed, it fails here as it did.
+    --   Gives: The first value its function gave; nil for none.
+    result: ((self: Job) -> any)?,
+    [string]: any,
+}
+
 -- Chance drawn from a seed: the same seed draws the same numbers, in the same order.
 export type Random = {
     -- A whole number from 0 up to, and not, `count`.
     --   count: How many numbers there are to draw from, 1 or more.
     --   Gives: The number drawn.
     below: (self: Random, count: number) -> number,
+    -- What the numbers are drawn from, moved on by each draw.
+    random: (self: Random) -> any,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "random"; each left out does as the game does.
+export type RandomCode = {
+    -- A whole number from 0 up to, and not, `count`.
+    --   count: How many numbers there are to draw from, 1 or more.
+    --   Gives: The number drawn.
+    below: ((self: Random, count: number) -> number)?,
     [string]: any,
 }
 
@@ -7716,10 +7758,8 @@ export type ScriptedObjectCode = CreatureCode & {
     [string]: any,
 }
 
--- A state of the player's that is a mod's code, the file `file`, which other code puts the player in: nothing moves them in it but what the code does, until it is finished with and they are at rest again.
+-- A state of the player's that is a mod's code, which other code puts the player in (`enter_state`): nothing moves them in it but what the code does, until it is finished with and they are at rest again. The code takes the place of any member it has a function for: `enter`, `move` and `exit` are the state's own, given the player.
 export type State = PlayerState & {
-    -- The player.
-    player: (self: State) -> Player,
     -- The look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise.
     look: (self: State) -> string,
     -- Sets it: the look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise.
@@ -7727,17 +7767,22 @@ export type State = PlayerState & {
     set_look: (self: State, look: string) -> (),
     -- Ends the state as the update ends: the player is at rest, standing or falling, from the next.
     finish: (self: State) -> (),
+    -- The player.
+    player: (self: State) -> Player,
+    -- Whether its code has finished with it, so that it ends as the update does.
+    finished: (self: State) -> boolean,
+    -- Sets it: whether its code has finished with it, so that it ends as the update does.
+    --   finished: Whether its code has finished with it, so that it ends as the update does.
+    set_finished: (self: State, finished: boolean) -> (),
     [string]: any,
 }
 
 -- What code may give for a thing of the kind "state"; each left out does as the game does.
 export type StateCode = PlayerStateCode & {
-    -- The player has come into the state.
-    enter: ((self: State) -> ())?,
-    -- One update of the state: what moves the player in it.
-    move: ((self: State) -> ())?,
-    -- The player is leaving the state, finished with or thrown out of it by a hurt.
-    exit: ((self: State) -> ())?,
+    -- The look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise.
+    look: ((self: State) -> string)?,
+    -- Ends the state as the update ends: the player is at rest, standing or falling, from the next.
+    finish: ((self: State) -> ())?,
     [string]: any,
 }
 
@@ -8260,29 +8305,131 @@ export type ObjectCode = {
     [string]: any,
 }
 
--- A scripted sequence belonging to one room. It owns its own timeline, and at the right moments tells the room's objects, terrain, effects and camera what to do through their own methods. It holds no behaviour that belongs to something in the room. It starts when it is told to "start", or by itself as the room is set up if its condition holds or the room was entered at the entry point it names.
+-- A scripted sequence belonging to one room. It owns its own timeline, and at the right moments tells the room's objects, terrain, effects and camera what to do through their own methods. It holds no behaviour that belongs to something in the room. It starts when it is told to "start", or by itself as the room is set up if its condition holds or the room was entered at the entry point it names. A mod's code may take the place of any member of one whose code it is (scripted sequence).
 export type Sequence = {
+    -- The condition under which the sequence starts by itself as the room is set up; null when it waits to be told.
+    starts_when: (self: Sequence) -> any?,
+    -- Sets it: the condition under which the sequence starts by itself as the room is set up; null when it waits to be told.
+    --   starts_when: The condition under which the sequence starts by itself as the room is set up; null when it waits to be told.
+    set_starts_when: (self: Sequence, starts_when: any?) -> (),
+    -- The entry point whose use starts the sequence as the room is set up; empty for none.
+    starts_at_entry: (self: Sequence) -> string,
+    -- Sets it: the entry point whose use starts the sequence as the room is set up; empty for none.
+    --   starts_at_entry: The entry point whose use starts the sequence as the room is set up; empty for none.
+    set_starts_at_entry: (self: Sequence, starts_at_entry: string) -> (),
+    -- The fact recorded when the sequence finishes; empty for none.
+    remembered_as: (self: Sequence) -> string,
+    -- Sets it: the fact recorded when the sequence finishes; empty for none.
+    --   remembered_as: The fact recorded when the sequence finishes; empty for none.
+    set_remembered_as: (self: Sequence, remembered_as: string) -> (),
+    -- The condition it is in its room by, asked as the room is set up; none for a sequence that is always there.
+    present_when: (self: Sequence) -> any?,
+    -- Sets it: the condition it is in its room by, asked as the room is set up; none for a sequence that is always there.
+    --   present_when: The condition it is in its room by, asked as the room is set up; none for a sequence that is always there.
+    set_present_when: (self: Sequence, present_when: any?) -> (),
+    -- Whether the sequence is playing.
+    is_running: (self: Sequence) -> boolean,
+    -- Sets it: whether the sequence is playing.
+    --   is_running: Whether the sequence is playing.
+    set_is_running: (self: Sequence, is_running: boolean) -> (),
     -- How many updates the sequence has played since it started.
     elapsed: (self: Sequence) -> number,
+    -- Sets it: how many updates the sequence has played since it started.
+    --   elapsed: How many updates the sequence has played since it started.
+    set_elapsed: (self: Sequence, elapsed: number) -> (),
+    -- What of the room waits while the sequence is playing: nothing, unless the sequence says otherwise, as one that holds the player still while it moves them does. Play asks as each update begins.
+    stops: (self: Sequence) -> "nothing" | "player" | "enemies" | "player_shots" | "objects" | "launched" | "animations" | "colours" | "surroundings" | "room" | "projectiles" | "everything",
     -- The room the sequence is of, from the room's setting up on.
     room: (self: Sequence) -> Room,
+    -- Puts the sequence at its start, and starts it if its condition says so.
+    --   room: The room it is of, with everything else of it already there.
+    setup: (self: Sequence, room: Room) -> (),
     -- Starts the sequence from the beginning. Starting one that is playing changes nothing.
     start: (self: Sequence) -> (),
+    -- Called as the sequence starts, before its first update is played: as its room is set up, for one that starts by itself, with the player already in the room. What must hold from the first moment is done here.
+    on_started: (self: Sequence) -> (),
+    -- Plays the sequence's part of the opening of an update, if it is running and has one.
+    --   room: The room it is of, whose liquid has just moved.
+    open_update: (self: Sequence, room: Room) -> (),
+    -- Plays the sequence's part of a step of the room's animated blocks outside play, if it is running and has one.
+    --   room: The room it is of, which a passage between rooms is stepping in part.
+    step_blocks: (self: Sequence, room: Room) -> (),
+    -- Plays one update of the sequence if it is running.
+    --   room: The room it is of, in whose session's progress its fact is recorded as it finishes.
+    step: (self: Sequence, room: Room) -> (),
+    -- Plays the update that comes `elapsed` updates after the sequence started, and returns whether that was its last.
+    --   room: The room the sequence is of.
+    --   elapsed: How many updates have gone by since it started: none on its first.
+    --   Gives: True once it is over.
+    play: (self: Sequence, room: Room, elapsed: number) -> boolean,
+    -- Plays the sequence's part of an update on which the room is held still, if it is running.
+    --   room: The room held still, handed on to while room held.
+    step_held: (self: Sequence, room: Room) -> (),
+    -- Called in place of an update of the sequence while the room is held still, as under a player's state that stops it: the sequence does not move on, and nothing happens. A sequence with something that goes on all the same, a count kept through held time say, plays that here.
+    --   room: The room the sequence is of.
+    while_room_held: (self: Sequence, room: Room) -> (),
+    -- Told `what` by a trigger of the room, a rule or other code: "start" starts it, and any other word is on told's.
+    --   what: The word it is told.
+    triggered: (self: Sequence, what: string) -> (),
+    -- Called when the sequence is told anything but "start". A sequence that knows other words acts on them here.
+    --   what: The word it is told.
+    on_told: (self: Sequence, what: string) -> (),
+    -- The room it was set up in; null before.
+    room_field: (self: Sequence) -> Room?,
+    -- Sets it: the room it was set up in; null before.
+    --   room_field: The room it was set up in; null before.
+    set_room_field: (self: Sequence, room_field: Room?) -> (),
     [string]: any,
 }
 
 -- What code may give for a thing of the kind "sequence"; each left out does as the game does.
 export type SequenceCode = {
+    -- The condition under which the sequence starts by itself as the room is set up; null when it waits to be told.
+    starts_when: ((self: Sequence) -> any?)?,
+    -- The entry point whose use starts the sequence as the room is set up; empty for none.
+    starts_at_entry: ((self: Sequence) -> string)?,
+    -- The fact recorded when the sequence finishes; empty for none.
+    remembered_as: ((self: Sequence) -> string)?,
+    -- The condition it is in its room by, asked as the room is set up; none for a sequence that is always there.
+    present_when: ((self: Sequence) -> any?)?,
+    -- Whether the sequence is playing.
+    is_running: ((self: Sequence) -> boolean)?,
+    -- How many updates the sequence has played since it started.
+    elapsed: ((self: Sequence) -> number)?,
+    -- What of the room waits while the sequence is playing: nothing, unless the sequence says otherwise, as one that holds the player still while it moves them does. Play asks as each update begins.
+    stops: ((self: Sequence) -> "nothing" | "player" | "enemies" | "player_shots" | "objects" | "launched" | "animations" | "colours" | "surroundings" | "room" | "projectiles" | "everything")?,
+    -- The room the sequence is of, from the room's setting up on.
+    room: ((self: Sequence) -> Room)?,
+    -- Puts the sequence at its start, and starts it if its condition says so.
+    --   room: The room it is of, with everything else of it already there.
+    setup: ((self: Sequence, room: Room) -> ())?,
+    -- Starts the sequence from the beginning. Starting one that is playing changes nothing.
+    start: ((self: Sequence) -> ())?,
     -- Called as the sequence starts, before its first update is played: as its room is set up, for one that starts by itself, with the player already in the room. What must hold from the first moment is done here.
     on_started: ((self: Sequence) -> ())?,
+    -- Plays the sequence's part of the opening of an update, if it is running and has one.
+    --   room: The room it is of, whose liquid has just moved.
+    open_update: ((self: Sequence, room: Room) -> ())?,
+    -- Plays the sequence's part of a step of the room's animated blocks outside play, if it is running and has one.
+    --   room: The room it is of, which a passage between rooms is stepping in part.
+    step_blocks: ((self: Sequence, room: Room) -> ())?,
+    -- Plays one update of the sequence if it is running.
+    --   room: The room it is of, in whose session's progress its fact is recorded as it finishes.
+    step: ((self: Sequence, room: Room) -> ())?,
     -- Plays the update that comes `elapsed` updates after the sequence started, and returns whether that was its last.
     --   room: The room the sequence is of.
     --   elapsed: How many updates have gone by since it started: none on its first.
     --   Gives: True once it is over.
     play: ((self: Sequence, room: Room, elapsed: number) -> boolean)?,
+    -- Plays the sequence's part of an update on which the room is held still, if it is running.
+    --   room: The room held still, handed on to while room held.
+    step_held: ((self: Sequence, room: Room) -> ())?,
     -- Called in place of an update of the sequence while the room is held still, as under a player's state that stops it: the sequence does not move on, and nothing happens. A sequence with something that goes on all the same, a count kept through held time say, plays that here.
     --   room: The room the sequence is of.
     while_room_held: ((self: Sequence, room: Room) -> ())?,
+    -- Told `what` by a trigger of the room, a rule or other code: "start" starts it, and any other word is on told's.
+    --   what: The word it is told.
+    triggered: ((self: Sequence, what: string) -> ())?,
     -- Called when the sequence is told anything but "start". A sequence that knows other words acts on them here.
     --   what: The word it is told.
     on_told: ((self: Sequence, what: string) -> ())?,
@@ -10163,8 +10310,10 @@ export type SeenShinespark = {
     [string]: any,
 }
 
--- What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked.
+-- What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked. Mods' code may take the place of any member of it.
 export type Worker = {
+    -- The job begins: the time it has worked is counted from here.
+    begin: (self: Worker) -> (),
     -- A data file of the content, as the mods switched on lay it, read as a table.
     --   path: The file, by its path, as "randomizer/logic.json".
     --   Gives: What it holds: an object as a table by its names, an array as one by 1 to its count.
@@ -10179,6 +10328,32 @@ export type Worker = {
     -- How long the job has worked, in seconds since it began: its own time, on its own thread, and not the processor time of all the game's threads, which go on drawing and playing meanwhile, and which counted with it once ran the Randomizer's seconds out on a phone before it had worked them.
     --   Gives: The seconds.
     seconds_spent: (self: Worker) -> number,
+    -- When the job began, by the clock that only goes forward; none before it is first asked, where no job began it.
+    began: (self: Worker) -> number?,
+    -- Sets it: when the job began, by the clock that only goes forward; none before it is first asked, where no job began it.
+    --   began: When the job began, by the clock that only goes forward; none before it is first asked, where no job began it.
+    set_began: (self: Worker, began: number?) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "worker"; each left out does as the game does.
+export type WorkerCode = {
+    -- The job begins: the time it has worked is counted from here.
+    begin: ((self: Worker) -> ())?,
+    -- A data file of the content, as the mods switched on lay it, read as a table.
+    --   path: The file, by its path, as "randomizer/logic.json".
+    --   Gives: What it holds: an object as a table by its names, an array as one by 1 to its count.
+    read_data: ((self: Worker, path: string) -> any)?,
+    -- The world as its rooms' scenes give it: its rooms, its exits, the places items lie and what each item type gives.
+    --   Gives: The world.
+    world: ((self: Worker) -> World)?,
+    -- Chance drawn from `seed`: the same seed draws the same numbers.
+    --   seed: What the numbers are drawn from.
+    --   Gives: What draws them.
+    random: ((self: Worker, seed: number) -> Random)?,
+    -- How long the job has worked, in seconds since it began: its own time, on its own thread, and not the processor time of all the game's threads, which go on drawing and playing meanwhile, and which counted with it once ran the Randomizer's seconds out on a phone before it had worked them.
+    --   Gives: The seconds.
+    seconds_spent: ((self: Worker) -> number)?,
     [string]: any,
 }
 
@@ -10270,8 +10445,24 @@ export type ModeCode = {
     [string]: any,
 }
 
--- A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again.
+-- A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again. Its code takes the place of any member it has a function for; it is made by of, as the class whose members its code answers.
 export type Page = {
+    -- What the settings it reads are read from (configuration attribute): the configuration of its session.
+    configuration: (self: Page) -> any,
+    -- The language the game's words are shown in: the name of its file of words, as `spanish`, one of the languages folder's; none for English, the game's own.
+    language: (self: Page) -> string?,
+    -- The page is opened: its rows are added here.
+    enter: (self: Page) -> (),
+    -- The row `row` was chosen, by the number it was added as.
+    --   row: The row's number, the first being 1.
+    on_chosen: (self: Page, row: number) -> (),
+    -- The cursor has come to the row `row`.
+    --   row: The row's number, the first being 1.
+    on_moved_to: (self: Page, row: number) -> (),
+    -- The player entered the words asked for in the row `row`.
+    --   row: The row's number, the first being 1.
+    --   text: The words, in the case they were typed in.
+    on_typed: (self: Page, row: number, text: string) -> (),
     -- Adds a row named `name`, and gives its number, from 1. Rows are added as the page is opened.
     --   name: The words of the row.
     --   Gives: The row's number, the first being 1.
@@ -10288,8 +10479,6 @@ export type Page = {
     play_sound: (self: Page, name: string) -> (),
     -- Closes the page.
     close: (self: Page) -> (),
-    -- The language the game's words are shown in: the name of its file of words, as `spanish`, one of the languages folder's; none for English, the game's own.
-    language: (self: Page) -> string?,
     -- Asks the player to type words in the row `row`, as a login's name or a room's code: the keys or a touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are entered, which tells `on_typed`, or put away by cancel, which leaves the row as it was.
     --   row: The row's number, as it was given when the row was added.
     --   typed: The words there to begin with; none for none.
@@ -10299,6 +10488,10 @@ export type Page = {
 
 -- What code may give for a thing of the kind "page"; each left out does as the game does.
 export type PageCode = {
+    -- What the settings it reads are read from (configuration attribute): the configuration of its session.
+    configuration: ((self: Page) -> any)?,
+    -- The language the game's words are shown in: the name of its file of words, as `spanish`, one of the languages folder's; none for English, the game's own.
+    language: ((self: Page) -> string?)?,
     -- The page is opened: its rows are added here.
     enter: ((self: Page) -> ())?,
     -- The row `row` was chosen, by the number it was added as.
@@ -10311,6 +10504,26 @@ export type PageCode = {
     --   row: The row's number, the first being 1.
     --   text: The words, in the case they were typed in.
     on_typed: ((self: Page, row: number, text: string) -> ())?,
+    -- Adds a row named `name`, and gives its number, from 1. Rows are added as the page is opened.
+    --   name: The words of the row.
+    --   Gives: The row's number, the first being 1.
+    add_row: ((self: Page, name: string) -> number)?,
+    -- Shows `value` beside the row `row`.
+    --   row: The row's number, as it was given when the row was added.
+    --   value: What is shown.
+    set_value: ((self: Page, row: number, value: string) -> ())?,
+    -- Says `words` beneath the rows, in place of what it said before.
+    --   words: What is said; empty for nothing.
+    say: ((self: Page, words: string) -> ())?,
+    -- Has the sound `name` heard.
+    --   name: The sound, by its name: its file is `sounds/`, the name, and `.ogg`.
+    play_sound: ((self: Page, name: string) -> ())?,
+    -- Closes the page.
+    close: ((self: Page) -> ())?,
+    -- Asks the player to type words in the row `row`, as a login's name or a room's code: the keys or a touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are entered, which tells `on_typed`, or put away by cancel, which leaves the row as it was.
+    --   row: The row's number, as it was given when the row was added.
+    --   typed: The words there to begin with; none for none.
+    ask_text: ((self: Page, row: number, typed: string?) -> ())?,
     [string]: any,
 }
 
@@ -11801,6 +12014,23 @@ export type OnlineCode = {
     --   key: The key.
     --   Gives: What is shared.
     shared: ((self: Online, key: string) -> string?)?,
+    [string]: any,
+}
+
+-- A sequence of a room that is a mod's code, which the room's file places as `scripted_sequence`: it starts as any sequence does, and is played by the code it names, which takes the place of any member it has a function for.
+export type ScriptedSequence = Sequence & {
+    -- The file of code that plays it, by its path in the mod.
+    code_file: (self: ScriptedSequence) -> string,
+    -- Sets it: the file of code that plays it, by its path in the mod.
+    --   code_file: The file of code that plays it, by its path in the mod.
+    set_code_file: (self: ScriptedSequence, code_file: string) -> (),
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "scripted_sequence"; each left out does as the game does.
+export type ScriptedSequenceCode = SequenceCode & {
+    -- The file of code that plays it, by its path in the mod.
+    code_file: ((self: ScriptedSequence) -> string)?,
     [string]: any,
 }
 

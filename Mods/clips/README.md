@@ -23,14 +23,13 @@ A zip, its name ending in `.clip`, of files each at the path it has in the mod's
 | In it | What it is |
 | --- | --- |
 | `preview.json` | The scene. Every clip has one. |
-| `needs.json` | The mod's own, where the mod has code: the version of the game's mod API it is written for. |
+| `mod.json` | The mod's own manifest, as its `Release` folder holds it. Every clip has one. |
 | anything else | The files of the mod that the scene uses, unchanged, at their own paths. An option's are in `options/<option>/`. |
 
 - **It is 1 MB at the most.** A larger one is not fetched, and the mod is shown by its pictures.
 - **It holds nothing of the game's.** A file of the game's that the scene uses is left out: a path the clip has no file for is read
   from the player's assets. That is the whole of how it refers to them, and no list of them is kept.
-- **It holds no `mod.json`.** The mod's name and its options are read from `Mods/mods.json`. The options that are on there are
-  on in the clip.
+- **Its options are the mod's own.** The options its `mod.json` has on are on in the clip.
 - **It is played with no other mod.** What the mod would take from one it needs is not there.
 
 ### The scene

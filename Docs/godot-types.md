@@ -926,17 +926,23 @@ The player's code is named in their data file; as they are made once for a sessi
 which has nothing to ask while no code is named. A mod whose options each change them has one file of code that asks which are on (`option`).
 Their states are such classes too, each with code of its own, named by the state in the same file (`"states"`): so the game makes a
 state by the `Of` the build writes for its class, given the player, and never by `new`.
-`ScriptedEnemy` and `ScriptedObject` are such classes with nothing of their own, for what is wholly a mod's.
+`ScriptedEnemy` and `ScriptedObject` are such classes with nothing of their own, for what is wholly a mod's. So are `ScriptedSequence`,
+whose code its room's file names (`code_file`), `ScriptedState`, made by its `Of` for the file of code other code names
+(`enter_state`), and in the game `ScriptedPage`, made by `ScriptedPageScreen.Of` with the code its data names (#5944). What such
+a class keeps that code is not to read or set, and what it does that code is not to take the place of, is in a plain class it
+derives from (`OnlineLink`, `ScriptedPageScreen`, `ModeJobWork`). What a way to play's code is handed that has no code of its
+own, its chance, its jobs and their worker (`ModeRandom`, `ModeJob`, `ModeWorker`), is made of such classes too. A setting such a
+class reads is a virtual `[Configuration]` property of its own, read through its own virtual `Configuration`.
 
-**Code.** A class of any other kind that stands in for what a mod's code is (`[ModStandIn]`, `engine/mods/`):
-`ScriptedSequence`, `ScriptedState`, and in the game, whose menus they are part of, `ScriptedMode` and
-`ScriptedPage`. A control scheme's code and that of a rule of the controls (`SchemeCode`, `ControlRuleCode`, and the game's class of each, which is the kind and says what code is told of the player) is given and gives tables, which it calls through code of its own. Each is a thin class on its kind's base, and holds nothing of any one mod. Code plugs into the parts above
+**Code.** A class of any other kind that stands in for what a mod's code is (`[ModStandIn]`): in the game, whose menus it is part
+of, `ScriptedMode`, whose `run_job` takes every value given after the function, which no member of an overridden class can take. A control scheme's code and that of a rule of the controls (`SchemeCode`, `ControlRuleCode`, and the game's class of each, which is the kind and says what code is told of the player) is given and gives tables, which it calls through code of its own. Each is a thin class on its kind's base, and holds nothing of any one mod. Code plugs into the parts above
 and nowhere else: a definition names it, a room places it, a decision or a moment is answered by it.
 
 - **What code is offered** is a member of the thing's own class marked `[ForMods]`, or, where what there is does not cross as
   it stands, a small private member beside it in `<Class>.ForMods.cs`. What it is asked for is a virtual member of the base
   marked `[AsksMods]`. An overridden class needs neither mark: `[ModName]` gives a member another name to code where its own is
-  taken. The comments of each, its summary and what it says of each thing
+  taken. The two marks and `[ModStandIn]` are obsolete (#5944), and each use of them warns (RMOD0001): what still has them is
+  what an overridden class cannot be made of yet, the kinds of a look's (`ForLooks`), the room, and `ScriptedMode`. The comments of each, its summary and what it says of each thing
   given and given back, are what the makers of mods read, and the build fails where one is missing.
 - Only numbers, true and false, text, places and things cross. A type that does not is not made to: the member is given
   another shape.

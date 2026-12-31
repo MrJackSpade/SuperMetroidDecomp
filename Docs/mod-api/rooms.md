@@ -63,7 +63,7 @@ What a room itself is made of, each named by `kind`. A thing of the kind `group`
 | `screen_closed_to_display` | [ScreenClosedToDisplay](#screenclosedtodisplay) | One screen of a room, by where this node stands, closed to the display alone as the room is set up, until it is told to "open" (is closed to display): for what the cartridge never shows before the player reaches it, which a display wider than the camera's view would. The camera, and play with it, go by the room's own screens as the cartridge's do; only what the display shows beyond the camera's view keeps out of this one. Presentation alone: nothing of play reads it. |
 | `screen_shown_from_top` | [ScreenShownFromTop](#screenshownfromtop) | One screen of a room, by where this node stands, whose top the display keeps at its own top while the camera's view rests in it (is shown from top), for as long as the room is played: for a screen in which the camera lets its view rest lower than in the screen beside it, where a display taller than the camera's view would follow the view down as it comes in and up again as it leaves, though the display could show the whole of both from one place. The camera, and play with it, go by the room's own screens as the cartridge's do. Presentation alone: nothing of play reads it. |
 | `screen_shown_to_display` | [ScreenShownToDisplay](#screenshowntodisplay) | One screen of a room, by where this node stands, shown to the display alone though closed to the camera (is shown to display), for as long as the room is played: for a room whose camera keeps to one screen at the room's edge, where a display wider than the camera's view would stand about that screen and show nothing past the room's edge; it shows the screen beside it instead, and keeps the room's edge at its own. The camera, and play with it, go by the room's own screens as the cartridge's do. Presentation alone: nothing of play reads it. |
-| `scripted_sequence` | [ScriptedSequence](#scriptedsequence) | A sequence of a room that is a mod's code, which the room's file places as `scripted_sequence`: it starts as any sequence does, and is played by the code it names. |
+| `scripted_sequence` | [ScriptedSequence](#scriptedsequence) | A sequence of a room that is a mod's code, which the room's file places as `scripted_sequence`: it starts as any sequence does, and is played by the code it names, which takes the place of any member it has a function for. |
 | `setup_patch` | [SetupPatch](#setuppatch) | A patch of the room's terrain applied as the room is set up, where what it starts on holds (starts when): how a room's file says that its rock stands otherwise in a world where something is so. It is done as soon as it has started. |
 | `shaktool_path` | [ShaktoolPath](#shaktoolpath) | The watch kept on Shaktool's room until its path has been cleared. From its second update on, on every update: while a power bomb of Samus's explodes it opens every screen of the room to the view, each held to its top, so that she can follow what the blast has dug out; and once her place is past the far end of the path it is done, which records that the path was cleared, and the room is as cleared from her next visit. In a randomizer game she may come in at the far end, and it is done once she has come as far as the path's beginning, as Map Rando has it (its `shaktool.asm`): the cartridge would have it done where she stands, with nothing dug. |
 | `speed_booster_lavaquake` | [SpeedBoosterLavaquake](#speedboosterlavaquake) | The lava that chases Samus out once she has the Speed Booster (chasing liquid). Entering the hall from the Speed Booster's room with it, the lava will rise once its wait is over; once she has run far enough left it waits no longer, and at each of three lines she passes it is brought up to a height and made faster. When she has passed them all the lava has been outrun, and it never comes again. |
@@ -1827,14 +1827,14 @@ A placed, interactive fixture of a room that is not an enemy. It owns its place,
 
 ## RoomSequence
 
-A scripted sequence belonging to one room. It owns its own timeline, and at the right moments tells the room's objects, terrain, effects and camera what to do through their own methods. It holds no behaviour that belongs to something in the room. It starts when it is told to "start", or by itself as the room is set up if its condition holds or the room was entered at the entry point it names.
+A scripted sequence belonging to one room. It owns its own timeline, and at the right moments tells the room's objects, terrain, effects and camera what to do through their own methods. It holds no behaviour that belongs to something in the room. It starts when it is told to "start", or by itself as the room is set up if its condition holds or the room was entered at the entry point it names. A mod's code may take the place of any member of one whose code it is (scripted sequence).
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `starts_when` | a [condition](names.md#conditions) | The condition under which the sequence starts by itself as the room is set up; null when it waits to be told. |
 | `starts_at_entry` | text | The entry point whose use starts the sequence as the room is set up; empty for none. |
 | `remembered_as` | text | The fact recorded when the sequence finishes; empty for none. |
-| `present_when` | a [condition](names.md#conditions) | The condition under which the thing is present when its room is set up; null when it always is. |
+| `present_when` | a [condition](names.md#conditions) | The condition it is in its room by, asked as the room is set up; none for a sequence that is always there. |
 
 ## RoomVersion
 
@@ -1935,7 +1935,7 @@ It has all a [Creature](#creature) has.
 
 ## ScriptedSequence
 
-A sequence of a room that is a mod's code, which the room's file places as `scripted_sequence`: it starts as any sequence does, and is played by the code it names.
+A sequence of a room that is a mod's code, which the room's file places as `scripted_sequence`: it starts as any sequence does, and is played by the code it names, which takes the place of any member it has a function for.
 
 It has all a [RoomSequence](#roomsequence) has, and:
 

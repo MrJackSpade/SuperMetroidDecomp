@@ -1006,8 +1006,8 @@ placed from the `ShownView` and fills the display, not the standard screen.
 - A mod's code is Luau, run by `Engine/Shared/Scripting` and linked into the game ahead of time. Only numbers, true and
   false, text and handles cross between the two, so that another language could stand behind the same boundary, and no
   exception crosses either way. Each folder laid has its own instance (`ModCode`), with no files, network, clock or
-  chance but the game's. What the game offers code and asks of it is marked on the game's own classes (`ModOverridable`, `ModKind`, `ForMods`,
-  `AsksMods`), and `Engine/Shared/Generators/Mods` writes the bindings, the stand-ins' forwarding and the documents from the
+  chance but the game's. What the game offers code and asks of it is marked on the game's own classes (`ModOverridable`, `ModKind`, and the
+  obsolete `ForMods` and `AsksMods`, #5944), and `Engine/Shared/Generators/Mods` writes the bindings, the stand-ins' forwarding and the documents from the
   marks. Every build writes the documents (`docs/mod-api`, #5074), of the data a mod gives as of its code, and fails on anything a
   mod reaches that has no comment, and on a data class or a list of names that is neither told of nor says why not (`[NotForMods]`). Nothing stops code that goes on without end but the player, who is told of it
   (`HungScript`).

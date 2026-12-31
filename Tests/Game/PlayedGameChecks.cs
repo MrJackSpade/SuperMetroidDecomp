@@ -321,7 +321,7 @@ public sealed class PlayedGameChecks
     [Check]
     public void WhatIsOnAPageIsFound()
     {
-        using var play = new ModPlaying(static () => new ScriptedPage("pages/example_hints.json", "example"), new ProjectMod("example", "code"));
+        using var play = new ModPlaying(static () => ScriptedPageScreen.Of("pages/example_hints.json", "example"), new ProjectMod("example", "code"));
         play.Steps(2);
         Expect.True(play.OnScreen<Label>().Any(), "the page has words");
         Expect.True(play.OnScreen<Label>().All(play.Session.Mode.IsAncestorOf), "all of them its own");

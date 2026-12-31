@@ -1,0 +1,10 @@
+{
+  "id": "particles",
+  "name": "Pixel Particles",
+  "author": "benwolfram",
+  "description": "Small bits of dust, rock and fire with the 3D effects on: dust where Samus lands and jumps off walls, chips where blocks break, sparks and embers where enemies die, splashes of lava, smoke as heat burns her, bubbles at her feet under water, and embers in Norfair's hot air.",
+  "api": 1,
+  "tags": [
+    "graphics"
+  ]
+}

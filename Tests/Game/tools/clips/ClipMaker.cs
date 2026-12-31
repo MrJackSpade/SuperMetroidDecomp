@@ -41,7 +41,7 @@ public partial class ClipMaker : Node
             var listed = new Engine.Values.ModRepositoryData();
             listed.Deserialize(File.ReadAllText(RepositoryFolder.Of(ModRepository.Folder, ModRepository.Manifest)));
             foreach (string id in asked.Length > 0 ? asked : [.. listed.Mods.Keys.Where(static id => File.Exists(Path.Combine(FilesOf(id), ModPreviews.File)))])
-                await Make(id, ModRepository.Described(id, listed.Mods[id], ProjectDefinition.Loaded.Repository));
+                await Make(id, ModRepository.Described(id, listed.Mods[id]));
             GetTree().Quit(0);
         }
         catch (Exception exception)
@@ -60,7 +60,7 @@ public partial class ClipMaker : Node
         List<string> whole = await Pictures(id, null, effects: false, asked);
 
         // What is read as a mod is laid, and not by its path as it is played with.
-        foreach (string always in (string[])[ModPreviews.File, ModRepository.NeedsFile, ContentLibrary.EventsFile, PictureNames.File])
+        foreach (string always in (string[])[ModPreviews.File, InstalledMods.ManifestFile, ContentLibrary.EventsFile, PictureNames.File])
             asked[always] = true;
         string folder = FilesOf(id);
         string[] on = [.. (described.Options ?? []).Where(static option => option.On).Select(static option => $"{InstalledMods.OptionsFolder}/{option.Id}/")];
@@ -68,7 +68,7 @@ public partial class ClipMaker : Node
         string[] Read() => [.. all.Where(path => asked.ContainsKey(on.FirstOrDefault(option => path.StartsWith(option, StringComparison.Ordinal)) is { } option ? path[option.Length..] : path))];
         string[] packed = Read();
         byte[] clip = ModClip.Of(packed.Select(path => (path, File.ReadAllBytes(Path.Combine(folder, path)))));
-        var offered = new RepositoryMod("", $"{clip.Length}", described);
+        var offered = new RepositoryMod("", $"{clip.Length}", described, ProjectDefinition.Loaded.Repository, null);
         LiveScene scene = new OfferedClips().Keep(offered, ModClip.FilesIn(clip), ProjectDefinition.Loaded);
         await Pictures(id, scene, effects: true, asked);
         List<string> shown = await Pictures(id, scene, effects: false, asked);

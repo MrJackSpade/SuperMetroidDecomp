@@ -1,0 +1,30 @@
+{
+  "id": "visor",
+  "name": "Visor HUD",
+  "author": "benwolfram",
+  "description": "The HUD as light on Samus's visor, a style of its own under HUD in the graphics settings: it curves with the glass, shifts as she moves, powers on part by part, and warns in red as her energy runs low or time runs out; and it shows a station's work as a bar.",
+  "api": 1,
+  "options": [
+    {
+      "id": "station_bar_tells",
+      "name": "Station Bar",
+      "description": "With the visor's HUD, its bar tells that a station is done, in place of the station's message.",
+      "on": true
+    },
+    {
+      "id": "dark_corners",
+      "name": "Dark Corners",
+      "description": "The room darkens toward the corners of the visor's glass.",
+      "on": true
+    },
+    {
+      "id": "visor_names",
+      "name": "Visor Names",
+      "description": "The visor names each area, station and boss as you reach it.",
+      "on": true
+    }
+  ],
+  "tags": [
+    "graphics"
+  ]
+}

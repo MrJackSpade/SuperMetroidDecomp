@@ -1,0 +1,24 @@
+{
+  "id": "explosions",
+  "name": "Explosions",
+  "author": "benwolfram",
+  "description": "Samus's weapons' blasts drawn anew on the game's pixels, with the 3D effects on or off: her missiles and bombs burst in pixel-art fire that flashes white-hot and burns down into smoke, throwing sparks, hot chips, embers and chips of the ground, and her beams burst in a ring of their own energy, each lighting the room about it; and what enemies leave to be taken forms of what is left of their deaths lies glowing faintly in a breathing outline in place of its flash, and goes in its own pixels, drawn into her as she takes it, or blinking and lifting away as its time runs out; and a power bomb pulses as it waits, pinches the room in toward it and goes off in a bleach of the whole room in its own hue, the blocks it breaks flying apart. With the 3D effects on, her beam shots and the flare of her charge show their own pictures in place of 3D ones, a checkered glow about each shot and a pulsing ring of light about the flare.",
+  "api": 1,
+  "options": [
+    {
+      "id": "fire_power_bomb",
+      "name": "Fire Power Bomb",
+      "description": "A power bomb's blast as hot gas swirling through the room, in place of the bleach.",
+      "on": false
+    },
+    {
+      "id": "plasma_health_orbs",
+      "name": "Plasma Health Orbs",
+      "description": "The health enemies leave is a churning ball of plasma with sparks about it, in place of its rings.",
+      "on": true
+    }
+  ],
+  "tags": [
+    "graphics"
+  ]
+}

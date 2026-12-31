@@ -9,7 +9,6 @@ Every data file the game reads, by its path, a `*` standing for any part of one,
 | --- | --- | --- |
 | `mod.json` | [ModManifestData](world.md#modmanifestdata) | A mod's manifest, at the top of its folder and of its archive: what the mod is, and what it is made for. |
 | `mods.json` | [ModRepositoryData](world.md#modrepositorydata) | A repository's list of its mods, in its `Mods` folder: every mod it holds. |
-| `needs.json` | [ModNeedsData](world.md#modneedsdata) | The file of a mod's `Release` folder that says what the mod needs (mod needs data). |
 | `pictures.json` | [PictureNamesData](world.md#picturenamesdata) | The data file of the pictures' names, at the root of the assets tree: which stored picture each name shows. |
 | `equipment.json` | [EquipmentListData](world.md#equipmentlistdata) | The data file that says what each piece of equipment lets the player do; empty for a game in which each is an ability of its own (equipment abilities). |
 | `difficulties.json` | [DifficultiesValues](world.md#difficultiesvalues) | The data file of the difficulties a file may be played on (difficulty); empty for a game with none. |

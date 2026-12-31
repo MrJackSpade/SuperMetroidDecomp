@@ -56,17 +56,17 @@ public sealed class ModRepositoryChecks
     }
 
     /// <summary>
-    /// A mod installed by a game before 2.1.0, whose manifest gives no revision, is offered the repository's as an update,
-    /// which MOD ERROR offers where that mod stops play (#5389); one at the repository's revision is not.
+    /// A mod installed with no revision kept for it is offered the repository's as an update, which MOD ERROR offers where that
+    /// mod stops play (#5389); one at the repository's revision is not.
     /// </summary>
     [Check]
     public void AModInstalledWithNoRevisionIsOfferedTheRepositorys()
     {
         using var play = new GameModsChecks.ModPlay();
-        var offered = new RepositoryMod("tree", "commit", new Engine.Values.ModManifestData { Id = "older", Name = "Older", Revision = 3 });
+        var offered = new RepositoryMod("tree", "commit", new Engine.Values.ModManifestData { Id = "older", Name = "Older" }, "somebody/mods", 3);
         play.Install("older", static _ => { });
         Expect.True(offered.Updates(play.Mods.Find("older")), "one with no revision is updated");
-        play.Install("older", static _ => { }, "\"revision\": 3");
+        play.Install("older", static _ => { }, from: ("somebody/mods", 3));
         Expect.False(offered.Updates(play.Mods.Find("older")), "one at the same revision is not");
     }
 
@@ -78,13 +78,13 @@ public sealed class ModRepositoryChecks
     public void AModsFilesAreThoseItsRepositorysListGives()
     {
         var listed = new Engine.Values.ModRepositoryData();
-        listed.Deserialize("""{ "mods": { "with": { "name": "With", "files": { "needs.json": 12, "looks/a b.json": 5000000000 } }, "without": { "name": "Without" } } }""");
+        listed.Deserialize("""{ "mods": { "with": { "name": "With", "files": { "mod.json": 12, "looks/a b.json": 5000000000 } }, "without": { "name": "Without" } } }""");
         Expect.True(listed.Mods["without"].Files is null, "a list that gives no files is read as giving none");
-        var offered = new RepositoryMod("tree", "commit", ModRepository.Described("with", listed.Mods["with"], "somebody/mods")) { Files = listed.Mods["with"].Files };
+        var offered = new RepositoryMod("tree", "commit", ModRepository.Described("with", listed.Mods["with"]), "somebody/mods", listed.Mods["with"].Revision) { Files = listed.Mods["with"].Files };
         var github = new Engine.Core.GitHub("somebody/mods", "checks", (Godot.SceneTree)Godot.Engine.GetMainLoop());
         System.Threading.Tasks.Task<IReadOnlyDictionary<string, long>> files = ModRepository.ReleaseFiles(offered, github);
         Expect.True(files.IsCompletedSuccessfully, "the files are known at once");
-        Expect.Equal("looks/a b.json 5000000000, needs.json 12", string.Join(", ", files.Result.OrderBy(file => file.Key, StringComparer.Ordinal).Select(file => $"{file.Key} {file.Value}")));
+        Expect.Equal("looks/a b.json 5000000000, mod.json 12", string.Join(", ", files.Result.OrderBy(file => file.Key, StringComparer.Ordinal).Select(file => $"{file.Key} {file.Value}")));
     }
 
     /// <summary>A file downloaded is never taken as Git LFS's pointer to one.</summary>

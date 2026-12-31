@@ -75,15 +75,13 @@ internal sealed class OfferedClips : ISessionService
         // Each lies apart, as two repositories may offer mods of one id.
         var mods = new InstalledMods(Path.Combine(_folder ??= Emptied(), $"{_read.Count}"), definition.IsLookOrSound);
 
-        // Filling it writes what the mod needs into its manifest, and the one offered stays as its repository gives it.
-        var described = new Engine.Values.ModManifestData();
-        described.Deserialize(offered.Manifest.Serialize());
+        // The clip carries the mod's own manifest (#5945), installed with it as it is.
         InstalledMod mod = mods.Install(folder =>
         {
-            ModRepository.Fill(folder, described, files);
+            ModRepository.Fill(folder, offered.Id, files);
 
             // An option none of whose files are in the clip is there all the same, for the mod's code to ask after.
-            foreach (Engine.Values.ModOptionData option in described.Options ?? [])
+            foreach (Engine.Values.ModOptionData option in offered.Manifest.Options ?? [])
                 Directory.CreateDirectory(Path.Combine(folder, InstalledMods.OptionsFolder, option.Id));
         });
         LiveScene scene = mod.Unread is { } unread ? Failed(offered, unread)

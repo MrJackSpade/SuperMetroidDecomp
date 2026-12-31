@@ -19,7 +19,7 @@
         "languages/italian.json": 521,
         "languages/japanese.json": 477,
         "languages/spanish.json": 491,
-        "needs.json": 100,
+        "mod.json": 298,
         "preview.json": 1539
       }
     },
@@ -35,7 +35,7 @@
       "files": {
         "code/grapple.luau": 287,
         "decisions.json": 58,
-        "needs.json": 100,
+        "mod.json": 222,
         "preview.json": 1258
       }
     },
@@ -174,7 +174,7 @@
         "enemies/zero.json": 32,
         "enemies/zoa.json": 28,
         "enemies/zoomer.json": 32,
-        "needs.json": 100,
+        "mod.json": 291,
         "preview.json": 1010
       }
     },
@@ -395,7 +395,7 @@
         "languages/italian.json": 53,
         "languages/japanese.json": 51,
         "languages/spanish.json": 57,
-        "needs.json": 100,
+        "mod.json": 6608,
         "options/ceres_getaway/decisions.json": 45,
         "options/classic_booster/samus/samus.json": 28,
         "options/classic_hits/decisions.json": 78,
@@ -745,7 +745,7 @@
         "looks/pixel_bits/look.json": 568,
         "looks/pixel_bits/plume.gdshader": 1919,
         "looks/pixel_bits/smoke.png": 2950,
-        "needs.json": 100,
+        "mod.json": 417,
         "preview.json": 646
       }
     },
@@ -811,7 +811,7 @@
         "looks/sand/silt.gdshader": 4880,
         "looks/sand/source.gdshader": 1598,
         "looks/sand/tones.gdshader": 1486,
-        "needs.json": 100,
+        "mod.json": 1672,
         "options/tube_inrush/code/tube_inrush.luau": 9265,
         "options/tube_inrush/code/tube_water.luau": 32120,
         "options/tube_inrush/objects/pixel_effects_tube_inrush.json": 82,
@@ -898,7 +898,7 @@
         "looks/weapons/look.json": 1159,
         "looks/weapons/shot.gdshader": 1937,
         "looks/weapons/weapons.luau": 4264,
-        "needs.json": 100,
+        "mod.json": 1514,
         "options/fire_power_bomb/looks/power_bomb/bits/chunk.json": 632,
         "options/fire_power_bomb/looks/power_bomb/bits/drift.json": 451,
         "options/fire_power_bomb/looks/power_bomb/blur.gdshader": 1445,
@@ -965,7 +965,7 @@
         "looks/visor/seen.gdshader": 8576,
         "looks/visor/sweep.gdshader": 615,
         "looks/visor/visor.luau": 19242,
-        "needs.json": 100,
+        "mod.json": 963,
         "options/dark_corners/looks/visor/look.json": 148,
         "options/station_bar_tells/decisions.json": 34,
         "options/visor_names/looks/visor/look.json": 60,
@@ -1034,7 +1034,7 @@
       ],
       "files": {
         "code/better_shinespark.luau": 4728,
-        "needs.json": 100,
+        "mod.json": 2118,
         "options/comet/looks/comet/comet.gdshader": 8035,
         "options/comet/looks/comet/comet.luau": 19698,
         "options/comet/looks/comet/look.json": 1356,
@@ -1069,8 +1069,8 @@
         "languages/italian.json": 3476,
         "languages/japanese.json": 3501,
         "languages/spanish.json": 3510,
+        "mod.json": 398,
         "modes/randomizer.json": 148,
-        "needs.json": 100,
         "preview.json": 1027,
         "randomizer/areas.luau": 7476,
         "randomizer/bosses.luau": 10692,

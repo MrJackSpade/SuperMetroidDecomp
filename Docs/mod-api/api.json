@@ -1201,6 +1201,10 @@
       "set_jump_held_for": { "summary": "Sets it: how many updates running the jump has been held beyond its first; begun again when a chance is taken.", "given": [{ "name": "jump_held_for", "type": "whole number", "says": "How many updates running the jump has been held beyond its first; begun again when a chance is taken." }], "gives": [] },
       "ongoing_hundredths": { "summary": "The hundredths of a point of ongoing damage kept toward the next whole one, as the plain ongoing points taken keeps them.", "given": [], "gives": ["whole number"] },
       "set_ongoing_hundredths": { "summary": "Sets it: the hundredths of a point of ongoing damage kept toward the next whole one, as the plain ongoing points taken keeps them.", "given": [{ "name": "ongoing_hundredths", "type": "whole number", "says": "The hundredths of a point of ongoing damage kept toward the next whole one, as the plain ongoing points taken keeps them." }], "gives": [] },
+      "make_job": { "summary": "Makes one, for `change_state` or an answer that wants one: Work a way to play's code has done off the game's own thread, as its code is given it: it says when it is done and what it gave (mode job work).", "given": [{ "name": "things", "type": "something of the game's own, to keep and to give back", "says": "The way to play's own code and the source of its files, from which the job's state is made anew." }, { "name": "function", "type": "any value", "says": "One its file returns by name, as that is how the job's state finds it again." }, { "name": "given", "type": "table, a list of any value", "says": "What the function is given after the worker, in order: plain values and tables of them." }, { "name": "worker", "type": "something of the game's own, to keep and to give back", "says": "What it is given first, by which it reads the content, the world and its own time." }], "gives": ["job"], "gives_says": "It, not begun." },
+      "make_random": { "summary": "Makes one, for `change_state` or an answer that wants one: Chance drawn from a seed: the same seed draws the same numbers, in the same order.", "given": [{ "name": "seed", "type": "whole number", "says": "What its numbers are drawn from." }], "gives": ["random"], "gives_says": "It, not begun." },
+      "make_state": { "summary": "Makes one, for `change_state` or an answer that wants one: A state of the player's that is a mod's code, which other code puts the player in (`enter_state`): nothing moves them in it but what the code does, until it is finished with and they are at rest again. The code takes the place of any member it has a function for: `enter`, `move` and `exit` are the state's own, given the player.", "given": [{ "name": "player", "type": "player", "says": "The player it is made for, whom other code puts in it." }], "gives": ["state"], "gives_says": "It, not begun." },
+      "make_worker": { "summary": "Makes one, for `change_state` or an answer that wants one: What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked. Mods' code may take the place of any member of it.", "given": [{ "name": "content", "type": "something of the game's own, to keep and to give back", "says": "The content whose data files it reads." }, { "name": "world", "type": "table, a World", "says": "The world, as read on the game's own thread." }], "gives": ["worker"], "gives_says": "It, not begun." },
       "make_air_turning_state": { "summary": "Makes one, for `change_state` or an answer that wants one: Turning around in the air. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's move values; each update of the turn ends their momentum. The turn does not land, is not cut short, and does not lose its upward speed against a ceiling; when its time is up the jump or the fall it came from goes on, a jump aiming level in the stance of steering the way the player now faces, and one begun aiming diagonally down aiming straight down.", "given": [{ "name": "from_jump", "type": "boolean", "says": "Whether it comes out of a jump; otherwise out of a fall." }], "gives": ["air_turning_state"], "gives_says": "It, not begun." },
       "make_changing_posture_state": { "summary": "Makes one, for `change_state` or an answer that wants one: Passing from one posture to another: crouching down, standing up, taking the low form or leaving it, where the game gives the change a length. The body takes its new form at once. For as long as the change lasts the input is not asked and the player moves across only as far as a dash carries them. Through a change between crouching and standing they can attack, aiming as they did when it began; through one into or out of the low form they cannot. A change into or out of the low form made in the air goes on falling, unless the player is adrift, who is pressed down as one on the ground is. Then the state it leads to follows.", "given": [{ "name": "form", "type": "text", "says": "The form the body takes as the change begins." }, { "name": "then", "type": "player_state", "says": "The state the change leads to." }, { "name": "pictures", "type": "table, a list of whole number", "says": "How many updates each of the change's pictures is held, at least one picture: the change lasts as long as they do, counted from its entering, once its form is fitted, the first held by the medium at that form's lowest row." }, { "name": "falls_in_air", "type": "boolean", "says": "Whether a change made in the air goes on rising and falling; otherwise the player hangs for its length." }, { "name": "attacks", "type": "boolean", "says": "Whether the player can attack for as long as the change lasts." }], "gives": ["changing_posture_state"], "gives_says": "It, not begun." },
       "make_crawling_state": { "summary": "Makes one, for `change_state` or an answer that wants one: The low form: a small body that fits low gaps, moving on the ground and through the air. Up changes back to a crouch where there is room, and so does the jump for a player who cannot jump in this form. On the ground it rolls while a direction is held and stops dead when it is let go. Coming down fast it bounces, twice, before it is on the ground again. Where the game allows it, the low form can jump, and one that lands with the jump held jumps again.", "given": [{ "name": "in_air", "type": "boolean", "optional": true, "says": "Whether it is entered in the air whatever lies under the player and whatever speed they have: for a game that has carried the low form through the air and leaves it there, at rest, as at the end of a throw. Entered so within a pixel of the ground it still falls, and lands by its fall." }], "gives": ["crawling_state"], "gives_says": "It, not begun." },
@@ -2279,8 +2283,12 @@
     }
   },
   "job": {
-    "summary": "Work a way to play's code has done off the game's own thread: one of its functions, run in a state of the code of its own that reaches only what it is given, the worker (i job worker), and the values it was given. The game goes on while it works, so it is not code that hangs the game, whose notice (hung script) would stand over a game that answers: the player stops it by leaving the way to play that ran it (stop), and it fails there as stopped code does.",
+    "summary": "Work a way to play's code has done off the game's own thread, as its code is given it: it says when it is done and what it gave (mode job work).",
     "has": {
+      "is_done": { "summary": "Whether it is done: its function has given its result, or failed.", "given": [], "gives": ["boolean"], "gives_says": "Whether it is done." },
+      "result": { "summary": "What its function gave, once it is done; where it failed, it fails here as it did.", "given": [], "gives": ["any value"], "gives_says": "The first value its function gave; nil for none." }
+    },
+    "is_asked": {
       "is_done": { "summary": "Whether it is done: its function has given its result, or failed.", "given": [], "gives": ["boolean"], "gives_says": "Whether it is done." },
       "result": { "summary": "What its function gave, once it is done; where it failed, it fails here as it did.", "given": [], "gives": ["any value"], "gives_says": "The first value its function gave; nil for none." }
     }
@@ -2288,6 +2296,10 @@
   "random": {
     "summary": "Chance drawn from a seed: the same seed draws the same numbers, in the same order.",
     "has": {
+      "below": { "summary": "A whole number from 0 up to, and not, `count`.", "given": [{ "name": "count", "type": "whole number", "says": "How many numbers there are to draw from, 1 or more." }], "gives": ["whole number"], "gives_says": "The number drawn." },
+      "random": { "summary": "What the numbers are drawn from, moved on by each draw.", "given": [], "gives": ["something of the game's own, to keep and to give back"] }
+    },
+    "is_asked": {
       "below": { "summary": "A whole number from 0 up to, and not, `count`.", "given": [{ "name": "count", "type": "whole number", "says": "How many numbers there are to draw from, 1 or more." }], "gives": ["whole number"], "gives_says": "The number drawn." }
     }
   },
@@ -2320,18 +2332,19 @@
     }
   },
   "state": {
-    "summary": "A state of the player's that is a mod's code, the file `file`, which other code puts the player in: nothing moves them in it but what the code does, until it is finished with and they are at rest again.",
+    "summary": "A state of the player's that is a mod's code, which other code puts the player in (`enter_state`): nothing moves them in it but what the code does, until it is finished with and they are at rest again. The code takes the place of any member it has a function for: `enter`, `move` and `exit` are the state's own, given the player.",
     "is_also": "player_state",
     "has": {
-      "player": { "summary": "The player.", "given": [], "gives": ["player"] },
       "look": { "summary": "The look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise.", "given": [], "gives": ["text"] },
       "set_look": { "summary": "Sets it: the look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise.", "given": [{ "name": "look", "type": "text", "says": "The look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise." }], "gives": [] },
-      "finish": { "summary": "Ends the state as the update ends: the player is at rest, standing or falling, from the next.", "given": [], "gives": [] }
+      "finish": { "summary": "Ends the state as the update ends: the player is at rest, standing or falling, from the next.", "given": [], "gives": [] },
+      "player": { "summary": "The player.", "given": [], "gives": ["player"] },
+      "finished": { "summary": "Whether its code has finished with it, so that it ends as the update does.", "given": [], "gives": ["boolean"] },
+      "set_finished": { "summary": "Sets it: whether its code has finished with it, so that it ends as the update does.", "given": [{ "name": "finished", "type": "boolean", "says": "Whether its code has finished with it, so that it ends as the update does." }], "gives": [] }
     },
     "is_asked": {
-      "enter": { "summary": "The player has come into the state.", "given": [], "gives": [] },
-      "move": { "summary": "One update of the state: what moves the player in it.", "given": [], "gives": [] },
-      "exit": { "summary": "The player is leaving the state, finished with or thrown out of it by a hurt.", "given": [], "gives": [] }
+      "look": { "summary": "The look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise.", "given": [], "gives": ["text"] },
+      "finish": { "summary": "Ends the state as the update ends: the player is at rest, standing or falling, from the next.", "given": [], "gives": [] }
     }
   },
   "seen_countdown": {
@@ -2556,16 +2569,55 @@
     }
   },
   "sequence": {
-    "summary": "A scripted sequence belonging to one room. It owns its own timeline, and at the right moments tells the room's objects, terrain, effects and camera what to do through their own methods. It holds no behaviour that belongs to something in the room. It starts when it is told to \"start\", or by itself as the room is set up if its condition holds or the room was entered at the entry point it names.",
+    "summary": "A scripted sequence belonging to one room. It owns its own timeline, and at the right moments tells the room's objects, terrain, effects and camera what to do through their own methods. It holds no behaviour that belongs to something in the room. It starts when it is told to \"start\", or by itself as the room is set up if its condition holds or the room was entered at the entry point it names. A mod's code may take the place of any member of one whose code it is (scripted sequence).",
     "has": {
+      "starts_when": { "summary": "The condition under which the sequence starts by itself as the room is set up; null when it waits to be told.", "given": [], "gives": ["something of the game's own, to keep and to give back?"] },
+      "set_starts_when": { "summary": "Sets it: the condition under which the sequence starts by itself as the room is set up; null when it waits to be told.", "given": [{ "name": "starts_when", "type": "something of the game's own, to keep and to give back", "optional": true, "says": "The condition under which the sequence starts by itself as the room is set up; null when it waits to be told." }], "gives": [] },
+      "starts_at_entry": { "summary": "The entry point whose use starts the sequence as the room is set up; empty for none.", "given": [], "gives": ["text"] },
+      "set_starts_at_entry": { "summary": "Sets it: the entry point whose use starts the sequence as the room is set up; empty for none.", "given": [{ "name": "starts_at_entry", "type": "text", "says": "The entry point whose use starts the sequence as the room is set up; empty for none." }], "gives": [] },
+      "remembered_as": { "summary": "The fact recorded when the sequence finishes; empty for none.", "given": [], "gives": ["text"] },
+      "set_remembered_as": { "summary": "Sets it: the fact recorded when the sequence finishes; empty for none.", "given": [{ "name": "remembered_as", "type": "text", "says": "The fact recorded when the sequence finishes; empty for none." }], "gives": [] },
+      "present_when": { "summary": "The condition it is in its room by, asked as the room is set up; none for a sequence that is always there.", "given": [], "gives": ["something of the game's own, to keep and to give back?"] },
+      "set_present_when": { "summary": "Sets it: the condition it is in its room by, asked as the room is set up; none for a sequence that is always there.", "given": [{ "name": "present_when", "type": "something of the game's own, to keep and to give back", "optional": true, "says": "The condition it is in its room by, asked as the room is set up; none for a sequence that is always there." }], "gives": [] },
+      "is_running": { "summary": "Whether the sequence is playing.", "given": [], "gives": ["boolean"] },
+      "set_is_running": { "summary": "Sets it: whether the sequence is playing.", "given": [{ "name": "is_running", "type": "boolean", "says": "Whether the sequence is playing." }], "gives": [] },
       "elapsed": { "summary": "How many updates the sequence has played since it started.", "given": [], "gives": ["whole number"] },
+      "set_elapsed": { "summary": "Sets it: how many updates the sequence has played since it started.", "given": [{ "name": "elapsed", "type": "whole number", "says": "How many updates the sequence has played since it started." }], "gives": [] },
+      "stops": { "summary": "What of the room waits while the sequence is playing: nothing, unless the sequence says otherwise, as one that holds the player still while it moves them does. Play asks as each update begins.", "given": [], "gives": ["one of \"nothing\", \"player\", \"enemies\", \"player_shots\", \"objects\", \"launched\", \"animations\", \"colours\", \"surroundings\", \"room\", \"projectiles\", \"everything\""] },
       "room": { "summary": "The room the sequence is of, from the room's setting up on.", "given": [], "gives": ["room"] },
-      "start": { "summary": "Starts the sequence from the beginning. Starting one that is playing changes nothing.", "given": [], "gives": [] }
+      "setup": { "summary": "Puts the sequence at its start, and starts it if its condition says so.", "given": [{ "name": "room", "type": "room", "says": "The room it is of, with everything else of it already there." }], "gives": [] },
+      "start": { "summary": "Starts the sequence from the beginning. Starting one that is playing changes nothing.", "given": [], "gives": [] },
+      "on_started": { "summary": "Called as the sequence starts, before its first update is played: as its room is set up, for one that starts by itself, with the player already in the room. What must hold from the first moment is done here.", "given": [], "gives": [] },
+      "open_update": { "summary": "Plays the sequence's part of the opening of an update, if it is running and has one.", "given": [{ "name": "room", "type": "room", "says": "The room it is of, whose liquid has just moved." }], "gives": [] },
+      "step_blocks": { "summary": "Plays the sequence's part of a step of the room's animated blocks outside play, if it is running and has one.", "given": [{ "name": "room", "type": "room", "says": "The room it is of, which a passage between rooms is stepping in part." }], "gives": [] },
+      "step": { "summary": "Plays one update of the sequence if it is running.", "given": [{ "name": "room", "type": "room", "says": "The room it is of, in whose session's progress its fact is recorded as it finishes." }], "gives": [] },
+      "play": { "summary": "Plays the update that comes `elapsed` updates after the sequence started, and returns whether that was its last.", "given": [{ "name": "room", "type": "room", "says": "The room the sequence is of." }, { "name": "elapsed", "type": "whole number", "says": "How many updates have gone by since it started: none on its first." }], "gives": ["boolean"], "gives_says": "True once it is over." },
+      "step_held": { "summary": "Plays the sequence's part of an update on which the room is held still, if it is running.", "given": [{ "name": "room", "type": "room", "says": "The room held still, handed on to while room held." }], "gives": [] },
+      "while_room_held": { "summary": "Called in place of an update of the sequence while the room is held still, as under a player's state that stops it: the sequence does not move on, and nothing happens. A sequence with something that goes on all the same, a count kept through held time say, plays that here.", "given": [{ "name": "room", "type": "room", "says": "The room the sequence is of." }], "gives": [] },
+      "triggered": { "summary": "Told `what` by a trigger of the room, a rule or other code: \"start\" starts it, and any other word is on told's.", "given": [{ "name": "what", "type": "text", "says": "The word it is told." }], "gives": [] },
+      "on_told": { "summary": "Called when the sequence is told anything but \"start\". A sequence that knows other words acts on them here.", "given": [{ "name": "what", "type": "text", "says": "The word it is told." }], "gives": [] },
+      "room_field": { "summary": "The room it was set up in; null before.", "given": [], "gives": ["room?"] },
+      "set_room_field": { "summary": "Sets it: the room it was set up in; null before.", "given": [{ "name": "room_field", "type": "room", "optional": true, "says": "The room it was set up in; null before." }], "gives": [] }
     },
     "is_asked": {
+      "starts_when": { "summary": "The condition under which the sequence starts by itself as the room is set up; null when it waits to be told.", "given": [], "gives": ["something of the game's own, to keep and to give back?"] },
+      "starts_at_entry": { "summary": "The entry point whose use starts the sequence as the room is set up; empty for none.", "given": [], "gives": ["text"] },
+      "remembered_as": { "summary": "The fact recorded when the sequence finishes; empty for none.", "given": [], "gives": ["text"] },
+      "present_when": { "summary": "The condition it is in its room by, asked as the room is set up; none for a sequence that is always there.", "given": [], "gives": ["something of the game's own, to keep and to give back?"] },
+      "is_running": { "summary": "Whether the sequence is playing.", "given": [], "gives": ["boolean"] },
+      "elapsed": { "summary": "How many updates the sequence has played since it started.", "given": [], "gives": ["whole number"] },
+      "stops": { "summary": "What of the room waits while the sequence is playing: nothing, unless the sequence says otherwise, as one that holds the player still while it moves them does. Play asks as each update begins.", "given": [], "gives": ["one of \"nothing\", \"player\", \"enemies\", \"player_shots\", \"objects\", \"launched\", \"animations\", \"colours\", \"surroundings\", \"room\", \"projectiles\", \"everything\""] },
+      "room": { "summary": "The room the sequence is of, from the room's setting up on.", "given": [], "gives": ["room"] },
+      "setup": { "summary": "Puts the sequence at its start, and starts it if its condition says so.", "given": [{ "name": "room", "type": "room", "says": "The room it is of, with everything else of it already there." }], "gives": [] },
+      "start": { "summary": "Starts the sequence from the beginning. Starting one that is playing changes nothing.", "given": [], "gives": [] },
       "on_started": { "summary": "Called as the sequence starts, before its first update is played: as its room is set up, for one that starts by itself, with the player already in the room. What must hold from the first moment is done here.", "given": [], "gives": [] },
+      "open_update": { "summary": "Plays the sequence's part of the opening of an update, if it is running and has one.", "given": [{ "name": "room", "type": "room", "says": "The room it is of, whose liquid has just moved." }], "gives": [] },
+      "step_blocks": { "summary": "Plays the sequence's part of a step of the room's animated blocks outside play, if it is running and has one.", "given": [{ "name": "room", "type": "room", "says": "The room it is of, which a passage between rooms is stepping in part." }], "gives": [] },
+      "step": { "summary": "Plays one update of the sequence if it is running.", "given": [{ "name": "room", "type": "room", "says": "The room it is of, in whose session's progress its fact is recorded as it finishes." }], "gives": [] },
       "play": { "summary": "Plays the update that comes `elapsed` updates after the sequence started, and returns whether that was its last.", "given": [{ "name": "room", "type": "room", "says": "The room the sequence is of." }, { "name": "elapsed", "type": "whole number", "says": "How many updates have gone by since it started: none on its first." }], "gives": ["boolean"], "gives_says": "True once it is over." },
+      "step_held": { "summary": "Plays the sequence's part of an update on which the room is held still, if it is running.", "given": [{ "name": "room", "type": "room", "says": "The room held still, handed on to while room held." }], "gives": [] },
       "while_room_held": { "summary": "Called in place of an update of the sequence while the room is held still, as under a player's state that stops it: the sequence does not move on, and nothing happens. A sequence with something that goes on all the same, a count kept through held time say, plays that here.", "given": [{ "name": "room", "type": "room", "says": "The room the sequence is of." }], "gives": [] },
+      "triggered": { "summary": "Told `what` by a trigger of the room, a rule or other code: \"start\" starts it, and any other word is on told's.", "given": [{ "name": "what", "type": "text", "says": "The word it is told." }], "gives": [] },
       "on_told": { "summary": "Called when the sequence is told anything but \"start\". A sequence that knows other words acts on them here.", "given": [{ "name": "what", "type": "text", "says": "The word it is told." }], "gives": [] }
     }
   },
@@ -3303,8 +3355,18 @@
     }
   },
   "worker": {
-    "summary": "What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked.",
+    "summary": "What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked. Mods' code may take the place of any member of it.",
     "has": {
+      "begin": { "summary": "The job begins: the time it has worked is counted from here.", "given": [], "gives": [] },
+      "read_data": { "summary": "A data file of the content, as the mods switched on lay it, read as a table.", "given": [{ "name": "path", "type": "text", "says": "The file, by its path, as \"randomizer/logic.json\"." }], "gives": ["any value"], "gives_says": "What it holds: an object as a table by its names, an array as one by 1 to its count." },
+      "world": { "summary": "The world as its rooms' scenes give it: its rooms, its exits, the places items lie and what each item type gives.", "given": [], "gives": ["table, a World"], "gives_says": "The world." },
+      "random": { "summary": "Chance drawn from `seed`: the same seed draws the same numbers.", "given": [{ "name": "seed", "type": "whole number", "says": "What the numbers are drawn from." }], "gives": ["random"], "gives_says": "What draws them." },
+      "seconds_spent": { "summary": "How long the job has worked, in seconds since it began: its own time, on its own thread, and not the processor time of all the game's threads, which go on drawing and playing meanwhile, and which counted with it once ran the Randomizer's seconds out on a phone before it had worked them.", "given": [], "gives": ["number"], "gives_says": "The seconds." },
+      "began": { "summary": "When the job began, by the clock that only goes forward; none before it is first asked, where no job began it.", "given": [], "gives": ["whole number?"] },
+      "set_began": { "summary": "Sets it: when the job began, by the clock that only goes forward; none before it is first asked, where no job began it.", "given": [{ "name": "began", "type": "whole number", "optional": true, "says": "When the job began, by the clock that only goes forward; none before it is first asked, where no job began it." }], "gives": [] }
+    },
+    "is_asked": {
+      "begin": { "summary": "The job begins: the time it has worked is counted from here.", "given": [], "gives": [] },
       "read_data": { "summary": "A data file of the content, as the mods switched on lay it, read as a table.", "given": [{ "name": "path", "type": "text", "says": "The file, by its path, as \"randomizer/logic.json\"." }], "gives": ["any value"], "gives_says": "What it holds: an object as a table by its names, an array as one by 1 to its count." },
       "world": { "summary": "The world as its rooms' scenes give it: its rooms, its exits, the places items lie and what each item type gives.", "given": [], "gives": ["table, a World"], "gives_says": "The world." },
       "random": { "summary": "Chance drawn from `seed`: the same seed draws the same numbers.", "given": [{ "name": "seed", "type": "whole number", "says": "What the numbers are drawn from." }], "gives": ["random"], "gives_says": "What draws them." },
@@ -3341,21 +3403,34 @@
     }
   },
   "page": {
-    "summary": "A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again.",
+    "summary": "A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again. Its code takes the place of any member it has a function for; it is made by of, as the class whose members its code answers.",
     "has": {
+      "configuration": { "summary": "What the settings it reads are read from (configuration attribute): the configuration of its session.", "given": [], "gives": ["something of the game's own, to keep and to give back"] },
+      "language": { "summary": "The language the game's words are shown in: the name of its file of words, as `spanish`, one of the languages folder's; none for English, the game's own.", "given": [], "gives": ["text?"] },
+      "enter": { "summary": "The page is opened: its rows are added here.", "given": [], "gives": [] },
+      "on_chosen": { "summary": "The row `row` was chosen, by the number it was added as.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, the first being 1." }], "gives": [] },
+      "on_moved_to": { "summary": "The cursor has come to the row `row`.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, the first being 1." }], "gives": [] },
+      "on_typed": { "summary": "The player entered the words asked for in the row `row`.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, the first being 1." }, { "name": "text", "type": "text", "says": "The words, in the case they were typed in." }], "gives": [] },
       "add_row": { "summary": "Adds a row named `name`, and gives its number, from 1. Rows are added as the page is opened.", "given": [{ "name": "name", "type": "text", "says": "The words of the row." }], "gives": ["whole number"], "gives_says": "The row's number, the first being 1." },
       "set_value": { "summary": "Shows `value` beside the row `row`.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, as it was given when the row was added." }, { "name": "value", "type": "text", "says": "What is shown." }], "gives": [] },
       "say": { "summary": "Says `words` beneath the rows, in place of what it said before.", "given": [{ "name": "words", "type": "text", "says": "What is said; empty for nothing." }], "gives": [] },
       "play_sound": { "summary": "Has the sound `name` heard.", "given": [{ "name": "name", "type": "text", "says": "The sound, by its name: its file is `sounds/`, the name, and `.ogg`." }], "gives": [] },
       "close": { "summary": "Closes the page.", "given": [], "gives": [] },
-      "language": { "summary": "The language the game's words are shown in: the name of its file of words, as `spanish`, one of the languages folder's; none for English, the game's own.", "given": [], "gives": ["text?"] },
       "ask_text": { "summary": "Asks the player to type words in the row `row`, as a login's name or a room's code: the keys or a touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are entered, which tells `on_typed`, or put away by cancel, which leaves the row as it was.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, as it was given when the row was added." }, { "name": "typed", "type": "text", "optional": true, "says": "The words there to begin with; none for none." }], "gives": [] }
     },
     "is_asked": {
+      "configuration": { "summary": "What the settings it reads are read from (configuration attribute): the configuration of its session.", "given": [], "gives": ["something of the game's own, to keep and to give back"] },
+      "language": { "summary": "The language the game's words are shown in: the name of its file of words, as `spanish`, one of the languages folder's; none for English, the game's own.", "given": [], "gives": ["text?"] },
       "enter": { "summary": "The page is opened: its rows are added here.", "given": [], "gives": [] },
       "on_chosen": { "summary": "The row `row` was chosen, by the number it was added as.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, the first being 1." }], "gives": [] },
       "on_moved_to": { "summary": "The cursor has come to the row `row`.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, the first being 1." }], "gives": [] },
-      "on_typed": { "summary": "The player entered the words asked for in the row `row`.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, the first being 1." }, { "name": "text", "type": "text", "says": "The words, in the case they were typed in." }], "gives": [] }
+      "on_typed": { "summary": "The player entered the words asked for in the row `row`.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, the first being 1." }, { "name": "text", "type": "text", "says": "The words, in the case they were typed in." }], "gives": [] },
+      "add_row": { "summary": "Adds a row named `name`, and gives its number, from 1. Rows are added as the page is opened.", "given": [{ "name": "name", "type": "text", "says": "The words of the row." }], "gives": ["whole number"], "gives_says": "The row's number, the first being 1." },
+      "set_value": { "summary": "Shows `value` beside the row `row`.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, as it was given when the row was added." }, { "name": "value", "type": "text", "says": "What is shown." }], "gives": [] },
+      "say": { "summary": "Says `words` beneath the rows, in place of what it said before.", "given": [{ "name": "words", "type": "text", "says": "What is said; empty for nothing." }], "gives": [] },
+      "play_sound": { "summary": "Has the sound `name` heard.", "given": [{ "name": "name", "type": "text", "says": "The sound, by its name: its file is `sounds/`, the name, and `.ogg`." }], "gives": [] },
+      "close": { "summary": "Closes the page.", "given": [], "gives": [] },
+      "ask_text": { "summary": "Asks the player to type words in the row `row`, as a login's name or a room's code: the keys or a touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are entered, which tells `on_typed`, or put away by cancel, which leaves the row as it was.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, as it was given when the row was added." }, { "name": "typed", "type": "text", "optional": true, "says": "The words there to begin with; none for none." }], "gives": [] }
     }
   },
   "air_turning_state": {
@@ -3981,6 +4056,17 @@
       "store": { "summary": "Keeps `value` under `key` in the mod's store, which is written at once: no more bytes in all than its manifest gives it.", "given": [{ "name": "key", "type": "text", "says": "The key, not empty." }, { "name": "value", "type": "text", "optional": true, "says": "What is kept; none to keep nothing under it." }], "gives": [] },
       "share": { "summary": "Shares `value` under `key` with the mod's looks, which read it by `shared`.", "given": [{ "name": "key", "type": "text", "says": "The key." }, { "name": "value", "type": "text", "optional": true, "says": "What is shared; none to share nothing under it." }], "gives": [] },
       "shared": { "summary": "What the mod's online code or one of its looks shares under `key`; none for nothing.", "given": [{ "name": "key", "type": "text", "says": "The key." }], "gives": ["text?"], "gives_says": "What is shared." }
+    }
+  },
+  "scripted_sequence": {
+    "summary": "A sequence of a room that is a mod's code, which the room's file places as `scripted_sequence`: it starts as any sequence does, and is played by the code it names, which takes the place of any member it has a function for.",
+    "is_also": "sequence",
+    "has": {
+      "code_file": { "summary": "The file of code that plays it, by its path in the mod.", "given": [], "gives": ["text"] },
+      "set_code_file": { "summary": "Sets it: the file of code that plays it, by its path in the mod.", "given": [{ "name": "code_file", "type": "text", "says": "The file of code that plays it, by its path in the mod." }], "gives": [] }
+    },
+    "is_asked": {
+      "code_file": { "summary": "The file of code that plays it, by its path in the mod.", "given": [], "gives": ["text"] }
     }
   },
   "barrier": {

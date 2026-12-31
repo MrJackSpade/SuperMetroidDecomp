@@ -25,7 +25,8 @@ Rules of the folder:
 2. **Its `revision` is not written by hand.** GitHub Actions raises it when a file under `Release/` changes on main,
    and the game offers the mod as an update by it.
 3. **`mods.json` is read by games already released**, as it stands on main, and they refuse a key they do not know.
-   A fact newer games need goes in the mod's own `needs.json`.
+   A fact newer games need goes in the mod's own `mod.json`, its one manifest (#5945), which its `Release` folder holds
+   as the mod's creator writes it; the game installs it as it is and writes nothing into it.
 4. **A word a mod adds is given in every language the game has.**
 5. **A sound or a piece of music a mod holds says where it came from,** in the mod's `SOUNDS.md`: the tool in `Tools/`
    that makes it, or who made it and the licence it is given under. None holds any sound of the cartridge's,

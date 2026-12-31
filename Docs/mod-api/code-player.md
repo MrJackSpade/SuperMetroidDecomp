@@ -402,6 +402,15 @@ Fits `form` to the body where it is, changing nothing: the form taken, where tha
 
 **Gives** something of the game's own, to keep and to give back: how the form fits.
 
+#### `self:feel_for_form(form, around_middle?)`
+
+Feels for room for `form` where the body is, as a change of pose does, for one that has none: the player keeps their form and their whole pixel, and is at the part of a pixel up and down that the tries left, as the cartridge's test of a taller pose leaves its position where a block stops it ($91:FDAE, $94:8FB6).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `form` | text | The form's name. |
+| `around_middle` | boolean; may be left out | Whether it is felt for about the middle. |
+
 #### `self:take_fit(fit)`
 
 Puts the player where a fitting leaves them, in the form it gives, and returns that form: null when they stay in the form they have.
@@ -4745,6 +4754,15 @@ Fits `form` to the body where it is, changing nothing: the form taken, where tha
 | `around_middle` | boolean | Whether the body keeps its middle where it can, on the ground as in the air. |
 
 **Gives** something of the game's own, to keep and to give back: how the form fits.
+
+#### `feel_for_form(self, form, around_middle)`
+
+Feels for room for `form` where the body is, as a change of pose does, for one that has none: the player keeps their form and their whole pixel, and is at the part of a pixel up and down that the tries left, as the cartridge's test of a taller pose leaves its position where a block stops it ($91:FDAE, $94:8FB6).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `form` | text | The form's name. |
+| `around_middle` | boolean | Whether it is felt for about the middle. |
 
 #### `take_fit(self, fit)`
 

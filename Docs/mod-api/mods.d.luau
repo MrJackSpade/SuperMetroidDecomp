@@ -2923,6 +2923,10 @@ export type Player = {
     --   around_middle: Whether the body keeps its middle where it can, on the ground as in the air.
     --   Gives: How the form fits.
     fit_form: (self: Player, form: string, around_middle: boolean) -> any,
+    -- Feels for room for `form` where the body is, as a change of pose does, for one that has none: the player keeps their form and their whole pixel, and is at the part of a pixel up and down that the tries left, as the cartridge's test of a taller pose leaves its position where a block stops it ($91:FDAE, $94:8FB6).
+    --   form: The form's name.
+    --   around_middle: Whether it is felt for about the middle.
+    feel_for_form: (self: Player, form: string, around_middle: boolean?) -> (),
     -- Puts the player where a fitting leaves them, in the form it gives, and returns that form: null when they stay in the form they have.
     --   fit: What fit form came to; the player goes to its place even where it gives no form.
     --   Gives: The form's name; null when they stay in the form they have.
@@ -4702,6 +4706,10 @@ export type PlayerCode = {
     --   around_middle: Whether the body keeps its middle where it can, on the ground as in the air.
     --   Gives: How the form fits.
     fit_form: ((self: Player, form: string, around_middle: boolean) -> any)?,
+    -- Feels for room for `form` where the body is, as a change of pose does, for one that has none: the player keeps their form and their whole pixel, and is at the part of a pixel up and down that the tries left, as the cartridge's test of a taller pose leaves its position where a block stops it ($91:FDAE, $94:8FB6).
+    --   form: The form's name.
+    --   around_middle: Whether it is felt for about the middle.
+    feel_for_form: ((self: Player, form: string, around_middle: boolean) -> ())?,
     -- Puts the player where a fitting leaves them, in the form it gives, and returns that form: null when they stay in the form they have.
     --   fit: What fit form came to; the player goes to its place even where it gives no form.
     --   Gives: The form's name; null when they stay in the form they have.
@@ -10448,6 +10456,10 @@ export type CrawlingState = PlayerState & {
     -- Sets it: whether it was in the ground's pose as its input was asked on this update, before it moved: on the ground, or taken to be (take as on ground). A throw begun on this update carries it in that pose, whatever its move on the update found under it, since a low form keeps through a knockback the pose it had as the update began: thrown in the ground's pose, it goes by the ground's move values and answers its input by the ground's poses (throw of low form, on thrown).
     --   was_in_the_grounds_pose_as_asked: Whether it was in the ground's pose as its input was asked on this update, before it moved: on the ground, or taken to be (take as on ground). A throw begun on this update carries it in that pose, whatever its move on the update found under it, since a low form keeps through a knockback the pose it had as the update began: thrown in the ground's pose, it goes by the ground's move values and answers its input by the ground's poses (throw of low form, on thrown).
     set_was_in_the_grounds_pose_as_asked: (self: CrawlingState, was_in_the_grounds_pose_as_asked: boolean) -> (),
+    -- Whether it goes across in the air as a jump of its own does, by that jump's move values (crawling jumping moves) and stepping its dash: in one, falling or bouncing too; or, where the player's low form falls as in a jump of its own (low form falls as jump), falling or bouncing with that jump to hand, as Redux's falling spring ball has the jump's movement.
+    --   owner: The player in the low form.
+    --   Gives: Whether it is so.
+    moves_as_jump: (self: CrawlingState, owner: Player) -> boolean,
     -- Loses everything across and sits still, no longer rolling: what the low form does on the ground asked nothing, and what a state that carries it in the ground's pose has it do for the same once that state has moved it.
     --   owner: The player in the low form, whose speed up or down is left alone.
     come_to_rest_across: (self: CrawlingState, owner: Player) -> (),
@@ -10582,6 +10594,10 @@ export type CrawlingStateCode = PlayerStateCode & {
     come_back_rising: ((self: CrawlingState) -> ())?,
     -- Whether it was in the ground's pose as its input was asked on this update, before it moved: on the ground, or taken to be (take as on ground). A throw begun on this update carries it in that pose, whatever its move on the update found under it, since a low form keeps through a knockback the pose it had as the update began: thrown in the ground's pose, it goes by the ground's move values and answers its input by the ground's poses (throw of low form, on thrown).
     was_in_the_grounds_pose_as_asked: ((self: CrawlingState) -> boolean)?,
+    -- Whether it goes across in the air as a jump of its own does, by that jump's move values (crawling jumping moves) and stepping its dash: in one, falling or bouncing too; or, where the player's low form falls as in a jump of its own (low form falls as jump), falling or bouncing with that jump to hand, as Redux's falling spring ball has the jump's movement.
+    --   owner: The player in the low form.
+    --   Gives: Whether it is so.
+    moves_as_jump: ((self: CrawlingState, owner: Player) -> boolean)?,
     -- Loses everything across and sits still, no longer rolling: what the low form does on the ground asked nothing, and what a state that carries it in the ground's pose has it do for the same once that state has moved it.
     --   owner: The player in the low form, whose speed up or down is left alone.
     come_to_rest_across: ((self: CrawlingState, owner: Player) -> ())?,
@@ -10614,10 +10630,12 @@ export type CrawlingStateCode = PlayerStateCode & {
 
 -- Crouched on the ground: shorter, and keeping no speed across. Down again takes the low form; up stands; a press of the direction behind turns the player round, still crouched; the direction ahead held stands them at once. A stand asked for where there is no room to stand is refused, and the player stays as they are: it was asked all the same, so nothing else is asked that update and their momentum is not ended.
 export type CrouchingState = PlayerState & {
-    -- What a taller form asked for that has no room leaves: the plain crouch. The player stays crouched with their aim level for the update, whatever aim the input asked for: the taller pose was picked, and what is fallen back to is the plain crouching one.
+    -- What a taller form asked for that has no room leaves: the plain crouch. The player stays crouched with their aim level for the update, whatever aim the input asked for: the taller pose was picked, and what is fallen back to is the plain crouching one. The room felt for the taller form leaves its mark, as the cartridge's test of a taller pose does (feel for form).
     --   owner: The crouched player.
+    --   form: The taller form asked for.
+    --   around_middle: Whether it was felt for about the middle.
     --   Gives: This state, to carry on in.
-    plain_crouch: (self: CrouchingState, owner: Player) -> PlayerState,
+    plain_crouch: (self: CrouchingState, owner: Player, form: string, around_middle: boolean) -> PlayerState,
     -- Whether the input last asked of the crouch asked for a taller form, a stand or a jump, that had no room: the player stayed crouched, and was asked for another posture all the same.
     refused_taller: (self: CrouchingState) -> boolean,
     -- Sets it: whether the input last asked of the crouch asked for a taller form, a stand or a jump, that had no room: the player stayed crouched, and was asked for another posture all the same.
@@ -10630,10 +10648,12 @@ export type CrouchingState = PlayerState & {
 
 -- What code may give for a thing of the kind "crouching_state"; each left out does as the game does.
 export type CrouchingStateCode = PlayerStateCode & {
-    -- What a taller form asked for that has no room leaves: the plain crouch. The player stays crouched with their aim level for the update, whatever aim the input asked for: the taller pose was picked, and what is fallen back to is the plain crouching one.
+    -- What a taller form asked for that has no room leaves: the plain crouch. The player stays crouched with their aim level for the update, whatever aim the input asked for: the taller pose was picked, and what is fallen back to is the plain crouching one. The room felt for the taller form leaves its mark, as the cartridge's test of a taller pose does (feel for form).
     --   owner: The crouched player.
+    --   form: The taller form asked for.
+    --   around_middle: Whether it was felt for about the middle.
     --   Gives: This state, to carry on in.
-    plain_crouch: ((self: CrouchingState, owner: Player) -> PlayerState)?,
+    plain_crouch: ((self: CrouchingState, owner: Player, form: string, around_middle: boolean) -> PlayerState)?,
     -- Whether the input last asked of the crouch asked for a taller form, a stand or a jump, that had no room: the player stayed crouched, and was asked for another posture all the same.
     refused_taller: ((self: CrouchingState) -> boolean)?,
     [string]: any,

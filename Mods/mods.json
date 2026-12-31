@@ -182,7 +182,7 @@
       "name": "Super Metroid Redux",
       "author": "ShadowOne333",
       "description": "The Redux patch's changes.",
-      "revision": 29,
+      "revision": 30,
       "settings": {
         "coloured_samus": "graphics"
       },
@@ -578,7 +578,7 @@
         "options/physics/code/eye_door_spit.luau": 422,
         "options/physics/code/redux_grapple_release.luau": 2379,
         "options/physics/code/redux_samus.luau": 12592,
-        "options/physics/code/redux_shinespark.luau": 2987,
+        "options/physics/code/redux_shinespark.luau": 3053,
         "options/physics/code/redux_spin.luau": 806,
         "options/physics/controls/intents.json": 212,
         "options/physics/controls/rules.json": 258,

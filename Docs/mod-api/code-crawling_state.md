@@ -63,6 +63,16 @@ Sets it: whether it was in the ground's pose as its input was asked on this upda
 | --- | --- | --- |
 | `was_in_the_grounds_pose_as_asked` | boolean | Whether it was in the ground's pose as its input was asked on this update, before it moved: on the ground, or taken to be (take as on ground). A throw begun on this update carries it in that pose, whatever its move on the update found under it, since a low form keeps through a knockback the pose it had as the update began: thrown in the ground's pose, it goes by the ground's move values and answers its input by the ground's poses (throw of low form, on thrown). |
 
+#### `self:moves_as_jump(owner)`
+
+Whether it goes across in the air as a jump of its own does, by that jump's move values (crawling jumping moves) and stepping its dash: in one, falling or bouncing too; or, where the player's low form falls as in a jump of its own (low form falls as jump), falling or bouncing with that jump to hand, as Redux's falling spring ball has the jump's movement.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `owner` | player | The player in the low form. |
+
+**Gives** boolean: whether it is so.
+
 #### `self:come_to_rest_across(owner)`
 
 Loses everything across and sits still, no longer rolling: what the low form does on the ground asked nothing, and what a state that carries it in the ground's pose has it do for the same once that state has moved it.
@@ -408,6 +418,16 @@ Says the low form is about to be entered again by a player something of the game
 Whether it was in the ground's pose as its input was asked on this update, before it moved: on the ground, or taken to be (take as on ground). A throw begun on this update carries it in that pose, whatever its move on the update found under it, since a low form keeps through a knockback the pose it had as the update began: thrown in the ground's pose, it goes by the ground's move values and answers its input by the ground's poses (throw of low form, on thrown).
 
 **Gives** boolean.
+
+#### `moves_as_jump(self, owner)`
+
+Whether it goes across in the air as a jump of its own does, by that jump's move values (crawling jumping moves) and stepping its dash: in one, falling or bouncing too; or, where the player's low form falls as in a jump of its own (low form falls as jump), falling or bouncing with that jump to hand, as Redux's falling spring ball has the jump's movement.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `owner` | player | The player in the low form. |
+
+**Gives** boolean: whether it is so.
 
 #### `come_to_rest_across(self, owner)`
 

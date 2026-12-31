@@ -272,12 +272,14 @@ where a result the player can observe requires it.
   from, where among its rows, and whether its rows stand there as a group (`Grouped`); and, on its place for every layout
   alone, how its page is dressed: its rows shown in the room (`ShowsInRoom`), the column of the menu's data its settings
   stand at (`Values`), the room's name under its heading (`NamesRoom`), shown alone and never as a tab (`ShownAlone`), and
-  the name a mod asks for its tab by (`ModTab`). What a setting's row does beyond its kind is a class its attribute names
-  (`Row`, an `ISettingsRows`, most made on `SettingsRows`), which reads what it needs through `[Configuration]` properties
-  of its own and may have pages of its own; a `Layout` place may name another. A row that is no setting is such a class
+  the name a mod asks for its tab by (`ModTab`). What a setting's row does beyond its kind is a class that says it makes that
+  setting's rows (`[SettingRows("Category:Name")]`, an `ISettingsRows`, most made on `SettingsRows`), which reads what it needs
+  through `[Configuration]` properties of its own and may have pages of its own; another may say it makes them in a `Layout`.
+  The class names the setting and the setting names nothing of the menus, so what compiles the settings without the menus,
+  as the diagnostics do, compiles none of their rows. A row that is no setting is such a class
   placed by `[ConfigurationRow("Category:Name")]`, as a setting is. The generator makes each class with `new`, and lists
   them (`SettingsRowClasses`); the menu gives them its book of pages (`ISettingsMenu`), and is handed nothing else of them.
-  A setting with no `Row` has the row of its kind, held while play is held to the game's own where it changes play
+  A setting no class makes the rows of has the row of its kind, held while play is held to the game's own where it changes play
   (`ChangesPlay`), and shown as what there is where it is kept as what it leaves out (`Inverted`). The menus are made of
   these (`OptionRows.CategoryPages`): no category, setting or placed row is listed or placed by hand, the menu building only
   its own pages of buttons, of a controller's layout and of the folder; and a setting with no row of its own on any page says
@@ -1025,7 +1027,9 @@ placed from the `ShownView` and fills the display, not the standard screen.
   (`share`, `shared`), so a look sends what it sees through it, and draws what it received. For play together it is told what
   play did since it was last stepped, never within an update (`on_fact_recorded`, `on_enemy_hurt`), and may change play as
   another game did (#5938): the room in play (`room_in_play`), facts, equipment given, an enemy hurt, a thing told a word, a block
-  broken, each named by its id. A game so played is not one a recording plays again. Where play is held to the game's own the
+  broken, each named by its id, and the player moved at once to a room, at an entry point or a place (`move_player`, #5939),
+  as the update ends, at rest and in the pose at rest, refused only where the room or the place is not there. A game so played
+  is not one a recording plays again. Where play is held to the game's own the
   mod's code is not laid, and none of it runs; nor does any while a recording is played.
 - **Every thing of the world has an id** (`WorldIds`, #5936, #5937), the same in every game played with the same mods, so that one
   game can name a thing to another: 32 bits, the low 16 the placed thing, numbered across every room in the order of the rooms'

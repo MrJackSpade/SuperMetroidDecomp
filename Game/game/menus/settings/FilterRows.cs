@@ -13,6 +13,7 @@ namespace Game.Menus;
 /// chosen shows ON after its name, or CAN'T USE where it cannot be drawn. The page opens on the one chosen, and each preset's
 /// row tries it over the picture while the cursor is on it (<see cref="OptionsRow.Tries"/>).
 /// </summary>
+[SettingRows("Display:Filter")]
 public sealed partial class FilterRows : SettingsRows, ITakes<ShownSettings>
 {
     /// <summary>The session's looks shown as the player's settings have them, handed as this is made.</summary>
@@ -22,7 +23,7 @@ public sealed partial class FilterRows : SettingsRows, ITakes<ShownSettings>
     void ITakes<ShownSettings>.Take(ShownSettings service) => _shown = service;
 
     /// <summary>The filter the picture is drawn through, by its preset; none for none.</summary>
-    [Configuration("Display:Filter", Row = typeof(FilterRows))]
+    [Configuration("Display:Filter")]
     private partial string? Filter { get; set; }
 
     /// <summary>The presets the mods give, read once as the page first needs them; null until then.</summary>

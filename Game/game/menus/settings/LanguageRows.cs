@@ -10,10 +10,11 @@ namespace Game.Menus;
 /// and its country's flag (#4870); left and right step through the languages the game offers, English first, the others in the
 /// order of their names, and the page is shown again in the one set.
 /// </summary>
+[SettingRows("Text:Language")]
 public sealed partial class LanguageRows : SettingsRows
 {
     /// <summary>The LANGUAGE chosen, by the name of its file of words; none while none is.</summary>
-    [Configuration("Text:Language", Row = typeof(LanguageRows))]
+    [Configuration("Text:Language")]
     private partial string? Language { get; set; }
 
     /// <inheritdoc/>

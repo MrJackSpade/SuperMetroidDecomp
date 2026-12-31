@@ -176,6 +176,16 @@ Breaks every intact block of the tile whose id is `id` in the room in play, as o
 
 **Gives** whole number: how many blocks broke; none where no room is in play, or the id is of another room's tile.
 
+#### `self:move_player(room, at, down?)`
+
+Moves the player to `room` at once, with no passage between, for an event shared by players: given one value more, to the entry point of that name, any thing the room's file places; given two, to that place in the room's pixels, the middle of her body. Done as the update ends, whatever is shown then: when is the mod's to say. She arrives at rest, in the pose at rest, facing as she faced, and the cell she comes to is explored. It fails only where it cannot be done: no such room, no such thing in it, or a place outside it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `room` | text | The room's file, by its path, as a room's own `scene` names it. |
+| `at` | any value | The entry point's name, given alone; or how far across the room, given with how far down. |
+| `down` | whole number; may be left out | How far down the room, given with how far across; none for an entry point. |
+
 #### `self:open(path)`
 
 Opens a socket to the mod's host at `path`, over `wss`, in place of any open: `on_opened` is called as it opens, and `on_closed` if it cannot be.
@@ -412,6 +422,16 @@ Breaks every intact block of the tile whose id is `id` in the room in play, as o
 | `id` | whole number | The block's id. |
 
 **Gives** whole number: how many blocks broke; none where no room is in play, or the id is of another room's tile.
+
+#### `move_player(self, room, at, down?)`
+
+Moves the player to `room` at once, with no passage between, for an event shared by players: given one value more, to the entry point of that name, any thing the room's file places; given two, to that place in the room's pixels, the middle of her body. Done as the update ends, whatever is shown then: when is the mod's to say. She arrives at rest, in the pose at rest, facing as she faced, and the cell she comes to is explored. It fails only where it cannot be done: no such room, no such thing in it, or a place outside it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `room` | text | The room's file, by its path, as a room's own `scene` names it. |
+| `at` | any value | The entry point's name, given alone; or how far across the room, given with how far down. |
+| `down` | whole number; may be left out | How far down the room, given with how far across; none for an entry point. |
 
 #### `open(self, path)`
 

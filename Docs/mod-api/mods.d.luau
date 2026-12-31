@@ -11635,6 +11635,11 @@ export type Online = {
     --   id: The block's id.
     --   Gives: How many blocks broke; none where no room is in play, or the id is of another room's tile.
     break_block: (self: Online, id: number) -> number,
+    -- Moves the player to `room` at once, with no passage between, for an event shared by players: given one value more, to the entry point of that name, any thing the room's file places; given two, to that place in the room's pixels, the middle of her body. Done as the update ends, whatever is shown then: when is the mod's to say. She arrives at rest, in the pose at rest, facing as she faced, and the cell she comes to is explored. It fails only where it cannot be done: no such room, no such thing in it, or a place outside it.
+    --   room: The room's file, by its path, as a room's own `scene` names it.
+    --   at: The entry point's name, given alone; or how far across the room, given with how far down.
+    --   down: How far down the room, given with how far across; none for an entry point.
+    move_player: (self: Online, room: string, at: any, down: number?) -> (),
     -- Opens a socket to the mod's host at `path`, over `wss`, in place of any open: `on_opened` is called as it opens, and `on_closed` if it cannot be.
     --   path: The path on the host, beginning with '/'.
     open: (self: Online, path: string) -> (),
@@ -11739,6 +11744,11 @@ export type OnlineCode = {
     --   id: The block's id.
     --   Gives: How many blocks broke; none where no room is in play, or the id is of another room's tile.
     break_block: ((self: Online, id: number) -> number)?,
+    -- Moves the player to `room` at once, with no passage between, for an event shared by players: given one value more, to the entry point of that name, any thing the room's file places; given two, to that place in the room's pixels, the middle of her body. Done as the update ends, whatever is shown then: when is the mod's to say. She arrives at rest, in the pose at rest, facing as she faced, and the cell she comes to is explored. It fails only where it cannot be done: no such room, no such thing in it, or a place outside it.
+    --   room: The room's file, by its path, as a room's own `scene` names it.
+    --   at: The entry point's name, given alone; or how far across the room, given with how far down.
+    --   down: How far down the room, given with how far across; none for an entry point.
+    move_player: ((self: Online, room: string, at: any, down: number?) -> ())?,
     -- Opens a socket to the mod's host at `path`, over `wss`, in place of any open: `on_opened` is called as it opens, and `on_closed` if it cannot be.
     --   path: The path on the host, beginning with '/'.
     open: ((self: Online, path: string) -> ())?,

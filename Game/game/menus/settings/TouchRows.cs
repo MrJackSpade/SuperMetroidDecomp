@@ -12,10 +12,11 @@ namespace Game.Menus;
 // The touch screen's settings (#4814, #4841), on Android alone: they are the machine's, as the window's rows are.
 
 /// <summary>TOUCH CONTROLS, the controls laid over play on a touch screen, on or off as they are now (<see cref="TouchOverlay.ShownWith"/>).</summary>
+[SettingRows("Touch:TouchControls")]
 public sealed partial class TouchControlsRows : SettingsRows
 {
     /// <summary>TOUCH CONTROLS as the player has set it, or none.</summary>
-    [Configuration("Touch:TouchControls", Row = typeof(TouchControlsRows))]
+    [Configuration("Touch:TouchControls")]
     private partial bool? TouchControls { get; set; }
 
     /// <inheritdoc/>
@@ -24,6 +25,7 @@ public sealed partial class TouchControlsRows : SettingsRows
 }
 
 /// <summary>SCHEME, the touch screen's control scheme, stepped through those there are.</summary>
+[SettingRows("Touch:Scheme")]
 public sealed class TouchSchemeRows : SettingsRows, ITakes<SamusSchemes>
 {
     /// <summary>The session's control schemes, handed as this is made.</summary>
@@ -38,10 +40,11 @@ public sealed class TouchSchemeRows : SettingsRows, ITakes<SamusSchemes>
 }
 
 /// <summary>LAYOUT, which opens the screen the player gives the scheme's controls their places on (#5084), laid over the menu.</summary>
+[SettingRows("Touch:Places")]
 public sealed partial class TouchPlacesRows : SettingsRows
 {
     /// <summary>Where the player has put each of the touch controls, which the screen LAYOUT opens sets: the setting this class makes the row of.</summary>
-    [Configuration("Touch:Places", Row = typeof(TouchPlacesRows))]
+    [Configuration("Touch:Places")]
     private partial IReadOnlyDictionary<string, string> TouchPlaces { get; }
 
     /// <inheritdoc/>
@@ -52,6 +55,7 @@ public sealed partial class TouchPlacesRows : SettingsRows
 }
 
 /// <summary>OPACITY, how much the touch controls show (#5196).</summary>
+[SettingRows("Touch:TouchOpacity")]
 public sealed class TouchOpacityRows : SettingsRows
 {
     /// <inheritdoc/>
@@ -63,6 +67,7 @@ public sealed class TouchOpacityRows : SettingsRows
 /// none to map (#4840). On that page each button's row steps through the inputs the Mapping page offers of CLASSIC but the
 /// directions, and RESET TO DEFAULT puts each back on what the player has on its control. The machine's, as the buttons are.
 /// </summary>
+[SettingRows("Touch:Mappings")]
 public sealed partial class TouchMappingsRows : SettingsRows, ITakes<SamusSchemes>
 {
     /// <summary>CLASSIC's buttons laid over play that may be mapped, each by the name of its words and the cartridge's control it stands for.</summary>
@@ -81,7 +86,7 @@ public sealed partial class TouchMappingsRows : SettingsRows, ITakes<SamusScheme
     void ITakes<SamusSchemes>.Take(SamusSchemes service) => _schemes = service;
 
     /// <summary>What the touch screen's buttons are mapped to, by the control each is for.</summary>
-    [Configuration("Touch:Mappings", Row = typeof(TouchMappingsRows))]
+    [Configuration("Touch:Mappings")]
     private partial IReadOnlyDictionary<string, string> TouchMappings { get; set; }
 
     /// <summary>Where the menu's pages stand what is theirs, as the data has them.</summary>

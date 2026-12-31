@@ -9,10 +9,11 @@ namespace Game.Menus;
 /// why, and confirmed there (#4828), which goes back to the page it was asked from. A player once switched it on unknowing
 /// and found AUTO RUN doing nothing (#4825).
 /// </summary>
+[SettingRows("Gameplay:TasSync")]
 public sealed partial class TasSyncRows : SettingsRows
 {
     /// <summary>TAS SYNC: play held to the cartridge's (<see cref="CartridgePlay"/>).</summary>
-    [Configuration("Gameplay:TasSync", Row = typeof(TasSyncRows))]
+    [Configuration("Gameplay:TasSync")]
     private partial bool TasSync { get; set; }
 
     /// <summary>The page TAS SYNC was asked for on, which its own page goes back to; null until it is asked for.</summary>

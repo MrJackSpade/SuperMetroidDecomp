@@ -6,7 +6,8 @@
 -- gather in from about the spot in the death's colours. The drop lies where and when the game puts it, from its first update,
 -- and is shown faintly beneath, from nothing, until it is formed, then settles to full. Its code works out once, as the drop is
 -- left, where each piece sets off from, its colour, when it sets off, the pixel it flies to and how it bows, as the pull request
--- does, and makes a picture of those numbers that the pen's shader (forming.gdshader) draws every piece from as the forming goes.
+-- does, and draws each piece directly as a 1x1 pixel rectangle on the unshaded forming pen (batched into one draw call by Godot),
+-- avoiding an O(screen_pixels * pieces) per-fragment shader loop.
 local numbers = require("looks/blasts/numbers.luau")
 local orb = require("looks/blasts/orb.luau")
 
@@ -55,19 +56,14 @@ local function angle_of(x: number, y: number): number
 	return math.atan2(y, x)
 end
 
--- A byte as a channel of a colour of the picture of numbers.
-local function byte(value: number): number
-	return value / 255
-end
-
--- A number put into a pixel's three bytes, in 256ths, from 32768 below nought.
-local function wide(value: number): Colour
-	local held = math.round((value + 32768) * 256)
-	return { red = byte(held // 65536), green = byte(held // 256 % 256), blue = byte(held % 256) }
+-- A channel in the console's 5-bit colour, as a byte.
+local function five(channel: number): number
+	return math.round(math.floor(math.clamp(channel, 0, 1) * 31 + 0.5) / 31 * 255) / 255
 end
 
 -- A drop forming, begun now, of pieces, in the death's colours where there are none: its picture as it shows now, every pixel of
--- it taken round its middle, and each piece's way to one, as the pull request works them out; of the ball it is drawn as instead, where it is one (orb.luau). Nil where it shows no picture.
+-- it taken round its middle, and each piece's way to one, as the pull request works them out; of the ball it is drawn as instead,
+-- where it is one (orb.luau). Nil where it shows no picture.
 function Forming.begin(look, drop, pieces: { Piece }, colours: { Colour }, ball: orb.Ball?)
 	local picture = drop:picture_seen()
 	if picture == nil then
@@ -127,7 +123,7 @@ function Forming.begin(look, drop, pieces: { Piece }, colours: { Colour }, ball:
 
 	-- Pieces and pixels both taken round the middle, so that their paths seldom cross; several pieces to a pixel, the first of
 	-- them filling it and the rest flying in with it to spare. Each path bows aside, all one way about the middle, so that they
-	-- swirl in. Each number is held as the picture holds it, so that what the shader draws is what is worked out here.
+	-- swirl in.
 	local indices = {}
 	for i = 1, #from do
 		indices[i] = i
@@ -147,59 +143,37 @@ function Forming.begin(look, drop, pieces: { Piece }, colours: { Colour }, ball:
 		last = to
 	end
 
-	-- The picture of numbers: a column for each piece and each of the drop's pixels, a row for each number of them.
-	local width = math.max(#from, #pixels, 1)
-	local rows = {}
-	for row = 1, 8 do
-		rows[row] = {}
-		for column = 1, width do
-			rows[row][column] = { red = 0, green = 0, blue = 0 }
-		end
-	end
-	local left, top, right, bottom = math.huge, math.huge, -math.huge, -math.huge
-	local longest = 0
+	-- Precompute each piece's trajectory vectors and 5-bit target colours once, so drawing each frame does only O(pieces) work.
+	local entries = {}
 	for i, piece in from do
 		local way = ways[i]
 		local target = pixels[way.to + 1]
 		local to_x, to_y = if target then target.x else 0, if target then target.y else 0
-		rows[1][i] = wide(piece.x)
-		rows[2][i] = wide(piece.y)
-		rows[3][i] = { red = math.clamp(piece.colour.red, 0, 1), green = math.clamp(piece.colour.green, 0, 1), blue = math.clamp(piece.colour.blue, 0, 1) }
-		local wait = math.round(way.wait * 256)
-		rows[4][i] = { red = byte(wait // 256), green = byte(wait % 256), blue = byte(math.round(math.clamp(piece.alpha, 0, 1) * 255)) }
-		rows[5][i] = { red = byte(way.to // 256), green = byte(way.to % 256), blue = byte(if way.spare then 1 else 0) }
-		rows[6][i] = { red = way.bow, green = 0, blue = 0 }
-		left, top = math.min(left, piece.x, to_x), math.min(top, piece.y, to_y)
-		right, bottom = math.max(right, piece.x, to_x), math.max(bottom, piece.y, to_y)
-		longest = math.max(longest, math.sqrt((to_x - piece.x) ^ 2 + (to_y - piece.y) ^ 2))
-	end
-	for j, p in pixels do
-		rows[7][j] = { red = byte(p.x + 128), green = byte(p.y + 128), blue = 0 }
-		rows[8][j] = p.colour
-		left, top = math.min(left, p.x), math.min(top, p.y)
-		right, bottom = math.max(right, p.x), math.max(bottom, p.y)
-	end
-	local colours_of = {}
-	for row = 1, 8 do
-		for column = 1, width do
-			table.insert(colours_of, rows[row][column])
-		end
+		local tc = if target then target.colour else WHITE
+		local way_x, way_y = to_x - piece.x, to_y - piece.y
+		entries[i] = {
+			from_x = piece.x, from_y = piece.y,
+			way_x = way_x, way_y = way_y,
+			perp_x = -way_y * way.bow, perp_y = way_x * way.bow,
+			to_x = to_x, to_y = to_y,
+			r = math.clamp(piece.colour.red, 0, 1), g = math.clamp(piece.colour.green, 0, 1), b = math.clamp(piece.colour.blue, 0, 1),
+			alpha = math.clamp(piece.alpha, 0, 1),
+			tr = tc.red, tg = tc.green, tb = tc.blue,
+			tr5 = five(tc.red), tg5 = five(tc.green), tb5 = five(tc.blue),
+			wait = way.wait, spare = way.spare,
+		}
 	end
 
-	-- The part of its canvas the pieces cross: about every place they set off from and land on, as far again aside as the most
-	-- a path bows, within the canvas.
-	local aside = math.ceil(longest * 0.35) + 2
-	left, top = math.max(math.floor(left) - aside, -160), math.max(math.floor(top) - aside, -128)
-	right, bottom = math.min(math.ceil(right) + aside + 1, 160), math.min(math.ceil(bottom) + aside + 1, 128)
-	if #from == 0 and #pixels == 0 then
-		left, top, right, bottom = 0, 0, 1, 1
+	local drop_pixels = {}
+	for j, p in pixels do
+		local c = p.colour
+		drop_pixels[j] = { x = p.x, y = p.y, sum = p.x + p.y, r = c.red, g = c.green, b = c.blue }
 	end
 
 	return {
-		began = look:updates(), body = drop:body(), middle_x = middle_x, middle_y = middle_y, gathers = gathers, pieces = #from, pixels = #pixels,
+		began = look:updates(), body = drop:body(), middle_x = middle_x, middle_y = middle_y, gathers = gathers,
+		entries = entries, drop_pixels = drop_pixels,
 		least = least, sums = if #pixels > 0 then most - least + 1 else 1, light = numbers.most_coloured(shown),
-		numbers = look:make_picture(width, 8, colours_of),
-		area = { x = middle_x + left, y = middle_y + top, width = right - left, height = bottom - top },
 	}
 end
 
@@ -221,15 +195,12 @@ end
 -- it has formed.
 function Forming.follow(forming, body: { x: number, y: number })
 	local across, down = body.x - forming.body.x, body.y - forming.body.y
-	local area = forming.area
-	area.x += across
-	area.y += down
 	forming.middle_x += across
 	forming.middle_y += down
 	forming.body = body
 end
 
--- Draws a forming as it is now: its pieces or its glint, drawn by the pen's shader from its picture of numbers, and its light in
+-- Draws a forming as it is now: its pieces or its glint as 1x1 pixel rectangles on the unshaded forming pen, and its light in
 -- the drop's most coloured colour, faint as the pieces fly and fading with the glint; false once it is done.
 function Forming.draw(look, forming): boolean
 	local age = look:updates() - forming.began
@@ -237,14 +208,58 @@ function Forming.draw(look, forming): boolean
 		return false
 	end
 	local pen = look:pen("forming")
-	pen:carry("forming", forming.middle_x, forming.middle_y, age, if forming.gathers then 1 else 0)
-	pen:carry("counts", forming.pieces, forming.pixels, forming.least, forming.sums)
-	local area = forming.area
-	pen:carry("area", area.x, area.y, area.width, area.height)
-	pen:picture_made(forming.numbers, area.x, area.y)
+	local mx, my = forming.middle_x, forming.middle_y
+	if age >= Forming.LASTS then
+		-- Formed: a glint runs across it, corner to corner.
+		local band = (age - Forming.LASTS + 1) / GLINT * (forming.sums + 2) - 2
+		local least = forming.least
+		for _, p in forming.drop_pixels do
+			local d = p.sum - least - band
+			if d >= -1 and d < 1 then
+				local blend = if d >= 0 then 0.85 else 0.45
+				pen:rect(mx + p.x, my + p.y, 1, 1,
+					five(p.r + (WHITE.red - p.r) * blend),
+					five(p.g + (WHITE.green - p.g) * blend),
+					five(p.b + (WHITE.blue - p.b) * blend), 1)
+			end
+		end
+	else
+		local gathers = forming.gathers
+		local round_even = numbers.round_even
+		local pi = math.pi
+		local sin = math.sin
+		for _, e in forming.entries do
+			local s = math.clamp((age - e.wait) / FLIGHT, 0, 1)
+			s = s * s * (3 - 2 * s)
+			if s >= 1 then
+				if not e.spare then
+					pen:rect(mx + e.to_x, my + e.to_y, 1, 1, e.tr5, e.tg5, e.tb5, 1)
+				end
+			else
+				local arc = sin(s * pi)
+				local px = round_even(e.from_x + e.way_x * s + e.perp_x * arc)
+				local py = round_even(e.from_y + e.way_y * s + e.perp_y * arc)
+				if px >= -160 and px < 160 and py >= -128 and py < 128 then
+					local a = e.alpha + (1 - e.alpha) * s
+					if gathers then
+						a = math.clamp(s * 3, 0, 1)
+					end
+					if e.spare then
+						a *= 1 - s * s
+					end
+					if a > 0 then
+						pen:rect(mx + px, my + py, 1, 1,
+							five(e.r + (e.tr - e.r) * s),
+							five(e.g + (e.tg - e.g) * s),
+							five(e.b + (e.tb - e.b) * s), a)
+					end
+				end
+			end
+		end
+	end
 	local share = if age >= Forming.LASTS then 0.4 * (1 - (age - Forming.LASTS) / GLINT) else 0.25
 	local colour = forming.light
-	pen:light(forming.middle_x, forming.middle_y, LIGHT_REACH, share * STRONGEST, colour.red, colour.green, colour.blue,
+	pen:light(mx, my, LIGHT_REACH, share * STRONGEST, colour.red, colour.green, colour.blue,
 		{ shadows = true, air = true })
 	return true
 end

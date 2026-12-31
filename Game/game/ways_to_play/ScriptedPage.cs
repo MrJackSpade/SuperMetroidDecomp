@@ -33,6 +33,9 @@ public partial class ScriptedPage(string path, string mod) : GameMode, Settings.
     /// <summary>Whether the code has closed the page, which then goes back to the mod's.</summary>
     private bool _closed;
 
+    /// <summary>The words the code asked for in a row, while they are typed, and the row's number; none otherwise.</summary>
+    private (Typing Typing, int Row)? _typing;
+
     /// <summary>Its code, begun as it is first asked anything.</summary>
     private ModPart Code => _code ??= new ModPart(Session.Content, ScriptedScreen.Read(Session.Content, path).Code, this);
 
@@ -79,6 +82,52 @@ public partial class ScriptedPage(string path, string mod) : GameMode, Settings.
     [ForMods]
     private void Close() => _closed = true;
 
+    /// <summary>
+    /// Asks the player to type words in the row <paramref name="row"/> (#5931), as a login's name or a room's code: the keys or a
+    /// touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are
+    /// entered, which tells <c>on_typed</c>, or put away by cancel, which leaves the row as it was.
+    /// </summary>
+    /// <param name="row">The row's number, as it was given when the row was added.</param>
+    /// <param name="typed">The words there to begin with; none for none.</param>
+    [ForMods]
+    private void AskText(int row, string? typed = null)
+    {
+        PutTypingAway();
+        string before = typed ?? "";
+        var entry = new LineEdit
+        {
+            Name = "Typed", Text = before, Modulate = Colors.Transparent, MouseFilter = Control.MouseFilterEnum.Ignore,
+            VirtualKeyboardEnabled = true, CaretColumn = before.Length,
+        };
+        entry.TextChanged += words => Rows.SetValue(row, words);
+        AddChild(entry);
+        _typing = (new Typing(entry, words =>
+        {
+            PutTypingAway();
+            Typed(row, words);
+        }, () =>
+        {
+            PutTypingAway();
+            Rows.SetValue(row, before);
+        }), row);
+        Rows.SetValue(row, before);
+        entry.GrabFocus();
+        entry.Edit();
+    }
+
+    /// <summary>The player entered the words asked for in the row <paramref name="row"/>.</summary>
+    /// <param name="row">The row's number, the first being 1.</param>
+    /// <param name="text">The words, in the case they were typed in.</param>
+    [AsksMods("on_typed")]
+    private partial void Typed(int row, string text);
+
+    /// <summary>Takes away the words being typed, where there are any.</summary>
+    private void PutTypingAway()
+    {
+        _typing?.Typing.Entry.QueueFree();
+        _typing = null;
+    }
+
     /// <inheritdoc/>
     protected override void Enter()
     {
@@ -92,6 +141,13 @@ public partial class ScriptedPage(string path, string mod) : GameMode, Settings.
     {
         if (Rows.Going(this) is { } going)
             return going;
+
+        // While words are typed the keys go to them, and the rest of the input only to putting the typing away.
+        if (_typing is { } typing)
+        {
+            typing.Typing.Step(input);
+            return this;
+        }
         switch (Rows.Step(input))
         {
             case ScriptedRows.Asked.Back:

@@ -22,7 +22,7 @@ internal static partial class YappingMawBodyProjectileAnimations
         [
             Hold(EnemyProjectileFrameId.YappingMawFacingUp),
         ],
-    });
+    }, EveryMember.Of<YappingMawBodyProjectileSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<YappingMawBodyProjectileSegment, Animation<YappingMawBodyProjectileSegment>> StartingAt { get; } = new Dictionary<YappingMawBodyProjectileSegment, Animation<YappingMawBodyProjectileSegment>>

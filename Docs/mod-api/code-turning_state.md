@@ -13,6 +13,20 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### turning_state: what you can call
 
+#### `self:begun_aiming()`
+
+The way the player aimed as the update the turn began on began, which the cartridge's turn takes its pose by.
+
+**Gives** one of "forward", "diagonal_up", "up", "diagonal_down", "down".
+
+#### `self:set_begun_aiming(begun_aiming)`
+
+Sets it: the way the player aimed as the update the turn began on began, which the cartridge's turn takes its pose by.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `begun_aiming` | one of "forward", "diagonal_up", "up", "diagonal_down", "down" | The way the player aimed as the update the turn began on began, which the cartridge's turn takes its pose by. |
+
 #### `self:crouched()`
 
 Whether the player turns crouched.
@@ -54,6 +68,12 @@ The state the turn leads to, where that is not standing or the crouch it was mad
 **Gives** player_state or nil.
 
 ### turning_state: what your code may give
+
+#### `begun_aiming(self)`
+
+The way the player aimed as the update the turn began on began, which the cartridge's turn takes its pose by.
+
+**Gives** one of "forward", "diagonal_up", "up", "diagonal_down", "down".
 
 #### `crouched(self)`
 

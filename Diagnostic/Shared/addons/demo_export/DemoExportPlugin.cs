@@ -3,7 +3,7 @@ using Godot;
 
 namespace Addons.DemoExport;
 
-/// <summary>What the Windows diagnostic's export leaves out: the folders of the game's things none of the title's demos uses.</summary>
+/// <summary>What the desktop diagnostic's export leaves out: the folders of the game's things none of the title's demos uses.</summary>
 [Tool]
 public partial class DemoExportPlugin : EditorExportPlugin
 {

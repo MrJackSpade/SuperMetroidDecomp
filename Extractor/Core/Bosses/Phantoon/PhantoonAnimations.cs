@@ -68,7 +68,7 @@ internal static partial class PhantoonAnimations
             Cue(C.SpawnCasualFlame),
         ],
         [P.MouthInitial] = Still(F.PhantoonMouthOpen),
-    });
+    }, EveryMember.Of<PhantoonPartSegment>());
 
     /// <summary>
     /// The animation that starts at each segment: a still pose and the opening or centring eye hold their last frame,

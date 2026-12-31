@@ -26,7 +26,7 @@ internal static partial class WorkRobotGlowAnimations
         [
             Show(WorkRobotGlowPlace.NearFirstEnd, WorkRobotGlowDefinitions.RestartHold),
         ],
-    });
+    }, EveryMember.Of<WorkRobotGlowSegment>());
 
     /// <summary>The places the glow's steps show, in the order it shows them, from its first step.</summary>
     internal static IReadOnlyList<WorkRobotGlowPlace> Cycle { get; } =

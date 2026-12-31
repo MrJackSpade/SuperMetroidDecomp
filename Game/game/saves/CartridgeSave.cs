@@ -71,7 +71,7 @@ public sealed class CartridgeSave
     };
 
     /// <summary>The actions of play in the order the cartridge keeps their buttons.</summary>
-    private static readonly string[] ActionsInOrder =
+    internal static readonly string[] ActionsInOrder =
     [
         GameAction.Attack.Name, GameAction.Jump.Name, Actions.Run.Name, Actions.ItemCancel.Name, Actions.ItemSelect.Name,
         Actions.AngleDown.Name, Actions.AngleUp.Name,

@@ -11,7 +11,7 @@ namespace Game.Enemies;
 /// its limits by the way he faces, and a lash kept out of his body. Angles are in 256ths of a turn from straight
 /// down, growing toward the right.
 /// </summary>
-public sealed class RidleyTail
+public sealed class RidleyTail : IKnocksBackForItsOwnTime
 {
     /// <summary>What the tail is doing.</summary>
     public enum Doing
@@ -40,6 +40,9 @@ public sealed class RidleyTail
 
     /// <summary>What Ridley's values give of it: its links, its swings and its limits.</summary>
     private readonly RidleyTailData _values;
+
+    /// <summary>How many updates its tip's hit knocks Samus back for: the cartridge strikes her with it by Ridley's own code, as it does not with his body or his shots.</summary>
+    public int KnockbackUpdates => _values.KnockbackUpdates;
 
     private readonly ChainSwing _swing;
 

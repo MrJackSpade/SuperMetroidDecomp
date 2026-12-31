@@ -29,7 +29,7 @@ internal static partial class StationAccessTimingDefinitions
                 new AnimationBeat<StationAccessPose, StationAccessCue>.Pause(MovementUpdates),
                 new AnimationBeat<StationAccessPose, StationAccessCue>.Frame(StationAccessPose.Retracted, MovementUpdates),
             ],
-        });
+        }, EveryMember.Of<StationAccessSegment>());
 
     /// <summary>The arm's use, played once; the access ends on the update after its last hold.</summary>
     internal static Animation<StationAccessSegment> Use { get; } = new([Segments.Whole(StationAccessSegment.Use)], AnimationEnd.Stops);

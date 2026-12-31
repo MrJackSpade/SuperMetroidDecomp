@@ -19,7 +19,7 @@ internal static partial class GunshipDustAnimations
         [P.LeftInner] = Cloud(8, 9, 10, EnemyProjectileFrameId.GunshipDustLeftInnerPuff, EnemyProjectileFrameId.GunshipDustLeftInnerBillowing, EnemyProjectileFrameId.GunshipDustLeftInnerSpreading, EnemyProjectileFrameId.GunshipDustLeftInnerDrifting, EnemyProjectileFrameId.GunshipDustLeftInnerThinning, EnemyProjectileFrameId.GunshipDustLeftInnerFading, EnemyProjectileFrameId.GunshipDustLeftInnerWisps, EnemyProjectileFrameId.GunshipDustLeftInnerFaint),
         [P.LeftMiddle] = Cloud(6, 7, 8, EnemyProjectileFrameId.GunshipDustLeftMiddlePuff, EnemyProjectileFrameId.GunshipDustLeftMiddleBillowing, EnemyProjectileFrameId.GunshipDustLeftMiddleSpreading, EnemyProjectileFrameId.GunshipDustLeftMiddleDrifting, EnemyProjectileFrameId.GunshipDustLeftMiddleThinning, EnemyProjectileFrameId.GunshipDustLeftMiddleFading, EnemyProjectileFrameId.GunshipDustLeftMiddleWisps, EnemyProjectileFrameId.GunshipDustLeftMiddleFaint),
         [P.LeftOuter] = OuterCloud(EnemyProjectileFrameId.GunshipDustLeftOuterPuff, EnemyProjectileFrameId.GunshipDustLeftOuterBillowing, EnemyProjectileFrameId.GunshipDustLeftOuterSpreading, EnemyProjectileFrameId.GunshipDustLeftOuterDrifting, EnemyProjectileFrameId.GunshipDustLeftOuterThinning, EnemyProjectileFrameId.GunshipDustLeftOuterFading, EnemyProjectileFrameId.GunshipDustLeftOuterFaint),
-    });
+    }, EveryMember.Of<GunshipDustSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at: each cloud's poses, once.</summary>
     internal static IReadOnlyDictionary<GunshipDustSegment, Animation<GunshipDustSegment>> StartingAt { get; } = new Dictionary<GunshipDustSegment, Animation<GunshipDustSegment>>

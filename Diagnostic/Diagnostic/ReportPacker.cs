@@ -4,7 +4,7 @@ namespace SuperMetroid.RebirthDiagnostic;
 
 /// <summary>
 /// Packs a diagnostic run's report into parts small enough to send (#4907): the game's summary and CSV of every frame
-/// and the CPU recording, put into one tar archive, compressed with ZPAQ (<see cref="Zpaq"/>) in blocks, as many at a
+/// and the CPU recording's files, put into one tar archive, compressed with ZPAQ (<see cref="Zpaq"/>) in blocks, as many at a
 /// time as the machine has cores and memory for, and the compressed stream written in order into parts
 /// (<see cref="PartsStream"/>). Joined end to end, the parts are a ZPAQ stream holding the archive.
 /// </summary>
@@ -20,14 +20,14 @@ internal static class ReportPacker
     private const long MemoryPerBlock = 1L << 30;
 
     /// <summary>
-    /// Packs the run in <paramref name="run"/> and the recording <paramref name="trace"/> into parts in
+    /// Packs the run in <paramref name="run"/> and the recording's files <paramref name="recorded"/> into parts in
     /// <paramref name="send"/>, telling <paramref name="done"/> how much of it is packed, from none to all, as it goes.
     /// </summary>
     /// <param name="run">The run's own folder, whose name the parts are named for.</param>
-    /// <param name="trace">The recording's path, wherever it is.</param>
+    /// <param name="recorded">The recording's files, wherever they are: Windows' trace, or Linux's perf.data and kernel symbols.</param>
     /// <param name="send">The folder the parts are written into, there already.</param>
     /// <param name="done">Told a share from 0 to 1, from whichever thread is compressing, one at a time.</param>
-    public static void Pack(string run, string trace, string send, Action<double> done)
+    public static void Pack(string run, IReadOnlyList<string> recorded, string send, Action<double> done)
     {
         string name = $"diagnostic-{Path.GetFileName(run.TrimEnd(Path.DirectorySeparatorChar))}";
         string tar = Path.Combine(run, $"{name}.tar");
@@ -36,7 +36,8 @@ internal static class ReportPacker
         {
             foreach (string file in RunFiles)
                 writer.WriteEntry(Path.Combine(run, file), file);
-            writer.WriteEntry(trace, Path.GetFileName(trace));
+            foreach (string file in recorded)
+                writer.WriteEntry(file, Path.GetFileName(file));
         }
 
         long length = new FileInfo(tar).Length;

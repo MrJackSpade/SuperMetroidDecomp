@@ -154,8 +154,8 @@ done <<EOF
 $pushed
 EOF
 
-# Refuse moving the engine, on main or a release branch, to a commit that is no release of the engine.
-printf '%s\n' "$pushed" | sh "$(dirname "$0")/require-engine-release.sh"
+# Refuse moving the engine, on main or a release branch, to a commit not on the engine's branch of the same name.
+printf '%s\n' "$pushed" | sh "$(dirname "$0")/require-engine-branch.sh"
 
 # Refuse a release branch for a patch, and a release tag not on its minor version's release/vX.Y.0.
 printf '%s\n' "$pushed" | sh "$(dirname "$0")/require-minor-release-branch.sh" "${1:-origin}"

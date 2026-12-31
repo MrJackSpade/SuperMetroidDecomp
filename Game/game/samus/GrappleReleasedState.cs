@@ -15,7 +15,9 @@ namespace Game;
 /// the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update
 /// it begins she is still shown as she swung, and the view still follows her as it followed the swing's last
 /// update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits
-/// through the swing, and through those two her body is still the swing's.
+/// through the swing, and through those two her body is still the swing's. She faces as she swung until its first
+/// update has moved her, so the speed across the swing gave her carries her that way on it, and then the way the
+/// swing let her go: the cartridge's swing pose is hers until it changes her pose on the next ($9B:CB8B).
 /// </summary>
 [ModOverridable]
 public partial class GrappleReleasedState : PlayerState, IPlayerLook
@@ -28,6 +30,9 @@ public partial class GrappleReleasedState : PlayerState, IPlayerLook
 
     /// <summary>How slowly the view followed the swing's last update; null where it followed as ever.</summary>
     private readonly SlowFollowing? _swingView;
+
+    /// <summary>The way she faces once the flight's first update has moved her.</summary>
+    private readonly Facing _turnsTo;
 
     /// <summary>How many updates of the flight have been played, the one it began on counted.</summary>
     private int _updates;
@@ -47,14 +52,16 @@ public partial class GrappleReleasedState : PlayerState, IPlayerLook
 
     /// <summary>
     /// A flight out of a swing that was shown as <paramref name="swingLook"/> and whose view followed her as
-    /// <paramref name="swingView"/> says on its last update; null for a view that followed her as any does.
+    /// <paramref name="swingView"/> says on its last update, null for a view that followed her as any does, and that
+    /// let her go to face <paramref name="turnsTo"/>.
     /// </summary>
     /// <param name="swingLook">The swing's look as she let go, "grappling_" and the way the line ran.</param>
     /// <param name="swingView">How the view follows her on the flight's first update.</param>
-    public GrappleReleasedState(string swingLook, SlowFollowing? swingView)
+    /// <param name="turnsTo">The way she faces once the flight's first update has moved her.</param>
+    public GrappleReleasedState(string swingLook, SlowFollowing? swingView, Facing turnsTo)
     {
         ArgumentException.ThrowIfNullOrEmpty(swingLook);
-        (_swingLook, _swingView) = (swingLook, swingView);
+        (_swingLook, _swingView, _turnsTo) = (swingLook, swingView, turnsTo);
     }
 
     /// <summary>The swing's way of following on the update the flight begins, as the cartridge goes on by what the swing last set until its line is put away.</summary>
@@ -113,6 +120,8 @@ public partial class GrappleReleasedState : PlayerState, IPlayerLook
         }
 
         bool over = ((Samus)owner).FlyFromLine();
+        if (_updates == 1)
+            owner.Facing = _turnsTo;
         if (over && _updates == 1)
         {
             _overAtOnce = true;

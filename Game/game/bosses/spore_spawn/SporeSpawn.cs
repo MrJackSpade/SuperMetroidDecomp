@@ -265,7 +265,7 @@ public partial class SporeSpawn : Boss
     protected virtual Effect? HoldPlace()
     {
         Effect place = Effect.HoldingPlace(Position);
-        return Room.Spawn(place) ? place : null;
+        return Room.Spawn(place, from: this) ? place : null;
     }
 
     /// <inheritdoc/>

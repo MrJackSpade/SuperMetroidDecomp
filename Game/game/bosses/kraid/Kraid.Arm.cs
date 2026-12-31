@@ -40,7 +40,10 @@ public partial class Kraid
     private bool _armHarmless;
 
     /// <summary>Where its arm is.</summary>
-    public virtual PixelPosition ArmPosition => Position + PixelOffset.FromWhole(Values.ArmPlace.X, Values.ArmPlace.Y);
+    public virtual PixelPosition ArmPosition => Position + PixelOffset.FromWhole(Values.ArmPlace.X + _armLag.X, Values.ArmPlace.Y + _armLag.Y);
+
+    /// <summary>How far its arm stands from where it is now: back where it stood before its foot's stride on this update (<see cref="PlaceBeforeStride"/>).</summary>
+    private Vector2I _armLag;
 
     /// <summary>Whether the pieces of its arm stop shots at the moment.</summary>
     protected virtual bool ArmTakesShots => !IsFinished && !_armHarmless;

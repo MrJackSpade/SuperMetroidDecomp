@@ -571,6 +571,8 @@ What a look is a look of.
 | `rooms` | Rooms: it is shown in each room it names, as the room is entered, and goes as the room is left. |
 | `hud` | The HUD: it is a style of the HUD the player chooses in the menu beside the game's own, shown while it is the one chosen, in whatever room play is in. Its pens draw at [the HUD's depths](names.md#hud-depths), in the HUD's pixels. |
 | `message` | A message: it is shown with each message shown on the band of MODERN BANNERS, whatever the HUD, made as the message is and gone with it. Its pens draw [in the band's words](names.md#message-depths), in the pixels of the standard screen. |
+| `screen` | The screen over play: it is shown with whatever HUD is shown, in whatever room play is in, and is no style of it, as what a mod's online code receives is drawn over everything, a chat among it. Its pens draw at [the HUD's depths](names.md#hud-depths), in the HUD's pixels. |
+| `pause_map` | The pause screen's map page: it is shown over the map while the page is, and its code is asked to `draw_map` each frame, given where the map lies, so that it may mark places on it. Its pens draw in the page's pixels. |
 
 ## LookPassData
 
@@ -607,6 +609,17 @@ A pen of a look's: what it draws with at one depth among the room's pictures. It
 | `reads_hud` | true or false; may be left out | For a look of the HUD, whether its shader is given the HUD as the game draws it, with what the look draws on it, as the picture `hud_picture`, as large as the display: the HUD is then drawn in that picture alone, for the pen to show. Not where it is left out. |
 | `values` | an object, each name with a list, each a number; may be left out | What its shader is given at first, each by the name of its uniform: one number for a `float`, or two, three or four for a `vec2`, a `vec3` or a `vec4`, always as a list. |
 
+## ModCapsData
+
+What a mod that reaches its host (host) may send and be sent over its connection: its own caps, which the player approves with the host and the game holds it to. A message over one is a failure of the mod, as its code fails.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `message_out` | a whole number | The most bytes one message the mod sends may hold, or one request's body, as UTF-8; 1 or more. |
+| `message_in` | a whole number | The most bytes one message the mod is sent may hold, or one reply to a request, as UTF-8; 1 or more. |
+| `per_second_out` | a whole number | The most messages and requests the mod may send in any one second; 1 or more. |
+| `per_second_in` | a whole number | The most messages and replies the mod may be sent in any one second; 1 or more. |
+
 ## ModManifestData
 
 A mod's manifest, `mod.json` at the top of its archive or folder: what the mod is, who made it, where it is updated from, the options the player switches in it, and the tags and preview pictures it is shown with. A mod has no version. A name it does not know is passed over, as the manifests of mods installed by games before 2.1.0 give their version and the game versions they were made for.
@@ -624,6 +637,9 @@ A mod's manifest, `mod.json` at the top of its archive or folder: what the mod i
 | `revision` | a whole number; may be left out | Its revision in source as it was installed, which the repository's list of its mods gives: the repository holds an update of it where its revision there is later. None for a mod not installed from a repository. The game writes it with source. |
 | `options` | a list, each a [ModOptionData](#modoptiondata); may be left out | The parts of it the player switches on and off on their own (mod option data), in the order the mod's page lists them: an option higher in the list is laid over those below it. None for a mod that has none. |
 | `settings` | an object, each name with text; may be left out | The options, by their ids, the game's settings show too, each with the tab of them it is shown on: the same switch as on the mod's page. Only an option of look or sound is shown there. None for a mod with none. |
+| `host` | text; may be left out | The one host its code may reach: an exact hostname, as `example.com`, with no wildcard, no port and no address in figures, reached over `wss` and `https` on port 443 alone. None for a mod that reaches nothing. It gives its caps beside it, and the player approves both before its code may reach it. |
+| `caps` | a [ModCapsData](#modcapsdata); may be left out | What it may send and be sent over its connection to its host; given exactly where it gives a host. |
+| `storage` | a whole number; may be left out | How many bytes its store of its own may hold, keys and values as UTF-8, which the player approves and the game holds it to; none for a mod with no store. |
 | `tags` | a list, each text; may be left out | The words it is found by, as the MODS page shows them and as its search and its TAG go by; none for a mod that gives none. |
 | `previews` | a list, each text; may be left out | Its preview pictures, in the order the MODS page shows them, each by its path in the mod: a PNG. One larger than the game's standard screen is shown by its middle. None for a mod that gives none. |
 

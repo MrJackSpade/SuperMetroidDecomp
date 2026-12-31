@@ -146,6 +146,24 @@ public sealed class PixelEffectsLiquidChecks
         }
     }
 
+    /// <summary>
+    /// The shaders of the liquid's moving surface and the sand's lift hold no local array (which Adreno drivers misread, #5741)
+    /// and no raw <c>tanh</c> (which can overflow <c>exp(2x)</c> to <c>NaN</c> on 16-bit floats, turning open liquid black).
+    /// </summary>
+    [Check]
+    public void TheSurfaceAndLiftShadersHoldNoLocalArrayOrRawTanh()
+    {
+        var comments = new Regex(@"//[^\n]*|/\*[\s\S]*?\*/");
+        var array = new Regex(@"\b(?:bool|u?int|float|[biu]?vec[234]|mat[234])(?:\s+\w+)?\s*\[");
+        var rawTanh = new Regex(@"\btanh\s*\(");
+        foreach (string path in new[] { "looks/liquids/surface.gdshader", "looks/sand/lift.gdshader" })
+        {
+            string code = comments.Replace(File.ReadAllText(RepositoryFolder.Of("Mods", "pixel_effects", "Release", path)), "");
+            Expect.Equal("", array.Match(code).Value, $"{path} holds no local array");
+            Expect.Equal("", rawTanh.Match(code).Value, $"{path} holds no raw tanh");
+        }
+    }
+
     /// <summary>Play goes the same with the mod on and off.</summary>
     [Check]
     public void PlayGoesTheSameWithTheModOnAndOff()

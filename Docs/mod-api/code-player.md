@@ -21,7 +21,7 @@ Gives the player a body power, not yet active.
 
 #### `self:body_power_stops(toucher)`
 
-Whether an active body power saves the player from the touch of `toucher`: the power's hit is delivered to it there and then. An enemy's touch is then the player's attack on the enemy and never the enemy's on the player, whatever the enemy makes of the hit: one the power cannot harm does not harm them either. Anything else that touches them does nothing only when the hit hurt or destroyed it.
+Whether an active body power saves the player from the touch of `toucher`: the power's hit is delivered to it there and then. An enemy's touch is then the player's attack on the enemy and never the enemy's on the player, whatever the enemy makes of the hit: one the power cannot harm does not harm them either. Anything else that touches them does nothing only when the hit hurt or destroyed it. A hit that hurts or destroys what it lands on ends the safety a hurt left the player.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -849,6 +849,12 @@ How many holds have the player now.
 
 **Gives** whole number.
 
+#### `self:is_only_locked_out()`
+
+Whether the player is held only by holds that lock them out of their controls (only locks out): a hurt knocks them back as though nothing held them.
+
+**Gives** boolean.
+
 #### `self:note_held_by(hold)`
 
 Notes that `hold` has taken the player.
@@ -1395,7 +1401,7 @@ The pictures of the player's settling after landing on their feet out of `from`,
 
 #### `self:landed(from)`
 
-Lands the player on their feet out of `from`, the state they came down in, and stands them settling for as long as a landing out of it takes (settling pictures after). Where the player holds still landing out of it (landing holds still), their speed across is not brought to rest, and they hold still while they settle.
+Lands the player on their feet out of `from`, the state they came down in, and stands them settling for as long as a landing out of it takes (settling pictures after). Where the player holds still landing out of it (landing holds still), they hold still on the first update they settle, their dash kept; their own speed across is brought to rest as any landing brings it, and they land aiming as the stance they held in the air as the update began (aim held in air), as Redux's landing poses come of it; otherwise they land aiming as this update's input has them.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -1416,6 +1422,18 @@ Whether a landing with speed across out of `from` keeps that speed, running on a
 #### `self:turns_falling_with_down_held()`
 
 Whether the way behind held with down turns the player in every stance of a fall, those that read up and down before the way behind among them (passes over behind).
+
+**Gives** boolean.
+
+#### `self:holds_aim_read_before_behind_falling()`
+
+Whether the player holds an aim that a fall with the arm held out level, or aiming straight down, reads before the way behind, as it reads up (passes over behind).
+
+**Gives** boolean.
+
+#### `self:turn_is_kept_by_the_way_held()`
+
+Whether the new way held keeps a standing turn going, the player reversing (asked); where it does not, they are steered from the turn's second update.
 
 **Gives** boolean.
 
@@ -1483,7 +1501,7 @@ The state that brings the player out of the low form, into a crouch.
 
 #### `self:picture_hold(as_change_begins, in_form?)`
 
-How many updates longer each picture of the player's timed changes is held where they are now: as many as the medium they are in holds them (picture hold), and in a medium that holds them no longer, as out of any liquid, as many as whatever clings to the player halves their speed (speed halvings). A change asks as each of its pictures begins (picture count), and says whether the picture begins the change: a game whose rule differs between the two says so here. A change of posture asks for its first picture by the medium at the lowest row of the form it takes, once that form has been fitted (medium below), as the game sizes the change by the pose it takes.
+How many updates longer each picture of the player's timed changes is held where they are now: as many as the medium they are in holds them (picture hold), and in a medium that holds them no longer, as out of any liquid, as many as whatever clings to the player halves their speed (speed halvings). A change asks as each of its pictures begins (picture count), and says whether the picture begins the change: a game whose rule differs between the two says so here. A change of posture asks for its first picture by the medium at the lowest row of the form it takes, once that form has been fitted (medium below), as the game sizes the change by the pose it takes. The medium is the one their feet are in as the picture is asked for, after whatever they have moved this update, and not the one their move of the update went by (medium): the cartridge times its pictures after the move ($90:E73B, after $90:E94B), so a picture begun on the update the feet cross a liquid's surface is held by the side they have come to.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -2340,6 +2358,14 @@ Whether `item`, just taken, is announced (`announced`, with its type's message) 
 
 **Gives** boolean: whether the player announces it themselves, later.
 
+#### `self:collect_equipment(equipment)`
+
+Takes the equipment an item grants as it is taken. Plainly it is the player's at once; a game whose equipment becomes its player's later holds it back here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `equipment` | text | The equipment's name. |
+
 #### `self:on_item_collected(item?)`
 
 Called as an item becomes the player's: what it grants is theirs, and its message, if it has one, has yet to be shown. `item` is the item taken, still showing; none where nothing in the room was taken.
@@ -2529,6 +2555,14 @@ Called as the player, having moved with nothing ended, interrupting or met, is a
 | `unasked` | boolean | Whether this update's input asked for nothing. |
 
 **Gives** player_state: the state to be in.
+
+#### `self:after_view()`
+
+Called once the view has followed the player on an update of play, before the room's sequences play: what a game's player does after the view has seen where they are, it does here. The view follows from where it saw them on its next update, as if a move made here had been made on that one.
+
+#### `self:step_after_view()`
+
+Has the player do what they do once the view has followed them (after view).
 
 #### `self:entering_from(from, to, unasked)`
 
@@ -2977,7 +3011,7 @@ Moves the player down by a distance, upward when it is negative, whatever their 
 
 #### `self:press_to_ground()`
 
-Presses a player on the ground down onto it once they have moved across: down by as far as they set out to move across this update and one pixel more, stopping at ground. Returns whether ground stopped them; when it did not they have walked off it, and are already that far down. A body power that clears its way clears the press's too, so ground it breaks does not stop them. A block that pulls takes the place of the press: the player goes down by what it gave them this update as one standing still does (standing sink), and is on the ground if that was stopped or the block holds them up. A player standing in something that holds them up without being solid otherwise stays as they are.
+Presses a player on the ground down onto it once they have moved across: down by as far as they set out to move across this update and one pixel more, stopping at ground. Returns whether ground stopped them; when it did not they have walked off it, and are already that far down. A body power that clears its way clears the press's too, so ground it breaks does not stop them. A block that pulls takes the place of the press: the player goes down by what it gave them this update as one standing still does (standing sink), and is on the ground if that was stopped or the block holds them up. A player standing in something that holds them up without being solid and gives them no pull is pressed as any player is, and held by it where the press reaches it, as the cartridge's press meets quicksand's surface ($84:B4C4).
 
 **Gives** boolean: whether ground stopped them.
 
@@ -2995,7 +3029,7 @@ The press itself, before what it found is taken as the player's (press).
 
 #### `self:press_held_by_surface(distance)`
 
-How far a press down by `distance` goes when it carries the bottom row of the player's body into a block that pulls down and yet holds up what stands in it, as quicksand's surface does, though it is not solid: the press lands there, held to the block's limit for one standing still (standing limit) and by the whole of it for one falling. Null for a press that reaches no such block.
+How far a press down by `distance` goes when it carries the bottom row of the player's body into a block that pulls down and yet holds up what stands in it, as quicksand's surface does, though it is not solid: the press lands there, held to the block's limit for one standing still (standing limit) and by the whole of it for one on the way up or down, as one a knockback throws is. Null for a press that reaches no such block.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -3345,6 +3379,20 @@ Sets it: the course the player was on as they came down this update, at landing 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `course_landed` | one of "at_rest", "rising", "adrift", "falling", "rising_out_of_a_fall" | The course the player was on as they came down this update, at landing speed; at rest when they did not. |
+
+#### `self:landed_this_update()`
+
+The speed this update's landing came down at, kept past its settling for the change of state that answers it; none when they did not land on this update.
+
+**Gives** number.
+
+#### `self:set_landed_this_update(landed_this_update)`
+
+Sets it: the speed this update's landing came down at, kept past its settling for the change of state that answers it; none when they did not land on this update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `landed_this_update` | number | The speed this update's landing came down at, kept past its settling for the change of state that answers it; none when they did not land on this update. |
 
 #### `self:rested_by_landing()`
 
@@ -3929,13 +3977,14 @@ Makes one, for `change_state` or an answer that wants one: Dying: the player's e
 
 **Gives** dying_state: it, not begun.
 
-#### `self:make_falling_state(off_floor?)`
+#### `self:make_falling_state(off_floor?, begun_plain?)`
 
 Makes one, for `change_state` or an answer that wants one: Falling through the air, having walked off a floor or been let go in the air, until landing. Steering against the way the player faces turns them in the air.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `off_floor` | boolean; may be left out | Whether the player has walked off a floor, and so falls from rest unless they are rising or keep their speed off a floor (fall keeps speed off floor). |
+| `begun_plain` | boolean; may be left out | Whether the fall begins in the plain stance, aiming level with the arm at rest, whatever is held, as a knockback's end puts the player ($90:DE48): the stance the input asks for is then the first change of stance, on the fall's next update, and sets the steering afresh by the dash as it is then. |
 
 **Gives** falling_state: it, not begun.
 
@@ -4023,7 +4072,7 @@ Makes one, for `change_state` or an answer that wants one: Running along the gro
 
 **Gives** running_state: it, not begun.
 
-#### `self:make_standing_state(settling?, taken_where_they_are?, holds_still?)`
+#### `self:make_standing_state(settling?, taken_where_they_are?, holds_still?, keeps_still?)`
 
 Makes one, for `change_state` or an answer that wants one: Standing upright on the ground. Standing keeps none of the player's speed across: on each update a dash's speed alone still carries them, and then everything across is at rest.
 
@@ -4031,7 +4080,8 @@ Makes one, for `change_state` or an answer that wants one: Standing upright on t
 | --- | --- | --- |
 | `settling` | something of the game's own, to keep and to give back; may be left out | The count of the player's settling, having just landed, begun: when they have stood as long as it runs, a jump already held may once more count as pressed afresh. A player who did not land gives none. |
 | `taken_where_they_are` | boolean; may be left out | Whether the standing body is taken where the player is, about its middle and into whatever is there (unfitted), as something of the game's that stands them outright asks. |
-| `holds_still` | boolean; may be left out | Whether the player holds still while they settle. |
+| `holds_still` | boolean; may be left out | Whether the player holds still on the first update they settle. |
+| `keeps_still` | boolean; may be left out | Whether the player makes no standing movement for as long as they stand aiming as they rose, as from a crouch where a landing holds still (landing holds still). |
 
 **Gives** standing_state: it, not begun.
 
@@ -4081,9 +4131,25 @@ Makes one, for `change_state` or an answer that wants one: Jumping off a wall: t
 
 **Gives** wall_jumping_state: it, not begun.
 
-#### `self:make_appearing_state()`
+#### `self:make_online(mod, online, shared)`
+
+Makes one, for `change_state` or an answer that wants one: A mod's online code: the file `code/online/` and the mod's id, `.luau`, run because the mod is on, one for each such mod. It is stepped once each update on the game's own clock, in every mode, in the menus, on the pause screen and between rooms as much as in play, so that it may keep a connection alive; it is told what came over its connection as it is stepped, before `step`. Its code takes the place of any member it has a function for. It reaches its host and its store only once the player has allowed the mod them, and it shares text with the mod's looks, which see the game, by key (`share`, `shared`), so that what a look sees may be sent, and what is received drawn. Nothing of play is reached from it, and it is not run while play is held to the game's own, nor while a recording is played.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `mod` | something of the game's own, to keep and to give back | The mod. |
+| `online` | something of the game's own, to keep and to give back | The online code of all the mods. |
+| `shared` | table of text by text | What the mod shares between its online code and its looks. |
+
+**Gives** online: it, not begun.
+
+#### `self:make_appearing_state(passed?)`
 
 Makes one, for `change_state` or an answer that wants one: Appearing where a saved game is taken up: she faces out of the screen, still, answering nothing she is asked, while her suit comes to its colours and her fanfare plays, for a set number of her updates. On the last of them she is given back to herself, standing as she is (standing forward state) and still shown as her appearance left her, until she is turned.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `passed` | whole number; may be left out | How many of its updates have passed, as where play is taken up part way through one. |
 
 **Gives** appearing_state: it, not begun.
 
@@ -4178,14 +4244,15 @@ Makes one, for `change_state` or an answer that wants one: Held in place by the 
 
 **Gives** grapple_locked_state: it, not begun.
 
-#### `self:make_grapple_released_state(swing_look, swing_view?)`
+#### `self:make_grapple_released_state(swing_look, swing_view?, turns_to)`
 
-Makes one, for `change_state` or an answer that wants one: Her flight after letting go of a swing on the grapple beam, as the cartridge flies her: it is not a jump. It begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her speed across only slows, by the release's own move values, whatever is held; her speed up wears away under gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update it begins she is still shown as she swung, and the view still follows her as it followed the swing's last update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits through the swing, and through those two her body is still the swing's.
+Makes one, for `change_state` or an answer that wants one: Her flight after letting go of a swing on the grapple beam, as the cartridge flies her: it is not a jump. It begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her speed across only slows, by the release's own move values, whatever is held; her speed up wears away under gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update it begins she is still shown as she swung, and the view still follows her as it followed the swing's last update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits through the swing, and through those two her body is still the swing's. She faces as she swung until its first update has moved her, so the speed across the swing gave her carries her that way on it, and then the way the swing let her go: the cartridge's swing pose is hers until it changes her pose on the next ($9B:CB8B).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `swing_look` | text | The swing's look as she let go, "grappling_" and the way the line ran. |
 | `swing_view` | something of the game's own, to keep and to give back; may be left out | How the view follows her on the flight's first update. |
+| `turns_to` | one of "left", "right" | The way she faces once the flight's first update has moved her. |
 
 **Gives** grapple_released_state: it, not begun.
 
@@ -4307,7 +4374,7 @@ Gives the player a body power, not yet active.
 
 #### `body_power_stops(self, toucher)`
 
-Whether an active body power saves the player from the touch of `toucher`: the power's hit is delivered to it there and then. An enemy's touch is then the player's attack on the enemy and never the enemy's on the player, whatever the enemy makes of the hit: one the power cannot harm does not harm them either. Anything else that touches them does nothing only when the hit hurt or destroyed it.
+Whether an active body power saves the player from the touch of `toucher`: the power's hit is delivered to it there and then. An enemy's touch is then the player's attack on the enemy and never the enemy's on the player, whatever the enemy makes of the hit: one the power cannot harm does not harm them either. Anything else that touches them does nothing only when the hit hurt or destroyed it. A hit that hurts or destroys what it lands on ends the safety a hurt left the player.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -4853,6 +4920,18 @@ Takes a hit's energy from the player and nothing more: they are not knocked back
 | `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
 | `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
 
+#### `lose_to_hit(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, energy)`
+
+Takes the energy a hit or a sap costs the player: at most what they have.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `hit_damage` | whole number | How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it. |
+| `hit_kinds` | text, the hit's kinds with a space between each | Every kind the hit carries, with a space between each, as "beam charged ice". |
+| `hit_from_x` | number or nil, where it came from | How far across the room the hit came from; nil for one that came from nowhere. |
+| `hit_from_y` | number or nil, where it came from | How far down the room the hit came from; nil for one that came from nowhere. |
+| `energy` | whole number | What it costs. |
+
 #### `settle_empty_energy(self, may_die, may_be_saved)`
 
 Settles what follows from the player having no energy left. The room asks once in each update, when its sequences have played: until then a player whose energy is gone plays the update on like any other, is hit again, and may be given energy back. With none left they are saved if what they are saves them (survives empty energy), and otherwise die, unless `may_die` is false, as when the update has also taken them into an exit: then they go on with none, to be asked again on a later update.
@@ -5187,6 +5266,12 @@ Whether the player moved through the latest update as one who has run into a wal
 How many holds have the player now.
 
 **Gives** whole number.
+
+#### `is_only_locked_out(self)`
+
+Whether the player is held only by holds that lock them out of their controls (only locks out): a hurt knocks them back as though nothing held them.
+
+**Gives** boolean.
 
 #### `note_held_by(self, hold)`
 
@@ -5702,7 +5787,7 @@ The pictures of the player's settling after landing on their feet out of `from`,
 
 #### `landed(self, from)`
 
-Lands the player on their feet out of `from`, the state they came down in, and stands them settling for as long as a landing out of it takes (settling pictures after). Where the player holds still landing out of it (landing holds still), their speed across is not brought to rest, and they hold still while they settle.
+Lands the player on their feet out of `from`, the state they came down in, and stands them settling for as long as a landing out of it takes (settling pictures after). Where the player holds still landing out of it (landing holds still), they hold still on the first update they settle, their dash kept; their own speed across is brought to rest as any landing brings it, and they land aiming as the stance they held in the air as the update began (aim held in air), as Redux's landing poses come of it; otherwise they land aiming as this update's input has them.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -5723,6 +5808,18 @@ Whether a landing with speed across out of `from` keeps that speed, running on a
 #### `turns_falling_with_down_held(self)`
 
 Whether the way behind held with down turns the player in every stance of a fall, those that read up and down before the way behind among them (passes over behind).
+
+**Gives** boolean.
+
+#### `holds_aim_read_before_behind_falling(self)`
+
+Whether the player holds an aim that a fall with the arm held out level, or aiming straight down, reads before the way behind, as it reads up (passes over behind).
+
+**Gives** boolean.
+
+#### `turn_is_kept_by_the_way_held(self)`
+
+Whether the new way held keeps a standing turn going, the player reversing (asked); where it does not, they are steered from the turn's second update.
 
 **Gives** boolean.
 
@@ -5790,7 +5887,7 @@ The state that brings the player out of the low form, into a crouch.
 
 #### `picture_hold(self, as_change_begins, in_form?)`
 
-How many updates longer each picture of the player's timed changes is held where they are now: as many as the medium they are in holds them (picture hold), and in a medium that holds them no longer, as out of any liquid, as many as whatever clings to the player halves their speed (speed halvings). A change asks as each of its pictures begins (picture count), and says whether the picture begins the change: a game whose rule differs between the two says so here. A change of posture asks for its first picture by the medium at the lowest row of the form it takes, once that form has been fitted (medium below), as the game sizes the change by the pose it takes.
+How many updates longer each picture of the player's timed changes is held where they are now: as many as the medium they are in holds them (picture hold), and in a medium that holds them no longer, as out of any liquid, as many as whatever clings to the player halves their speed (speed halvings). A change asks as each of its pictures begins (picture count), and says whether the picture begins the change: a game whose rule differs between the two says so here. A change of posture asks for its first picture by the medium at the lowest row of the form it takes, once that form has been fitted (medium below), as the game sizes the change by the pose it takes. The medium is the one their feet are in as the picture is asked for, after whatever they have moved this update, and not the one their move of the update went by (medium): the cartridge times its pictures after the move ($90:E73B, after $90:E94B), so a picture begun on the update the feet cross a liquid's surface is held by the side they have come to.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -6533,6 +6630,14 @@ Whether `item`, just taken, is announced (`announced`, with its type's message) 
 
 **Gives** boolean: whether the player announces it themselves, later.
 
+#### `collect_equipment(self, equipment)`
+
+Takes the equipment an item grants as it is taken. Plainly it is the player's at once; a game whose equipment becomes its player's later holds it back here.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `equipment` | text | The equipment's name. |
+
 #### `on_item_collected(self, item?)`
 
 Called as an item becomes the player's: what it grants is theirs, and its message, if it has one, has yet to be shown. `item` is the item taken, still showing; none where nothing in the room was taken.
@@ -6706,6 +6811,14 @@ Called as the player, having moved with nothing ended, interrupting or met, is a
 | `unasked` | boolean | Whether this update's input asked for nothing. |
 
 **Gives** player_state: the state to be in.
+
+#### `after_view(self)`
+
+Called once the view has followed the player on an update of play, before the room's sequences play: what a game's player does after the view has seen where they are, it does here. The view follows from where it saw them on its next update, as if a move made here had been made on that one.
+
+#### `step_after_view(self)`
+
+Has the player do what they do once the view has followed them (after view).
 
 #### `entering_from(self, from, to, unasked)`
 
@@ -7157,7 +7270,7 @@ Moves the player down by a distance, upward when it is negative, whatever their 
 
 #### `press_to_ground(self)`
 
-Presses a player on the ground down onto it once they have moved across: down by as far as they set out to move across this update and one pixel more, stopping at ground. Returns whether ground stopped them; when it did not they have walked off it, and are already that far down. A body power that clears its way clears the press's too, so ground it breaks does not stop them. A block that pulls takes the place of the press: the player goes down by what it gave them this update as one standing still does (standing sink), and is on the ground if that was stopped or the block holds them up. A player standing in something that holds them up without being solid otherwise stays as they are.
+Presses a player on the ground down onto it once they have moved across: down by as far as they set out to move across this update and one pixel more, stopping at ground. Returns whether ground stopped them; when it did not they have walked off it, and are already that far down. A body power that clears its way clears the press's too, so ground it breaks does not stop them. A block that pulls takes the place of the press: the player goes down by what it gave them this update as one standing still does (standing sink), and is on the ground if that was stopped or the block holds them up. A player standing in something that holds them up without being solid and gives them no pull is pressed as any player is, and held by it where the press reaches it, as the cartridge's press meets quicksand's surface ($84:B4C4).
 
 **Gives** boolean: whether ground stopped them.
 
@@ -7175,7 +7288,7 @@ The press itself, before what it found is taken as the player's (press).
 
 #### `press_held_by_surface(self, distance)`
 
-How far a press down by `distance` goes when it carries the bottom row of the player's body into a block that pulls down and yet holds up what stands in it, as quicksand's surface does, though it is not solid: the press lands there, held to the block's limit for one standing still (standing limit) and by the whole of it for one falling. Null for a press that reaches no such block.
+How far a press down by `distance` goes when it carries the bottom row of the player's body into a block that pulls down and yet holds up what stands in it, as quicksand's surface does, though it is not solid: the press lands there, held to the block's limit for one standing still (standing limit) and by the whole of it for one on the way up or down, as one a knockback throws is. Null for a press that reaches no such block.
 
 | Given | Written as | What it is |
 | --- | --- | --- |

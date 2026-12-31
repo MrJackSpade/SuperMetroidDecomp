@@ -60,7 +60,7 @@ internal static partial class HibashiAnimations
         [
             Hold(EnemyFrameId.HibashiEmber),
         ],
-    });
+    }, EveryMember.Of<HibashiSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<HibashiSegment, Animation<HibashiSegment>> StartingAt { get; } = new Dictionary<HibashiSegment, Animation<HibashiSegment>>

@@ -27,7 +27,7 @@ internal static partial class PowampAnimations
             Show(EnemyFrameId.PowampBodyTailDown, 9),
             Show(EnemyFrameId.PowampBodyTailRight, 9),
         ],
-    });
+    }, EveryMember.Of<PowampBodySegment>());
 
     /// <summary>The balloon's segments' beats, each frame the pose the balloon stands at while it shows.</summary>
     internal static AnimationSegments<L, PowampBalloonPose, NoAnimationCue> BalloonSegments { get; } = new(
@@ -51,7 +51,7 @@ internal static partial class PowampAnimations
         [
             Hold(PowampBalloonPose.Deflated),
         ],
-    });
+    }, EveryMember.Of<PowampBalloonSegment>());
 
     /// <summary>The extracted frame each balloon pose shows.</summary>
     internal static IdentityTable<PowampBalloonPose, EnemyFrameId> BalloonFrames { get; } = new(new Dictionary<PowampBalloonPose, EnemyFrameId>

@@ -844,7 +844,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
         if (staysWithin is null)
             return EnemyEffects.LeaveWhereverSeen(Room, effect, at, standing);
         Effect made = Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, standing: standing, staysWithin: staysWithin);
-        return Room.Spawn(made) ? made : null;
+        return Room.Spawn(made, from: this) ? made : null;
     }
 
     /// <summary>

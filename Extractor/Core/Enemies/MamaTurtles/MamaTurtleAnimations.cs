@@ -32,7 +32,7 @@ internal static partial class MamaTurtleAnimations
         [P.LeaveShellLeft] = LeaveShell(EnemyFrameId.TurtleMamaInShellFacingLeft, EnemyFrameId.TurtleMamaWithdrawnFacingLeft, EnemyFrameId.TurtleMamaWithdrawingFacingLeft, EnemyFrameId.TurtleMamaOutOfShellFacingLeft),
         [P.EnterShellRight] = EnterShell(EnemyFrameId.TurtleMamaOutOfShellFacingRight, 1, EnemyFrameId.TurtleMamaWithdrawingFacingRight, EnemyFrameId.TurtleMamaWithdrawnFacingRight, HorizontalDirection.Right, EnemyFrameId.TurtleMamaInShellFacingRight),
         [P.LeaveShellRight] = LeaveShell(EnemyFrameId.TurtleMamaInShellFacingRight, EnemyFrameId.TurtleMamaWithdrawnFacingRight, EnemyFrameId.TurtleMamaWithdrawingFacingRight, EnemyFrameId.TurtleMamaOutOfShellFacingRight),
-    });
+    }, EveryMember.Of<MamaTurtleSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<MamaTurtleSegment, Animation<MamaTurtleSegment>> StartingAt { get; } = new Dictionary<MamaTurtleSegment, Animation<MamaTurtleSegment>>

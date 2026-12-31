@@ -84,7 +84,7 @@ public sealed class ReduxSettingsChecks
             InstalledMod redux = ProjectMods.InstallInto(folder, [new ProjectMod(Redux)]).Find(Redux);
             foreach ((string id, string tab) in redux.Manifest.Settings ?? throw new CheckFailedException("Redux asks for no setting."))
             {
-                Expect.True(OptionsMenuMode.ModTabs.ContainsKey(tab), $"{id} asks for the tab {tab}");
+                Expect.True(Engine.Configuration.ConfiguredSettings.Categories.Any(category => category.ModTab == tab), $"{id} asks for the tab {tab}");
                 Expect.False(redux.Options.First(option => option.Id == id).ChangesPlay, $"{id} changes play");
             }
         }

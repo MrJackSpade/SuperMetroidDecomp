@@ -291,7 +291,12 @@ public partial class Hud : GameHud, Engine.Core.ITakes<HudStyles>, Engine.Core.I
         _band = new ScreenCover { Name = "StripBand", Color = Colors.Black, RowsOnly = true, Size = new Vector2(0, StripHeight) };
         AddChild(_band);
         MoveChild(_band, 0);
-        VisibilityChanged += () => _stage?.ShowUnder(Visible);
+        VisibilityChanged += () =>
+        {
+            _stage?.ShowUnder(Visible);
+            foreach (HudStage stage in _screenStages)
+                stage.ShowUnder(Visible);
+        };
 
         AddChild(_energyControl);
         AddChild(_mapControl);
@@ -353,6 +358,7 @@ public partial class Hud : GameHud, Engine.Core.ITakes<HudStyles>, Engine.Core.I
         (Texture2D Picture, int From)[] parts = _templateParts ??= CutTemplate(content);
         Rect2I PartArea(int part) => new(new Vector2I(parts[part].From, 0) + sides[part], (Vector2I)parts[part].Picture.GetSize());
         ShowStyle(session, room, style, ofStyle);
+        ShowScreenLooks(session, room);
         // While a pause is over play, or a countdown has the top, a name neither moves on nor shows; with WEAPON SELECT CLASSIC
         // the countdown stands under the map, and the names go on.
         Escape escape = _escape;
@@ -732,6 +738,39 @@ public partial class Hud : GameHud, Engine.Core.ITakes<HudStyles>, Engine.Core.I
         }
 
         gone?.QueueFree();
+    }
+
+    /// <summary>The stages of the mods' looks of the screen (<see cref="LookOf.Screen"/>, #5930), shown with whatever style is; none while no mod gives one.</summary>
+    private List<HudStage> _screenStages = [];
+
+    /// <summary>Which laying of the assets the stages of the looks of the screen were made at; -1 before they first are.</summary>
+    private int _screenStagesAt = -1;
+
+    /// <summary>
+    /// Shows the mods' looks of the screen over the HUD, whatever its style, as looks of <paramref name="room"/>: made again as the
+    /// assets are laid again, and each the look of the room play has come into.
+    /// </summary>
+    /// <param name="session">The game, with the mods laid over its assets.</param>
+    /// <param name="room">The room play is in.</param>
+    private void ShowScreenLooks(GameSession session, Room room)
+    {
+        if (_screenStagesAt != session.Content.Layings)
+        {
+            foreach (HudStage gone in _screenStages)
+                gone.QueueFree();
+            _screenStages = [];
+            _screenStagesAt = session.Content.Layings;
+            foreach (string file in LookFile.In(session.Content).Where(file => session.Content.Data<LookData>(file).Of == LookOf.Screen))
+            {
+                var stage = new HudStage(this, room, file);
+                _screenStages.Add(stage);
+                AddChild(stage);
+                stage.ShowUnder(Visible);
+            }
+        }
+
+        foreach (HudStage stage in _screenStages)
+            stage.GoTo(room);
     }
 
     /// <summary>What a look draws under the HUD is drawn in the picture the HUD is drawn in: its own, or none for the game's.</summary>

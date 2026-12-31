@@ -34,7 +34,7 @@ public sealed partial class MapHighlightAnimation
             [MapHighlightSegment.Steps] =
                 [.. cycle.Frames.Select(frame => new AnimationBeat<MapHighlightFrame, MapHighlightCue>.Frame(frame, cycle.Duration(frame)))],
             [MapHighlightSegment.Wrap] = [new AnimationBeat<MapHighlightFrame, MapHighlightCue>.Event(MapHighlightCue.Wrapped)],
-        });
+        }, EveryMember.Of<MapHighlightSegment>());
     }
 
     /// <summary>The cycle played over and over, each pass ending in its wrap.</summary>

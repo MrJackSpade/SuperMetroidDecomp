@@ -14,7 +14,7 @@ frame by frame from the same inputs. The checks below confirm a change; the movi
 | --- | --- |
 | `Windows/` | The checks' Godot project on a computer: the engine, the game and the checks are folders of its `res://` (`res://engine_tests`, `res://game_tests`). The checks, the movies, the capture scenes and the recorder run in it. |
 | `Android/` | The checks' Godot project on an Android device: the movie played on the device's own GPU and runtime (`android-movie.ps1`), compiling of the checks only what the movie needs. |
-| `Engine/` | Checks of the shared engine (`../Engine`), and the runner that finds and runs every check (`TestRunner.cs`, `test_runner.tscn`). The checks are Godot C# classes, run in the editor's build of the checks' project. |
+| `Engine/` | Checks of the shared engine (`../Engine`), and the runner that runs every check, as the checks generator lists them while the project is compiled (`TestRunner.cs`, `test_runner.tscn`, `FoundChecks`). The checks are Godot C# classes, run in the editor's build of the checks' project. |
 | `Game/` | Checks of the game itself (`../Game/game`), the movies' player (`movies/`), the recorder (`tools/recorder`), the maker of the mods' clips (`tools/clips`), and the scenes that take screenshots of the game for a visual change (`fx_shots.tscn`, `shot_sheet.tscn`, `blast_sheet.tscn`). |
 | `Diagnostic/` | Checks of the diagnostic (`../Diagnostic`): its frame summary and what its launcher says to it. |
 | `MapEditor/` | Checks of the map editor (`../MapEditor`): what it does to a room, and that the game takes the mod it saves. |
@@ -42,10 +42,9 @@ They play the game with what is in `Game/harness/`, which is kept for every mod'
 | `ModPlaying` | Play begun in any mode, as a player begins it: a new game, a page of a mod's. |
 | `ProjectMod` | Which of the project's mods is played, with which of its options on. None given, none is. |
 | `MadeMod`, `MadeHud` | A mod written in the check, for what the game offers any mod: a check of the game's own uses these and never a mod of the project's. `MadeHud` is a style of the HUD. |
-| `PlayedGame` | What either play does. Controls (`Run`, `RunInputs`, `Press`, `Until`, `Pause`), the world (`Enter`, `Give`, `Fill`, `Set`, `PlaceEnemy`, `ShowMessage`) and what is shown (`Frames`, `Look`, `Bits`, `Hud`, `OnScreen`, `ShowIn3D`, `ShownWith`). |
-| `ShownLook`, `LookReading` | A look's pens and passes: the values its code gave the shaders, what it drew, the lights it asked for. `LookReading.Read` reads what has no reading of its own. |
+| `PlayedGame` | What either play does. Controls (`Run`, `RunInputs`, `Press`, `Until`, `Pause`), the world (`Enter`, `Give`, `Fill`, `Set`, `PlaceEnemy`, `ShowMessage`) and what is shown (`Frames`, `Look`, `Hud`, `OnScreen`, `ShowIn3D`, `ShownWith`). |
+| `ShownLook`, `LookReading` | A look's pens and passes: the values its code gave the shaders, and how many of a pass's pictures were drawn. |
 | `BeamShooting` | Samus's beams fired, and what is drawn of them. |
-| `KilledEnemy` | An enemy killed, and what is left and drawn of it. |
 | `LiquidRuns`, `GlassTubeRuns` | Samus in water, lava and acid, and in Maridia's glass tube as it bursts. |
 | `BoostRuns`, `EyeDoorRuns` | Runs to full boost, and eye doors made to spit and destroyed. |
 | `ItemMessageRuns` | Items' messages shown and closed. |

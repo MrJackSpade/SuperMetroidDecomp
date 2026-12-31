@@ -64,7 +64,7 @@ public sealed partial class PlayerChoices(IConfiguration configuration)
     [Configuration("Controls:AutoRun")]
     public partial bool AutoRun { get; set; }
 
-    [Configuration("Controls:Haptics")]
+    [Configuration("Gamepad:Haptics")]
     public partial bool Haptics { get; set; }
 
     [Configuration("Gamepad:Diagonal")]
@@ -84,9 +84,6 @@ public sealed partial class PlayerChoices(IConfiguration configuration)
 
     [Configuration("Text:Language")]
     public partial string? Language { get; set; }
-
-    [Configuration("Audio:Stereo")]
-    public partial bool Stereo { get; set; }
 
     [Configuration("Audio:Bgm")]
     public partial int MusicVolume { get; set; }
@@ -115,7 +112,7 @@ public sealed partial class PlayerChoices(IConfiguration configuration)
     [Configuration("Graphics:ModernBanners")]
     public partial bool ModernBanners { get; set; }
 
-    [Configuration("Filter:Preset")]
+    [Configuration("Display:Filter")]
     public partial string? Filter { get; set; }
 
     [Configuration("Display:FullScreen")]

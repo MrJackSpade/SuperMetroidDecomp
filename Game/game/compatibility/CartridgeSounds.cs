@@ -586,7 +586,7 @@ public sealed class CartridgeSounds : ISoundFlow
 
     /// <summary>The theme of a set of music, by the set's name.</summary>
     /// <param name="set">The set's name; one the data gives no theme for throws.</param>
-    private string ThemeOf(string set) => _themes.TryGetValue(set, out string? theme)
+    internal string ThemeOf(string set) => _themes.TryGetValue(set, out string? theme)
         ? theme
         : throw new ContentException(SetsFile, $"gives no theme for the set of music \"{set}\".");
 

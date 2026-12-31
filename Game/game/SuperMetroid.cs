@@ -294,12 +294,15 @@ public partial class SuperMetroid : GameDefinition
     /// <inheritdoc/>
     public override Engine.Input.ControlScheme MenuScheme => Schemes.PlayInputs.Menus;
 
-    /// <summary>The schemes are given Samus as she stands in the room she is in (<see cref="Samus.SituationOf"/>), and nothing of her while she is in none.</summary>
-    /// <param name="session">The session played, with its room, its player and whether play is held to the cartridge's.</param>
+    /// <summary>
+    /// The schemes are given Samus as she stands in the room she is in (<see cref="Samus.SituationOf"/>), with whether play is
+    /// held to the game's own (<see cref="HoldsPlayToItsOwn"/>), and nothing of her while she is in none.
+    /// </summary>
+    /// <param name="session">The session played, with its room, its player and whether play is held to the game's own.</param>
     public override Engine.Input.SchemeSituation SituationOf(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return session.RoomInPlay is not null && session.Player is Samus samus ? samus.SituationOf(Settings.CartridgePlay.Holds(session)) : Engine.Input.SchemeSituation.None;
+        return session.RoomInPlay is not null && session.Player is Samus samus ? samus.SituationOf(session.Definition.HoldsPlayToItsOwn(session)) : Engine.Input.SchemeSituation.None;
     }
 
     /// <summary>A message box cuts off the sounds playing as it opens, as on the cartridge, but under NO ITEM FANFARE.</summary>

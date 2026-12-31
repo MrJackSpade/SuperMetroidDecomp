@@ -13,6 +13,12 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### kago_bug: what you can call
 
+#### `self:hive_at()`
+
+Where its hive is, what it jumps back toward and is clear of, read as the cartridge reads its hive's place on each jump ($86:D1EA): the hive's own while it stands; once it has died, the room's corner, which its emptied place holds.
+
+**Gives** x: number, y: number.
+
 #### `self:behave(room)`
 
 Plays its turn: it waits, sets itself, jumps or falls.
@@ -93,22 +99,13 @@ Sets it: whether it has been far enough from its hive for shots to land on it; o
 | --- | --- | --- |
 | `clear` | boolean | Whether it has been far enough from its hive for shots to land on it; once it has, they always may. |
 
-#### `self:hive_at()`
+### kago_bug: what your code may give
 
-Where it came out, which is where its hive is: what it jumps back toward and is clear of.
+#### `hive_at(self)`
+
+Where its hive is, what it jumps back toward and is clear of, read as the cartridge reads its hive's place on each jump ($86:D1EA): the hive's own while it stands; once it has died, the room's corner, which its emptied place holds.
 
 **Gives** x: number, y: number.
-
-#### `self:set_hive_at(x, y)`
-
-Sets it: where it came out, which is where its hive is: what it jumps back toward and is clear of.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `x` | number | Where it came out, which is where its hive is: what it jumps back toward and is clear of. Across. |
-| `y` | number | Where it came out, which is where its hive is: what it jumps back toward and is clear of. Down. |
-
-### kago_bug: what your code may give
 
 #### `behave(self, room)`
 

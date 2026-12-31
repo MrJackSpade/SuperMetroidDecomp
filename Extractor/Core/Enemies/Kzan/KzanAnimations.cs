@@ -18,7 +18,7 @@ internal static partial class KzanAnimations
         [
             Hold(EnemyFrameId.KzanSpikedBlock),
         ],
-    });
+    }, EveryMember.Of<KzanSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<KzanSegment, Animation<KzanSegment>> StartingAt { get; } = new Dictionary<KzanSegment, Animation<KzanSegment>>

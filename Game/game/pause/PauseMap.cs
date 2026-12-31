@@ -4,6 +4,8 @@ using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
+using Engine.Looks;
+using Engine.Values;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
@@ -96,6 +98,44 @@ internal sealed class PauseMap(GameSession session, PauseData data, CanvasLayer 
         }
 
         (_map, _shownArea) = (shown, name);
+        ShowLooks();
+    }
+
+    /// <summary>The stages of the mods' looks of the map page (<see cref="LookOf.PauseMap"/>, #5932), made as the map is first shown; none before.</summary>
+    private List<HudStage>? _looks;
+
+    /// <summary>Whether the map page is the page showing.</summary>
+    private bool _pageShown;
+
+    /// <summary>Has the mods' looks of the map page draw over the map as it lies now, while the page shows, and draw nothing while it does not.</summary>
+    private void ShowLooks()
+    {
+        _looks ??= [.. LookFile.In(session.Content).Where(file => session.Content.Data<LookData>(file).Of == LookOf.PauseMap).Select(file =>
+        {
+            HudStage stage = HudStage.ForPauseMap(session, file);
+            layer.AddChild(stage);
+            return stage;
+        })];
+        SeenPauseMap? seen = _pageShown && _map is { } map ? new SeenPauseMap(_shownArea, data.Map.Cell, () => map.Zoom, PlaceOf) : null;
+        foreach (HudStage stage in _looks)
+        {
+            stage.ShowMap(seen);
+            stage.Visible = seen is not null;
+        }
+    }
+
+    /// <summary>
+    /// Where on the page the corner of the cell <paramref name="column"/>, <paramref name="row"/> of <paramref name="area"/>'s own map
+    /// lies now: on the whole map where the area is joined in one, as far from its own map's as the area lies.
+    /// </summary>
+    /// <param name="area">The area, by its name.</param>
+    /// <param name="column">The cell's column on that area's own map.</param>
+    /// <param name="row">The cell's row there.</param>
+    private Vector2 PlaceOf(string area, int column, int row)
+    {
+        ScrollingMap map = Map();
+        Vector2I cell = new Vector2I(column, row) + (session.Layout.JoinedAt.TryGetValue(area, out Vector2I joinedAt) ? joinedAt : Vector2I.Zero);
+        return map.Transform * (Vector2)map.OnScreen(cell * data.Map.Cell);
     }
 
     /// <summary>Puts what holds the map page's arrows in the screen, over what is in it already.</summary>
@@ -140,6 +180,8 @@ internal sealed class PauseMap(GameSession session, PauseData data, CanvasLayer 
         (_marks ?? throw NotLaid()).Visible = shown;
         if (_map is not null)
             _map.Visible = shown;
+        _pageShown = shown;
+        ShowLooks();
     }
 
     /// <summary>

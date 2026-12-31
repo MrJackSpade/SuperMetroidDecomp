@@ -28,7 +28,7 @@ internal static partial class MagdolliteLavaAnimations
             Cue(new(K.SpawnDrops)),
             Cue(new(K.Delete)),
         ],
-    });
+    }, EveryMember.Of<MagdolliteLavaSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<MagdolliteLavaSegment, Animation<MagdolliteLavaSegment>> StartingAt { get; } = new Dictionary<MagdolliteLavaSegment, Animation<MagdolliteLavaSegment>>

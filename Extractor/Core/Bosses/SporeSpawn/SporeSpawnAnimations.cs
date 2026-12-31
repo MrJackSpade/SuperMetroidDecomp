@@ -134,7 +134,7 @@ internal static partial class SporeSpawnAnimations
             .. SporeSpawnDeathFadeStep.All.SelectMany(FadeStep),
             Cue(new SporeSpawnCue.Signal(K.RequestDeathDrops)),
         ],
-    });
+    }, EveryMember.Of<SporeSpawnBodySegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<SporeSpawnBodySegment, Animation<SporeSpawnBodySegment>> StartingAt { get; } = new Dictionary<SporeSpawnBodySegment, Animation<SporeSpawnBodySegment>>

@@ -78,7 +78,7 @@ public partial class Evir : Enemy
         _spit.Group = Group;
         _spit.WhenGroupMemberDies = GroupEnd.Vanishes;
         _spit.Position = Grip;
-        if (!Room.Spawn(_spit))
+        if (!Room.Spawn(_spit, from: this))
             _spit = null;
     }
 

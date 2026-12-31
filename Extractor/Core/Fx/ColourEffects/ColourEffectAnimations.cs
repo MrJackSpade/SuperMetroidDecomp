@@ -177,7 +177,7 @@ internal static partial class ColourEffectAnimations
             F(7, 24),
             .. Run(8, 3, 1),
         ],
-    });
+    }, EveryMember.Of<ColourEffectSegment>());
 
     /// <summary>
     /// A suit's loading: its opening flicker played many times over, its second and third a few times each, its last

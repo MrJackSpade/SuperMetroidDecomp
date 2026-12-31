@@ -41,7 +41,7 @@ namespace Game.Menus;
 public partial class SaveMapMode : GameMode
 {
     /// <summary>What the screen is doing.</summary>
-    private enum Phase
+    internal enum Phase
     {
         /// <summary>It is black, as it is come to.</summary>
         BlackHold,
@@ -253,7 +253,7 @@ public partial class SaveMapMode : GameMode
     private readonly Dictionary<string, Sprite2D> _arrows = new(StringComparer.Ordinal);
 
     /// <summary>What the screen is doing now.</summary>
-    private Phase _phase = Phase.BlackHold;
+    internal Phase Showing { get; private set; } = Phase.BlackHold;
 
     /// <summary>What it was doing as the update began, by which the marks and arrows show an update after the map does.</summary>
     private Phase _beganIn = Phase.Area;
@@ -552,25 +552,25 @@ public partial class SaveMapMode : GameMode
         }
 
         SaveMapEntryData entry = _data.Entry;
-        if (_phase == Phase.BlackHold)
+        if (Showing == Phase.BlackHold)
         {
             if (--_blackLeft == 0)
-                _phase = Phase.Revealing;
+                Showing = Phase.Revealing;
             return this;
         }
 
-        if (_phase == Phase.Revealing)
+        if (Showing == Phase.Revealing)
         {
             // When the window's top would pass the screen's top, the whole planet shows instead.
             if (entry.Top - (_revealSteps + 1) * entry.Speed < 0)
-                _phase = Phase.Area;
+                Showing = Phase.Area;
             else
                 _revealSteps++;
             return this;
         }
 
         // What the area's map shows moving is moved on before anything is asked of the player.
-        Phase before = _phase;
+        Phase before = Showing;
         _beganIn = before;
         ScrollingMap map = Map();
         if (before == Phase.Room)
@@ -589,15 +589,15 @@ public partial class SaveMapMode : GameMode
         if (before == Phase.Room && map.StepScroll(input))
             Sound(sounds => sounds.Scroll);
         Navigate(input);
-        if (_phase != before)
+        if (Showing != before)
         {
-            (_waitLength, _waitLeft) = _phase switch
+            (_waitLength, _waitLeft) = Showing switch
             {
                 Phase.AreaReturnRequested => Wait(_data.Return.SetupUpdates),
                 Phase.LoadRequested => Wait(_data.Load.PreludeUpdates + _data.FadeLevels + _data.Load.BlackUpdates),
                 _ => Wait(0),
             };
-            switch (_phase)
+            switch (Showing)
             {
                 case Phase.PreparingWindow or Phase.LoadRequested:
                     Sound(sounds => sounds.Confirm);
@@ -616,7 +616,7 @@ public partial class SaveMapMode : GameMode
             return this;
         }
 
-        switch (_phase)
+        switch (Showing)
         {
             case Phase.AreaReturnRequested:
                 if (_waitLeft > 0 && --_waitLeft > 0)
@@ -629,7 +629,7 @@ public partial class SaveMapMode : GameMode
                 }
                 else if (_returnWindow.Step())
                 {
-                    _phase = Phase.Area;
+                    Showing = Phase.Area;
                     _returnWindow = null;
                 }
 
@@ -678,37 +678,37 @@ public partial class SaveMapMode : GameMode
     {
         bool cancel = input.AsksBack;
         bool confirm = input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause) || input.Pointer.Pressed;
-        switch (_phase)
+        switch (Showing)
         {
             case Phase.Area:
                 if (ScrollingMap.Ways.Any(way => input.WasPressed(way.Action)) || Data.Actions.AsksInMenu(input, Actions.MenuOther))
                     return;
                 if (cancel)
-                    _phase = Phase.OptionsRequested;
+                    Showing = Phase.OptionsRequested;
                 else if (confirm)
-                    _phase = Phase.PreparingWindow;
+                    Showing = Phase.PreparingWindow;
                 break;
 
             case Phase.PreparingWindow:
                 PlaceData at = _data.World.Areas[_area].LabelAt;
                 _window = new Window(Reveal(), new Vector2I(at.X, at.Y), Screen);
-                _phase = Phase.ExpandingWindow;
+                Showing = Phase.ExpandingWindow;
                 break;
 
             case Phase.ExpandingWindow:
                 if ((_window ?? throw NotShown()).Step())
-                    _phase = Phase.InitializingRoom;
+                    Showing = Phase.InitializingRoom;
                 break;
 
             case Phase.InitializingRoom:
-                _phase = Phase.Room;
+                Showing = Phase.Room;
                 break;
 
             case Phase.Room:
                 if (cancel)
-                    _phase = Phase.AreaReturnRequested;
+                    Showing = Phase.AreaReturnRequested;
                 else if (confirm)
-                    _phase = Phase.LoadRequested;
+                    Showing = Phase.LoadRequested;
                 break;
         }
     }
@@ -760,7 +760,7 @@ public partial class SaveMapMode : GameMode
         void Glow(bool planetOnly) =>
             (_planet ?? throw NotShown()).ClipChildren = planetOnly ? CanvasItem.ClipChildrenMode.AndDraw : CanvasItem.ClipChildrenMode.Disabled;
 
-        switch (_phase)
+        switch (Showing)
         {
             case Phase.BlackHold:
                 Lay(none, none, roomOnTop: true);
@@ -787,7 +787,7 @@ public partial class SaveMapMode : GameMode
 
             case Phase.Room or Phase.LoadRequested:
                 // The map's first update shows its cells alone; the load shows no arrows once it is under way.
-                RoomShows(cells: true, signs: roomStepped || _phase == Phase.LoadRequested, arrows: roomStepped);
+                RoomShows(cells: true, signs: roomStepped || Showing == Phase.LoadRequested, arrows: roomStepped);
                 Lay(none, whole, roomOnTop: true);
                 break;
 
@@ -815,7 +815,7 @@ public partial class SaveMapMode : GameMode
                 break;
 
             default:
-                throw new InvalidOperationException($"The map of a saved game is doing {_phase}, which is nothing it can do.");
+                throw new InvalidOperationException($"The map of a saved game is doing {Showing}, which is nothing it can do.");
         }
 
         // The marker lies where the game was saved, on the map as it now lies.

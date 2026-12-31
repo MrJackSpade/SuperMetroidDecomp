@@ -11,7 +11,7 @@ namespace Game.Tests.Movies;
 
 /// <summary>
 /// Begins the game where a movie that starts from a snapshot begins: mid-game, from the cartridge's whole memory as
-/// the movie's first update began. The start is made through what the game has for starting somewhere: a saved
+/// the movie's first update began, or as a new game is set up once its opening is over (<see cref="FromNewGame"/>). The start is made through what the game has for starting somewhere: a saved
 /// game, play's arrival in a room at a place, the random sequence restarted from a number, the view placed, a pause
 /// asked for. What stood in the room is then set through the game's own members for it: Samus's state, the liquid's
 /// motion played on to where the snapshot has it, and each enemy's place, health and what it was doing, the dead taken
@@ -133,25 +133,123 @@ public static class MovieStart
         // by them, as Mother Brain's drain of Samus's ammunition, goes on from the snapshot's count.
         session.EnemyPasses = Word(Cartridge.EnemyPasses);
 
-        // The clock as the snapshot's, once nothing more is played on the way here: its count of updates, the
-        // cartridge's word, and its short count, the cartridge's byte, which a door starts over. The cartridge counts
-        // an update as it begins, so the snapshot's next update reads one more than the snapshot holds; the game's
-        // clock reads its count through an update and moves on at its end. Both counts move on together, so the long
-        // is brought to where the short then makes it up.
+        // Last, so that nothing of the way here has drawn from them.
+        CarryClockAndRandom(session, memory);
+        return [.. save.NotCarried, .. NotCarried];
+    }
+
+    /// <summary>Whether <paramref name="memory"/> is of a new game being set up, which <see cref="FromNewGame"/> begins from, and not of play.</summary>
+    /// <param name="memory">The whole of the cartridge's working memory at the snapshot.</param>
+    public static bool BeginsNewGame(byte[] memory)
+    {
+        ArgumentNullException.ThrowIfNull(memory);
+        return (memory[Cartridge.GameState] | (memory[Cartridge.GameState + 1] << 8)) == Cartridge.SettingUpNewGame;
+    }
+
+    /// <summary>
+    /// The mode a game begun from a snapshot of a new game being set up begins in: the new game as the game loads one once its
+    /// opening is over, as the cartridge sets one up then. The cartridge's difficulty is not chosen before its opening, so there
+    /// is none: Normal.
+    /// </summary>
+    public static GameMode NewGame() => Game.Loading.GameLoad.OfNewGame([]);
+
+    /// <summary>
+    /// Brings <paramref name="session"/>, just begun in <see cref="NewGame"/>, to where <paramref name="memory"/> has the
+    /// cartridge as it sets a new game up: the player's controls and settings, which the cartridge keeps with what she carries,
+    /// the load's own update, and the clock and the random sequence. Returns what of the snapshot was not carried.
+    /// </summary>
+    /// <param name="session">The game, in the new game's loading, before any update of it is played.</param>
+    /// <param name="memory">The whole of the cartridge's working memory at the snapshot.</param>
+    /// <param name="step">Plays one update of the game with what it is given to do.</param>
+    public static IReadOnlyList<string> FromNewGame(GameSession session, byte[] memory, Action<GameInput> step)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(memory);
+        ArgumentNullException.ThrowIfNull(step);
+        if (!BeginsNewGame(memory))
+            throw new InvalidOperationException("The snapshot is not of a new game being set up.");
+        CartridgeSave save = CartridgeSave.OfMemory(memory);
+        save.ApplySettings(session.Options, session.Configuration);
+
+        // The snapshot is of the black after the load's update: the cartridge has set the room up, Samus in it, and drawn
+        // from its random numbers by then. The game's load is that update, played before the movie's first.
+        step(GameInput.None);
+        if (session.Mode is not Game.Loading.Arrival)
+            throw new InvalidOperationException($"The new game's load gave {session.Mode.GetType().Name}, not its arrival.");
+        CarryClockAndRandom(session, memory);
+        return save.NotCarried;
+    }
+
+    /// <summary>Whether <paramref name="memory"/> is of the map of where the chosen game was saved, which <see cref="FromSaveMap"/> begins from.</summary>
+    /// <param name="memory">The whole of the cartridge's working memory at the snapshot.</param>
+    public static bool BeginsOnSaveMap(byte[] memory)
+    {
+        ArgumentNullException.ThrowIfNull(memory);
+        return (memory[Cartridge.GameState] | (memory[Cartridge.GameState + 1] << 8)) == Cartridge.SaveMap;
+    }
+
+    /// <summary>
+    /// Brings <paramref name="session"/>, just begun, to where <paramref name="memory"/> has the cartridge on the map of where
+    /// the chosen game was saved: the game the cartridge has read from its file, which it shows the map of, written into the
+    /// session's slot and its settings taken; then through the title, the choice of saved game and the map's planet, as a
+    /// player gets there, confirming until the area's own map waits to be confirmed; and the clock and the random sequence.
+    /// Returns what of the snapshot was not carried.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The snapshot has the map doing something other than waiting on the area's own map.</exception>
+    /// <param name="session">The game, at its title, whose saved game in the slot it is on is written over with the snapshot's.</param>
+    /// <param name="memory">The whole of the cartridge's working memory at the snapshot.</param>
+    /// <param name="step">Plays one update of the game with what it is given to do.</param>
+    public static IReadOnlyList<string> FromSaveMap(GameSession session, byte[] memory, Action<GameInput> step)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(memory);
+        ArgumentNullException.ThrowIfNull(step);
+        int Word(int address) => memory[address] | (memory[address + 1] << 8);
+        if (!BeginsOnSaveMap(memory))
+            throw new InvalidOperationException("The snapshot is not of the map of where a game was saved.");
+        if (Word(Cartridge.SaveMapStep) != Cartridge.SaveMapAreaWaits)
+            throw new NotSupportedException($"The snapshot has the map of where the game was saved at its step {Word(Cartridge.SaveMapStep):X2}, which a start does not reach yet.");
+        CartridgeSave save = CartridgeSave.OfMemory(memory);
+        session.Saves.Write(session.Slot, save.Data);
+        save.ApplySettings(session.Options, session.Configuration);
+
+        // A confirm taken while the area's own map waits would load the game: the confirming stops as it is up.
+        var confirm = new GameInput([GameAction.Confirm], [GameAction.Confirm]);
+        for (long update = 0; session.Mode is not Menus.SaveMapMode { Showing: Menus.SaveMapMode.Phase.Room }; update++)
+        {
+            if (session.Mode is PlayingMode)
+                throw new InvalidOperationException("The game was loaded before its map of where it was saved waited on the area's own map.");
+            step(update % 20 == 0 ? confirm : GameInput.None);
+        }
+
+        CarryClockAndRandom(session, memory);
+        return save.NotCarried;
+    }
+
+    /// <summary>
+    /// Sets the clock and the random sequence as the snapshot's, once nothing more is played on the way to it: the clock's count
+    /// of updates, the cartridge's word, and its short count, the cartridge's byte, which a door starts over. The cartridge counts
+    /// an update as it begins, so the snapshot's next update reads one more than the snapshot holds; the game's clock reads its
+    /// count through an update and moves on at its end. Both counts move on together, so the long is brought to where the short
+    /// then makes it up.
+    /// </summary>
+    /// <param name="session">The game, brought to the snapshot.</param>
+    /// <param name="memory">The whole of the cartridge's working memory at the snapshot.</param>
+    private static void CarryClockAndRandom(GameSession session, byte[] memory)
+    {
+        int Word(int address) => memory[address] | (memory[address + 1] << 8);
         int updates = (Word(Cartridge.UpdateCount) + 1) & 0xffff, shortUpdates = (memory[Cartridge.ShortUpdateCount] + 1) & 0xff;
         session.Clock.Restart();
         session.Clock.Pass((updates - shortUpdates) & 0xffff);
         session.Clock.RestartShort();
         session.Clock.Pass(shortUpdates);
-
-        // Last, so that nothing of the way here has drawn from it.
         session.Random.Restart((uint)Word(Cartridge.Random));
-        return [.. save.NotCarried, .. NotCarried];
     }
 
     /// <summary>
     /// Puts Samus in the state the snapshot has her in. The saved game the start loads has her appear, as a game taken
-    /// up does; the snapshot has her in play. Standing at rest is the only pose carried so far.
+    /// up does; the snapshot has her in play. Standing at rest is carried, and facing out of the screen part way through her
+    /// appearance, as so many of its updates on as the snapshot counts.
     /// </summary>
     /// <exception cref="NotSupportedException">The snapshot has her in a pose not carried yet, or standing with some speed.</exception>
     /// <param name="samus">The game's Samus, in the room her saved game was loaded in.</param>
@@ -159,6 +257,15 @@ public static class MovieStart
     private static void CarrySamus(Player samus, Func<int, int> word)
     {
         int pose = word(Cartridge.SamusPose);
+        if (pose is Cartridge.FacingForward or Cartridge.FacingForwardSuited)
+        {
+            int passed = word(Cartridge.AppearanceCount);
+            if (passed == 0)
+                throw new NotSupportedException($"The snapshot has Samus facing out of the screen (pose {pose:X2}) after her appearance, which the start does not carry yet.");
+            ((IShownByScenes)samus).Appear(passed);
+            return;
+        }
+
         if (pose is not (Cartridge.StandingFacingRight or Cartridge.StandingFacingLeft))
             throw new NotSupportedException($"The snapshot has Samus in the pose {pose:X2}, which the start does not carry yet.");
         if (Cartridge.SamusSpeeds.FirstOrDefault(address => word(address) != 0) is var moving and > 0)
@@ -201,25 +308,46 @@ public static class MovieStart
     }
 
     /// <summary>
-    /// Has the music stand as the snapshot has it: nothing waiting, its set loaded and that set's piece playing. The
-    /// saved game the start loads asked for its own, with her fanfare; the snapshot's was asked for long before.
+    /// Has the music stand as the snapshot has it: its set loaded and that set's piece playing, and what waits in its queue
+    /// asked for behind it, each with its wait, the queue's turns then played until the front has as many left as the
+    /// snapshot's. The saved game the start loads asked for its own, with her fanfare; the snapshot's was asked for before.
     /// </summary>
-    /// <exception cref="NotSupportedException">The snapshot's music waits on something, plays a piece of its set other than the theme that has no name yet, or is of a set not named yet.</exception>
+    /// <exception cref="NotSupportedException">The snapshot's music plays or waits on a piece of its set other than the theme that has no name yet, is of a set not named yet, or waits on a set's load.</exception>
     /// <param name="session">The game, whose sounds are told what is playing.</param>
     /// <param name="room">The snapshot's room, whose own music the piece may be.</param>
     /// <param name="word">Reads a word of the snapshot's memory by its address.</param>
     private static void CarryMusic(GameSession session, Room room, Func<int, int> word)
     {
-        if (word(Cartridge.MusicQueueStart) != word(Cartridge.MusicQueueEnd))
-            throw new NotSupportedException("The snapshot's music has something waiting in its queue, which the start does not carry yet.");
         int number = word(Cartridge.MusicSet), piece = word(Cartridge.MusicPiece);
         if (!Cartridge.MusicSets.TryGetValue(number, out string? set))
             throw new NotSupportedException($"The snapshot's set of music {number:X2} has no name in Cartridge.MusicSets yet.");
-        string? playing = null;
-        if (piece != Cartridge.ThemePiece && !Cartridge.MusicPieces.TryGetValue((number, piece), out playing))
-            throw new NotSupportedException($"The snapshot plays the piece {piece} of its set {number:X2}, which has no name in Cartridge.MusicPieces yet.");
-        Compatibility.CartridgeSounds.Of(session).TakeAsPlaying(set, playing, room);
+        string? playing = piece == Cartridge.ThemePiece ? null : PieceOf(number, piece);
+        Compatibility.CartridgeSounds sounds = Compatibility.CartridgeSounds.Of(session);
+        sounds.TakeAsPlaying(set, playing, room);
+
+        int front = word(Cartridge.MusicQueueStart), end = word(Cartridge.MusicQueueEnd);
+        if (front == end)
+            return;
+        for (int at = front; at != end; at = (at + 2) % (Cartridge.MusicQueueLength * 2))
+        {
+            int entry = word(Cartridge.MusicQueueEntries + at);
+            if ((entry & 0x8000) != 0)
+                throw new NotSupportedException($"The snapshot's music waits on the load of the set {entry & 0xff:X2}, which the start does not carry yet.");
+            int asked = entry & 0x7f;
+            sounds.AskMusic(asked == 0 ? "" : asked == Cartridge.ThemePiece ? sounds.ThemeOf(set) : PieceOf(number, asked), word(Cartridge.MusicQueueWaits + at));
+        }
+
+        // The front came to the front with its whole wait, on a turn of its own, and has counted turns of it since.
+        int counted = word(Cartridge.MusicQueueWaits + front) - word(Cartridge.MusicQueueFrontWait);
+        for (int turn = 0; turn <= counted; turn++)
+            sounds.OpenUpdate(musicTurn: true);
     }
+
+    /// <summary>The game's name for the piece <paramref name="piece"/> of the cartridge's set <paramref name="set"/>, not its theme.</summary>
+    /// <exception cref="NotSupportedException">The piece has no name yet.</exception>
+    private static string PieceOf(int set, int piece) => Cartridge.MusicPieces.TryGetValue((set, piece), out string? name)
+        ? name
+        : throw new NotSupportedException($"The snapshot's music has the piece {piece} of its set {set:X2}, which has no name in Cartridge.MusicPieces yet.");
 
     /// <summary>
     /// Applies the patches of the room's terrain that the snapshot's blocks show applied, as a boss's fight changes its

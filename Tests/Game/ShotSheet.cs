@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text.Json;
 using Engine.Content;
 using Game.Effects;
@@ -117,7 +116,7 @@ public partial class ShotSheet : Node
             {
                 string saved = Path.Combine(Out, $"{_at:000}.png");
                 _view.GetTexture().GetImage().SavePng(saved);
-                _manifest.Add(JsonSerializer.Serialize(new { row = _cells[_at].Row, picture = _cells[_at].Picture, render = saved }));
+                _manifest.Add(new System.Text.Json.Nodes.JsonObject { ["row"] = _cells[_at].Row, ["picture"] = _cells[_at].Picture, ["render"] = saved }.ToJsonString());
             }
 
             _at++;

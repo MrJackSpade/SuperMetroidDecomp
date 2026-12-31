@@ -261,10 +261,28 @@ where a result the player can observe requires it.
     `Room.Random` and the rest), each a part the session handed the room, and does not walk through the session to them.
 - **Configuration.** All configuration is accessed from an instance of `IConfiguration` handed over by dependency
   injection. Nothing reads configuration any other way. A setting is a partial property of the class that goes by it,
-  marked `[Configuration("Page:Setting")]`, and nothing else declares it: the engine's generator (`Shared/Generators/Configuration`)
-  writes the property's body, the record the setting is kept in and the list menus' rows are made from. The property reads
+  marked `[Configuration("Category:Setting")]`, and nothing else declares it: the engine's generator (`Shared/Generators/Configuration`)
+  writes the property's body, the record the setting is kept in and the list of the settings and their places the menus are
+  made from. The property reads
   from the `Configuration` its class has, each time it is asked; one with a setter writes back what it changes, so that a
-  setting never set keeps following its default. The path says where the setting is shown and may change freely. Where the
+  setting never set keeps following its default. The path says where the setting is shown and may change freely: the
+  category whose page its row stands on, and its name. The attribute's `Order`, `Group` and `Sub` say where on that page,
+  and a second attribute with a `Layout` gives its place in a menu laid out another way, as the modern menus are
+  (`Layout = "Modern"`). The categories are placed by `[ConfigurationCategory]`: which category's page each is opened
+  from, where among its rows, and whether its rows stand there as a group (`Grouped`); and, on its place for every layout
+  alone, how its page is dressed: its rows shown in the room (`ShowsInRoom`), the column of the menu's data its settings
+  stand at (`Values`), the room's name under its heading (`NamesRoom`), shown alone and never as a tab (`ShownAlone`), and
+  the name a mod asks for its tab by (`ModTab`). What a setting's row does beyond its kind is a class its attribute names
+  (`Row`, an `ISettingsRows`, most made on `SettingsRows`), which reads what it needs through `[Configuration]` properties
+  of its own and may have pages of its own; a `Layout` place may name another. A row that is no setting is such a class
+  placed by `[ConfigurationRow("Category:Name")]`, as a setting is. The generator makes each class with `new`, and lists
+  them (`SettingsRowClasses`); the menu gives them its book of pages (`ISettingsMenu`), and is handed nothing else of them.
+  A setting with no `Row` has the row of its kind, held while play is held to the game's own where it changes play
+  (`ChangesPlay`), and shown as what there is where it is kept as what it leaves out (`Inverted`). The menus are made of
+  these (`OptionRows.CategoryPages`): no category, setting or placed row is listed or placed by hand, the menu building only
+  its own pages of buttons, of a controller's layout and of the folder; and a setting with no row of its own on any page says
+  so (`Unlisted`). A setting, a category or a placed row is added, moved or
+  taken away by its attributes and its own row class alone. Where the
   player's file keeps it is its `Key`: the class's full name and the property's unless one is given, and a key players'
   files hold never changes. Several properties may read one setting, by its path, one of them giving its key and default;
   two that differ do not build. What is handed a configuration and has none of its own reads through a small struct of such
@@ -711,6 +729,17 @@ How what the player does becomes what Samus and the menus are told to do, by the
     of the HUD's.
 - **A look's sounds** (`self:play_sound`) are heard as the sounds the game makes itself are (`SoundRequests.PlayMade`), each look on a
   channel of its own. They enter no flow of play's, so nothing of play waits on one, and TAS SYNC leaves them on.
+- **A look of the screen** (`LookOf.Screen`, #5930) is shown with whatever HUD is shown, in whatever room play is in, and is no
+  style of it: the HUD makes a stage for each the mods give (`HudStage`), as it does for its style's look, and lets them go as the
+  mods are laid again. It draws at the HUD's depths, so what a mod's online code receives, a chat among it, lies over everything.
+- **A look of the pause screen's map page** (`LookOf.PauseMap`, #5932) is drawn over the map while the page shows, on a stage in no
+  room (`HudStage.ForPauseMap`), which the session draws each frame as it draws a page of words. Its code is asked to `draw_map`,
+  given where the map lies (`SeenPauseMap`): the area shown, the size of a cell and where on the page the corner of any area's cell
+  lies now, so a mark follows the map as it scrolls.
+- **A picture's key** (`seen_picture:key`, #5929) is what a picture is and how it was shown, as text: its file, its changed colours,
+  its mirroring and turn and the limb of it bent, and not its pixels. A look draws it again from the key where it is told
+  (`look:picture_of`), read through its own game's assets, so a picture another player's game showed is drawn from this game's. A
+  key is read once a look and kept by its text, so a limb's shape is one array each time it is drawn.
 - **A look of a message** (`LookOf.Message`, #5468) is shown with each message on the band of MODERN BANNERS, whatever the HUD.
   - A room's looks find those the mods give as they are made (`LookHost.OfMessages`), and the band makes them as it is made
     (`MessageLooks`), in the picture its words are drawn in, and has them go with it. Where no mod gives one, or the message is in the
@@ -980,6 +1009,32 @@ placed from the `ShownView` and fills the display, not the standard screen.
   marks. Every build writes the documents (`docs/mod-api`, #5074), of the data a mod gives as of its code, and fails on anything a
   mod reaches that has no comment, and on a data class or a list of names that is neither told of nor says why not (`[NotForMods]`). Nothing stops code that goes on without end but the player, who is told of it
   (`HungScript`).
+- **A mod may reach one host, and keep a store** (#5921-#5928). Its manifest names the host, an exact hostname, with the caps
+  of what it may send and be sent there (`ModCapsData`), and the bytes its store may hold (`storage`). The player is asked
+  whether to allow them the first time the mod is played with and again whenever its manifest changes, as the title is first
+  shown or the MODS page is left (`ModApprovalMode`), and the answer is kept on the device alone (`ModApprovals`); until it is
+  allowed, its connection and its store fail as its code uses them. The game holds the connection (`ModConnection`): `wss`
+  and `https` to that host on port 443 alone, its certificates checked, no redirect followed, and nothing reached until the
+  host's addresses are found to be none of the device's, its network's or its link's; a message over a cap, or more in a second
+  than a cap, is the mod's failure. The store (`ModStore`) is text by key, kept with the player's files and never in a save,
+  and its code knows no file.
+- **A mod's online code** (`Online`, `code/online/<id>.luau`) is stepped once each update after the mode has played it, in
+  every mode, menus and pause among them, so that its connection lives through them (`ModsOnline`, `GameSession.Online`). It
+  is told what came over its connection as it is stepped (`on_opened`, `on_message`, `on_reply`, `on_closed`), and takes the
+  place of any member it has a function for, as code of a class mods override does. It and the mod's looks share text by key
+  (`share`, `shared`), so a look sends what it sees through it, and draws what it received. For play together it is told what
+  play did since it was last stepped, never within an update (`on_fact_recorded`, `on_enemy_hurt`), and may change play as
+  another game did (#5938): the room in play (`room_in_play`), facts, equipment given, an enemy hurt, a thing told a word, a block
+  broken, each named by its id. A game so played is not one a recording plays again. Where play is held to the game's own the
+  mod's code is not laid, and none of it runs; nor does any while a recording is played.
+- **Every thing of the world has an id** (`WorldIds`, #5936, #5937), the same in every game played with the same mods, so that one
+  game can name a thing to another: 32 bits, the low 16 the placed thing, numbered across every room in the order of the rooms'
+  files' paths and in each in its file's order, parts after their thing (`RoomOutline.ThingNames`); the high 16 the instance, 0 for
+  the placed thing and counted from 1 for each thing made in play from it or from what it made, rolling over, never counted
+  afresh as a room is entered again. A room gives each thing its id as it joins (`Room.Join`, `Room.IdOf`, `Room.WithId`): what
+  spawns it names its maker (`Room.Spawn`'s `from`), a shot is made by what launched it, a thing in another's place by that one,
+  and what nothing placed made counts from the room's terrain. A block's id is its room's terrain's with its tile's place as the
+  high 16 (`Room.BlockIdAt`).
 - What a player would take with the game is kept with it: the saves, the mods and the options (`saves`, `mods`,
   `options.json`) lie in the game's own folder, beside `assets` (`ContentLibrary.GameFolder`), each copy of the game with
   its own, so that the folder moved or copied takes them along (#4860, #4791). Where earlier versions kept them on the
@@ -1057,7 +1112,7 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 ## Building and checking
 
 - The Godot projects are built and run from the command line without opening the editor.
-  `Tools/build-godot.ps1 -Project <folder>` builds one (`Game`, `Tests/Windows`, `Diagnostic/Windows`, `MapEditor`), and
+  `Tools/build-godot.ps1 -Project <folder>` builds one (`Game`, `Tests/Windows`, `Diagnostic/Desktop`, `MapEditor`), and
   `Tests/check.ps1` builds the checks' project, has Godot import what it holds when that has changed
   (`Tools/import-godot.ps1`), and runs its checks; they are the only way they are built or checked.
   The glitch checks' fixtures come through Git LFS, which a clone skips; the README says how to fetch them.
@@ -1076,10 +1131,18 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   contains a space.
 - Checks run with `--headless`: no window opens and nothing is drawn, so running them does not use the graphics
   card.
+- No code uses reflection: not to find what a type holds, to make or call by a name, to read an attribute as the game
+  runs, nor through what the libraries mark as needing it, `dynamic` among them. Every project of the engine and the game,
+  the file-based tools too, is built with an analyzer that fails the build where code does (`Engine.Reflection.Analyzer`,
+  RRF0001); only a compiler extension, a generator or an analyzer, may. What reflection was for is written as the project is
+  compiled: the list of checks (above), what a group of settings is made of (`ISettingsGroup`, which the configuration
+  generator writes), and the files a program carries in itself, written into its code as it is built
+  (`Shared/CarriedFiles.targets`) and not embedded and read back through its assembly.
 - A check is a public, parameterless method marked `[Check]`, on a class under `Engine/Tests/Engine/` or `Tests/Game/` in the
   folder mirroring what it checks, or, for a check of one of the project's mods, under `Mods/<id>/Tests/Game/`. The
-  one test-runner scene finds every such method, runs each on a fresh instance, prints every failure in full and exits
-  with a failing code if any failed. `check.ps1` followed by names runs only the checks whose class or method name
+  checks generator lists every such method as the project is compiled (`FoundChecks`, `Engine.Checks.Generator`), and a
+  `[Check]` that could not be called so is a compile error; the one test-runner scene runs each on a fresh instance, prints
+  every failure in full and exits with a failing code if any failed. `check.ps1` followed by names runs only the checks whose class or method name
   contains one of them, and `--mod=Mods/<id>` those the mod keeps with it, which `Mods/<id>/Tests/check.ps1` asks for.
   No third-party test framework.
 - `check.ps1` shares the checks among as many runner processes as half the machine's processors, side by side at idle

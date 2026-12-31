@@ -45,4 +45,7 @@ public sealed partial class RidleyTailData
 
     /// <summary>The angle to a place at which a lash to it no longer passes through Ridley's body; the lash is made to this angle instead as he faces left.</summary>
     public int BodyArcEnd { get; set; }
+
+    /// <summary>How many updates its tip's hit knocks Samus back for, whatever her own knockback lasts ($A6:DF70, $A6:E003).</summary>
+    public int KnockbackUpdates { get; set; } = 5;
 }

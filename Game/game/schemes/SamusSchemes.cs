@@ -9,7 +9,8 @@ namespace Game.Schemes;
 /// <summary>
 /// This game's control schemes (#5088): its own CLASSIC and MODERN, for the player's buttons and for a touch screen,
 /// and CUSTOM, for the player's buttons (#5680), and beside them the mods', as the engine keeps them (<see cref="InstalledSchemes"/>). The player's choice is the control
-/// STYLE and the touch screen's SCHEME; play held to the cartridge's goes by CLASSIC whatever is chosen, and a mod's
+/// STYLE and the touch screen's SCHEME; play held to the game's own (<see cref="GameDefinition.HoldsPlayToItsOwn"/>, which is
+/// play held to the cartridge's but in a movie recorded on a mod's ROM, #5894) goes by CLASSIC whatever is chosen, and a mod's
 /// scheme for the player's buttons is settled as Samus's own are (<see cref="SettledScheme"/>).
 /// </summary>
 public sealed class SamusSchemes : InstalledSchemes
@@ -34,13 +35,14 @@ public sealed class SamusSchemes : InstalledSchemes
 
     /// <summary>
     /// The scheme the player's buttons go by now: the one chosen, or CLASSIC where the chosen one's mod is not on, and while
-    /// play is held to the cartridge's (<see cref="CartridgePlay.Holds"/>).
+    /// play is held to the game's own (<see cref="GameDefinition.HoldsPlayToItsOwn"/>), as the mods' schemes are set aside with
+    /// the rest of what they change of play.
     /// </summary>
-    /// <param name="session">The game, by the player's choice, its content and whether it is held to the cartridge's.</param>
+    /// <param name="session">The game, by the player's choice, its content and whether play is held to its own.</param>
     public override SamusScheme Play(GameSession session)
     {
         SharedControls shared = Shared(session);
-        string chosen = CartridgePlay.Holds(session) ? ClassicScheme.Called : Chosen(session, SchemeFor.Physical);
+        string chosen = session.Definition.HoldsPlayToItsOwn(session) ? ClassicScheme.Called : Chosen(session, SchemeFor.Physical);
         if (!IsOwn(chosen))
             return (SamusScheme)OfMod(session, chosen);
         LeaveMods(SchemeFor.Physical);
@@ -54,14 +56,17 @@ public sealed class SamusSchemes : InstalledSchemes
 
     /// <summary>
     /// What every scheme goes by: the player's configuration and buttons, what Samus is armed with, what is held together, and the
-    /// rules of the controls the mods that are on give. There is one for the session, and no scheme's own. It goes by the Samus in the
-    /// room in play, found each time it is asked for: a new one is armed with nothing, and nothing is held together yet.
+    /// rules of the controls the mods that are on give, none while play is held to the game's own (<see cref="GameDefinition.HoldsPlayToItsOwn"/>):
+    /// a scheme's files are laid even then, as how the game is asked is the player's, but what a rule adds is play. There is one
+    /// for the session, and no scheme's own. It goes by the Samus in the room in play, found each time it is asked for: a new one is
+    /// armed with nothing, and nothing is held together yet.
     /// </summary>
     /// <param name="session">The game, for the player's configuration and their buttons.</param>
     private SharedControls Shared(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        _shared ??= new SharedControls(session.Configuration, session.Schemes.Mapping, () => Rules(session));
+        _shared ??= new SharedControls(session.Configuration, session.Schemes.Mapping,
+            () => session.Definition.HoldsPlayToItsOwn(session) ? ControlRules.None : Rules(session));
         if (session.RoomInPlay is not null && session.Player is Samus samus && _shared.Armed.Follow(samus))
             _shared.Held.LetGo();
         return _shared;
@@ -93,12 +98,12 @@ public sealed class SamusSchemes : InstalledSchemes
         return _classic ??= new ClassicScheme(shared, session.Options);
     }
 
-    /// <summary>The scheme the touch screen goes by now: the one chosen, or MODERN where the chosen one's mod is not on, or is held back as play is held to the cartridge's.</summary>
-    /// <param name="session">The game, by the player's choice, its content and whether it is held to the cartridge's.</param>
+    /// <summary>The scheme the touch screen goes by now: the one chosen, or MODERN where the chosen one's mod is not on, or is held back as play is held to the game's own (<see cref="GameDefinition.HoldsPlayToItsOwn"/>).</summary>
+    /// <param name="session">The game, by the player's choice, its content and whether play is held to its own.</param>
     public override TouchScheme Touch(GameSession session)
     {
         string chosen = Chosen(session, SchemeFor.Touch);
-        if (!IsOwn(chosen) && !CartridgePlay.Holds(session))
+        if (!IsOwn(chosen) && !session.Definition.HoldsPlayToItsOwn(session))
             return TouchOfMod(session, chosen);
         LeaveMods(SchemeFor.Touch);
         return chosen == ClassicScheme.Called ? _classicTouch ??= new ClassicTouchScheme(Classic(session)) : _modernTouch ??= new ModernTouchScheme();

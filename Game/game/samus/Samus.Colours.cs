@@ -259,10 +259,13 @@ public partial class Samus
     /// no one's hands but the appearance's, and her suit comes to its colours through the glow of the suit she wears,
     /// which plays from her next update.
     /// </summary>
-    public virtual void Appear()
+    /// <param name="passed">How many updates of the appearance have passed already: its count and its glow are that far on.</param>
+    public virtual void Appear(int passed = 0)
     {
-        ChangeState(AppearingState.Of(this));
+        ChangeState(AppearingState.Of(this, passed));
         _appearanceGlow = new ColouringStepsPlay(Colours.Glow($"loading_{SuitWorn}"));
+        for (int update = 0; update < passed; update++)
+            _appearanceGlow.Step();
     }
 
     /// <summary>

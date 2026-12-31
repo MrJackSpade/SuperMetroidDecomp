@@ -396,6 +396,11 @@ public partial class TitleMode : GameMode, Settings.IShownUnfiltered, Engine.Cor
         TitleOpeningData opening = data.Opening;
         if (_starting && Session.Options.TakePassedOver() is { Count: > 0 } passedOver)
             return SettingsPassedOverMode.Of(Session, passedOver);
+
+        // A mod that asks to reach a host or keep a store is asked about before play can be held to it (#5922), and not
+        // where play is held to the cartridge's, which plays no mod's code.
+        if (_starting && !Settings.CartridgePlay.Holds(Session) && ModApprovalMode.Due(Session, static () => new TitleMode(Beginning.Afresh)) is { } asking)
+            return asking;
         if (_starting && GbaMovedMode.IsDue(Session))
             return new GbaMovedMode();
         if (_starting)

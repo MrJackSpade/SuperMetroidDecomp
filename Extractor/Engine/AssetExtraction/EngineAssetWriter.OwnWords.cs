@@ -386,6 +386,14 @@ public sealed partial class EngineAssetWriter
         ["settings_wrong_heading"] = "SETTINGS ERROR",
         ["settings_wrong_line"] = "{setting} CAN'T BE {value}. USING {used} INSTEAD.",
 
+        // What a player is asked of a mod that reaches a host or keeps a store (#5922).
+        ["mod_allow_heading"] = "ALLOW THIS MOD?",
+        ["mod_allow_host"] = "{mod} WANTS TO CONNECT TO {host}.",
+        ["mod_allow_caps"] = "IT CAN SEND UP TO {out} BYTES AT A TIME, {per_out} TIMES A SECOND, AND RECEIVE UP TO {in} BYTES AT A TIME, {per_in} TIMES A SECOND.",
+        ["mod_allow_storage"] = "{mod} WANTS TO KEEP UP TO {bytes} BYTES ON THIS DEVICE.",
+        ["mod_allow"] = "ALLOW",
+        ["mod_refuse"] = "DON'T ALLOW",
+
         // The page of mods (#4860).
         ["mod_failure_heading"] = "MOD ERROR",
         ["mod_failure_title"] = "TITLE",

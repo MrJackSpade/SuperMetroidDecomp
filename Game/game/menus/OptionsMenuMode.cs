@@ -35,7 +35,7 @@ namespace Game.Menus;
 /// Nothing of it is the cartridge's. In the menus' modern look it is <see cref="ModernSettingsMode"/>, which arranges the
 /// same settings its own way.
 /// </summary>
-public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, Engine.Core.ITakes<TesterAssists>, Engine.Core.ITakes<SamusSchemes>, Engine.Core.ITakes<ShownSettings>, Engine.Core.ITakes<HudStyles>, Engine.Core.ITakes<ReleaseCheck>, Engine.Core.ITakes<MenusCarried>
+public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, ISettingsMenu, Engine.Core.ITakes<TesterAssists>, Engine.Core.ITakes<HudStyles>, Engine.Core.ITakes<ReleaseCheck>, Engine.Core.ITakes<MenusCarried>
 {
     /// <summary>The session's styles of the HUD, handed as this is made.</summary>
     private protected HudStyles _hudStyles = null!;
@@ -55,50 +55,25 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, Engi
     /// <inheritdoc/>
     void Engine.Core.ITakes<TesterAssists>.Take(TesterAssists service) => _assists = service;
 
-    /// <summary>The session's control schemes, handed as this is made.</summary>
-    private SamusSchemes _schemes = null!;
-
-    /// <inheritdoc/>
-    void Engine.Core.ITakes<SamusSchemes>.Take(SamusSchemes service) => _schemes = service;
-
-    /// <summary>The session's looks shown as the player's settings have them, handed as this is made.</summary>
-    private ShownSettings _shownSettings = null!;
-
-    /// <inheritdoc/>
-    void Engine.Core.ITakes<ShownSettings>.Take(ShownSettings service) => _shownSettings = service;
-
     // Every word the menu shows is the game's, in its text, asked for by name (#4834); a page is known by the name of
-    // its heading's words, which is the same in every language.
+    // its heading's words, which is the same in every language. The categories' pages are named for their categories
+    // (OptionRows.PageOf); those named here are no category's.
 
     /// <summary>The first page as a page of the pause screen, which holds every setting.</summary>
     private protected const string ConfigurationPage = "menu_configuration";
 
-    /// <summary>The tester's debug page, which is shown alone or not at all.</summary>
-    private protected const string DebugPage = "menu_debug";
+    /// <summary>The menu's own pages of buttons and of a controller's layout, and the pages that find settings and put them back.</summary>
+    internal const string MappingPage = "menu_mapping", AdvancedPage = "menu_advanced";
 
-    /// <summary>The pages of the kinds of setting, and the pages they open.</summary>
-    private protected const string GraphicsPage = "menu_graphics", ControlsPage = "menu_controls", GameplayPage = "menu_gameplay",
-        AudioPage = "menu_audio", TextPage = "menu_text", MappingPage = "menu_mapping", AdvancedPage = "menu_advanced",
-        FilterPage = "menu_filter", TouchMappingPage = "menu_touch_mapping",
-        PacePage = "menu_pace", SoundTextPage = "menu_audio_text", PresetsPage = "menu_presets", FindPage = "menu_find", ResetAllPage = "menu_reset_all",
-        GamepadPage = "menu_gamepad", TouchPage = "menu_touch", LightingPage = "menu_lighting", DisplayPage = "menu_display",
-        HudPage = "menu_hud";
+    /// <summary>The pages that find settings, and that put back all those changed, the modern look's.</summary>
+    private protected const string FindPage = "menu_find", ResetAllPage = "menu_reset_all";
 
-    /// <summary>The page TAS SYNC asks on before it is switched on (#4828), headed as the row is.</summary>
-    private protected const string TasSyncPage = "menu_tas_sync";
-
-    /// <summary>The page RESTART tells on that the game is about to start again, so that it is not taken for a fault (#4898), headed as the row is.</summary>
-    private protected const string RestartPage = "menu_restart";
+    /// <summary>The pages settings' rows have of their own (<see cref="ISettingsRows.Pages"/>), each headed as the row that opens it is.</summary>
+    internal const string FilterPage = "menu_filter", TouchMappingPage = "menu_touch_mapping", PresetsPage = "menu_presets", TasSyncPage = "menu_tas_sync",
+        RestartPage = "menu_restart";
 
     /// <summary>The page of the folder the saves, the mods and the options are kept in, on Android (#5091), and the one its row tells on that the game starts again to ask for another.</summary>
     private protected const string FolderPage = "menu_folder", FolderRestartPage = "menu_folder_choose";
-
-    /// <summary>
-    /// The pages a kind opens that are groups of its tab as a page of the pause screen, under their headings, rather than
-    /// pages of their own: the lighting's, the HUD's and the display's, under GRAPHICS, and the gamepad's, under CONTROLS.
-    /// The filter's is a page of its own, as it lists every preset the mods give.
-    /// </summary>
-    private static readonly string[] GroupedPages = [LightingPage, HudPage, DisplayPage, GamepadPage];
 
     /// <summary>
     /// Where its pages' lists stand their settings across, where the Filter page stands its names and its search, and the
@@ -155,9 +130,6 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, Engi
 
     /// <summary>The look as a page of the pause screen, which shows the row of tabs; null elsewhere.</summary>
     private ITabbedOptionsLook? _tabsLook;
-
-    /// <summary>The page TAS SYNC was asked for on, by its name, which its own page goes back to: the tab it is on, or the one that finds settings.</summary>
-    private string _tasSyncFrom = GameplayPage;
 
     /// <summary>The button mapping the Mapping page binds by, made as the menu is come to.</summary>
     private CartridgeMapping? _mapping;
@@ -266,81 +238,17 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, Engi
         string? notice = null, string? leftBy = null, bool valuesFollowNames = false, Func<int>? opensAt = null, int? backTo = null) =>
         new(name, Words(name), rows, within, values, Subheading: subheading, Notice: notice, LeftBy: leftBy, ValuesFollowNames: valuesFollowNames, OpensAt: opensAt, BackTo: backTo);
 
-    /// <summary>
-    /// The languages the game offers, by their files' names, each shown by its own name and its country's flag after
-    /// it, as its words give them (#4870): English
-    /// first, the others after it in the order of their names.
-    /// </summary>
-    private IReadOnlyList<(string Name, string Shown)> Languages() => _languages ??= [.. Session.Languages.OrderBy(language => language != Game.Settings.CartridgeLanguage.Default).Select(language =>
-    {
-        GameText words = GameText.Read(Session.Content, $"{Session.Definition.LanguagesFolder}/{language}.json");
-        return (language, $"{words.Get("language")} {words.Get("language_flag")}");
-    })];
-
-    /// <summary>What <see cref="Languages"/> gives, read once; null until it is first wanted.</summary>
-    private IReadOnlyList<(string Name, string Shown)>? _languages;
-
-    /// <summary>
-    /// Sets the game's words in the language <paramref name="by"/> on from the one set, round again past either end, and
-    /// shows the page again in it.
-    /// </summary>
-    /// <param name="by">1 to step on, -1 to step back.</param>
-    private void StepLanguage(int by)
-    {
-        IReadOnlyList<(string Name, string Shown)> languages = Languages();
-        if (languages.Count == 0)
-            return;
-        int at = Math.Max(0, languages.ToList().FindIndex(language => language.Name == new PlayerSettings(Configuration).LanguageNow));
-        string chosen = languages[Choices.SteppedAt(at, by, languages.Count)].Name;
-        Language = chosen;
-        ShownSettings.Apply(Session);
-        Book.Show(Book.Page, Book.Row);
-    }
-
-    /// <summary>TAS SYNC: play held to the cartridge's (<see cref="CartridgePlay"/>).</summary>
-    [Configuration("Gameplay:TasSync")]
-    private partial bool TasSync { get; set; }
-
-    /// <summary>The time, in minutes, the ending takes the game to have been cleared in; none for the time played.</summary>
-    [Configuration("Debug:EndingTime")]
-    private partial int? EndingTime { get; set; }
-
-    /// <summary>The LANGUAGE chosen, by the name of its file of words; none while none is.</summary>
-    [Configuration("Text:Language")]
-    private partial string? Language { get; set; }
-
-    /// <summary>The filter the picture is drawn through, by its preset; none for none.</summary>
-    [Configuration("Filter:Preset")]
-    private partial string? Filter { get; set; }
-
-    /// <summary>TOUCH CONTROLS as the player has set it, or none (<see cref="TouchOverlay.ShownWith"/>).</summary>
-    [Configuration("Touch:TouchControls")]
-    private partial bool? TouchControls { get; set; }
-
-    /// <summary>What the touch screen's buttons are mapped to, by the control each is for.</summary>
-    [Configuration("Touch:Mappings")]
-    private partial IReadOnlyDictionary<string, string> TouchMappings { get; set; }
-
-    /// <summary>FULL SCREEN, which holds the window's size.</summary>
-    [Configuration("Display:FullScreen")]
-    private partial bool FullScreen { get; }
-
-    /// <summary>WEAPON SELECT, whose CLASSIC holds the readout's size.</summary>
-    [Configuration("Hud:WeaponSelect")]
-    private partial WeaponSelectStyle WeaponSelect { get; }
-
-    /// <summary>The control style set, by its scheme's name.</summary>
-    [Configuration("Controls:Style")]
-    private partial string ControlStyle { get; set; }
-
     /// <summary>Makes the menu's rows, the ones every game has among them.</summary>
     private protected OptionRows Make => _make ??= new OptionRows(Session);
 
     /// <summary>What <see cref="Make"/> gives, made once the menu has its game.</summary>
     private OptionRows? _make;
 
-    /// <summary>The pages grouped in a tab now.</summary>
-    private protected virtual string[] GroupedNow => GroupedPages;
+    /// <summary>
+    /// The layout of the settings' attributes the pages are made by (<see cref="OptionRows.CategoryPages"/>), by the name they
+    /// give it; null for the places every layout takes.
+    /// </summary>
+    private protected virtual string? Layout => null;
 
     /// <summary>Whether the row of tabs has no QUIT TO TITLE at its end: at home.</summary>
     private protected virtual bool TabsAlone => AtHomeScreen;
@@ -371,28 +279,10 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, Engi
     private protected virtual IEnumerable<OptionsPage> PagesBesideTabs(OptionsPage[] pages) => [];
 
     /// <summary>The rows of the tab <paramref name="tab"/> that are mods' options.</summary>
-    private protected virtual IEnumerable<OptionsRow> ModRows(string tab) => [];
-
-    /// <summary>The words the row of the HUD's style is named by.</summary>
-    private protected virtual string HudStyleWords => "menu_style";
-
-    /// <summary>The page the display's is opened from; none where it is a tab of its own.</summary>
-    private protected virtual string? DisplayWithin => GraphicsPage;
+    private protected virtual IEnumerable<OptionsRow> ModRows(OptionsPage tab) => [];
 
     /// <summary>The words of the row that begins a controller's layout, and of what its page says until it is chosen, which is the owner's (#4753).</summary>
     private protected virtual (string Row, string About) SetupWords => ("menu_continue", "menu_advanced_notice");
-
-    /// <summary>The sound's settings and the words', each on a page of its own.</summary>
-    private protected virtual OptionsPage[] SoundAndText(OptionsRow[] sound, OptionsRow[] text) => [Page(AudioPage, sound), Page(TextPage, text, values: Placed.WideValueX)];
-
-    /// <summary>The presets' pages (<see cref="SettingPreset"/>); none where the look has none.</summary>
-    private protected virtual OptionsPage[] PresetPages() => [];
-
-    /// <summary>The row of how wide the diagonals of a stick are.</summary>
-    private protected virtual OptionsRow DiagonalRow() => Make.Of("Gamepad:Diagonal");
-
-    /// <summary>The window's size, <paramref name="lines"/>, as its row shows it.</summary>
-    private protected virtual string ResolutionWords(string lines) => lines;
 
     /// <summary>The Mapping page's rows as the look groups them.</summary>
     private protected virtual IEnumerable<OptionsRow> InMappingGroups(IEnumerable<OptionsRow> rows) => rows;
@@ -561,154 +451,96 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, Engi
     }
 
     /// <summary>
-    /// The pages as the settings now stand, the first page first: the debug page alone; or as the CONFIGURATION page, a
-    /// tab for each kind, with the pages it opens. A page with no rows is left out.
+    /// The pages as the settings now stand, the first page first: the page shown alone where the menu is opened for it, the
+    /// debug page; or as the CONFIGURATION page, a tab for each first page but that one, with the pages they open. A page with
+    /// no rows is left out. A page that is no category's and says nothing of the page it is opened from is opened from the
+    /// page whose row opens it.
     /// </summary>
     private OptionsPage[] Pages()
     {
-        OptionsPage[] made = [.. MakePages().Where(page => page.Rows.Length > 0)];
+        OptionsPage[] kept = [.. MakePages().Where(page => page.Rows.Length > 0)];
+        OptionsPage[] made = [.. kept.Select(page => page.Within is null && page.Category is null
+            && kept.FirstOrDefault(other => other.Rows.Any(row => row.Opens == page.Name)) is { } opener ? page with { Within = opener.Name } : page)];
         if (_debugOnly)
-            return [made.Single(page => page.Name == DebugPage), made.Single(page => page.Name == ConfigurationPage)];
+            return [.. made.Where(page => page.ShownAlone)];
 
-        OptionsPage[] kinds = [.. made.Where(page => page.Within is null && page.Name != DebugPage)];
+        OptionsPage[] kinds = [.. made.Where(page => page.Within is null && !page.ShownAlone)];
         OptionsPage[] under = [.. made.Where(page => page.Within is not null)];
 
         // Each kind is a tab of the CONFIGURATION page, in the order of the kinds, and QUIT TO TITLE is at the end
         // of the row of tabs in game. A page grouped in a tab is gone back from to
         // the tab; one a page of those opens, as TOUCH opens TOUCH MAPPING, still goes back to that page (#4863).
         // A tab left with no rows, every page it groups having none, is left out as any page with none is.
-        (OptionsPage Kind, OptionsPage Tab)[] kept = [.. kinds.Select(kind => (Kind: kind, Tab: Tab(kind, under))).Where(each => each.Tab.Rows.Length > 0)];
-        OptionsPage[] tabs = [.. kept.Select(each => each.Tab)];
-        (_tabCount, _tabNames) = (tabs.Length, [.. kept.Select(each => each.Kind.Heading)]);
-        OptionsPage[] all = [.. tabs, .. under.Where(page => !GroupedNow.Contains(page.Name)).Select(page =>
-            page.Within is { } within && GroupedNow.Contains(within) ? page with { Within = under.Single(each => each.Name == within).Within } : page)];
+        (OptionsPage Kind, OptionsPage Tab)[] tabbed = [.. kinds.Select(kind => (Kind: kind, Tab: Tab(kind, under))).Where(each => each.Tab.Rows.Length > 0)];
+        OptionsPage[] tabs = [.. tabbed.Select(each => each.Tab)];
+        (_tabCount, _tabNames) = (tabs.Length, [.. tabbed.Select(each => each.Kind.Heading)]);
+        OptionsPage[] all = [.. tabs, .. under.Where(page => !page.Grouped).Select(page =>
+            page.Within is { } within && under.Any(each => each.Name == within && each.Grouped) ? page with { Within = under.Single(each => each.Name == within).Within } : page)];
         return [.. all, .. PagesBesideTabs(all)];
     }
 
 
     /// <summary>
-    /// The pages of settings, each with its rows: graphics, controls, gameplay, audio, text and debug, and the Mapping
-    /// page under controls and the Filter page under graphics.
+    /// The pages of settings, each with its rows: the pages of the categories, as the attributes place the settings, the
+    /// placed rows and the categories, and the pages the rows have of their own (<see cref="OptionRows.CategoryPages"/>), each
+    /// standing its settings at the column of the menu's data its category names; then the menu's own: the folder's, the
+    /// Mapping page and the Advanced page.
     /// </summary>
-    private OptionsPage[] MakePages()
-    {
-        AssistSettings assists = _assists.Settings;
-        return
+    private OptionsPage[] MakePages() =>
+    [
+        .. Make.CategoryPages(Layout, new SettingsRowsContext(this)).Select(page => page.ValueColumn is { } column ? page with { Values = Placed.ValueColumn(column) } : page),
+        .. FolderPages(),
+        Page(MappingPage,
         [
-            Page(GraphicsPage, GraphicsRows()),
-            Page(LightingPage, InRoom(LightingRows()), within: GraphicsPage),
-            Page(HudPage, HudRows(), within: GraphicsPage),
-            // The window's and the renderer's settings, where they can be set, then the filter laid over the picture.
-            Page(DisplayPage,
-            [
-                .. WindowRows(), .. RendererRows(),
-                new(Words(FilterPage), () => Make.OnOff(Filter is not null), Opens: FilterPage),
-            ], within: DisplayWithin,
-                notice: RendererAwaitsStart() ? Words("menu_renderer_next_start") : null),
-            Page(RestartPage, [new(Words("menu_ok"), () => "", OnConfirm: StartAgain)], within: DisplayPage, notice: Words("menu_restart_notice")) with { OnlyTells = true },
-            Page(ControlsPage,
-            [
-                // How Samus is played, in a group of its own over the gamepad's.
-                .. Make.InGroup("menu_group_play",
-                [
-                    // The Mapping page's rows go by the style, so MAPPING is the style's sub-item (#4454).
-                    // Under TAS SYNC the style is the cartridge's, CLASSIC, whatever is set (#4825).
-                    StyleRow(),
-                    Make.Opener(MappingPage, sub: true),
-                    PlayFlag("Controls:AutoRun"),
+            .. InMappingGroups(Mapping().Rows.Select(row => new OptionsRow(row.Words, () => _binding.Input == row.Input ? Waiting : Mapping().ButtonOf(row.Input), Binds: row.Input))),
+            new(Words("menu_reset_to_default"), () => "", OnConfirm: () => Mapping().Reset()),
+        ], values: Placed.MappingValueX),
 
-                    // The touch screen's settings, on Android, have a page of their own, so that every page shows all its
-                    // rows and its BACK (#4841).
-                    .. (OptionsRow[])(Godot.OS.HasFeature("android") ? [Make.Opener(TouchPage)] : []),
-                ]),
+        // What the classic Advanced page says until CONTINUE is chosen is the owner's (#4753).
+        Page(AdvancedPage,
+        [
+            new(Words(SetupWords.Row), () => "", OnConfirm: BeginSetup),
+        ], notice: _setup?.Saying(Session.Text) ?? Words(SetupWords.About), leftBy: Words("menu_exit")),
+    ];
 
-                // The gamepad's own settings, the rumble first, grouped under GAMEPAD.
-                Make.Opener(GamepadPage),
-            ], values: Placed.ControlsValueX),
-            Page(GameplayPage, GameplayRows(), values: Placed.WideValueX),
-            Page(PacePage, PaceRows()),
+    /// <inheritdoc/>
+    GameSession ISettingsMenu.Session => Session;
 
-            // Switching TAS SYNC on first says what it does and why, and asks (#4828).
-            Page(TasSyncPage,
-            [
-                new(Words("menu_turn_on"), () => "", OnConfirm: TurnTasSyncOn),
-            ], within: _tasSyncFrom, notice: Words("menu_tas_sync_notice"), leftBy: Words("menu_back")),
-            .. SoundAndText(
-            [
-                // The music and the sound effects (SFX), named short to leave a slider room (#4692).
-                Make.Of("Audio:Bgm"), Make.Of("Audio:Sfx"), Make.Of("Audio:Stereo"),
-            ],
-            [
-                // The language of the game's words, the cartridge's ENGLISH TEXT and JAPANESE TEXT (#4460), shown by its
-                // own name; left and right step through the languages.
-                new(Words("menu_language"), () => $"{Words("language")} {Words("language_flag")}", StepLanguage, About: Make.About("menu_language")),
-                // The item messages' descriptions, or the cartridge's words (#4787).
-                Make.Of("Text:ItemDescriptions"),
-            ]),
-            .. PresetPages(),
-            .. FolderPages(),
-            // Every setting a [Configuration] property reads, on a page made of them alone, which the debug page opens.
-            .. (OptionsPage[])(_debugOnly ? [Make.SettingsPage(ConfigurationPage, ["Graphics", "Lighting", "Gameplay"], within: DebugPage)] : []),
-            Page(DebugPage,
-            [
-                Make.Toggle("menu_invincibility", () => assists.Invincible, on => assists.Invincible = on),
-                Make.Toggle("menu_infinite_ammo", () => assists.AmmoNeverRunsOut, on => assists.AmmoNeverRunsOut = on),
-                Make.Toggle("menu_all_equipment", () => assists.GrantsAllEquipment, on => assists.GrantsAllEquipment = on),
-                Make.Toggle("menu_unlock_tourian", () => assists.TourianOpen, on => assists.TourianOpen = on),
-                Make.Toggle("menu_reset_bosses", () => assists.ResetsBossesOnLoad, on => assists.ResetsBossesOnLoad = on),
-                Make.Toggle("menu_hold_countdown", () => assists.CountdownHolds, on => assists.CountdownHolds = on),
-                new(Words("menu_reveal_map"),
-                    () => Words(assists.MapReveal switch { MapReveal.AsPlayed => "menu_off", MapReveal.Charted => "menu_reveal_public", _ => "menu_reveal_secret" }),
-                    by => assists.MapReveal = (MapReveal)(((int)assists.MapReveal + by + 3) % 3)),
+    /// <inheritdoc/>
+    OptionRows ISettingsMenu.Make => Make;
 
-                // The clear time the ending takes, a tester's tool for reaching each of its endings (#4447).
-                new(Words("menu_ending_time"), () => EndingTime is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : Words("menu_off"), StepEndingTime),
+    /// <inheritdoc/>
+    string ISettingsMenu.Room => _room;
 
-                // The glitch beams, each switched on here, no more than one at a time (#4585).
-                .. GlitchBeams.All.Select(glitch => Make.Toggle(glitch.Words, () => GlitchBeams.IsOn(Session.Player.Inventory, glitch.Beams),
-                    on => GlitchBeams.Switch(Session.Player.Inventory, glitch.Beams, on))),
-                Make.Toggle("menu_hyper_beam", () => HyperBeamAssist.IsOn(Session.Player.Inventory), on => HyperBeamAssist.Switch(Session.Player.Inventory, on)),
-                Make.Opener(ConfigurationPage),
-            ], subheading: _room.Length > 0 ? _room : null),
-            Page(GamepadPage,
-            [
-                Make.Of("Controls:Haptics"),
-                Make.Of("Gamepad:Deadzone"),
-                DiagonalRow(),
-                Make.Of("Gamepad:BackgroundInput"),
+    /// <inheritdoc/>
+    GameMode ISettingsMenu.Mode => this;
 
-                // A layout of the player's own for a controller Godot reads wrongly, made on Windows alone (#4753).
-                .. (OptionsRow[])(Godot.OS.GetName() == "Windows" ? [Make.Opener(AdvancedPage)] : []),
+    /// <inheritdoc/>
+    string ISettingsMenu.ShownPage => Book.Pages[Book.Page].Name;
 
-                // What the face buttons of the controller held are labelled, which the glyphs show and the menus confirm
-                // by; shown while a controller is connected, last, its glyphs in a line under it.
-                .. (OptionsRow[])(HeldController() is { } held ? [FaceLabelsRow(held)] : []),
-            ], within: ControlsPage, values: Placed.ControlsValueX),
-            .. TouchPages(),
-            Page(MappingPage,
-            [
-                .. InMappingGroups(Mapping().Rows.Select(row => new OptionsRow(row.Words, () => _binding.Input == row.Input ? Waiting : Mapping().ButtonOf(row.Input), Binds: row.Input))),
-                new(Words("menu_reset_to_default"), () => "", OnConfirm: () => Mapping().Reset()),
-            ], within: ControlsPage, values: Placed.MappingValueX),
+    /// <inheritdoc/>
+    void ISettingsMenu.Show(string page, int row) => Book.Show(Book.Named(page), row);
 
-            // What the classic Advanced page says until CONTINUE is chosen is the owner's (#4753).
-            Page(AdvancedPage,
-            [
-                new(Words(SetupWords.Row), () => "", OnConfirm: BeginSetup),
-            ], within: GamepadPage, notice: _setup?.Saying(Session.Text) ?? Words(SetupWords.About), leftBy: Words("menu_exit")),
-            FilterPageOf(),
-        ];
-    }
+    /// <inheritdoc/>
+    void ISettingsMenu.Ask(string page) => Book.Ask(Book.Named(page));
 
+    /// <inheritdoc/>
+    void ISettingsMenu.Back() => Book.Back();
+
+    /// <inheritdoc/>
+    void ISettingsMenu.LayOut() => Book.Show(Book.Page, Book.Row);
+
+    /// <inheritdoc/>
+    void ISettingsMenu.AskText(string before, Action<string> narrow) => AskSearch(before, narrow);
+
+    /// <inheritdoc/>
+    void ISettingsMenu.Open(GameMode screen) => _opening = screen;
+
+    /// <inheritdoc/>
+    void ISettingsMenu.Keep() => Keep();
 
     /// <summary>What the Mapping page binds buttons by; an error before the menu is shown.</summary>
     private CartridgeMapping Mapping() => _mapping ?? throw NotShown();
-
-    /// <summary>Whether play is held to the cartridge's now, TAS SYNC setting aside the options that change it.</summary>
-    private bool HeldToCartridge() => CartridgePlay.Holds(Session);
-
-    /// <summary>The controller the player holds (<see cref="Controllers.Held"/>); none with none connected.</summary>
-    private static int? HeldController() => Controllers.Held;
 
     /// <summary>The book of pages; an error before the menu is shown.</summary>
     private protected OptionsBook Book => _book ?? throw NotShown();
@@ -721,10 +553,6 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, Engi
     /// </summary>
     /// <param name="page">Its place among the pages.</param>
     private string? LeaveWords(int page) => IsTab(page) || LeavesByItsTop(page) ? null : Words("menu_back");
-
-    /// <summary>The rows of a page whose settings show in the room played, which the paused game's sheet is lifted to see.</summary>
-    /// <param name="rows">The page's rows.</param>
-    private static OptionsRow[] InRoom(OptionsRow[] rows) => [.. rows.Select(row => row with { ShowsInRoom = true })];
 
     /// <summary>As a page is shown: a page of buttons begins taking them, a tab is remembered, and the row of tabs shows where the menu is.</summary>
     /// <param name="page">Its place among the pages, which were made again first: the Mapping page's rows go by the control style.</param>

@@ -64,6 +64,9 @@ public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
     /// <summary>The rules the scheme plays by (<see cref="SchemeRule"/>), for as long as it is in use. Plainly none.</summary>
     protected virtual IReadOnlySet<string> Rules { get; } = new HashSet<string>();
 
+    /// <summary>What the scheme says is chosen, which the HUD shows under <see cref="SchemeRule.ShowsItsChoice"/>. Plainly nothing.</summary>
+    protected virtual string ChoiceShown => "";
+
     /// <summary>Whether an input of the scheme's own is held that keeps an open scope where it is, though something else has been armed since. Plainly none.</summary>
     protected virtual bool HoldsScopeOpen => false;
 
@@ -78,9 +81,15 @@ public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
         if (intents.WasPressed(Actions.ToggleRun))
             shared.RunIsToggled = !shared.RunIsToggled;
 
-        // Run held at rest keeps her dash's momentum, which AUTO RUN has never done: it is held for her only while she goes a way.
-        GameInput input = AutoRun != shared.RunIsToggled && !situation.HeldToCartridge && !rules.Contains(SchemeRule.SettlesRunning) && SchemeRules.GoesAcross(intents)
-            ? intents.With([Actions.Run], []) : intents;
+        // Run held at rest keeps her dash's momentum, which AUTO RUN has never done: it is held for her only while she goes a way. A
+        // scheme whose run AUTO RUN turns about has her run unheld at rest too, and walk with it held.
+        bool turnsRunAbout = rules.Contains(SchemeRule.TurnsRunAbout);
+        GameInput input = AutoRun != shared.RunIsToggled && !situation.HeldToCartridge && !rules.Contains(SchemeRule.SettlesRunning) && !turnsRunAbout
+            && SchemeRules.GoesAcross(intents) ? intents.With([Actions.Run], []) : intents;
+        // What asks whether anything is held still asks of the player's hands, as Redux's own turning about leaves its
+        // controller's buttons as they are.
+        if (turnsRunAbout && AutoRun && !situation.HeldToCartridge)
+            input = (input.IsHeld(Actions.Run) ? input.Without(Actions.Run) : input.With([Actions.Run], [])).HoldingAnything(intents.AnyHeld);
 
         // A scheme that says itself when she runs has her walk there while the run is toggled.
         if (rules.Contains(SchemeRule.SettlesRunning) && shared.RunIsToggled)
@@ -91,6 +100,7 @@ public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
             input = SchemeRules.KeepingAngle(input, situation, StanceOf(situation.State), Angles, shoots: Armed.PressesShot(input));
 
         bool forgetsCharge = Armed.Choose(input, situation, rules.Contains(SchemeRule.ReadiesAmmunition));
+        Armed.ShowChoice(rules.Contains(SchemeRule.ShowsItsChoice) ? ChoiceShown : null);
         shared.Held.Take(input, Armed.Shots, usesScope: Armed.Selected == Equipment.XrayScope);
         input = Codes(BombSpread(Shots(input, situation, forgetsCharge), situation, forgetsCharge));
         if (forgetsCharge)
@@ -112,7 +122,8 @@ public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
             input = input.With([], [Commands.ShootAsAimed]);
         if (input.IsHeld(Actions.AngleUp) && input.IsHeld(Actions.AngleDown))
             input = input.Without(Actions.AngleUp).Without(Actions.AngleDown).With([Actions.AimUp], []);
-        return situation.HeldToCartridge ? input : shared.Rules.AddTo(input, intents, situation, this, shared.Mapping);
+        // The mods' rules are none while play is held to the game's own (SamusSchemes.Shared).
+        return shared.Rules.AddTo(input, intents, situation, this, shared.Mapping);
     }
 
     /// <summary>

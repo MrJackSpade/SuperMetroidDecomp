@@ -32,7 +32,7 @@ internal static partial class AtomicAnimations
         [P.UpLeftTurning] = UpLeftTurn,
         [P.UpRightTurningBack] = Beats.Backwards(UpRightTurn),
         [P.UpLeftTurningBack] = Beats.Backwards(UpLeftTurn),
-    });
+    }, EveryMember.Of<AtomicSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<AtomicSegment, Animation<AtomicSegment>> StartingAt { get; } = new Dictionary<AtomicSegment, Animation<AtomicSegment>>

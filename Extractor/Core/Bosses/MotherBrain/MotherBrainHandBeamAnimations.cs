@@ -32,7 +32,7 @@ internal static partial class MotherBrainHandBeamAnimations
                 Show(EnemyProjectileFrameId.MotherBrainHandBeamOrbWhite, 1),
             ],
             [MotherBrainHandBeamSegment.Delete] = [new Beat.Event(MotherBrainHandBeamCue.Delete)],
-        });
+        }, EveryMember.Of<MotherBrainHandBeamSegment>());
 
     /// <summary>
     /// The beam's animation: its stages (<see cref="Stages"/>) and its deletion, played once; the deleted beam then rests. The charging beam

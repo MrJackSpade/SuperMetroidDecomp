@@ -37,7 +37,7 @@ internal static partial class YappingMawAnimations
         ],
         [P.ChewingDown] = Chewing(EnemyFrameId.YappingMawFacingDownJawsShut, EnemyFrameId.YappingMawFacingDownJawsClosing, EnemyFrameId.YappingMawFacingDownJawsWide),
         [P.CooldownDownLeft] = SideCooldown(YappingMawAim.DownLeft, EnemyFrameId.YappingMawFacingDownLeftJawsShut),
-    });
+    }, EveryMember.Of<YappingMawSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner starts, each segment played whole: an attack's snap, or a

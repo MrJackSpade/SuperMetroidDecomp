@@ -27,13 +27,15 @@ public partial class OptionsMenuMode
     /// <param name="under">Every page another opens, among which its own are found.</param>
     private OptionsPage Tab(OptionsPage kind, OptionsPage[] under)
     {
-        OptionsPage[] grouped = [.. kind.Rows.Select(row => under.FirstOrDefault(page => page.Name == row.Opens && GroupedNow.Contains(page.Name))).OfType<OptionsPage>()];
-        OptionsRow[] own = [.. kind.Rows.Where(row => row.Opens is not { } opens || !GroupedNow.Contains(opens))];
+        Dictionary<string, OptionsPage> named = under.ToDictionary(page => page.Name);
+        OptionsPage[] grouped = [.. kind.Rows.Select(row => row.Opens is { } opens && named.TryGetValue(opens, out OptionsPage? opened) && opened.Grouped ? opened : null).OfType<OptionsPage>()];
+        HashSet<string> groupedNames = [.. grouped.Select(page => page.Name)];
+        OptionsRow[] own = [.. kind.Rows.Where(row => row.Opens is not { } opens || !groupedNames.Contains(opens))];
         string said = string.Join(" ", grouped.Select(page => page.Notice).OfType<string>());
         return kind with
         {
             Heading = Words(ConfigurationPage), Within = null, Notice = said.Length > 0 ? said : kind.Notice,
-            Rows = [.. own, .. grouped.SelectMany(page => page.Rows.Select(row => row with { Group = page.Heading })), .. ModRows(kind.Name)],
+            Rows = [.. own, .. grouped.SelectMany(page => page.Rows.Select(row => row with { Group = page.Heading })), .. ModRows(kind)],
         };
     }
 

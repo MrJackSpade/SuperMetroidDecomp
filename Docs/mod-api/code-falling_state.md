@@ -53,6 +53,20 @@ Sets it: the stance this update's input asks for, taken up once the fall has mov
 | --- | --- | --- |
 | `stance_asked` | something of the game's own, to keep and to give back | The stance this update's input asks for, taken up once the fall has moved. |
 
+#### `self:stance_entered()`
+
+The stance the player was in as the fall began, which the first stance they hold in it changes from.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:set_stance_entered(stance_entered)`
+
+Sets it: the stance the player was in as the fall began, which the first stance they hold in it changes from.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `stance_entered` | something of the game's own, to keep and to give back | The stance the player was in as the fall began, which the first stance they hold in it changes from. |
+
 #### `self:aims_before_turning()`
 
 Whether this update's input is read with up and down before the way behind (passes over behind).
@@ -70,6 +84,12 @@ Sets it: whether this update's input is read with up and down before the way beh
 #### `self:off_floor()`
 
 Whether the player walked off a floor into this fall, and so begins it from rest.
+
+**Gives** boolean.
+
+#### `self:begun_plain()`
+
+Whether the fall begins in the plain stance, aiming level with the arm at rest, whatever is held.
 
 **Gives** boolean.
 

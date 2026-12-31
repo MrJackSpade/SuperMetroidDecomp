@@ -33,6 +33,12 @@ The player is leaving the state.
 | --- | --- | --- |
 | `owner` | player | The player. |
 
+#### `self:aim_held_in_air()`
+
+The aim of the stance held in the air as this update began, which a landing out of this state takes: what the input asked of the stance on the update the player lands is not taken, as the cartridge lands its pose from the one held. Null for a state with no such stance.
+
+**Gives** one of "forward", "diagonal_up", "up", "diagonal_down", "down" or nil.
+
 #### `self:may_land_still(owner)`
 
 Whether a landing out of this state is one that may hold `owner` still (landing holds still): a spin's, or one aiming level.
@@ -133,13 +139,14 @@ Ends a rise at its top, the update after gravity has slowed it past rest, and cu
 | --- | --- | --- |
 | `owner` | player | The jumping player; one not rising is left alone. |
 
-#### `self:set_down(owner)`
+#### `self:set_down(owner, falls_plain?)`
 
 The move of a player whose knockback has ended: they are pressed down once more as one on the ground is, and stand if that met ground, or fall. A game's state that holds the player in a knockback's pose ends so too as it lets them go.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `owner` | player | The player set down. |
+| `falls_plain` | boolean; may be left out | Whether a fall begins in the plain stance, whatever is held (falling state). |
 
 **Gives** player_state: standing, or falling where no ground was met.
 
@@ -436,6 +443,12 @@ The player is leaving the state.
 | --- | --- | --- |
 | `owner` | player | The player. |
 
+#### `aim_held_in_air(self)`
+
+The aim of the stance held in the air as this update began, which a landing out of this state takes: what the input asked of the stance on the update the player lands is not taken, as the cartridge lands its pose from the one held. Null for a state with no such stance.
+
+**Gives** one of "forward", "diagonal_up", "up", "diagonal_down", "down" or nil.
+
 #### `may_land_still(self, owner)`
 
 Whether a landing out of this state is one that may hold `owner` still (landing holds still): a spin's, or one aiming level.
@@ -536,13 +549,14 @@ Ends a rise at its top, the update after gravity has slowed it past rest, and cu
 | --- | --- | --- |
 | `owner` | player | The jumping player; one not rising is left alone. |
 
-#### `set_down(self, owner)`
+#### `set_down(self, owner, falls_plain)`
 
 The move of a player whose knockback has ended: they are pressed down once more as one on the ground is, and stand if that met ground, or fall. A game's state that holds the player in a knockback's pose ends so too as it lets them go.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `owner` | player | The player set down. |
+| `falls_plain` | boolean | Whether a fall begins in the plain stance, whatever is held (falling state). |
 
 **Gives** player_state: standing, or falling where no ground was met.
 

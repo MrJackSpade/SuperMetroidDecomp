@@ -15,7 +15,7 @@ internal static partial class MotherBrainBabyAnimations
         [MotherBrainBabySegment.IdlePulse] = BabyMetroidPulses.Calm<NoAnimationCue>(),
         [MotherBrainBabySegment.DrainingMotherBrain] = BabyMetroidPulses.Draining<NoAnimationCue>(),
         [MotherBrainBabySegment.TakingFatalBlow] = [new AnimationBeat<BabyMetroidFrame, NoAnimationCue>.Frame(BabyMetroidFrame.WideOpen, 128)],
-    });
+    }, EveryMember.Of<MotherBrainBabySegment>());
 
     /// <summary>The animation that starts at each segment: the pulses cycle for good, and the fatal blow holds its pose.</summary>
     internal static IReadOnlyDictionary<MotherBrainBabySegment, Animation<MotherBrainBabySegment>> StartingAt { get; } = new Dictionary<MotherBrainBabySegment, Animation<MotherBrainBabySegment>>

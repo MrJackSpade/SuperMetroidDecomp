@@ -106,7 +106,7 @@ internal static partial class BotwoonAnimations
                 Show(F.BotwoonSpitRingedBright, SpitFrameDuration),
                 Show(F.BotwoonSpitDissolving, SpitFrameDuration),
             ],
-        });
+        }, EveryMember.Of<BotwoonSpitSegment>());
 
     /// <summary>The spit's animation: its frames, cycled for good.</summary>
     internal static Animation<BotwoonSpitSegment> SpitFlight { get; } =

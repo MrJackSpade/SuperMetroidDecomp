@@ -4,7 +4,7 @@ using Godot;
 namespace Addons.DemoExport;
 
 /// <summary>
-/// The Windows diagnostic's export (#4907) carries of the game's things' scenes only those of the title's demos, which is
+/// The desktop diagnostic's export (#4907) carries of the game's things' scenes only those of the title's demos, which is
 /// all a run plays: the folders of the enemies, bosses and objects the demos' rooms name (<see cref="DemoExportPlugin"/>).
 /// Every room and every definition is carried, as the world's rooms are fitted together as a session begins, each door to
 /// the room it leads to and each thing to its scene.

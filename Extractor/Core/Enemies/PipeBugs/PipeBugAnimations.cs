@@ -150,7 +150,7 @@ internal static partial class PipeBugAnimations
             Show(EnemyFrameId.GeegaTiltedFacingRightWingsDown, 1),
             Show(EnemyFrameId.GeegaTiltedFacingRightWingsLevel, 1),
         ],
-    });
+    }, EveryMember.Of<PipeBugSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<PipeBugSegment, Animation<PipeBugSegment>> StartingAt { get; } = Segments.EachLooping(

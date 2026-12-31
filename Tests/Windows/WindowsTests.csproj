@@ -30,15 +30,22 @@
     <!-- The checks of the map editor (Tests/MapEditor), and what they check of it: its mod and what is done to rooms, with none of its window. -->
     <Compile Include="../MapEditor/**/*.cs" />
     <Compile Include="../../MapEditor/mod/**/*.cs;../../MapEditor/rooms/**/*.cs;../../MapEditor/things/**/*.cs;../../MapEditor/tiles/**/*.cs;../../MapEditor/ui/Words.cs" />
-    <EmbeddedResource Include="../../MapEditor/words.json" LogicalName="MapEditor.words.json" />
     <!-- The checks of the diagnostic (Tests/Diagnostic), and what they check of it: plain C#, which no scene names. -->
     <Compile Include="../Diagnostic/**/*.cs" />
-    <Compile Include="../../Diagnostic/Shared/FrameTime.cs;../../Diagnostic/Shared/FrameSummary.cs;../../Diagnostic/Windows/DiagnosticWords.cs;../../Diagnostic/Windows/DiagnosticHost.cs" />
+    <Compile Include="../../Diagnostic/Shared/FrameTime.cs;../../Diagnostic/Shared/FrameSummary.cs;../../Diagnostic/Desktop/DiagnosticWords.cs;../../Diagnostic/Desktop/DiagnosticHost.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Engine/Shared/Scripting/Engine.Scripting.csproj" />
   </ItemGroup>
   <Import Project="../../Engine/Shared/Scripting/Engine.Luau.targets" />
   <Import Project="../../Game/ModVersions.targets" />
+  <PropertyGroup>
+    <!-- The files it carries in itself (Shared/CarriedFiles.targets): the editor's words (MapEditor/ui/Words.cs). -->
+    <CarriedClass>MapEditor.CarriedFiles</CarriedClass>
+  </PropertyGroup>
+  <ItemGroup>
+    <CarriedFile Include="../../MapEditor/words.json" CarriedAs="MapEditor.words.json" />
+  </ItemGroup>
+  <Import Project="../../Shared/CarriedFiles.targets" />
   <Import Project="../../Engine/Godot/GodotProject.targets" />
 </Project>

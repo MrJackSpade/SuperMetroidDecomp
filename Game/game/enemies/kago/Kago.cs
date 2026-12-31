@@ -11,7 +11,8 @@ namespace Game.Enemies;
 
 /// <summary>
 /// A Kago: a hive that sits where it is. Every shot or bomb that lands on it shakes the room and brings out a bug;
-/// after enough of them the hive is gone. A power bomb's blast only hurts it, and enough of them destroy it. The
+/// after enough of them the hive dies as an enemy does, in its death and with its drop, as the cartridge's kills it
+/// ($A8:ABC0). A power bomb's blast only hurts it, and enough of them destroy it. The
 /// bugs are its shots (<see cref="KagoBug"/>), fired by the name "bug". It is solid to Samus, who is stopped
 /// by it and can stand on it. Its touch takes no energy and is a touch all the same: a Samus who has sunk into it,
 /// as by curling up just above it, is left safe for a while and knocked back if her state lets her be.
@@ -77,8 +78,8 @@ public partial class Kago : Enemy
     protected virtual bool Answers(Hit hit) => !hit.Carries(new HitKind(HitKinds.PowerBomb));
 
     /// <summary>
-    /// Answers a hit: the room shakes, a bug comes out, and the hive goes once it has taken enough, counted among the
-    /// room's killed. One the hit is killing already dies of it instead.
+    /// Answers a hit: the room shakes, a bug comes out, and the hive dies once it has taken enough, in the death no hit
+    /// decides, as the cartridge's kills it whatever hit it (<c>$A8:ABBD</c>). One the hit is killing already dies of it instead.
     /// </summary>
     /// <param name="dying">Whether the hit has emptied its health, so that its death takes it away and not this count.</param>
     protected virtual void Struck(bool dying)
@@ -87,25 +88,25 @@ public partial class Kago : Enemy
         if (_hits == 0)
             Play("fast");
         _hits++;
-        if (_hits > HitCount && !dying)
-        {
-            Room.MarkGone(Name);
-            CountAsKilled();
-            Vanish();
-        }
+        // The hit that kills it lets its last bug out where its place, emptied by the death, puts it: the room's corner, as
+        // the cartridge reads the place of the hive after its death has cleared it ($A8:ABCD).
+        bool dies = _hits > HitCount && !dying;
+        if (dies)
+            DieUnstruck();
 
-        LetOutBug();
+        LetOutBug(dies ? PixelPosition.FromWhole(0, 0) : Position);
     }
 
     /// <summary>
     /// Lets out a bug, the last hit's as well: one of its shots, which holds one of the room's places while it
     /// lives. With none free no bug comes out.
     /// </summary>
-    protected virtual void LetOutBug()
+    /// <param name="at">Where it comes out: where the hive is, or where its emptied place puts the last one.</param>
+    protected virtual void LetOutBug(PixelPosition at)
     {
         if (!Room.HasFreePlace)
             return;
-        Projectile bug = Fire("bug", Position, PixelVelocity.Zero);
+        Projectile bug = Fire("bug", at, PixelVelocity.Zero);
 
         // A bug sets no speed of its own as it comes out: it has the speed its place's last holder left there, in
         // this room or the one before, until its first jump gives it one. It does not move by it; it is what the

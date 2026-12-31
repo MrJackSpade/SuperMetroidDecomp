@@ -140,10 +140,12 @@ public partial class Samus
     {
         // Settling from a landing, gathering a jump, crouching down and standing up hold her arm at heights of their
         // own, as the cartridge's poses do; the turn a moonwalk makes with the jump has its own look, and its heights
-        // with it. Coming out of the ball is a change she cannot fire through, and has none.
+        // with it. Coming out of the ball is a change she cannot fire through, and has none. On the update after a knockback
+        // set her down on her feet she holds the cartridge's landing pose its knockback ends in ($91:E9BD), and fires from it.
         string look = State switch
         {
             StandingState { IsSettling: true } => LandingHeights,
+            StandingState when MovedAs is KnockedBackState => LandingHeights,
             JumpingState jump when ReferenceEquals(jump, _gatheringJump) => JumpStartHeights,
             ChangingPostureState { CanAttack: true, Then: CrouchingState } => CrouchChangeHeights,
             ChangingPostureState { CanAttack: true, Then: StandingState } => StandChangeHeights,

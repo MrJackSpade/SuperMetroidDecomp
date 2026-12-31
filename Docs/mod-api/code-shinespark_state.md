@@ -13,6 +13,20 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### shinespark_state: what you can call
 
+#### `self:crash()`
+
+The stage of the crash, by its name: "expanding" as the echoes go out, "circling" as they go round her, "contracting" as they are drawn in, and "holding" once they are in. Set, the crash goes on from the start of that stage.
+
+**Gives** text.
+
+#### `self:set_crash(crash)`
+
+Sets it: the stage of the crash, by its name: "expanding" as the echoes go out, "circling" as they go round her, "contracting" as they are drawn in, and "holding" once they are in. Set, the crash goes on from the start of that stage.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `crash` | text | The stage of the crash, by its name: "expanding" as the echoes go out, "circling" as they go round her, "contracting" as they are drawn in, and "holding" once they are in. Set, the crash goes on from the start of that stage. |
+
 #### `self:look()`
 
 The look the player is shown in, by its name.
@@ -268,7 +282,7 @@ Sets it: the state the step of its stage answered this update; none where the sh
 | --- | --- | --- |
 | `next` | player_state; may be left out | The state the step of its stage answered this update; none where the shinespark goes on. |
 
-#### `self:crash()`
+#### `self:crash_field()`
 
 What the crash's echoes are doing, once it has crashed, each stage of it a state of its own.
 
@@ -457,6 +471,12 @@ Sets it: whether she had her run's momentum as the windup began, which the first
 | `momentum_to_let_go` | boolean | Whether she had her run's momentum as the windup began, which the first update of it that launches nothing lets go. |
 
 ### shinespark_state: what your code may give
+
+#### `crash(self)`
+
+The stage of the crash, by its name: "expanding" as the echoes go out, "circling" as they go round her, "contracting" as they are drawn in, and "holding" once they are in. Set, the crash goes on from the start of that stage.
+
+**Gives** text.
 
 #### `look(self)`
 

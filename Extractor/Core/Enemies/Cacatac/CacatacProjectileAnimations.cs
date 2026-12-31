@@ -24,7 +24,7 @@ internal static partial class CacatacProjectileAnimations
         [P.Down] = [Hold(EnemyProjectileFrameId.CacatacSpikeDown)],
         [P.DownRight] = [Hold(EnemyProjectileFrameId.CacatacSpikeDownRight)],
         [P.RightFacingDown] = [Hold(EnemyProjectileFrameId.CacatacSpikeRightLow)],
-    });
+    }, EveryMember.Of<CacatacSpikeDirection>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at: each spike a still picture (#2275).</summary>
     internal static IdentityTable<CacatacSpikeDirection, Animation<CacatacSpikeDirection>> StartingAt { get; } = new(Segments.EachEnding(AnimationEnd.Holds,

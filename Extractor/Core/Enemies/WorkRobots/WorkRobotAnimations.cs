@@ -139,7 +139,7 @@ internal static partial class WorkRobotAnimations
         ],
         [P.FacingRightLaserShotRecoil] = Recoil(WorkRobotFoot.RightNear, WorkRobotFoot.RightFar, WorkRobotMoveStepDefinitions.RightBackwardWatchingLedges),
         [P.ApproachingFallLeft] = ApproachingFall(WorkRobotFoot.LeftNear),
-    });
+    }, EveryMember.Of<WorkRobotSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at. The wall, shot-ahead and shot-behind

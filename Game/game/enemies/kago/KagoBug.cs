@@ -39,8 +39,12 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
     /// <summary>Whether it has been far enough from its hive for shots to land on it; once it has, they always may.</summary>
     private bool _clear;
 
-    /// <summary>Where it came out, which is where its hive is: what it jumps back toward and is clear of.</summary>
-    private PixelPosition _hiveAt;
+    /// <summary>
+    /// Where its hive is, what it jumps back toward and is clear of, read as the cartridge reads its hive's place on each
+    /// jump ($86:D1EA): the hive's own while it stands; once it has died, the room's corner, which its emptied place holds.
+    /// </summary>
+    protected virtual PixelPosition HiveAt =>
+        Launcher is Enemy hive && GodotObject.IsInstanceValid(hive) && !hive.IsDead ? hive.Position : PixelPosition.FromWhole(0, 0);
 
     /// <summary>It moves itself against the blocks; its speed is what it leaves its place with.</summary>
     protected override bool MovesItself => true;
@@ -62,9 +66,7 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        // It comes out where its hive is. Its first wait is a few updates longer by chance, read from the number
-        // last drawn rather than a fresh one.
-        _hiveAt = Position;
+        // Its first wait is a few updates longer by chance, read from the number last drawn rather than a fresh one.
         _wait = Countdown.Of(Values.ShortestWait + room.Random.Last.Part(0, 3));
         _untilSound = Countdown.Of(_wait.Remaining + Values.FirstSoundAfter);
     }
@@ -217,7 +219,7 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
         CheckClear();
         RandomDraw last = room.Random.Last;
         int up = Values.JumpSpeed + last.Part(8, 2);
-        int toHive = _hiveAt.X.Whole - Position.X.Whole;
+        int toHive = HiveAt.X.Whole - Position.X.Whole;
         bool left = Math.Abs(toHive) >= Values.HomingDistance ? toHive < 0 : last.Part(8, 1) == 1;
         Pixels across = Pixels.FromNumber(Values.AcrossSpeed);
         Velocity = new PixelVelocity(left ? -across : across, -Pixels.FromWhole(up));
@@ -230,7 +232,7 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
     /// </summary>
     protected virtual void CheckClear()
     {
-        if (Math.Abs(_hiveAt.X.Whole - Position.X.Whole) >= Values.ClearDistance)
+        if (Math.Abs(HiveAt.X.Whole - Position.X.Whole) >= Values.ClearDistance)
             _clear = true;
     }
 

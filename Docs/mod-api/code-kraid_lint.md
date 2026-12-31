@@ -111,7 +111,7 @@ Puts it at a place across the room, at the height it is at.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `x` | whole number | How far across, in whole pixels; no part of a pixel is kept. |
+| `x` | whole number | How far across, in whole pixels; the part of a pixel it has is kept, as the cartridge sets only the whole of its place, which its last flight left a half over. |
 
 #### `self:kraid()`
 
@@ -355,4 +355,4 @@ Puts it at a place across the room, at the height it is at.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `x` | whole number | How far across, in whole pixels; no part of a pixel is kept. |
+| `x` | whole number | How far across, in whole pixels; the part of a pixel it has is kept, as the cartridge sets only the whole of its place, which its last flight left a half over. |

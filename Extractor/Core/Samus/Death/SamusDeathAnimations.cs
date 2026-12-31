@@ -22,7 +22,7 @@ internal static partial class SamusDeathAnimations
                 new AnimationBeat<SamusDeathShade, NoAnimationCue>.Frame(SamusDeathShade.Second, SamusDeathSequenceDefinitions.SecondFlashShadeUpdates),
                 new AnimationBeat<SamusDeathShade, NoAnimationCue>.Frame(SamusDeathShade.First, SamusDeathSequenceDefinitions.FirstFlashShadeUpdates),
             ],
-        });
+        }, EveryMember.Of<SamusDeathFlashSegment>());
 
     /// <summary>The suit explosion's pictures, each with the updates it shows for.</summary>
     internal static AnimationSegments<SamusDeathExplosionSegment, E, NoAnimationCue> ExplosionSegments { get; } = new(
@@ -34,7 +34,7 @@ internal static partial class SamusDeathAnimations
                 Picture(E.PiecesSpreading, 5), Picture(E.PiecesScattered, 5), Picture(E.SuitlessHairStreaming, 6),
                 Picture(E.SuitlessHairGleaming, 6), Picture(E.SuitlessHairDimming, 80),
             ],
-        });
+        }, EveryMember.Of<SamusDeathExplosionSegment>());
 
     /// <summary>Shows explosion picture <paramref name="frame"/> for <paramref name="updates"/> updates.</summary>
     /// <param name="frame">How far the suit's explosion has gone.</param>

@@ -42,7 +42,7 @@ internal static partial class ChozoStatueAnimations
             .. Release(ChozoStatueHand.WreckedShip),
             Cue(new ChozoStatueCue.Signal(K.ReleaseSamus)),
         ],
-    });
+    }, EveryMember.Of<ChozoStatueSegment>());
 
     /// <summary>How many times the Lower Norfair statue flexes its fingers before it releases Samus.</summary>
     private const int LowerNorfairFlexes = 5;

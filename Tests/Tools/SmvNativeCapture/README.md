@@ -29,7 +29,9 @@ diagnosis. The trace format and the per-movie `NAME` are described in
 The adapter alone is `ridley_capture.exe ROM MOVIE OUTPUT_DIRECTORY SNAPSHOTS`, where
 `SNAPSHOTS` is a comma-separated list of source frames whose WRAM is also written whole;
 the terminal checkpoint is always captured even if the list omits it.
-The source ROM must be the pinned J/U revision; the converter checks its hash.
+The source ROM must be the pinned J/U revision, or a ROM hack the converter knows (`RecordedRoms` in `../SmvUpdates`,
+#5894), whose code leaves the boundaries below where the cartridge has them; the converter checks its hash, and records the
+project's mods, and their scheme, that the game plays the movie with.
 
 `frame_capture.exe ROM MOVIE OUTPUT_DIRECTORY FRAMES` is built beside it from the same instrumented checkout and
 writes the picture the console showed on each requested source frame as `frame-N.png` (256 by 224, as Snes9x drew it),

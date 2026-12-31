@@ -27,7 +27,7 @@ internal static partial class BlueBrinstarFaceBlockAnimations
             Show(EnemyFrameId.BlueBrinstarFaceBlockLookingRight, 16),
         ],
         [P.LookingAhead] = [Hold(EnemyFrameId.FaceBlockNeutral)],
-    });
+    }, EveryMember.Of<BlueBrinstarFaceBlockSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<BlueBrinstarFaceBlockSegment, Animation<BlueBrinstarFaceBlockSegment>> StartingAt { get; } = new Dictionary<BlueBrinstarFaceBlockSegment, Animation<BlueBrinstarFaceBlockSegment>>

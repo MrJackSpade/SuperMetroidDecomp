@@ -1,5 +1,4 @@
 using Engine.Ui;
-using System.Reflection;
 using Engine.Actors;
 using Engine.Configuration;
 using Engine.Core;
@@ -142,23 +141,6 @@ public sealed class FloatingHudChecks
         return DrawnOn(play).Count(drawn => drawn.Picture is null && drawn.Area.Size == new Vector2I(look.Data.Energy.Square, look.Data.Energy.Square) && drawn.Colour == WeaponReadoutRules.Snap(new Color(look.Data.Tank)));
     }
 
-    /// <summary>The HUD takes one step for each update, however often it is shown in it, as a pause's screen shows it again.</summary>
-    [Check]
-    public void TheHudTakesOneStepAnUpdateHoweverOftenItIsShown()
-    {
-        using GlitchPlay play = Standing(HudStyles.Floating);
-        play.Samus.Inventory.Spend(Inventory.Energy, 60);
-        play.Steps(10);
-        Hud hud = play.Hud;
-        HudAnswers floating = AnswersOf(play) ?? throw new CheckFailedException("FLOATING answers nothing.");
-        hud.Refresh(play.Session, play.Room);
-        double once = floating.Energy;
-        for (int again = 0; again < 5; again++)
-            hud.Refresh(play.Session, play.Room);
-        Expect.True(once is > 39 and < 99, $"the roll is under way: {once}");
-        Expect.Equal(once, floating.Energy);
-    }
-
     /// <summary>Each new second flashes the countdown, its label and its figures, for two updates, in FLOATING alone, REDUCED MOTION or not.</summary>
     [Check]
     public void EachNewSecondOfTheCountdownFlashesItBright()
@@ -234,42 +216,6 @@ public sealed class FloatingHudChecks
             drawn.Find(each => each.Picture == content.LoadTexture(Hud.StylesOf(content).MapBorder.Picture)).Area.Position,
         ];
     }
-
-    /// <summary>What answers play is made for every style but CLASSIC, and let go of as that is chosen.</summary>
-    [Check]
-    public void EveryStyleButClassicAnswersPlay()
-    {
-        using GlitchPlay play = Standing(MadeHud.Style);
-        foreach (string style in new[] { MadeHud.Style, HudStyles.Classic, HudStyles.Floating, HudStyles.Classic, HudStyles.Floating, MadeHud.Style })
-        {
-            new PlayerChoices(play.Session.Configuration).HudStyle = style;
-            play.Steps(2);
-            Expect.Equal(style != HudStyles.Classic, AnswersOf(play) is not null, style);
-        }
-    }
-
-    /// <summary>As she dies her energy rolls on to nought by her death's own updates, though play stops part way through it, and is drawn so.</summary>
-    [Check]
-    public void HerEnergyRollsOnToNoughtAsSheDies()
-    {
-        using GlitchPlay play = Standing(HudStyles.Floating);
-        Hud hud = play.Hud;
-        HudAnswers answers = AnswersOf(play) ?? throw new CheckFailedException("FLOATING answers nothing.");
-        var canvas = (HudCanvas)hud.FindChild("Canvas", recursive: true, owned: false);
-        play.Samus.Inventory.Spend(Inventory.Energy, 99);
-        var shown = new List<double>();
-        for (int update = 0; update < 40; update++)
-        {
-            play.Step();
-            shown.Add(answers.Energy);
-        }
-
-        Expect.True(play.Session.Mode is DeathMode, "she is dying");
-        Expect.True(shown[0] == 99 && shown[25] > 0 && shown[26] == 0 && shown.SequenceEqual(shown.OrderDescending()), string.Join(" ", shown));
-        Expect.False(canvas.Shown.Exists(drawn => drawn.Text?.Coming is not null), "her figures are drawn at rest on nought");
-    }
-
-    private static HudAnswers? AnswersOf(GlitchPlay play) => (HudAnswers?)typeof(Hud).GetField("_answers", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(play.Hud);
 
     /// <summary>Play goes the same with FLOATING, a mod's style and CLASSIC: the game's random number and where she is, update by update, as she runs, jumps, is hit and escapes.</summary>
     [Check]

@@ -190,6 +190,24 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
     /// <returns>The jump.</returns>
     protected virtual PlayerState Straightened(Player owner, AirStance stance) => JumpingState.Of(owner, stance);
 
+    /// <summary>
+    /// Whether a shot held, and not pressed afresh, with a way to aim held straightens her aiming that way, before a jump
+    /// held with the way ahead spins her on: the cartridge's lists of a spin's poses hold those entries ($91:A46E). A game
+    /// whose lists hold none says no, and the shot held then changes nothing of the spin.
+    /// </summary>
+    /// <param name="owner">Samus, spinning.</param>
+    /// <returns>Whether it does.</returns>
+    protected virtual bool HeldShotAims(Player owner) => true;
+
+    /// <summary>
+    /// Whether up with the up angle straightens her aiming up, and the down angle aiming diagonally down, before a jump held
+    /// with the way ahead spins her on. The cartridge's lists of a spin's poses take the spin first ($91:A46E); a game whose
+    /// lists take those first says yes.
+    /// </summary>
+    /// <param name="owner">Samus, spinning.</param>
+    /// <returns>Whether they do.</returns>
+    protected virtual bool AnglesComeBeforeSpinning(Player owner) => false;
+
     /// <inheritdoc/>
     public override PlayerState? Asked(Player owner)
     {
@@ -208,14 +226,24 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
             return Straightened(owner, asked != Aim.Forward && input.WasPressed(Commands.ShootAsAimed) ? new AirStance(asked) : new AirStance(Aim.Forward, AirArm.Out));
         }
 
-        if (attack && up)
-            return Straightened(owner, new AirStance(Aim.Up));
-        if (attack && down)
-            return Straightened(owner, new AirStance(Aim.Down));
-        if (attack && angleUp)
-            return Straightened(owner, new AirStance(Aim.DiagonalUp));
-        if (attack && angleDown)
-            return Straightened(owner, new AirStance(Aim.DiagonalDown));
+        if (attack && HeldShotAims(owner))
+        {
+            if (up)
+                return Straightened(owner, new AirStance(Aim.Up));
+            if (down)
+                return Straightened(owner, new AirStance(Aim.Down));
+            if (angleUp)
+                return Straightened(owner, new AirStance(Aim.DiagonalUp));
+            if (angleDown)
+                return Straightened(owner, new AirStance(Aim.DiagonalDown));
+        }
+        if (AnglesComeBeforeSpinning(owner))
+        {
+            if (up && angleUp)
+                return Straightened(owner, new AirStance(Aim.Up));
+            if (angleDown)
+                return Straightened(owner, new AirStance(Aim.DiagonalDown));
+        }
         if (forward && input.IsHeld(GameAction.Jump))
             return Spinning(owner);
         if (up)

@@ -1173,7 +1173,7 @@ It has all a [RoomObject](#roomobject) has, and:
 
 ## Kago
 
-A Kago: a hive that sits where it is. Every shot or bomb that lands on it shakes the room and brings out a bug; after enough of them the hive is gone. A power bomb's blast only hurts it, and enough of them destroy it. The bugs are its shots (kago bug), fired by the name "bug". It is solid to Samus, who is stopped by it and can stand on it. Its touch takes no energy and is a touch all the same: a Samus who has sunk into it, as by curling up just above it, is left safe for a while and knocked back if her state lets her be.
+A Kago: a hive that sits where it is. Every shot or bomb that lands on it shakes the room and brings out a bug; after enough of them the hive dies as an enemy does, in its death and with its drop, as the cartridge's kills it ($A8:ABC0). A power bomb's blast only hurts it, and enough of them destroy it. The bugs are its shots (kago bug), fired by the name "bug". It is solid to Samus, who is stopped by it and can stand on it. Its touch takes no energy and is a touch all the same: a Samus who has sunk into it, as by curling up just above it, is left safe for a while and knocked back if her state lets her be.
 
 It has all a [Enemy](#enemy) has, and:
 
@@ -2369,7 +2369,7 @@ It has all a [Enemy](#enemy) has, and:
 
 ## YappingMaw
 
-A Yapping Maw: a mouth on a long neck, rooted in the floor or the ceiling. When Samus comes within reach it darts out at her; if it catches her it holds her, helpless, while it draws back and chews, and then lets her go. Frozen or killed, it lets go at once.
+A Yapping Maw: a mouth on a long neck, rooted in the floor or the ceiling. When Samus comes within reach it darts out at her; if it catches her it holds her, helpless, while it draws back and chews, and then lets her go, at the end of the update, once she has been held through her move of it, as the cartridge's Maw acts after Samus. Frozen or killed, it lets go at once.
 
 It has all a [Enemy](#enemy) has, and:
 

@@ -1,0 +1,61 @@
+<Project>
+  <!-- The files a program carries in itself, written into its code as it is built: each as base64 text, kept as UTF-8 (a
+       "..."u8 literal, which the assembly holds as data and not among its strings), and decoded as it is asked for. Nothing
+       is embedded and read back through the assembly, which would be reflection (the owner's order, 2026-12-30, "I wanted
+       ALL reflection banned"). A compiler extension could not do it: it may read no file, and is given others' as text alone.
+
+       A project imports this and lists what it carries, each by the name it is asked for by:
+         <CarriedFile Include="path" CarriedAs="name" />
+       and names the class they are written into, which nothing else declares:
+         <CarriedClass>Its.Namespace.CarriedFiles</CarriedClass>
+       The class gives the names, in order (Names), and a file by its name (Of). -->
+  <ItemGroup>
+    <!-- Named among what the project builds in, so that a change of one builds it again (Tools/build-godot.ps1). -->
+    <AdditionalFiles Include="@(CarriedFile)" />
+  </ItemGroup>
+
+  <!-- Each file's base64 text, by its name. A task reads the files, as MSBuild's own functions read no file's bytes: File's
+       ReadAllBytes is not among those a .NET 10 build may call (MSB4185), though a .NET 11 one allows it. -->
+  <UsingTask TaskName="ReadCarriedFiles" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Read ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Read = new Microsoft.Build.Framework.ITaskItem[Files.Length];
+        for (int i = 0; i < Files.Length; i++)
+        {
+            var entry = new Microsoft.Build.Utilities.TaskItem(Files[i].GetMetadata("CarriedAs"));
+            entry.SetMetadata("Base64", System.Convert.ToBase64String(System.IO.File.ReadAllBytes(Files[i].GetMetadata("FullPath"))));
+            Read[i] = entry;
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="ReadCarriedFile" Condition=" '@(CarriedFile)' != '' ">
+    <ReadCarriedFiles Files="@(CarriedFile)">
+      <Output TaskParameter="Read" ItemName="_CarriedEntry" />
+    </ReadCarriedFiles>
+  </Target>
+
+  <Target Name="WriteCarriedFiles" BeforeTargets="CoreCompile" DependsOnTargets="ReadCarriedFile" Condition=" '@(CarriedFile)' != '' "
+          Inputs="@(CarriedFile);$(MSBuildThisFileFullPath);$(MSBuildProjectFullPath)" Outputs="$(IntermediateOutputPath)CarriedFiles.g.cs">
+    <Error Condition=" '$(CarriedClass)' == '' or !$(CarriedClass.Contains('.')) " Text="$(MSBuildProjectName) carries files and names no CarriedClass, as Its.Namespace.CarriedFiles." />
+    <Error Condition=" '%(CarriedFile.CarriedAs)' == '' " Text="%(CarriedFile.Identity) is carried by no name (CarriedAs)." />
+    <PropertyGroup>
+      <_CarriedNamespace>$(CarriedClass.Substring(0, $(CarriedClass.LastIndexOf('.'))))</_CarriedNamespace>
+      <_CarriedName>$(CarriedClass.Substring($([MSBuild]::Add($(CarriedClass.LastIndexOf('.')), 1))))</_CarriedName>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CarriedNameLine Include="@(_CarriedEntry->'        &quot;%(Identity)&quot;,')" />
+      <_CarriedFileLine Include="@(_CarriedEntry->'        &quot;%(Identity)&quot; =&gt; &quot;%(Base64)&quot;u8,')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)CarriedFiles.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="// &lt;auto-generated/&gt; by Shared/CarriedFiles.targets: the files $(MSBuildProjectName) carries in itself.;#nullable enable;namespace $(_CarriedNamespace)%3B;;/// &lt;summary&gt;The files the program carries in itself, written into its code as it was built.&lt;/summary&gt;;internal static class $(_CarriedName);{;    /// &lt;summary&gt;The names of the files, in order.&lt;/summary&gt;;    internal static global::System.Collections.Generic.IReadOnlyList&lt;string&gt; Names { get%3B } = [.. global::System.Linq.Enumerable.Order(new[];    {;@(_CarriedNameLine);    }, global::System.StringComparer.Ordinal)]%3B;;    /// &lt;summary&gt;The whole of the file carried by &lt;paramref name=&quot;name&quot;/&gt;.&lt;/summary&gt;;    /// &lt;param name=&quot;name&quot;&gt;Its name.&lt;/param&gt;;    /// &lt;exception cref=&quot;global::System.InvalidOperationException&quot;&gt;No file is carried by that name.&lt;/exception&gt;;    internal static byte[] Of(string name);    {;        if (!global::System.Linq.Enumerable.Contains(Names, name));            throw new global::System.InvalidOperationException($&quot;The program carries no file {name}.&quot;)%3B;        global::System.ReadOnlySpan&lt;byte&gt; base64 = name switch;        {;@(_CarriedFileLine);            _ =&gt; default,;        }%3B;        byte[] file = new byte[global::System.Buffers.Text.Base64.GetMaxDecodedFromUtf8Length(base64.Length)]%3B;        global::System.Buffers.Text.Base64.DecodeFromUtf8(base64, file, out _, out int written)%3B;        return file[..written]%3B;    };}" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)CarriedFiles.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

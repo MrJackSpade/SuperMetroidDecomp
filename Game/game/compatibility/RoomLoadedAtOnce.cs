@@ -1,6 +1,6 @@
 namespace Game.Compatibility;
 
-/// <summary>The game's own pace: a room is loaded at once, its main loop's turn and its enemies with it.</summary>
+/// <summary>The game's own pace: a room is loaded at once, its main loop's turn, its enemies and the rest of it with it.</summary>
 public sealed class RoomLoadedAtOnce : IRoomLoadPace
 {
     /// <summary>The one there is.</summary>
@@ -16,4 +16,7 @@ public sealed class RoomLoadedAtOnce : IRoomLoadPace
 
     /// <inheritdoc/>
     public int UpdatesBeforeEnemies => 0;
+
+    /// <inheritdoc/>
+    public int UpdatesBeforeLoadEnds => 0;
 }

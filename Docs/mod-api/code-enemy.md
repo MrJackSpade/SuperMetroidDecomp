@@ -629,6 +629,16 @@ Whether the part `part` has played its timeline to its end; a part that plays no
 
 **Gives** boolean: true once its timeline has ended, and for a part that plays none.
 
+#### `self:part_began_step(part)`
+
+Whether the part `part` has just begun a step, no update having fallen in it yet (is at step start).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text | The part's name. |
+
+**Gives** boolean: true where it has; false for a part not played.
+
 #### `self:part_shown(part)`
 
 The step the part `part` shows now; null for a part that plays nothing.
@@ -648,6 +658,27 @@ Begins the part `part` on the timeline named `timeline`, from its start. Naming 
 | `part` | text | The part's name, which its visual has too. |
 | `timeline` | text | The timeline, by its name in the enemy's data. |
 | `restart` | boolean; may be left out | Whether to begin it again where the part is on it already. |
+
+#### `self:follow_part_after_holding(part, timeline, updates, from_step)`
+
+Has the part `part` go on from step `from_step` of the timeline named `timeline` once what it shows has been held `updates` more updates (follow after holding).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text | The part's name, which must be playing. |
+| `timeline` | text | The timeline, by its name in the enemy's data. |
+| `updates` | whole number | How many updates what it shows is held, at least 1. |
+| `from_step` | whole number | The step it goes on from; the number of the timeline's steps for none. |
+
+#### `self:part_next_picture(part)`
+
+The picture of the step after the one the part `part` is on, or its loop's first; null where none follows or it plays nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text | The part's name. |
+
+**Gives** text or nil: the picture's path.
 
 #### `self:on_part_played(part, timeline)`
 
@@ -1127,7 +1158,7 @@ Whether the player is safe from being taken by it now. A player still safe from 
 
 #### `self:touch_player()`
 
-Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
+Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). Where their safety outlasts the attack (safety outlasts attack) it is kept, and the touch is looked for all the same, so that the attack strikes. A player still safe from a hurt, whose body is no attack, is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
 
 #### `self:own_size()`
 
@@ -1186,6 +1217,18 @@ Strikes the player with the enemy's body for `damage`, as its touch does: they a
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `damage` | whole number | The energy it takes before the player's suits lessen it, a whole number from 0 up. |
+
+**Gives** boolean: whether it hurt the player: false where they were safe from hits, or struck the enemy instead.
+
+#### `self:strike_player_from(damage, from_x, from_y)`
+
+Strikes the player as strike player does, from `from`: they are knocked away from that place, as from a part of the enemy that stands apart from it, as the cartridge's enemies of many parts are each an enemy.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `damage` | whole number | The energy it takes before the player's suits lessen it, a whole number from 0 up. |
+| `from_x` | number | Where in the room the strike comes from. Across. |
+| `from_y` | number | Where in the room the strike comes from. Down. |
 
 **Gives** boolean: whether it hurt the player: false where they were safe from hits, or struck the enemy instead.
 
@@ -1402,6 +1445,12 @@ Sets it: whether it stops behaving while it flashes from being hurt.
 | --- | --- | --- |
 | `stunned_while_hurt` | boolean | Whether it stops behaving while it flashes from being hurt. |
 
+#### `self:hurt_spares_the_turn_it_lands_on()`
+
+Whether a hurt that stuns it leaves it the rest of the turn the hit lands on, holding it from the turn after: for a kind that tries the player's shots itself, as the first thing it does, and goes on with its turn once one has hurt it. The hurt ends when it would have. No enemy does unless its kind says so.
+
+**Gives** boolean.
+
 #### `self:position()`
 
 Where it is, exactly.
@@ -1451,6 +1500,12 @@ Sets it: the way it faces.
 The room it is in.
 
 **Gives** room.
+
+#### `self:id()`
+
+Its id: 32 bits, the same in every game played with the same mods, so that one game can name it to another. The low 16 bits are the thing placed in the world it is, or was made from in play; the high 16 which thing made from that it is, 0 for the placed thing itself. -1 while it is in no room, or one of no world.
+
+**Gives** whole number.
 
 #### `self:health()`
 
@@ -3149,6 +3204,16 @@ Whether the part `part` has played its timeline to its end; a part that plays no
 
 **Gives** boolean: true once its timeline has ended, and for a part that plays none.
 
+#### `part_began_step(self, part)`
+
+Whether the part `part` has just begun a step, no update having fallen in it yet (is at step start).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text | The part's name. |
+
+**Gives** boolean: true where it has; false for a part not played.
+
 #### `part_shown(self, part)`
 
 The step the part `part` shows now; null for a part that plays nothing.
@@ -3168,6 +3233,27 @@ Begins the part `part` on the timeline named `timeline`, from its start. Naming 
 | `part` | text | The part's name, which its visual has too. |
 | `timeline` | text | The timeline, by its name in the enemy's data. |
 | `restart` | boolean | Whether to begin it again where the part is on it already. |
+
+#### `follow_part_after_holding(self, part, timeline, updates, from_step)`
+
+Has the part `part` go on from step `from_step` of the timeline named `timeline` once what it shows has been held `updates` more updates (follow after holding).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text | The part's name, which must be playing. |
+| `timeline` | text | The timeline, by its name in the enemy's data. |
+| `updates` | whole number | How many updates what it shows is held, at least 1. |
+| `from_step` | whole number | The step it goes on from; the number of the timeline's steps for none. |
+
+#### `part_next_picture(self, part)`
+
+The picture of the step after the one the part `part` is on, or its loop's first; null where none follows or it plays nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `part` | text | The part's name. |
+
+**Gives** text or nil: the picture's path.
 
 #### `on_part_played(self, part, timeline)`
 
@@ -3623,7 +3709,7 @@ Whether the player is safe from being taken by it now. A player still safe from 
 
 #### `touch_player(self)`
 
-Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). A player still safe from a hurt is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
+Lets the enemy touch the player if a part of it overlaps the player's body. A player whose body is itself an attack is kept safe from no enemy by an earlier hurt: as an enemy takes its turn to touch, whatever safety a hurt left the player ends, whether or not the two then meet; where the game's rules say so, one that shows no picture leaves it (unseen enemy leaves safety). Where their safety outlasts the attack (safety outlasts attack) it is kept, and the touch is looked for all the same, so that the attack strikes. A player still safe from a hurt, whose body is no attack, is not touched at all: the touch is not looked for, and nothing the enemy does on touching them happens.
 
 #### `own_size(self)`
 
@@ -3682,6 +3768,18 @@ Strikes the player with the enemy's body for `damage`, as its touch does: they a
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `damage` | whole number | The energy it takes before the player's suits lessen it, a whole number from 0 up. |
+
+**Gives** boolean: whether it hurt the player: false where they were safe from hits, or struck the enemy instead.
+
+#### `strike_player_from(self, damage, from_x, from_y)`
+
+Strikes the player as strike player does, from `from`: they are knocked away from that place, as from a part of the enemy that stands apart from it, as the cartridge's enemies of many parts are each an enemy.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `damage` | whole number | The energy it takes before the player's suits lessen it, a whole number from 0 up. |
+| `from_x` | number | Where in the room the strike comes from. Across. |
+| `from_y` | number | Where in the room the strike comes from. Down. |
 
 **Gives** boolean: whether it hurt the player: false where they were safe from hits, or struck the enemy instead.
 
@@ -3834,6 +3932,12 @@ Whether it stops behaving while it flashes from being hurt.
 
 **Gives** boolean.
 
+#### `hurt_spares_the_turn_it_lands_on(self)`
+
+Whether a hurt that stuns it leaves it the rest of the turn the hit lands on, holding it from the turn after: for a kind that tries the player's shots itself, as the first thing it does, and goes on with its turn once one has hurt it. The hurt ends when it would have. No enemy does unless its kind says so.
+
+**Gives** boolean.
+
 #### `position(self)`
 
 Where it is, exactly.
@@ -3857,6 +3961,12 @@ The way it faces.
 The room it is in.
 
 **Gives** room.
+
+#### `id(self)`
+
+Its id: 32 bits, the same in every game played with the same mods, so that one game can name it to another. The low 16 bits are the thing placed in the world it is, or was made from in play; the high 16 which thing made from that it is, 0 for the placed thing itself. -1 while it is in no room, or one of no world.
+
+**Gives** whole number.
 
 #### `health(self)`
 

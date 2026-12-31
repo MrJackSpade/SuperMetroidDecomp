@@ -6,7 +6,8 @@ namespace Game.Tests.Movies;
 /// The pace of a room's load a movie's host gives the game: what the console the recording was made on took. The
 /// recording's list of updates shows it: after the update a door's passage loads its room on, the scroll goes on by
 /// itself until the cartridge's main loop turns again, and the updates say how many of the room's enemies the
-/// loader had set up by each.
+/// loader had set up by each. The main loop turns once more two updates after the door goes on from its scroll, which it
+/// does once both the load and the scroll are over: the update between is the one the game aligns Samus on.
 /// </summary>
 internal sealed class CapturedRoomLoadPace : IRoomLoadPace
 {
@@ -53,6 +54,22 @@ internal sealed class CapturedRoomLoadPace : IRoomLoadPace
             }
 
             return 0;
+        }
+    }
+
+    /// <inheritdoc/>
+    public int UpdatesBeforeLoadEnds
+    {
+        get
+        {
+            int turn = Turn;
+            for (int index = turn + 1; index < _updates.Count; index++)
+            {
+                if (_updates[index].Kind != MovieUpdate.Continuation)
+                    return index - 2 - turn;
+            }
+
+            throw new InvalidDataException($"The movie ends inside the load that update {_updates[_playing].Number} begins.");
         }
     }
 }

@@ -1,5 +1,5 @@
 <Project>
-  <!-- What both diagnostic builds compile (Diagnostic/Windows, Diagnostic/Android): the shared engine; of the game, its play
+  <!-- What both diagnostic builds compile (Diagnostic/Desktop, Diagnostic/Android): the shared engine; of the game, its play
        and the title's demos, none of its title, menus, pause screen or other screens around play, which it shows its own
        (SuperMetroid.Diagnostic.cs); and what the diagnostics share. Each builds its own part beside it. -->
   <PropertyGroup>

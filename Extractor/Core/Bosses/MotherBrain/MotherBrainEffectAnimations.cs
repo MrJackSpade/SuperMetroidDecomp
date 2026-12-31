@@ -125,7 +125,7 @@ internal static partial class MotherBrainEffectAnimations
         [
             Show(EnemyProjectileFrameId.MotherBrainEscapeSubtitle, 1),
         ],
-    });
+    }, EveryMember.Of<MotherBrainEffectSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at (#2557): each effect that plays once holds its

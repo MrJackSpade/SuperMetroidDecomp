@@ -228,16 +228,9 @@ internal static partial class VariaMap
         _ => throw new ArgumentOutOfRangeException(nameof(area), area, "VARIA has no map of this area."),
     };
 
-    /// <summary>One of VARIA's files, which the extractor carries in itself.</summary>
+    /// <summary>One of VARIA's files, which the extractor carries in itself (Shared/CarriedFiles.targets).</summary>
     /// <param name="name">The file's name, with its extension; one the extractor does not carry throws.</param>
-    internal static byte[] Resource(string name)
-    {
-        using Stream stream = typeof(VariaMap).Assembly.GetManifestResourceStream("Varia." + name)
-            ?? throw new InvalidDataException($"The extractor carries no VARIA file {name}.");
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
-    }
+    internal static byte[] Resource(string name) => CarriedFiles.Of("Varia." + name);
 }
 
 /// <summary>A tile of VARIA's map as a cell shows it: its number among the map's tiles, and whether it is turned over.</summary>

@@ -137,7 +137,7 @@ Moves the far saw at `at` a pixel at a time, stopping short of terrain and of wh
 | `at_y` | number | Where the saw is, which is moved as far as it gets. Down. |
 | `across` | whole number | How far right it goes, in whole pixels, left when less than nothing; nothing when it goes down. |
 | `down` | whole number | How far down it goes, in whole pixels, up when less than nothing; nothing when it goes across. |
-| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held" | Whether sloped ground stops it, as it does going down, or is passed over, as it is going across. |
+| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held", "whole", "wall_under_middle" | Whether sloped ground stops it, as it does going down, or is passed over, as it is going across. |
 
 **Gives** at_x: number, at_y: number, blocked: boolean: where it ended, and whether anything stopped it.
 
@@ -153,7 +153,7 @@ Cuts the blocks along the edge the far saw's square leads with, moved a pixel th
 | `body_height` | whole number | The square the saw takes up once it is moved that pixel. |
 | `across` | whole number | 1 when it goes right, -1 when left, 0 when it goes up or down. |
 | `down` | whole number | 1 when it goes down, -1 when up, 0 when it goes across. |
-| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held" | What sloped ground is to the move, by which a tile stops it or not. |
+| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held", "whole", "wall_under_middle" | What sloped ground is to the move, by which a tile stops it or not. |
 
 #### `self:tile_of(pixel, size)`
 
@@ -554,7 +554,7 @@ Moves the far saw at `at` a pixel at a time, stopping short of terrain and of wh
 | `at_y` | number | Where the saw is, which is moved as far as it gets. Down. |
 | `across` | whole number | How far right it goes, in whole pixels, left when less than nothing; nothing when it goes down. |
 | `down` | whole number | How far down it goes, in whole pixels, up when less than nothing; nothing when it goes across. |
-| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held" | Whether sloped ground stops it, as it does going down, or is passed over, as it is going across. |
+| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held", "whole", "wall_under_middle" | Whether sloped ground stops it, as it does going down, or is passed over, as it is going across. |
 
 **Gives** at_x: number, at_y: number, blocked: boolean: where it ended, and whether anything stopped it.
 
@@ -570,7 +570,7 @@ Cuts the blocks along the edge the far saw's square leads with, moved a pixel th
 | `body_height` | whole number | The square the saw takes up once it is moved that pixel. |
 | `across` | whole number | 1 when it goes right, -1 when left, 0 when it goes up or down. |
 | `down` | whole number | 1 when it goes down, -1 when up, 0 when it goes across. |
-| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held" | What sloped ground is to the move, by which a tile stops it or not. |
+| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held", "whole", "wall_under_middle" | What sloped ground is to the move, by which a tile stops it or not. |
 
 #### `tile_of(self, pixel, size)`
 

@@ -280,6 +280,13 @@ public partial class Kraid : Boss, Engine.Core.ITakes<Compatibility.SharedFadeCo
         // cartridge marks it without an impact; a plasma beam flies on.
         if (IsFootShield(part))
             return HitResult.Touched;
+        // Its body below its head's shell meets a shot by the shot's middle height alone: a shot whose top lies above the
+        // bottom of the shell is tried by its head only, and one wholly below by whether its right edge is past the body's
+        // left edge at its middle height, as the cartridge tries its body ($A7:B1C3, $A7:B238).
+        if (part.Name.ToString().StartsWith("Body", StringComparison.Ordinal) && hit.Area is { } area &&
+            GetNodeOrNull<Collider>("HeadShell") is { Enabled: true } shell &&
+            (area.Top < shell.RoomRect.Bottom || LeftEdgeAt(area.Top + area.Height / 2) >= area.Right))
+            return HitResult.Ignored;
         // A beam that is not charged goes through its open mouth as if the mouth were not there.
         if (part.Name == "Mouth" && !hit.Carries(new HitKind(HitKinds.Charged)) &&
             hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Ice), new HitKind(HitKinds.Wave), new HitKind(HitKinds.Spazer), new HitKind(HitKinds.Plasma)]))
@@ -436,9 +443,28 @@ public partial class Kraid : Boss, Engine.Core.ITakes<Compatibility.SharedFadeCo
         ShowColours();
     }
 
+    /// <summary>
+    /// A hurt leaves it the rest of the turn the shot lands on: the cartridge's Kraid tries the shots at its mouth as the first
+    /// thing it does ($A7:AC21, $A7:AFAA), and goes on with its turn, its head's pictures with it, before the hurt holds it.
+    /// Not a killing shot's, whose dying is begun by the shot here: the cartridge's turn only finds it dead, and its dying
+    /// goes on once the hurt is over.
+    /// </summary>
+    protected override bool HurtSparesTheTurnItLandsOn => _stage.Current is not Dying;
+
+    /// <summary>
+    /// Held by a hurt, its foot and its arm go on as ever: the cartridge's are enemies of their own, which no hurt of Kraid's
+    /// holds, and the foot's turn asks after Kraid's health on every update ($A7:B960, $A7:C005).
+    /// </summary>
+    protected override void WhileHurt()
+    {
+        if (_stage.Current is Rising or Fighting or Growing or Dying)
+            StepLimbs();
+    }
+
     /// <inheritdoc/>
     protected override void Behave()
     {
+        PlaceBeforeStride = Position;
         Player samus = Room.Player;
         StepColours();
         if (_stage.Current is Fighting or Growing)
@@ -510,16 +536,37 @@ public partial class Kraid : Boss, Engine.Core.ITakes<Compatibility.SharedFadeCo
         }
     }
 
-    /// <summary>Its foot and its arm, after the step of every stage but its last.</summary>
+    /// <summary>
+    /// Its arm and its foot, after the step of every stage but its last: the arm's pictures first, as the cartridge's arm takes
+    /// its turn before its foot's, whose turn may set the arm a timeline that it then first steps on the next update.
+    /// </summary>
     protected virtual void StepLimbs()
     {
         if (IsDead)
             return;
-        StepFoot();
         // Its arm holds still while its mouth has openings yet to come.
         if (_mouthReopens == 0)
             StepOwnPart("Arm");
+        StepFoot();
         StepOwnPart("Foot");
+
+        // Its arm stands where it stood before the stride, its pieces and its picture with it.
+        _armLag = new Vector2I(PlaceBeforeStride.X.Whole - Position.X.Whole, PlaceBeforeStride.Y.Whole - Position.Y.Whole);
+        if (ArmPoses.Current.Length > 0)
+            TakeArmPose(ArmPoses.Current);
+        if (GetNodeOrNull<ActorVisual>("Arm") is { } arm)
+            arm.Position = new Vector2(Values.ArmPlace.X + _armLag.X, Values.ArmPlace.Y + _armLag.Y);
+    }
+
+    /// <summary>
+    /// Puts the pieces of its arm where a pose of it has them, from where it stood before its stride, and keeps those that
+    /// meet shots off while its arm lets shots through.
+    /// </summary>
+    /// <param name="pose">The pose's name.</param>
+    protected virtual void TakeArmPose(string pose)
+    {
+        ArmPoses.Take(pose, _armLag);
+        ShowShields();
     }
 
     /// <summary>
@@ -607,7 +654,7 @@ public partial class Kraid : Boss, Engine.Core.ITakes<Compatibility.SharedFadeCo
                 if (part == "Foot")
                     FootPoses.Take(parts[1], _footPlace);
                 else
-                    ArmPoses.Take(parts[1]);
+                    TakeArmPose(parts[1]);
                 ShowShields();
                 break;
             case "swing_begins":

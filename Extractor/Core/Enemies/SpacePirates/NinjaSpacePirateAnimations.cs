@@ -47,7 +47,7 @@ internal static partial class NinjaSpacePirateAnimations
     internal static AnimationSegments<NinjaSpacePirateSegment, EnemyFrameId, NinjaSpacePirateCue> Segments { get; } = new(
         FacedBeats(NinjaSpacePirateSide.Left, NinjaSpacePirateSide.Right, LeftSegments, ClawThrow)
             .Concat(FacedBeats(NinjaSpacePirateSide.Right, NinjaSpacePirateSide.Left, RightSegments, ClawThrowSoundingLate))
-            .ToDictionary());
+            .ToDictionary(), EveryMember.Of<NinjaSpacePirateSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at, each segment played whole; a loop plays on

@@ -187,7 +187,8 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings, Engine.Core.ITake
     private const int Block = 16;
 
     /// <summary>FAST ELEVATORS (#3027), as Super Metroid Redux's are (<see cref="ElevatorPace"/>).</summary>
-    [Configuration("Gameplay:FastElevators", Key = "PlaySettings:FastElevators")]
+    [Configuration("Gameplay:FastElevators", Key = "PlaySettings:FastElevators", Order = 60, Group = "menu_group_quality_of_life", ChangesPlay = true)]
+    [Configuration("Pace:FastElevators", Layout = "Modern", Order = 20, Group = "menu_group_rooms")]
     protected virtual partial bool FastElevators { get; }
 
     /// <inheritdoc/>

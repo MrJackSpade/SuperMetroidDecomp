@@ -5,7 +5,7 @@ Regenerates one committed compact replay trace from its movie and the pinned ROM
 
 .DESCRIPTION
 Runs the native capture, the update converter and the compactor into a temporary work directory, then replaces
-csharp/test-fixtures/replay-traces/NAME with the compact trace. Full captures are never kept: once the compactor has
+Tests/TestFixtures/replay-traces/NAME with the compact trace. Full captures are never kept: once the compactor has
 verified the compact trace record by record against the capture, the work directory and every capture stream in it
 are deleted. If any step fails, the script stops with that step's error and exit code, and the work directory is kept
 for diagnosis; nothing is deleted on failure. No step is given a time limit.
@@ -14,21 +14,22 @@ for diagnosis; nothing is deleted on failure. No step is given a time limit.
 The supplied movie: a Snes9x .smv or an lsnes .lsmv. It is read, never modified.
 
 .PARAMETER Rom
-The pinned J/U ROM; the converter checks its hash.
+The ROM the movie was recorded on: the pinned J/U cartridge, or a ROM hack the converter knows (Tests/Tools/SmvUpdates,
+RecordedRoms), whose mods the trace then names.
 
 .PARAMETER Name
-The committed trace's directory name under csharp/test-fixtures/replay-traces.
+The committed trace's directory name under Tests/TestFixtures/replay-traces.
 
 .PARAMETER Capture
-The built native capture adapter for the movie's format: tools/smv-native-capture for .smv, tools/lsmv-native-capture
+The built native capture adapter for the movie's format: Tests/Tools/SmvNativeCapture for .smv, Tests/Tools/LsmvNativeCapture
 for .lsmv (see their READMEs).
 
 .PARAMETER StartFrame
 The movie's frame the trace begins at, for a trace that does not begin with the movie. grapple-speed-keep begins at 323.
 
 .PARAMETER Compactor
-The built tools/replay-trace-compactor executable, which runs --compact. Build it with
-pwsh -File tools/build.ps1 tools/replay-trace-compactor/ReplayTraceCompactor.csproj.
+The built Tests/Tools/ReplayTraceCompactor executable, which runs --compact. Build it with
+pwsh -File Tools/build.ps1 Tests/Tools/ReplayTraceCompactor/ReplayTraceCompactor.csproj.
 #>
 [CmdletBinding()]
 param(
@@ -37,18 +38,18 @@ param(
     [Parameter(Mandatory)][string]$Name,
     [Parameter(Mandatory)][string]$Capture,
     [Nullable[int]]$StartFrame,
-    [string]$Compactor = (Join-Path $PSScriptRoot 'replay-trace-compactor\bin\Debug\net10.0\ReplayTraceCompactor.exe')
+    [string]$Compactor = (Join-Path $PSScriptRoot 'ReplayTraceCompactor\bin\Debug\net10.0\ReplayTraceCompactor.exe')
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$repository = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$repository = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $movie = (Resolve-Path $Movie).Path
 $rom = (Resolve-Path $Rom).Path
 $captureTool = (Resolve-Path $Capture).Path
 $compactorTool = (Resolve-Path $Compactor).Path
-$trace = Join-Path $repository "csharp\test-fixtures\replay-traces\$Name"
+$trace = Join-Path $repository "Tests\TestFixtures\replay-traces\$Name"
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("replay-trace-$Name-" + [Guid]::NewGuid().ToString('N'))
 $captured = Join-Path $work 'capture'
 $compact = Join-Path $work 'compact'

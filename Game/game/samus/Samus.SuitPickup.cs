@@ -33,7 +33,33 @@ public partial class Samus
     private string _suitUnseen = "";
 
     /// <summary>The suit being put on is seen on her from now, as its light shows it.</summary>
-    public virtual void ShowSuitPutOn() => _suitUnseen = "";
+    public virtual void ShowSuitPutOn()
+    {
+        if (_suitHeldBack.Length > 0)
+            Inventory.Collect(_suitHeldBack);
+        (_suitUnseen, _suitHeldBack) = ("", "");
+    }
+
+    /// <summary>The suit whose item she has taken that becomes hers only as its light shows it (<see cref="Decisions.SuitIsHersOnceOn"/>); empty for none.</summary>
+    private string _suitHeldBack = "";
+
+    /// <summary>A suit is held back until its light shows it on her where the game decides so (<see cref="Decisions.SuitIsHersOnceOn"/>).</summary>
+    /// <param name="equipment">The equipment's name.</param>
+    public override void CollectEquipment(string equipment)
+    {
+        if (equipment is Equipment.VariaSuit or Equipment.GravitySuit && !Inventory.Owns(equipment) && Decides(Decisions.SuitIsHersOnceOn))
+        {
+            _suitHeldBack = equipment;
+            return;
+        }
+
+        base.CollectEquipment(equipment);
+    }
+
+    /// <summary>Whether a suit is hers, or held back until its light shows it.</summary>
+    /// <param name="suit">The suit's equipment name.</param>
+    /// <returns>Whether it is.</returns>
+    protected virtual bool HasSuit(string suit) => Inventory.Owns(suit) || _suitHeldBack == suit;
 
     /// <summary>
     /// The picture the item the suit being put on came from showed as she took it; none where it came from no item in
@@ -54,7 +80,7 @@ public partial class Samus
     /// <inheritdoc/>
     public override bool AnnouncesItemLater(Engine.World.Objects.Item item, Engine.World.Objects.ItemAnnouncement announced)
     {
-        bool newSuit = (Inventory.Owns(Equipment.VariaSuit) && !_woreVaria) || (Inventory.Owns(Equipment.GravitySuit) && !_woreGravity);
+        bool newSuit = (HasSuit(Equipment.VariaSuit) && !_woreVaria) || (HasSuit(Equipment.GravitySuit) && !_woreGravity);
         if (!newSuit || Game.Settings.CartridgePlay.Holds(Room.Session))
             return false;
         _announceOnceOn = (item.Type.Message, announced);
@@ -96,7 +122,7 @@ public partial class Samus
     {
         // A suit clears the beam's charge as it becomes hers, before its message; a beam's colours show as its
         // message opens.
-        bool varia = Inventory.Owns(Equipment.VariaSuit), gravity = Inventory.Owns(Equipment.GravitySuit);
+        bool varia = HasSuit(Equipment.VariaSuit), gravity = HasSuit(Equipment.GravitySuit);
         if ((varia && !_woreVaria) || (gravity && !_woreGravity))
         {
             ForgetCharge();

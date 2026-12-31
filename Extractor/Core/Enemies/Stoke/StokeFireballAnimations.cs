@@ -18,7 +18,7 @@ internal static partial class StokeFireballAnimations
             Show(EnemyProjectileFrameId.StokeFireballRaysStraight, 16),
             Show(EnemyProjectileFrameId.StokeFireballRaysSlanted, 16),
         ],
-    });
+    }, EveryMember.Of<StokeFireballSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<StokeFireballSegment, Animation<StokeFireballSegment>> StartingAt { get; } = new Dictionary<StokeFireballSegment, Animation<StokeFireballSegment>>

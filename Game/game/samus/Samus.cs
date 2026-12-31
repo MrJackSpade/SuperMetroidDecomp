@@ -412,6 +412,27 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
         }
     }
 
+    /// <summary>The update, by the room's count, of her last move up or down, and her body and place up and down as it began.</summary>
+    private (long Update, PixelRect Body, Pixels Y) _moveDownBegan = (-1, default, default);
+
+    /// <summary>
+    /// Her body as the cartridge's blocks find it as her move up or down meets them: as the first of this update's began, before
+    /// whatever it and the change of pose a landing makes do to her, as the cartridge reads her place and her half-height as of
+    /// then ($90:E6B0, $90:EC22); as it is on an update she makes none.
+    /// </summary>
+    internal virtual PixelRect BodyAsMoveDownBegan => _moveDownBegan.Update == Room.UpdateNumber ? _moveDownBegan.Body : BodyRect;
+
+    /// <summary>Where she was up and down as the first move up or down of this update began (<see cref="BodyAsMoveDownBegan"/>).</summary>
+    internal virtual Pixels YAsMoveDownBegan => _moveDownBegan.Update == Room.UpdateNumber ? _moveDownBegan.Y : Position.Y;
+
+    /// <inheritdoc/>
+    public override MoveResult MoveDownBy(Pixels distance, bool clearsWay = false)
+    {
+        if (_moveDownBegan.Update != Room.UpdateNumber)
+            _moveDownBegan = (Room.UpdateNumber, BodyRect, Position.Y);
+        return base.MoveDownBy(distance, clearsWay);
+    }
+
     /// <summary>
     /// Her landing leaves its dust and makes its sound, a harder one from a fast fall, on her feet or as a ball. A
     /// landing that is not a hard one and came down at a whole number of pixels an update, none included, does neither.
@@ -466,13 +487,14 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
     /// With her feet under a liquid that does not hinder her, as with the gravity suit, a picture that follows another
     /// is held no longer at all, while the first picture of a change begun there is held as out of any liquid: the
     /// cartridge gives a pose it begins her slowing for its delay, and takes the delay away on every update she
-    /// stands in such a liquid.
+    /// stands in such a liquid. Where her feet are is where they are as the picture is asked for, after the update's
+    /// move, as the engine's own rule has it.
     /// </summary>
     /// <param name="asChangeBegins">Whether it is the first picture of a change begun now, and not one that follows another.</param>
     /// <param name="inForm">The form a change of posture begins to take, at whose feet the liquid is asked after; null for any other picture.</param>
     /// <returns>How many updates longer the picture is held.</returns>
     public override int PictureHold(bool asChangeBegins, string? inForm = null) =>
-        !asChangeBegins && FeetAreInLiquid && Medium.MediumName == PlayerMedium.Air ? 0 : base.PictureHold(asChangeBegins, inForm);
+        !asChangeBegins && FeetAreInLiquid && MediumAt(Feet).MediumName == PlayerMedium.Air ? 0 : base.PictureHold(asChangeBegins, inForm);
 
     /// <summary>
     /// A missile or a super missile of hers that explodes, on a wall or on an enemy, cuts a longer wait between her
@@ -637,6 +659,11 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
         bool steering = Intent != 0;
         bool grounded = IsOnGround;
 
+        // In a jump, with nothing held at all, her aim stays while she moves across: the cartridge takes a pose for no input
+        // only for a jump at a standstill ($91:81A9, $91:8304).
+        if (State is JumpingState && !Input.AnyHeld && Velocity.X != default)
+            return;
+
         // In the air an aim straight down stays until something else is asked: a direction, another aim, or the attack.
         bool staysDown = !grounded && Aim == Aim.Down && InAJumpsPose
             && !up && !angleUp && !angleDown && !aimUp && !steering && !IsShotHeld(Input);
@@ -697,6 +724,9 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
         /// <summary>Running aiming diagonally up.</summary>
         AimedUp,
 
+        /// <summary>Running aiming straight up, as a game whose runs may aim so has her (Redux's poses $0D and $0E).</summary>
+        AimedStraightUp,
+
         /// <summary>Running aiming diagonally down.</summary>
         AimedDown,
     }
@@ -712,6 +742,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
     /// <returns>The pose.</returns>
     protected virtual RunPose NextRunPose(bool alreadyRunning) => Aim switch
     {
+        Aim.Up => RunPose.AimedStraightUp,
         Aim.DiagonalUp => RunPose.AimedUp,
         Aim.DiagonalDown => RunPose.AimedDown,
         _ => alreadyRunning && (_runPose == RunPose.Firing || IsShotHeld(Input)) ? RunPose.Firing : RunPose.Plain,
@@ -780,8 +811,9 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
         }
 
         // A fresh press of the attack on the update a jump's pose is taken up, or changed, hands the shot to the
-        // next update's firing.
-        if (to is JumpingState handing && IsShotPressed(Input) && (!ReferenceEquals(from, to) || handing.TookUpStance))
+        // next update's firing. A flight off a swing already shown in a jump's pose takes none up as it becomes the jump.
+        bool takesUpPose = !ReferenceEquals(from, to) && from is not GrappleReleasedState { Look: "jumping" };
+        if (to is JumpingState handing && IsShotPressed(Input) && (takesUpPose || handing.TookUpStance))
             _shotHanded = true;
 
         // Every turn out of a moonwalk hands a shot to the next update's firing, whatever is pressed, to leave the way
@@ -1257,9 +1289,12 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
             case GrappleReleasedState:
                 // A line fired out of the flight a swing let her go into ends the flight there: she is in an
                 // ordinary jump from this update and moves as one, as the cartridge hands her movement back to her
-                // pose as the line is fired.
+                // pose as the line is fired. In a jump's pose she aims as her input asks first, as the cartridge changes
+                // her pose before it fires the line, which goes the way that pose aims.
                 if (GrappleAsked(input) && Grapple is { } fromFlight)
                 {
+                    if (current is GrappleReleasedState { Look: "jumping" })
+                        AimFromInput();
                     fromFlight.Fire(this);
 
                     // The jump's body is hers outright, as the flight would have given it her: the jump fits nothing.

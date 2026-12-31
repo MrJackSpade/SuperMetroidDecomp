@@ -16,7 +16,7 @@ internal static partial class KagoAnimations
     {
         [P.Slow] = Pulsing(10),
         [P.Fast] = Pulsing(3),
-    });
+    }, EveryMember.Of<KagoSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<KagoSegment, Animation<KagoSegment>> StartingAt { get; } = new Dictionary<KagoSegment, Animation<KagoSegment>>

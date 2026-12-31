@@ -273,7 +273,7 @@ internal static partial class CrocomireBodyAnimations
             Show(F.CrocomireBubblesVanishing, 4),
             Show(F.CrocomireBubblesAdrift, 20),
         ],
-    });
+    }, EveryMember.Of<CrocomireBodySegment>());
 
     /// <summary>How many times his roar shows his gaping mouth, each time with its fight cue, before its long gaping hold.</summary>
     private const int RoarGapings = 13;

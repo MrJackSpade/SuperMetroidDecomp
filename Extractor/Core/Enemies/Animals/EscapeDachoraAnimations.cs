@@ -47,7 +47,7 @@ internal static partial class EscapeDachoraAnimations
             .. Stride(DachoraStride.Right, new DachoraStridePace(3, 3, 3, 2, 2, 2), LapStepPixels),
         ],
         [P.RunningForEscapeMaximumSpeed] = Stride(DachoraStride.Right, 1, LapStepPixels),
-    });
+    }, EveryMember.Of<EscapeDachoraSegment>());
 
     /// <summary>The pixels the escaping Dachora steps with each pose of its stride, toward the way it runs.</summary>
     private const int LapStepPixels = 6;

@@ -12,11 +12,14 @@ namespace Game;
 /// </summary>
 public partial class Samus
 {
-    /// <summary>Her turn's pictures: her turn standing with her arm level has its own, and every other turn the turn's.</summary>
+    /// <summary>
+    /// Her turn's pictures: her turn standing with her arm level has its own, and every other turn the turn's. A standing turn
+    /// is aimed as she aimed before it, as the cartridge takes a turn's pose from the pose she turns out of ($91:F8D3).
+    /// </summary>
     /// <param name="turn">The turn she makes: on the ground, standing or crouched, or in the air.</param>
     /// <returns>How many updates each picture of it lasts, in order.</returns>
     public override int[] TurnPicturesFor(PlayerState turn) =>
-        turn is TurningState { Crouched: false } && Aim == Aim.Forward ? Values.StandingTurnPictures : Values.TurnPictures;
+        turn is TurningState { Crouched: false, BegunAiming: Aim.Forward } ? Values.StandingTurnPictures : Values.TurnPictures;
 
     /// <summary>Ends her momentum as a spin turns her, and her boost with it, the dash added into her speed already ($91:DE53).</summary>
     internal virtual void EndMomentumTurningInSpin() => EndMomentum();

@@ -29,7 +29,7 @@ internal static partial class FallingSparkAnimations
             Show(EnemyProjectileFrameId.FallingSparkUprightSmall, 1),
             Cue(new EnemyProjectileCommonCue.Signal(CK.Delete)),
         ],
-    });
+    }, EveryMember.Of<FallingSparkSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<FallingSparkSegment, Animation<FallingSparkSegment>> StartingAt { get; } = new Dictionary<FallingSparkSegment, Animation<FallingSparkSegment>>

@@ -78,7 +78,7 @@ internal static partial class HoltzAnimations
             Show(EnemyFrameId.HoltzFlameMedium, 4),
             Show(EnemyFrameId.HoltzFlameSmall, 3),
         ],
-    });
+    }, EveryMember.Of<HoltzSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at, each segment played whole; the idle's

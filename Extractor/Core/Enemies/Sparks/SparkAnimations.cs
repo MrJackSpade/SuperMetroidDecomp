@@ -53,7 +53,7 @@ internal static partial class SparkAnimations
             Show(EnemyFrameId.SparkLargeCrossScattering, 3),
             Show(EnemyFrameId.SparkLargeSlantScattering, 3),
         ],
-    });
+    }, EveryMember.Of<SparkSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<SparkSegment, Animation<SparkSegment>> StartingAt { get; } = new Dictionary<SparkSegment, Animation<SparkSegment>>

@@ -44,7 +44,7 @@ internal static partial class DoorCapSequenceDefinitions
             [S.Closing] = Closing(clearedUpdates: 2, imagesBeforeSound: 2),
             [S.BombTorizoHeldOpen] = [Show(ClearedOpening, 2)],
             [S.BombTorizoClosing] = Closing(clearedUpdates: 40, imagesBeforeSound: 1),
-        });
+        }, EveryMember.Of<DoorCapSegment>());
 
     /// <summary>A cap's closed image, for one update: a coloured cap waiting, a grey cap locked or a blue cap closed again.</summary>
     internal static Animation<DoorCapSegment> Closed { get; } = Once(S.Closed);

@@ -1566,6 +1566,7 @@ Ridley's tail as it is made: its links, its swings and its limits. Angles are in
 | `sway_behind` | a whole number | How far it sways the way Ridley does not face. |
 | `body_arc_start` | a whole number | The angle to a place at which a lash to it would begin to pass through Ridley's body; the lash is made to this angle instead as he faces right. |
 | `body_arc_end` | a whole number | The angle to a place at which a lash to it no longer passes through Ridley's body; the lash is made to this angle instead as he faces left. |
+| `knockback_updates` | a whole number | How many updates its tip's hit knocks Samus back for, whatever her own knockback lasts ($A6:DF70, $A6:E003). |
 
 ## RidleyTailLinkData
 

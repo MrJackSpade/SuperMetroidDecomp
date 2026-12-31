@@ -46,7 +46,7 @@ internal static partial class MagdolliteBodyAnimations
         [
             Hold(EnemyFrameId.MagdolliteEightSegmentPillar),
         ],
-    });
+    }, EveryMember.Of<MagdolliteBodySegment>());
 
     /// <summary>The animation that starts at each pillar stack (#2337): each is a still picture.</summary>
     internal static Dictionary<MagdolliteBodySegment, Animation<MagdolliteBodySegment>> StartingAt { get; } = new Dictionary<MagdolliteBodySegment, Animation<MagdolliteBodySegment>>

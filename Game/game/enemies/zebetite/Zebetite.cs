@@ -192,7 +192,7 @@ public partial class Zebetite : Enemy, Rooms.IShownAtRest
     {
         var lower = (Zebetite)Room.Content.MakeEnemy(DataFile);
         lower._upper = this;
-        if (Room.Spawn(lower))
+        if (Room.Spawn(lower, from: this))
             _partner = lower;
     }
 

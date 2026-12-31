@@ -220,17 +220,20 @@ public sealed class GrappleSwing
     /// The speed she flies off at as she lets go of a swing that is not hanging still: twice the swing's speed, down by
     /// the sine of the line's angle, and across by the sine of the angle a quarter turn back, less a few steps for each
     /// whole step of the swing's speed; and the way she then faces, left when the swing turned on and right when it
-    /// turned back.
+    /// turned back. The cartridge keeps the speed down as a rise or a fall, by the signs of the sine and the turning,
+    /// and a size ($9B:CA65): with none, she rises at rest where the swing turns back with the line straight down, or
+    /// hangs still with the line past it, which is said (<c>RisesAtRest</c>), and falls from rest otherwise.
     /// </summary>
-    public (PixelVelocity Velocity, Facing Facing) Release()
+    public (PixelVelocity Velocity, Facing Facing, bool RisesAtRest) Release()
     {
         int twice = _turning * 2;
-        long down = (long)CartridgeAngles.SignedSine(WholeStep) * twice;
+        int sine = CartridgeAngles.SignedSine(WholeStep);
+        long down = (long)sine * twice;
         int wholeSteps = Math.Abs(_turning) / Parts;
         int lead = _rules.Numbers.ReleaseLead - _rules.Numbers.ReleaseLeadPerStep * wholeSteps;
         long across = Math.Abs((long)CartridgeAngles.SignedSine(Turns.Wrap(WholeStep - lead)) * twice);
         Facing facing = _turning >= 0 ? Facing.Left : Facing.Right;
-        return (new PixelVelocity(FromFractions(facing == Facing.Left ? -across : across), FromFractions(down)), facing);
+        return (new PixelVelocity(FromFractions(facing == Facing.Left ? -across : across), FromFractions(down)), facing, (twice < 0 && sine == 0) || (twice == 0 && sine < 0));
     }
 
     /// <summary>
@@ -457,11 +460,11 @@ public sealed class GrappleSwing
     /// <param name="pixel">The pixel's column or row in the room; blocks are sixteen of them.</param>
     private static int BlockStart(int pixel) => pixel & ~15;
 
-    /// <summary>Whether the block at a point stops the swing: anything solid does, a slope as a wall.</summary>
+    /// <summary>Whether the block at a point stops the swing: anything solid does, and a slope through its whole tile, as the cartridge's swing takes every slope block ($94:AA9C).</summary>
     /// <param name="owner">Samus, whose room's terrain is asked.</param>
     /// <param name="point">The point in the room, felt for as a single pixel.</param>
     private static bool Strikes(Player owner, PixelPosition point) =>
-        owner.Room.Terrain.IsSolidIn(new PixelRect(point.X.Whole, point.Y.Whole, 1, 1), SlopeTreatment.Wall);
+        owner.Room.Terrain.IsSolidIn(new PixelRect(point.X.Whole, point.Y.Whole, 1, 1), SlopeTreatment.Whole);
 
     /// <summary>
     /// Puts her where the line's end is: at the line's length from what holds it, and from there by the way the line

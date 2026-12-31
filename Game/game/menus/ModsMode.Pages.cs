@@ -39,7 +39,9 @@ public abstract partial class ModsMode
                 fade.FadeOut(fade.Levels);
 
                 // The looks of the mods laid now have their shaders drawn before anything else is shown (#5311).
-                _afterFade = () => Engine.Looks.LookShadersMode.Before(Session, static () => new TitleMode(TitleMode.Beginning.AtRest));
+                // A mod switched on that asks to reach a host or keep a store is asked about first (#5922).
+                _afterFade = () => Engine.Looks.LookShadersMode.Before(Session, () => ModApprovalMode.Due(Session, static () => new TitleMode(TitleMode.Beginning.AtRest))
+                    ?? new TitleMode(TitleMode.Beginning.AtRest));
                 return this;
             case Page.Installed:
                 Open(Page.Top, null, At(Page.Top, row => row.Act == Act.Installed));

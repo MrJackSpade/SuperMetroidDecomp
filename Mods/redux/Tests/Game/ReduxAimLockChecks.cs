@@ -18,10 +18,10 @@ public sealed class ReduxAimLockChecks
     /// <summary>A long flat room.</summary>
     private static GlitchRoom Floor() => GlitchRoom.Open("redux_aim_floor", 64, 16, (_, row) => row >= 14);
 
-    /// <summary>Play by <paramref name="scheme"/> with the Redux mod on, standing at <paramref name="x"/>, with the ball.</summary>
-    private static GlitchPlay Play(string scheme = "redux", int x = 256)
+    /// <summary>Play by <paramref name="scheme"/> with the Redux mod on, and its <paramref name="options"/>, standing at <paramref name="x"/>, with the ball.</summary>
+    private static GlitchPlay Play(string scheme = "redux", int x = 256, string[]? options = null)
     {
-        var play = new GlitchPlay(Floor(), PixelPosition.FromWhole(x, 176), Facing.Right, projectMods: [new ProjectMod("redux")], tasSync: false);
+        var play = new GlitchPlay(Floor(), PixelPosition.FromWhole(x, 176), Facing.Right, projectMods: [new ProjectMod("redux", options ?? [])], tasSync: false);
         new PlayerChoices(play.Session.Configuration).ControlStyle = scheme;
         play.Samus.Inventory.Grant(Equipment.MorphBall);
         // Until she stands: she is put a little above the floor.
@@ -116,9 +116,6 @@ public sealed class ReduxAimLockChecks
         Tap(play, "down");
         Hold(play, 30, Lock, "right");
         Expect.True(samus.State is RunningState && samus.Aim == Aim.DiagonalDown, $"and diagonally down, once it is stepped there: {Pose(samus)}");
-        Hold(play, 1, Lock, "right", "down");
-        Hold(play, 8, Lock, "right");
-        Expect.True(samus.State is RunningState && samus.Aim == Aim.DiagonalDown, $"walking, a tap of down does not crouch her: {Pose(samus)}");
         Hold(play, 8, Lock);
         Hold(play, 20, Lock, "left");
         Expect.True(samus.Facing == Facing.Left && samus.Aim == Aim.DiagonalDown, $"the way behind her turns her, never moonwalking, the angle kept: {samus.Facing}, {Pose(samus)}");
@@ -127,6 +124,28 @@ public sealed class ReduxAimLockChecks
         Hold(play, 4, Lock);
         Hold(play, 30, Lock, "left");
         Expect.True(samus.State is RunningState && samus.Aim == Aim.DiagonalUp, $"aiming straight up she walks aiming diagonally up: {Pose(samus)}");
+    }
+
+    /// <summary>
+    /// Walking aiming diagonally down, a tap of down crouches her, as Redux's list of that run takes it first ($B8:A628); with
+    /// Redux's moves, aiming as she was, as that list's crouch does ($F5).
+    /// </summary>
+    [Check]
+    public void ATapOfDownWalkingAimedDownCrouchesHer()
+    {
+        foreach (string[] options in new string[][] { [], ["physics"] })
+        {
+            using GlitchPlay play = Play(options: options);
+            Samus samus = play.Samus;
+            Hold(play, 4, Lock);
+            Tap(play, "down");
+            Hold(play, 30, Lock, "right");
+            Expect.True(samus.State is RunningState && samus.Aim == Aim.DiagonalDown, $"she walks aiming diagonally down, options {string.Join(",", options)}: {Pose(samus)}");
+            Hold(play, 1, Lock, "right", "down");
+            Expect.True(samus.State is ChangingPostureState, $"a tap of down crouches her, options {string.Join(",", options)}: {Pose(samus)}");
+            if (options.Length > 0)
+                Expect.Equal(Aim.DiagonalDown, samus.Aim, "with Redux's moves, aiming diagonally down");
+        }
     }
 
     /// <summary>Row 4: aiming straight up, the way behind her turns her still aiming straight up, as $8B has it, and she then walks aiming diagonally up.</summary>
@@ -263,9 +282,9 @@ public sealed class ReduxAimLockChecks
         }
     }
 
-    /// <summary>A tap of down with the aim held, aiming straight down in the air, rolls her up, as it does with no aim held.</summary>
+    /// <summary>Aiming straight down in the air, the aim turns it diagonally down, as Redux's lists of those poses do ($B8:AB96, $B8:ABF2).</summary>
     [Check]
-    public void AimingStraightDownInTheAirATapOfDownRollsHerUp()
+    public void AimingStraightDownInTheAirTheAimTurnsItDiagonallyDown()
     {
         using GlitchPlay play = Play();
         Samus samus = play.Samus;
@@ -273,7 +292,19 @@ public sealed class ReduxAimLockChecks
         Hold(play, 4, "jump", "down");
         Expect.True(samus.Aim == Aim.Down && !samus.IsOnGround, $"in the air she aims straight down: {Pose(samus)}");
         Hold(play, 2, Lock, "jump");
-        Expect.Equal(Aim.Down, samus.Aim, "the aim keeps straight down");
+        Expect.Equal(Aim.DiagonalDown, samus.Aim, "the aim turns it diagonally down");
+    }
+
+    /// <summary>A tap of down with the aim held, aiming straight down in the air, rolls her up, as it does with no aim held: those lists take a fresh down first.</summary>
+    [Check]
+    public void AimingStraightDownInTheAirATapOfDownRollsHerUp()
+    {
+        using GlitchPlay play = Play();
+        Samus samus = play.Samus;
+        Hold(play, 8, "jump");
+        Hold(play, 4, "jump", "down");
+        Hold(play, 1, "jump");
+        Expect.True(samus.Aim == Aim.Down && !samus.IsOnGround, $"in the air she aims straight down: {Pose(samus)}");
         Hold(play, 1, Lock, "jump", "down");
         Hold(play, 4, Lock);
         Expect.Equal(Player.Crawling, samus.Form, $"a tap of down rolls her up: {Pose(samus)}");

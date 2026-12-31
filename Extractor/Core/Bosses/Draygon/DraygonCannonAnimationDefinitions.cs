@@ -37,7 +37,7 @@ internal static partial class DraygonCannonAnimationDefinitions
             [S.LeftShield] = Shield(D.LeftShield),
             [S.LeftHitFlash] = HitFlash(D.LeftShield, D.LeftShieldFlash),
             [S.LeftSparks] = Sparks(D.LeftSparksFlaring, D.LeftSparksSpreading, D.LeftSparksReceding, D.LeftSparksFlat),
-        });
+        }, EveryMember.Of<DraygonCannonSegment>());
 
     /// <summary>What each facing's cannon shows.</summary>
     internal static IdentityTable<DraygonCannonOrientation, DraygonCannonLook> Looks { get; } = new(new Dictionary<DraygonCannonOrientation, DraygonCannonLook>

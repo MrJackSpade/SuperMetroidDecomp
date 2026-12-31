@@ -27,8 +27,8 @@ internal static partial class CeresDoorAnimations
     private static Dictionary<HorizontalDirection, AnimationSegments<CeresDoorSegment, EnemyFrameId, CeresDoorCue>> SegmentsBySide { get; } =
         new Dictionary<HorizontalDirection, AnimationSegments<CeresDoorSegment, EnemyFrameId, CeresDoorCue>>
         {
-            [HorizontalDirection.Right] = new(SegmentBeats(RightFacing)),
-            [HorizontalDirection.Left] = new(SegmentBeats(LeftFacing)),
+            [HorizontalDirection.Right] = new(SegmentBeats(RightFacing), EveryMember.Of<CeresDoorSegment>()),
+            [HorizontalDirection.Left] = new(SegmentBeats(LeftFacing), EveryMember.Of<CeresDoorSegment>()),
         };
 
     /// <summary>Every picture a Ceres door or wall shows, either way it faces.</summary>

@@ -20,7 +20,7 @@ internal static partial class GameOverBabyAnimation
                 .. Idling(), .. Idling(), .. Idling(), .. Idling(), .. Crying(GameOverBabySound.HitchedCry),
                 .. Idling(), .. Idling(), .. Idling(), .. Crying(GameOverBabySound.LowCry),
             ],
-        });
+        }, EveryMember.Of<GameOverBabySegment>());
 
     /// <summary>The animation the Baby plays for as long as the game-over screen shows: every pose and cry, again and again.</summary>
     internal static Animation<GameOverBabySegment> Playing { get; } =

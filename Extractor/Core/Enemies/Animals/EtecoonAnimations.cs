@@ -87,7 +87,7 @@ internal static partial class EtecoonAnimations
             Show(EnemyFrameId.EtecoonFacingViewer, 32),
             Show(EnemyFrameId.EtecoonLookingLeft, 32),
         ],
-    });
+    }, EveryMember.Of<EtecoonSegment>());
 
     /// <summary>How long each pose of a woken Etecoon's flex shows.</summary>
     private const int FlexPoseUpdates = 8;

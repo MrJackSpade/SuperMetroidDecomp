@@ -27,9 +27,6 @@ internal static class TraceFiles
     /// <summary>Bytes before each record's WRAM: little-endian source-frame and boundary-PC words.</summary>
     public const int HeaderBytes = 2 * sizeof(int);
 
-    /// <summary>Property naming of the compact manifest.</summary>
-    public static readonly JsonSerializerOptions ManifestJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
-
     /// <summary>SHA-256 of a file, as upper-case hexadecimal.</summary>
     /// <param name="path">The file to hash.</param>
     public static string HashFile(string path)
@@ -76,3 +73,11 @@ internal static class TraceFiles
 internal sealed record CompactManifest(
     string Format, string Layout, string LayoutSha256, int PayloadBytes, int RecordCount, int InitialRecord,
     string MovieSha256, string SourceCheckpointsSha256, string UpdatesSha256, string InitialSha256, string ExpectedSha256);
+
+/// <summary>
+/// The compact manifest as JSON, camel-case and indented, written by System.Text.Json's generator as the tool is built and
+/// not worked out by reflection as it runs.
+/// </summary>
+[System.Text.Json.Serialization.JsonSourceGenerationOptions(PropertyNamingPolicy = System.Text.Json.Serialization.JsonKnownNamingPolicy.CamelCase, WriteIndented = true)]
+[System.Text.Json.Serialization.JsonSerializable(typeof(CompactManifest))]
+internal sealed partial class ManifestJson : System.Text.Json.Serialization.JsonSerializerContext;

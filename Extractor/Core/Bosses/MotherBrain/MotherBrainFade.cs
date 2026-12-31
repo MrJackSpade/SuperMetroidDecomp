@@ -24,7 +24,7 @@ public sealed partial class MotherBrainFade
         Segments = new(new Dictionary<MotherBrainFadeSegment, AnimationBeat<MotherBrainFadeImage, NoAnimationCue>[]>
         {
             [MotherBrainFadeSegment.Images] = [.. Images.Select(image => new AnimationBeat<MotherBrainFadeImage, NoAnimationCue>.Frame(image, imageUpdates))],
-        });
+        }, EveryMember.Of<MotherBrainFadeSegment>());
         Animation = new([Segments.Whole(MotherBrainFadeSegment.Images)], AnimationEnd.Stops);
     }
 

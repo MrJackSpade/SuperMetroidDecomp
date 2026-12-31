@@ -52,9 +52,16 @@ public partial class Kraid
     /// <summary>The name of the pieces of its foot, before their number.</summary>
     private const string FootShield = "FootShield";
 
+    /// <summary>
+    /// Where it stood before its foot moved it on this update: what its arm and its spikes go by, as the cartridge's take their
+    /// turns before its foot's, which moves it.
+    /// </summary>
+    public virtual PixelPosition PlaceBeforeStride { get; private set; }
+
     /// <summary>What its legs are doing: lunging and backing off at first, and walking to and fro once it has grown.</summary>
     protected virtual void StepFoot()
     {
+        PlaceBeforeStride = Position;
         _foot.Step();
     }
 

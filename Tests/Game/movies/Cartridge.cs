@@ -56,6 +56,12 @@ public static class Cartridge
     /// <summary>Samus's pose, and the two of her standing at rest, facing right and facing left. Kept by the wider layout and the starting memory only.</summary>
     public const int SamusPose = 0x0a1c, StandingFacingRight = 0x01, StandingFacingLeft = 0x02;
 
+    /// <summary>Samus's two poses facing out of the screen, in the power suit and in another, as a game taken up shows her appearing.</summary>
+    public const int FacingForward = 0x00, FacingForwardSuited = 0x9b;
+
+    /// <summary>The count of updates of her appearance where a game is taken up, from nought until it ends, when it is nought again. Kept by the starting memory only.</summary>
+    public const int AppearanceCount = 0x0dec;
+
     /// <summary>The words of Samus's speeds: down, as a part of a pixel then whole pixels; across; and across by momentum.</summary>
     public static readonly int[] SamusSpeeds = [0x0b2c, 0x0b2e, 0x0b42, 0x0b44, 0x0b46, 0x0b48];
 
@@ -77,6 +83,14 @@ public static class Cartridge
     /// </summary>
     public const int MusicQueueEnd = 0x0639, MusicQueueStart = 0x063b, MusicPiece = 0x07f5, ThemePiece = 0x05;
 
+    /// <summary>
+    /// The music's queue: its eight entries, a word each, and the turns each waits once it is at the front; the front
+    /// entry's own word, taken from its place as it came to the front, and the turns it has still to wait; and how many
+    /// entries there are. A word with its top bit set loads the set in its low byte; any other plays the piece it
+    /// names, nought being silence.
+    /// </summary>
+    public const int MusicQueueEntries = 0x0619, MusicQueueWaits = 0x0629, MusicQueueFront = 0x063d, MusicQueueFrontWait = 0x063f, MusicQueueLength = 8;
+
     /// <summary>The loaded set of music, by the cartridge's number for it: three times its place in the cartridge's list, counted from one at the title's.</summary>
     public const int MusicSet = 0x07f3;
 
@@ -87,6 +101,7 @@ public static class Cartridge
         [0x18] = "lower_norfair",
         [0x1b] = "maridia",
         [0x21] = "mother_brain",
+        [0x30] = "wrecked_ship",
     };
 
     /// <summary>
@@ -96,6 +111,8 @@ public static class Cartridge
     public static readonly IReadOnlyDictionary<(int Set, int Piece), string> MusicPieces = new Dictionary<(int Set, int Piece), string>
     {
         [(0x1b, 0x06)] = "west_maridia",
+        [(0x30, 0x01)] = Data.Music.SamusFanfare,
+        [(0x30, 0x06)] = Data.Music.WreckedShipPoweredUp,
     };
 
     /// <summary>
@@ -155,6 +172,15 @@ public static class Cartridge
 
     /// <summary>The game state of ordinary play, and of the pause's screens once they are up.</summary>
     public const int InPlay = 0x08, Paused = 0x0f;
+
+    /// <summary>The game state of a new game being set up, once its opening is over: the first update of a game begun.</summary>
+    public const int SettingUpNewGame = 0x1f;
+
+    /// <summary>
+    /// The game state of the map of where the chosen game was saved, and what of it is up: the area's own map, waiting to
+    /// be confirmed, which loads the game, or left for the planet.
+    /// </summary>
+    public const int SaveMap = 0x05, SaveMapStep = 0x0727, SaveMapAreaWaits = 0x0a;
 
     /// <summary>
     /// Which of the pause's screens is up (nought the map's, one the equipment's), and where the equipment's selector

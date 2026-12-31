@@ -57,9 +57,9 @@ public partial class ModernSettingsMode : OptionsMenuMode
         base._ExitTree();
     }
 
-    /// <summary>In the modern look the display's is a tab of its own, so that GRAPHICS has less to scroll.</summary>
+    /// <summary>The settings' places in the modern look, where the display's is a tab of its own and the sound's and the words' share one (<see cref="SettingCategories"/>).</summary>
     /// <inheritdoc/>
-    private protected override string[] GroupedNow => [LightingPage, HudPage, GamepadPage];
+    private protected override string? Layout => "Modern";
 
     /// <summary>The sheet has QUIT TO TITLE at the top's far end, so the row of tabs has none, there or at home.</summary>
     /// <inheritdoc/>
@@ -88,13 +88,15 @@ public partial class ModernSettingsMode : OptionsMenuMode
     }
 
     /// <summary>
-    /// The page that finds a setting, and the one that puts back all: under what is looked for,
-    /// the settings of <paramref name="pages"/> with it in their names, or with nothing looked for those that are other than
-    /// a new player has them; each is set there as on its own page, in a group named as its tab.
+    /// The page that finds a setting, and the one that puts back all: under what is looked for, the settings of the tabs among
+    /// <paramref name="pages"/> and of each category's page a row opens that is not grouped in its tab, as TOUCH is, with it in
+    /// their names, or with nothing looked for those that are other than a new player has them; each is set there as on its own
+    /// page, in a group named as its tab or its page.
     /// </summary>
     private protected override IEnumerable<OptionsPage> PagesBesideTabs(OptionsPage[] pages)
     {
-        (OptionsPage Page, string Tab)[] looked = [.. pages.Take(_tabCount).Zip(_tabNames), .. pages.Where(page => page.Name == TouchPage).Select(page => (page, page.Heading))];
+        (OptionsPage Page, string Tab)[] looked =
+            [.. pages.Take(_tabCount).Zip(_tabNames), .. pages.Where(page => page.Category is not null && page.Within is not null && !page.Grouped).Select(page => (page, page.Heading))];
         OptionsRow[] all = [.. looked.SelectMany(each => each.Page.Rows.Where(row => row.Binds is null && !row.Leaves && !row.Reports).Select(row => row with { Group = each.Tab, Sub = false }))];
         OptionsRow[] changed = [.. all.Where(CanRestore)];
         bool finds = _find.Length > 0;
@@ -128,13 +130,16 @@ public partial class ModernSettingsMode : OptionsMenuMode
 
     /// <summary>
     /// The rows of the tab <paramref name="tab"/> that are mods' options, those of a mod together under its name, of the
-    /// mods played with now. An option that changes play is no setting of the game's, and stays on its mod's page.
+    /// mods played with now: those whose tab is the one the tab's category is named for mods by
+    /// (<see cref="Engine.Configuration.ConfigurationCategoryAttribute.ModTab"/>). An option that changes play is no setting of
+    /// the game's, and stays on its mod's page.
     /// </summary>
-    private protected override IEnumerable<OptionsRow> ModRows(string tab) =>
+    private protected override IEnumerable<OptionsRow> ModRows(OptionsPage tab) =>
         from mod in Session.Mods.All
         where Session.Mods.IsPlayedWith(mod)
         from option in mod.Options
-        where !option.ChangesPlay && option.SettingsTab is { } asked && ModTabs.GetValueOrDefault(asked) == tab
+        where !option.ChangesPlay && option.SettingsTab is { } asked && tab.Category is { } category
+            && Engine.Configuration.ConfiguredSettings.CategoryIn(category, Layout).ModTab == asked
         select ModRow(mod, option);
 
     private OptionsRow ModRow(InstalledMod mod, InstalledOption option)
@@ -151,78 +156,8 @@ public partial class ModernSettingsMode : OptionsMenuMode
         };
     }
 
-    /// <summary>The presets first; no row for the banners or the display, which stand elsewhere; and SOFT FLASHES by FLASHING, as both are for whom flashes bother, and none of the lighting's holds it.</summary>
-    /// <inheritdoc/>
-    private protected override OptionsRow[] GraphicsRows() =>
-    [
-        Make.Opener(PresetsPage),
-        LightingOpener(),
-        HudOpener(),
-        Make.Of("Graphics:ReducedMotion"),
-        Make.Of("Graphics:Flashing"),
-        Make.Of("Lighting:SoftFlashes"),
-    ];
-
-    /// <inheritdoc/>
-    private protected override OptionsRow[] LightingRows() => LightsRows();
-
-    /// <summary>The banners stand here too.</summary>
-    /// <inheritdoc/>
-    private protected override OptionsRow[] HudRows() => [.. HudRowsNamed("menu_weapon_display", "menu_weapon_switcher", "menu_held_weapon_display", sub: true), Banners()];
-
-    /// <inheritdoc/>
-    private protected override string HudStyleWords => "menu_hud_style";
-
-    /// <inheritdoc/>
-    private protected override string? DisplayWithin => null;
-
-    /// <inheritdoc/>
-    private protected override OptionsRow[] GameplayRows() => [TasSyncRow(), .. CartridgeRows(), .. Make.InGroup("menu_group_movement", MovementRows())];
-
-    /// <summary>What makes the game wait is on a tab of its own.</summary>
-    /// <inheritdoc/>
-    private protected override OptionsRow[] PaceRows() => [.. Make.InGroup("menu_group_rooms", Waits()), .. Make.InGroup("menu_group_saving", Saving())];
-
     /// <inheritdoc/>
     private protected override (string Row, string About) SetupWords => ("menus_controller_setup", "menus_controller_setup_about");
-
-    /// <summary>Together, as neither fills a page.</summary>
-    /// <inheritdoc/>
-    private protected override OptionsPage[] SoundAndText(OptionsRow[] sound, OptionsRow[] text) =>
-        [Page(SoundTextPage, [.. Make.InGroup(AudioPage, sound), .. Make.InGroup(TextPage, text)])];
-
-    /// <summary>
-    /// The presets (<see cref="SettingPreset"/>): a page listing them, the one the settings now
-    /// stand as marked, and a page for each saying what it sets before it is put on.
-    /// </summary>
-    private protected override OptionsPage[] PresetPages()
-    {
-        bool shaped = GameLoop.WindowIsSettable;
-        return
-        [
-            Page(PresetsPage, [.. SettingPreset.All.Select(preset => Make.Opener(preset.Name) with { Shows = () => preset.IsOn(Session.Configuration, shaped) ? Words("menu_preset_on") : "" })], within: GraphicsPage),
-            .. SettingPreset.All.Select(preset => Page(preset.Name,
-            [
-                new(Words("menu_preset_use"), () => "", OnConfirm: () =>
-                {
-                    preset.PutOn(Session.Configuration, shaped);
-                    ShownSettings.Apply(Session);
-                    Book.Back();
-                }),
-            ], within: PresetsPage, notice: Words($"{preset.Name}_notice"))),
-        ];
-    }
-
-    /// <summary>In degrees.</summary>
-    /// <inheritdoc/>
-    private protected override OptionsRow DiagonalRow()
-    {
-        OptionsRow row = base.DiagonalRow();
-        return row with { Shows = () => Session.Text.Get("menus_degrees", ("degrees", row.Shows())) };
-    }
-
-    /// <inheritdoc/>
-    private protected override string ResolutionWords(string lines) => Session.Text.Get("menus_lines", ("lines", lines));
 
     /// <summary>Those of a kind together under its name.</summary>
     /// <inheritdoc/>

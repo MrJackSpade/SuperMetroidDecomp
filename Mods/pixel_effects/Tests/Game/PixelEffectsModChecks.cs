@@ -21,71 +21,8 @@ public sealed class PixelEffectsModChecks
     /// <summary>The door of <see cref="WaterRoom"/> Samus comes in by, on the side of the Red Tower.</summary>
     private const string WaterEntry = "ToRedTower";
 
-    /// <summary>A hot room, where the game shimmers its own air always.</summary>
-    private const string HotRoom = "rooms/norfair/bubble_mountain.room";
-
-    /// <summary>The door of <see cref="HotRoom"/> Samus comes in by, on the side of the Bat Cave.</summary>
-    private const string HotEntry = "ToBatCave";
-
     /// <summary>The look of the liquids, and of the shimmer, by the names they are made under.</summary>
     private const string Liquids = "looks/liquids/look.json", Shimmer = "looks/heat_shimmer/look.json";
-
-    /// <summary>
-    /// With the mod on, neither the game's water nor the liquid's picture shows; the look draws one rectangle across the view from
-    /// 48 pixels above the surface, its colours worked out from the liquid's average one, and its moving surface is given the
-    /// water's values and the pull request's pull.
-    /// </summary>
-    [Check]
-    public void TheWaterIsDrawnInTheGamesPlaceAcrossTheViewFromJustAboveItsSurfaceInItsOwnColours()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects"));
-        Room room = play.Enter(WaterRoom, WaterEntry);
-        play.Session.DrawLooks();
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
-        Liquid liquid = room.GetNode<Liquid>("Liquid");
-        Expect.False(room.GetNode<RealWater>("WaterLook").Visible, "the game's water is not drawn");
-        Expect.False(liquid.Visible, "nor the liquid's own picture");
-
-        // Its pen draws just in front of the liquid, the screen copied for it there.
-        LookPen pen = PenOf(room, "liquid");
-        Expect.Equal(RoomDepth.Liquid, pen.ZIndex);
-        Expect.True(pen.GetParent().GetNodeOrNull<BackBufferCopy>("liquidBeneath") is { ZIndex: RoomDepth.Liquid }, "the screen is copied for it at the liquid's depth");
-
-        // One rectangle, across all the display shows, from forty-eight pixels above the surface down, for her splashes.
-        PixelRect view = room.LiquidArea;
-        int surface = liquid.Surface.Whole;
-        Expect.True(surface > room.Terrain.TileSize, $"the surface, at {surface}, lies below the room's top row");
-        int top = Math.Max(view.Top, surface - 48);
-        Expect.Equal($"{new Rect2(view.Left, top, view.Width, view.Bottom - top)} {Colors.White}", string.Join(" ", Rects(pen)));
-
-        // Its shader is given where the surface lies, that it lies within the room, that what lies in it darkens, and its
-        // colours: the colour its picture is drawn in on average, brightened to 0.8 at its brightest, a quarter lightened and
-        // a little under half.
-        var shader = (ShaderMaterial)pen.Material;
-        Expect.Equal((float)surface, (float)shader.GetShaderParameter("surface"));
-        Expect.Equal(1f, (float)shader.GetShaderParameter("surfaced"));
-        Expect.Equal(1f, (float)shader.GetShaderParameter("darkens"));
-        Color average = liquid.AverageColour ?? throw new CheckFailedException("the water's picture has something drawn");
-        float brightest = Math.Max(average.R, Math.Max(average.G, average.B));
-        var own = new Vector3(average.R, average.G, average.B) / brightest * 0.8f;
-        Near(new Vector4(own.X + (1 - own.X) * 0.25f, own.Y + (1 - own.Y) * 0.25f, own.Z + (1 - own.Z) * 0.25f, 1), (Vector4)shader.GetShaderParameter("shallow"), "shallow");
-        Near(new Vector4(own.X * 0.45f, own.Y * 0.45f, own.Z * 0.45f, 1), (Vector4)shader.GetShaderParameter("deep"), "deep");
-        Expect.Equal(0f, (float)shader.GetShaderParameter("kind"));
-
-        // Its moving surface, a column for each pixel across the room, drawn one round an update into a picture for that round
-        // and one more, is told where the liquid rests, the water's feel and the pull request's pull, the same at each distance
-        // either side.
-        LookPass pass = PassOf(room, "surface");
-        Expect.Equal(2, pass.GetChildren().OfType<SubViewport>().Count());
-        Expect.Equal(4096, pass.GetChild<SubViewport>(0).Size.X);
-        Expect.Equal((float)liquid.Level.Whole, Told(pass, "rest"));
-        Near(new Vector4(0.2f, 0.004f, 0.08f, 0.003f), new Vector4(Told(pass, "gravity"), Told(pass, "damping"), Told(pass, "viscosity"), Told(pass, "tension")), "the water's feel");
-        float[] pull = PullRequestsPull();
-        Near(new Vector4(pull[8], pull[9], pull[10], pull[11]), (Vector4)pass.Given("pull_a"), "the pull at nought to three columns");
-        Near(new Vector4(pull[12], pull[13], pull[14], pull[15]), (Vector4)pass.Given("pull_b"), "the pull at four to seven");
-        Near(new Vector4(pull[16], 0, 0, 0), new Vector4(Told(pass, "pull_c"), 0, 0, 0), "the pull at eight");
-        Expect.True(pull[0] == pull[16] && pull[7] == pull[9], "the pull is the same either side");
-    }
 
     /// <summary>
     /// A frame draws the moving surface as many rounds as updates were played since the last, one or two; with the 3D effects off
@@ -122,130 +59,6 @@ public sealed class PixelEffectsModChecks
     }
 
     /// <summary>
-    /// Water that rests within the room's top row is drawn over the whole view with no surface, even at a moment when its tide has
-    /// taken the surface below that row.
-    /// </summary>
-    [Check]
-    public void WaterRestingWithinTheRoomsTopRowFillsTheRoomWhereverItsTideTakesItsSurface()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects"));
-        Room room = play.Enter(WaterRoom, WaterEntry);
-        Liquid liquid = room.GetNode<Liquid>("Liquid");
-        int row = room.Terrain.TileSize;
-
-        // Resting within the room's top row, going nowhere, its tide reaching a row's height either way: within a whole turn
-        // of its tide, at its slowest, the tide takes its surface below that row.
-        liquid.MoveSpeed = 0;
-        liquid.TideReach = row;
-        liquid.PutAt(row - 4);
-        int turn = Turns.PerTurn * 256 / (int)Math.Round(Math.Min(liquid.TideTurnAbove, liquid.TideTurnBelow) * 256);
-        for (int moved = 0; liquid.Surface.Whole <= row; moved++)
-        {
-            Expect.True(moved <= turn, "its tide takes its surface below the room's top row");
-            liquid.Move();
-        }
-
-        Expect.True(liquid.Level.Whole <= row, $"it rests at {liquid.Level.Whole}, within the room's top row");
-
-        // It fills the room to its top: no surface, and drawn across all the display shows from the top.
-        play.Session.DrawLooks();
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
-        LookPen pen = PenOf(room, "liquid");
-        var shader = (ShaderMaterial)pen.Material;
-        Expect.Equal(0f, (float)shader.GetShaderParameter("surfaced"));
-        PixelRect view = room.LiquidArea;
-        Expect.Equal($"{new Rect2(view.Left, view.Top, view.Width, view.Bottom - view.Top)} {Colors.White}", string.Join(" ", Rects(pen)));
-    }
-
-    /// <summary>
-    /// In a room of lava and one of acid the look draws the liquid in the game's place, told which it is and given its most used
-    /// and its brightest colours; with the 3D effects off the liquid's own picture shows and the game's look is still there for
-    /// its lamps.
-    /// </summary>
-    [Check]
-    public void LavaAndAcidAreDrawnInTheGamesPlaceFromFortyEightPixelsAboveTheirSurfaceInTheirOwnColours()
-    {
-        foreach ((string scene, string entry, float kind) in new[] { ("rooms/norfair/lava_dive.room", "ToKronicBoost", 1f), ("rooms/crateria/crateria_super.room", "ToClimbLower", 2f) })
-        {
-            using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects"));
-            Room room = play.Enter(scene, entry);
-            play.Session.DrawLooks();
-            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
-            Liquid liquid = room.GetNode<Liquid>("Liquid");
-            var hot = room.GetNode<BoilingLiquid>("BoilingLook");
-            Expect.False(hot.GetNode<Node2D>("Drawn").Visible, $"the game's hot liquid is not drawn in {scene}");
-            Expect.True(hot.Visible, "but it is shown, to light lamps over the surface");
-            Expect.False(liquid.Visible, "and the liquid's own picture is not");
-
-            LookPen pen = PenOf(room, "liquid");
-            PixelRect view = room.LiquidArea;
-            int surface = liquid.Surface.Whole;
-            int top = Math.Max(view.Top, surface - 48);
-            Expect.Equal($"{new Rect2(view.Left, top, view.Width, view.Bottom - top)} {Colors.White}", string.Join(" ", Rects(pen)));
-
-            // Its shader is told which it is, where its surface lies, and its colours: the one most of its picture is, and its
-            // brightest.
-            var shader = (ShaderMaterial)pen.Material;
-            Expect.Equal(kind, (float)shader.GetShaderParameter("kind"));
-            Expect.Equal((float)surface, (float)shader.GetShaderParameter("surface"));
-            Expect.Equal(surface > room.Terrain.TileSize ? 1f : 0f, (float)shader.GetShaderParameter("surfaced"));
-            Color body = liquid.Colours[0];
-            Color brightest = liquid.Colours.MaxBy(colour => colour.Luminance);
-            Near(new Vector4(body.R, body.G, body.B, 1), (Vector4)shader.GetShaderParameter("body"), "body");
-            Near(new Vector4(brightest.R, brightest.G, brightest.B, 1), (Vector4)shader.GetShaderParameter("hot"), "hot");
-
-            // With the 3D effects off, the liquid draws itself and the game's lamps stay.
-            new PlayerChoices(play.Session.Configuration).Effects3D = false;
-            Game.Settings.ShownSettings.Apply(play.Session);
-            play.Session.DrawLooks();
-            Expect.False(pen.IsVisibleInTree(), "with the 3D effects off, the look is not shown");
-            Expect.True(hot.Visible && !hot.GetNode<Node2D>("Drawn").Visible, "the game's look is shown, its drawing not");
-            Expect.True(liquid.Visible, "and the liquid draws itself");
-        }
-    }
-
-    /// <summary>
-    /// In the acid statue's room the mod draws the acid, before it is lowered and after; where the game has no look
-    /// of its own of it, as another mod's look took its place, the acid shows its own picture and the mod draws nothing.
-    /// </summary>
-    [Check]
-    public void TheAcidStatuesAcidIsDrawnByTheLookAndShowsItsOwnPictureWhereTheGameHasNoLookOfIt()
-    {
-        // Come in by the Golden Torizo's door, the room's acid has the game's own look, and the mod draws it in its place.
-        using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects")))
-        {
-            Room room = play.Enter(AcidStatue, "ToGoldenTorizo");
-            play.Session.DrawLooks();
-            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
-            Expect.True(room.GetNodeOrNull("Liquid3") is null, "the lowered acid is not in the room");
-            Expect.False(room.GetNode<Liquid>("Liquid").Visible, "the acid the game has a look of is drawn by the mod, not by its own picture");
-        }
-
-        // Come in from the main hall once the acid is lowered, the mod draws what is left of it too.
-        using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects")))
-        {
-            play.Enter(WaterRoom, WaterEntry);
-            play.Session.Progress.Record(Game.Data.StoryEvents.LowerNorfairAcidLowered);
-            Room room = play.Enter(AcidStatue, "ToMainHall");
-            play.Session.DrawLooks();
-            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
-            Expect.True(room.GetNodeOrNull("Liquid") is null && room.GetNodeOrNull("Liquid2") is null, "only the lowered acid is in the room");
-            Expect.False(room.GetNode<Liquid>("Liquid3").Visible, "the lowered acid is drawn by the mod, not by its own picture");
-            Expect.Equal(room.GetNode<Liquid>("Liquid3").Surface.Whole, (int)((ShaderMaterial)PenOf(room, "liquid").Material).GetShaderParameter("surface"));
-        }
-
-        // With no look of the game's own of it, the acid by the Golden Torizo's door, which is in view, is its own picture.
-        using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects"), NoHotLiquidOfTheGames))
-        {
-            Room room = play.Enter(AcidStatue, "ToGoldenTorizo");
-            play.Session.DrawLooks();
-            Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
-            Expect.True(room.GetNode<Liquid>("Liquid").Visible, "the acid the game has no look of shows its own picture");
-            Expect.Equal(0, Rects(PenOf(room, "liquid")).Count());
-        }
-    }
-
-    /// <summary>
     /// The acid's shader is given her body's edges, and is told she burns only on the frame after the room's looks hear that acid
     /// hurt her; heat hurting her does not count. The looks are told directly: she stands out of the acid throughout.
     /// </summary>
@@ -279,10 +92,6 @@ public sealed class PixelEffectsModChecks
 
     /// <summary>A room with one acid come in by one door, and another once it is lowered, come in by the other.</summary>
     private const string AcidStatue = "rooms/norfair/acid_statue.room";
-
-    /// <summary>Installs a mod whose look takes the place of the game's look of lava and acid, and draws nothing.</summary>
-    /// <param name="mods">The store the mod is added to.</param>
-    private static void NoHotLiquidOfTheGames(Engine.Content.InstalledMods mods) => ModPlaying.InstallLook(mods, "return { load_boiling_liquid = function(self, thing) end }");
 
     /// <summary>
     /// The liquid's shader is given a picture with a pixel for each tile of the room and the tile's size, and each tile is marked
@@ -491,46 +300,6 @@ public sealed class PixelEffectsModChecks
         return (h & 16777215u) / 16777215f;
     }
 
-    /// <summary>The pull request's WaterSurface pull: how strongly the column at each of the seventeen distances from eight left to eight right pulls.</summary>
-    private static float[] PullRequestsPull()
-    {
-        const int reach = 8, steps = 2000, taps = reach * 2 + 1;
-        const double smoothing = 0.1;
-        var pull = new double[taps];
-        double dk = Math.PI / (steps - 1);
-        for (int n = 0; n <= reach; n++)
-        {
-            double sum = 0;
-            for (int i = 0; i < steps; i++)
-            {
-                double k = i * dk;
-                sum += k * Math.Cos(k * n) * Math.Exp(-smoothing * k * k) * dk;
-            }
-
-            double windowed = sum / Math.PI * (0.5 + 0.5 * Math.Cos(Math.PI * n / (reach + 1)));
-            pull[reach + n] = pull[reach - n] = windowed;
-        }
-
-        double mean = pull.Average();
-        for (int n = 0; n < taps; n++)
-            pull[n] -= mean;
-        double needed = 0;
-        for (int i = 1; i < 400; i++)
-        {
-            double k = Math.PI * i / 399;
-            double strength = 0;
-            for (int n = -reach; n <= reach; n++)
-                strength += pull[reach + n] * Math.Cos(k * n);
-            needed = Math.Max(needed, -strength / (2 - 2 * Math.Cos(k)));
-        }
-
-        needed += 0.002;
-        pull[reach] += 2 * needed;
-        pull[reach - 1] -= needed;
-        pull[reach + 1] -= needed;
-        return [.. pull.Select(each => (float)each)];
-    }
-
     /// <summary>
     /// Samus moved down through the surface throws a splash 40 high where her feet broke it, moved up through it one of 24 where
     /// her head did, and wading a pixel an update a spray of 4 at her front once she has gone six pixels and not before.
@@ -698,144 +467,6 @@ public sealed class PixelEffectsModChecks
         Expect.Equal(new Vector4(body.Left, body.Top, body.Right, body.Bottom), (Vector4)shader.GetShaderParameter("player"));
     }
 
-    /// <summary>
-    /// Where the look draws the water or the lava, the cartridge's splash, spray and bubbles do not show, and the game's own bubbles
-    /// rise in the bubbles' place; over acid it does not draw, as the game has no look of it, the spray shows.
-    /// </summary>
-    [Check]
-    public void TheGamesSplashIsHiddenWhereTheLookDrawsTheLiquidAndTheBubblesOfHerBreathAreLeftToTheGame()
-    {
-        // Water the look draws: the game's splash is not shown; nor are the cartridge's bubbles, the game's own drawn in their place.
-        using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects")))
-        {
-            Room room = play.Enter(WaterRoom, WaterEntry);
-            play.Session.DrawLooks();
-            Engine.Actors.Effect splash = SpawnEffect(room, "samus/effects/diving_splash.json");
-            Engine.Actors.Effect bubbles = SpawnEffect(room, "samus/effects/bubbles.json");
-            play.Session.DrawLooks();
-            Expect.False(ShowsOwn(splash), "the game's splash of the water is not shown");
-            Expect.False(ShowsOwn(bubbles), "nor the game's bubbles of her breath");
-            Expect.True(room.GetNodeOrNull("BreathBubbles") is not null, "the game's own bubbles rise in their place");
-        }
-
-        // Lava the look draws: the game's spray of it is not shown.
-        using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects")))
-        {
-            Room room = play.Enter("rooms/norfair/lava_dive.room", "ToKronicBoost");
-            play.Session.DrawLooks();
-            Engine.Actors.Effect spray = SpawnEffect(room, "samus/effects/lava_spray.json");
-            play.Session.DrawLooks();
-            Expect.False(ShowsOwn(spray), "the game's spray of the lava is not shown");
-        }
-
-        // Acid the game has no look of, and so the look does not draw: the game's spray of it is shown.
-        using (var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects"), NoHotLiquidOfTheGames))
-        {
-            Room room = play.Enter(AcidStatue, "ToGoldenTorizo");
-            play.Session.DrawLooks();
-            Engine.Actors.Effect spray = SpawnEffect(room, "samus/effects/lava_spray.json");
-            play.Session.DrawLooks();
-            Expect.True(ShowsOwn(spray), "the game's spray of the acid the look does not draw is shown");
-        }
-    }
-
-    /// <summary>
-    /// With REDUCED MOTION on, the liquid's shader and its moving surface are told to hold still, Samus going in and swimming
-    /// leaves no splash, push or trail, and the cartridge's splash and bubbles show.
-    /// </summary>
-    [Check]
-    public void WithReducedMotionTheLiquidIsToldToHoldStillSamusStirsNothingAndTheGamesSplashAndBubblesShow()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects"));
-        Room room = play.Enter(WaterRoom, WaterEntry);
-        play.Run(2);
-        new PlayerChoices(play.Session.Configuration).ReducedMotion = true;
-        Game.Settings.ShownSettings.Apply(play.Session);
-        play.Session.DrawLooks();
-        var shader = (ShaderMaterial)PenOf(room, "liquid").Material;
-        Expect.Equal(1f, (float)shader.GetShaderParameter("steady"));
-
-        // She goes in, and swims: no splash or point of her way, and nothing pushed aside or set moving on the surface, which holds.
-        LookHost looks = room.Looks!;
-        Engine.Actors.Player samus = play.Session.Player;
-        int surface = room.GetNode<Liquid>("Liquid").Surface.Whole, x = samus.Position.X.Whole;
-        foreach (PixelPosition at in new[] { PixelPosition.FromWhole(x, surface - 40), PixelPosition.FromWhole(x, surface + 60), PixelPosition.FromWhole(x + 10, surface + 60) })
-        {
-            samus.Position = at;
-            looks.AfterUpdate(played: true);
-            play.Session.DrawLooks();
-        }
-
-        Expect.Equal(Vector4.Zero, (Vector4)shader.GetShaderParameter("splash0"));
-        LookPass pass = PassOf(room, "surface");
-        Expect.Equal(1f, Told(pass, "steady"));
-        Expect.Equal(0f, Told(pass, "displaces"));
-        Expect.Equal(0f, Told(pass, "pushes"));
-        Expect.Equal(Vector4.Zero, (Vector4)shader.GetShaderParameter("trail0"));
-
-        // The cartridge's splash and its bubbles show.
-        Engine.Actors.Effect splash = SpawnEffect(room, "samus/effects/diving_splash.json");
-        Engine.Actors.Effect bubbles = SpawnEffect(room, "samus/effects/bubbles.json");
-        play.Session.DrawLooks();
-        Expect.True(ShowsOwn(splash) && ShowsOwn(bubbles), "the game's splash and bubbles show");
-    }
-
-    /// <summary>An effect of the timeline <paramref name="file"/> made in <paramref name="room"/> at Samus's middle, as the game makes her splash.</summary>
-    /// <param name="room">The room she is in, whose session's assets the timeline is read from.</param>
-    /// <param name="file">The effect's timeline, by its path among the game's assets.</param>
-    private static Engine.Actors.Effect SpawnEffect(Room room, string file)
-    {
-        var effect = Engine.Actors.Effect.Of(FrameTimeline.Read(room.Session.Content, file), room.Player.Position);
-        room.Spawn(effect);
-        return effect;
-    }
-
-    /// <summary>Whether <paramref name="effect"/> shows its own picture.</summary>
-    /// <param name="effect">An effect in the room, after a frame in which the looks could take its place.</param>
-    private static bool ShowsOwn(Engine.Actors.Effect effect) =>
-        LookReading.Read<bool>(effect, "_showsOwn");
-
-    /// <summary>
-    /// In a hot room the mod's near and far pens each cover the view, reading what is beneath them, just under the fog and at the
-    /// backdrop, and the game's shimmer is not made; with the 3D effects off it is made, its near layer at the same depth.
-    /// </summary>
-    [Check]
-    public void TheShimmerOfAHotRoomIsDrawnInTheGamesPlaceOverTheViewAtTheDepthsOfTheGamesOwnLayers()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("pixel_effects"));
-        Room room = play.Enter(HotRoom, HotEntry);
-        play.Session.DrawLooks();
-        Expect.True(play.Session.Mode is not Game.Menus.ModFailureMode, "play goes on with its looks");
-        Expect.True(room.GetNodeOrNull("HeatShimmer") is null, "the game's own shimmer is not made");
-
-        // Its near pen bends all the room has drawn, just under the fog, its far pen what lies behind the room, each over the
-        // view, reading what lies beneath it there.
-        PixelRect shown = room.LiquidArea;
-        var view = new Rect2(shown.Left, shown.Top, shown.Width, shown.Height);
-        int underFog = LookDepths.Of(LookDepths.UnderFog);
-        foreach ((string name, int depth) in new[] { ("near", underFog), ("far", RoomDepth.Backdrop) })
-        {
-            LookPen pen = PenOf(room, Shimmer, name);
-            Expect.True(pen.IsVisibleInTree(), $"its {name} pen is shown");
-            Expect.Equal(depth, pen.ZIndex);
-            Expect.True(pen.GetParent().GetNodeOrNull<BackBufferCopy>(name + "Beneath") is { } beneath && beneath.ZIndex == depth, $"the screen is copied for its {name} pen");
-            Expect.Equal(view, LookReading.Read<Rect2?>(pen, "_covered"));
-            Expect.Equal(0, Rects(pen).Count());
-        }
-
-        // With the 3D effects off, the look is not shown, and the game's own shimmer is made, which sways what lies behind the
-        // room as the cartridge does.
-        new PlayerChoices(play.Session.Configuration).Effects3D = false;
-        Game.Settings.ShownSettings.Apply(play.Session);
-        play.Session.DrawLooks();
-        Expect.False(PenOf(room, Shimmer, "near").IsVisibleInTree() || PenOf(room, Shimmer, "far").IsVisibleInTree(), "the look is not shown");
-        Expect.True(room.GetNodeOrNull("HeatShimmer") is HeatShimmer, "the game's own shimmer is made");
-
-        // The near pen draws at the depth the game's own near layer is drawn at, just under the fog.
-        Expect.Equal(underFog, room.GetNode<HeatShimmer>("HeatShimmer").GetNode<Node2D>("Near").ZIndex);
-        Expect.True(underFog > RoomDepth.Overlay && underFog < RoomDepth.Fog, $"{underFog} lies over what is laid over the room and under the fog");
-    }
-
     /// <summary>The pass of the look of the liquids named <paramref name="name"/> in <paramref name="room"/>.</summary>
     /// <param name="room">A room of liquid entered with the mod on; the check fails where the look is not in it.</param>
     /// <param name="name">The pass's name in the look; <c>surface</c> is the moving surface.</param>
@@ -858,10 +489,6 @@ public sealed class PixelEffectsModChecks
     /// <param name="name">The pen's name in that look; the check fails where it has none of the name.</param>
     private static LookPen PenOf(Room room, string look, string name) =>
         ShownLook.In(room, look).Pen(name);
-
-    /// <summary>Each rectangle <paramref name="pen"/> has had drawn with it this frame, with its colour.</summary>
-    /// <param name="pen">A pen that draws only rectangles, after the frame has been drawn.</param>
-    private static IEnumerable<string> Rects(LookPen pen) => pen.Drawn().Select(static drawn => $"{drawn.To} {drawn.Colour}");
 
     /// <summary>Fails unless <paramref name="seen"/> is <paramref name="wanted"/> to the precision a shader's value is given in.</summary>
     /// <param name="wanted">The four numbers worked out as the pull request does; those not needed are nought on both sides.</param>

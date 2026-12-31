@@ -59,7 +59,7 @@ public sealed class SparkAimingChecks
             foreach (bool on in new[] { true, false })
             {
                 using GlitchPlay play = InHall(Aloft, on ? [Aiming] : []);
-                play.Samus.ChangeState(GrappleReleasedState.Of(play.Samus, "grappling_right_down", null));
+                play.Samus.ChangeState(GrappleReleasedState.Of(play.Samus, "grappling_right_down", null, play.Samus.Facing));
                 play.Samus.Rise(Pixels.FromWhole(2));
                 play.Samus.StoreShine();
                 play.Until(_ => play.Samus.State is JumpingState, GameAction.Jump);

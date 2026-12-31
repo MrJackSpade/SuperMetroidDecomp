@@ -17,6 +17,12 @@ public sealed class MovieFile
         ["full-100-percent"] = "Tests/TestFixtures/full-100-percent/Super Metroid 100%.smv",
         ["low-13-percent"] = "Tests/TestFixtures/low-13-percent/13_speedbooster.lsmv",
         ["lowc"] = "Tests/TestFixtures/contributed-movies/lowc.smv",
+        // Recorded on Super Metroid Redux v1.5, played with the project's Redux mod (#5894).
+        ["redux"] = "Tests/TestFixtures/contributed-movies/Super Metroid Redux v1.5.smv",
+        // The same playthrough's later parts (#5917): from the file select's map after its death, and from the Wrecked Ship
+        // to the ending.
+        ["redux-2"] = "Tests/TestFixtures/contributed-movies/Super Metroid Redux v1.5 (2).smv",
+        ["redux-3"] = "Tests/TestFixtures/contributed-movies/Super Metroid Redux v1.5 (3).smv",
         ["mother-brain-glitch"] = "Tests/TestFixtures/issue-1275-movies/mother brain glitch.smv",
         ["ridley"] = "Tests/TestFixtures/issue-1266-ridley/Ridley fight showcase.smv",
 

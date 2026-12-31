@@ -31,7 +31,7 @@ She flies off a swing she let go of (release), aiming ahead: the flight is its o
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `owner` | player | Samus, given the speed and the facing the swing lets her go with. |
+| `owner` | player | Samus, given the speed the swing lets her go with; the flight turns her to the facing it gives. |
 | `swing` | something of the game's own, to keep and to give back | The swing she let go of, not hanging still. |
 | `look` | text | The look the swing had her in. |
 | `view` | something of the game's own, to keep and to give back; may be left out | How slowly the view followed her on it; null where it followed as ever. |
@@ -86,7 +86,7 @@ She flies off a swing she let go of (release), aiming ahead: the flight is its o
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `owner` | player | Samus, given the speed and the facing the swing lets her go with. |
+| `owner` | player | Samus, given the speed the swing lets her go with; the flight turns her to the facing it gives. |
 | `swing` | something of the game's own, to keep and to give back | The swing she let go of, not hanging still. |
 | `look` | text | The look the swing had her in. |
 | `view` | something of the game's own, to keep and to give back; may be left out | How slowly the view followed her on it; null where it followed as ever. |

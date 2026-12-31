@@ -63,6 +63,7 @@ public partial class Samus
     /// Moves her through one update of the flight, and says whether it is over: a rise gravity has slowed past rest
     /// becomes a fall from rest, and the flight is over, though this update of it is still played; her speed across
     /// always slows, and slowed past rest it is at rest; and only a free move upward keeps the flight for another update.
+    /// A rise at rest is no move upward: the cartridge moves her down by nothing ($90:9127, $90:9440), which ends it.
     /// </summary>
     /// <returns>Whether it is so.</returns>
     protected internal virtual bool FlyFromLine()
@@ -71,7 +72,7 @@ public partial class Samus
         Steering = Steering.Unsteered;
         Steer(Moves(GrappleReleasedState.Moves));
         MoveAcross();
-        bool rising = IsRising;
+        bool rising = IsRising && Velocity.Y < Pixels.Zero;
         MoveResult moved = MoveDownUnderGravity();
         return over || !rising || moved.Blocked;
     }

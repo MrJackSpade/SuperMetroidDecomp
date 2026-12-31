@@ -60,6 +60,20 @@ public partial class Samus
     public virtual int SuitDivisor =>
         Inventory.Can(Abilities.GravityArmour) ? Values.GravityDamageOver : Inventory.Can(Abilities.VariaArmour) ? Values.VariaDamageOver : 1;
 
+    /// <summary>
+    /// A block's hit that costs more than her whole energy takes the part of an energy she holds with it: the cartridge's spikes
+    /// hurt by her ongoing damage ($94:9866), which leaves her energy below nothing and then none, part and all ($90:EA2F).
+    /// An enemy's hit stops at none and leaves the part ($91:DF76).
+    /// </summary>
+    /// <param name="hit">The hit.</param>
+    /// <param name="energy">What it costs.</param>
+    protected override void LoseToHit(Hit hit, int energy)
+    {
+        if (hit.Carries(HitKind.Hazard) && energy > Inventory.Amount(Inventory.Energy))
+            _energyFraction.Empty();
+        base.LoseToHit(hit, energy);
+    }
+
     /// <summary>With energy gone, reserve tanks that are switched on refill her before she can die.</summary>
     protected override bool SurvivesEmptyEnergy()
     {

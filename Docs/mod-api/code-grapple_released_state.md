@@ -5,7 +5,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 ## grapple_released_state
 
-Her flight after letting go of a swing on the grapple beam, as the cartridge flies her: it is not a jump. It begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her speed across only slows, by the release's own move values, whatever is held; her speed up wears away under gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update it begins she is still shown as she swung, and the view still follows her as it followed the swing's last update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits through the swing, and through those two her body is still the swing's.
+Her flight after letting go of a swing on the grapple beam, as the cartridge flies her: it is not a jump. It begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her speed across only slows, by the release's own move values, whatever is held; her speed up wears away under gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update it begins she is still shown as she swung, and the view still follows her as it followed the swing's last update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits through the swing, and through those two her body is still the swing's. She faces as she swung until its first update has moved her, so the speed across the swing gave her carries her that way on it, and then the way the swing let her go: the cartridge's swing pose is hers until it changes her pose on the next ($9B:CB8B).
 
 It has all a [player_state](code-player_state.md) has.
 
@@ -50,6 +50,12 @@ The look the swing left her in, shown until the flight's second update.
 How slowly the view followed the swing's last update; null where it followed as ever.
 
 **Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:turns_to()`
+
+The way she faces once the flight's first update has moved her.
+
+**Gives** one of "left", "right".
 
 #### `self:updates()`
 

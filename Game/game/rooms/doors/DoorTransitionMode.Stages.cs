@@ -210,7 +210,7 @@ public partial class DoorTransitionMode
             // updates, the scroll carrying on by itself meanwhile: how many is the time its hardware takes over
             // that room (IRoomLoadPace). The game's own load is this one update: the number is drawn on it and
             // the enemies set up in it.
-            (passage._turnIn, passage._enemiesIn) = (passage._loads.UpdatesBeforeTurn, passage._loads.UpdatesBeforeEnemies);
+            (passage._turnIn, passage._enemiesIn, passage._loadEndsIn) = (passage._loads.UpdatesBeforeTurn, passage._loads.UpdatesBeforeEnemies, passage._loads.UpdatesBeforeLoadEnds);
             if (passage._turnIn == 0)
                 passage.Session.OpenUpdate();
             passage.Load(samus);
@@ -221,7 +221,11 @@ public partial class DoorTransitionMode
         }
     }
 
-    /// <summary>The next room scrolls in, an update to each step or to two, and its enemies are set up on the way.</summary>
+    /// <summary>
+    /// The next room scrolls in, an update to each step or to two, and its enemies are set up on the way. A load that outlasts
+    /// the scroll holds the door at the scroll's end until it is over, as the cartridge waits for the scroll only once its
+    /// room's load is done ($82:E526).
+    /// </summary>
     private sealed class Scrolling : State<DoorTransitionMode>
     {
         /// <inheritdoc/>
@@ -242,24 +246,31 @@ public partial class DoorTransitionMode
                         passage.SetUpEnemies(samus);
                 }
             }
-            else if (passage._enemiesIn > 0 && --passage._enemiesIn == 0)
+            else
             {
-                passage.SetUpEnemies(samus);
+                if (passage._enemiesIn > 0 && --passage._enemiesIn == 0)
+                    passage.SetUpEnemies(samus);
+                if (passage._loadEndsIn > 0)
+                    passage._loadEndsIn--;
             }
 
             // VARIA's fast doors (#3025) take the scroll's step twice an update, once if the first ends it.
-            passage.Scroll(samus);
-            bool scrolled = --passage._scrollLeft == 0;
-            if (!scrolled && passage.DoublesScroll)
+            bool scrolled = passage._scrollLeft == 0;
+            if (!scrolled)
             {
                 passage.Scroll(samus);
                 scrolled = --passage._scrollLeft == 0;
+                if (!scrolled && passage.DoublesScroll)
+                {
+                    passage.Scroll(samus);
+                    scrolled = --passage._scrollLeft == 0;
+                }
             }
 
-            if (scrolled)
+            if (scrolled && passage._turnIn == 0 && passage._loadEndsIn == 0)
             {
                 if (!passage._enemiesSetUp)
-                    throw new InvalidOperationException($"The load of \"{passage._toRoom}\" outlasts the door's scroll: its enemies were to be set up {passage._turnIn} and {passage._enemiesIn} updates on.");
+                    throw new InvalidOperationException($"The load of \"{passage._toRoom}\" is over with its enemies still to be set up {passage._enemiesIn} updates on.");
 
                 // The view comes to rest on the screen Samus arrives in, a little lower for a door going up, and the
                 // room's objects run once before the fade begins.

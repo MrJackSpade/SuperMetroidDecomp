@@ -96,6 +96,9 @@ public partial class Samus
         if (State is RefillingFromReservesState)
             return;
 
+        // What strikes her by a boss's own code knocks her back for its own time.
+        int knockback = hit.Source is IKnocksBackForItsOwnTime own ? own.KnockbackUpdates : Values.KnockbackUpdates;
+
         // A knockback handed back to her pose and not yet finished is still the one she is in: the hit starts no
         // other, and its time is what the handed-back one now has left to run, counted from her next update.
         if (KnockbackIsHandedBack)
@@ -103,22 +106,23 @@ public partial class Samus
             bool spiked = hit.Carries(HitKind.Hazard);
             if (spiked)
                 BeInvincibleFor(Values.HazardInvincibleUpdates);
-            RenewsKnockbackCarried(spiked ? Values.HazardKnockbackUpdates : Values.KnockbackUpdates);
+            RenewsKnockbackCarried(spiked ? Values.HazardKnockbackUpdates : knockback);
             return;
         }
 
         // A state that holds a knockback off still has it waiting: it begins once she is out of that state, if its
         // time has not run out by then.
         // A ball already being thrown is not thrown afresh, as an upright Samus already knocked back is not.
-        bool takesKnockback = (State.InControl || State.HoldsOffInterruptions) && Thrown is null;
+        // So is one held only by what locks her out of her controls, as the cartridge's Yapping Maw does.
+        bool takesKnockback = (State.InControl || State.HoldsOffInterruptions || IsOnlyLockedOut) && Thrown is null;
         if (!hit.Carries(HitKind.Hazard))
         {
             // A hit while a knockback's throw carries her renews that throw, its way and its time, as the cartridge's
             // touch renews the hold of the knockback under way whatever moves her; it starts none afresh.
             if (Thrown is not null)
-                KnockBack(from, Values.KnockbackUpdates);
+                KnockBack(from, knockback);
             else if (takesKnockback)
-                KnockBack(from, Values.KnockbackUpdates);
+                KnockBack(from, knockback);
             return;
         }
 

@@ -77,7 +77,7 @@ public partial class Kraid
             kraid._armHarmless = false;
             // Its arm meets shots again where its pose has it.
             if (kraid.ArmPoses.Current.Length > 0)
-                kraid.ArmPoses.Take(kraid.ArmPoses.Current);
+                kraid.TakeArmPose(kraid.ArmPoses.Current);
             kraid._growth.ChangeTo(new SettleParts());
             return kraid._growth.Current;
         }
@@ -139,6 +139,25 @@ public partial class Kraid
             return false;
         _fight.ChangeTo(new HeadBeforeGrowth());
         _wait = Values.GrowthWaitUpdates;
+
+        // Its head goes on to the end of its roar by the picture its timeline comes to next: the picture it shows is held as
+        // long as the step of the roar's closing half with that next picture, and the roar goes on from the step after; with
+        // none of them next, it is held as long as the mouth stays open, and the roar closes from there. The cartridge's growth
+        // picks the entry of the roar's list by the picture of the entry after the one showing ($A7:C022). Its mouth is the held
+        // step's from then, while the picture is still the one it showed: the cartridge's head box is the entry's before its
+        // list's place ($A7:B19C), which is the one picked.
+        FrameTimeline roar = Timelines.Get("head_roar");
+        int open = 0;
+        while (open < roar.Steps.Count - 1 && !roar.Steps[open].Cues.Contains("mouth:open"))
+            open++;
+        string? next = PartNextPicture("Head");
+        int held = roar.Steps.Count - 1;
+        while (held > open && roar.Steps[held].Picture != next)
+            held--;
+        FollowPartAfterHolding("Head", "head_roar", roar.Steps[held].Updates, held + 1);
+        if (roar.Steps[held].Cues.FirstOrDefault(cue => cue.StartsWith("mouth:", StringComparison.Ordinal)) is { } mouth)
+            ShowMouth(mouth["mouth:".Length..], roar.Steps[held].Updates);
+        _headOver = false;
         Room.Shake(Values.GrowthShakeStrength, Values.GrowthShakeUpdates, ShakeWay.Down, ShakeReach.Tiles);
         PlayPart("Foot", "foot_initial", restart: true);
         _foot.ChangeTo(new Resting());

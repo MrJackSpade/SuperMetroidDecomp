@@ -128,7 +128,7 @@ internal static partial class CrawlerAnimations
             Show(EnemyFrameId.SpinyCrawlerOnFloorSpinesTurned36, 3),
             Show(EnemyFrameId.SpinyCrawlerOnFloorSpinesTurned48, 3),
         ],
-    });
+    }, EveryMember.Of<CrawlerSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<CrawlerSegment, Animation<CrawlerSegment>> StartingAt { get; } = Segments.EachLooping(

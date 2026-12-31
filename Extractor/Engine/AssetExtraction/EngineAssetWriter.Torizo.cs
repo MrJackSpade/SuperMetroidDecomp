@@ -746,8 +746,9 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
-    /// Writes the timeline of something a Torizo throws as an effect left in the room: it shows itself and asks for its
-    /// sounds, and that is all an effect does. Returns the file.
+    /// Writes the timeline something a Torizo throws plays once Samus has shot it down, with its cues: as the cartridge's
+    /// list does, it stays through her touch from its start ($86:AB68) and plays on to its end. Its deletion is that end,
+    /// where the projectile shot down goes and leaves what it drops. Returns the file.
     /// </summary>
     /// <param name="file">The timeline's data file, whose path without its ending is its pictures' folder.</param>
     /// <param name="spawner">The written key of the enemy whose spawned objects' sheets hold the pictures.</param>
@@ -761,7 +762,7 @@ public sealed partial class EngineAssetWriter
         EngineSheetPictures pictures = _sheets.CutSpawned(_tree, file[..file.LastIndexOf('.')], spawner,
             lead.Select(beat => beat.ShownFrame).Where(frame => frame.HasValue).Select(frame => EnemySheetDefinitions.ProjectileFrameName(frame!.Value)));
         TimelineData timeline = EngineTimelines.Of(lead, null, frame => pictures.Of(EnemySheetDefinitions.ProjectileFrameName(frame)),
-            static (TorizoProjectileCue cue) => cue is TorizoProjectileCue.PlaySound sound ? EngineNames.SoundCue(sound.Sound, sound.Priority) : null);
+            static (TorizoProjectileCue cue) => cue is TorizoProjectileCue.Signal { Kind: TorizoProjectileCueKind.Delete } ? null : TorizoShotCue(cue, null));
         timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
         _tree.WriteData(file, timeline.Serialize());
         return file;

@@ -135,8 +135,8 @@ The decisions of play that are this game's own (decision), beside those of any p
 
 | Name | What it is |
 | --- | --- |
-| `landing_holds_still` | A landing with speed across holds the player still while they settle: they neither move nor slow, keeping their speed for whatever they do next. |
-| `fall_keeps_speed_off_floor` | One who walks or rolls off a floor keeps the speed up or down they had, in place of falling from rest. |
+| `landing_holds_still` | A landing holds the player still on the first update they settle: they neither move nor slow, keeping their dash for whatever they do next. Their own speed across is brought to rest as any landing brings it. A stand straight out of a crouch makes no standing movement for as long as they stand aiming as they rose. |
+| `fall_keeps_speed_off_floor` | One who walks or rolls off a floor keeps the size of the speed up or down they had, on the way down, in place of falling from rest; a low form thrown off the ground falls under gravity on its first move after the throw; and one taken to be on the ground in the air that finds no floor under it falls from rest with gravity's first step taken on that move. |
 | `rolling_builds_dash` | The low form, where it may jump, rolling on the ground with the dash action held builds the dash as a run does. |
 | `low_form_falls_as_jump` | The low form, where it may jump, falls as it moves in a jump of its own. |
 | `jump_gathers_unheard` | A jump gathering itself listens to nothing before its last update. |
@@ -150,6 +150,10 @@ The decisions of play that are this game's own (decision), beside those of any p
 | `knockback_low_holding_ahead` | A knockback is kept low when the player was holding the way they face as it began. |
 | `heavy_spikes_hurt_unpowered` | A heavy spike of an area without power hurts, as the Wrecked Ship's do before Phantoon is beaten. |
 | `grapple_attaches` | Whether the grapple beam takes hold of what its end meets, asked about each thing it meets: the room's terrain, an enemy, or one of the room's things. Code answers by `grapple_attaches(room, met, beneath)`, given a `GrappleMet` and the game's own answer, which is yes for the blocks and enemies made to be grappled. A yes has the line hold where it met the thing, moving with it, until it is gone, in place of whatever the line would have done to it; a no has the line do what it does to a thing it cannot hold. |
+| `suit_is_hers_once_on` | A suit becomes hers as its light first shows it on her, and not as its item is taken. Redux's lists of the suits' items give them nothing ($84:E2CA, $84:E2FF), and the light's own step gives them ($88:E320, $88:E361), as the cartridge's gives them a second time. |
+| `fall_takes_angle_before_behind` | An angle held is read before the way behind in a fall with her arm held out level or aiming straight down, as up is: she aims and does not turn. Redux's lists of those poses take its angle button before the way behind ($B8:AF7A, $B8:B0EC), where the cartridge's turn her first. |
+| `aimed_turn_is_not_kept` | A turn aimed diagonally is not kept by the new way held: she reverses for its first update alone. Redux's lists of those poses hold no entry for the way held ($B8:B4B2, $B8:B4C0), where the cartridge's keep the turn by it ($91:AD1C, $91:AD44). |
+| `super_missile_tries_ahead` | A fast super missile tries, once its middle is clear, the point the lead on from where its move ended, and bursts there where that strikes: it has no second point of its own. Redux's missile moves again from the lead behind it where the cartridge's sets its link there ($90:B366, $90:B406). |
 | `reserves_keep_the_rest` | Her reserves keep what is left once she is full: a refill, by itself or poured on the pause screen, takes from them only what she needed and ends on the update after the last it gave, the first to give her nothing. The cartridge's empties them of the rest as she becomes full ($82:DC31, $82:AF4F). |
 | `pouring_can_stop` | The pouring of her reserves on the pause screen can be stopped: it stops as the selector leaves its line, not to go on by itself when the selector comes back, and at a press of confirm while it pours, the selector going back to the line above. The cartridge's goes on where it left off, and a press does nothing to it ($82:AF4F). |
 | `suit_search_reaches_last` | Looking down the pause screen's suits for something she has can find the last of them, the Screw Attack. The cartridge's search gives up before it once it passes one she has not got ($82:B4C4). |
@@ -515,6 +519,8 @@ The rules a control scheme may play by, as a mod's scheme lists them under `rule
 | `keeps_angle` | While a diagonal is asked for she keeps to it: up and down do not aim her away from it, but crouch her and stand her up once she aims that way already, and a spin jump goes on spinning. Rolled up in the ball it is both diagonals, as a crystal flash asks for. |
 | `readies_ammunition` | Ammunition is out only while `ready_ammunition` is held, with nothing to choose first: the next item is then the other of the Missiles and the Super Missiles, and asked for with a full charge it lets loose the beam's special attack. |
 | `settles_running` | The scheme says itself whether she runs, by `run`: the player's AUTO RUN is not added to it, and the run toggled has her walk where it says she runs. |
+| `turns_run_about` | The player's AUTO RUN turns `run` about, at rest too: she runs while it is not held, and walks while it is, as Super Metroid Redux's AUTO RUN turns the dash button about ($90:FB9F). Only her play is settled so: what reads the intents, as a message does, is told of `run` as it is held. |
+| `shows_its_choice` | The HUD shows what the scheme's code says is chosen (its `shown`), as Redux's shows the item its next item chose whether or not it is armed ($80:9C56), and sounds as that changes: arming it or putting it away sounds nothing. |
 
 ## Sounds
 

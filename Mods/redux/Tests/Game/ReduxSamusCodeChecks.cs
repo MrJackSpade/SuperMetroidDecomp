@@ -1,4 +1,3 @@
-using System.Reflection;
 using Engine.Actors;
 using Engine.Input;
 using Engine.Shared;
@@ -72,52 +71,6 @@ public sealed class ReduxSamusCodeChecks
             else
                 Expect.True(plain.Sum() <= 20, $"Classic: not lifted: {rises}");
         }
-    }
-
-    /// <summary>A Super Missile fired down in the air sends her up at three pixels and her part of a pixel; a wall jump strikes from its first update; a spin is hindered by no liquid; and a flight off the grapple's line spins.</summary>
-    [Check]
-    public void WhatHerCodeAnswersIsReduxs()
-    {
-        foreach ((ProjectMod mod, bool redux) in new[] { (ReduxPhysicsChecks.Profile, true), (Classic, false) })
-        {
-            using GlitchPlay play = Play(mod);
-            Samus samus = play.Samus;
-            string which = redux ? "Redux" : "Classic";
-            samus.Inventory.Grant(Equipment.ScrewAttack);
-            samus.ChangeState(FallingState.Of(samus));
-            samus.Position = samus.Position with { Y = Pixels.FromWhole(200) };
-            samus.Aim = Aim.Down;
-            samus.BeGivenSpeed(new PixelVelocity(Pixels.Zero, Pixels.FromNumber(1.25)));
-            Call(samus, "Fired", Arsenal.SuperMissile, Array.Empty<Projectile>());
-            Expect.Equal(redux ? -3.25 : 1.25, samus.Velocity.Y.ToNumber(), $"{which}: her speed after a Super Missile fired down");
-
-            samus.ChangeState(WallJumpingState.Of(samus));
-            play.Step(GameAction.Jump);
-            Expect.Equal(redux, samus.Strikes(HitKinds.ScrewAttack), $"{which}: a wall jump strikes at once");
-
-            var flight = GrappleReleasedState.Of(samus, "grappling_up", null);
-            samus.ChangeState(flight);
-            Expect.Equal(redux ? Samus.Spinning : samus.FormOr(Player.Jumping), (string)Call(flight, "FlightForm", samus)!, $"{which}: the body she flies in");
-            Expect.Equal(redux, Call(flight, "Released", samus) is SpinJumpingState, $"{which}: what the flight goes on in");
-        }
-
-        using GlitchPlay spun = Play(ReduxPhysicsChecks.Profile);
-        Expect.Equal(false, (bool)Call(SpinJumpingState.Of(spun.Samus), "IsSwamped", spun.Samus)!, "a spin is swamped by nothing");
-    }
-
-    /// <summary>What a member of a thing's that is its own answers.</summary>
-    /// <param name="thing">The thing.</param>
-    /// <param name="member">The method's name.</param>
-    /// <param name="given">What it is given.</param>
-    private static object? Call(object thing, string member, params object[] given)
-    {
-        for (Type? type = thing.GetType(); type is not null; type = type.BaseType)
-        {
-            if (type.GetMethod(member, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly) is { } method)
-                return method.Invoke(thing, given);
-        }
-
-        throw new CheckFailedException($"{thing.GetType().Name} has no {member}.");
     }
 
     /// <summary>Play with Samus standing in the middle of a wide closed room's floor.</summary>

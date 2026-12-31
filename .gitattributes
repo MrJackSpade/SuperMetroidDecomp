@@ -9,5 +9,7 @@ Game/**/*.import text eol=lf
 *.room text eol=lf
 # The AppImage runs this shell script as it is (Tools/Release).
 Tools/AppImage/AppRun text eol=lf
+# The Linux diagnostic's build runs this one to compile libzpaq (#5893).
+Diagnostic/Zpaq/build.sh text eol=lf
 # A mod's clip is a zip (Mods/clips/README.md).
 *.clip binary

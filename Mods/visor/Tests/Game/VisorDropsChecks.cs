@@ -41,7 +41,7 @@ public sealed class VisorDropsChecks
     {
         string mod = RepositoryFolder.Of("Mods/visor/Release");
         // It is what finds Luau's library, before any code is run.
-        System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ModThings).TypeHandle);
+        ModThings.FindLuau();
         using var luau = new LuauMod("visor", static (_, _) => { }, file => File.ReadAllText(Path.Combine(mod, file)));
         int module = luau.Load("check.luau", $"{Glass}return {{ run = function()\n{code}\nend }}");
         Span<ModValue> given = new ModValue[1];

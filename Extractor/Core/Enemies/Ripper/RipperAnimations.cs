@@ -18,7 +18,7 @@ internal static partial class RipperAnimations
         [P.GrappleRipperMovingRight] = Flying(EnemyFrameId.GrappleRipperFlyingRightFlameMedium, EnemyFrameId.GrappleRipperFlyingRightFlameShort, EnemyFrameId.GrappleRipperFlyingRightFlameLong),
         [P.RipperMovingRight] = Flying(EnemyFrameId.RipperFlyingRightEyeLit, EnemyFrameId.RipperFlyingRightEyeDark, EnemyFrameId.RipperFlyingRightEyeGlinting),
         [P.RipperMovingLeft] = Flying(EnemyFrameId.RipperFlyingLeftEyeLit, EnemyFrameId.RipperFlyingLeftEyeDark, EnemyFrameId.RipperFlyingLeftEyeGlinting),
-    });
+    }, EveryMember.Of<RipperSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<RipperSegment, Animation<RipperSegment>> StartingAt { get; } = new Dictionary<RipperSegment, Animation<RipperSegment>>

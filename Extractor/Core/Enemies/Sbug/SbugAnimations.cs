@@ -22,7 +22,7 @@ internal static partial class SbugAnimations
         [P.DownRight] = WingBeat(EnemyFrameId.SbugFacingDownRightWingsUp, EnemyFrameId.SbugFacingDownRightWingsLevel, EnemyFrameId.SbugFacingDownRightWingsDown),
         [P.Right] = WingBeat(EnemyFrameId.SbugFacingRightWingsUp, EnemyFrameId.SbugFacingRightWingsLevel, EnemyFrameId.SbugFacingRightWingsDown),
         [P.UpRight] = WingBeat(EnemyFrameId.SbugFacingUpRightWingsUp, EnemyFrameId.SbugFacingUpRightWingsLevel, EnemyFrameId.SbugFacingUpRightWingsDown),
-    });
+    }, EveryMember.Of<CompassDirection>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<CompassDirection, Animation<CompassDirection>> StartingAt { get; } = Segments.EachLooping(

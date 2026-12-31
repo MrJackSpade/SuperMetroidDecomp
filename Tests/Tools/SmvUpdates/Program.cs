@@ -20,8 +20,41 @@ namespace SmvUpdates;
 /// </remarks>
 internal static partial class Program
 {
-    /// <summary>The digest of the one ROM the trace's addresses are of, the Japanese and American cartridge's.</summary>
-    private const string RomSha256 = "12B77C4BC9C1832CEE8881244659065EE1D84C70C3D29E6EAF92E6798CC2CA72";
+    /// <summary>
+    /// The ROMs a movie may be recorded on, by their digests, each with what the game plays it with (#5894). The trace's
+    /// addresses are the Japanese and American cartridge's, which the game plays alone; a ROM hack is known here only where its
+    /// code leaves the capture's boundaries where the cartridge has them.
+    /// </summary>
+    private static readonly Dictionary<string, RecordedRom> RecordedRoms = new(StringComparer.Ordinal)
+    {
+        ["12B77C4BC9C1832CEE8881244659065EE1D84C70C3D29E6EAF92E6798CC2CA72"] = new([], null, []),
+        // Super Metroid Redux v1.5: Redux's options but for those its ROM does not have. Heavy Physics: the air's gravity
+        // at $90:9EA2 is the cartridge's $001C. Spazer + Plasma, Skip Ceres and Save Refill: $82:AFD6, $84:88C5, $82:EEB7
+        // and $84:AFEE hold the cartridge's code. The Classic options give parts of Redux back to the cartridge.
+        // Its buttons are read by Redux's REDUX scheme, its Control Freak controls: the cartridge's controls of play keep their
+        // buttons where the cartridge does, item cancel's looking through the X-ray scope ($88:8737), angle down's arming her
+        // with the chosen item ($90:C4F8) and angle up's keeping her aim (the pose table at $B8:A000, read by $91:8236). It keeps
+        // its AUTO RUN in the cartridge's MOONWALK word, $09E4, which turns the dash button about ($90:FB9F). Its elevators
+        // are the game's FAST ELEVATORS ($A3:9581 to $A3:95EB).
+        ["5EED08CC6A61E434E4C5DE713E548AA760BB410E2B683F3CA98B43F5CEEBFF42"] = new(
+            [
+                ("redux",
+                [
+                    "physics", "weapon_cooldown", "weapon_tuning", "coloured_samus", "one_shot_doors", "xray_scope", "gunship_landing",
+                    "door_speed", "message_boxes", "equipment_page", "clear_time", "item_sounds", "fireflea_xray", "power_bomb_reveal",
+                    "missile_station", "tourian_doors", "enemy_drops", "quicksand", "reserve_tanks", "green_brinstar_power_bomb",
+                    "map_item_circles", "ceres_getaway", "tractor_beam",
+                ]),
+            ],
+            ("redux", ["attack", "jump", "run", "xray", "item_select", "ready", "aim"], AutoRunAsMoonwalk: true),
+            ["Gameplay:FastElevators"]),
+    };
+
+    /// <summary>What the game plays a movie recorded on a ROM with.</summary>
+    /// <param name="Mods">The project's mods, each with its options switched on: what the project has of a ROM hack, with the options that match what its ROM does; none for the cartridge.</param>
+    /// <param name="Scheme">The mods' scheme the buttons are read by, its input on each of the cartridge's controls of play in the order the cartridge keeps their buttons (shot, jump, dash, item cancel, item select, angle down, angle up), and whether the ROM keeps AUTO RUN in the word the cartridge keeps MOONWALK in; null for the game's own on the cartridge's controls.</param>
+    /// <param name="Settings">The game's settings switched on, by their keys in the player's configuration, for what the ROM always does that the game has as a setting; none for the cartridge.</param>
+    private sealed record RecordedRom((string Id, string[] Options)[] Mods, (string Name, string[] SetupInputs, bool AutoRunAsMoonwalk)? Scheme, string[] Settings);
     /// <summary>The bytes of a record of the trace: a header of eight, and the whole 128 KB of the cartridge's working memory.</summary>
     private const int CheckpointSize = 131080;
 
@@ -177,8 +210,8 @@ internal static partial class Program
             nativeCapture = "Snes9x 1.60 913b75d07c6e8d54e966e2c4a79d7c55428007df; instrumented J/U input boundaries and MessageBox_Routine entry and return";
         }
         string romHash = Digest(romPath);
-        if (romHash != RomSha256)
-            throw new ConversionException("Trace addresses require the pinned J/U Super Metroid ROM");
+        if (!RecordedRoms.TryGetValue(romHash, out RecordedRom? recordedOn))
+            throw new ConversionException($"The ROM {romHash} is none a movie may be recorded on: the pinned J/U Super Metroid ROM, or a ROM hack of RecordedRoms");
         string eventsPath = Path.Combine(traceFolder, "input-events.csv");
         string boundariesPath = Path.Combine(traceFolder, "update-boundaries.wram.gz");
         string output = Path.GetFullPath(outputPath);
@@ -297,6 +330,20 @@ internal static partial class Program
             ["bootPreludeInputsExcluded"] = prelude,
             ["movieSha256"] = Convert.ToHexString(SHA256.HashData(movie)),
             ["romSha256"] = romHash,
+            ["recordedWith"] = new JsonArray([.. recordedOn.Mods.Select(mod => (JsonNode)new JsonObject
+            {
+                ["id"] = mod.Id,
+                ["options"] = new JsonArray([.. mod.Options.Select(option => (JsonNode)JsonValue.Create(option))]),
+            })]),
+            ["scheme"] = recordedOn.Scheme is { } scheme
+                ? new JsonObject
+                {
+                    ["name"] = scheme.Name,
+                    ["setupInputs"] = new JsonArray([.. scheme.SetupInputs.Select(input => (JsonNode)JsonValue.Create(input))]),
+                    ["autoRunAsMoonwalk"] = scheme.AutoRunAsMoonwalk,
+                }
+                : null,
+            ["settings"] = new JsonArray([.. recordedOn.Settings.Select(setting => (JsonNode)JsonValue.Create(setting))]),
             ["nativeCapture"] = nativeCapture,
             ["eventsSha256"] = Digest(eventsPath),
             ["checkpointsSha256"] = Digest(boundariesPath),

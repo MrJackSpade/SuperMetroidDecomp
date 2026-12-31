@@ -35,7 +35,7 @@ internal static partial class AlcoonAnimations
         [
             Hold(EnemyFrameId.AlcoonWalkingRightFarLegPlanted),
         ],
-    });
+    }, EveryMember.Of<AlcoonSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at. A walk is one cycle, its move cue and

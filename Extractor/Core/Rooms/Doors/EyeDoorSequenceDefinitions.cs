@@ -62,7 +62,7 @@ internal static partial class EyeDoorSequenceDefinitions
                 Show(F.OpenSolidEye, 4),
             ],
             [S.OpeningFlash] = [Show(F.OpeningClear, 3), Show(F.BlueCap, 4)],
-        });
+        }, EveryMember.Of<EyeDoorSegment>());
 
     /// <summary>
     /// The body's and bottom's runs of poses, each for its updates (#2481): a part only draws, so its animations raise
@@ -74,7 +74,7 @@ internal static partial class EyeDoorSequenceDefinitions
             [EyeDoorPartSegment.Still] = [Pose(EyeDoorPartPose.Resting, 8)],
             [EyeDoorPartSegment.LeftPulse] = PulseBeats(8),
             [EyeDoorPartSegment.RightPulse] = PulseBeats(6),
-        });
+        }, EveryMember.Of<EyeDoorPartSegment>());
 
     /// <summary>The closed eye, held for its beat before it looks for Samus again.</summary>
     internal static Animation<EyeDoorSegment> Closed { get; } = Once(S.Closed);

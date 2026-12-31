@@ -415,10 +415,10 @@ internal static class MakeIcon
             Dictionary<int, string> icoPngs = IcoSizes.ToDictionary(size => size, size => Path.Combine(work, $"ico_{size}.png"));
             var jobs = new JsonArray();
             foreach ((int size, string png) in icoPngs)
-                jobs.Add(new JsonObject { ["svg"] = icon, ["png"] = png, ["size"] = size, ["scale"] = size / (double)Size });
-            jobs.Add(new JsonObject { ["svg"] = icon, ["png"] = Path.Combine(Out, $"launcher_{LauncherSize}.png"), ["size"] = LauncherSize, ["scale"] = LauncherSize / (double)Size });
+                jobs.Add((JsonNode)new JsonObject { ["svg"] = icon, ["png"] = png, ["size"] = size, ["scale"] = size / (double)Size });
+            jobs.Add((JsonNode)new JsonObject { ["svg"] = icon, ["png"] = Path.Combine(Out, $"launcher_{LauncherSize}.png"), ["size"] = LauncherSize, ["scale"] = LauncherSize / (double)Size });
             foreach ((string name, _) in layers)
-                jobs.Add(new JsonObject { ["svg"] = Path.Combine(work, $"{name}.svg"), ["png"] = Path.Combine(Out, $"adaptive_{name}_{Adaptive}.png"), ["size"] = Adaptive, ["scale"] = 1.0 });
+                jobs.Add((JsonNode)new JsonObject { ["svg"] = Path.Combine(work, $"{name}.svg"), ["png"] = Path.Combine(Out, $"adaptive_{name}_{Adaptive}.png"), ["size"] = Adaptive, ["scale"] = 1.0 });
             Rasterize(godot, jobs);
             WriteIco(Path.Combine(Out, "icon.ico"), [.. IcoSizes.Select(size => (size, File.ReadAllBytes(icoPngs[size])))]);
         }

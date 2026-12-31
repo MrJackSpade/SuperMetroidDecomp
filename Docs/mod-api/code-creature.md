@@ -165,7 +165,7 @@ Moves it across by `distance`, leftward when less than nothing, and says what st
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `distance` | number | How far, in pixels; less than nothing for leftward. |
-| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held"; may be left out | How it meets sloped ground. |
+| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held", "whole", "wall_under_middle"; may be left out | How it meets sloped ground. |
 
 **Gives** boolean, whether it was stopped: how far it went, and what stopped it.
 
@@ -176,7 +176,7 @@ Moves it down by `distance`, upward when less than nothing, and says what stoppe
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `distance` | number | How far, in pixels; less than nothing for upward. |
-| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held"; may be left out | How it meets sloped ground. |
+| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held", "whole", "wall_under_middle"; may be left out | How it meets sloped ground. |
 
 **Gives** boolean, whether it was stopped: how far it went, and what stopped it.
 
@@ -303,7 +303,7 @@ Moves it across by `distance`, leftward when less than nothing, and says what st
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `distance` | number | How far, in pixels; less than nothing for leftward. |
-| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held" | How it meets sloped ground. |
+| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held", "whole", "wall_under_middle" | How it meets sloped ground. |
 
 **Gives** boolean, whether it was stopped: how far it went, and what stopped it.
 
@@ -314,7 +314,7 @@ Moves it down by `distance`, upward when less than nothing, and says what stoppe
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `distance` | number | How far, in pixels; less than nothing for upward. |
-| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held" | How it meets sloped ground. |
+| `slopes` | one of "climb", "wall", "ignore", "climb_under_middle", "ignore_middle_held", "wall_middle_held", "whole_unless_middle_held", "whole", "wall_under_middle" | How it meets sloped ground. |
 
 **Gives** boolean, whether it was stopped: how far it went, and what stopped it.
 

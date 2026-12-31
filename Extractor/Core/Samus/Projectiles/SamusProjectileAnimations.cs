@@ -1235,7 +1235,7 @@ internal static partial class SamusProjectileAnimations
             Show(F.WaveSpecialAttackCore, 8),
             Show(F.WaveSpecialAttackCoreStarburst, 8),
         ],
-    });
+    }, EveryMember.Of<SamusProjectileSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<SamusProjectileSegment, Animation<SamusProjectileSegment>> StartingAt { get; } = new Dictionary<SamusProjectileSegment, Animation<SamusProjectileSegment>>

@@ -20,9 +20,9 @@ public sealed class TitleMenuChecks
     [Check]
     public void TheTitleOffersModsAndSettingsWithTasSyncOn()
     {
-        Expect.Equal(typeof(OptionsMenuMode), LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: Actions.MenuThird));
-        Expect.True(typeof(ModsMode).IsAssignableFrom(LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: Actions.MenuPageLeft)), "L leads to the mods");
-        Expect.Equal(typeof(FileSelectMode), LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: null));
+        Expect.Equal(typeof(OptionsMenuMode), LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: Actions.MenuThird).GetType());
+        Expect.True(LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: Actions.MenuPageLeft) is ModsMode, "L leads to the mods");
+        Expect.Equal(typeof(FileSelectMode), LeftFor(ProjectDefinition.Loaded, tasSync: true, asked: null).GetType());
     }
 
     /// <summary>With TAS SYNC off the title only begins: the menus' third button and their page button do nothing, and the menus it leads to hold the settings and the mods.</summary>
@@ -30,7 +30,7 @@ public sealed class TitleMenuChecks
     public void TheTitleOnlyBeginsWithTasSyncOff()
     {
         foreach (GameAction? asked in (GameAction?[])[Actions.MenuThird, Actions.MenuPageLeft, null])
-            Expect.Equal(typeof(SavedGamesMode), LeftFor(ProjectDefinition.Loaded, tasSync: false, asked, thenConfirm: true));
+            Expect.Equal(typeof(SavedGamesMode), LeftFor(ProjectDefinition.Loaded, tasSync: false, asked, thenConfirm: true).GetType());
     }
 
     /// <summary>In a movie the title offers nothing, the player's TAS SYNC off: the game's own X does nothing, and a press goes to the choice of saved game, as on the cartridge (#5102).</summary>
@@ -38,7 +38,7 @@ public sealed class TitleMenuChecks
     public void TheTitleOffersNothingInAMovie()
     {
         using AttractMovieGame movie = AttractMovieGame.Of(ProjectDefinition.Loaded, int.MaxValue, playersTitle: false);
-        Expect.Equal(typeof(FileSelectMode), LeftFor(movie, tasSync: false, asked: Actions.MenuThird, thenConfirm: true));
+        Expect.Equal(typeof(FileSelectMode), LeftFor(movie, tasSync: false, asked: Actions.MenuThird, thenConfirm: true).GetType());
     }
 
     /// <summary>A saved game chosen is gone into through black, Zebes coming near first; with less motion asked for, sooner, by the black alone.</summary>
@@ -80,8 +80,8 @@ public sealed class TitleMenuChecks
     /// <param name="tasSync">Whether the player's TAS SYNC is on.</param>
     /// <param name="asked">The menus' own intent whose input is pressed; null for none.</param>
     /// <param name="thenConfirm">Whether confirm is pressed after it, the title being still at rest.</param>
-    /// <returns>The class of the mode the title gives way to.</returns>
-    private static Type LeftFor(GameDefinition definition, bool tasSync, GameAction? asked, bool thenConfirm = false)
+    /// <returns>The mode the title gives way to, as it was when the title gave way to it.</returns>
+    private static GameMode LeftFor(GameDefinition definition, bool tasSync, GameAction? asked, bool thenConfirm = false)
     {
         string saves = Path.Combine(Path.GetTempPath(), "title-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(saves);
@@ -110,7 +110,7 @@ public sealed class TitleMenuChecks
         }
 
         StepUntil(session, () => session.Mode is not TitleMode, "the title is left");
-        Type left = session.Mode.GetType();
+        GameMode left = session.Mode;
 
         TestRunner.Stage.RemoveChild(loop);
         loop.Free();

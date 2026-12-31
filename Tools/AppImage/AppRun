@@ -30,6 +30,12 @@ else
         printf '%s\n' "$build" > "$home/.appimage"
     fi
 fi
+# Given --diagnostic, the frame-time diagnostic's launcher is run in the game's place, from the same folder, beside the
+# diagnostic's own build of the game (#5893). Run from there, not from the AppImage, root can start it as its recording.
+if [ "${1:-}" = "--diagnostic" ]; then
+    shift
+    exec "$home/SuperMetroidRebirthDiagnostic" "$@"
+fi
 for game in "$home"/SuperMetroidRebirth.x86_64 "$home"/SuperMetroidRebirth.arm64; do
     if [ -x "$game" ]; then
         exec "$game" "$@"

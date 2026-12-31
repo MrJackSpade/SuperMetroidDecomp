@@ -18,7 +18,7 @@ internal static partial class ZoaAnimations
         [P.FacingLeftRising] = Rising(EnemyFrameId.ZoaSwimmingFacingLeftLegsIn, EnemyFrameId.ZoaSwimmingFacingLeftLegsPaddling, EnemyFrameId.ZoaSwimmingFacingLeftLegsOut),
         [P.FacingRightShooting] = Shooting(EnemyFrameId.ZoaDartingFacingRightTailTucked, EnemyFrameId.ZoaDartingFacingRightTailKicking, EnemyFrameId.ZoaDartingFacingRightTailExtended),
         [P.FacingRightRising] = Rising(EnemyFrameId.ZoaSwimmingFacingRightLegsIn, EnemyFrameId.ZoaSwimmingFacingRightLegsPaddling, EnemyFrameId.ZoaSwimmingFacingRightLegsOut),
-    });
+    }, EveryMember.Of<ZoaSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<ZoaSegment, Animation<ZoaSegment>> StartingAt { get; } = new Dictionary<ZoaSegment, Animation<ZoaSegment>>

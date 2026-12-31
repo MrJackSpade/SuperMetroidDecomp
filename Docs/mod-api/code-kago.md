@@ -5,7 +5,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 ## kago
 
-A Kago: a hive that sits where it is. Every shot or bomb that lands on it shakes the room and brings out a bug; after enough of them the hive is gone. A power bomb's blast only hurts it, and enough of them destroy it. The bugs are its shots (kago bug), fired by the name "bug". It is solid to Samus, who is stopped by it and can stand on it. Its touch takes no energy and is a touch all the same: a Samus who has sunk into it, as by curling up just above it, is left safe for a while and knocked back if her state lets her be.
+A Kago: a hive that sits where it is. Every shot or bomb that lands on it shakes the room and brings out a bug; after enough of them the hive dies as an enemy does, in its death and with its drop, as the cartridge's kills it ($A8:ABC0). A power bomb's blast only hurts it, and enough of them destroy it. The bugs are its shots (kago bug), fired by the name "bug". It is solid to Samus, who is stopped by it and can stand on it. Its touch takes no energy and is a touch all the same: a Samus who has sunk into it, as by curling up just above it, is left safe for a while and knocked back if her state lets her be.
 
 It has all a [enemy](code-enemy.md) has.
 
@@ -29,15 +29,20 @@ Sets it: how many hits it survives; the one after that removes it.
 
 #### `self:struck(dying)`
 
-Answers a hit: the room shakes, a bug comes out, and the hive goes once it has taken enough, counted among the room's killed. One the hit is killing already dies of it instead.
+Answers a hit: the room shakes, a bug comes out, and the hive dies once it has taken enough, in the death no hit decides, as the cartridge's kills it whatever hit it (`$A8:ABBD`). One the hit is killing already dies of it instead.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `dying` | boolean | Whether the hit has emptied its health, so that its death takes it away and not this count. |
 
-#### `self:let_out_bug()`
+#### `self:let_out_bug(at_x, at_y)`
 
 Lets out a bug, the last hit's as well: one of its shots, which holds one of the room's places while it lives. With none free no bug comes out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_x` | number | Where it comes out: where the hive is, or where its emptied place puts the last one. Across. |
+| `at_y` | number | Where it comes out: where the hive is, or where its emptied place puts the last one. Down. |
 
 #### `self:hits()`
 
@@ -76,12 +81,17 @@ Whether the hive answers `hit` by shaking the room and letting out a bug. Shots 
 
 #### `struck(self, dying)`
 
-Answers a hit: the room shakes, a bug comes out, and the hive goes once it has taken enough, counted among the room's killed. One the hit is killing already dies of it instead.
+Answers a hit: the room shakes, a bug comes out, and the hive dies once it has taken enough, in the death no hit decides, as the cartridge's kills it whatever hit it (`$A8:ABBD`). One the hit is killing already dies of it instead.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `dying` | boolean | Whether the hit has emptied its health, so that its death takes it away and not this count. |
 
-#### `let_out_bug(self)`
+#### `let_out_bug(self, at_x, at_y)`
 
 Lets out a bug, the last hit's as well: one of its shots, which holds one of the room's places while it lives. With none free no bug comes out.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `at_x` | number | Where it comes out: where the hive is, or where its emptied place puts the last one. Across. |
+| `at_y` | number | Where it comes out: where the hive is, or where its emptied place puts the last one. Down. |

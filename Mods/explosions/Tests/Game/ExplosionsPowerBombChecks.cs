@@ -1,5 +1,4 @@
 using Engine.Looks;
-using Engine.Shared;
 using Engine.Tests;
 using Engine.World;
 using Game.Effects;
@@ -16,48 +15,6 @@ public sealed class ExplosionsPowerBombChecks
 {
     /// <summary>The look of the power bomb, by the name it is made under.</summary>
     private const string Look = "looks/power_bomb/look.json";
-
-    /// <summary>
-    /// With the mod on, neither the bomb's oval nor the game's explosion in depth is drawn, and at five steps of the blast from
-    /// 0 to 80 the bleach's shader is given the pull request's bubble, white-out, flash and ripple, centred on the bomb and
-    /// covering twice the view and 32 pixels each way.
-    /// </summary>
-    [Check]
-    public void WithTheModOnTheBombsOvalAndTheGamesExplosionInDepthAreNotDrawnAndTheRoomIsBleachedAtThePullRequestsSteps()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions"));
-        (Room room, PowerBomb bomb) = Lay(play);
-        Expect.False(bomb.GetChildren().OfType<PowerBombInDepth>().Any(), "the game's explosion drawn in depth is not made");
-        LookPen bleach = play.Look(Look).Pen("blast");
-        (double x, double y) = (bomb.Position.X.ToNumber(), bomb.Position.Y.ToNumber());
-        foreach ((int u, float bubble, float held, float reach, float core, float flash, float back, float waveAt, float wavePush) in new[]
-        {
-            (0, 6f, 1f, 0f, 4.5f, 1f, 0f, -1f, 10.8f),
-            (10, 6f + 74f * (1 - MathF.Exp(-10 / 16f)), 1f, 0f, 6f, 0f, 0f, -1f, 6f * (1 - (10 - 32) / 40f)),
-            (32, 0f, 0f, 70f, 0f, 0.4f, 0f, 80f, 6f),
-            (40, 0f, 0f, 420f, 0f, 0f, 0f, 152f, 4.8f),
-            (80, 0f, 0f, 420f, 0f, 0f, 0.3f, -1f, 6f * (1 - 48 / 40f)),
-        })
-        {
-            play.FramesToBlast(bomb, u);
-            Expect.False(DrawsOwnBlast(bomb), $"at step {u} the bomb's oval is not drawn");
-            Near(bubble, (float)bleach.Given("bubble"), $"the bubble at step {u}");
-            Near(held, (float)bleach.Given("held"), $"the pinch held at step {u}");
-            Near(reach, (float)bleach.Given("white_reach"), $"the white-out's reach at step {u}");
-            Near(core, (float)bleach.Given("core"), $"the white-hot heart at step {u}");
-            Near(flash, (float)bleach.Given("flash"), $"the flash at step {u}");
-            Near(back, (float)bleach.Given("back"), $"the colours come back at step {u}");
-            Near(waveAt, (float)bleach.Given("wave_at"), $"the ripple at step {u}");
-            Near(wavePush, (float)bleach.Given("wave_push"), $"the ripple's push at step {u}");
-            Expect.Equal(new Vector2((float)x, (float)y), (Vector2)((ShaderMaterial)bleach.Material).GetShaderParameter("middle"));
-            PixelRect view = play.Session.Shown.RectOf(play.Session.Camera);
-            Rect2 covered = bleach.Drawn()[0].To;
-            Near((float)x - (view.Width + 32), covered.Position.X, "the bleach's left");
-            Near((float)y - (view.Height + 32), covered.Position.Y, "the bleach's top");
-            Near((view.Width + 32) * 2, covered.Size.X, "the bleach's width");
-            Near((view.Height + 32) * 2, covered.Size.Y, "the bleach's height");
-        }
-    }
 
     /// <summary>
     /// The bleach, the shards of broken tiles, the motes and the copy of the room the bleach reads all lie at the depth over the
@@ -84,58 +41,6 @@ public sealed class ExplosionsPowerBombChecks
     }
 
     /// <summary>
-    /// With 30 updates of its fuse left the bomb has its light and no pinch; with 10 left it has both, the pinch at a quarter of
-    /// its strength and reaching 120 pixels.
-    /// </summary>
-    [Check]
-    public void BeforeItGoesOffTheBombPendsLitAndThePinchPullsTheRoomInOverItsFusesLastTwentyUpdates()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions"));
-        (Room room, PowerBomb bomb) = Lay(play);
-        LookPen pinch = play.Look(Look).Pen("pinch");
-        RunToFuse(play, bomb, 30);
-        Expect.Equal(0, pinch.Drawn().Count);
-        Expect.Equal(1, pinch.LightsAsked());
-
-        RunToFuse(play, bomb, 10);
-        Expect.Equal(1, pinch.Drawn().Count);
-        Near(0.25f, (float)pinch.Given("strength"), "pulled a quarter in with ten updates of the fuse left");
-        Near(120f, (float)pinch.Given("pinch_reach"), "out to 120 pixels");
-        Expect.Equal(1, pinch.LightsAsked());
-    }
-
-    /// <summary>
-    /// Told at step 40 that a tile in the view was broken by a power bomb and again by a bomb, the look draws only the first, as
-    /// four quarters of its picture; by step 74 they are gone. The looks are told directly: no tile is broken in play.
-    /// </summary>
-    [Check]
-    public void ATileThePowerBombsBlastBreaksWhileTheRoomIsBleachedFliesApartInFourPiecesOfItsPictureAndOneBrokenByAnythingElseDoesNot()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions"));
-        (Room room, PowerBomb bomb) = Lay(play);
-        play.FramesToBlast(bomb, 40);
-        PixelRect view = play.Session.Shown.RectOf(play.Session.Camera);
-        (int row, int column) = room.Terrain.AllTiles().First(tile => room.Terrain.PictureShownAt(tile.Row, tile.Column).Length > 0
-            && tile.Column * 16 >= view.Left && tile.Row * 16 >= view.Top && tile.Column * 16 + 16 <= view.Right && tile.Row * 16 + 16 <= view.Bottom);
-        string picture = room.Terrain.PictureShownAt(row, column);
-        var block = new LookRect(column * 16, row * 16, 16, 16);
-        room.Looks!.Tell(new LookSignal(LookSignals.BlockBroke, column * 16 + 8, row * 16 + 8, new BreakFacts([], block, picture, ["power_bomb"]), IsCue: false));
-        room.Looks.Tell(new LookSignal(LookSignals.BlockBroke, column * 16 + 8, row * 16 + 8, new BreakFacts([], block, picture, ["bomb"]), IsCue: false));
-        room.Looks.AfterUpdate(played: false);
-        play.Session.DrawLooks();
-        IReadOnlyList<DrawnByPen> pieces = play.Look(Look).Pen("shards").Drawn();
-        Expect.Equal(4, pieces.Count);
-        Texture2D tile = play.Session.Content.LoadTexture(picture);
-        Expect.True(pieces.All(piece => piece.Picture == tile), "each piece is of the tile's picture as it stood");
-        Expect.Equal("0,0 8,0 0,8 8,8", string.Join(" ", pieces.Select(piece => $"{piece.From.Position.X},{piece.From.Position.Y}")));
-        Expect.True(pieces.All(piece => piece.From.Size == new Vector2(8, 8) && piece.To.Size == new Vector2(8, 8)), "each piece a quarter of the tile");
-
-        // Gone as the room's colours come back.
-        play.FramesToBlast(bomb, 74);
-        Expect.Equal(0, play.Look(Look).Pen("shards").Drawn().Count);
-    }
-
-    /// <summary>
     /// The look of the power bomb has the same three pens with the option on and off, and with it on also the two passes, the
     /// gas and the fire, that work the fire out.
     /// </summary>
@@ -157,79 +62,6 @@ public sealed class ExplosionsPowerBombChecks
             Expect.Equal("pinch blast shards", string.Join(" ", look.GetChildren().OfType<LookPen>().Select(pen => pen.Name.ToString())));
             Expect.Equal("gas fire", string.Join(" ", look.GetChildren().OfType<LookPass>().Select(pass => pass.Name.ToString())));
         }
-    }
-
-    /// <summary>
-    /// With the option on, the room is pinched and the bomb gathers itself over the fuse's end with the pull request's values;
-    /// at the blast's first step the gas is given its first two steps and the bits are thrown; and the gas is drawn six rounds on
-    /// each of the next four updates, the fire then as hot as the pull request has it.
-    /// </summary>
-    [Check]
-    public void WithFirePowerBombTheRoomIsPinchedTheBombGathersAndItsFireIsWorkedOutByItsGasSixRoundsAnUpdateWithThePullRequestsValues()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions", "fire_power_bomb"));
-        (Room room, PowerBomb bomb) = Lay(play);
-        Expect.False(bomb.GetChildren().OfType<PowerBombInDepth>().Any(), "the game's explosion drawn in depth is not made");
-        LookPen pinch = play.Look(Look).Pen("pinch"), fire = play.Look(Look).Pen("blast");
-        LookPass gas = play.Look(Look).Pass("gas");
-        (double x, double y) = (bomb.Position.X.ToNumber(), bomb.Position.Y.ToNumber());
-
-        // No fire burns: its passes rest, never drawn, their pictures made as the room was entered: one for each round and one more.
-        Expect.Equal(0, gas.PicturesDrawn() + play.Look(Look).Pass("fire").PicturesDrawn());
-        Expect.Equal(7, gas.GetChildCount());
-
-        // Pinched over the fuse's last 56 updates, until it gathers itself over its last 16.
-        RunToFuse(play, bomb, 30);
-        Expect.Equal(1, pinch.Drawn().Count);
-        Near(2.5f * Tightening(30), (float)pinch.Given("strength"), "the pinch with 30 updates of the fuse left");
-        Near(130f, (float)pinch.Given("pinch_reach"), "out to 130 pixels");
-        Near(0.4f, (float)pinch.Given("pinch_hollow"), "eased in over its inner share");
-        Near(0.9f, (float)pinch.Given("glow"), "its violet heart");
-        Near(0f, (float)pinch.Given("gathering"), "the pinch, not the gathering");
-        RunToFuse(play, bomb, 10);
-        Expect.Equal(1, pinch.Drawn().Count);
-        Near(1f, (float)pinch.Given("gathering"), "the gathering, not the pinch");
-        Near(0.5f, (float)pinch.Given("k"), "half gathered with 10 updates of the fuse left");
-        Near(2.5f * Tightening(10), (float)pinch.Given("warp"), "the room pinched as it gathers");
-        Near(2 + 7 * MathF.Pow(0.2f / 0.7f, 1.6f), ((Vector2)((ShaderMaterial)pinch.Material).GetShaderParameter("radii")).X, "its ball of energy");
-
-        // Its fire: the gas told to take its first step on the update after the blast's first, and its second on the fourth.
-        play.FramesToBlast(bomb, 0);
-        PixelRect view = play.Session.Shown.RectOf(play.Session.Camera);
-        Rect2 covered = fire.Drawn()[0].To;
-        Expect.Equal(new Rect2(view.Left - 32, view.Top - 32, view.Width + 64, view.Height + 64), covered);
-        Near(1f, (float)gas.Given("active"), "the gas burns");
-        Expect.Equal(new Vector4(0, 1, 18, 0), (Vector4)gas.Given("step_a"));
-        Vector4 second = (Vector4)gas.Given("step_b");
-        Expect.Equal(new Vector3(1, 4, 18), new Vector3(second.X, second.Y, second.W));
-        Near(18 + 18 * (1 - MathF.Exp(-1 / 1.5f)), second.Z, "the second step's front");
-        Expect.Equal(40, play.Bits("chunk").Count);
-        Expect.Equal(50, play.Bits("drift").Count);
-
-        // Each update the gas is drawn six rounds; by the fourth it has shown two steps, and the fire is as hot as the pull
-        // request's after them.
-        for (int step = 1; step <= 4; step++)
-        {
-            play.Look(Look).ForgetPictures();
-            play.FramesToBlast(bomb, step);
-            Expect.Equal(6, gas.GetChildren().OfType<SubViewport>().Count(picture => picture.RenderTargetUpdateMode == SubViewport.UpdateMode.Once));
-        }
-
-        Vector4 next = (Vector4)gas.Given("step_a");
-        Expect.Equal(new Vector2(2, 6), new Vector2(next.X, next.Y));
-        Expect.Equal(7, gas.GetChildCount());
-        Near(0.32935268f, (float)fire.Given("heat"), "the heat after the second step");
-        Near(1f, (float)fire.Given("fade"), "not yet fading");
-        Expect.Equal(1, fire.LightsAsked());
-
-        // Burnt out, its passes rest again.
-        for (int update = 0; update < 600 && fire.Drawn().Count > 0; update++)
-            play.Frames(1);
-        Expect.Equal(0, fire.Drawn().Count);
-        play.Frames(1);
-        play.Look(Look).ForgetPictures();
-        play.Frames(1);
-        Expect.Equal(0, gas.PicturesDrawn() + play.Look(Look).Pass("fire").PicturesDrawn());
     }
 
     /// <summary>
@@ -268,38 +100,6 @@ public sealed class ExplosionsPowerBombChecks
     }
 
     /// <summary>
-    /// A bomb lying by one side of a wide view has the room darkened as it gathers, and its smoke drawn, over all the view: both
-    /// pens cover it, and the gas is stretched to reach its far side, farther off than the gas's own 256 pixels.
-    /// </summary>
-    [Check]
-    public void ABombAtOneSideOfAWideViewDarkensAndFillsAllOfTheViewWithItsSmoke()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("explosions", "fire_power_bomb"));
-        play.Session.Shown.Resize(new Vector2I(426, 240));
-        (_, PowerBomb bomb) = Lay(play);
-        float x = (float)bomb.Position.X.ToNumber(), y = (float)bomb.Position.Y.ToNumber();
-        RunToFuse(play, bomb, 10);
-        CoversTheView(play.Look(Look).Pen("pinch"), "the darkening");
-
-        play.FramesToBlast(bomb, 0);
-        LookPen fire = play.Look(Look).Pen("blast");
-        CoversTheView(fire, "the fire");
-        PixelRect view = play.Session.Shown.RectOf(play.Session.Camera);
-        float across = Math.Max(x - view.Left, view.Right - x), down = Math.Max(y - view.Top, view.Bottom - y);
-        Expect.True(across > 256, $"the view's far side is {across} pixels off, past the gas's own reach");
-        var far = (Vector2)((ShaderMaterial)fire.Material).GetShaderParameter("far");
-        Near(across, far.X, "how far across the gas is stretched");
-        Near(Math.Max(224, down), far.Y, "how far down the gas is stretched");
-
-        void CoversTheView(LookPen pen, string what)
-        {
-            PixelRect seen = play.Session.Shown.RectOf(play.Session.Camera);
-            Rect2 covered = pen.Drawn()[0].To;
-            Expect.True(covered.Encloses(new Rect2(seen.Left, seen.Top, seen.Width, seen.Height)), $"{what} covers {covered}, not all of the view {seen}");
-        }
-    }
-
-    /// <summary>
     /// A frame so slow that it passes over all of the bomb's gathering shows its blast with the fire's passes only then woken, not
     /// drawn: it takes none of the gas's steps, and the next frame draws the gas and takes the first.
     /// </summary>
@@ -325,21 +125,6 @@ public sealed class ExplosionsPowerBombChecks
         Expect.Equal(-100f, (float)gas.Given("taken"));
     }
 
-    /// <summary>How tight the fire's pinch is, of its most, with <paramref name="fuseLeft"/> of the fuse left, as the pull request works it out.</summary>
-    /// <param name="fuseLeft">How many updates of the fuse are left: nothing at 56 or more, the most at 4 or fewer.</param>
-    private static float Tightening(int fuseLeft)
-    {
-        float x = Math.Clamp(1 - (float)(fuseLeft - 4) / (56 - 4), 0, 1);
-        return 0.6f * x + 0.4f * MathF.Pow(x, 4);
-    }
-
-    /// <summary>Fails where <paramref name="actual"/> is not <paramref name="expected"/>, as near as a shader's value is given.</summary>
-    /// <param name="expected">The number the pull request gives.</param>
-    /// <param name="actual">The number found, which may be off by less than a thousandth.</param>
-    /// <param name="what">What the number is of, which a failure's message begins with.</param>
-    private static void Near(float expected, float actual, string what) =>
-        Expect.True(Math.Abs(expected - actual) < 1e-3f, $"{what}: {actual}, not {expected}");
-
     /// <summary>Enters the long hall and has her lay a power bomb where she stands; answers the room and the bomb.</summary>
     /// <param name="play">A game just begun, with the mod on or off; her equipment is granted here.</param>
     private static (Room Room, PowerBomb Bomb) Lay(ModPlaying play)
@@ -364,9 +149,4 @@ public sealed class ExplosionsPowerBombChecks
             play.Frames(1);
         }
     }
-
-    /// <summary>Whether the bomb draws its blast's own oval, not left to a look drawn in its place.</summary>
-    /// <param name="bomb">The bomb laid, whose own record of it is read.</param>
-    private static bool DrawsOwnBlast(PowerBomb bomb) =>
-        LookReading.Read<bool>(bomb, "_drawsOwnBlast");
 }

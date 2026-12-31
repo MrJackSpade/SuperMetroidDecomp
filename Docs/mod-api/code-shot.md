@@ -880,6 +880,12 @@ Whatever launched it.
 
 **Gives** something of the game's own, to keep and to give back or nil.
 
+#### `self:id()`
+
+Its id: 32 bits, the same in every game played with the same mods, so that one game can name it to another. The low 16 bits are the thing placed in the world it is, or was made from in play; the high 16 which thing made from that it is, 0 for the placed thing itself. -1 while it is in no room, or one of no world.
+
+**Gives** whole number.
+
 #### `self:takes_no_place()`
 
 Whether it takes none of the room's count of places, as what launched it says (shots take places).
@@ -2471,6 +2477,12 @@ Whose it is.
 Whatever launched it.
 
 **Gives** something of the game's own, to keep and to give back or nil.
+
+#### `id(self)`
+
+Its id: 32 bits, the same in every game played with the same mods, so that one game can name it to another. The low 16 bits are the thing placed in the world it is, or was made from in play; the high 16 which thing made from that it is, 0 for the placed thing itself. -1 while it is in no room, or one of no world.
+
+**Gives** whole number.
 
 #### `takes_no_place(self)`
 

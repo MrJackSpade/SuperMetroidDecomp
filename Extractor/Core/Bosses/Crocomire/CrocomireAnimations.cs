@@ -36,7 +36,7 @@ internal static partial class CrocomireAnimations
             [CrocomireTongueSegment.Fight] = [.. FightTongueFrames.Select(frame => TongueFrame(frame, 5))],
             [CrocomireTongueSegment.Hidden] = [],
             [CrocomireTongueSegment.Melting] = [.. MeltingTongueFrames.Select(frame => TongueFrame(frame, 5))],
-        });
+        }, EveryMember.Of<CrocomireTongueSegment>());
 
     /// <summary>The tongue's animations: the fight and melting frames loop, and the hidden tongue rests.</summary>
     internal static IReadOnlyDictionary<CrocomireTongueSegment, Animation<CrocomireTongueSegment>> TongueStartingAt { get; } =
@@ -79,7 +79,7 @@ internal static partial class CrocomireAnimations
                 new AnimationBeat<EnemyProjectileFrameId, CrocomireProjectileCue>.Event(CrocomireProjectileCue.SpawnDrops),
                 new AnimationBeat<EnemyProjectileFrameId, CrocomireProjectileCue>.Event(CrocomireProjectileCue.Delete),
             ],
-        });
+        }, EveryMember.Of<CrocomireProjectileSegment>());
 
     /// <summary>
     /// The projectile animations: the mouth projectile loops its frames, the bridge fragment and spike-wall piece rest on

@@ -5,7 +5,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 ## yapping_maw
 
-A Yapping Maw: a mouth on a long neck, rooted in the floor or the ceiling. When Samus comes within reach it darts out at her; if it catches her it holds her, helpless, while it draws back and chews, and then lets her go. Frozen or killed, it lets go at once.
+A Yapping Maw: a mouth on a long neck, rooted in the floor or the ceiling. When Samus comes within reach it darts out at her; if it catches her it holds her, helpless, while it draws back and chews, and then lets her go, at the end of the update, once she has been held through her move of it, as the cartridge's Maw acts after Samus. Frozen or killed, it lets go at once.
 
 It has all a [enemy](code-enemy.md) has.
 
@@ -47,7 +47,7 @@ Moves its strike on by one update: out to full stretch and back, faster all the 
 
 #### `self:measure()`
 
-How far Samus is, and the bearing it would strike along, as the cartridge measures them. From 255 pixels away on either axis it measures by that axis alone, and its bearing is straight up; nearer, the distance is the whole pixels of two short products along its aim at her offsets folded onto the lower right, each axis's offset the radius of its own, and the bearing its aim at her.
+How far Samus is, and the bearing it would strike along, as the cartridge measures them. From 255 pixels away on either axis it measures by that axis alone, and its bearing is straight up; nearer, the distance is the whole pixels of two short products along its aim at her offsets folded onto the lower right, each axis's offset the radius of its own, and the bearing its aim at her. It measures from where it is, which after a strike is where the strike drew it back to and not its root, as the cartridge measures from the enemy's place ($A8:A238).
 
 **Gives** distance: whole number, bearing: whole number: how far off she is, in pixels, and the bearing toward her.
 
@@ -116,6 +116,14 @@ Keeps Samus in its mouth: at the whole pixel its hold puts her, with the part of
 #### `self:let_go()`
 
 Lets Samus go, if it holds her.
+
+#### `self:step_closing(room)`
+
+Lets Samus go once she has moved, where its chewing was over on this update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `room` | room | The room it is in. |
 
 #### `self:held_offset(way)`
 
@@ -357,6 +365,20 @@ Sets it: the updates left of its chewing before it lets Samus go and watches aga
 | --- | --- | --- |
 | `drawn_back` | whole number of updates left | The updates left of its chewing before it lets Samus go and watches again. |
 
+#### `self:lets_go_closing()`
+
+Whether its chewing is over on this update, so that it lets Samus go at its end.
+
+**Gives** boolean.
+
+#### `self:set_lets_go_closing(lets_go_closing)`
+
+Sets it: whether its chewing is over on this update, so that it lets Samus go at its end.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `lets_go_closing` | boolean | Whether its chewing is over on this update, so that it lets Samus go at its end. |
+
 #### `self:link()`
 
 What steps the timeline its links all show; null until it has entered its room.
@@ -405,7 +427,7 @@ Moves its strike on by one update: out to full stretch and back, faster all the 
 
 #### `measure(self)`
 
-How far Samus is, and the bearing it would strike along, as the cartridge measures them. From 255 pixels away on either axis it measures by that axis alone, and its bearing is straight up; nearer, the distance is the whole pixels of two short products along its aim at her offsets folded onto the lower right, each axis's offset the radius of its own, and the bearing its aim at her.
+How far Samus is, and the bearing it would strike along, as the cartridge measures them. From 255 pixels away on either axis it measures by that axis alone, and its bearing is straight up; nearer, the distance is the whole pixels of two short products along its aim at her offsets folded onto the lower right, each axis's offset the radius of its own, and the bearing its aim at her. It measures from where it is, which after a strike is where the strike drew it back to and not its root, as the cartridge measures from the enemy's place ($A8:A238).
 
 **Gives** distance: whole number, bearing: whole number: how far off she is, in pixels, and the bearing toward her.
 
@@ -474,6 +496,14 @@ Keeps Samus in its mouth: at the whole pixel its hold puts her, with the part of
 #### `let_go(self)`
 
 Lets Samus go, if it holds her.
+
+#### `step_closing(self, room)`
+
+Lets Samus go once she has moved, where its chewing was over on this update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `room` | room | The room it is in. |
 
 #### `held_offset(self, way)`
 

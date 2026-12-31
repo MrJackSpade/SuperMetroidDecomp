@@ -42,6 +42,26 @@ Straightens her out into a jump in `stance`. The jump names the form of its stan
 
 **Gives** player_state: the jump.
 
+#### `self:held_shot_aims(owner)`
+
+Whether a shot held, and not pressed afresh, with a way to aim held straightens her aiming that way, before a jump held with the way ahead spins her on: the cartridge's lists of a spin's poses hold those entries ($91:A46E). A game whose lists hold none says no, and the shot held then changes nothing of the spin.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `owner` | player | Samus, spinning. |
+
+**Gives** boolean: whether it does.
+
+#### `self:angles_come_before_spinning(owner)`
+
+Whether up with the up angle straightens her aiming up, and the down angle aiming diagonally down, before a jump held with the way ahead spins her on. The cartridge's lists of a spin's poses take the spin first ($91:A46E); a game whose lists take those first says yes.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `owner` | player | Samus, spinning. |
+
+**Gives** boolean: whether they do.
+
 #### `self:spinning(owner)`
 
 She spins on, her arm at rest.
@@ -318,6 +338,26 @@ Straightens her out into a jump in `stance`. The jump names the form of its stan
 | `stance` | something of the game's own, to keep and to give back | How she is to aim and hold her arm in the jump. |
 
 **Gives** player_state: the jump.
+
+#### `held_shot_aims(self, owner)`
+
+Whether a shot held, and not pressed afresh, with a way to aim held straightens her aiming that way, before a jump held with the way ahead spins her on: the cartridge's lists of a spin's poses hold those entries ($91:A46E). A game whose lists hold none says no, and the shot held then changes nothing of the spin.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `owner` | player | Samus, spinning. |
+
+**Gives** boolean: whether it does.
+
+#### `angles_come_before_spinning(self, owner)`
+
+Whether up with the up angle straightens her aiming up, and the down angle aiming diagonally down, before a jump held with the way ahead spins her on. The cartridge's lists of a spin's poses take the spin first ($91:A46E); a game whose lists take those first says yes.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `owner` | player | Samus, spinning. |
+
+**Gives** boolean: whether they do.
 
 #### `spinning(self, owner)`
 

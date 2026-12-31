@@ -21,7 +21,7 @@ internal static partial class AlcoonFireballAnimations
             Show(EnemyProjectileFrameId.AlcoonFireballTurned180, 3),
             Show(EnemyProjectileFrameId.AlcoonFireballTurned270, 3),
         ],
-    });
+    }, EveryMember.Of<AlcoonFireballSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<AlcoonFireballSegment, Animation<AlcoonFireballSegment>> StartingAt { get; } = new Dictionary<AlcoonFireballSegment, Animation<AlcoonFireballSegment>>

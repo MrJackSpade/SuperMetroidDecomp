@@ -7,5 +7,6 @@ public interface IShownByScenes
     bool IsShownByScene { get; set; }
 
     /// <summary>Has them appear, as a game begun or taken up shows them.</summary>
-    void Appear();
+    /// <param name="passed">How many updates of the appearance have passed already, as where play is taken up part way through one.</param>
+    void Appear(int passed = 0);
 }

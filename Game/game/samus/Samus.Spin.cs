@@ -169,26 +169,37 @@ public partial class Samus
         from is JumpingState or FallingState or WallJumpingState or SpinJumpingState &&
         Game.Settings.CartridgePlay.Allows(Room.Session, Speedkeep);
 
+    /// <summary>Where the game decides so, an angle held is read before the way behind in such a fall (<see cref="Decisions.FallTakesAngleBeforeBehind"/>).</summary>
+    public override bool HoldsAimReadBeforeBehindFalling => IsAngleHeld(Input) && Decides(Decisions.FallTakesAngleBeforeBehind);
+
+    /// <summary>A turn aimed diagonally is not kept by the way held where the game decides so (<see cref="Decisions.AimedTurnIsNotKept"/>).</summary>
+    public override bool TurnIsKeptByTheWayHeld =>
+        State is not TurningState { BegunAiming: Aim.DiagonalUp or Aim.DiagonalDown } || !Decides(Decisions.AimedTurnIsNotKept);
+
     /// <summary>With the player's TURN AIMING DOWN on (#5401), down held with the way behind turns her in a fall whatever her stance.</summary>
     public override bool TurnsFallingWithDownHeld =>
         Game.Settings.CartridgePlay.Allows(Room.Session, TurnAimingDown);
 
     /// <summary>VARIA's respin (#3028): a fresh press of jump in a plain jump or a fall starts a spin. Off by default.</summary>
-    [Configuration("Gameplay:Respin", Key = "PlaySettings:Respin")]
+    [Configuration("Gameplay:Respin", Key = "PlaySettings:Respin", Order = 80, Group = "menu_group_quality_of_life", ChangesPlay = true)]
+    [Configuration("Gameplay:Respin", Layout = "Modern", Order = 80, Group = "menu_group_movement")]
     protected virtual partial bool Respin { get; }
 
     /// <summary>VARIA's speedkeep (#3029): a landing with speed across runs on at that speed. Off by default.</summary>
-    [Configuration("Gameplay:Speedkeep", Key = "PlaySettings:Speedkeep")]
+    [Configuration("Gameplay:Speedkeep", Key = "PlaySettings:Speedkeep", Order = 90, Group = "menu_group_quality_of_life", ChangesPlay = true)]
+    [Configuration("Gameplay:Speedkeep", Layout = "Modern", Order = 90, Group = "menu_group_movement")]
     protected virtual partial bool Speedkeep { get; }
 
     /// <summary>VARIA's infinite Space Jump (#3030): no window of falling speed for the Space Jump. Off by default.</summary>
-    [Configuration("Gameplay:InfiniteSpaceJump", Key = "PlaySettings:InfiniteSpaceJump")]
+    [Configuration("Gameplay:InfiniteSpaceJump", Key = "PlaySettings:InfiniteSpaceJump", Order = 100, Group = "menu_group_quality_of_life", ChangesPlay = true)]
+    [Configuration("Gameplay:InfiniteSpaceJump", Layout = "Modern", Order = 100, Group = "menu_group_movement")]
     internal virtual partial bool InfiniteSpaceJump { get; }
 
     /// <summary>
     /// Turning in the air with down held (#5401): falling aiming straight down, or with the arm out, down held with the way
     /// behind turns Samus, where the cartridge's falls on the way she faces. On by default.
     /// </summary>
-    [Configuration("Gameplay:TurnAimingDown", Key = "PlaySettings:TurnAimingDown", Default = true)]
+    [Configuration("Gameplay:TurnAimingDown", Key = "PlaySettings:TurnAimingDown", Default = true, Order = 110, Group = "menu_group_quality_of_life", ChangesPlay = true)]
+    [Configuration("Gameplay:TurnAimingDown", Layout = "Modern", Order = 110, Group = "menu_group_movement")]
     protected virtual partial bool TurnAimingDown { get; }
 }

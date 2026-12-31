@@ -23,7 +23,7 @@ internal static partial class ReflecAnimations
         [P.FacingDownRight] = [Show(EnemyFrameId.ReflecFacingDownRight)],
         [P.FacingDown] = [Show(EnemyFrameId.ReflecFacingDown)],
         [P.FacingDownLeft] = [Show(EnemyFrameId.ReflecFacingDownLeft)],
-    });
+    }, EveryMember.Of<ReflecSegment>());
 
     /// <summary>The animation that starts at <paramref name="segment"/>, which is that one picture, held.</summary>
     /// <param name="segment">Any of them.</param>

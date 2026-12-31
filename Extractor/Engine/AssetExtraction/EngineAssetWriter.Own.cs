@@ -17,7 +17,7 @@ public sealed partial class EngineAssetWriter
     /// <exception cref="InvalidDataException">One is neither a picture, a sound nor a font.</exception>
     private void WriteOwn()
     {
-        foreach (string resource in typeof(EngineAssetWriter).Assembly.GetManifestResourceNames().Where(name => name.StartsWith(OwnResource, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        foreach (string resource in CarriedFiles.Names.Where(name => name.StartsWith(OwnResource, StringComparison.Ordinal)))
         {
             string path = resource[OwnResource.Length..];
             byte[] file = Carried(resource);
@@ -196,12 +196,5 @@ public sealed partial class EngineAssetWriter
     /// <summary>The whole of one of the files the extractor's own assembly carries.</summary>
     /// <param name="resource">The file's name in the assembly, its beginning included.</param>
     /// <exception cref="InvalidOperationException">The assembly carries no file of that name.</exception>
-    private static byte[] Carried(string resource)
-    {
-        using Stream stream = typeof(EngineAssetWriter).Assembly.GetManifestResourceStream(resource)
-            ?? throw new InvalidOperationException($"The extractor carries no file {resource}.");
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
-    }
+    private static byte[] Carried(string resource) => CarriedFiles.Of(resource);
 }

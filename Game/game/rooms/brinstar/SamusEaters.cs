@@ -135,7 +135,7 @@ public partial class SamusEaters : RoomSequence, IPlaysBeforeView
             case Stage.Waiting:
                 if (!Seizes(room, plant))
                     return;
-                plant.Held = (samus.Position.X.Whole, samus.Position.Y.Whole + plant.Kind.HeldOffset);
+                plant.Held = (samus.Position.X.Whole, ((Samus)samus).YAsMoveDownBegan.Whole + plant.Kind.HeldOffset);
                 (plant.Doing, plant.Look, plant.ChewsLeft) = (Stage.Chewing, 0, plant.Kind.Chews);
                 Take(room, plant, chew[0]);
                 return;
@@ -191,14 +191,19 @@ public partial class SamusEaters : RoomSequence, IPlaysBeforeView
     /// <summary>
     /// Whether a waiting plant seizes Samus now: the middle of her body, at her feet, her middle or her head, is in its
     /// mouth, and she is level with it: her feet at the bottom of a block for one in a floor, her head at the top of a
-    /// block for one in a ceiling.
+    /// block for one in a ceiling. Not on an update she moved through knocked back: the pose a knockback leaves her in is
+    /// hers only from the next ($90:DE48, Redux's $91:E9BD). The cartridge's plant is set off as her move up or down meets its
+    /// block, so her body is as that move found it (<see cref="Samus.BodyAsMoveDownBegan"/>): falling onto it, where she was
+    /// before the fall's move of the update, and as tall as she fell.
     /// </summary>
     /// <param name="room">The room, for its player's body and the size of its blocks.</param>
     /// <param name="plant">The plant, whose mouth is its block and as many to the left as its kind reaches.</param>
     private static bool Seizes(Room room, Plant plant)
     {
+        if (room.Player.MovedAs is KnockedBackState)
+            return false;
         int size = room.Terrain.TileSize;
-        PixelRect body = room.Player.BodyRect;
+        PixelRect body = ((Samus)room.Player).BodyAsMoveDownBegan;
         int reach = plant.Kind.ReachLeft;
         var mouth = new PixelRect((plant.Column - reach) * size, plant.Row * size, (reach + 1) * size, size);
         bool level = plant.InCeiling ? body.Top % size == 0 : body.Bottom % size == 0;

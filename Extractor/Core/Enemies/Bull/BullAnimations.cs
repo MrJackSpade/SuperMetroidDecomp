@@ -16,7 +16,7 @@ internal static partial class BullAnimations
     {
         [P.Idle] = Sway(10),
         [P.Shot] = Sway(3),
-    });
+    }, EveryMember.Of<BullSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<BullSegment, Animation<BullSegment>> StartingAt { get; } = new Dictionary<BullSegment, Animation<BullSegment>>

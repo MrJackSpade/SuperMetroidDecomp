@@ -124,6 +124,12 @@ Sets it: where it is, exactly.
 | `x` | number | Where it is, exactly. Across. |
 | `y` | number | Where it is, exactly. Down. |
 
+#### `self:id()`
+
+Its id: 32 bits, the same in every game played with the same mods, so that one game can name it to another. The low 16 bits are the thing placed in the world it is, or was made from in play; the high 16 which thing made from that it is, 0 for the placed thing itself. -1 while it is in no room, or one of no world.
+
+**Gives** whole number.
+
 #### `self:room()`
 
 The room it is in.
@@ -410,6 +416,12 @@ The name this thing is remembered by in progress, when what happens to it must o
 Where it is, exactly.
 
 **Gives** x: number, y: number.
+
+#### `id(self)`
+
+Its id: 32 bits, the same in every game played with the same mods, so that one game can name it to another. The low 16 bits are the thing placed in the world it is, or was made from in play; the high 16 which thing made from that it is, 0 for the placed thing itself. -1 while it is in no room, or one of no world.
+
+**Gives** whole number.
 
 #### `room(self)`
 

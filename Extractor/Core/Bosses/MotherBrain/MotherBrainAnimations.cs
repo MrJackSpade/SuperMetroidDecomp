@@ -86,7 +86,7 @@ internal static partial class MotherBrainAnimations
             BodyCue(MotherBrainBodyCue.AdvanceHandBeamPhase),
             Pose(MotherBrainBodyPose.Standing),
         ],
-    });
+    }, EveryMember.Of<MotherBrainBodySegment>());
 
     /// <summary>How many times the hand beam charges at her elbow before it fires.</summary>
     private const int HandBeamCharges = 4;
@@ -306,7 +306,7 @@ internal static partial class MotherBrainAnimations
             Cue(MotherBrainHeadCueKind.SpawnRainbowBeamChargeParticle),
             Show(EnemyFrameId.MotherBrainHeadEyeShut, 31),
         ],
-    });
+    }, EveryMember.Of<MotherBrainHeadSegment>());
 
     /// <summary>
     /// The brain animations, by the segment each starts at (#1948): each lists its own segments, played once in turn but

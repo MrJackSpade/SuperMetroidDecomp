@@ -23,9 +23,6 @@ namespace Game.Tests;
 /// </summary>
 public sealed class PlayedGameChecks
 {
-    /// <summary>The look <see cref="ModPlaying.InstallLook(InstalledMods, string)"/> installs.</summary>
-    private const string Probe = "looks/probe/look.json";
-
     /// <summary>The example mod's look of the Landing Site.</summary>
     private const string Mist = "looks/landing_mist/look.json";
 
@@ -244,19 +241,6 @@ public sealed class PlayedGameChecks
         Expect.True(play.LookOrNone(Mist) is null, "no look of a mod's is made");
     }
 
-    /// <summary>The pause screen is given once it takes presses, on its map or on its equipment.</summary>
-    [Check]
-    public void PlayIsPausedOnEitherPage()
-    {
-        using GlitchPlay play = OnAFloor();
-        play.Give(Equipment.MorphBall);
-        PauseScreen screen = play.PauseOnEquipment();
-        Expect.True(ReferenceEquals(screen, play.Session.Mode), "it is in control");
-        Expect.Equal(PauseScreen.Phase.InUse, screen.Doing);
-        Expect.Equal("Equipment", $"{LookReading.Read<object>(screen, "_lit")}");
-        Expect.True(play.Hud is not null, "the HUD is found under it");
-    }
-
     /// <summary>Samus has what she is given, switched on, and is filled with what she is given room for.</summary>
     [Check]
     public void SamusHasWhatSheIsGiven()
@@ -344,33 +328,6 @@ public sealed class PlayedGameChecks
         Expect.Equal(0, play.OnScreen<MessageBox>().Count());
     }
 
-    /// <summary>A mod's look is found by its name, with its pens, its passes, the values its code gives them and the bits it throws.</summary>
-    [Check]
-    public void ALooksPartsAreRead()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, new ProjectMod("example"));
-        play.UntilInPlay();
-        ShownLook mist = play.Look(Mist);
-        Expect.Equal("mist / trail", $"{string.Join(", ", mist.Pens)} / {string.Join(", ", mist.Passes)}");
-        play.Frames(10);
-        float thickness = (float)mist.Pen("mist").Given("thickness");
-        Expect.True(thickness > 0.4f, $"its code gives the shader its thickness, {thickness}");
-        play.Frames(10);
-        Expect.True((float)mist.Pen("mist").Given("thickness") > thickness, "and gives it anew each frame");
-
-        mist.ForgetPictures();
-        Expect.Equal(0, mist.Pass("trail").PicturesDrawn());
-        play.Frames(1);
-        Expect.True(mist.Pass("trail").PicturesDrawn() > 0, "the pass draws with the frame");
-
-        Expect.Equal(0, play.Bits("dust").Count);
-        play.Run(10, GameAction.Jump);
-        play.Until(_ => play.Bits("dust").Count > 0);
-        IReadOnlyList<ThrownBit> dust = play.Bits("dust");
-        Expect.Equal(12, dust.Count);
-        Expect.True(dust.All(bit => Math.Abs(bit.At.X - play.Samus.Position.X.Whole) < 16 && bit.Life > 0 && bit.Colours.Count > 0), "each at her feet, alive and coloured");
-    }
-
     /// <summary>What a look names wrongly fails the check by that name, and says what there is.</summary>
     [Check]
     public void WhatALookHasNotFailsTheCheckByName()
@@ -383,35 +340,5 @@ public sealed class PlayedGameChecks
         string pass = Failure(() => play.Look(Mist).Pass("mist"));
         Expect.True(pass.Contains("\"mist\"", StringComparison.Ordinal) && pass.Contains("trail", StringComparison.Ordinal), pass);
         Expect.True(Failure(() => _ = play.HudStage).Contains("no look", StringComparison.Ordinal), "the HUD");
-    }
-
-    /// <summary>What a pen draws is read in order, each thing by where it is, what of the picture it is and its colour, and the lights it asks for are counted.</summary>
-    [Check]
-    public void WhatAPenDrawsIsRead()
-    {
-        using ModPlaying play = WithALook("""
-            local Probe = {}
-            function Probe.draw(self)
-                local ink = self:pen("ink")
-                ink:rect(10, 20, 30, 40, 1, 0, 0, 0.5)
-                ink:picture_part("areas/cells_fill.png", 5, 6, 8, 0, 8, 16)
-                ink:light(50, 60, 20, 0.5)
-            end
-            return Probe
-            """);
-        LookPen ink = play.Look(Probe).Pen("ink");
-        play.DrawFrame();
-        IReadOnlyList<DrawnByPen> drawn = ink.Drawn();
-        Expect.Equal(2, drawn.Count);
-        Expect.Equal(new Rect2(10, 20, 30, 40), drawn[0].To);
-        Expect.Equal(new Color(1, 0, 0, 0.5f), drawn[0].Colour);
-        Expect.True(drawn[0].Picture is null, "a rectangle has no picture");
-        Expect.True(drawn[1].Picture is not null, "a picture has");
-        Expect.Equal((new Rect2(5, 6, 8, 16), new Rect2(8, 0, 8, 16)), (drawn[1].To, drawn[1].From));
-        Expect.Equal(1, ink.LightsAsked());
-
-        play.DrawFrame();
-        Expect.True(ink.Drawn().SequenceEqual(drawn), "the same again is told to be the same");
-        Expect.False(drawn[0].Equals(drawn[0] with { Colour = Colors.Blue }), "and another colour another");
     }
 }

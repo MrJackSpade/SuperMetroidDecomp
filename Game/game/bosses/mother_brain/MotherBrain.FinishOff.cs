@@ -200,6 +200,6 @@ public partial class MotherBrain
         _baby = (MotherBrainBaby)Room.Content.MakeEnemy(Baby);
         _babyBrought = _baby;
         _baby.ComeFor(this);
-        Room.Spawn(_baby);
+        Room.Spawn(_baby, from: this);
     }
 }

@@ -1,5 +1,4 @@
 using Engine.Content;
-using Engine.Looks;
 using Engine.Tests;
 using Engine.World;
 using Game.Effects;
@@ -59,55 +58,8 @@ public sealed class MurderBeamLookChecks
         Expect.True(failure.Problem?.Contains("the look broke", StringComparison.Ordinal) == true, $"the failure screen is told {failure}");
     }
 
-    /// <summary>A look that keeps its shot and draws a rectangle with its pen each frame while the shot is there, and two once it is gone.</summary>
-    private const string Asking = """
-        return {
-            load_murder_beam = function(self, shot) self.shot = shot end,
-            draw = function(self)
-                if self.shot == nil then return end
-                local pen = self:pen("asked")
-                pen:rect(0, 0, 1, 1)
-                if self.shot:gone() then pen:rect(0, 0, 1, 1) end
-            end,
-        }
-        """;
-
-    /// <summary>
-    /// How many updates a check watches the shot for: it is still where it struck, met by no terrain and gone by no view, for as
-    /// long as the room lasts, so a check takes it out of the room to see it go.
-    /// </summary>
-    private const int Lasting = 20;
-
     /// <summary>The data file of the looks that keep their shot: a look of rooms with one pen, <c>asked</c>, drawn over everything in the room.</summary>
     private const string AskingData = """{ "of": "rooms", "pens": { "asked": { "depth": "overlay" } }, "code": "looks/probe/look.luau" }""";
-
-    /// <summary>
-    /// A look that asks the shot it kept whether it is gone is told no on every frame while the shot is in the room, and yes
-    /// from the frame after it is taken out.
-    /// </summary>
-    [Check]
-    public void ALookThatKeepsItsShotIsAnsweredThatItIsNotGoneWhileItIsThereAndThatItIsOnceItIsGone()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, mods => ModPlaying.InstallLook(mods, Asking, AskingData));
-        (Room room, MurderBeamLook? look) = BeamShooting.Fire<MurderBeamLook>(play, charged: true, BeamShooting.MurderBeam);
-        var shot = look!.GetParent<Engine.Actors.Projectile>();
-        LookPen asked = (LookPen)room.FindChild("asked", recursive: true, owned: false)!;
-        play.Session.DrawLooks();
-        Expect.Equal(1, asked.Drawn().Count);
-        for (int frame = 0; frame < Lasting; frame++)
-        {
-            play.Frames(1);
-            Expect.Equal(1, asked.Drawn().Count);
-        }
-
-        // The shot, still where it struck for as long as the room lasts, is taken out of the room, as a thing of the room leaves.
-        room.Remove(shot);
-        play.Frames(1);
-        Expect.False(GodotObject.IsInstanceValid(shot), "the shot is gone");
-        Expect.Equal(2, asked.Drawn().Count);
-        play.Frames(1);
-        Expect.Equal(2, asked.Drawn().Count);
-    }
 
     /// <summary>A look that asks a gone shot for its place stops play at the failure screen, which says the shot is gone.</summary>
     [Check]

@@ -53,4 +53,7 @@ public sealed class EnergyFraction
         _held = (_held - part + PartsPerEnergy) % PartsPerEnergy;
         return taken;
     }
+
+    /// <summary>Lets go of the part held, as damage that takes more than her whole energy leaves none.</summary>
+    public void Empty() => _held = 0;
 }

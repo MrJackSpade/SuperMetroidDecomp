@@ -30,7 +30,7 @@ internal static partial class OldTourianWallExplosionAnimations
             [
                 new Beat.Event(OldTourianWallExplosionCue.Delete),
             ],
-        });
+        }, EveryMember.Of<OldTourianWallExplosionSegment>());
 
     /// <summary>
     /// The explosion's animation: the setup, the burst once, then the deletion, holding after it; each phase plays its

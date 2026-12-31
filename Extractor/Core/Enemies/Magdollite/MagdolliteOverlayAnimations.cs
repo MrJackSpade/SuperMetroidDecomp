@@ -58,7 +58,7 @@ internal static partial class MagdolliteOverlayAnimations
         [
             Hold(EnemyFrameId.MagdollitePillarCap),
         ],
-    });
+    }, EveryMember.Of<MagdolliteOverlaySegment>());
 
     /// <summary>The gobs of lava a throw flings, one a play of its reaching hand's fling (#2439).</summary>
     private const int LavaFlings = 3;

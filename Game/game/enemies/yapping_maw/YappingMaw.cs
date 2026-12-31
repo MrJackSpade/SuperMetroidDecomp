@@ -12,8 +12,9 @@ namespace Game.Enemies;
 
 /// <summary>
 /// A Yapping Maw: a mouth on a long neck, rooted in the floor or the ceiling. When Samus comes within reach it darts
-/// out at her; if it catches her it holds her, helpless, while it draws back and chews, and then lets her go. Frozen
-/// or killed, it lets go at once.
+/// out at her; if it catches her it holds her, helpless, while it draws back and chews, and then lets her go, at the end
+/// of the update, once she has been held through her move of it, as the cartridge's Maw acts after Samus. Frozen or killed,
+/// it lets go at once.
 /// </summary>
 /// <remarks>
 /// Its mouth plays "attack_up", "attack_up_right" and so on round the eight ways it can strike, each with the cue
@@ -24,7 +25,7 @@ namespace Game.Enemies;
 /// darts follows the speed curve its data names.
 /// </remarks>
 [ModOverridable]
-public partial class YappingMaw : Enemy
+public partial class YappingMaw : Enemy, Engine.World.IClosingStep
 {
     /// <inheritdoc/>
     public override YappingMawValues Values => (YappingMawValues)base.Values;
@@ -99,7 +100,7 @@ public partial class YappingMaw : Enemy
     public YappingMaw()
     {
         _doing = new StateMachine<YappingMaw>(this, new Watching());
-        _hold = NewHold(new Hold());
+        _hold = NewHold(new Hold { OnlyLocksOut = true });
     }
 
     /// <summary>
@@ -116,6 +117,9 @@ public partial class YappingMaw : Enemy
 
     /// <summary>The updates left of its chewing before it lets Samus go and watches again.</summary>
     private Countdown _drawnBack;
+
+    /// <summary>Whether its chewing is over on this update, so that it lets Samus go at its end.</summary>
+    private bool _letsGoClosing;
 
     /// <summary>What steps the timeline its links all show; null until it has entered its room.</summary>
     private TimelinePlayer? _link;
@@ -146,7 +150,7 @@ public partial class YappingMaw : Enemy
         for (int link = Values.Links - 1; link >= 0; link--)
         {
             Effect place = Effect.HoldingPlace(Position);
-            _linkPlaces[link] = Room.Spawn(place) ? place : null;
+            _linkPlaces[link] = Room.Spawn(place, from: this) ? place : null;
         }
 
         Play(StrikesDown ? "attack_down" : "attack_up");
@@ -184,19 +188,18 @@ public partial class YappingMaw : Enemy
         _cooldown = 0;
 
         // The cartridge's Maw only stops her taking part: what she was doing, and the speed she had, are hers again
-        // as it lets her go. Out of a spin or a wall jump it stands her up first, body and all.
+        // as it lets her go. Out of a spin or a wall jump it stands her up first, body and all, and letting go leaves
+        // her standing, in the air or not, as the cartridge's pose stays the stand it set.
         if (((ISpinJumps)samus).IsSpinningInTheAir)
         {
-            // Held as one standing: that is how she is shown, and letting go leaves her at rest. The standing body is
-            // hers at once, as the cartridge's Maw sets the standing pose's size as it stands her up.
-            samus.ChangeState(HeldState.Of(samus, StandingState.Of(samus)));
-            samus.TrySetForm(Engine.Actors.Player.Standing, atOnce: true);
-            _hold.TakeHeldAlready(samus);
+            // The standing body is hers at once, where she is, as the cartridge's Maw sets the standing pose and its size
+            // outright and feels no room for it ($90:F17D, $91:F433). The speed she had stays hers, as the cartridge's
+            // stand leaves it. Where a stand out of a spin keeps still, so does this one, the spin being the pose before it.
+            samus.ChangeState(StandingState.Of(samus, takenWhereTheyAre: true, keepsStill: samus.Decides(PlayerDecisions.LandingHoldsStill)));
+            samus.TakeFormOutright(Engine.Actors.Player.Standing, atOnce: true);
         }
-        else
-        {
-            _hold.TakeAsTheyAre(samus, shownStill: false);
-        }
+
+        _hold.TakeAsTheyAre(samus, shownStill: false);
     }
 
     /// <inheritdoc/>
@@ -285,7 +288,7 @@ public partial class YappingMaw : Enemy
             maw._drawnBack = maw._drawnBack.Stepped();
             if (maw._drawnBack.IsRunning || maw.Room.Player.IsDying)
                 return maw._doing.Current;
-            maw.LetGo();
+            maw._letsGoClosing = true;
             maw._cooldown = maw.Values.GrabCooldown;
             maw._drawnBack = Countdown.Of(maw.Values.RetractedHold);
             maw._doing.ChangeTo(new Watching());
@@ -320,7 +323,9 @@ public partial class YappingMaw : Enemy
         _doing.ChangeTo(new DrawnBack());
         _cooldown = Values.GrabCooldown;
         string side = _way == "right" ? "right" : _way == "left" ? "left" : "straight";
-        Play(Oriented($"cooldown_{side}"), restart: true);
+        // Its cooldown follows once the strike's picture showing has had its time, as the cartridge changes the list
+        // of its pictures and not the time left of the one showing ($A8:A5F1).
+        PlayAfterStep(Oriented($"cooldown_{side}"));
         // Only one that strikes downward and bit straight across brings Samus along on the update it draws back; any
         // other leaves her where it last held her until its next update.
         if (_hold.Holds && StrikesDown && side != "straight")
@@ -331,12 +336,13 @@ public partial class YappingMaw : Enemy
     /// How far Samus is, and the bearing it would strike along, as the cartridge measures them. From 255 pixels away on
     /// either axis it measures by that axis alone, and its bearing is straight up; nearer, the distance is the whole
     /// pixels of two short products along its aim at her offsets folded onto the lower right, each axis's offset the
-    /// radius of its own, and the bearing its aim at her.
+    /// radius of its own, and the bearing its aim at her. It measures from where it is, which after a strike is where the
+    /// strike drew it back to and not its root, as the cartridge measures from the enemy's place ($A8:A238).
     /// </summary>
     /// <returns>How far off she is, in pixels, and the bearing toward her.</returns>
     protected virtual (int Distance, int Bearing) Measure()
     {
-        int across = Target.X.Whole - _origin.X.Whole, down = Target.Y.Whole - _origin.Y.Whole;
+        int across = Target.X.Whole - Position.X.Whole, down = Target.Y.Whole - Position.Y.Whole;
         int farAcross = Math.Abs(across), farDown = Math.Abs(down);
         if (farAcross >= ShortProductReach)
             return (farAcross, QuarterTurn);
@@ -439,6 +445,16 @@ public partial class YappingMaw : Enemy
 
     /// <summary>Lets Samus go, if it holds her.</summary>
     protected virtual void LetGo() => _hold.LetGo();
+
+    /// <summary>Lets Samus go once she has moved, where its chewing was over on this update.</summary>
+    /// <param name="room">The room it is in.</param>
+    public virtual void StepClosing(Engine.World.Room room)
+    {
+        if (!_letsGoClosing)
+            return;
+        _letsGoClosing = false;
+        LetGo();
+    }
 
     /// <summary>Where it holds Samus when it has struck the given way.</summary>
     /// <param name="way">The way's name, as "up_right"; one its data gives no place for is an error.</param>

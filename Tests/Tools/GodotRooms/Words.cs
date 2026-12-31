@@ -44,6 +44,10 @@ internal static class Words
     {
         ["game/menus/OptionsMenuMode.cs"] = "menu_",
         ["../Engine/Godot/ui/OptionRows.cs"] = "menu_",
+        ["game/menus/settings/DebugRows.cs"] = "menu_",
+        ["game/menus/settings/GameRendererRows.cs"] = "menu_",
+        ["game/menus/settings/LanguageRows.cs"] = "menu_",
+        ["game/menus/settings/TasSyncRows.cs"] = "menu_",
         ["../Engine/Godot/input/ButtonMapping.cs"] = "mapping_",
         ["../Engine/Godot/input/ControllerSetup.cs"] = "setup_",
         ["game/menus/NewGameMode.cs"] = "difficulty_",

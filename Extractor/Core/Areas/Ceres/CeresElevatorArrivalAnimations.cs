@@ -22,7 +22,7 @@ internal static partial class CeresElevatorArrivalAnimations
         [
             new AnimationBeat<CeresElevatorArrivalPose, NoAnimationCue>.HeldFrame(CeresElevatorArrivalPose.Platform),
         ],
-    });
+    }, EveryMember.Of<CeresElevatorArrivalSegment>());
 
     /// <summary>
     /// The animation that starts at each segment: the pad loops its two poses and the platform rests on its pose for good.

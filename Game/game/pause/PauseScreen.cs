@@ -716,8 +716,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing, IStepsBeneath, ISt
     }
 
     /// <summary>
-    /// Works out which of the actions held count as repeating this update: those held, and not newly pressed, once
-    /// what is held so has stayed the same for more updates than the delay, and on every update after until it changes.
+    /// Works out which of the actions held come to repeat this update: those held, and not newly pressed, once what is
+    /// held so has stayed the same for more updates than the delay, on that update alone, as the cartridge's ($80:8146).
     /// </summary>
     /// <param name="input">What the player holds and presses on this update.</param>
     private void StepHeldRepeat(GameInput input) => _heldButtons.Take(input, Data().HeldRepeatDelay);

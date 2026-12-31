@@ -450,9 +450,9 @@ public partial class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneath
             MovesAsAirborne = true;
 
         // A ceiling ends the throw and not the rise: she is her own again still rising at the speed it had, and
-        // meets the ceiling once more on her next update, which is what sets her falling from rest. The ball thrown in
-        // the air is the exception: the cartridge's ball in the air stops its speed up at the ceiling on the update it
-        // meets it, so it falls from rest at once.
+        // meets the ceiling once more on her next update, which is what sets her falling from rest. The ball is the
+        // exception: the cartridge's ball stops its speed up at the ceiling on the update it meets it ($91:E8E5,
+        // $91:EFDF), so it falls from rest at once.
         MoveResult up = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
         if (!up.Blocked)
         {
@@ -461,7 +461,7 @@ public partial class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneath
             return null;
         }
 
-        if (Pose == ThrowPose.Ball && MovesAsAirborne)
+        if (Pose == ThrowPose.Ball)
             owner.FallFromRest();
         return RiseEnded(owner);
     }

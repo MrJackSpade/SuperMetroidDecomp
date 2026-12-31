@@ -226,7 +226,7 @@ public partial class KraidLint : Enemy, IKraidPart
         {
             Kraid kraid = lint._kraid!;
             int halfWidth = lint.Body is { } body ? body.Rect.Width / 2 : 0;
-            lint.SetX(kraid.Position.X.Whole - halfWidth);
+            lint.SetX(kraid.PlaceBeforeStride.X.Whole - halfWidth);
             if (--lint._wait <= 0)
                 lint._phase.ChangeTo(new Produce());
             return lint._phase.Current;
@@ -240,7 +240,7 @@ public partial class KraidLint : Enemy, IKraidPart
         public override State<KraidLint> Step(KraidLint lint)
         {
             Kraid kraid = lint._kraid!;
-            int emerged = lint.EmergeOffset + kraid.Position.X.Whole - lint._travel;
+            int emerged = lint.EmergeOffset + kraid.PlaceBeforeStride.X.Whole - lint._travel;
             lint._harmless = false;
             lint.ShowAsPlatform(true);
             lint.SetX(emerged);
@@ -260,7 +260,7 @@ public partial class KraidLint : Enemy, IKraidPart
         public override State<KraidLint> Step(KraidLint lint)
         {
             Kraid kraid = lint._kraid!;
-            int emerged = lint.EmergeOffset + kraid.Position.X.Whole - lint._travel;
+            int emerged = lint.EmergeOffset + kraid.PlaceBeforeStride.X.Whole - lint._travel;
             // On the updates with an even count left it shows the flash's colours, and Kraid's on the others.
             lint.SetFlashing(lint._wait % 2 == 0);
             lint.SetX(emerged);
@@ -326,6 +326,6 @@ public partial class KraidLint : Enemy, IKraidPart
     }
 
     /// <summary>Puts it at a place across the room, at the height it is at.</summary>
-    /// <param name="x">How far across, in whole pixels; no part of a pixel is kept.</param>
-    protected virtual void SetX(int x) => Position = new PixelPosition(Pixels.FromWhole(x), Position.Y);
+    /// <param name="x">How far across, in whole pixels; the part of a pixel it has is kept, as the cartridge sets only the whole of its place, which its last flight left a half over.</param>
+    protected virtual void SetX(int x) => Position = new PixelPosition(Position.X.WithWhole(x), Position.Y);
 }

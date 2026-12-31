@@ -96,7 +96,7 @@ public partial class Gamet : Enemy
             // Its node itself is put in the pipe, as a room's file puts what it places: what comes back in its place, once it is
             // killed, is a copy of the node and starts where the node was put.
             EntityNode.Show(other, Position);
-            Room.Spawn(other);
+            Room.Spawn(other, from: this);
             // Drawn straight after the one before, and not after all that the room has already.
             Room.MoveChild(other, GetIndex() + place);
         }

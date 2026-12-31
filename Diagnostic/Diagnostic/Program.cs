@@ -4,19 +4,19 @@ using System.Runtime.InteropServices;
 namespace SuperMetroid.RebirthDiagnostic;
 
 /// <summary>
-/// The frame-time diagnostic shipped beside the Windows game (#4907). It runs with an administrator's rights, which
-/// Windows' CPU recorder needs, asked for once as it starts. It starts the diagnostic's own build of the game beside it,
-/// <c>SuperMetroidRebirthDemos.exe</c> (Diagnostic/Windows), as the run it works around (<c>--diagnose-hosted</c>),
-/// whose window shows every step: it starts recording the CPU
-/// (<see cref="CpuRecording"/>) and tells the game to begin, and the game plays every demo, nothing pressed reaching it,
-/// timing every frame. Once the game says its play is over and its frame times are written, it stops the recording,
-/// cuts it down to the game's own thread switches (<see cref="GameSwitchesFilter"/>), and packs the frame times and the
-/// recording into parts small enough to send (<see cref="ReportPacker"/>) in the run's folder's <c>send</c>; the game
-/// shows that folder and closes.
+/// The frame-time diagnostic shipped beside the desktop game, on Windows (#4907) and Linux (#5893). It starts the
+/// diagnostic's own build of the game beside it, <c>SuperMetroidRebirthDemos</c> (Diagnostic/Desktop), as the run it
+/// works around (<c>--diagnose-hosted</c>), whose window shows every step: it starts recording the CPU
+/// (<see cref="IRecording"/>, each system's own, which asks once for the rights it needs) and tells the game to begin, and
+/// the game plays every demo, nothing pressed reaching it, timing every frame. Once the game says its play is over and its
+/// frame times are written, it saves the recording, cut down to the game's own thread switches, and packs the frame times
+/// and the recording into parts small enough to send (<see cref="ReportPacker"/>) in the run's folder's <c>send</c>; the
+/// game shows that folder and closes.
 /// </summary>
 /// <remarks>
 /// It exits with 0 once the game has closed after it is done, and with 1 and the whole failure on any other end, which
-/// the game shows too while it is still open. A recording still running at a failure is cancelled.
+/// the game shows too while it is still open. A recording still running at a failure is cancelled. On Linux, started with
+/// <see cref="RecordingHelper.Flag"/>, it is the recording itself, run as root (<see cref="RecordingHelper"/>).
 /// </remarks>
 internal static partial class Program
 {
@@ -26,23 +26,33 @@ internal static partial class Program
     [LibraryImport("kernel32.dll")]
     private static partial uint SetErrorMode(uint errorMode);
 
-    /// <summary>The diagnostic's own build of the game, beside this one.</summary>
-    private const string Game = "SuperMetroidRebirthDemos.exe";
-
     /// <summary>What the diagnostic's build says, before its folder, once its play is over: its DiagnosticHost.PlayedLine.</summary>
     private const string PlayedLine = "[diagnostic] played ";
 
     /// <summary>The folder within the run's folder the parts to send are written into.</summary>
     private const string SendFolder = "send";
 
-    /// <summary>Runs the diagnostic behind the no-dialog process boundary; a failing exit code on error.</summary>
-    private static int Main()
+    /// <summary>The diagnostic's own build of the game, beside this one, as each system names its programs.</summary>
+    private static string Game => OperatingSystem.IsWindows()
+        ? "SuperMetroidRebirthDemos.exe"
+        : RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.X64 => "SuperMetroidRebirthDemos.x86_64",
+            Architecture.Arm64 => "SuperMetroidRebirthDemos.arm64",
+            var other => throw new PlatformNotSupportedException($"No diagnostic's build is made for {other}."),
+        };
+
+    /// <summary>Runs the diagnostic, or the recording helper, behind the no-dialog process boundary; a failing exit code on error.</summary>
+    /// <param name="arguments">Nothing, or the helper's flag and its arguments.</param>
+    private static int Main(string[] arguments)
     {
         if (OperatingSystem.IsWindows())
             _ = SetErrorMode(0x0001 | 0x0002 | 0x8000);
         try
         {
-            return Run();
+            return arguments.Length > 0 && arguments[0] == RecordingHelper.Flag
+                ? RecordingHelper.Run(arguments[1..])
+                : Run();
         }
         catch (Exception exception)
         {
@@ -87,24 +97,17 @@ internal static partial class Program
         try
         {
             Tell(game, "step starting");
-            using CpuRecording recording = CpuRecording.Start();
+            using IRecording recording = IRecording.Start(folder, game.Id);
             Tell(game, "begin");
             playedOrGone.Wait();
             string run = played ?? throw new InvalidOperationException("The game closed before its demos were over.");
 
-            Tell(game, "step saving");
-            string recorded = Path.Combine(run, "recorded.etl");
-            recording.Stop(recorded);
-
-            Tell(game, "step filtering");
-            string filtered = Path.Combine(run, "trace.etl");
-            GameSwitchesFilter.Filter(recorded, filtered, game.Id);
-            File.Delete(recorded);
+            IReadOnlyList<string> recorded = recording.Save(run, step => Tell(game, $"step {step}"));
 
             string send = Path.Combine(run, SendFolder);
             Directory.CreateDirectory(send);
             int told = -1;
-            ReportPacker.Pack(run, filtered, send, done =>
+            ReportPacker.Pack(run, recorded, send, done =>
             {
                 int percent = (int)(done * 100);
                 if (percent == told)
@@ -112,7 +115,8 @@ internal static partial class Program
                 told = percent;
                 Tell(game, $"step packing {percent}");
             });
-            File.Delete(filtered);
+            foreach (string file in recorded)
+                File.Delete(file);
 
             Tell(game, $"done {send}");
             game.WaitForExit();

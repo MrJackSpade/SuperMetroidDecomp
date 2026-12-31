@@ -41,7 +41,7 @@ internal static partial class RinkaAnimations
             Show(EnemyFrameId.RinkaWhiteHot, HiddenWait),
             Cue(new(K.Fire)),
         ],
-    });
+    }, EveryMember.Of<RinkaSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at: each Rinka hides, fires and then spins

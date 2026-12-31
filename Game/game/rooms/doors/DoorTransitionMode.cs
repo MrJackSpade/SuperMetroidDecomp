@@ -150,7 +150,10 @@ public partial class DoorTransitionMode : GameMode, Engine.Core.ITakes<ElevatorJ
     /// <summary>How many of the scroll's updates, once the main loop has had its turn, are left before the next room's enemies are set up.</summary>
     private int _enemiesIn;
 
-    /// <summary>Whether the next room's enemies have been set up, as they must be before the scroll ends.</summary>
+    /// <summary>How many updates, once the main loop has had its turn, are left before the next room's load is over.</summary>
+    private int _loadEndsIn;
+
+    /// <summary>Whether the next room's enemies have been set up, as they must be before the door goes on past its scroll.</summary>
     private bool _enemiesSetUp;
 
     /// <summary>
@@ -345,7 +348,8 @@ public partial class DoorTransitionMode : GameMode, Engine.Core.ITakes<ElevatorJ
     private bool FastDoors => Game.Settings.CartridgePlay.Allows(Session, FastDoorsSet);
 
     /// <summary>VARIA's fast doors (#3025): a door's view squared and its scroll taken twice as fast. Off by default.</summary>
-    [Configuration("Gameplay:FastDoors", Key = "PlaySettings:FastDoors")]
+    [Configuration("Gameplay:FastDoors", Key = "PlaySettings:FastDoors", Order = 50, Group = "menu_group_quality_of_life", ChangesPlay = true)]
+    [Configuration("Pace:FastDoors", Layout = "Modern", Order = 10, Group = "menu_group_rooms")]
     private partial bool FastDoorsSet { get; }
 
     /// <summary>

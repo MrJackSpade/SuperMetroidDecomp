@@ -156,7 +156,7 @@ internal static partial class KraidAnimations
             Show(F.KraidNailTurned270, 3),
             Show(F.KraidNailTurned315, 3),
         ],
-    });
+    }, EveryMember.Of<KraidPartSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<KraidPartSegment, Animation<KraidPartSegment>> StartingAt { get; } = new Dictionary<KraidPartSegment, Animation<KraidPartSegment>>

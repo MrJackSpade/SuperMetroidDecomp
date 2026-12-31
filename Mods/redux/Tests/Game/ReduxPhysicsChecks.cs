@@ -36,6 +36,7 @@ public sealed class ReduxPhysicsChecks
         [
             PlayerDecisions.LandingHoldsStill, PlayerDecisions.FallKeepsSpeedOffFloor, PlayerDecisions.RollingBuildsDash, PlayerDecisions.LowFormFallsAsJump,
             PlayerDecisions.JumpGathersUnheard, PlayerDecisions.WallJumpSteered, PlayerDecisions.SafetyOutlastsAttack, Decisions.HeavySpikesHurtUnpowered,
+            Decisions.SuitIsHersOnceOn, Decisions.FallTakesAngleBeforeBehind, Decisions.AimedTurnIsNotKept, Decisions.SuperMissileTriesAhead,
         ];
 
         using (var play = ReduxPlays.Play("redux_on", Profile))
@@ -115,15 +116,15 @@ public sealed class ReduxPhysicsChecks
     }
 
     /// <summary>
-    /// Landing out of a fall aiming level with speed across, under Redux she keeps that speed and holds still while she
-    /// settles; on the cartridge the landing brings it to rest.
+    /// Landing out of a fall aiming level with speed across, under Redux the landing brings that speed to rest as the
+    /// cartridge's does ($91:F02A), and she holds still while she settles, Redux leaving the standing handler out ($90:FA00).
     /// </summary>
     [Check]
-    public void UnderReduxSheHoldsStillLandingWithHerSpeed()
+    public void UnderReduxSheHoldsStillLandingHerSpeedBroughtToRest()
     {
         (Pixels landed, Pixels afterSettling, int movedSettling) = LandFromAFall(redux: true);
-        Expect.True(!landed.IsZero, $"under Redux her speed across is kept as she lands: {landed}");
-        Expect.Equal(landed, afterSettling);
+        Expect.True(landed.IsZero, $"under Redux the landing brings her speed across to rest: {landed}");
+        Expect.True(afterSettling.IsZero, $"and it stays at rest as she settles: {afterSettling}");
         Expect.Equal(0, movedSettling);
         (landed, _, _) = LandFromAFall(redux: false);
         Expect.True(landed.IsZero, $"on the cartridge the landing brings her speed across to rest: {landed}");

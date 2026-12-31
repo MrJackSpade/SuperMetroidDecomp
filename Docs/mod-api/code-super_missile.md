@@ -13,6 +13,26 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### super_missile: what you can call
 
+#### `self:tries_ahead(room)`
+
+Whether the room's game has a fast super missile try the point ahead of it and not a second point of its own (super missile tries ahead).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `room` | room | The room it flies in, whose game decides. |
+
+**Gives** boolean: whether it does.
+
+#### `self:meet_terrain_ahead(room, across, distance)`
+
+Where a fast super missile tries the point ahead of it (super missile tries ahead): moving fast from whole pixels or more along an axis, with its middle clear, it tries the point lead pixels on from where its move ended, and where that strikes it ends there, as its middle would.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `room` | room | The room whose terrain the point is tried against. |
+| `across` | boolean | Whether the move was across. |
+| `distance` | number | The move, leftward or upward when less than nothing. |
+
 #### `self:point()`
 
 Where the second point stands, on whole pixels; null until the missile's first move places it.
@@ -41,3 +61,25 @@ Sets it: whether the second point is gone: it burst, or the missile ended.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `point_gone` | boolean | Whether the second point is gone: it burst, or the missile ended. |
+
+### super_missile: what your code may give
+
+#### `tries_ahead(self, room)`
+
+Whether the room's game has a fast super missile try the point ahead of it and not a second point of its own (super missile tries ahead).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `room` | room | The room it flies in, whose game decides. |
+
+**Gives** boolean: whether it does.
+
+#### `meet_terrain_ahead(self, room, across, distance)`
+
+Where a fast super missile tries the point ahead of it (super missile tries ahead): moving fast from whole pixels or more along an axis, with its middle clear, it tries the point lead pixels on from where its move ended, and where that strikes it ends there, as its middle would.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `room` | room | The room whose terrain the point is tried against. |
+| `across` | boolean | Whether the move was across. |
+| `distance` | number | The move, leftward or upward when less than nothing. |

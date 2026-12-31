@@ -15,6 +15,9 @@ namespace Game.Tests.Movies;
 /// the movie's first update began) and <c>expected.bin.gz</c> (every record in the order captured: two 32-bit words,
 /// the movie's frame and where the cartridge stood, then the layout's cells in ascending order of address, each
 /// record's cells given as their difference from the record before). The layouts are <see cref="TraceLayouts"/>'s.
+/// A movie recorded on a ROM hack names the project's mods the game plays it with, and the scheme of theirs its buttons are
+/// read by (<c>recordedWith</c> and <c>scheme</c> of the updates, #5894), and the game's settings its ROM always plays with
+/// (<c>settings</c>); one recorded on the cartridge names none.
 /// </remarks>
 public sealed class MovieTrace : IDisposable
 {
@@ -47,10 +50,14 @@ public sealed class MovieTrace : IDisposable
     /// <param name="startsFromReset">Whether the movie begins as the console is switched on, and not from a snapshot.</param>
     /// <param name="movieSha256">The SHA-256 of the movie's own file, in hexadecimal digits.</param>
     /// <param name="records">The records, unpacked, from the first; the trace closes it.</param>
-    private MovieTrace(string folder, string layout, IReadOnlyList<MovieUpdate> updates, int recordCount, bool startsFromReset, string movieSha256, Stream records)
+    /// <param name="recordedWith">The project's mods the movie is played with, each with its options switched on; none for the cartridge.</param>
+    /// <param name="scheme">The scheme the movie's buttons are read by; null for the game's own on the cartridge's controls.</param>
+    /// <param name="settings">The game's settings the movie is played with switched on, by their keys; none for the cartridge.</param>
+    private MovieTrace(string folder, string layout, IReadOnlyList<MovieUpdate> updates, int recordCount, bool startsFromReset, string movieSha256,
+        IReadOnlyList<ProjectMod> recordedWith, RecordedScheme? scheme, IReadOnlyList<string> settings, Stream records)
     {
-        (_folder, Layout, Updates, RecordCount, StartsFromReset, MovieSha256, _records) =
-            (folder, layout, updates, recordCount, startsFromReset, movieSha256, records);
+        (_folder, Layout, Updates, RecordCount, StartsFromReset, MovieSha256, RecordedWith, Scheme, Settings, _records) =
+            (folder, layout, updates, recordCount, startsFromReset, movieSha256, recordedWith, scheme, settings, records);
         Name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
         _ranges = TraceLayouts.Of(layout);
         int length = 0;
@@ -83,6 +90,15 @@ public sealed class MovieTrace : IDisposable
     /// <summary>The SHA-256 of the movie's own file, in capital hexadecimal digits.</summary>
     public string MovieSha256 { get; }
 
+    /// <summary>The project's mods the movie is played with, each with its options switched on: those of the ROM hack it was recorded on, none for the cartridge.</summary>
+    public IReadOnlyList<ProjectMod> RecordedWith { get; }
+
+    /// <summary>The mods' scheme the movie's buttons are read by; null for the game's own, on the cartridge's controls.</summary>
+    public RecordedScheme? Scheme { get; }
+
+    /// <summary>The game's settings the movie is played with switched on, by their keys in the player's configuration: what the ROM hack it was recorded on always does that the game has as a setting; none for the cartridge.</summary>
+    public IReadOnlyList<string> Settings { get; }
+
     /// <summary>The record last read (<see cref="ReadTo"/>): the movie's frame it was captured on. None before the first.</summary>
     public int RecordFrame { get; private set; }
 
@@ -102,17 +118,32 @@ public sealed class MovieTrace : IDisposable
         var updates = new List<MovieUpdate>();
         bool startsFromReset;
         string movieSha256;
+        List<ProjectMod> recordedWith = [];
+        RecordedScheme? scheme = null;
+        List<string> settings = [];
         using (var packed = new GZipStream(File.OpenRead(Path.Combine(folder, "updates.json.gz")), CompressionMode.Decompress))
         using (JsonDocument list = JsonDocument.Parse(packed))
         {
             startsFromReset = list.RootElement.GetProperty("startsFromReset").GetBoolean();
             movieSha256 = list.RootElement.GetProperty("movieSha256").GetString() ?? "";
+            // A trace of the cartridge alone, as every one made before #5894 is, names no mods and no scheme.
+            if (list.RootElement.TryGetProperty("recordedWith", out JsonElement mods))
+            {
+                foreach (JsonElement mod in mods.EnumerateArray())
+                    recordedWith.Add(new ProjectMod(mod.GetProperty("id").GetString()!, [.. mod.GetProperty("options").EnumerateArray().Select(static option => option.GetString()!)]));
+            }
+
+            if (list.RootElement.TryGetProperty("scheme", out JsonElement named) && named.ValueKind != JsonValueKind.Null)
+                scheme = new RecordedScheme(named.GetProperty("name").GetString()!, [.. named.GetProperty("setupInputs").EnumerateArray().Select(static input => input.GetString()!)],
+                    named.GetProperty("autoRunAsMoonwalk").GetBoolean());
+            if (list.RootElement.TryGetProperty("settings", out JsonElement switched))
+                settings.AddRange(switched.EnumerateArray().Select(static setting => setting.GetString()!));
             foreach (JsonElement update in list.RootElement.GetProperty("updates").EnumerateArray())
                 updates.Add(MovieUpdate.Read(update));
         }
 
         var records = new GZipStream(File.OpenRead(Path.Combine(folder, "expected.bin.gz")), CompressionMode.Decompress);
-        return new MovieTrace(folder, layout, updates, about.GetProperty("recordCount").GetInt32(), startsFromReset, movieSha256, records);
+        return new MovieTrace(folder, layout, updates, about.GetProperty("recordCount").GetInt32(), startsFromReset, movieSha256, recordedWith, scheme, settings, records);
     }
 
     /// <summary>The cartridge's whole memory as the movie's first update began: <see cref="MemoryBytes"/> bytes.</summary>
@@ -182,3 +213,12 @@ public sealed class MovieTrace : IDisposable
     /// <inheritdoc/>
     public void Dispose() => _records.Dispose();
 }
+
+/// <summary>
+/// The scheme of the mods a movie recorded on a ROM hack reads its buttons by (#5894): its name, and the input of it that each of
+/// the cartridge's controls of play is, in the order the cartridge keeps their buttons: shot, jump, dash, item cancel, item
+/// select, angle down, angle up. The hack keeps those buttons where the cartridge does and gives them its own meanings.
+/// </summary>
+/// <param name="Name">The scheme's name, one the mods give.</param>
+/// <param name="SetupInputs">The scheme's input on each of the cartridge's controls of play, in their order.</param>
+public sealed record RecordedScheme(string Name, IReadOnlyList<string> SetupInputs, bool AutoRunAsMoonwalk);

@@ -6,10 +6,10 @@
 -- faint glow over it all the time, a pale outline in its own colour breathing about it (lying.gdshader), and a light touch toward
 -- white five times less often than it flashed; one of energy is drawn as a ball of plasma (orb.luau) in place of all that,
 -- or, with that option off, as the game draws it with the 3D effects on, and as any other drop with them off. The drop itself lies, is taken and goes where
--- and when the game has it. Each pixel's way is worked out by the pen's shader (leaving.gdshader) from the drop's picture as
--- it last showed, not flashing, which the code keeps as the drop lies. A drop a death drawn anew left forms of what was left of
--- the death (forming.luau), shown faintly beneath until it is formed. A part of the look of the blasts (blasts.luau), which
--- hands it the functions below.
+-- and when the game has it. Each pixel's way is drawn directly as a 1x1 pixel rectangle on the unshaded leaving pen from the
+-- drop's picture as it last showed, not flashing, which the code keeps as the drop lies. A drop a death drawn anew left forms
+-- of what was left of the death (forming.luau), shown faintly beneath until it is formed. A part of the look of the blasts
+-- (blasts.luau), which hands it the functions below.
 local forming = require("looks/blasts/forming.luau")
 local numbers = require("looks/blasts/numbers.luau")
 local orb = require("looks/blasts/orb.luau")
@@ -18,6 +18,7 @@ local Drops = {}
 
 -- How many updates a drop's pixels are drawn going for: drawn in, and lifting away, as the pull request has them.
 local DRAWN_IN, LIFTED = 7, 22
+local PULL, LONGEST_WAIT = 5, 2
 
 -- How often a drop's outline breathes and its light touch comes, how long the touch lasts, in updates, how strong the outline is at
 -- least and at most, how far toward white the touch goes at most, and the white both turn toward.
@@ -26,19 +27,53 @@ local WHITE = { red = 248 / 255, green = 248 / 255, blue = 240 / 255 }
 
 type Colour = { red: number, green: number, blue: number }
 
+-- One visible pixel of a drop's picture or ball, in local coordinates from its top-left corner.
+type LocalPixel = { x: number, y: number, colour: Colour }
+
+-- Cached pixel list and size of a drop picture.
+type PicturePixels = { width: number, height: number, pixels: { LocalPixel } }
+
 -- A drop lying, as it last showed not flashing: its picture and where its top left corner lies, now and from the corner of what
--- of the room the drop takes up, and the ball it is drawn as in place of its picture where it is of energy.
-type Lying = { picture: string, x: number, y: number, across: number, down: number, pale: Colour?, ball: orb.Ball? }
+-- of the room the drop takes up, its cached pixels, and the ball it is drawn as in place of its picture where it is of energy.
+type Lying = {
+	picture: string,
+	x: number,
+	y: number,
+	across: number,
+	down: number,
+	pale: Colour?,
+	ball: orb.Ball?,
+	pixels: PicturePixels?,
+}
 
 -- What of the room a drop takes up.
 type Body = { x: number, y: number }
 
--- A drop going: its picture, or ball, and where it lay, the update of the look clock it went on, whether it was taken, and its own chance.
-type Going = { picture: string, ball: orb.Ball?, x: number, y: number, began: number, taken: boolean, seed: number }
+-- One precomputed pixel of a drop going.
+type GoingPixel = {
+	from_x: number,
+	from_y: number,
+	r: number,
+	g: number,
+	b: number,
+	r5: number,
+	g5: number,
+	b5: number,
+	r5_dark: number,
+	g5_dark: number,
+	b5_dark: number,
+	own: number,
+	other: number,
+	index: number,
+	lasts: number,
+}
+
+-- A drop going: its middle where it lay, its precomputed pixels, the update of the look clock it went on, and whether it was taken.
+type Going = { middle_x: number, middle_y: number, pixels: { GoingPixel }, began: number, taken: boolean }
 
 -- The look's own state: each drop lying, by the handle the look sees it by, and the drops going, in the order they went; and
 -- each drop forming, by the same, until it has settled, and the formings drawn, in the order they began; and the colour
--- of the outline about each picture of a drop.
+-- of the outline and cached pixels of each picture of a drop.
 local function begin(look)
 	if look.lying == nil then
 		look.lying = {}
@@ -46,7 +81,23 @@ local function begin(look)
 		look.forming = {}
 		look.formings = {}
 		look.pale = {}
+		look.drop_pixels = {}
 	end
+end
+
+-- A channel in the console's 5-bit colour, as a byte.
+local function five(channel: number): number
+	return math.round(math.floor(math.clamp(channel, 0, 1) * 31 + 0.5) / 31 * 255) / 255
+end
+
+-- A chance from 0 to 1, the same each time for the same pixel, drop and salt.
+local function leaving_chance(x: number, y: number, seed: number, salt: number): number
+	local h = (numbers.times32(x % 4294967296, 374761393)
+		+ numbers.times32(y % 4294967296, 668265263)
+		+ numbers.times32(seed % 4294967296, 1442695041)
+		+ numbers.times32(salt % 4294967296, 2246822519)) % 4294967296
+	h = numbers.times32(bit32.bxor(h, bit32.rshift(h, 13)), 1274126177)
+	return bit32.bxor(h, bit32.rshift(h, 16)) / 4294967296
 end
 
 -- The drop last drawn nearest to where one just gone lay, of those that are gone: one may be drawn to her, and so be taken
@@ -109,6 +160,22 @@ local function pale_of(look, seen): Colour
 	return pale
 end
 
+-- Cached local pixels of a drop's picture, read once per picture name.
+local function pixels_of(look, seen): PicturePixels
+	local picture = seen:picture()
+	local cached = look.drop_pixels[picture]
+	if cached == nil then
+		local ox, oy = seen:x(), seen:y()
+		local list: { LocalPixel } = {}
+		for _, pixel in seen:pixels() do
+			table.insert(list, { x = pixel.x - ox, y = pixel.y - oy, colour = pixel.colour })
+		end
+		cached = { width = seen:width(), height = seen:height(), pixels = list }
+		look.drop_pixels[picture] = cached
+	end
+	return cached
+end
+
 -- Up and back down over a share from 0 to 1, eased.
 local function rise(share: number): number
 	local s = if share < 0.5 then share * 2 else 2 - share * 2
@@ -146,7 +213,10 @@ function Drops.draw_pickup(self, drop)
 		return
 	end
 	if at ~= nil and seen ~= nil and not flashes then
-		lying = { picture = seen:picture(), x = at.x, y = at.y, across = at.x - body.x, down = at.y - body.y, pale = pale_of(self, seen) }
+		lying = {
+			picture = seen:picture(), x = at.x, y = at.y, across = at.x - body.x, down = at.y - body.y,
+			pale = pale_of(self, seen), pixels = pixels_of(self, seen),
+		}
 		self.lying[drop] = lying
 	end
 	-- One that has flashed since it was left is shown so until it stops. One last drawn as a ball has no picture to show.
@@ -185,7 +255,7 @@ function Drops.draw_pickup(self, drop)
 	end
 end
 
--- A drop is gone, taken or run out: drawn going from its picture as it last showed, where it showed none it is not.
+-- A drop is gone, taken or run out: drawn going from its pixels as it last showed, where it showed none it is not.
 local function goes(look, drop, taken: boolean)
 	begin(look)
 	local left = gone_from(look, drop.body)
@@ -195,7 +265,31 @@ local function goes(look, drop, taken: boolean)
 	local lying: Lying = look.lying[left]
 	look.lying[left] = nil
 	follow(lying, drop.body)
-	table.insert(look.going, { picture = lying.picture, ball = lying.ball, x = lying.x, y = lying.y, began = look:updates(), taken = taken, seed = look:random_below(256) })
+	local width, height, source
+	if lying.ball ~= nil then
+		width, height, source = lying.ball.size, lying.ball.size, lying.ball.pixels
+	elseif lying.pixels ~= nil then
+		width, height, source = lying.pixels.width, lying.pixels.height, lying.pixels.pixels
+	else
+		return
+	end
+	local half_x, half_y = width // 2, height // 2
+	local middle_x, middle_y = math.floor(lying.x + half_x + 0.5), math.floor(lying.y + half_y + 0.5)
+	local seed = look:random_below(256)
+	local pixels: { GoingPixel } = {}
+	for i, p in source do
+		local c = p.colour
+		local own = leaving_chance(p.x, p.y, seed, 0)
+		local other = leaving_chance(p.x, p.y, seed, 1)
+		pixels[i] = {
+			from_x = p.x - half_x, from_y = p.y - half_y,
+			r = c.red, g = c.green, b = c.blue,
+			r5 = five(c.red), g5 = five(c.green), b5 = five(c.blue),
+			r5_dark = five(c.red * 0.7), g5_dark = five(c.green * 0.7), b5_dark = five(c.blue * 0.7),
+			own = own, other = other, index = i, lasts = 10 + own * (LIFTED - 10),
+		}
+	end
+	table.insert(look.going, { middle_x = middle_x, middle_y = middle_y, pixels = pixels, began = look:updates(), taken = taken })
 end
 
 function Drops.on_drop_taken(self, x, y, drop)
@@ -206,10 +300,9 @@ function Drops.on_drop_ran_out(self, x, y, drop)
 	goes(self, drop, false)
 end
 
--- A frame begins: each drop going is drawn so many updates after it went, its picture where it lay, its tint saying how many
--- updates in 255ths, whether it was taken, and its chance in 255ths; one done is let go of. What was taken is drawn into
--- where she stands now. Every drop's outline breathes and its touch comes with the look clock; with SOFT FLASHES the outline holds
--- still at its middle and no touch comes.
+-- A frame begins: each drop going is drawn so many updates after it went as batched 1x1 pixel rectangles on the unshaded
+-- leaving pen; one done is let go of. What was taken is drawn into where she stands now. Every drop's outline breathes and its
+-- touch comes with the look clock; with SOFT FLASHES the outline holds still at its middle and no touch comes.
 function Drops.draw(self)
 	begin(self)
 	orb.begin(self)
@@ -218,24 +311,57 @@ function Drops.draw(self)
 	local steady = self:shows("soft_flashes")
 	lying:set("outline", if steady then (OUTLINE_LEAST + OUTLINE_MOST) / 2 else OUTLINE_LEAST + (OUTLINE_MOST - OUTLINE_LEAST) * rise(at / TOUCH_EVERY))
 	lying:set("touch", if steady or at >= TOUCH_FOR then 0 else rise(at / TOUCH_FOR) * TOUCH_WHITE)
-	local pen = self:pen("leaving")
-	local x, y = self:room():player():position()
-	pen:set("taker", math.floor(x), math.floor(y))
-	local going = {}
-	for _, drop: Going in self.going do
-		local age = self:updates() - drop.began
-		if age <= (if drop.taken then DRAWN_IN else LIFTED) then
-			pen:tint(age / 255, if drop.taken then 1 else 0, drop.seed / 255, 1)
-			if drop.ball ~= nil then
-				pen:carry("hollow", 1)
-				pen:picture_made(drop.ball.still, drop.x, drop.y)
-			else
-				pen:picture(drop.picture, drop.x, drop.y)
+	if #self.going > 0 then
+		local pen = self:pen("leaving")
+		local taker_x, taker_y = self:room():player():position()
+		taker_x, taker_y = math.floor(taker_x), math.floor(taker_y)
+		local round_even = numbers.round_even
+		local sin = math.sin
+		local going = {}
+		for _, drop: Going in self.going do
+			local age = self:updates() - drop.began
+			if age <= (if drop.taken then DRAWN_IN else LIFTED) then
+				local mx, my = drop.middle_x, drop.middle_y
+				if drop.taken then
+					local to_x, to_y = taker_x - mx, taker_y - my
+					for _, p in drop.pixels do
+						local s = math.clamp((age - p.own * LONGEST_WAIT) / PULL, 0, 1)
+						if s < 1 then
+							local s2 = s * s
+							local gx = round_even(p.from_x + (to_x - p.from_x) * s2)
+							local gy = round_even(p.from_y + (to_y - p.from_y) * s2)
+							if gx >= -80 and gx < 80 and gy >= -80 and gy < 80 then
+								local bright = s * 0.6
+								pen:rect(mx + gx, my + gy, 1, 1,
+									five(p.r + (WHITE.red - p.r) * bright),
+									five(p.g + (WHITE.green - p.g) * bright),
+									five(p.b + (WHITE.blue - p.b) * bright), 1)
+							end
+						end
+					end
+				else
+					local dark = age >= 3
+					for _, p in drop.pixels do
+						if age <= p.lasts then
+							local gx = round_even(p.from_x + sin(age / 3 + p.index) * 0.6 + (p.other - 0.5) * age * 0.3)
+							local gy = round_even(p.from_y - age * (0.3 + p.other * 0.4))
+							if gx >= -80 and gx < 80 and gy >= -80 and gy < 80 then
+								local a = 1 - age / p.lasts
+								if a > 0 then
+									pen:rect(mx + gx, my + gy, 1, 1,
+										if dark then p.r5_dark else p.r5,
+										if dark then p.g5_dark else p.g5,
+										if dark then p.b5_dark else p.b5, a)
+								end
+							end
+						end
+					end
+				end
+				table.insert(going, drop)
 			end
-			table.insert(going, drop)
 		end
+		self.going = going
 	end
-	self.going = going
 	-- One forming goes where its drop does, and with it.
 	for drop, made in self.forming do
 		if drop:gone() then
@@ -250,13 +376,15 @@ function Drops.draw(self)
 			self.lying[drop] = nil
 		end
 	end
-	local formings = {}
-	for _, made in self.formings do
-		if not made.stopped and forming.draw(self, made) then
-			table.insert(formings, made)
+	if #self.formings > 0 then
+		local formings = {}
+		for _, made in self.formings do
+			if not made.stopped and forming.draw(self, made) then
+				table.insert(formings, made)
+			end
 		end
+		self.formings = formings
 	end
-	self.formings = formings
 end
 
 return Drops

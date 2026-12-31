@@ -37,6 +37,13 @@ public sealed class MovieController : IInputSource
         (0x0010, "pad:10"), // R
     ];
 
+    /// <summary>The controller's button each of the cartridge's controls of play is (<see cref="Data.Controls"/>), as bindings write it.</summary>
+    internal static IReadOnlyDictionary<string, string> ButtonOfControl { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [Data.Controls.A] = "face:1", [Data.Controls.B] = "face:0", [Data.Controls.X] = "face:3", [Data.Controls.Y] = "face:2",
+        [Data.Controls.Select] = "pad:4", [Data.Controls.L] = "pad:9", [Data.Controls.R] = "pad:10",
+    };
+
     /// <summary>The cartridge's buttons held now, as its controller word has them: what anything that reads the controller itself is given.</summary>
     public int Held { get; private set; }
 

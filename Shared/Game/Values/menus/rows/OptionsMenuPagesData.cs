@@ -30,4 +30,17 @@ public sealed partial class OptionsMenuPagesData
 
     /// <summary>The most the ending's time can be set to, in minutes.</summary>
     public int EndingMost { get; set; }
+
+    /// <summary>
+    /// Where a page's list stands its settings across, by the name a category of settings gives the column
+    /// (<c>Values</c> of its <c>[ConfigurationCategory]</c>): "wide", <see cref="WideValueX"/>; "controls", <see cref="ControlsValueX"/>.
+    /// </summary>
+    /// <param name="name">The column's name.</param>
+    /// <exception cref="ArgumentException">The data has no column of that name.</exception>
+    public int ValueColumn(string name) => name switch
+    {
+        "wide" => WideValueX,
+        "controls" => ControlsValueX,
+        _ => throw new ArgumentException($"The options menu's data has no column of settings named \"{name}\".", nameof(name)),
+    };
 }

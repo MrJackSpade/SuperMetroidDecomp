@@ -178,7 +178,7 @@ public partial class MotherBrain
                 var thrown = new PixelVelocity(Pixels.FromWhole(motherBrain.Values.FragmentSpeedAcross), piece.Rise);
                 Effect fragment = Effect.Carried(FrameTimeline.Read(motherBrain.Room.Content, motherBrain.Values.DoorFragmentEffect), at,
                     flight.After(thrown), flight, holdsPlace: true);
-                if (motherBrain.Room.Spawn(fragment))
+                if (motherBrain.Room.Spawn(fragment, from: motherBrain))
                     motherBrain._flyingFragments.Add(new FlyingFragment(fragment, motherBrain.Values.FragmentFlightUpdates));
             }
 

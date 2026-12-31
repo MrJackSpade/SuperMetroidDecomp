@@ -161,7 +161,7 @@ internal static partial class DustExplosionProjectileAnimations
             Show(EnemyProjectileFrameId.DustExplosionSpeck, 8),
             Cue(new EnemyProjectileCommonCue.Signal(CK.Delete)),
         ],
-    });
+    }, EveryMember.Of<DustExplosionAnimation>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IdentityTable<DustExplosionAnimation, Animation<DustExplosionAnimation>> StartingAt { get; } = new(Segments.EachEnding(AnimationEnd.Holds,

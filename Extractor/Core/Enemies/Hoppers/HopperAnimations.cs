@@ -31,7 +31,7 @@ internal static partial class HopperAnimations
         [P.LargeDessgeegaFloorLanded] = Landed(EnemyFrameId.LargeDessgeegaLegsBent, EnemyFrameId.LargeDessgeegaLegsCrouched),
         [P.LargeDessgeegaCeilingJumping] = Jumping(EnemyFrameId.LargeDessgeegaOnCeilingLegsStraight),
         [P.LargeDessgeegaCeilingLanded] = Landed(EnemyFrameId.LargeDessgeegaOnCeilingLegsBent, EnemyFrameId.LargeDessgeegaOnCeilingLegsCrouched),
-    });
+    }, EveryMember.Of<HopperSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<HopperSegment, Animation<HopperSegment>> StartingAt { get; } = new Dictionary<HopperSegment, Animation<HopperSegment>>

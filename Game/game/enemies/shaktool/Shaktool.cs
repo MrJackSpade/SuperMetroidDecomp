@@ -213,6 +213,18 @@ public partial class Shaktool : Enemy, Rooms.IShownAtRest
         return shown;
     }
 
+    /// <summary>
+    /// Its touch strikes from the part that touches: each part of the cartridge's Shaktool is an enemy of its own, so Samus is knocked
+    /// away from where that part stands.
+    /// </summary>
+    /// <param name="part">What of a part touches her: its hurtbox, or the saw of the first part or the last.</param>
+    protected override void Touch(Collider part)
+    {
+        int touching = part.Name == "Saw1" ? 0 : part.Name == "Saw2" ? Parts - 1 : PartOf(part);
+        if (Values.ContactDamage > 0 || TouchesWithoutDamage)
+            StrikePlayerFrom(Values.ContactDamage, _at[touching]);
+    }
+
     /// <inheritdoc/>
     public override HitResult TakeHit(Hit hit, Collider part)
     {

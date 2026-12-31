@@ -25,7 +25,7 @@ internal static partial class BoulderAnimations
     {
         [P.Left] = RollingLeft,
         [P.Right] = Beats.OtherWayRound(RollingLeft),
-    });
+    }, EveryMember.Of<BoulderSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<BoulderSegment, Animation<BoulderSegment>> StartingAt { get; } = Segments.EachLooping(P.Left, P.Right);

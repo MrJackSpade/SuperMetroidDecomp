@@ -11,6 +11,12 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### pickup: what you can call
 
+#### `self:id()`
+
+Its id: 32 bits, the same in every game played with the same mods, so that one game can name it to another. The low 16 bits are the thing placed in the world it is, or was made from in play; the high 16 which thing made from that it is, 0 for the placed thing itself. -1 while it is in no room, or one of no world.
+
+**Gives** whole number.
+
 #### `self:lie_as(type, at_x, at_y)`
 
 Makes it a pickup of `type` lying centred on `at`. Called once, before it is spawned into its room.
@@ -244,6 +250,12 @@ Sets it: what a look sees of it, once asked.
 | `seen_field` | seen_pickup; may be left out | What a look sees of it, once asked. |
 
 ### pickup: what your code may give
+
+#### `id(self)`
+
+Its id: 32 bits, the same in every game played with the same mods, so that one game can name it to another. The low 16 bits are the thing placed in the world it is, or was made from in play; the high 16 which thing made from that it is, 0 for the placed thing itself. -1 while it is in no room, or one of no world.
+
+**Gives** whole number.
 
 #### `lie_as(self, type, at_x, at_y)`
 

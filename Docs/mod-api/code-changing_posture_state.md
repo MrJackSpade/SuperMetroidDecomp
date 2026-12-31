@@ -65,6 +65,20 @@ Sets it: what is left of the change, counted by its pictures from the moment it 
 | --- | --- | --- |
 | `left` | something of the game's own, to keep and to give back | What is left of the change, counted by its pictures from the moment it is entered. |
 
+#### `self:moved_before()`
+
+Whether the change has made a move already: its first is the posture's it began from.
+
+**Gives** boolean.
+
+#### `self:set_moved_before(moved_before)`
+
+Sets it: whether the change has made a move already: its first is the posture's it began from.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `moved_before` | boolean | Whether the change has made a move already: its first is the posture's it began from. |
+
 #### `self:in_air()`
 
 Whether the player is in the air through the change: rising or falling as it began, until ground stops a fall of theirs. One begun on the ground, or come down onto it, presses them to the ground on every update after, ground or none: it does not notice the ground gone from under them, and they go down by the press alone, adrift.

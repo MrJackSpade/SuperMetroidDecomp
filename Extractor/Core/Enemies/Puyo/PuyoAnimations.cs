@@ -37,7 +37,7 @@ internal static partial class PuyoAnimations
         [
             Hold(EnemyFrameId.PuyoAirborneOpening),
         ],
-    });
+    }, EveryMember.Of<PuyoSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<PuyoSegment, Animation<PuyoSegment>> StartingAt { get; } = new Dictionary<PuyoSegment, Animation<PuyoSegment>>

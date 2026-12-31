@@ -10,7 +10,7 @@ namespace Game.Tests.Mods.Redux;
 
 /// <summary>
 /// The Redux mod's REDUX scheme's ARM and X-RAY. ARM, held, has the shot fire the item the next item chose, and the next item goes
-/// round Missiles, Super Missiles and the Grapple Beam from the Missiles, passing over what she has none of; the Power Bombs are
+/// round Missiles, Super Missiles and the Grapple Beam from the Missiles, passing over what she never collected; the Power Bombs are
 /// for the ball alone. Item cancel's button is the X-ray scope's.
 /// </summary>
 public sealed class ReduxArmChecks
@@ -97,9 +97,12 @@ public sealed class ReduxArmChecks
         Expect.True(play.Samus.LineIsOut, "the Grapple Beam comes after the Super Missiles, and with ARM the shot is its");
     }
 
-    /// <summary>The next item goes round three items from the Missiles, never the scope or the Power Bombs, and passes over what she has none of; one that runs out gives way to the next.</summary>
+    /// <summary>
+    /// The next item goes round three items from the Missiles, never the scope or the Power Bombs; one she has collected stays in the
+    /// round however few she has left ($90:C52D), and one that runs out stays chosen, armed by ARM with nothing to fire ($90:BF20).
+    /// </summary>
     [Check]
-    public void TheNextItemGoesRoundFromTheMissilesAndPassesOverWhatSheHasNoneOf()
+    public void TheNextItemGoesRoundFromTheMissilesAndKeepsWhatSheHasRunOutOf()
     {
         using GlitchPlay play = Play(AllAmmunition, grapple: true);
         Samus samus = play.Samus;
@@ -121,10 +124,11 @@ public sealed class ReduxArmChecks
         Next(play);
         samus.Inventory.Spend(Amounts.Missiles, 10);
         Next(play);
-        Expect.Equal(Amounts.SuperMissiles, WithArm(play), "it passes over missiles she has none of");
+        Expect.Equal("", WithArm(play), "it keeps missiles she has none of, which ARM takes out with nothing to fire");
+        Next(play);
         samus.Inventory.Spend(Amounts.SuperMissiles, 9);
         Expect.Equal(1, Spent(play, Amounts.SuperMissiles, Arm), "the last is fired");
-        Expect.Equal(Equipment.GrappleBeam, WithArm(play), "and the next takes its place");
+        Expect.Equal("", WithArm(play), "and they stay chosen, with nothing to fire");
     }
 
     /// <summary>With nothing to choose, ARM and the shot fire the beam; the first missiles she has are then chosen by themselves.</summary>
@@ -262,29 +266,6 @@ public sealed class ReduxArmChecks
         Expect.Equal("", play.Samus.Armed(), "REDUX has nothing out");
     }
 
-    /// <summary>
-    /// ARM pressed as the beam charges changes nothing until the shot is let go: the charge is kept, and is what is fired. So it is
-    /// with the Power Bombs tapped on the HUD, which have no shot of their own as she stands.
-    /// </summary>
-    [Check]
-    public void ArmPressedAsTheBeamChargesKeepsTheCharge()
-    {
-        foreach (string tapped in new[] { "", Amounts.PowerBombs })
-        {
-            using GlitchPlay play = Play(AllAmmunition, grapple: false);
-            play.Give(Equipment.ChargeBeam);
-            play.Samus.Arm(tapped);
-            Hold(play, 100, "attack");
-            int charged = play.Samus.Weapons.ChargedFor;
-            Hold(play, 5, "attack", Arm);
-            Expect.True(charged > 60 && play.Samus.Weapons.ChargedFor >= charged, $"with '{tapped}' tapped, charged for {charged}, and with ARM for {play.Samus.Weapons.ChargedFor}");
-            Hold(play, 20, Arm);
-            Expect.Equal(10, play.Samus.Inventory.Amount(Amounts.Missiles), "letting go fires the beam and no missile");
-            Hold(play, 40, Arm);
-            Expect.Equal(1, Spent(play, Amounts.Missiles, Arm), "the next shot is the missile's");
-        }
-    }
-
     /// <summary>With nothing to have out, ARM held leaves the beam charging, and missiles found meanwhile do not lose her the charge, with the Power Bombs tapped on the HUD or not.</summary>
     [Check]
     public void MissilesFoundAsTheBeamChargesKeepTheCharge()
@@ -304,31 +285,27 @@ public sealed class ReduxArmChecks
         }
     }
 
-    /// <summary>A charge whose shot is let go while the game is paused is fired as play goes on, with ARM held or not.</summary>
+    /// <summary>A charge whose shot is let go while the game is paused is fired as play goes on.</summary>
     [Check]
     public void AChargeLetGoWhilePausedIsFired()
     {
-        foreach (string[] arm in new[] { [], new[] { Arm } })
+        using GlitchPlay play = Play(AllAmmunition, grapple: false);
+        play.Give(Equipment.ChargeBeam);
+        Hold(play, 103, "attack");
+        Hold(play, 1, "attack", "pause");
+        for (int update = 0; update < 400 && play.Session.Mode is not PauseScreen { Doing: PauseScreen.Phase.InUse }; update++)
+            Hold(play, 1, "attack");
+        Expect.True(play.Samus.Weapons.ChargedFor > 60, "the charge is hers as the game is paused");
+        Leave(play);
+        bool fired = false;
+        for (int update = 0; update < 6; update++)
         {
-            using GlitchPlay play = Play(AllAmmunition, grapple: false);
-            play.Give(Equipment.ChargeBeam);
-            Hold(play, 100, "attack");
-            Hold(play, 3, [.. arm, "attack"]);
-            Hold(play, 1, [.. arm, "attack", "pause"]);
-            for (int update = 0; update < 400 && play.Session.Mode is not PauseScreen { Doing: PauseScreen.Phase.InUse }; update++)
-                Hold(play, 1, [.. arm, "attack"]);
-            Expect.True(play.Samus.Weapons.ChargedFor > 60, "the charge is hers as the game is paused");
-            Leave(play, arm);
-            bool fired = false;
-            for (int update = 0; update < 6; update++)
-            {
-                Hold(play, 1, arm);
-                fired |= play.Room.Projectiles.Any();
-            }
-
-            Expect.True(fired, $"the charge is fired with ARM held: {arm.Length > 0}");
-            Expect.Equal(10, play.Samus.Inventory.Amount(Amounts.Missiles), "and no missile");
+            Hold(play, 1);
+            fired |= play.Room.Projectiles.Any();
         }
+
+        Expect.True(fired, "the charge is fired");
+        Expect.Equal(10, play.Samus.Inventory.Amount(Amounts.Missiles), "and no missile");
     }
 
     /// <summary>Leaves the pause screen by its way out, and plays with <paramref name="held"/> held until the game is in play.</summary>

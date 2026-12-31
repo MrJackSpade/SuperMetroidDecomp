@@ -44,16 +44,19 @@ there (`git tag -a --cleanup=whitespace -F FILE TAG`; git otherwise drops the li
 same message, and the public release's text begins with it, which RecompLauncher shows as the version's notes.
 
 Downloads are Rebirth for Windows (`SuperMetroid-Rebirth-windows-x64.zip`), for Linux
-(`SuperMetroid-Rebirth-linux-x86_64.tar.gz`, a tar so that its two programs keep their leave to run, #4708, and
-`SuperMetroid-Rebirth-linux-x86_64.AppImage`, #4966, each for ARM64 too, `-linux-arm64`, #4810),
+(`SuperMetroid-Rebirth-linux-x86_64.tar.gz`, a tar so that its programs keep their leave to run, #4708, and
+`SuperMetroid-Rebirth-linux-x86_64.AppImage`, #4966, each for ARM64 too, `-linux-arm64`, #4810, and each carrying the
+frame-time diagnostic, which the AppImage starts given `--diagnostic`, #5893),
 for macOS on Apple Silicon (`SuperMetroid-Rebirth-macos-arm64.zip`, #5359) and
 for Android (`SuperMetroid-Rebirth-android-arm64.apk`, and beside it the frame-time diagnostic, an app of its own,
 `SuperMetroid-Rebirth-android-diagnostic.apk`, #4942), and `SHA256SUMS.txt`. None contains a ROM or extracted
 game resources. Players supply their ROM at first launch.
 
-The diagnostics are Godot projects of their own beside the game (Diagnostic/README.md): the Windows one,
-`SuperMetroidRebirthDemos.exe` with `data_WindowsDiagnostic_windows_x86_64`, exported from `Diagnostic/Windows` and started
-by its launcher, `SuperMetroidRebirthDiagnostic.exe`, beside the game; and the Android one, exported from
+The diagnostics are Godot projects of their own beside the game (Diagnostic/README.md): the desktop one, exported from
+`Diagnostic/Desktop` for Windows as `SuperMetroidRebirthDemos.exe` with `data_DesktopDiagnostic_windows_x86_64` and for Linux
+as `SuperMetroidRebirthDemos.x86_64` or `.arm64` with its `data_DesktopDiagnostic_linuxbsd_` folder (#5893), each started
+by its launcher, `SuperMetroidRebirthDiagnostic`, beside the game, which the release compiles ahead of time on the system
+it is for; and the Android one, exported from
 `Diagnostic/Android` on the game's own Android engine, as every Android export here is (`Tools/export-android.ps1`
 for the repository's local builds).
 
@@ -296,8 +299,10 @@ store's split APKs, is worth.
 **The profile.** `Tools/AndroidEngine/BuildProfile.cs` writes it. It does what the Godot editor's "Detect from
 Project" does, step for step, from the project:
 - the classes the project's scenes, resources and imported files use;
-- the classes the Android build's compiled game names (its `Engine.dll`), which the editor leaves to its
-  "force detect" field;
+- the classes the Android build's game names, which the editor leaves to its "force detect" field: the list the build
+  saves as it compiles the game (`GodotClassesNamed.g.cs`, by `Engine.GodotClasses.Generator`, under
+  `Game/.godot/mono/temp/obj/generated/ExportRelease/linux-bionic-arm64/`), not the compiled game read back, which would be
+  reflection;
 - Godot's always-needed classes and the classes they depend on, with every class's parents;
 - the build options decided from those classes and the project's settings, and those of the renderers the player may
   choose in the game (`ChosenInPlay`, #4898): Vulkan, by Godot's Mobile renderer and by Forward+, besides OpenGL;
@@ -324,7 +329,7 @@ compared with its `editor_build_profile.cpp`, and the template folder `GODOT_TEM
 ### Our Godot editor and its C# packages
 
 The repository's Godot projects (the game, `Game`; its checks, `Tests/Windows` and `Tests/Android`; the diagnostics,
-`Diagnostic/Windows` and `Diagnostic/Android`) are built, checked, imported and exported with our own build of Godot's C# editor, never the
+`Diagnostic/Desktop` and `Diagnostic/Android`) are built, checked, imported and exported with our own build of Godot's C# editor, never the
 official one. Each holds the folders it shares with the others at the top of its `res://`: `filesystem/resource_folders`
 in its `project.godot` names each folder (`"engine": "../Engine"`), which Godot's editor does not have. In our editor,
 and in a game it runs from its folders, a `res://` path in one of them is a file of that folder; the editor scans,
@@ -385,6 +390,10 @@ a Git submodule in `Engine`.
 - So a tag of the game's is pushed only when the engine commit it names carries a tag of the engine's that is public:
   the sync fails otherwise, and publishes nothing. The order is: tag the engine, name that tag's commit here
   (`git -C Engine checkout <tag>`, then commit `Engine`), then tag the game.
+- The engine is forked with the game: main names a commit of the engine's main, and each release branch (`release/vX.Y.0`)
+  a commit of the engine's branch of the same name, cut from the engine commit that release was made with, which takes
+  that release's engine fixes. `.githooks/pre-push` (`require-engine-branch.sh`) refuses a push of main or a release branch
+  that names any other.
 - The release's builds fetch the submodule, from the engine's public repository. A branch from before the engine had
   its repository holds the engine as its own files, and is built as it was.
 

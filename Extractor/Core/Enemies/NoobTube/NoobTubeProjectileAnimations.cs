@@ -109,7 +109,7 @@ internal static partial class NoobTubeProjectileAnimations
             Show(F.NoobTubeDustSpecksFaint, 4),
             Cue(new(K.Delete)),
         ],
-    });
+    }, EveryMember.Of<NoobTubeProjectileSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at: the crack's and the bubbles'.</summary>
     internal static IReadOnlyDictionary<NoobTubeProjectileSegment, Animation<NoobTubeProjectileSegment>> StartingAt { get; } = new Dictionary<NoobTubeProjectileSegment, Animation<NoobTubeProjectileSegment>>

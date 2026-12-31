@@ -19,19 +19,31 @@ Whether the player is still settling from a landing.
 
 **Gives** boolean.
 
+#### `self:kept_still()`
+
+Whether they stand as they rose, kept still, through this update ( keeps still).
+
+**Gives** boolean.
+
+#### `self:stands_settled()`
+
+Whether the player stands settled from their landing for what their standing movement reaches, as a station's floor: not settling now; where they landed holding still, not settling through this update's move either, as the cartridge's standing movement is left out on the update after its landing pose ends too, while the pose two changes back is still the air's ($90:FA00, $91:EBF8).
+
+**Gives** boolean.
+
 #### `self:moved_settling()`
 
-Whether the player was still settling from a landing through this state's latest move.
+Whether the player was still settling from a landing through this state's latest move: one who has just landed was, through the move that landed them.
 
 **Gives** boolean.
 
 #### `self:set_moved_settling(moved_settling)`
 
-Sets it: whether the player was still settling from a landing through this state's latest move.
+Sets it: whether the player was still settling from a landing through this state's latest move: one who has just landed was, through the move that landed them.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `moved_settling` | boolean | Whether the player was still settling from a landing through this state's latest move. |
+| `moved_settling` | boolean | Whether the player was still settling from a landing through this state's latest move: one who has just landed was, through the move that landed them. |
 
 #### `self:landing_ends_now()`
 
@@ -59,9 +71,57 @@ Whether the standing form is taken where the player is, with no feeling for room
 
 **Gives** boolean.
 
+#### `self:keeps_still()`
+
+Whether the player makes no standing movement for as long as they stand aiming as they rose: neither moved nor pressed to the ground, nor moved by anything from outside. Redux's standing movement is left out while the pose two changes back is a crouch's ($90:FA00), as it is for a landing's: so for as long as the pose a crouch stood them up into lasts.
+
+**Gives** boolean.
+
+#### `self:aim_risen()`
+
+The aim they rose with, by which keeps still lasts; taken as their first update is asked.
+
+**Gives** one of "forward", "diagonal_up", "up", "diagonal_down", "down" or nil.
+
+#### `self:set_aim_risen(aim_risen?)`
+
+Sets it: the aim they rose with, by which keeps still lasts; taken as their first update is asked.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `aim_risen` | one of "forward", "diagonal_up", "up", "diagonal_down", "down"; may be left out | The aim they rose with, by which keeps still lasts; taken as their first update is asked. |
+
 #### `self:holds_still_field()`
 
-Whether the player holds still while they settle: they neither move nor are pressed to the ground, and keep their speed across, their dash and their momentum (landing holds still).
+Whether the player holds still on the first update they settle: they neither move nor are pressed to the ground, and keep their dash (landing holds still). Spent as they do.
+
+**Gives** boolean.
+
+#### `self:set_holds_still_field(holds_still_field)`
+
+Sets it: whether the player holds still on the first update they settle: they neither move nor are pressed to the ground, and keep their dash (landing holds still). Spent as they do.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `holds_still_field` | boolean | Whether the player holds still on the first update they settle: they neither move nor are pressed to the ground, and keep their dash (landing holds still). Spent as they do. |
+
+#### `self:held_this_update()`
+
+Whether this update is the one they hold still on, landing (landing holds still).
+
+**Gives** boolean.
+
+#### `self:set_held_this_update(held_this_update)`
+
+Sets it: whether this update is the one they hold still on, landing (landing holds still).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `held_this_update` | boolean | Whether this update is the one they hold still on, landing (landing holds still). |
+
+#### `self:landed_holding_still()`
+
+Whether they landed holding still (landing holds still), which is not spent as the first update is.
 
 **Gives** boolean.
 
@@ -115,9 +175,21 @@ Whether the player is still settling from a landing.
 
 **Gives** boolean.
 
+#### `kept_still(self)`
+
+Whether they stand as they rose, kept still, through this update ( keeps still).
+
+**Gives** boolean.
+
+#### `stands_settled(self)`
+
+Whether the player stands settled from their landing for what their standing movement reaches, as a station's floor: not settling now; where they landed holding still, not settling through this update's move either, as the cartridge's standing movement is left out on the update after its landing pose ends too, while the pose two changes back is still the air's ($90:FA00, $91:EBF8).
+
+**Gives** boolean.
+
 #### `moved_settling(self)`
 
-Whether the player was still settling from a landing through this state's latest move.
+Whether the player was still settling from a landing through this state's latest move: one who has just landed was, through the move that landed them.
 
 **Gives** boolean.
 

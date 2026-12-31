@@ -17,7 +17,7 @@ internal static partial class GrappleAnimations
         new Dictionary<GrappleEndpointSegment, AnimationBeat<E, NoAnimationCue>[]>
         {
             [GrappleEndpointSegment.Cycling] = [Show(E.Point, 6), Show(E.Orb, 6), Show(E.Ring, 6), Show(E.SparklingRing, 6)],
-        });
+        }, EveryMember.Of<GrappleEndpointSegment>());
 
     /// <summary>The picture the rope's muzzle segment shows at each step of the pattern, each with the rope draws it shows for.</summary>
     internal static AnimationSegments<GrappleRopeSegment, R, NoAnimationCue> RopeSegments { get; } = new(
@@ -30,7 +30,7 @@ internal static partial class GrappleAnimations
                 Show(R.Quarter, GrappleBeamDefinitions.Rendering.SegmentAnimationDelay),
                 Show(R.Half, GrappleBeamDefinitions.Rendering.SegmentAnimationDelay),
             ],
-        });
+        }, EveryMember.Of<GrappleRopeSegment>());
 
     /// <summary>Shows <paramref name="picture"/> for <paramref name="draws"/> draws.</summary>
     /// <typeparam name="T">The kind of picture: the endpoint's or the rope's.</typeparam>

@@ -20,7 +20,11 @@ public partial class AppearingState : PlayerState, IPlayerLook
     private const int Updates = 360;
 
     /// <summary>How many more of her updates the appearance lasts; none once she has been given back to herself.</summary>
-    private int _updatesLeft = Updates;
+    private int _updatesLeft;
+
+    /// <summary>Appearing, <paramref name="passed"/> of the appearance's updates gone already.</summary>
+    /// <param name="passed">How many of its updates have passed, as where play is taken up part way through one.</param>
+    public AppearingState(int passed = 0) => _updatesLeft = Updates - passed;
 
     /// <summary>The look the player is shown in, by its name.</summary>
     public virtual string Look => Appearance;

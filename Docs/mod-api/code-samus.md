@@ -326,9 +326,13 @@ A shot of hers starts a glow of her suit: a charged shot's flash, or a hyper sho
 | `glow` | text | The glow's name in her colours file. |
 | `rainbow` | boolean | Whether it is the hyper beam's, which makes her body shine too. |
 
-#### `self:appear()`
+#### `self:appear(passed?)`
 
 Has her appear where a saved game is taken up (appearing state): she faces out of the screen in no one's hands but the appearance's, and her suit comes to its colours through the glow of the suit she wears, which plays from her next update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `passed` | whole number; may be left out | How many updates of the appearance have passed already: its count and its glow are that far on. |
 
 #### `self:end_shot_glow()`
 
@@ -1029,7 +1033,7 @@ Whether a crystal flash can start, as a power bomb's blast ends where she lies: 
 
 #### `self:fly_from_line()`
 
-Moves her through one update of the flight, and says whether it is over: a rise gravity has slowed past rest becomes a fall from rest, and the flight is over, though this update of it is still played; her speed across always slows, and slowed past rest it is at rest; and only a free move upward keeps the flight for another update.
+Moves her through one update of the flight, and says whether it is over: a rise gravity has slowed past rest becomes a fall from rest, and the flight is over, though this update of it is still played; her speed across always slows, and slowed past rest it is at rest; and only a free move upward keeps the flight for another update. A rise at rest is no move upward: the cartridge moves her down by nothing ($90:9127, $90:9440), which ends it.
 
 **Gives** boolean: whether it is so.
 
@@ -1172,6 +1176,16 @@ The updates added to each picture of her stride that follows another: as many as
 
 The suit being put on is seen on her from now, as its light shows it.
 
+#### `self:has_suit(suit)`
+
+Whether a suit is hers, or held back until its light shows it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `suit` | text | The suit's equipment name. |
+
+**Gives** boolean: whether it is.
+
 #### `self:suit_item_picture()`
 
 The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
@@ -1293,6 +1307,18 @@ The medium she was in as her last update ended: that of the liquid her feet were
 
 **Gives** something of the game's own, to keep and to give back.
 
+#### `self:body_as_move_down_began()`
+
+Her body as the cartridge's blocks find it as her move up or down meets them: as the first of this update's began, before whatever it and the change of pose a landing makes do to her, as the cartridge reads her place and her half-height as of then ($90:E6B0, $90:EC22); as it is on an update she makes none.
+
+**Gives** left: whole number, top: whole number, width: whole number, height: whole number.
+
+#### `self:y_as_move_down_began()`
+
+Where she was up and down as the first move up or down of this update began (body as move down began).
+
+**Gives** number.
+
 #### `self:moves_as_airborne()`
 
 Whether what she is doing is one of the cartridge's movements of the air, which is not whether anything lies under her: a jump, a spin, a fall, a wall jump, the flight out of a swing on the grapple beam, and the ball off the ground. Thrown by a bomb she is as she was thrown (moves as airborne). Thrown back by a hurt or boosted by one, turning about in the air, changing her posture, on the grapple beam, or in any of her special moves she is not, wherever she is. What chooses by her movement and not by her place, as Mother Brain chooses her attacks, asks this.
@@ -1386,7 +1412,7 @@ The pose she runs in next: as she aims; else with her arm out once she has fired
 | --- | --- | --- |
 | `already_running` | boolean | Whether she was running on the update before. |
 
-**Gives** one of "plain", "firing", "aimed_up", "aimed_down": the pose.
+**Gives** one of "plain", "firing", "aimed_up", "aimed_straight_up", "aimed_down": the pose.
 
 #### `self:first_jump_aim(from)`
 
@@ -2310,11 +2336,30 @@ Sets it: whether her shinespark is shown as the game shows it, her suit glowing 
 | --- | --- | --- |
 | `shows_own_shinespark` | boolean | Whether her shinespark is shown as the game shows it, her suit glowing and echoes behind her, not left to a look that shows it in its place. |
 
+#### `self:move_down_began()`
+
+The update, by the room's count, of her last move up or down, and her body and place up and down as it began.
+
+**Gives** update: whole number, body_left: whole number, body_top: whole number, body_width: whole number, body_height: whole number, y: number.
+
+#### `self:set_move_down_began(update, body_left, body_top, body_width, body_height, y)`
+
+Sets it: the update, by the room's count, of her last move up or down, and her body and place up and down as it began.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `update` | whole number | The update, by the room's count, of her last move up or down, and her body and place up and down as it began. |
+| `body_left` | whole number | The update, by the room's count, of her last move up or down, and her body and place up and down as it began. |
+| `body_top` | whole number | The update, by the room's count, of her last move up or down, and her body and place up and down as it began. |
+| `body_width` | whole number | The update, by the room's count, of her last move up or down, and her body and place up and down as it began. |
+| `body_height` | whole number | The update, by the room's count, of her last move up or down, and her body and place up and down as it began. |
+| `y` | number | The update, by the room's count, of her last move up or down, and her body and place up and down as it began. Down. |
+
 #### `self:run_pose()`
 
 The pose she last ran in.
 
-**Gives** one of "plain", "firing", "aimed_up", "aimed_down".
+**Gives** one of "plain", "firing", "aimed_up", "aimed_straight_up", "aimed_down".
 
 #### `self:set_run_pose(run_pose)`
 
@@ -2322,7 +2367,7 @@ Sets it: the pose she last ran in.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `run_pose` | one of "plain", "firing", "aimed_up", "aimed_down" | The pose she last ran in. |
+| `run_pose` | one of "plain", "firing", "aimed_up", "aimed_straight_up", "aimed_down" | The pose she last ran in. |
 
 #### `self:hurt()`
 
@@ -2842,6 +2887,20 @@ Sets it: the suit that is hers but is not seen on her yet: one just collected, f
 | --- | --- | --- |
 | `suit_unseen` | text | The suit that is hers but is not seen on her yet: one just collected, from the item's touch until the light that puts it on shows it. Empty when every suit she wears is seen. |
 
+#### `self:suit_held_back()`
+
+The suit whose item she has taken that becomes hers only as its light shows it (suit is hers once on); empty for none.
+
+**Gives** text.
+
+#### `self:set_suit_held_back(suit_held_back)`
+
+Sets it: the suit whose item she has taken that becomes hers only as its light shows it (suit is hers once on); empty for none.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `suit_held_back` | text | The suit whose item she has taken that becomes hers only as its light shows it (suit is hers once on); empty for none. |
+
 #### `self:announce_once_on()`
 
 The suit's item's message and announcement, held until the suit is on; none when none is held, as where play is held to the cartridge's (cartridge play), which shows the message first and puts the suit on as it closes. Heard from no one place then, as the item is gone by the time it comes.
@@ -3162,9 +3221,13 @@ A shot of hers starts a glow of her suit: a charged shot's flash, or a hyper sho
 | `glow` | text | The glow's name in her colours file. |
 | `rainbow` | boolean | Whether it is the hyper beam's, which makes her body shine too. |
 
-#### `appear(self)`
+#### `appear(self, passed)`
 
 Has her appear where a saved game is taken up (appearing state): she faces out of the screen in no one's hands but the appearance's, and her suit comes to its colours through the glow of the suit she wears, which plays from her next update.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `passed` | whole number | How many updates of the appearance have passed already: its count and its glow are that far on. |
 
 #### `end_shot_glow(self)`
 
@@ -3833,7 +3896,7 @@ Whether a crystal flash can start, as a power bomb's blast ends where she lies: 
 
 #### `fly_from_line(self)`
 
-Moves her through one update of the flight, and says whether it is over: a rise gravity has slowed past rest becomes a fall from rest, and the flight is over, though this update of it is still played; her speed across always slows, and slowed past rest it is at rest; and only a free move upward keeps the flight for another update.
+Moves her through one update of the flight, and says whether it is over: a rise gravity has slowed past rest becomes a fall from rest, and the flight is over, though this update of it is still played; her speed across always slows, and slowed past rest it is at rest; and only a free move upward keeps the flight for another update. A rise at rest is no move upward: the cartridge moves her down by nothing ($90:9127, $90:9440), which ends it.
 
 **Gives** boolean: whether it is so.
 
@@ -3976,6 +4039,16 @@ The updates added to each picture of her stride that follows another: as many as
 
 The suit being put on is seen on her from now, as its light shows it.
 
+#### `has_suit(self, suit)`
+
+Whether a suit is hers, or held back until its light shows it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `suit` | text | The suit's equipment name. |
+
+**Gives** boolean: whether it is.
+
 #### `suit_item_picture(self)`
 
 The picture the item the suit being put on came from showed as she took it; none where it came from no item in the room. Kept for the light's look, which may show it again once the item is gone.
@@ -4094,6 +4167,18 @@ The medium she was in as her last update ended: that of the liquid her feet were
 
 **Gives** something of the game's own, to keep and to give back.
 
+#### `body_as_move_down_began(self)`
+
+Her body as the cartridge's blocks find it as her move up or down meets them: as the first of this update's began, before whatever it and the change of pose a landing makes do to her, as the cartridge reads her place and her half-height as of then ($90:E6B0, $90:EC22); as it is on an update she makes none.
+
+**Gives** left: whole number, top: whole number, width: whole number, height: whole number.
+
+#### `y_as_move_down_began(self)`
+
+Where she was up and down as the first move up or down of this update began (body as move down began).
+
+**Gives** number.
+
 #### `moves_as_airborne(self)`
 
 Whether what she is doing is one of the cartridge's movements of the air, which is not whether anything lies under her: a jump, a spin, a fall, a wall jump, the flight out of a swing on the grapple beam, and the ball off the ground. Thrown by a bomb she is as she was thrown (moves as airborne). Thrown back by a hurt or boosted by one, turning about in the air, changing her posture, on the grapple beam, or in any of her special moves she is not, wherever she is. What chooses by her movement and not by her place, as Mother Brain chooses her attacks, asks this.
@@ -4187,7 +4272,7 @@ The pose she runs in next: as she aims; else with her arm out once she has fired
 | --- | --- | --- |
 | `already_running` | boolean | Whether she was running on the update before. |
 
-**Gives** one of "plain", "firing", "aimed_up", "aimed_down": the pose.
+**Gives** one of "plain", "firing", "aimed_up", "aimed_straight_up", "aimed_down": the pose.
 
 #### `first_jump_aim(self, from)`
 

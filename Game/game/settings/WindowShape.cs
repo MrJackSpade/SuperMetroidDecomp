@@ -27,14 +27,15 @@ public readonly partial struct WindowShape(IConfiguration configuration)
     /// RESOLUTION (#4446) of the 16X9 window on a computer: its height, sixteen wide for every nine high; 720 by default,
     /// 1280x720, as the game opens (#4445). Each shape has its own (<see cref="ResolutionNow"/>, #4643).
     /// </summary>
-    [Configuration(ResolutionPath, Key = "DisplaySettings:Resolution", Default = 720, Choices = [720, 900, 1080, 1440, 2160])]
+    [Configuration(ResolutionPath, Key = "DisplaySettings:Resolution", Default = 720, Choices = [720, 900, 1080, 1440, 2160], Order = 20, Row = typeof(Menus.ResolutionRows))]
+    [Configuration(ResolutionPath, Layout = "Modern", Order = 20, Row = typeof(Menus.ModernResolutionRows))]
     public partial int Resolution { get; set; }
 
     /// <summary>
     /// RESOLUTION of the 8X7 window (#4643): its height, each a whole multiple of the standard screen's, three times it to
     /// nine; 672 by default, 768x672.
     /// </summary>
-    [Configuration(CartridgeResolutionPath, Key = "DisplaySettings:CartridgeResolution", Default = 672, Choices = [672, 896, 1120, 1344, 1568, 1792, 2016])]
+    [Configuration(CartridgeResolutionPath, Key = "DisplaySettings:CartridgeResolution", Default = 672, Choices = [672, 896, 1120, 1344, 1568, 1792, 2016], Unlisted = true)]
     public partial int CartridgeResolution { get; set; }
 
     /// <summary>
@@ -42,7 +43,7 @@ public readonly partial struct WindowShape(IConfiguration configuration)
     /// show it: 16X9 by default, or 8X7, the cartridge's own picture (<see cref="CartridgeShape"/>). 4X3, which it offered
     /// before, is read as 8X7 (#4540, <see cref="SettingNames"/>).
     /// </summary>
-    [Configuration("Display:AspectRatio", Key = "DisplaySettings:AspectRatio", Default = Wide, Choices = [Wide, CartridgeShape])]
+    [Configuration("Display:AspectRatio", Key = "DisplaySettings:AspectRatio", Default = Wide, Choices = [Wide, CartridgeShape], Order = 10, Row = typeof(Menus.AspectRatioRows))]
     public partial string AspectRatio { get; set; }
 
     /// <summary>Whether the window is the cartridge's own shape.</summary>

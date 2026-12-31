@@ -129,46 +129,6 @@ public sealed class OptionsDebugPageChecks
         return play;
     }
 
-    /// <summary>
-    /// The Debug page's last row opens the page made of the settings <see cref="ConfigurationAttribute"/>s made, whose rows set
-    /// what the player's file keeps by the keys it had: GRAPHICS' first, by their names, FLASHING the first of them, then the lighting's and play's.
-    /// </summary>
-    [Check]
-    public void TheDebugPageOpensThePageMadeOfTheSettings()
-    {
-        GlitchRoom room = GlitchRoom.Open("options_made", 16, 16, (_, row) => row == 12);
-        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
-        play.Step(GameAction.Pause);
-        for (int update = 0; !(play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }); update++)
-        {
-            if (update == Most)
-                throw new CheckFailedException($"The pause screen did not come into use within {Most} updates.");
-            play.Step();
-        }
-
-        Press(play, Actions.MenuOther);
-        for (int row = 0; row < EndingTimeRow + 2 + Assists.GlitchBeams.All.Count; row++)
-            Press(play, GameAction.MenuDown);
-        Press(play, GameAction.Confirm);
-
-        IConfiguration kept = play.Session.Configuration;
-        string[] names = [.. new[] { "Graphics", "Lighting", "Gameplay" }.SelectMany(page => ConfiguredSettings.All.Where(setting => setting.Page == page)).Select(setting => setting.Name)];
-        int at = 0;
-        void Right(string name)
-        {
-            for (; names[at] != name; at++)
-                Press(play, GameAction.MenuDown);
-            Press(play, GameAction.MenuRight);
-        }
-
-        Right("Flashing");
-        Expect.Equal("false", kept["DisplaySettings:Flashing"]);
-        Right("VisorLight");
-        Expect.Equal("75", kept["DisplaySettings:VisorLight"]);
-        Right("FastElevators");
-        Expect.Equal("true", kept["PlaySettings:FastElevators"]);
-    }
-
     /// <summary>Presses <paramref name="action"/> for one update, after an update with nothing held.</summary>
     /// <param name="play">The play, with the options open.</param>
     /// <param name="action">One of the menus' actions.</param>

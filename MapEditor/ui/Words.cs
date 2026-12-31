@@ -8,24 +8,17 @@ namespace MapEditor;
 /// </summary>
 internal static partial class Words
 {
-    /// <summary>The file, which the program carries within it.</summary>
-    private const string File = "MapEditor.words.json";
-
     /// <summary>The words, by their names.</summary>
     private static readonly Lazy<Dictionary<string, string>> All = new(() =>
         ((JsonObject)JsonValue.Parse(Read())).Members.ToDictionary(each => each.Key, each => ((JsonText)each.Value).Value, StringComparer.Ordinal));
 
-    /// <summary>The file's text.</summary>
-    private static string Read()
-    {
-        using var reader = new StreamReader(typeof(Words).Assembly.GetManifestResourceStream(File) ?? throw new FileNotFoundException($"The program carries no {File}."));
-        return reader.ReadToEnd();
-    }
+    /// <summary>The file's text, which the program carries in itself (Shared/CarriedFiles.targets).</summary>
+    private static string Read() => System.Text.Encoding.UTF8.GetString(CarriedFiles.Of("MapEditor.words.json"));
 
     /// <summary>The words named <paramref name="name"/>, with each of <paramref name="given"/> written in place of <c>{0}</c>, <c>{1}</c> and on.</summary>
     public static string Of(string name, params object[] given)
     {
-        string words = All.Value.TryGetValue(name, out string? found) ? found : throw new KeyNotFoundException($"{File} has no words named \"{name}\".");
+        string words = All.Value.TryGetValue(name, out string? found) ? found : throw new KeyNotFoundException($"words.json has no words named \"{name}\".");
         return given.Length == 0 ? words : string.Format(System.Globalization.CultureInfo.InvariantCulture, words, given);
     }
 

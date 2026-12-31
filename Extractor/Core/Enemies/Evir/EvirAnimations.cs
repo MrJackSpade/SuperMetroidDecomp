@@ -71,7 +71,7 @@ internal static partial class EvirAnimations
             Show(EnemyFrameId.EvirSpineBall, 16),
             Cue(new(K.FinishRegeneration)),
         ],
-    });
+    }, EveryMember.Of<EvirSegment>());
 
     /// <summary>How many times the arms wave before they rest folded.</summary>
     private const int ArmWaves = 4;

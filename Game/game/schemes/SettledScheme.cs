@@ -26,6 +26,9 @@ public sealed class SettledScheme(ScriptedScheme scheme, SharedControls shared) 
     /// <inheritdoc/>
     public override void Step(SchemeInputs inputs, SchemeSituation situation, SchemeIntents intents) => scheme.Step(inputs, situation, intents);
 
+    /// <inheritdoc/>
+    protected override string ChoiceShown => scheme.Shown;
+
     /// <summary>The rules the mod's data lists.</summary>
     /// <param name="scheme">The mod's scheme.</param>
     /// <exception cref="ContentException">It lists one there is not.</exception>

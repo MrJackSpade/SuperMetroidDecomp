@@ -44,7 +44,7 @@ internal static partial class EscapeEtecoonAnimations
         ],
         [P.ThankingSteps] = SteppingStride(EtecoonStride.Left, 8, -ThankingStepPixels),
         [P.ThankingLook] = LookingRightThenTurningLeft,
-    });
+    }, EveryMember.Of<EscapeEtecoonSegment>());
 
     /// <summary>
     /// An Etecoon looking right and then turning left, which a stationary Etecoon's look opens with and a thanking one

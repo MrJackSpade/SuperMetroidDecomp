@@ -63,6 +63,22 @@ public sealed class GlitchAssets : IDisposable
     /// </summary>
     public ContentLibrary Library => _library ??= new ContentLibrary(new Game.DiskAssets(Root), OwnFiles.All);
 
+    /// <summary>A layout's value as JSON: text, a number, true or false, a list, or names each with a value; null for none.</summary>
+    /// <param name="value">The value.</param>
+    /// <exception cref="NotSupportedException">The value is none of those.</exception>
+    private static System.Text.Json.Nodes.JsonNode? NodeOf(object? value) => value switch
+    {
+        null => null,
+        string text => System.Text.Json.Nodes.JsonValue.Create(text),
+        int whole => System.Text.Json.Nodes.JsonValue.Create(whole),
+        double number => System.Text.Json.Nodes.JsonValue.Create(number),
+        bool flag => System.Text.Json.Nodes.JsonValue.Create(flag),
+        IEnumerable<KeyValuePair<string, object>> named => new System.Text.Json.Nodes.JsonObject(named.Select(each => KeyValuePair.Create(each.Key, NodeOf(each.Value)))),
+        IEnumerable<KeyValuePair<string, string>> named => new System.Text.Json.Nodes.JsonObject(named.Select(each => KeyValuePair.Create(each.Key, NodeOf(each.Value)))),
+        System.Collections.IEnumerable listed => new System.Text.Json.Nodes.JsonArray([.. listed.Cast<object?>().Select(NodeOf)]),
+        _ => throw new NotSupportedException($"A {value.GetType().Name} is not a value a layout holds."),
+    };
+
     /// <summary>Writes <paramref name="room"/>'s layout, and returns its path within the assets.</summary>
     /// <param name="room">The room, whose name the file has; one written before with the same layout is not written again.</param>
     public string WriteLayout(GlitchRoom room)
@@ -90,7 +106,7 @@ public sealed class GlitchAssets : IDisposable
             });
         }
         string path = $"{LayoutFolder}/{room.Name}.json";
-        string text = JsonSerializer.Serialize(layout);
+        string text = NodeOf(layout)!.ToJsonString();
         if (!_ofLayouts.TryGetValue(path, out (string Layout, ContentLibrary Library) kept) || kept.Layout != text)
         {
             File.WriteAllText(Path.Combine(Root, path), text);

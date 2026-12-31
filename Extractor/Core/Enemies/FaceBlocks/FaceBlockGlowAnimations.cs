@@ -29,7 +29,7 @@ internal static partial class FaceBlockGlowAnimations
         [
             Show(FaceBlockGlowLevel.Dimmest),
         ],
-    });
+    }, EveryMember.Of<FaceBlockGlowSegment>());
 
     /// <summary>The levels the glow's steps show, in the order it shows them, from its first step.</summary>
     internal static IReadOnlyList<FaceBlockGlowLevel> Cycle { get; } =

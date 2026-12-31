@@ -30,9 +30,16 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Engine/Shared/Scripting/Engine.Scripting.csproj" />
-    <EmbeddedResource Include="words.json" LogicalName="MapEditor.words.json" />
   </ItemGroup>
   <Import Project="../Engine/Shared/Scripting/Engine.Luau.targets" />
   <Import Project="../Game/ModVersions.targets" />
+  <PropertyGroup>
+    <!-- The files it carries in itself (Shared/CarriedFiles.targets): the editor's words (MapEditor/ui/Words.cs). -->
+    <CarriedClass>MapEditor.CarriedFiles</CarriedClass>
+  </PropertyGroup>
+  <ItemGroup>
+    <CarriedFile Include="words.json" CarriedAs="MapEditor.words.json" />
+  </ItemGroup>
+  <Import Project="../Shared/CarriedFiles.targets" />
   <Import Project="../Engine/Godot/GodotProject.targets" />
 </Project>

@@ -41,7 +41,7 @@ internal static partial class GunshipAnimations
         [
             Hold(EnemyFrameId.GunshipBottomHull),
         ],
-    });
+    }, EveryMember.Of<GunshipSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at (#2337): the shut pad and both hulls are

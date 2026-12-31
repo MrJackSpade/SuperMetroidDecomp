@@ -4,7 +4,8 @@
 -- go, she is armed with the beam alone. The next item goes round the Missiles, the Super Missiles and the Grapple Beam, passing over
 -- the Power Bombs ($90:C4C7), and held with a full charge lets the beam's special attack loose ($90:CCC0). An item she has none of is
 -- found out by asking for it, and gives way to the next. Item cancel's button looks through the X-ray scope while it is held ($88:8737),
--- and with down held is item cancel's too, as the quick morph asks for.
+-- and with down held is item cancel's too, as the quick morph asks for. The dash is turned about by AUTO RUN, as Redux's is ($90:FB9F),
+-- by the rule its data lists.
 local played = require("controls/played.luau")
 
 local Redux = {}
@@ -23,7 +24,8 @@ local PRESSED = { held = true, pressed = true }
 local TAPPED = { held = false, pressed = true }
 
 -- The angle kept from the one she has: a tap of down steps it from straight up to diagonally up and on to diagonally down, a tap of
--- up back; straight down, as only the air has it, is kept, and a tap of up steps it to diagonally down. Aiming neither up nor
+-- up back; straight down, as only the air has it, is diagonally down with AIM (Redux's lists of the air's aims down, $B8:AB96,
+-- $B8:ABF2, $B8:AF7A, $B8:B0EC). Aiming neither up nor
 -- diagonally she has none yet, and it is straight up with up held, diagonally down with down held, and otherwise diagonally up.
 -- Down pressed with the aim on the same update leaves her standing, where Redux's table crouches her.
 local function stepped(aim: string, up, down): string
@@ -35,16 +37,16 @@ local function stepped(aim: string, up, down): string
 		end
 		return aim
 	elseif aim == "down" then
-		return if up.pressed then "diagonal_down" else "down"
+		return "diagonal_down"
 	end
 	return if up.held then "up" elseif down.held then "diagonal_down" else "diagonal_up"
 end
 
 -- Asks for an angle, and for nothing else of up and down but the one passed on as pressed. Straight up is up in the air; on the
--- ground it is both diagonals, which aim straight up there and ride no elevator, and diagonally up as she walks, since she never
--- walks aiming straight up. Down with the X-ray button is held on beside the angle, for the quick morph to find; only pressed does
--- it crouch her.
-local function aims(wants, angle: string, in_air: boolean, walks: boolean, passed: string?)
+-- ground it is both diagonals, which aim straight up there, standing and, with Redux's moves, running alike (Redux's runs aiming
+-- up, poses $0D and $0E, $B8:A57C), and ride no elevator; without them diagonally up as she walks, since she never walks aiming
+-- straight up. Down with the X-ray button is held on beside the angle, for the quick morph to find; only pressed does it crouch her.
+local function aims(wants, angle: string, in_air: boolean, passed: string?, walks: boolean?)
 	wants.up, wants.down = false, if wants.item_cancel.held then HELD else false
 	if angle == "diagonal_down" then
 		wants.angle_down = HELD
@@ -64,13 +66,13 @@ local function aims(wants, angle: string, in_air: boolean, walks: boolean, passe
 end
 
 -- AIM held: the angle is hers, not the scheme's, so up and down only step it, but for a tap of down aiming diagonally down on her
--- feet, which crouches her unless a way is held or, crouched, curls her up, and a tap of up crouched aiming straight up, which stands
+-- feet, which crouches her, a way held or not (Redux's lists of those poses take it first, $B8:A2C0, $B8:A786), or, crouched, curls
+-- her up, and a tap of up crouched aiming straight up, which stands
 -- her up. A spin jump goes on unless she shoots, or up or down with no way held straightens her out. Doing anything else, as taking
 -- a hit, she is asked as ever, and then has no angle to keep.
 local function keep_angle(wants, inputs, situation)
 	local state, aim = situation.state, situation.aim
 	local up, down = inputs.up, inputs.down
-	local across = inputs.left.held or inputs.right.held
 	local ahead = if situation.facing == "right" then "right" else "left"
 	if situation.form == "crawling" then
 		-- Both diagonals, as a crystal flash asks for.
@@ -78,6 +80,7 @@ local function keep_angle(wants, inputs, situation)
 		return
 	end
 	local angle = stepped(aim, up, down)
+	local flies_as_a_jump = state == "grapple_released" and situation.form == "jumping"
 	if state == "crouching" or (state == "turning" and situation.form == "crouching") then
 		-- Crouched aiming straight up, the way she faces stands her up aiming so, as a tap of up does; she walks from there.
 		local rises = state == "crouching" and aim == "up" and not down.pressed and inputs[ahead].held
@@ -85,20 +88,55 @@ local function keep_angle(wants, inputs, situation)
 			wants[ahead] = false
 		end
 		local curls = down.pressed and aim == "diagonal_down"
-		aims(wants, angle, false, false, if curls then "down" elseif rises or (up.pressed and aim == "up") then "up" else nil)
+		aims(wants, angle, false, if curls then "down" elseif rises or (up.pressed and aim == "up") then "up" else nil)
 	elseif state == "standing" or state == "turning" or state == "wall_stopped" or state == "running" then
-		-- Only the way she faces walks her: a turn, and the way behind her that starts one, keep her aiming straight up. A jump is
-		-- aimed as in the air.
-		local walks = state ~= "turning" and inputs[ahead].held
-		aims(wants, angle, inputs.jump.pressed, walks, if down.pressed and aim == "diagonal_down" and not across then "down" else nil)
-	elseif state == "jumping" or state == "falling" or state == "air_turning" then
-		-- Aiming straight down, a tap of down rolls her up, as it does with no aim held.
-		aims(wants, angle, true, false, if down.pressed and aim == "down" then "down" else nil)
-	elseif state == "spin_jumping" or state == "wall_jumping" then
-		if inputs.attack.pressed or (not across and (up.held or down.held)) then
-			aims(wants, if up.held then "up" elseif down.held then "diagonal_down" else "diagonal_up", true, false, nil)
-		else
+		-- A jump is aimed as in the air. Without Redux's moves only the way she faces walks her, aiming diagonally up: a turn, and
+		-- the way behind her that starts one, keep her aiming straight up.
+		local runs_up = option("physics") and not option("classic_moves")
+		local walks = not runs_up and state ~= "turning" and inputs[ahead].held
+		aims(wants, angle, inputs.jump.pressed, if down.pressed and aim == "diagonal_down" then "down" else nil, walks)
+	elseif state == "grapple_released" and not (option("physics") and not option("classic_moves")) then
+		-- Without Redux's moves the flight off a swing is a jump's.
+		aims(wants, angle, true, nil)
+	elseif state == "jumping" or state == "falling" or state == "air_turning" or flies_as_a_jump then
+		-- Aiming straight down, a tap of down rolls her up, as it does with no aim held. Falling, straight up is up with the angle,
+		-- which a way held does not turn diagonal: Redux's lists of a fall's poses take up with the angle first ($B8:B13C). The
+		-- flight off a swing straightened out of its spin is in a jump's poses.
+		aims(wants, angle, true, if down.pressed and aim == "down" then "down" else nil)
+		if angle == "up" and (state == "falling" or state == "jumping" or flies_as_a_jump) then
+			-- A fresh press of up is passed on as one: a jump aimed diagonally straightens only for it ($B8:AB02).
+			wants.angle_up = HELD
+			if up.pressed then
+				wants.up = PRESSED
+			end
+		end
+	elseif state == "spin_jumping" or state == "grapple_released" then
+		-- Redux's list of a spin's poses ($B8:AC4E to $B8:AD2C, the screw attack's $B8:B3C6 and $B8:B410): a shot straightens her
+		-- out aiming level; held, AIM has her aim up with up held and otherwise diagonally up, but for the way she spins held with
+		-- jump, which keeps her spinning. Facing right, up or down with AIM is taken before that, down aiming her diagonally down;
+		-- facing left the spin is taken first, and down aims her diagonally up all the same.
+		local spins = inputs[ahead].held and inputs.jump.held
+		if inputs.attack.pressed then
 			wants.up, wants.down = false, false
+		elseif ahead == "right" and up.held then
+			-- Up with the angle, which Samus takes before the spin, where up alone comes after it.
+			aims(wants, "up", true, nil)
+			wants.angle_up = HELD
+		elseif ahead == "right" and down.held then
+			aims(wants, "diagonal_down", true, nil)
+		elseif spins then
+			wants.up, wants.down = false, false
+		else
+			aims(wants, if up.held then "up" else "diagonal_up", true, nil)
+		end
+	elseif state == "wall_jumping" then
+		-- A wall jump's list ($B8:B45A, $B8:B486): the way away from the wall turns her into a spin that way; held, AIM has her aim up
+		-- with up held and otherwise diagonally up.
+		local away = if ahead == "right" then "left" else "right"
+		if inputs[away].held then
+			wants.up, wants.down = false, false
+		else
+			aims(wants, if up.held then "up" else "diagonal_up", true, nil)
 		end
 	elseif state == "shinespark" then
 		-- Winding up she has no angle to keep: AIM launches her diagonally, as the cartridge's angle-up button does.
@@ -106,14 +144,20 @@ local function keep_angle(wants, inputs, situation)
 	end
 end
 
--- The next of the round.
-local function after(item: string): string
-	return ROUND[(table.find(ROUND, item) :: number) % #ROUND + 1]
+-- The next of the round that she has collected, whatever she has left of it, as Redux's next item goes ($90:C52D); with none, the same.
+local function after(item: string, owns: { [string]: boolean }): string
+	local at = table.find(ROUND, item) :: number
+	for step = 1, #ROUND do
+		local next = ROUND[(at + step - 1) % #ROUND + 1]
+		if owns[next] then
+			return next
+		end
+	end
+	return item
 end
 
 -- Arms her with the chosen item while ARM is held, and puts it away after. What is armed is known an update after it is asked for.
--- The next item is taken out for an update even without ARM: so one she has none of is passed over at once, and the missiles chosen
--- are the ones shown as ready.
+-- One she has collected and has none left of is armed all the same, and the shot fires nothing ($90:C4FD, $90:BF20).
 local function arm(self: any, wants: any, inputs, situation)
 	local was_played = played.updates ~= self.played
 	self.played = played.updates
@@ -129,9 +173,6 @@ local function arm(self: any, wants: any, inputs, situation)
 	-- What was asked for is ARM's though the scope or another has her by now.
 	if was_played and self.asked ~= nil and armed == self.asked then
 		self.out = armed
-	elseif settled and self.asked ~= nil then
-		self.chosen = after(self.chosen)
-		self.seeks -= 1
 	end
 	if settled then
 		if armed ~= self.out then
@@ -144,25 +185,23 @@ local function arm(self: any, wants: any, inputs, situation)
 		if armed == self.out then
 			self.puts_away = false
 		end
-		if armed == self.chosen then
-			self.seeks = 0
-		end
 	end
 	self.asked = nil
 
 	-- Pressed while the game is paused, the button is the pause screen's.
 	if was_played and self.pressed_next and free then
-		self.chosen, self.seeks = after(self.chosen), #ROUND
+		self.chosen = after(self.chosen, situation.owns)
 		self.puts_away = self.puts_away or (armed ~= "" and armed ~= self.out)
 	end
 	self.pressed_next = inputs.item_select.pressed
 
-	-- A shot pressed without ARM is the beam's until it is let go, and so is its charge.
+	-- A shot pressed without ARM is the beam's until it is let go, and so is its charge; but a fresh press of ARM as it is held takes it
+	-- from the beam at once, dropping the charge, as Redux's beam lets go of its charge with ARM held ($90:BFA8).
 	if shot.held then
 		self.let_go = 0
 		if not inputs.ready.held then
 			self.beams = true
-		elseif shot.pressed then
+		elseif shot.pressed or inputs.ready.pressed then
 			self.beams = false
 		end
 	elseif was_played then
@@ -176,9 +215,8 @@ local function arm(self: any, wants: any, inputs, situation)
 	-- The grapple's line is let go of with the shot, and not with ARM or the next item ($90:DD3D).
 	local line = armed == "grapple_beam" and shot.held and not shot.pressed
 
-	-- With no shot asked for now or just before, none is fired as an item taken out without ARM.
-	local seeks = self.seeks > 0 and self.let_go >= LET_GO
-	if settled and not borrows and armed ~= self.chosen and ((ready and (shot.pressed or not shot.held)) or seeks) then
+	local spent = ready and not in_ball and situation.owns[self.chosen] == true and not situation.may_take[self.chosen]
+	if settled and not borrows and not spent and armed ~= self.chosen and ready and (shot.pressed or not shot.held or inputs.ready.pressed) then
 		wants[CHOOSE[self.chosen]] = TAPPED
 		self.asked = self.chosen
 	elseif armed ~= "" and armed == self.out then
@@ -188,11 +226,14 @@ local function arm(self: any, wants: any, inputs, situation)
 		wants.item_cancel.pressed = true
 	end
 	-- So is one pressed with ARM that finds the item not armed.
-	if shot.held and not in_ball and armed ~= self.chosen and self.asked == nil then
+	if shot.held and not in_ball and not spent and armed ~= self.chosen and self.asked == nil then
 		self.beams = true
 	end
 	if shot.held then
 		wants.special_attack = inputs.item_select
+	end
+	if spent then
+		wants.use_in_hand = false
 	end
 	-- An item is back for an update after the scope, though ARM is not held: the shot is the beam's all the same, and one pressed
 	-- as the scope is looked through is not kept for then.
@@ -201,9 +242,15 @@ local function arm(self: any, wants: any, inputs, situation)
 	end
 end
 
+-- The HUD shows the item the next item chose, armed or not and whatever she has left of it, once she has collected it, as Redux's does
+-- ($80:9C56), and sounds as that changes.
+function Redux.shown(self): string?
+	return self.shows
+end
+
 function Redux.step(self, inputs, situation)
 	if self.chosen == nil then
-		self.chosen, self.let_go, self.out, self.puts_away, self.seeks = ROUND[1], LET_GO, "", true, 0
+		self.chosen, self.let_go, self.out, self.puts_away = ROUND[1], LET_GO, "", true
 	end
 
 	-- Item cancel is asked for where the quick morph is there to take it. An open scope is aimed with down, and stays the scope's.
@@ -225,6 +272,7 @@ function Redux.step(self, inputs, situation)
 		use_xray = inputs.xray,
 	} :: any
 	arm(self, wants, inputs, situation)
+	self.shows = if situation.owns[self.chosen] then self.chosen else ""
 	if inputs.aim.held then
 		keep_angle(wants, inputs, situation)
 	end

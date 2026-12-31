@@ -70,7 +70,7 @@ internal static partial class GerutaAnimations
             Show(EnemyFrameId.GerutaFallingFlameSmall, 8),
             Show(EnemyFrameId.GerutaFallingFlameMedium, 6),
         ],
-    });
+    }, EveryMember.Of<GerutaSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at. The dive and the climb place their

@@ -21,6 +21,8 @@ namespace Game.Tests.Movies;
 /// (<see cref="MovieStart"/>), as it is made. A reset of the console inside a movie ends the game and begins it again
 /// on the same saves. A message box, which the cartridge plays inside one of its updates reading the controller
 /// itself, is played with the movie's own frames (<see cref="MovieFile"/>) for as long as the cartridge's lasted.
+/// A movie recorded on a ROM hack is played with the project's mods of it installed, and its buttons read by their scheme
+/// on the buttons the cartridge's controls give it (<see cref="MovieTrace.RecordedWith"/>, <see cref="MovieTrace.Scheme"/>, #5894).
 /// </remarks>
 public sealed class MoviePlayback : IDisposable
 {
@@ -38,6 +40,8 @@ public sealed class MoviePlayback : IDisposable
     private readonly string _saves;
     /// <summary>The settings of the display each game is begun with.</summary>
     private readonly Game.Tools.RecordedLook _look;
+    /// <summary>The folder the movie's mods are installed in, in the saves' folder; null for a movie of the cartridge alone.</summary>
+    private readonly string? _mods;
 
     /// <summary>The game being played; null between the end of one and the beginning of the next.</summary>
     private GameLoop? _loop;
@@ -80,9 +84,19 @@ public sealed class MoviePlayback : IDisposable
         Console.WriteLine($"MOVIE {Trace.Name}: {Trace.Updates.Count} updates, {Trace.RecordCount} records, layout {Trace.Layout}, " +
             (Trace.StartsFromReset ? "from switching on" : "from a snapshot"));
 
-        _definition = MovieGame.Of(ProjectDefinition.Loaded);
+        MovieGame game = MovieGame.Of(ProjectDefinition.Loaded);
+        game.RecordedOnMods = Trace.RecordedWith.Count > 0;
+        _definition = game;
         _saves = Path.Combine(folders.Scratch, "movie-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_saves);
+        if (game.RecordedOnMods)
+        {
+            // Installed once, as a player installs them; each game begun, a reset's among them, takes them up from there.
+            _mods = Path.Combine(_saves, Engine.Content.InstalledMods.Folder);
+            ProjectMods.InstallInto(_mods, Trace.RecordedWith);
+            Console.WriteLine("RECORDED WITH " + string.Join(", ", Trace.RecordedWith.Select(mod => $"{mod.Id} ({string.Join(" ", mod.On)})"))
+                + (Trace.Scheme is { } scheme ? $", read by {scheme.Name}" : ""));
+        }
         if (Trace.StartsFromReset)
         {
             // The cartridge's saved games, and the slot its choice of saved game begins on, as the game keeps them.
@@ -107,11 +121,21 @@ public sealed class MoviePlayback : IDisposable
             int chosen = kept.ChosenSlot - 1;
             if (CartridgeSave.Holds(_file.KeptMemory, chosen))
                 CartridgeSave.OfSlot(_file.KeptMemory, chosen, Engine.Content.ContentLibrary.ForProject()).ApplySettings(Session.Options, Session.Configuration);
+            CarryAutoRun();
         }
         else
         {
+            // A snapshot of a new game being set up begins the game in its loading; any other, at the title, which the start
+            // plays through to the snapshot's map of where the game was saved, or to its play.
+            byte[] memory = Trace.InitialMemory();
+            bool newGame = MovieStart.BeginsNewGame(memory);
+            if (newGame)
+                game.FirstMode = MovieStart.NewGame;
             Begin();
-            IReadOnlyList<string> missed = MovieStart.FromSnapshot(Session, Trace.InitialMemory(), Step, InputOf);
+            IReadOnlyList<string> missed = newGame ? MovieStart.FromNewGame(Session, memory, Step)
+                : MovieStart.BeginsOnSaveMap(memory) ? MovieStart.FromSaveMap(Session, memory, Step)
+                : MovieStart.FromSnapshot(Session, memory, Step, InputOf);
+            CarryAutoRun();
             _playing = Session.Slot;
             Console.WriteLine("BEGUN from the snapshot. Not carried from it yet:");
             foreach (string missing in missed)
@@ -187,9 +211,25 @@ public sealed class MoviePlayback : IDisposable
         // The options as the game's own start makes them: the game's standard buttons, and its actions on its controls.
         Options options = Options.Load(Path.Combine(_saves, "options.json"), _definition.StandardBindings);
         _look.Apply(_definition.ConfigurationOf(options));
+        if (Trace.Scheme is { } scheme)
+            new Game.Settings.PlayerSettings(_definition.ConfigurationOf(options)).ControlStyle = scheme.Name;
+
+        // A movie recorded on a mod's ROM plays with the options that change play, which the game then lets take effect, as the
+        // original has them, but for what its ROM always does.
+        if (_mods is not null)
+            Game.Settings.SettingPreset.All.Single(preset => preset.Name == "menu_preset_original").PutOn(_definition.ConfigurationOf(options), shaped: false);
+        foreach (string setting in Trace.Settings)
+        {
+            if (Engine.Configuration.ConfiguredSettings.At(setting) is not Engine.Configuration.SwitchSetting on)
+                throw new InvalidDataException($"The trace switches on \"{setting}\", which is no setting that is on or off.");
+            on.Write(_definition.ConfigurationOf(options), true);
+        }
+        Engine.Content.InstalledMods mods = _mods is null ? Engine.Content.InstalledMods.None : new Engine.Content.InstalledMods(_mods, _definition.IsLookOrSound);
         _controller = new MovieController();
         _loop = new GameLoop { Name = "MovieLoop" };
-        _loop.Start(_definition, _controller, Engine.Content.ContentLibrary.ForProject(), Engine.Content.InstalledMods.None, new SaveFile(_saves, _definition.SaveSlots), options);
+        _loop.Start(_definition, _controller, Engine.Content.ContentLibrary.ForProject(), mods, new SaveFile(_saves, _definition.SaveSlots), options);
+        if (mods.AllSetAside.Any())
+            throw new InvalidOperationException("The movie's mods are not all laid: " + string.Join("; ", mods.AllSetAside));
         _host.AddChild(_loop);
         _loop.SetPhysicsProcess(false);
         _director = _directorOf(_loop.Session);
@@ -235,7 +275,21 @@ public sealed class MoviePlayback : IDisposable
         if (!_ofFile.TryGetValue(slot, out (CartridgeFileSettings Settings, Dictionary<string, string> Controls) file))
             throw new InvalidOperationException($"The movie took the saved game of slot {slot}, whose settings on the cartridge are not known.");
         file.Settings.ApplyTo(Session.Configuration);
+        CarryAutoRun();
         options.Controls = new Dictionary<string, string>(file.Controls);
+    }
+
+    /// <summary>
+    /// Makes what the cartridge's settings gave as MOONWALK the game's AUTO RUN, and MOONWALK off, for a ROM hack that keeps its AUTO
+    /// RUN in that word (<see cref="RecordedScheme.AutoRunAsMoonwalk"/>); nothing for any other movie.
+    /// </summary>
+    private void CarryAutoRun()
+    {
+        if (Trace.Scheme is not { AutoRunAsMoonwalk: true })
+            return;
+        var settings = new Game.Settings.PlayerSettings(Session.Configuration);
+        settings.AutoRun = settings.Moonwalk;
+        settings.Moonwalk = false;
     }
 
     /// <summary>
@@ -247,15 +301,44 @@ public sealed class MoviePlayback : IDisposable
         if (_playing is not { } slot)
             return;
         Options options = Session.Options;
-        _ofFile[slot] = (CartridgeFileSettings.Of(Session.Configuration), new Dictionary<string, string>(options.Controls));
+        CartridgeFileSettings settings = CartridgeFileSettings.Of(Session.Configuration);
+        if (Trace.Scheme is { AutoRunAsMoonwalk: true })
+            settings = settings with { Moonwalk = new Game.Settings.PlayerSettings(Session.Configuration).AutoRun };
+        _ofFile[slot] = (settings, new Dictionary<string, string>(options.Controls));
         _playing = null;
     }
 
     /// <summary>What the movie's buttons do in an update, by the controls the game has at that moment.</summary>
     /// <param name="held">The buttons held, by their bits in the cartridge's controller word.</param>
     /// <param name="pressed">Those of them newly pressed, by the same bits.</param>
-    private GameInput InputOf(int held, int pressed) =>
-        Session.Schemes.IntentsOf((_controller ?? throw new InvalidOperationException("The game has not been begun.")).SampleOf(held, pressed, Session.Schemes));
+    private GameInput InputOf(int held, int pressed)
+    {
+        BindRecordedScheme();
+        return Session.Schemes.IntentsOf((_controller ?? throw new InvalidOperationException("The game has not been begun.")).SampleOf(held, pressed, Session.Schemes));
+    }
+
+    /// <summary>
+    /// Puts each input of the movie's recorded scheme that one of the cartridge's controls of play is on the button the game's
+    /// options have that control on now: the ROM hack keeps its buttons where the cartridge does, so a movie that changes them in
+    /// the options plays by them. Its other inputs, the directions, are where a scheme first used has them. Nothing is done for a
+    /// movie read by the game's own scheme.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The options have one of the cartridge's controls of play on no button.</exception>
+    private void BindRecordedScheme()
+    {
+        if (Trace.Scheme is not { } scheme)
+            return;
+        Options options = Session.Options;
+        if (!options.SchemeBindings.TryGetValue(scheme.Name, out Dictionary<string, List<string>>? kept))
+            options.SchemeBindings[scheme.Name] = kept = [];
+        for (int index = 0; index < scheme.SetupInputs.Count; index++)
+        {
+            string action = CartridgeSave.ActionsInOrder[index];
+            string control = options.Controls.GetValueOrDefault(action)
+                ?? throw new InvalidOperationException($"The options put the cartridge's \"{action}\" on no button.");
+            kept[scheme.SetupInputs[index]] = [MovieController.ButtonOfControl[control]];
+        }
+    }
 
     /// <summary>
     /// Tells the game's sound program what the recording shows of the update about to be played: the states of the

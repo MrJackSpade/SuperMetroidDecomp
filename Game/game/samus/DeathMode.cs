@@ -23,9 +23,10 @@ namespace Game;
 /// colouring its step names, and from the update after its second picture first shows everything but her whitens,
 /// a colour an update, to rest on its brightest but one. The update after the last picture shows the brightest and
 /// nothing of her.</item>
-/// <item>The screen goes black, the update's random number drawn on each update of it, and the game over screen
-/// follows.</item>
+/// <item>The screen goes black, and the game over screen follows.</item>
 /// </list>
+/// Each of its updates draws the update's random number, as the cartridge's main loop does whatever its mode: those
+/// that play on beneath as the room opens it, the rest as they begin.
 /// What is not her is covered by a colour laid over the whole screen, and she is shown over that cover as her own
 /// picture shows her.
 /// </summary>
@@ -172,9 +173,13 @@ public partial class DeathMode : GameMode, Engine.Core.ITakes<Compatibility.Shar
     public override GameMode Step(GameInput input)
     {
         _input = input;
-        // Play stops part way through her death, and her energy on the HUD rolls on to nought by the death's own updates.
+        // Play stops part way through her death: from there the death's own updates open as play's did, and her energy on
+        // the HUD rolls on to nought by them.
         if (_stage.Current is not (LastPass or BlackingOut))
+        {
+            Session.OpenUpdate();
             (_playing.Hud as Hud)?.RollOn(Session, _playing.Room);
+        }
         _stage.Step();
         return _next;
     }
@@ -346,8 +351,7 @@ public partial class DeathMode : GameMode, Engine.Core.ITakes<Compatibility.Shar
         /// <inheritdoc/>
         public override State<DeathMode> Step(DeathMode death)
         {
-        // The last black-out plays nothing: the update's random number is drawn, and the screen darkens.
-        death.Session.OpenUpdate();
+        // The last black-out plays nothing: the screen darkens.
         death._next = death.Session.Darkness.Darken() ? Menus.GameOverMode.Of(death.Session, death._hudStyles) : death;
         return death._stage.Current;
         }

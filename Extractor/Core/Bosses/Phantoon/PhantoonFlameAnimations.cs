@@ -56,7 +56,7 @@ internal static partial class PhantoonFlameAnimations
         ],
         [P.Delete] = [Cue(PhantoonFlameCue.Delete)],
         [P.Drop] = [Cue(PhantoonFlameCue.SpawnDrop)],
-    });
+    }, EveryMember.Of<PhantoonFlameSegment>());
 
     /// <summary>
     /// How each flame animation plays its steps: the loops cycle for good, a resting or impacting flame runs on into dying

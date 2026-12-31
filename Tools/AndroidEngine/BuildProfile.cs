@@ -1,17 +1,16 @@
 // Writes the Godot build profile the Android game's engine is built with (#4818): which of Godot's classes and build
 // options it leaves out. It is the Godot editor's "Detect from Project" (editor/settings/editor_build_profile.cpp,
 // EditorBuildProfileManager::_detect_from_project, Godot 4.7.2), step for step, with what the editor leaves to its
-// "force detect" field found too: the classes the game's compiled C# names.
+// "force detect" field found too: the classes the game's C# names.
 //
-//   dotnet run Tools/AndroidEngine/BuildProfile.cs -- <godot project> <game assembly> <GodotSharp.dll> <profile out>
+//   dotnet run Tools/AndroidEngine/BuildProfile.cs -- <godot project> <classes named> <profile out>
 //
-// The game assembly is the Android build's Engine.dll (Game/.godot/mono/temp/obj/ExportRelease/linux-bionic-arm64/),
-// GodotSharp.dll the bindings it is built against. Godot itself, the editor the projects are built for, gives the class tree
+// The classes named are the list the Android build saves as it compiles the game (GodotClassesNamed.g.cs, which
+// Engine.GodotClasses.Generator writes, under Game/.godot/mono/temp/obj/generated/ExportRelease/linux-bionic-arm64/): read so,
+// nothing is read back from the compiled game, which would be reflection. Godot itself, the editor the projects are built for, gives the class tree
 // (--dump-extension-api) and the project's settings the build options are decided by. The tables below are Godot
 // 4.7.2's: the tool refuses another Godot. See Docs/releases.md.
 using System.Diagnostics;
-using System.Reflection.Metadata;
-using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -227,7 +226,7 @@ internal static partial class BuildProfile
     private static extern uint SetErrorMode(uint mode);
 
     /// <summary>Writes the profile; what goes wrong is written whole to the console's error output.</summary>
-    /// <param name="args">The Godot project, the game's assembly, GodotSharp.dll and the profile to write.</param>
+    /// <param name="args">The Godot project, the list of the classes the game names, and the profile to write.</param>
     /// <returns>The program's exit code: 0 when it is written, 1 when something failed.</returns>
     public static int Main(string[] args)
     {
@@ -235,9 +234,9 @@ internal static partial class BuildProfile
             SetErrorMode(0x0001 | 0x0002 | 0x8000);
         try
         {
-            if (args.Length != 4)
-                throw new ArgumentException("Give the Godot project, the game assembly, GodotSharp.dll and the profile to write.");
-            Write(args[0], args[1], args[2], args[3]);
+            if (args.Length != 3)
+                throw new ArgumentException("Give the Godot project, the list of the classes the game names (GodotClassesNamed.g.cs) and the profile to write.");
+            Write(args[0], args[1], args[2]);
             return 0;
         }
         catch (Exception exception)
@@ -265,11 +264,10 @@ internal static partial class BuildProfile
 
     /// <summary>Finds the classes used, decides the options and the modules by them, and writes the profile.</summary>
     /// <param name="project">The Godot project's folder.</param>
-    /// <param name="assembly">The path of the game's compiled C#.</param>
-    /// <param name="godotSharp">The path of the bindings it is built against.</param>
+    /// <param name="named">The path of the list of the classes the game's C# names, as its build saved it.</param>
     /// <param name="output">The path of the profile written.</param>
     /// <exception cref="InvalidOperationException">The game uses something of a module that is to be left out, or Godot is of another version.</exception>
-    private static void Write(string project, string assembly, string godotSharp, string output)
+    private static void Write(string project, string named, string output)
     {
         string godot = GodotEditor();
         string work = Directory.CreateTempSubdirectory("build-profile-").FullName;
@@ -283,8 +281,8 @@ internal static partial class BuildProfile
             var rawExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             ScanProject(project, project, used, buildDeps, rawExtensions);
             int fromFiles = used.Count;
-            foreach (string named in NamedByAssembly(assembly, godotSharp))
-                used.Add(named);
+            foreach (string name in NamedByGame(named))
+                used.Add(name);
             Console.WriteLine($"{fromFiles} classes from the project's files; {used.Count} with those the game's C# names.");
 
             foreach (string always in AlwaysUsed)
@@ -601,53 +599,16 @@ internal static partial class BuildProfile
             buildDeps.Add("module_basis_universal_enabled");
     }
 
-    /// <summary>Godot's classes the game's compiled C# names, as Godot names them.</summary>
-    /// <param name="assembly">The path of the game's compiled C#.</param>
-    /// <param name="godotSharp">The path of the bindings, which say what Godot calls each class where C# calls it otherwise.</param>
-    private static IEnumerable<string> NamedByAssembly(string assembly, string godotSharp)
+    /// <summary>Godot's classes the game's C# names, as Godot names them: the list its build saved, a "//| " and a class a line.</summary>
+    /// <param name="named">The list's path.</param>
+    /// <exception cref="InvalidDataException">It is not such a list.</exception>
+    private static IEnumerable<string> NamedByGame(string named)
     {
-        var godotNames = new Dictionary<string, string>(StringComparer.Ordinal);
-        using (var pe = new PEReader(File.OpenRead(godotSharp)))
-        {
-            MetadataReader md = pe.GetMetadataReader();
-            foreach (TypeDefinitionHandle handle in md.TypeDefinitions)
-            {
-                TypeDefinition type = md.GetTypeDefinition(handle);
-                if (md.GetString(type.Namespace) != "Godot" || type.GetDeclaringType() != default)
-                    continue;
-                string name = md.GetString(type.Name);
-                godotNames[name] = name;
-                foreach (CustomAttributeHandle attributeHandle in type.GetCustomAttributes())
-                {
-                    CustomAttribute attribute = md.GetCustomAttribute(attributeHandle);
-                    if (attribute.Constructor.Kind != HandleKind.MethodDefinition)
-                        continue;
-                    TypeDefinition attributeType = md.GetTypeDefinition(md.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor).GetDeclaringType());
-                    if (md.GetString(attributeType.Name) != "GodotClassNameAttribute")
-                        continue;
-                    BlobReader value = md.GetBlobReader(attribute.Value);
-                    value.ReadUInt16();
-                    godotNames[name] = value.ReadSerializedString() ?? name;
-                }
-            }
-        }
-
-        using var game = new PEReader(File.OpenRead(assembly));
-        MetadataReader gameMd = game.GetMetadataReader();
-        var named = new HashSet<string>(StringComparer.Ordinal);
-        foreach (TypeReferenceHandle handle in gameMd.TypeReferences)
-        {
-            TypeReference reference = gameMd.GetTypeReference(handle);
-            if (reference.ResolutionScope.Kind != HandleKind.AssemblyReference)
-                continue;
-            AssemblyReference scope = gameMd.GetAssemblyReference((AssemblyReferenceHandle)reference.ResolutionScope);
-            if (gameMd.GetString(scope.Name) != "GodotSharp" || gameMd.GetString(reference.Namespace) != "Godot")
-                continue;
-            if (godotNames.TryGetValue(gameMd.GetString(reference.Name), out string? godotName))
-                named.Add(godotName);
-        }
-
-        return named;
+        string[] lines = File.ReadAllText(named).Split('\n');
+        if (lines.Length < 1 || !lines[0].StartsWith("// <auto-generated/>", StringComparison.Ordinal))
+            throw new InvalidDataException($"{named} is not the list of the classes the game names.");
+        foreach (string line in lines.Skip(1).Where(line => line.Length > 0))
+            yield return line.StartsWith("//| ", StringComparison.Ordinal) ? line[4..] : throw new InvalidDataException($"{named} has a line that names no class: {line}");
     }
 
     /// <summary>Writes UTF-8 into a string builder, for the JSON writer.</summary>

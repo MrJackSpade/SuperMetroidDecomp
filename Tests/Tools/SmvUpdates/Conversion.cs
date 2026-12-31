@@ -180,7 +180,7 @@ internal static class Conversion
             var inputs = new JsonArray();
             for (int index = interrupted + 1; index < first; index++)
             {
-                inputs.Add(new JsonObject
+                inputs.Add((JsonNode)new JsonObject
                 {
                     ["sourceFrame"] = updates[index]["sourceFrame"]?.DeepClone(),
                     ["input"] = updates[index]["input"]?.DeepClone(),
@@ -399,9 +399,9 @@ internal static class Conversion
             throw new ConversionException("No completed terminal input step");
         if (boxOpen)
             throw new ConversionException("The movie ends inside a message box");
+        // The movie may end on frames that read nothing, as one ending while the ending loads does: that the capture reached
+        // its last frame is checked by the terminal checkpoint, which is captured on it.
         updates.Add(current);
-        if (Int(updates[^1]["sourceFrame"]) != frames)
-            throw new ConversionException("Native trace does not cover the original movie's final input");
         return (updates, reads);
     }
 }

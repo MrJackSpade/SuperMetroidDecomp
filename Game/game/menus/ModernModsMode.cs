@@ -179,7 +179,9 @@ public partial class ModernModsMode : ModsMode
         }
 
         Sound(_ => BackSound);
-        TurnTo(Back ?? (static () => new TitleMode(TitleMode.Beginning.AtRest)), sceneToo: Back is null);
+        // A mod switched on that asks to reach a host or keep a store is asked about first (#5922).
+        Func<GameMode> back = Back ?? (static () => new TitleMode(TitleMode.Beginning.AtRest));
+        TurnTo(() => ModApprovalMode.Due(Session, back) ?? back(), sceneToo: Back is null);
         return true;
     }
 

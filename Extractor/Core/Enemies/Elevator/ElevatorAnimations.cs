@@ -19,7 +19,7 @@ internal static partial class ElevatorAnimations
             Show(EnemyFrameId.ElevatorPadUnlit, 2),
             Show(EnemyFrameId.ElevatorPadLit, 2),
         ],
-    });
+    }, EveryMember.Of<ElevatorSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static Dictionary<ElevatorSegment, Animation<ElevatorSegment>> StartingAt { get; } = new Dictionary<ElevatorSegment, Animation<ElevatorSegment>>

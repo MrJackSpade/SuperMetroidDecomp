@@ -118,17 +118,23 @@ public partial class GrapplingState : PlayerState, IPlayerLook
     /// She flies off a swing she let go of (<see cref="GrappleSwing.Release"/>), aiming ahead: the flight is its own
     /// movement (<see cref="GrappleReleasedState"/>), shown as <paramref name="look"/> on its first update.
     /// </summary>
-    /// <param name="owner">Samus, given the speed and the facing the swing lets her go with.</param>
+    /// <param name="owner">Samus, given the speed the swing lets her go with; the flight turns her to the facing it gives.</param>
     /// <param name="swing">The swing she let go of, not hanging still.</param>
     /// <param name="look">The look the swing had her in.</param>
     /// <param name="view">How slowly the view followed her on it; null where it followed as ever.</param>
     /// <returns>The flight.</returns>
     internal virtual GrappleReleasedState FlyOff(Player owner, GrappleSwing swing, string look, SlowFollowing? view)
     {
-        (PixelVelocity velocity, Facing facing) = swing.Release();
-        owner.Facing = facing;
+        (PixelVelocity velocity, Facing facing, bool risesAtRest) = swing.Release();
         owner.Aim = Aim.Forward;
         owner.BeGivenSpeed(velocity);
-        return GrappleReleasedState.Of(owner, look, view);
+        if (velocity.Y.IsZero)
+        {
+            if (risesAtRest)
+                owner.Rise(Pixels.Zero);
+            else
+                owner.FallFromRest();
+        }
+        return GrappleReleasedState.Of(owner, look, view, facing);
     }
 }

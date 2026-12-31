@@ -65,7 +65,7 @@ internal static partial class KraidHeadAnimations
             Cue(KraidHeadCue.DyingCry),
             Show(KraidHeadFrame.Open, DeathOpenDuration),
         ],
-    });
+    }, EveryMember.Of<KraidHeadSegment>());
 
     /// <summary>Each head animation, by the segment it starts at: its segments played once each, then a hold on its last pose.</summary>
     internal static Dictionary<KraidHeadSegment, Animation<KraidHeadSegment>> StartingAt { get; } = new Dictionary<KraidHeadSegment, Animation<KraidHeadSegment>>

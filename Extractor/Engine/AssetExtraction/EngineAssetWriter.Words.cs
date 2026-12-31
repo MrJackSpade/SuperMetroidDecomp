@@ -104,15 +104,12 @@ public sealed partial class EngineAssetWriter
     /// <exception cref="InvalidDataException">A translation is named for one of the cartridge's own languages, or is not one object of words by name.</exception>
     private static IEnumerable<(string Resource, string Language, SortedDictionary<string, string> Words)> CarriedTranslations()
     {
-        System.Reflection.Assembly carrier = typeof(EngineAssetWriter).Assembly;
-        foreach (string resource in carrier.GetManifestResourceNames().Where(name => name.StartsWith(TranslationResource, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        foreach (string resource in CarriedFiles.Names.Where(name => name.StartsWith(TranslationResource, StringComparison.Ordinal)))
         {
             string language = Path.GetFileNameWithoutExtension(resource[TranslationResource.Length..]);
             if (CartridgeLanguages.Contains(language))
                 throw new InvalidDataException($"The translation {resource} is named for one of the cartridge's own languages.");
-            using Stream stream = carrier.GetManifestResourceStream(resource) ?? throw new InvalidOperationException($"The extractor's resource {resource} could not be opened.");
-            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
-            yield return (resource, language, ReadTranslation(resource, reader.ReadToEnd()));
+            yield return (resource, language, ReadTranslation(resource, System.Text.Encoding.UTF8.GetString(CarriedFiles.Of(resource))));
         }
     }
 

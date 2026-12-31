@@ -43,6 +43,7 @@ public partial class Samus
     }
 
     /// <summary>The charge as a saw (#4687): while the charge's glow is shown at the end of the arm cannon, it strikes what it touches as the charged spin does. Off by default.</summary>
-    [Configuration("Gameplay:ChargeSaw", Key = "PlaySettings:ChargeSaw")]
+    [Configuration("Gameplay:ChargeSaw", Key = "PlaySettings:ChargeSaw", Order = 120, Group = "menu_group_quality_of_life", ChangesPlay = true)]
+    [Configuration("Gameplay:ChargeSaw", Layout = "Modern", Order = 120, Group = "menu_group_movement")]
     protected virtual partial bool ChargeSaw { get; }
 }

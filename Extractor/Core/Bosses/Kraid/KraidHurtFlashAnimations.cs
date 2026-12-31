@@ -21,7 +21,7 @@ internal static partial class KraidHurtFlashAnimations
                 new AnimationBeat<S, NoAnimationCue>.HeldFrame(S.BandColours),
             ],
             [KraidHurtFlashSegment.Settled] = [new AnimationBeat<S, NoAnimationCue>.HeldFrame(S.BandColours)],
-        });
+        }, EveryMember.Of<KraidHurtFlashSegment>());
 
     /// <summary>Shows <paramref name="shade"/> for one step of the flash.</summary>
     /// <param name="shade">Whether he shows the flash's colours or his health band's.</param>

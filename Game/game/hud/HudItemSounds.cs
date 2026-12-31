@@ -17,7 +17,7 @@ internal sealed class HudItemSounds
     /// Sounds a change of what is shown as selected, however it came about, once an update <paramref name="room"/> was played on, as
     /// the cartridge's HUD does: silently in a spin or a wall jump, with the grapple's line out, or while the X-ray holds time still.
     /// Under a scheme that readies ammunition what is taken is sounded, though it was shown already, as Zero Mission sounds it, and
-    /// what is put away again is not.
+    /// what is put away again is not; under one that shows its own choice, the change of what is shown alone is, as Redux's HUD sounds it.
     /// </summary>
     /// <param name="session">The game, which the sound is asked of.</param>
     /// <param name="room">The room shown, with Samus in it. As it is only being entered nothing is listened for.</param>
@@ -27,7 +27,7 @@ internal sealed class HudItemSounds
         if (_heard is not null && !room.WasPlayedOn(session.UpdateNumber))
             return;
         (string Shown, string Selected) now = (armed.Shown, armed.Selected);
-        bool changed = _heard is { } last && (armed.Readies && now.Selected != last.Selected ? now.Selected.Length > 0 : now.Shown != last.Shown);
+        bool changed = _heard is { } last && (!armed.ShowsChoice && armed.Readies && now.Selected != last.Selected ? now.Selected.Length > 0 : now.Shown != last.Shown);
         _heard = now;
         if (changed && room.Player is IHearsItemsSelected { HearsItemSelected: true })
             session.Sounds.Request(Sounds.ItemSelect, channel: "hud");

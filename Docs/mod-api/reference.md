@@ -23,6 +23,7 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [seen_map](#seen_map) | The map of the area the player is in as a look sees it: its cells as the game's own map has them, where the room lies on it and where the player is, and nothing to change. It is read of the map the game shows and of what the player has explored as it is asked, so it follows a world laid out anew; `map` gives that map. |
 | [seen_message](#seen_message) | A message on a band, as a look of a message sees it: each thing asked of it is worked out as it is asked, and there is nothing to change. The game that shows its messages so says what its band holds. |
 | [seen_object](#seen_object) | A thing a room places as a look sees it, as a vent a look draws in place of: where it is and what it is, and nothing to change. |
+| [seen_pause_map](#seen_pause_map) | The pause screen's map page as a look of it sees it: which area's map it shows, how large a cell is and how far it is zoomed, and where on the page the corner of a cell of an area's own map lies now, as the map is scrolled, so that a look may mark a place on it, as where another player is. A cell is named as the map a look of a room sees names it (`seen_map:player_column`, `player_row`); nothing is changed. |
 | [seen_pickup](#seen_pickup) | A drop lying in the room as a look sees it, as one a look draws in place of (`draw_pickup`): what of the room it takes up, the picture it shows now and where, whether that picture is its flash, and how long it has left, and nothing to change. |
 | [seen_picture](#seen_picture) | A picture a thing of the game showed, as a look sees it: one of an enemy's as it died, fixed as it was then, since the thing is gone by the time a look is told, or one a thing shows as a look asks. A pen draws it as the game showed it (`pen:picture_seen`), and it says the colour of each of its pixels as shown (`pixels`), both worked out on the computer from the picture's file, its colours changed as the game changed them, and turned and mirrored as it was, never read from the graphics card. |
 | [seen_player](#seen_player) | The player as a look sees them: where they are and how they move, and nothing to change. |
@@ -77,6 +78,7 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [using_station_state](code-using_station_state.md) | Standing at a station while it works: the player does not move or act until the station is done. |
 | [valued_projectile](code-valued_projectile.md) | A projectile with values of its own kind in a data file: the base of every kind that reads one. It reads them as it is launched, before its kind is told so (on launched), so a kind only says what class its values are and uses them. |
 | [wall_jumping_state](code-wall_jumping_state.md) | Jumping off a wall: the player leaves it with no speed of their own across, facing as they did, gains speed by the wall jump's own move values without having to steer, and carries on so for as long as the jump is held. The game's player says when a wall has been found to jump from, and enters it. The jump's taller body is fitted as the state is entered, as any taller form is. |
+| [online](code-online.md) | A mod's online code: the file `code/online/` and the mod's id, `.luau`, run because the mod is on, one for each such mod. It is stepped once each update on the game's own clock, in every mode, in the menus, on the pause screen and between rooms as much as in play, so that it may keep a connection alive; it is told what came over its connection as it is stepped, before `step`. Its code takes the place of any member it has a function for. It reaches its host and its store only once the player has allowed the mod them, and it shares text with the mod's looks, which see the game, by key (`share`, `shared`), so that what a look sees may be sent, and what is received drawn. Nothing of play is reached from it, and it is not run while play is held to the game's own, nor while a recording is played. |
 | [barrier](code-barrier.md) | A solid object with health that only certain damage wears down, or that opens when told to. It stands wherever something must be got through and knows nothing about exits. Door caps, gates, shutters, breakable walls and the shell around a held item are all barriers with different settings. It can be told to "open" and "close", and can tell others when it opens. |
 | [boss_encounter](code-boss_encounter.md) | What is special about a boss fight, kept apart from the boss. When the player enters its region it wakes the boss; when the boss is gone, or has recorded its fight won while it stays (`Boss.RecordWon`), it records the defeat. It asks for no music: the music of a fight and of its end is the boss's own to ask for. It does not touch the room's barriers: they hold themselves shut on a condition about this fight's fact. The boss itself knows nothing of any of this. |
 | [carrier](code-carrier.md) | Something that carries the player: a lift, a platform that takes them across, a vehicle. It takes the player when they stand in its area, at once or when they ask, holds them at a place on itself, moves along a line at a pace, and at the line's end lets them go or hands them to a way out. Left at its far end, it carries them back the next time. |
@@ -154,7 +156,7 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [hibashi](code-hibashi.md) | A Hibashi: a jet of flame that bursts up out of the lava, again and again, with a rest between. Only the flame itself hurts, so the part of it that hurts grows as the jet climbs. |
 | [hopper](code-hopper.md) | A hopper: it crouches on a floor or hangs from a ceiling, then hops toward Samus, a small hop or a big one by chance, and settles before the next. The Sidehoppers and the Dessgeegas, large and small, are all this scene with their own data files. |
 | [husk](code-husk.md) | A husk the giant Metroid has drained: it lies until something disturbs it, Samus coming to rest against it, after a moment, or at once whatever its kind says, and then crumbles to dust, row by row, and is gone. What the husks share is here: corpse, dead sidehopper and dead torizo each say how they lie and where their dust rises. |
-| [kago](code-kago.md) | A Kago: a hive that sits where it is. Every shot or bomb that lands on it shakes the room and brings out a bug; after enough of them the hive is gone. A power bomb's blast only hurts it, and enough of them destroy it. The bugs are its shots (kago bug), fired by the name "bug". It is solid to Samus, who is stopped by it and can stand on it. Its touch takes no energy and is a touch all the same: a Samus who has sunk into it, as by curling up just above it, is left safe for a while and knocked back if her state lets her be. |
+| [kago](code-kago.md) | A Kago: a hive that sits where it is. Every shot or bomb that lands on it shakes the room and brings out a bug; after enough of them the hive dies as an enemy does, in its death and with its drop, as the cartridge's kills it ($A8:ABC0). A power bomb's blast only hurts it, and enough of them destroy it. The bugs are its shots (kago bug), fired by the name "bug". It is solid to Samus, who is stopped by it and can stand on it. Its touch takes no energy and is a touch all the same: a Samus who has sunk into it, as by curling up just above it, is left safe for a while and knocked back if her state lets her be. |
 | [kago_bug](code-kago_bug.md) | One of the bugs a Kago lets out, which is one of the enemies' shots, as the cartridge's is: it waits on the ground for a moment, jumps, a random height and usually back toward its hive, falls, and waits again. Until it has got clear of its hive Samus's shots pass it by; after that any shot of hers that comes to stand in its square of the room shoots it down: it bursts where it is, still hurting to the touch, and as the burst ends it leaves its drop and is gone, as its settings have it. Touching Samus hurts her and is the end of it. |
 | [ki_hunter](code-ki_hunter.md) | A Ki-Hunter: a wasp. With its wings it patrols back and forth, bobbing, and swoops down in an arc through where Samus stands. Hurt badly enough it loses its wings, which flutter to the ground, and from then on it hops after her and spits acid when she is near. Some are placed without wings. |
 | [ki_hunter_acid](code-ki_hunter_acid.md) | A Ki-Hunter's spit of acid: it gathers at the mouth, shoots forward, and falls in an arc. A wall stops it going across; the floor splashes it. |
@@ -231,14 +233,14 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [wall_pirate](code-wall_pirate.md) | A wall Space Pirate: it clings to one wall of a shaft, climbing up and down by chance. When Samus is level with it, it fires a laser across at her and leaps in an arc to the wall opposite. |
 | [waver](code-waver.md) | A Waver: it flies across the room rising and falling in a wave, turns round at walls, and rolls over once in every half wave. A floor or ceiling in its way turns the wave back on itself. |
 | [work_robot](code-work_robot.md) | A Work Robot of the Wrecked Ship. With the power off it stands dead, a solid thing to climb on. With the power on it tramps back and forth, turning at walls and ledges, and fires lasers level, up and down as it goes. It cannot be destroyed, but a shot makes it flinch and holds its fire for a while, and Samus can ride on its head. |
-| [yapping_maw](code-yapping_maw.md) | A Yapping Maw: a mouth on a long neck, rooted in the floor or the ceiling. When Samus comes within reach it darts out at her; if it catches her it holds her, helpless, while it draws back and chews, and then lets her go. Frozen or killed, it lets go at once. |
+| [yapping_maw](code-yapping_maw.md) | A Yapping Maw: a mouth on a long neck, rooted in the floor or the ceiling. When Samus comes within reach it darts out at her; if it catches her it holds her, helpless, while it draws back and chews, and then lets her go, at the end of the update, once she has been held through her move of it, as the cartridge's Maw acts after Samus. Frozen or killed, it lets go at once. |
 | [yard](code-yard.md) | A Yard: a snail that crawls round whatever it clings to, stopping at each corner to turn. When Samus looks its way it shuts itself in its shell. She can stand on it; running into it kicks it flying, and a shot knocks it into the air too. Kicked, it bounces to rest and then comes after her in a temper, crawling fast, until it has touched her. |
 | [zebetite](code-zebetite.md) | The Zebetites: the living barriers before Mother Brain. Only one stands at a time. It mends itself a little every update, so it falls only to a quick run of missiles. A hit that empties its health fells it, and it falls on its next turn of its own, which the hit's hurt holds off, standing as it is until then; then the next one along takes its place, and how many have fallen is remembered for good. Some are a single column, some a pair of stubs, one above and one below: the upper is the Zebetite, and it makes the lower on its first turn, as an enemy of its own, as the cartridge's makes its linked half. The two share their health: a hit on either leaves both at what it left the one struck, and both mend; the lower, emptied, simply falls, and the upper's fall brings on the next. |
 | [zoa](code-zoa.md) | A Zoa: it lies hidden until Samus comes near across, rises until it is level with her, and then shoots across the room the way she was, faster and faster. Once its middle has left the enemies' view it is back where it started, hidden again. Nothing in the room stops it. |
 | [facing_forward_state](code-facing_forward_state.md) | Facing forward and still, in the hands of something else: in her gunship or on her way into or out of it, or on the pad that sets her down in Ceres. She does nothing and goes where she is put until she is let go. |
 | [grabbed_state](code-grabbed_state.md) | Seized and carried by something, as Draygon carries her: she goes where she is taken and cannot move, but can still aim and fire. Her struggle against what holds her is the grip's, which goes on whatever she does in it (grip). |
 | [grapple_locked_state](code-grapple_locked_state.md) | Held in place by the grapple beam, as the cartridge holds her when the line takes hold fired level or downward from a body that is not moving up or down: she does not swing. She is put where the line's end is, less where a line fired so leaves a standing body, and stays there, standing or crouched as she was, for as long as the attack is held and the line holds. Then, on the update after, the line ends and she stands or crouches again with her speeds cleared; she does not move meanwhile. |
-| [grapple_released_state](code-grapple_released_state.md) | Her flight after letting go of a swing on the grapple beam, as the cartridge flies her: it is not a jump. It begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her speed across only slows, by the release's own move values, whatever is held; her speed up wears away under gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update it begins she is still shown as she swung, and the view still follows her as it followed the swing's last update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits through the swing, and through those two her body is still the swing's. |
+| [grapple_released_state](code-grapple_released_state.md) | Her flight after letting go of a swing on the grapple beam, as the cartridge flies her: it is not a jump. It begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her speed across only slows, by the release's own move values, whatever is held; her speed up wears away under gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update it begins she is still shown as she swung, and the view still follows her as it followed the swing's last update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits through the swing, and through those two her body is still the swing's. She faces as she swung until its first update has moved her, so the speed across the swing gave her carries her that way on it, and then the way the swing let her go: the cartridge's swing pose is hers until it changes her pose on the next ($9B:CB8B). |
 | [grapple_wall_grab_state](code-grapple_wall_grab_state.md) | Holding onto a wall with the grapple beam, as the cartridge has it: a swing stopped by her hand at one of the angles its data names leaves her against the wall, in the wall's own pose. She stays while the attack is held and the line holds. Let go, the pose and the line stay for a window of updates more, in each of which a fresh press of the jump with a wall within the probe's reach on the side she faces is a wall jump, away from it. The update that finds the window run out drops her, and feels for no wall. A wall jump or a drop is made on the update after it is decided, as the line ends; she does not move meanwhile. Dropped, she is crouched aiming diagonally down, as the wall's pose is. |
 | [grappling_state](code-grappling_state.md) | Swinging on the grapple beam in her swinging pose: she is nothing but the end of the line, which the line's swing puts where it turns to (grapple swing); nothing moves her body through the room. Letting go of the attack, or losing what the line held, lets go: hanging still and straight down she drops, standing, on the update after, and otherwise she flies off at twice the swing's speed along the line's own direction, facing the way it turned. Stopped by her hand at one of the exact angles the swing's data names, she is left in that angle's pose: held crouched, or against a wall. |
 | [ice_special_attack](code-ice_special_attack.md) | A light of the ice beam's special attack: the four circle her for their lifetime, then fly outward until they leave the view. |
@@ -292,6 +294,37 @@ Within a function `draw_<name>` or `load_<name>`, has the next one down do its p
 Within a function `draw_<name>`, whether `draw_base` would have a look beneath draw the thing in the game's place, a lower mod's look of the same function or the game's own, rather than the thing draw its own picture; nothing is drawn in asking.
 
 **Gives** boolean: whether a look beneath draws it.
+
+#### `self:picture_of(key, x, y)`
+
+The picture a seen picture's key names, drawn again from this game's assets with its top left pixel at `x`, `y` in the room, as a picture another player's game showed is: a pen draws it as it draws any seen picture (`pen:picture_seen`).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `key` | text | The seen picture's key. |
+| `x` | whole number | How far across the room its left edge is drawn. |
+| `y` | whole number | How far down the room its top edge is drawn. |
+
+**Gives** seen_picture: the picture.
+
+#### `self:shared(key)`
+
+What the mod's online code or one of its looks shares under `key`; none for nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `key` | text | The key. |
+
+**Gives** text or nil: what is shared.
+
+#### `self:share(key, value?)`
+
+Shares `value` under `key` with the mod's online code and its other looks, as what the look sees is shared for the online code to send.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `key` | text | The key. |
+| `value` | text; may be left out | What is shared; none to share nothing under it. |
 
 #### `self:pass(name)`
 
@@ -615,6 +648,14 @@ For a look of the HUD, a frame is about to be shown of a page of words the game 
 | --- | --- | --- |
 | `page` | table, a HudPage | The page, as it is now. |
 
+#### `draw_map(self, map)`
+
+For a look of the pause screen's map page, a frame of the page is about to be shown, and it draws over the map, as marks of places on it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `map` | seen_pause_map | The map, as it lies now. |
+
 ## pass
 
 A pass of a look's: a picture of its own, so many cells across and down, that its shader draws anew from what it drew before, each frame in which play has moved on, as a surface's waves or a trail are worked out. It is two pictures taken in turn, the one drawn last read as `last` while the other is drawn; nothing of it is read back from the graphics card. Its shader is given what every look's is (inputs), `steps`, the updates of the look clock since it was last drawn, `pass_area`, the part of the room it lies over now (x, y, width, height), and `last_area`, the part it lay over as it was last drawn, so that what moves with the view is carried with it; and the pictures of the other passes of its look its data says it reads, as a pen's shader is.
@@ -889,6 +930,12 @@ An enemy as a look sees it: where it is, what it is, how it shows and whether it
 
 ### seen_enemy: what you can call
 
+#### `self:id()`
+
+Its id: the same in every game played with the same mods, so that one game can name it to another; -1 for one in no world's room.
+
+**Gives** whole number.
+
 #### `self:position()`
 
 Where the enemy is in the room.
@@ -1141,6 +1188,12 @@ A thing a room places as a look sees it, as a vent a look draws in place of: whe
 
 ### seen_object: what you can call
 
+#### `self:id()`
+
+Its id: the same in every game played with the same mods, so that one game can name it to another; -1 for one in no world's room.
+
+**Gives** whole number.
+
 #### `self:position()`
 
 Where the thing is in the room.
@@ -1159,11 +1212,65 @@ Whether the thing seen is gone, as a shot that has struck or left the room: a lo
 
 **Gives** boolean.
 
+## seen_pause_map
+
+The pause screen's map page as a look of it sees it: which area's map it shows, how large a cell is and how far it is zoomed, and where on the page the corner of a cell of an area's own map lies now, as the map is scrolled, so that a look may mark a place on it, as where another player is. A cell is named as the map a look of a room sees names it (`seen_map:player_column`, `player_row`); nothing is changed.
+
+### seen_pause_map: what you can call
+
+#### `self:area()`
+
+The area whose map the page shows, by its name.
+
+**Gives** text.
+
+#### `self:cell()`
+
+How many of the page's pixels a cell takes across and down, at a zoom of one.
+
+**Gives** whole number.
+
+#### `self:zoom()`
+
+How far the map is zoomed: 1 as it begins.
+
+**Gives** number.
+
+#### `self:across_of(of_area, column, row)`
+
+How far across the page the corner of a cell of an area's own map lies now.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `of_area` | text | The area, by its name. |
+| `column` | whole number | The cell's column on that area's own map, as a look of a room is given it. |
+| `row` | whole number | The cell's row there. |
+
+**Gives** number: how far across, in the page's pixels.
+
+#### `self:down_of(of_area, column, row)`
+
+How far down the page the corner of a cell of an area's own map lies now.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `of_area` | text | The area, by its name. |
+| `column` | whole number | The cell's column on that area's own map, as a look of a room is given it. |
+| `row` | whole number | The cell's row there. |
+
+**Gives** number: how far down, in the page's pixels.
+
 ## seen_pickup
 
 A drop lying in the room as a look sees it, as one a look draws in place of (`draw_pickup`): what of the room it takes up, the picture it shows now and where, whether that picture is its flash, and how long it has left, and nothing to change.
 
 ### seen_pickup: what you can call
+
+#### `self:id()`
+
+Its id: the same in every game played with the same mods, so that one game can name it to another; -1 for one in no world's room.
+
+**Gives** whole number.
 
 #### `self:body()`
 
@@ -1254,6 +1361,12 @@ How solid it was shown, from 0, not at all, to 1, wholly, as those of a boss fad
 Whether it was drawn mirrored left to right.
 
 **Gives** boolean.
+
+#### `self:key()`
+
+What the picture is and how it was shown, as text, and not its pixels: its file, how its colours were changed, its mirroring and turn and the limb of it bent. A look draws it again from this, where `x` and `y` say (`look:picture_of`), from the assets of whatever game it is drawn in, as a picture of another player's game is.
+
+**Gives** text.
 
 #### `self:pixels()`
 
@@ -1461,6 +1574,17 @@ The colour of a pixel of the room's tiles as they are drawn, as their pictures a
 
 **Gives** table, a Colour or nil: the colour.
 
+#### `self:block_id(x, y)`
+
+The id of the block at the pixel `x`, `y` of the room, as a block a look is told broke is named to another game; -1 in a room of no world.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | number | How far across the room the pixel is. |
+| `y` | number | How far down the room it is. |
+
+**Gives** whole number: the id.
+
 #### `self:tile_picture_at(x, y)`
 
 The picture the room's tile at a pixel is drawn with now, by its path, a tile's size, which a pen draws as it is (`pen:picture_part`): a tile whose pictures turn, as falling sand's do, the one it shows now. Empty outside the room or where no picture is drawn.
@@ -1550,6 +1674,12 @@ Whether the thing seen is gone, as a shot that has struck or left the room: a lo
 A shot as a look sees it, as a beam's shot a look loads in place of the game's look of, or a shot a look draws in place of: where it is, where its picture is, the picture itself, and which of its timelines it plays and which step of that it shows, and nothing to change.
 
 ### seen_shot: what you can call
+
+#### `self:id()`
+
+Its id: the same in every game played with the same mods, so that one game can name it to another; -1 for one in no world's room.
+
+**Gives** whole number.
 
 #### `self:position()`
 
@@ -1883,6 +2013,57 @@ The drops lying in the room now, in the order they were left: a list of your own
 
 **Gives** table, a list of pickup.
 
+#### `self:enemy_with_id(id)`
+
+The enemy of the room whose id is `id`, while it is in play; nil where none is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `id` | whole number | The enemy's id, as `enemy:id` gives it in this game or another played with the same mods. |
+
+**Gives** enemy or nil: the enemy.
+
+#### `self:object_with_id(id)`
+
+The thing of the room that is no enemy whose id is `id`, as a door; nil where none is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `id` | whole number | The thing's id. |
+
+**Gives** object or nil: the thing.
+
+#### `self:pickup_with_id(id)`
+
+The drop lying in the room whose id is `id`; nil where none is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `id` | whole number | The drop's id. |
+
+**Gives** pickup or nil: the drop.
+
+#### `self:block_id(x, y)`
+
+The id of the block at the pixel `x`, `y` of the room: its terrain's and its tile's; -1 in a room of no world.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | whole number | How far across the room the pixel is. |
+| `y` | whole number | How far down the room it is. |
+
+**Gives** whole number: the id.
+
+#### `self:break_block(id)`
+
+Breaks every intact block of the tile whose id is `id`, whatever breaks it, as one broken in another game played online with this one; nothing where the id is of another room's tile. Gives how many were broken.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `id` | whole number | The block's id, as `block_id` gives it. |
+
+**Gives** whole number: how many blocks broke.
+
 #### `self:object(name)`
 
 The thing named `name` in the room that is no enemy; nil where none is.
@@ -2112,7 +2293,7 @@ export type SchemeInput = { held: boolean, pressed: boolean, x: number, y: numbe
 export type SchemeIntents = { [string]: SchemeInput | boolean }
 
 -- Samus as she stands as the update's input is read (#5254): her state ("standing", "crouching", "spin_jumping" and the rest, "" with no one in play), her form, her aim ("forward", "up", "down", "diagonal_up" or "diagonal_down"), the way she faces ("left" or "right"), whether she is on the ground, in another's hands or boosting, whether she may crawl, which she needs to roll up, how her arm is held in a jump or a fall ("at_rest", "out" or "forward"), what the controls have armed ("" for the beam alone), whether she spins toward a wall within reach, and whether play is held to the cartridge's.
-export type SchemeSituation = { state: string, form: string, aim: string, facing: string, on_ground: boolean, in_anothers_hands: boolean, boosting: boolean, may_crawl: boolean, arm: string, in_hand: string, spins_toward_wall: boolean, held_to_cartridge: boolean }
+export type SchemeSituation = { state: string, form: string, aim: string, facing: string, on_ground: boolean, in_anothers_hands: boolean, boosting: boolean, may_crawl: boolean, arm: string, in_hand: string, spins_toward_wall: boolean, held_to_cartridge: boolean, owns: { [string]: boolean }, may_take: { [string]: boolean } }
 
 -- The player's settings of the controls (#5253): the control style and the touch screen's scheme, how solid the touch controls are, the sticks' deadzone and diagonal, AUTO RUN, MOONWALK, HAPTICS and BACKGROUND INPUT.
 export type SchemeConfiguration = { control_style: string, touch_scheme: string, touch_opacity: number, deadzone: number, diagonal: number, auto_run: boolean, moonwalk: boolean, haptics: boolean, background_input: boolean }
@@ -2122,6 +2303,8 @@ export type SchemeCode = {
     -- One update: what the player wants, by what the scheme's own inputs are doing, each by its name. One the scheme does not declare is an error to ask for.
     -- It is given Samus as she stands and the player's settings of the controls too, and what it answers is settled into what Samus does as the game's own schemes' answers are: AUTO RUN and MOONWALK by the player's settings, unless the rules its data lists say otherwise.
     step: (self: Scheme, inputs: { [string]: SchemeInput }, situation: SchemeSituation, configuration: SchemeConfiguration) -> SchemeIntents,
+    -- What the scheme has chosen of the items, by name, for one whose data plays by shows_its_choice: the HUD shows it whether or not it is armed. Nil or "" for nothing.
+    shown: ((self: Scheme) -> string?)?,
     [string]: any,
 }
 ```
@@ -2605,6 +2788,15 @@ Has the sound `name` heard.
 
 Closes the page.
 
+#### `self:ask_text(row, typed?)`
+
+Asks the player to type words in the row `row`, as a login's name or a room's code: the keys or a touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are entered, which tells `on_typed`, or put away by cancel, which leaves the row as it was.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `row` | whole number | The row's number, as it was given when the row was added. |
+| `typed` | text; may be left out | The words there to begin with; none for none. |
+
 ### page: what your code may give
 
 #### `enter(self)`
@@ -2626,3 +2818,12 @@ The cursor has come to the row `row`.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `row` | whole number | The row's number, the first being 1. |
+
+#### `on_typed(self, row, text)`
+
+The player entered the words asked for in the row `row`.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `row` | whole number | The row's number, the first being 1. |
+| `text` | text | The words, in the case they were typed in. |

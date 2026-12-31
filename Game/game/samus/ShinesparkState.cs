@@ -88,6 +88,30 @@ public partial class ShinesparkState : PlayerState, IPlayerLook, IGoesOnBeneathA
     /// <summary>What the crash's echoes are doing, once it has crashed, each stage of it a state of its own.</summary>
     private readonly StateMachine<ShinesparkState> _crash;
 
+    /// <summary>
+    /// The stage of the crash, by its name: "expanding" as the echoes go out, "circling" as they go round her, "contracting" as
+    /// they are drawn in, and "holding" once they are in. Set, the crash goes on from the start of that stage.
+    /// </summary>
+    protected virtual string Crash
+    {
+        get => _crash.Current switch
+        {
+            Expanding => "expanding",
+            Circling => "circling",
+            Contracting => "contracting",
+            Holding => "holding",
+            _ => throw new InvalidOperationException($"The crash is in no stage it names: {_crash.Current.GetType().Name}."),
+        };
+        set => _crash.ChangeTo(value switch
+        {
+            "expanding" => new Expanding(),
+            "circling" => new Circling(),
+            "contracting" => new Contracting(),
+            "holding" => new Holding(),
+            _ => throw new ArgumentException($"\"{value}\" is no stage of the crash.", nameof(value)),
+        });
+    }
+
     /// <summary>Samus, as the step of the crash's stage is given her this update.</summary>
     private Samus _crashing = null!;
 

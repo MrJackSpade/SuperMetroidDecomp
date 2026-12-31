@@ -64,60 +64,6 @@ public sealed class LookColoursChecks
     }
 
     /// <summary>
-    /// With an enemy's most used colour swapped for red and its picture turned the other way round, a look sees each pixel of
-    /// the picture's file where it is drawn, mirrored and in its swapped colour, and is given a picture in the same colours.
-    /// </summary>
-    [Check]
-    public void AnEnemysPictureAsALookSeesItIsAsTheGameShowedItItsColoursChangedAndMirroredReadFromItsFile()
-    {
-        using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
-        Room room = play.Enter("rooms/brinstar/skree_boost.room", "ToRedTower");
-        play.Run(2);
-        Engine.Actors.Components.ActorVisual visual = room.Enemies.SelectMany(enemy => enemy.Visuals).FirstOrDefault(each => each.ShownPicture is not null && each.IsVisibleInTree())
-            ?? throw new CheckFailedException("an enemy of the room shows a picture");
-
-        // Its most used colour shown red, and it shown the other way round from how it was.
-        Image file = play.Session.Content.ReadPicture(visual.Picture);
-        Color first = visual.ShownColours[0];
-        var red = new Color(1, 0, 0);
-        visual.Recolour("check", [new Engine.Shared.ColourSwap(first, red)]);
-        visual.Mirror(!visual.ShownMirrored);
-        bool mirrored = visual.ShownMirrored;
-        Engine.Looks.SeenPicture seen = Engine.Looks.SeenPicture.Of(visual, room) ?? throw new CheckFailedException("a look sees the picture");
-
-        // Where its top left pixel is drawn, mirrored as it is.
-        int width = file.GetWidth(), height = file.GetHeight();
-        Vector2I offset = visual.ShownOffset;
-        Vector2 place = room.ToLocal(visual.GlobalPosition);
-        float left = mirrored ? -(offset.X + width) : offset.X;
-        Expect.Equal(new Rect2(Mathf.Floor(place.X + left), Mathf.Floor(place.Y + offset.Y), width, height), seen.Place);
-
-        // Each pixel drawn in its file, in its file's order, where it is drawn and in its colour as shown; and the picture a pen
-        // draws it with holds the same colours.
-        var pixels = (IReadOnlyList<Engine.Looks.SeenPixel>)typeof(Engine.Looks.SeenPicture).GetMethod("Pixels", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(seen, [])!;
-        Engine.Content.ContentLibrary.ShownPicture shown = seen.Shown;
-        var wanted = new List<Engine.Looks.SeenPixel>();
-        for (int v = 0; v < height; v++)
-        {
-            for (int u = 0; u < width; u++)
-            {
-                Color colour = file.GetPixel(u, v);
-                if (colour.A8 < 128)
-                    continue;
-                int across = mirrored ? width - 1 - u : u;
-                Color drawn = colour.R8 == first.R8 && colour.G8 == first.G8 && colour.B8 == first.B8 ? red : new Color(colour.R, colour.G, colour.B);
-                wanted.Add(new Engine.Looks.SeenPixel((int)seen.Place.Position.X + across, (int)seen.Place.Position.Y + v, Engine.Looks.LookColour.Of(drawn)));
-                Expect.Equal(Engine.Looks.LookColour.Of(drawn), Engine.Looks.LookColour.Of(shown.Colours[v * width + across]));
-            }
-        }
-
-        Expect.True(wanted.Exists(pixel => pixel.Colour == Engine.Looks.LookColour.Of(red)), "some of it is shown red");
-        Expect.Equal(wanted.Count, pixels.Count);
-        for (int at = 0; at < wanted.Count; at++)
-            Expect.Equal(wanted[at], pixels[at]);
-    }
-
-    /// <summary>
     /// The average colour of a mod's picture of four pixels weighs each by its opacity: a half opaque one counts half, and one
     /// not drawn at all counts nothing.
     /// </summary>

@@ -25,7 +25,7 @@ internal static partial class PowampSpikeAnimations
         [
             Cue(new EnemyProjectileCommonCue.Signal(CK.Delete)),
         ],
-    });
+    }, EveryMember.Of<PowampSpikeSegment>());
 
     /// <summary>The animation that starts at each segment an owner can start or restart at.</summary>
     internal static IReadOnlyDictionary<PowampSpikeSegment, Animation<PowampSpikeSegment>> StartingAt { get; } = new Dictionary<PowampSpikeSegment, Animation<PowampSpikeSegment>>

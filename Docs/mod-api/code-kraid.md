@@ -199,6 +199,21 @@ Whether a part is one of the pieces of its foot, which stop shots.
 
 **Gives** boolean: true for a piece of its foot.
 
+#### `self:place_before_stride()`
+
+Where it stood before its foot moved it on this update: what its arm and its spikes go by, as the cartridge's take their turns before its foot's, which moves it.
+
+**Gives** x: number, y: number.
+
+#### `self:set_place_before_stride(x, y)`
+
+Sets it: where it stood before its foot moved it on this update: what its arm and its spikes go by, as the cartridge's take their turns before its foot's, which moves it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | number | Where it stood before its foot moved it on this update: what its arm and its spikes go by, as the cartridge's take their turns before its foot's, which moves it. Across. |
+| `y` | number | Where it stood before its foot moved it on this update: what its arm and its spikes go by, as the cartridge's take their turns before its foot's, which moves it. Down. |
+
 #### `self:step_foot()`
 
 What its legs are doing: lunging and backing off at first, and walking to and fro once it has grown.
@@ -507,7 +522,15 @@ Sets it: whether it has begun to rise to its full height: its spikes are out of 
 
 #### `self:step_limbs()`
 
-Its foot and its arm, after the step of every stage but its last.
+Its arm and its foot, after the step of every stage but its last: the arm's pictures first, as the cartridge's arm takes its turn before its foot's, whose turn may set the arm a timeline that it then first steps on the next update.
+
+#### `self:take_arm_pose(pose)`
+
+Puts the pieces of its arm where a pose of it has them, from where it stood before its stride, and keeps those that meet shots off while its arm lets shots through.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `pose` | text | The pose's name. |
 
 #### `self:show_shields()`
 
@@ -579,6 +602,21 @@ Sets it: whether its arm neither hurts nor stops shots, as while it grows.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `arm_harmless` | boolean | Whether its arm neither hurts nor stops shots, as while it grows. |
+
+#### `self:arm_lag()`
+
+How far its arm stands from where it is now: back where it stood before its foot's stride on this update (place before stride).
+
+**Gives** x: whole number, y: whole number.
+
+#### `self:set_arm_lag(x, y)`
+
+Sets it: how far its arm stands from where it is now: back where it stood before its foot's stride on this update (place before stride).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `x` | whole number | How far its arm stands from where it is now: back where it stood before its foot's stride on this update (place before stride). Across. |
+| `y` | whole number | How far its arm stands from where it is now: back where it stood before its foot's stride on this update (place before stride). Down. |
 
 #### `self:arm_slowed_now()`
 
@@ -1470,6 +1508,12 @@ Whether a part is one of the pieces of its foot, which stop shots.
 
 **Gives** boolean: true for a piece of its foot.
 
+#### `place_before_stride(self)`
+
+Where it stood before its foot moved it on this update: what its arm and its spikes go by, as the cartridge's take their turns before its foot's, which moves it.
+
+**Gives** x: number, y: number.
+
 #### `step_foot(self)`
 
 What its legs are doing: lunging and backing off at first, and walking to and fro once it has grown.
@@ -1665,7 +1709,15 @@ Whether it has begun to rise to its full height: its spikes are out of sight fro
 
 #### `step_limbs(self)`
 
-Its foot and its arm, after the step of every stage but its last.
+Its arm and its foot, after the step of every stage but its last: the arm's pictures first, as the cartridge's arm takes its turn before its foot's, whose turn may set the arm a timeline that it then first steps on the next update.
+
+#### `take_arm_pose(self, pose)`
+
+Puts the pieces of its arm where a pose of it has them, from where it stood before its stride, and keeps those that meet shots off while its arm lets shots through.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `pose` | text | The pose's name. |
 
 #### `show_shields(self)`
 

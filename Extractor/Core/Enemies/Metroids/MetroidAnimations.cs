@@ -41,7 +41,7 @@ internal static partial class MetroidAnimations
             .. NucleiPulse,
             Cue(new(K.PlayDrainingSound)),
         ],
-    });
+    }, EveryMember.Of<MetroidSegment>());
 
     /// <summary>
     /// The animation that starts at each segment an owner can start or restart at (#2337): a chasing Metroid's nuclei

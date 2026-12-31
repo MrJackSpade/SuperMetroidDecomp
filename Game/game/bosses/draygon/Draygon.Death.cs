@@ -50,7 +50,7 @@ public partial class Draygon
                 // Each drifts at that speed for as long as it is there, moved on its own turn (MoveBurialBrood).
                 Effect brood = Effect.Carried(FrameTimeline.Read(draygon.Room.Content, one.Effect), PixelPosition.FromWhole(one.X, one.Y),
                     new PixelVelocity(drift.X, drift.Y), new Flight(Pixels.Zero));
-                draygon.Room.Spawn(brood);
+                draygon.Room.Spawn(brood, from: draygon);
                 draygon._burying.Add((brood, drift));
             }
 

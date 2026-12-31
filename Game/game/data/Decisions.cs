@@ -21,6 +21,33 @@ public static class Decisions
     /// </summary>
     public static Decision GrappleAttaches { get; } = new("grapple_attaches");
 
+    /// <summary>
+    /// A suit becomes hers as its light first shows it on her, and not as its item is taken. Redux's lists of the suits' items
+    /// give them nothing ($84:E2CA, $84:E2FF), and the light's own step gives them ($88:E320, $88:E361), as the cartridge's
+    /// gives them a second time.
+    /// </summary>
+    public static Decision SuitIsHersOnceOn { get; } = new("suit_is_hers_once_on");
+
+    /// <summary>
+    /// An angle held is read before the way behind in a fall with her arm held out level or aiming straight down, as up is:
+    /// she aims and does not turn. Redux's lists of those poses take its angle button before the way behind ($B8:AF7A,
+    /// $B8:B0EC), where the cartridge's turn her first.
+    /// </summary>
+    public static Decision FallTakesAngleBeforeBehind { get; } = new("fall_takes_angle_before_behind");
+
+    /// <summary>
+    /// A turn aimed diagonally is not kept by the new way held: she reverses for its first update alone. Redux's lists of those
+    /// poses hold no entry for the way held ($B8:B4B2, $B8:B4C0), where the cartridge's keep the turn by it ($91:AD1C, $91:AD44).
+    /// </summary>
+    public static Decision AimedTurnIsNotKept { get; } = new("aimed_turn_is_not_kept");
+
+    /// <summary>
+    /// A fast super missile tries, once its middle is clear, the point the lead on from where its move ended, and bursts there
+    /// where that strikes: it has no second point of its own. Redux's missile moves again from the lead behind it where the
+    /// cartridge's sets its link there ($90:B366, $90:B406).
+    /// </summary>
+    public static Decision SuperMissileTriesAhead { get; } = new("super_missile_tries_ahead");
+
     /// <summary>Her reserves keep what is left once she is full: a refill, by itself or poured on the pause screen, takes from them only what she needed and ends on the update after the last it gave, the first to give her nothing. The cartridge's empties them of the rest as she becomes full ($82:DC31, $82:AF4F).</summary>
     public static Decision ReservesKeepTheRest { get; } = new("reserves_keep_the_rest");
 
@@ -45,7 +72,7 @@ public static class Decisions
     /// <summary>Every one of them.</summary>
     public static IReadOnlyList<Decision> All { get; } =
     [
-        HeavySpikesHurtUnpowered, GrappleAttaches, ReservesKeepTheRest, PouringCanStop, SuitSearchReachesLast,
+        HeavySpikesHurtUnpowered, GrappleAttaches, SuitIsHersOnceOn, FallTakesAngleBeforeBehind, AimedTurnIsNotKept, SuperMissileTriesAhead, ReservesKeepTheRest, PouringCanStop, SuitSearchReachesLast,
         ScopeShowsRockBehind, ScopeSeesThroughDarkenedRooms, HudTellsWorkDone, RidleyGetawayLeavesSamusBe,
     ];
 }

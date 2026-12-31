@@ -823,7 +823,7 @@ public abstract partial class Ridley : Boss
         // The tip hurts her as a thing apart from its body, whatever her body is: no attack of her body answers it,
         // as the cartridge's tail lands its touch on her directly.
         var away = PixelOffset.FromWhole(samus.Position.X.Whole >= tip.X.Whole ? 1 : -1, 0);
-        samus.TakeHit(new Hit(Values.TailDamage, HitSide.Enemies, HitKind.Contact) { Direction = away }, samus.Hurtbox);
+        samus.TakeHit(new Hit(Values.TailDamage, HitSide.Enemies, HitKind.Contact) { Direction = away, Source = Tail }, samus.Hurtbox);
     }
 
     /// <summary>Which of its tail tip's pictures shows, by the way the tip points.</summary>

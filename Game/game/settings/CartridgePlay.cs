@@ -40,14 +40,15 @@ public static partial class CartridgePlay
 
     /// <summary>
     /// Whether an option that changes what happens in play takes effect now: it is set on, and play is not held to the
-    /// cartridge's.
+    /// game's own (<see cref="GameDefinition.HoldsPlayToItsOwn"/>). In the game that is the cartridge's; a movie recorded on a
+    /// mod's ROM is held to that ROM's play, and plays with the options its ROM has (#5894).
     /// </summary>
-    /// <param name="session">The game, by whether its play is held to the cartridge's.</param>
+    /// <param name="session">The game, by whether its play is held to its own.</param>
     /// <param name="option">Whether the player has the option on.</param>
     public static bool Allows(GameSession session, bool option)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return option && !Holds(session);
+        return option && !session.Definition.HoldsPlayToItsOwn(session);
     }
 
     /// <summary>

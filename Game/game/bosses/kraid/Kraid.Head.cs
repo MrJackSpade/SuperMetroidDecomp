@@ -201,7 +201,13 @@ public partial class Kraid
         /// <inheritdoc/>
         public override State<Kraid> Step(Kraid kraid)
         {
+            // The wait counts down only on an update its head's pictures do not move on: the cartridge's step of the head's
+            // pictures leaves their list's address in place of Kraid's own as it takes the next entry or the end ($A7:AF32),
+            // and the count after it ($A7:B92D) then counts nothing of Kraid's.
+            bool over = kraid.PartIsOver("Head");
             kraid.StepHead();
+            if (kraid.PartBeganStep("Head") || over != kraid.PartIsOver("Head"))
+                return kraid._fight.Current;
             if (--kraid._wait <= 0)
             {
                 kraid._stage.ChangeTo(new Growing());

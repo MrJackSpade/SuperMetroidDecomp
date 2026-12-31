@@ -2788,6 +2788,12 @@ Has the sound `name` heard.
 
 Closes the page.
 
+#### `self:language()`
+
+The language the game's words are shown in: the name of its file of words, as `spanish`, one of the languages folder's; none for English, the game's own.
+
+**Gives** text or nil.
+
 #### `self:ask_text(row, typed?)`
 
 Asks the player to type words in the row `row`, as a login's name or a room's code: the keys or a touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are entered, which tells `on_typed`, or put away by cancel, which leaves the row as it was.

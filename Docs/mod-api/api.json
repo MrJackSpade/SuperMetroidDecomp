@@ -3348,6 +3348,7 @@
       "say": { "summary": "Says `words` beneath the rows, in place of what it said before.", "given": [{ "name": "words", "type": "text", "says": "What is said; empty for nothing." }], "gives": [] },
       "play_sound": { "summary": "Has the sound `name` heard.", "given": [{ "name": "name", "type": "text", "says": "The sound, by its name: its file is `sounds/`, the name, and `.ogg`." }], "gives": [] },
       "close": { "summary": "Closes the page.", "given": [], "gives": [] },
+      "language": { "summary": "The language the game's words are shown in: the name of its file of words, as `spanish`, one of the languages folder's; none for English, the game's own.", "given": [], "gives": ["text?"] },
       "ask_text": { "summary": "Asks the player to type words in the row `row`, as a login's name or a room's code: the keys or a touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are entered, which tells `on_typed`, or put away by cancel, which leaves the row as it was.", "given": [{ "name": "row", "type": "whole number", "says": "The row's number, as it was given when the row was added." }, { "name": "typed", "type": "text", "optional": true, "says": "The words there to begin with; none for none." }], "gives": [] }
     },
     "is_asked": {

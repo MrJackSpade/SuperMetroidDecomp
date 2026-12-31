@@ -1021,7 +1021,8 @@ placed from the `ShownView` and fills the display, not the standard screen.
   than a cap, is the mod's failure. The store (`ModStore`) is text by key, kept with the player's files and never in a save,
   and its code knows no file.
 - **A mod's online code** (`Online`, `code/online/<id>.luau`) is stepped once each update after the mode has played it, in
-  every mode, menus and pause among them, so that its connection lives through them (`ModsOnline`, `GameSession.Online`). It
+  every mode, menus and pause among them, so that its connection lives through them (`ModsOnline`, `GameSession.Online`), but
+  not while its mod waits for the player's answer to what it asks for (`ModApprovals.Waits`, #5941). It
   is told what came over its connection as it is stepped (`on_opened`, `on_message`, `on_reply`, `on_closed`), and takes the
   place of any member it has a function for, as code of a class mods override does. It and the mod's looks share text by key
   (`share`, `shared`), so a look sends what it sees through it, and draws what it received. For play together it is told what

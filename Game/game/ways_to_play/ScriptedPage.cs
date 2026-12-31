@@ -83,6 +83,13 @@ public partial class ScriptedPage(string path, string mod) : GameMode, Settings.
     private void Close() => _closed = true;
 
     /// <summary>
+    /// The language the game's words are shown in (#5942): the name of its file of words, as <c>spanish</c>, one of the languages
+    /// folder's; none for English, the game's own.
+    /// </summary>
+    [ForMods]
+    private string? Language => new Settings.PlayerSettings(Session.Configuration).Language;
+
+    /// <summary>
     /// Asks the player to type words in the row <paramref name="row"/> (#5931), as a login's name or a room's code: the keys or a
     /// touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are
     /// entered, which tells <c>on_typed</c>, or put away by cancel, which leaves the row as it was.

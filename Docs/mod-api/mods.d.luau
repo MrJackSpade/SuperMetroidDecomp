@@ -10288,6 +10288,8 @@ export type Page = {
     play_sound: (self: Page, name: string) -> (),
     -- Closes the page.
     close: (self: Page) -> (),
+    -- The language the game's words are shown in: the name of its file of words, as `spanish`, one of the languages folder's; none for English, the game's own.
+    language: (self: Page) -> string?,
     -- Asks the player to type words in the row `row`, as a login's name or a room's code: the keys or a touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are entered, which tells `on_typed`, or put away by cancel, which leaves the row as it was.
     --   row: The row's number, as it was given when the row was added.
     --   typed: The words there to begin with; none for none.

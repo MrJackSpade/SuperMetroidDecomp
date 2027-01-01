@@ -504,13 +504,12 @@ How what the player does becomes what Samus and the menus are told to do, by the
   - A pen reads it at its own depth (`reads_beneath`), or as it was at a depth drawn before its own (`reads_beneath_at`), a copy
     the pens of the look that read that depth share. At `behind_tiles_in_front` that is the room without its tiles in front, as
     what is in sand the cartridge draws over. A pen whose shader reads it without its data saying so reads it as last copied.
-  - No pen of a look shown may copy the picture between a named depth's copy and a pen that reads it, in the order they are
-    drawn: by depth, then the looks' order, then each look's own. The host checks it as a room's looks are loaded and whenever
-    which of them are shown changes, and stops the mod, naming both pens, their looks and their depths
-    (`LookHost.CheckCopies`). With no pen reading a named depth, as with no mod on, nothing is checked.
-  - The game's own things that copy the picture, or draw into its copy (a `CanvasGroup`, or a node that clips what is in it),
-    are not in the check. They lie at the room's liquid, its overlays and the fog, and the X-ray's window just over the tiles in
-    front; none lies between `behind_tiles_in_front` and `tiles_in_front`.
+  - A named depth's copy is kept by a name of its look's (`BackBufferCopy.kept_name`, which our Godot adds, #5976), and each pen
+    that reads it puts it back just before it is drawn (the copy mode `Kept`). So whatever copies the picture between, another
+    look's pen, or the game's own things that copy it or draw into its copy (a `CanvasGroup`, or a node that clips what is in
+    it), does not change what the pen reads. Stock Godot's one copy could not be kept: the host once stopped the mod where two
+    looks, of two mods that know nothing of each other, copied it so, which the player could do nothing about but turn one off.
+    Each kept copy is as large as the display, and lives as long as the look.
 - **A look's passes** (`LookPass`) are how it works out what changes over time, a trail or a surface's waves, in place of a loop
   in code: each a picture of its own that its shader draws anew from what it drew before, once a frame in which the look clock
   has moved. Two pictures are taken in turn, and nothing is read back from the graphics card.

@@ -122,10 +122,6 @@
     }
    }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_down.json",
-   "at": [352, 48]
-  },
   "Backdrop": {
    "kind": "backdrop",
    "picture": "backdrops/{graphics}/station_columns.png"

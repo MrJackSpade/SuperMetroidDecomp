@@ -64,7 +64,7 @@ public readonly partial struct PlayerSettings(IConfiguration configuration)
     public partial string ControlStyle { get; set; }
 
     /// <summary>The scheme of the controls laid over play (#4814): MODERN, the default (#4839), CLASSIC, or a mod's.</summary>
-    [Configuration("Touch:Scheme", Key = "ControlSettings:TouchScheme", Default = Schemes.ModernScheme.Called, Order = 20, Row = typeof(Menus.TouchSchemeRows))]
+    [Configuration("Touch:Scheme", Key = "ControlSettings:TouchScheme", Default = Schemes.ModernScheme.Called, Order = 20)]
     public partial string TouchScheme { get; set; }
 
     /// <summary>The input each of the touch screen's buttons is mapped to by the player, by the control it is for (#4814).</summary>
@@ -72,7 +72,7 @@ public readonly partial struct PlayerSettings(IConfiguration configuration)
     public partial IReadOnlyDictionary<string, string> TouchMappings { get; set; }
 
     /// <summary>How solid every touch control laid over play is (<see cref="Engine.Ui.TouchOverlay"/>).</summary>
-    [Configuration("Touch:TouchOpacity", Row = typeof(Menus.TouchOpacityRows))]
+    [Configuration("Touch:TouchOpacity")]
     public partial int TouchOpacity { get; }
 
     /// <summary>AUTO RUN (#4290): Samus runs without the run held, as in the Game Boy Advance games. Off by default.</summary>
@@ -116,8 +116,8 @@ public readonly partial struct PlayerSettings(IConfiguration configuration)
     /// How the HUD is shown, by the style's name as it is kept: one of the game's own, floating by default (#5252), or a
     /// mod's (<see cref="HudStyles"/>).
     /// </summary>
-    [Configuration("Hud:Style", Key = "DisplaySettings:HudStyle", Default = HudStyles.Floating, Order = 10, Row = typeof(Menus.HudStyleRows))]
-    [Configuration("Hud:Style", Layout = "Modern", Order = 10, Row = typeof(Menus.ModernHudStyleRows))]
+    [Configuration("Hud:Style", Key = "DisplaySettings:HudStyle", Default = HudStyles.Floating, Order = 10)]
+    [Configuration("Hud:Style", Layout = "Modern", Order = 10)]
     private partial string KeptHudStyle { get; set; }
 
     /// <summary>How the HUD is shown, by the style's name: one of the game's own by that name however its letters were kept.</summary>
@@ -132,13 +132,13 @@ public readonly partial struct PlayerSettings(IConfiguration configuration)
     /// carries and her energy in the weapon readout at the bottom right, at the size <see cref="WeaponReadout"/> sets;
     /// CLASSIC shows no readout, and the HUD's top row shows the strip's icons and counts in its place.
     /// </summary>
-    [Configuration("Hud:WeaponSelect", Key = "DisplaySettings:WeaponSelect", Default = WeaponSelectStyle.Modern, Order = 20, Row = typeof(Menus.WeaponSelectRows))]
-    [Configuration("Hud:WeaponSelect", Layout = "Modern", Order = 20, Sub = true, Row = typeof(Menus.ModernWeaponSelectRows))]
+    [Configuration("Hud:WeaponSelect", Key = "DisplaySettings:WeaponSelect", Default = WeaponSelectStyle.Modern, Order = 20)]
+    [Configuration("Hud:WeaponSelect", Layout = "Modern", Order = 20, Sub = true)]
     public partial WeaponSelectStyle WeaponSelect { get; }
 
     /// <summary>The weapon readout (#4813) on the HUD styles that are not the cartridge's: small by default.</summary>
-    [Configuration("Hud:WeaponReadout", Key = "DisplaySettings:WeaponReadout", Default = ReadoutSize.Small, Order = 30, Row = typeof(Menus.WeaponReadoutRows))]
-    [Configuration("Hud:WeaponReadout", Layout = "Modern", Order = 30, Sub = true, Row = typeof(Menus.ModernWeaponReadoutRows))]
+    [Configuration("Hud:WeaponReadout", Key = "DisplaySettings:WeaponReadout", Default = ReadoutSize.Small, Order = 30)]
+    [Configuration("Hud:WeaponReadout", Layout = "Modern", Order = 30, Sub = true)]
     public partial ReadoutSize WeaponReadout { get; }
 
     /// <summary>Whether the weapon readout is shown: with WEAPON SELECT MODERN, at its size; with CLASSIC, not at all (#5363).</summary>

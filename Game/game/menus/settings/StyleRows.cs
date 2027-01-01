@@ -10,6 +10,7 @@ namespace Game.Menus;
 /// STYLE, Samus's scheme of keys and controllers, stepped through the schemes there are; under TAS SYNC the cartridge's,
 /// CLASSIC, whatever is set (#4825). The Mapping page's rows go by the style, so MAPPING is its sub-item (#4454).
 /// </summary>
+[SettingRows("Controls:Style")]
 public sealed partial class StyleRows : SettingsRows, ITakes<SamusSchemes>
 {
     /// <summary>The session's control schemes, handed as this is made.</summary>
@@ -19,7 +20,7 @@ public sealed partial class StyleRows : SettingsRows, ITakes<SamusSchemes>
     void ITakes<SamusSchemes>.Take(SamusSchemes service) => _schemes = service;
 
     /// <summary>The control style set, by its scheme's name.</summary>
-    [Configuration("Controls:Style", Row = typeof(StyleRows))]
+    [Configuration("Controls:Style")]
     private partial string ControlStyle { get; set; }
 
     /// <inheritdoc/>

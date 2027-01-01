@@ -293,7 +293,7 @@ public partial class Hud
         {
             foreach (Icon icon in hud._icons)
             {
-                bool has = Carries(inventory, icon);
+                bool has = Carries((Samus)session.Player, icon);
                 if (has)
                     pen.Picture(icon.Selects == selected ? icon.SelectedPicture : icon.Picture, icon.At);
                 hud._iconControls[icon.Selects].Visible = has;

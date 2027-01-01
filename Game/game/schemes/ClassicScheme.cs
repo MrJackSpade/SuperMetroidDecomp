@@ -65,7 +65,7 @@ public sealed class ClassicScheme(SharedControls shared, Engine.Core.Options opt
         SamusSituation hers = SamusSituation.Of(situation);
         string selected = Armed.SelectedAfter(new GameInput(intents.Held, intents.Pressed), hers, readies: false);
         intents.Give(Armed.ShotOf(selected, hers.Form), inputs[GameAction.Attack.Name]);
-        if (selected == Equipment.XrayScope)
+        if (Equipment.IsLookedThrough(selected))
             intents.Give(Actions.UseXray, inputs[Actions.Run.Name]);
     }
 }

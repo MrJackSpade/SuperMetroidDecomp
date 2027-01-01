@@ -1,0 +1,10 @@
+{
+ "icons": {
+  "scanner": {
+   "x": 184,
+   "y": 8,
+   "picture": "hud/hud_scanner_icon_deselected.png",
+   "selected_picture": "hud/hud_scanner_icon_selected.png"
+  }
+ }
+}

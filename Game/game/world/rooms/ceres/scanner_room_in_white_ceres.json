@@ -1,0 +1,270 @@
+{
+ "tile_size": 16,
+ "backdrop": "000000",
+ "graphics": "white_ceres",
+ "tiles": {
+  "#": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/2.png"
+  },
+  "(": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/43.png"
+  },
+  ")": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/70.png"
+  },
+  ".": {
+   "kind": "empty"
+  },
+  "1": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/262.png",
+   "seen": ""
+  },
+  "2": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/263.png",
+   "seen": ""
+  },
+  "3": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/263.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "4": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/262.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "A": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/24.png"
+  },
+  "B": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/25.png"
+  },
+  "C": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/56.png"
+  },
+  "D": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/57.png"
+  },
+  "]": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/102.png"
+  },
+  "^": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/1.png"
+  },
+  "`": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/33.png"
+  },
+  "a": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/354.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "b": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/353.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "c": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/352.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "d": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/387.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "e": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/386.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "f": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/385.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "g": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/384.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "h": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/420.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "i": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/419.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "j": {
+   "kind": "slope",
+   "picture": "tiles/white_ceres/418.png",
+   "turn": 1,
+   "solid": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "share": 192,
+   "holds": "middle"
+  },
+  "k": {
+   "kind": "slope",
+   "picture": "tiles/white_ceres/417.png",
+   "turn": 1,
+   "solid": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16
+   ],
+   "share": 192,
+   "holds": "middle"
+  },
+  "l": {
+   "kind": "empty",
+   "picture": "tiles/white_ceres/452.png",
+   "turn": 1,
+   "seen": ""
+  },
+  "m": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/264.png",
+   "turn": 2
+  },
+  "n": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/265.png",
+   "turn": 2
+  },
+  "o": {
+   "kind": "slope",
+   "picture": "tiles/white_ceres/450.png",
+   "turn": 1,
+   "solid": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16
+   ],
+   "share": 192,
+   "holds": "middle"
+  },
+  "p": {
+   "kind": "slope",
+   "picture": "tiles/white_ceres/484.png",
+   "turn": 1,
+   "solid": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "share": 192,
+   "holds": "middle"
+  },
+  "q": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/516.png",
+   "turn": 1
+  },
+  "v": {
+   "kind": "solid",
+   "picture": "tiles/white_ceres/1.png",
+   "turn": 3
+  }
+ },
+ "rows": [
+  "################",
+  "##mnmnmnmnm#####",
+  "().1234....`vvvv",
+  "(]..............",
+  "()..............",
+  "(].........abc..",
+  "()........defg..",
+  "(].......hijk^^^",
+  "()..AB...ljo####",
+  "(]..CD...po#####",
+  "^^^^^^^^^q######",
+  "################",
+  "################",
+  "################",
+  "################",
+  "################"
+ ]
+}

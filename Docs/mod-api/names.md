@@ -126,6 +126,7 @@ The questions a condition can ask.
 | `item_taken` | Has the player taken an item in this room since it was set up? It is about nothing named. |
 | `block_broken` | Is the block at a place in this room broken, nothing solid there now? The place, "x,y" in pixels from the room's top left, is what the condition is about: a part of a room hidden until the block that opens the way to it is broken. |
 | `layer_on` | Is the named layer of this room on (room layer)? One asked to be switched during an update is as it was until the update ends. |
+| `play_is_held` | Is play held to the game's own (holds play to its own)? It is about nothing named: for what a room has beyond the game it is made after. |
 
 ## Decisions
 
@@ -198,6 +199,7 @@ The names of the equipment Samus can own and switch on, as the inventory, data f
 | `wave_beam` | The wave beam. |
 | `spazer` | The spazer. |
 | `plasma_beam` | The plasma beam. |
+| `scanner` | The scanner, this game's own and none of the cartridge's: it is looked through as the X-ray scope is, and reads the creature its beam rests on (creature scan), but sees nothing the room hides. The scope takes its place, and reads them too for a Samus who found it; for one who did not, the scope is the cartridge's alone. |
 | `reserve_tank` | The reserve tanks. Switched on, they refill Samus's energy by themselves when it runs out. |
 | `hyper_beam` | The hyper beam, which Samus is given in her last fight and never collects or switches herself; her beam's data says what it fires while this is on. |
 
@@ -562,6 +564,7 @@ The names of the sounds this game's code asks for, each the name of its file in 
 | `enemy_contact_kill` | Samus's body striking an enemy. |
 | `room_enemy_frozen` | An enemy being frozen. |
 | `samus_menu_cursor` | A menu's cursor moving. |
+| `samus_menu_confirm` | Something chosen in a menu, and a creature scanned. |
 | `samus_map_scroll` | Going back a page of a menu, in the menus' modern look: the map's scrolling, as short as the cursor's and lower. |
 | `samus_map_expand` | The settings' sheet dropping over the pause screen: the map opening out, which rises. |
 | `samus_map_return` | The settings' sheet going back up: the map closing in, which falls. |

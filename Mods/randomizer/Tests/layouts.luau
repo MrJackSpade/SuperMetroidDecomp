@@ -41,6 +41,7 @@ function Layouts.map(worker, at: number, joined: boolean)
 	end
 	local map = Maps.map(pool, at)
 	local leads, places = Maps.leadsIn(map, exits), Maps.placesOf(map)
+	Maps.layTheRest(pool, world, leads, places)
 	local _, _, items = Generate.authored(world)
 	local laid = { leads = {}, items = {}, places = {}, shapes = {}, joined_at = {} }
 	if joined then

@@ -131,6 +131,9 @@ function Generate.run(worker, chosen)
 		local map = if rooms == "map" then Maps.map(pool, random:below(#pool.maps) + 1) else nil
 		local worldLeads = if map then Maps.leadsIn(map, exits) else authoredLeads
 		local places = if map then Maps.placesOf(map) else authoredPlaces
+		if map then
+			Maps.layTheRest(pool, world, worldLeads, places)
+		end
 		local leads = if rooms == "areas"
 			then Areas.leads(logic, world, worldLeads, function(room)
 				return places[room].area

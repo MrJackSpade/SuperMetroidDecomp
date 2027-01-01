@@ -111,7 +111,7 @@ public abstract partial class ModsMode
             case Page.InstalledMod:
                 InstalledMod mod = Mods.Find(KeyShown());
                 Add(Data.Controls.Y, "mods_uninstall", Act.Uninstall);
-                if (mod.Unread is not null || mod.Manifest.Source is null)
+                if (mod.Unread is not null || mod.Source is null)
                     Add(Data.Controls.X, "mods_reload", Act.Reload);
                 else if (UpdateOf(mod) is not null)
                     AddLit(Data.Controls.X, "mods_update", Act.Update);

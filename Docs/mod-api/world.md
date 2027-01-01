@@ -498,6 +498,7 @@ A kind of item: what it grants, and how it is shown and announced.
 | `fanfare` | text; may be left out | Its fanfare. |
 | `message_hold_updates` | a whole number; may be left out | How many updates its message is held. |
 | `sound` | text; may be left out | Its sound. |
+| `uncounted` | true or false; may be left out | Whether it is left out of the share of the world's items found, for one a game can be finished whole without; counted where not given. |
 | `brief_sound` | text; may be left out | The sound it is announced by where it is announced briefly, with no fanfare. |
 | `brief_sound_channel` | text; may be left out | The channel its brief sound is heard on; the items' own when not given. |
 | `in_shell` | a [ItemInShellData](#iteminshelldata); may be left out | How it is heard when held in a shell; as anywhere else when not given. |
@@ -622,7 +623,7 @@ What a mod that reaches its host (host) may send and be sent over its connection
 
 ## ModManifestData
 
-A mod's manifest, `mod.json` at the top of its archive or folder: what the mod is, who made it, where it is updated from, the options the player switches in it, and the tags and preview pictures it is shown with. A mod has no version. A name it does not know is passed over, as the manifests of mods installed by games before 2.1.0 give their version and the game versions they were made for.
+A mod's manifest, `mod.json` at the top of its archive or folder: what the mod is, who made it, the options the player switches in it, and the tags and preview pictures it is shown with. It is the mod's one manifest, which its creator gives and the game only reads, a mod installed from a repository's as much as any: the game writes nothing in it, and keeps what it knows of a mod beside it (installed mod data). A mod has no version. A name it does not know is passed over, as the manifests of mods installed by games before 2.1.0 give their version and the game versions they were made for.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
@@ -633,25 +634,14 @@ A mod's manifest, `mod.json` at the top of its archive or folder: what the mod i
 | `api` | a whole number; may be left out | The version of what the game offers mods' code that the mod's code is written for; null for a mod with no code. |
 | `requires` | a list, each text; may be left out | The mods, by their ids, it needs switched on beside it; none for a mod that needs none. |
 | `conflicts` | a list, each text; may be left out | The mods, by their ids, it cannot be switched on beside; none for a mod that has none. |
-| `source` | text; may be left out | The GitHub repository whose `Mods` folder holds it, `owner/repository`, which it is updated from; none for a mod with no source to update from. The game writes it for a mod it installs from a repository. |
-| `revision` | a whole number; may be left out | Its revision in source as it was installed, which the repository's list of its mods gives: the repository holds an update of it where its revision there is later. None for a mod not installed from a repository. The game writes it with source. |
 | `options` | a list, each a [ModOptionData](#modoptiondata); may be left out | The parts of it the player switches on and off on their own (mod option data), in the order the mod's page lists them: an option higher in the list is laid over those below it. None for a mod that has none. |
 | `settings` | an object, each name with text; may be left out | The options, by their ids, the game's settings show too, each with the tab of them it is shown on: the same switch as on the mod's page. Only an option of look or sound is shown there. None for a mod with none. |
 | `host` | text; may be left out | The one host its code may reach: an exact hostname, as `example.com`, with no wildcard, no port and no address in figures, reached over `wss` and `https` on port 443 alone. None for a mod that reaches nothing. It gives its caps beside it, and the player approves both before its code may reach it. |
 | `caps` | a [ModCapsData](#modcapsdata); may be left out | What it may send and be sent over its connection to its host; given exactly where it gives a host. |
 | `storage` | a whole number; may be left out | How many bytes its store of its own may hold, keys and values as UTF-8, which the player approves and the game holds it to; none for a mod with no store. |
+| `source` | text; may be left out | The GitHub repository whose `Mods` folder publishes it, `owner/repository`, which a copy installed from elsewhere, as from a file, is updated from; none for a mod its creator publishes nowhere. The creator gives it; the game writes nothing here, and keeps the repository a mod was installed from in its own list (source). |
 | `tags` | a list, each text; may be left out | The words it is found by, as the MODS page shows them and as its search and its TAG go by; none for a mod that gives none. |
 | `previews` | a list, each text; may be left out | Its preview pictures, in the order the MODS page shows them, each by its path in the mod: a PNG. One larger than the game's standard screen is shown by its middle. None for a mod that gives none. |
-
-## ModNeedsData
-
-What a repository's mod needs to be played with, `needs.json` in its `Release` folder: what its manifest says of it once it is installed. None for a mod that needs nothing.
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `api` | a whole number; may be left out | The version of what the game offers mods' code that its code is written for (api). |
-| `requires` | a list, each text; may be left out | The mods it needs switched on beside it (requires). |
-| `conflicts` | a list, each text; may be left out | The mods it cannot be beside (conflicts). |
 
 ## ModOptionData
 
@@ -675,7 +665,7 @@ What a mod is shown by where the player looks through their mods: a scene played
 
 ## ModRepositoryData
 
-A repository's list of its mods, `Mods/mods.json`: each mod it holds, by its id. A mod has no versions: its files are in `Mods/<id>/Release/`, as they are now, and what else is kept in `Mods/<id>/`, beside `Release`, is never downloaded. What a mod needs beside it is in that folder (mod needs data).
+A repository's list of its mods, `Mods/mods.json`: each mod it holds, by its id. A mod has no versions: its files are in `Mods/<id>/Release/`, as they are now, and what else is kept in `Mods/<id>/`, beside `Release`, is never downloaded. What the mod is, its own manifest says, `mod.json` in that folder.
 
 | Value | Written as | What it is |
 | --- | --- | --- |

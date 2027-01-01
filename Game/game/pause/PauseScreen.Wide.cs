@@ -28,7 +28,14 @@ public partial class PauseScreen
     {
         // A window set to another shape reaches another way: the frame is drawn again for it.
         if (_wide is not null && WideBy() != _wideBy)
-            ShowWide();
+        {
+            // The log is laid by how wide it is, and is laid again.
+            if (_pageShown == Page.Log)
+                ShowPage(Page.Log);
+            else
+                ShowWide();
+        }
+
         ShowMotion();
     }
 
@@ -48,7 +55,7 @@ public partial class PauseScreen
 
         _wideBy = WideBy();
         PauseMap map = MapPage();
-        int by = _pageShown == Page.Map && map.ShownArea.Length > 0 ? _wideBy : 0;
+        int by = _pageShown is Page.Map or Page.Log && map.ShownArea.Length > 0 ? _wideBy : 0;
         map.Widen(by);
 
         if (by == 0)

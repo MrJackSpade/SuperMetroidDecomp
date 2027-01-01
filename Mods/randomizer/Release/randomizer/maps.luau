@@ -78,6 +78,45 @@ function Maps.placesOf(map)
 	return places
 end
 
+-- Lays what the pool knows nothing of, as a mod puts it in the world. An exit into or out of a room the pool does not name
+-- leads where it is authored to, unless the map leads it somewhere; one between two rooms of the pool is left out as the pool leaves it, as Pseudo Plasma Spark's
+-- side passage is. A room it does not name lies from one it leads to that is laid as it was authored to lie from it, where they
+-- are authored in one area, and otherwise where it is authored to; it is marked as added, and joins no areas (Maps.offsets).
+function Maps.layTheRest(pool, world, leads, places)
+	local known, authored = {}, {}
+	for _, room in pool.rooms do
+		known[Common.sceneOf(room)] = true
+	end
+	for _, room in world.rooms do
+		authored[room.scene] = room
+	end
+	local ways = {}
+	for _, exit in world.exits do
+		local name = Common.exit(exit.room, exit.name)
+		if exit.leads_to_room and not leads[name] and not (known[exit.room] and known[exit.leads_to_room]) then
+			leads[name] = Common.exit(exit.leads_to_room, exit.leads_to_exit)
+			table.insert(ways, exit)
+		end
+	end
+	-- From the rooms laid outward, until no more is reached.
+	local more = true
+	while more do
+		more = false
+		for _, exit in ways do
+			local here, there, laid = authored[exit.room], authored[exit.leads_to_room], places[exit.leads_to_room]
+			if laid and not known[exit.room] and not places[exit.room] and here.area == there.area then
+				places[exit.room] = { area = laid.area, x = laid.x + here.map_x - there.map_x, y = laid.y + here.map_y - there.map_y, added = true }
+				more = true
+			end
+		end
+	end
+	for _, room in world.rooms do
+		if not known[room.scene] and not places[room.scene] then
+			places[room.scene] = { area = room.area, x = room.map_x, y = room.map_y, added = true }
+		end
+	end
+end
+
 -- Where the whole map's cells begin, as each area's own map leaves room for the HUD's map about its edges.
 local FirstX, FirstY = 2, 1
 
@@ -134,7 +173,7 @@ function Maps.offsets(world, leads, places, shapes)
 		local door, other = doors[from], partner and doors[partner]
 		if door and other and leads[partner] == from then
 			local here, there = places[door.room], places[other.room]
-			if here.area ~= there.area and #here.area > 0 and #there.area > 0 then
+			if not here.added and not there.added and here.area ~= there.area and #here.area > 0 and #there.area > 0 then
 				local elevator = (door.way == "down" or door.way == "up") and (door.samus_step == 0 or other.samus_step == 0)
 				local hx, hy = endCell(door, elevator)
 				local tx, ty = endCell(other, elevator)
@@ -168,7 +207,7 @@ function Maps.offsets(world, leads, places, shapes)
 
 	local zebes = {}
 	for _, place in places do
-		if #place.area > 0 and place.area ~= Ceres then
+		if #place.area > 0 and place.area ~= Ceres and not place.added then
 			zebes[place.area] = true
 		end
 	end

@@ -3837,6 +3837,64 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A Chozo statue whose requirement she has not met refuses the ball that rests in its hand (#5943): it plays its
+    /// refusal once and sits idle again, holding nothing of her, and does not refuse her again until she has left its
+    /// hand and come back. Each statue, the Wrecked Ship's before Phantoon's defeat and Lower Norfair's without the Space
+    /// Jump, in the game's rooms; Lower Norfair's hand is cleared of its power bomb blocks first, as the check above does.
+    /// </summary>
+    [Check]
+    public void ChozoHandsRefuseABallOnceEachTimeItComesToRest()
+    {
+        foreach (bool ship in new[] { true, false })
+        {
+            string where = ship ? "Wrecked Ship" : "Lower Norfair";
+            using var play = new GlitchPlay(ship ? "rooms/wrecked_ship/bowling_alley.room" : "rooms/norfair/acid_statue.room",
+                PixelPosition.FromWhole(40, 40), Facing.Right);
+            Samus samus = play.Samus;
+            Game.Enemies.ChozoStatue statue = play.Room.Enemies.OfType<Game.Enemies.ChozoStatue>().Single();
+            PixelRect hand = statue.GetNode<Engine.Collision.Collider>("Hand").RoomRect;
+            play.Room.Terrain.TakeHit(new Hit(0, HitSide.Player, new HitKind(HitKinds.PowerBomb)), new PixelRect(hand.Left - 64, hand.Top - 64, 160, 128), atOnce: true);
+            play.Step();
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Facing = Facing.Right;
+
+            void RestOnHand()
+            {
+                samus.ChangeState(new CrawlingState());
+                samus.Position = PixelPosition.FromWhole(hand.Left + hand.Width / 2, hand.Top - samus.HalfHeight);
+                samus.BeGivenSpeed(PixelVelocity.Zero);
+            }
+
+            int Refusals(int updates)
+            {
+                int begun = 0;
+                string was = statue.Playing;
+                for (int update = 0; update < updates; update++)
+                {
+                    play.Step();
+                    Expect.False(samus.State is HeldState, $"{where}: the statue that refuses her does not hold her");
+                    if (statue.Playing == "refused" && was != "refused")
+                        begun++;
+                    was = statue.Playing;
+                }
+
+                return begun;
+            }
+
+            RestOnHand();
+            Expect.Equal(1, Refusals(120), $"{where}: it refuses her once as she comes to rest in its hand, however long she lies there");
+            Expect.Equal("idle", statue.Playing, $"{where}: it sits idle again after refusing her");
+            Expect.Equal(hand.Top, samus.BodyRect.Bottom, $"{where}: she still lies in its hand");
+
+            // She leaves its hand, and comes back to rest in it.
+            samus.Position = PixelPosition.FromWhole(hand.Left + hand.Width / 2, hand.Top - samus.HalfHeight - 24);
+            play.Step();
+            RestOnHand();
+            Expect.Equal(1, Refusals(60), $"{where}: it refuses her again when she comes back to rest in its hand");
+        }
+    }
+
+    /// <summary>
     /// Plays the cases of one of Classic's wall check probes at the check's own distance: at one of 17 gaps from the
     /// block in row 8 of column 6 (9 when she faces right), with a solid block over or under it or neither, at three
     /// parts of a pixel across, as <see cref="FeelTowardTheBlock"/> plays them. What stands on the block (<paramref name="furnish"/>) is

@@ -32,6 +32,15 @@
     "from": "middle",
     "updates": 16
    }
+  },
+  "scanner": {
+   "picture": "hud/readout/scanner.png",
+   "lit_picture": "hud/readout/scanner_lit.png",
+   "colour": "8cef10",
+   "meter": {
+    "from": "middle",
+    "updates": 16
+   }
   }
  },
  "beams": [

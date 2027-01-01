@@ -560,7 +560,7 @@ public sealed partial class ExampleModChecks
     [Check]
     public void APageOfAModsOwnIsCode()
     {
-        using var play = new ModPlaying(static () => new ScriptedPage("pages/example_hints.json", "example"), new ProjectMod("example", "code"));
+        using var play = new ModPlaying(static () => ScriptedPageScreen.Of("pages/example_hints.json", "example"), new ProjectMod("example", "code"));
         play.Press(GameAction.MenuDown);
         play.Press(GameAction.Confirm);
         // What the page says stands beside the row it is said of.

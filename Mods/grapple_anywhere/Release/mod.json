@@ -1,0 +1,11 @@
+{
+  "id": "grapple_anywhere",
+  "name": "Grapple Anywhere",
+  "author": "MrJackSpade",
+  "description": "The Grapple Beam takes hold of any wall, ceiling or floor.",
+  "api": 1,
+  "tags": [
+    "weapons",
+    "code"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+ "tiles": {
+  ".": {
+   "kind": "empty"
+  },
+  "S": {
+   "kind": "empty",
+   "picture": "tiles/blue_ceres/73.png",
+   "seen": ""
+  },
+  "T": {
+   "kind": "empty",
+   "picture": "tiles/blue_ceres/174.png",
+   "seen": ""
+  },
+  "U": {
+   "kind": "empty",
+   "picture": "tiles/blue_ceres/175.png",
+   "seen": ""
+  },
+  "v": {
+   "kind": "solid",
+   "picture": "tiles/blue_ceres/1.png",
+   "turn": 3
+  }
+ },
+ "patches": {
+  "scanner_doorway": {
+   "column": 0,
+   "row": 18,
+   "rows": [
+    "vv",
+    "..",
+    "..",
+    "..",
+    ".."
+   ]
+  },
+  "scanner_doorway_frame": {
+   "column": 2,
+   "row": 19,
+   "rows": [
+    "ST",
+    "U.",
+    "U.",
+    "ST"
+   ]
+  }
+ }
+}

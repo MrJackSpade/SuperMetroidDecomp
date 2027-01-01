@@ -24,6 +24,15 @@ public partial class PauseScreen
     /// <summary>What <see cref="Objectives"/> made; null until it is first asked for.</summary>
     private PauseObjectives? _objectives;
 
+    /// <summary>The page of the scan log.</summary>
+    private PauseLog Log => _log ??= new PauseLog(Session, OptionsDress, Sound);
+
+    /// <summary>What <see cref="Log"/> made; null until it is first asked for.</summary>
+    private PauseLog? _log;
+
+    /// <summary>Whether the ring has the scan log: for a Samus with the scanner, where the area has a map, whose frame the page is laid in.</summary>
+    private bool HasLog => Log.Any && _mapPage is { HasMap: true };
+
     /// <summary>The slide of a page turned: whether the page showing is held to slide away, which way, and how far the page turned to has slid in.</summary>
     private readonly PauseSlide _slide = new();
 
@@ -48,7 +57,7 @@ public partial class PauseScreen
     }
 
     /// <summary>The page of this screen whose button is lit: the equipment for any but the map and the objectives.</summary>
-    private Page LitPage => _lit switch { Named.Map => Page.Map, Named.Objectives => Page.Objectives, _ => Page.Equipment };
+    private Page LitPage => _lit switch { Named.Map => Page.Map, Named.Objectives => Page.Objectives, Named.Log => Page.Log, _ => Page.Equipment };
 
     /// <summary>The page the ring begins with: the map, or the equipment where the area has none.</summary>
     private Named FirstPage => _mapPage is { HasMap: true } ? Named.Map : Named.Equipment;
@@ -84,6 +93,8 @@ public partial class PauseScreen
         _lit = (forward, _pageShown) switch
         {
             (true, _) => Objectives.Any ? Named.Objectives : FirstPage,
+            (false, _) when HasLog => Named.Log,
+            (null, Page.Log) => Named.Log,
             (false, _) or (null, Page.Equipment) => Named.Equipment,
             (null, Page.Objectives) => Named.Objectives,
             _ => Named.Map,
@@ -112,12 +123,13 @@ public partial class PauseScreen
         {
             Page.Objectives => Named.Objectives,
             Page.Equipment => Named.Equipment,
+            Page.Log => Named.Log,
             _ => Named.Map,
         };
         ShowFrame();
-        // The objectives are words, which may be another language's now.
-        if (_pageShown == Page.Objectives)
-            ShowPage(Page.Objectives);
+        // The objectives and the log are words, which may be another language's now.
+        if (_pageShown is Page.Objectives or Page.Log)
+            ShowPage(_pageShown);
         return this;
     }
 
@@ -275,7 +287,7 @@ public partial class PauseScreen
     }
 
     /// <summary>
-    /// The pages L and R turn through, in order: the map where the area has one, the equipment, the options (#4438), and the
+    /// The pages L and R turn through, in order: the map where the area has one, the equipment, the scan log for a Samus with the scanner, the options (#4438), and the
     /// objectives in a game with any (#5068). Where L is the settings' own (<see cref="SettingsBar"/>) the options are not among them.
     /// </summary>
     private List<Named> Ring()
@@ -283,6 +295,8 @@ public partial class PauseScreen
         List<Named> ring = [Named.Equipment];
         if (_mapPage is { HasMap: true })
             ring.Insert(0, Named.Map);
+        if (HasLog)
+            ring.Add(Named.Log);
         BarNow.AddOptions(ring);
         if (Objectives.Any)
             ring.Add(Named.Objectives);
@@ -307,6 +321,15 @@ public partial class PauseScreen
         Node2D page = _page ?? throw NotShown();
         OpeningData opening = Data().Map.Opening;
         Objectives.Show(page, new Rect2(opening.X, opening.Y, opening.Width, opening.Height), Backdrop);
+    }
+
+    /// <summary>Shows the page of the scan log, in the opening the map shows through, as wide as the map's.</summary>
+    private void ShowLog()
+    {
+        OpeningData opening = Data().Map.Opening;
+        Box gap = ScreenData().Objectives.NameGap;
+        Log.Show(_page ?? throw NotShown(), new Rect2I(gap.Left, gap.Top, gap.Width, gap.Height),
+            new Rect2I(opening.X - _wideBy, opening.Y, opening.Width + 2 * _wideBy, opening.Height), Backdrop);
     }
 
     /// <summary>Shows one of this screen's pages.</summary>
@@ -334,6 +357,12 @@ public partial class PauseScreen
         if (shown == Page.Objectives)
         {
             ShowObjectives();
+            return;
+        }
+
+        if (shown == Page.Log)
+        {
+            ShowLog();
             return;
         }
 

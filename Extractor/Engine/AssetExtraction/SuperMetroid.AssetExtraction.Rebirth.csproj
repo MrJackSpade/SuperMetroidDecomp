@@ -17,6 +17,7 @@
     <!-- The translations made by hand, each a language the game offers beside the cartridge's two (#4834): adding a file
          here adds a language. -->
     <CarriedFile Include="Languages/*.json" CarriedAs="Languages.%(Filename)%(Extension)" />
+    <CarriedFile Include="ScanTexts/*.json" CarriedAs="ScanTexts.%(Filename)%(Extension)" />
     <!-- The styles of lettering the cartridge's letterings are completed from (#4834): written from Patrick H. Lauke's
          FontStruct collection by Tools/Fonts (write-styles), and drawn for the game (thin, narrow). -->
     <CarriedFile Include="Styles/*.txt" CarriedAs="Styles.%(Filename)%(Extension)" />

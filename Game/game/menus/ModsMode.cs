@@ -632,7 +632,7 @@ public abstract partial class ModsMode(string? opens, Func<GameMode>? back) : Ga
                 string page = Key(row), of = KeyShown();
                 ScreenFade fade = _fade ?? throw NotShown();
                 fade.FadeOut(fade.Levels);
-                _afterFade = () => new ScriptedPage(page, of);
+                _afterFade = () => ScriptedPageScreen.Of(page, of);
                 return;
             case Act.Details:
                 _from = _page;

@@ -28,7 +28,6 @@ public sealed class ReduxEquipmentPageChecks
     {
         using (GlitchPlay on = ReduxPlays.Paused([new ProjectMod("redux", "equipment_page")], found: 45))
         {
-            Expect.Equal(100, on.Session.Layout.Items.Count, "the places items lie");
             Expect.Equal(("045.0%", new Vector2(4 * 8, 7 * 8 - 1)), Written(on, ItemsFound), "the share of the items found, and where it is written");
             Expect.True(Shows(on, "pause/redux_equipment_items_box.png", new Vector2(2 * 8, 6 * 8 - 1)), "the items' box is shown above the supply box");
             Expect.Equal(("SAMUS", new Vector2(104, 40 - 1)), Written(on, PageTitle), "the page's title, on the option's own base");

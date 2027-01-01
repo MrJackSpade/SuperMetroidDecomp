@@ -31,11 +31,11 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [seen_remains](#seen_remains) | What an enemy left where it died as a look sees it, as remains a look draws in place of (`draw_` and the name of its death's file): where they lie, where the middle of the picture they show is, and whether something of the game's shows the death another way, and nothing to change. |
 | [seen_room](#seen_room) | The room a look is shown in, as the look sees it: it can be asked what is so and changed in nothing. It is the same one each time it is asked for. |
 | [seen_shot](#seen_shot) | A shot as a look sees it, as a beam's shot a look loads in place of the game's look of, or a shot a look draws in place of: where it is, where its picture is, the picture itself, and which of its timelines it plays and which step of that it shows, and nothing to change. |
-| [job](#job) | Work a way to play's code has done off the game's own thread: one of its functions, run in a state of the code of its own that reaches only what it is given, the worker (i job worker), and the values it was given. The game goes on while it works, so it is not code that hangs the game, whose notice (hung script) would stand over a game that answers: the player stops it by leaving the way to play that ran it (stop), and it fails there as stopped code does. |
-| [random](#random) | Chance drawn from a seed: the same seed draws the same numbers, in the same order. |
+| [job](code-job.md) | Work a way to play's code has done off the game's own thread, as its code is given it: it says when it is done and what it gave (mode job work). |
+| [random](code-random.md) | Chance drawn from a seed: the same seed draws the same numbers, in the same order. |
 | [scripted_enemy](code-scripted_enemy.md) | An enemy whose behaviour is a mod's code: everything an enemy has is the base's, and each thing a particular enemy adds is asked of the code its data names, by the function of its name. A function the code leaves out does as the base does. Its definition names this class's scene, and its `colliders` are whatever the definition gives, each with the role of its name. |
 | [scripted_object](code-scripted_object.md) | A thing in a room whose behaviour is a mod's code: it moves and shows its timelines as any creature of a room does, hurts nothing and cannot be hurt, and each thing it adds is asked of the code its data names. It is told words as anything that can be told is. |
-| [state](#state) | A state of the player's that is a mod's code, the file `file`, which other code puts the player in: nothing moves them in it but what the code does, until it is finished with and they are at rest again. |
+| [state](code-state.md) | A state of the player's that is a mod's code, which other code puts the player in (`enter_state`): nothing moves them in it but what the code does, until it is finished with and they are at rest again. The code takes the place of any member it has a function for: `enter`, `move` and `exit` are the state's own, given the player. |
 | [seen_countdown](#seen_countdown) | A countdown over play as a look of the HUD sees it that draws in its place: what is left of it, and nothing to change. |
 | [seen_drips](#seen_drips) | The game's water dripping from a ceiling as a look that takes its place sees it: where its drips hang, as the game drips from them, and nothing to change. |
 | [seen_fog](#seen_fog) | The game's fog through a room, or its low haze over the room's floors, as a look that takes its place sees it: whether it is a low haze, how it drifts, as its data file has it, and where the ground lies beneath each tile, as the game works that out for a low haze; and nothing to change. |
@@ -44,7 +44,7 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [seen_steam_vent](#seen_steam_vent) | A steam vent as a look that draws in its place sees it: where it is, what it is, whether it jets now and which way, as the vent knows it (steam vent), and nothing to change. |
 | [room](#room) | One room of the game: a scene. It owns its terrain, everything placed in it, its collision, and the lists of what is alive in it. It sets itself up when entered, steps everything in it in a fixed order, and forgets everything when it is left; only facts recorded in progress survive. It holds no enemy's or object's behaviour. |
 | [object](code-object.md) | A placed, interactive fixture of a room that is not an enemy. It owns its place, its colliders, its own state and its settings, and manages its own reaction to the player, to hits and to progress. It changes nothing else except through that thing's own methods. |
-| [sequence](#sequence) | A scripted sequence belonging to one room. It owns its own timeline, and at the right moments tells the room's objects, terrain, effects and camera what to do through their own methods. It holds no behaviour that belongs to something in the room. It starts when it is told to "start", or by itself as the room is set up if its condition holds or the room was entered at the entry point it names. |
+| [sequence](code-sequence.md) | A scripted sequence belonging to one room. It owns its own timeline, and at the right moments tells the room's objects, terrain, effects and camera what to do through their own methods. It holds no behaviour that belongs to something in the room. It starts when it is told to "start", or by itself as the room is set up if its condition holds or the room was entered at the entry point it names. A mod's code may take the place of any member of one whose code it is (scripted sequence). |
 | [seen_crumble_dust](#seen_crumble_dust) | The dust falling from one of the pictures of an enemy crumbling to dust (dust crumble), as the look that takes its place sees it: the piece it falls from, and nothing to change. |
 | [seen_glass_tube](#seen_glass_tube) | Maridia's glass tube as a look that draws in its place sees it: the pictures its shards show now, as the tube shows them, and nothing to change. |
 | [samus](code-samus.md) | What colours her. Once an update, after she has moved and just before she is shown, each of her glows moves on while what makes it glow holds, and the colouring her suit shows is chosen from what she is doing: the first that holds of her suit's glow as she appears where a saved game is taken up, a drained Samus's glow in the hyper beam's colours, the flash of whatever drains her, a hurt's flash, the shine's glow, the screw attack's glow, the speed booster's, a shot's glow and a full charge's pulse; with none, the colours of the suit she wears. Nothing sets her suit's colouring anywhere else while she is played. A hurt's flash is read from the hurt's own count. |
@@ -53,9 +53,9 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [seen_energy](#seen_energy) | Her energy as a look of the HUD sees it that draws its tanks in the game's place: the tanks the game would have drawn, the two figures it draws, and nothing to change. |
 | [seen_power_bomb](#seen_power_bomb) | A power bomb as a look sees it, as the look that draws its blast in the game's place does (`draw_power_bomb_blast`): where it lies, its fuse, its blast's step and the oval, colour and reach of each step of the blast it plays, and nothing to change. |
 | [seen_shinespark](#seen_shinespark) | Samus's shinespark as a look sees it, as the look that shows it in the game's place does (`draw_shinespark`): whether it winds up, flies or has crashed, the way it flies, where she is and the picture she shows; and nothing to change. |
-| [worker](#worker) | What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked. |
+| [worker](code-worker.md) | What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked. Mods' code may take the place of any member of it. |
 | [mode](#mode) | A way to play that is a mod's code: chosen as a new game begins (ways to play mode), it has the screen until it begins a game of its own, with what it has given her and in the room it says, or goes to the title. Its code may write on a black screen, or add rows as a mod's page does (scripted rows), headed by its name, whose BACK goes to the ways to play again. It may read the world and the content's data, and do its work as a job off the game's own thread (mode job); the game it begins may be laid out anew (mode layout), which is all play reads of it: play never calls the code. |
-| [page](#page) | A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again. |
+| [page](code-page.md) | A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again. Its code takes the place of any member it has a function for; it is made by of, as the class whose members its code answers. |
 | [air_turning_state](code-air_turning_state.md) | Turning around in the air. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's move values; each update of the turn ends their momentum. The turn does not land, is not cut short, and does not lose its upward speed against a ceiling; when its time is up the jump or the fall it came from goes on, a jump aiming level in the stance of steering the way the player now faces, and one begun aiming diagonally down aiming straight down. |
 | [boss](code-boss.md) | A boss: an enemy whose fight has music of its own, and music for when it is won. Each is asked for by the boss at the moment of its fight that is its own (ask fight music, ask victory music); one not named is not asked for, and the music playing goes on. |
 | [changing_posture_state](code-changing_posture_state.md) | Passing from one posture to another: crouching down, standing up, taking the low form or leaving it, where the game gives the change a length. The body takes its new form at once. For as long as the change lasts the input is not asked and the player moves across only as far as a dash carries them. Through a change between crouching and standing they can attack, aiming as they did when it began; through one into or out of the low form they cannot. A change into or out of the low form made in the air goes on falling, unless the player is adrift, who is pressed down as one on the ground is. Then the state it leads to follows. |
@@ -79,6 +79,7 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [valued_projectile](code-valued_projectile.md) | A projectile with values of its own kind in a data file: the base of every kind that reads one. It reads them as it is launched, before its kind is told so (on launched), so a kind only says what class its values are and uses them. |
 | [wall_jumping_state](code-wall_jumping_state.md) | Jumping off a wall: the player leaves it with no speed of their own across, facing as they did, gains speed by the wall jump's own move values without having to steer, and carries on so for as long as the jump is held. The game's player says when a wall has been found to jump from, and enters it. The jump's taller body is fitted as the state is entered, as any taller form is. |
 | [online](code-online.md) | A mod's online code: the file `code/online/` and the mod's id, `.luau`, run because the mod is on, one for each such mod. It is stepped once each update on the game's own clock, in every mode, in the menus, on the pause screen and between rooms as much as in play, so that it may keep a connection alive; it is told what came over its connection as it is stepped, before `step`. Its code takes the place of any member it has a function for. It reaches its host and its store only once the player has allowed the mod them, and it shares text with the mod's looks, which see the game, by key (`share`, `shared`), so that what a look sees may be sent, and what is received drawn. Nothing of play is reached from it, and it is not run while play is held to the game's own, nor while a recording is played. |
+| [scripted_sequence](code-scripted_sequence.md) | A sequence of a room that is a mod's code, which the room's file places as `scripted_sequence`: it starts as any sequence does, and is played by the code it names, which takes the place of any member it has a function for. |
 | [barrier](code-barrier.md) | A solid object with health that only certain damage wears down, or that opens when told to. It stands wherever something must be got through and knows nothing about exits. Door caps, gates, shutters, breakable walls and the shell around a held item are all barriers with different settings. It can be told to "open" and "close", and can tell others when it opens. |
 | [boss_encounter](code-boss_encounter.md) | What is special about a boss fight, kept apart from the boss. When the player enters its region it wakes the boss; when the boss is gone, or has recorded its fight won while it stays (`Boss.RecordWon`), it records the defeat. It asks for no music: the music of a fight and of its end is the boss's own to ask for. It does not touch the room's barriers: they hold themselves shut on a condition about this fight's fact. The boss itself knows nothing of any of this. |
 | [carrier](code-carrier.md) | Something that carries the player: a lift, a platform that takes them across, a vehicle. It takes the player when they stand in its area, at once or when they ask, holds them at a place on itself, moves along a line at a pace, and at the line's end lets them go or hands them to a way out. Left at its far end, it carries them back the next time. |
@@ -86,7 +87,7 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [fixture](code-fixture.md) | A thing that stands in a room and is only seen: a statue, a frame, a column, a shaft's lining. It is one thing with a picture of its own, placed in the room as any thing is, and no part of the room's tiles. It shows the timeline of its data file named by look, played from its first step as it enters the room and stepped once an update with the room's objects; a still thing's is one step. Nothing of play reads it: what is solid where it stands is the room's layout's to say. |
 | [hazard](code-hazard.md) | A fixture that hits the player on contact and cannot be destroyed. |
 | [hidden_area](code-hidden_area.md) | Parts of a room kept hidden on a display larger than the camera's view until the player has been in one of the places that reveal it, and shown for good from then on: for a secret hidden on the standard screen only by its edges, which a larger display would show. It covers what it hides with black, or, where black would stand out against what is about it, with a picture of the room's own repeated (cover, #4532), whatever the camera shows: what it hides is to lie where the camera never goes before a place that reveals it is reached. Revealed while the room is played it fades away; found revealed as the room is entered, by progress, by where the player arrives or by what reveals it then (revealed when), it is not there at all. Its revealing is remembered in progress by its name, so it stays shown however the room is left and come back to. With nothing that reveals it, it is never revealed: what lies past the room's edges, which the camera never goes near, covered for good, with black over a thing that stands past an edge or with the room's own tiles where the room goes on past them. Presentation alone: nothing of play reads it. |
-| [item](code-item.md) | A permanent upgrade lying in a room. It grants its item type once, when the player touches it (reaches: by their body, or by a move of it tried into the item that something beside the item stopped short), records that in progress, and asks for its message. An item is just an item: one held in a shell has a barrier around it, and one hidden in the wall is behind a block, and in both cases it cannot be seen or touched until what covers it is gone. While it lies there the block it lies in is a wall to what a way out of the room is a wall to (hold block): an item's block is solid to every enemy, and only the player passes into it. It is so until the player takes the item. Its pickup ends as its message closes, on the update it was touched: until then it is shown where it lies. Then it tells what it has to tell, shows nothing for one update, and leaves the room on the next, keeping its place in the room until it does. |
+| [item](code-item.md) | A permanent upgrade lying in a room. It grants its item type once, when the player touches it (reaches: by their body, or by a move of it tried into the item that something beside the item stopped short), in a state that touches what lies in blocks (touches what lies in blocks), records that in progress, and asks for its message. An item is just an item: one held in a shell has a barrier around it, and one hidden in the wall is behind a block, and in both cases it cannot be seen or touched until what covers it is gone. While it lies there the block it lies in is a wall to what a way out of the room is a wall to (hold block): an item's block is solid to every enemy, and only the player passes into it. It is so until the player takes the item. Its pickup ends as its message closes, on the update it was touched: until then it is shown where it lies. Then it tells what it has to tell, shows nothing for one update, and leaves the room on the next, keeping its place in the room until it does. |
 | [platform](code-platform.md) | A platform: a solid that moves along a line and takes whoever stands on it along. What sets it off is a setting: nothing at all, a time passing, the player coming near, being stood on, or being told. It goes to the far end of its line at one pace, may rest there, and comes home at that pace or another, and may rest there before it goes again. It has no health and nothing hits it: one that is hit, frozen or destroyed is an enemy. |
 | [spawner](code-spawner.md) | Something that produces enemies by a rule: one every so often, up to so many alive at once. Its first is there as the room is set up, among the room's enemies from its first update, as enemies placed in the room are. It makes them at its own place, or, given several places, at one of them it chooses by its rule and holds while its enemy lives. What it made may come home to it and be made again (take back). |
 | [station](code-station.md) | A station: it holds the player while it works, then grants or records its result. What it does is a setting: save the game, reveal the area's map, or refill listed inventory amounts. How the player comes to use it is another: standing in it, or running against one of its sides. It may ask first, show itself working, and say when it is done. |
@@ -121,7 +122,7 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [cacatac](code-cacatac.md) | A Cacatac: a cactus that shuffles back and forth along a floor or a ceiling and, now and then by chance, stops to throw its spikes out in five directions. |
 | [ceres_ridley](code-ceres_ridley.md) | Ridley's fight aboard Ceres station, the baby Metroid's capsule in its claws. It hovers, then breathes fire, lunges at Samus or swoops across the room, and hovers again. After enough hits it makes as if to leave, drops the capsule, snatches it back up and flies off; if Samus's energy runs low it simply goes. Once it is gone the station's self-destruct begins, which is for others to run: it tells them so. Where play is not held to the cartridge's (cartridge play) hits kill it instead, more of them (hits to end fight): it blows apart, the capsule falls to the floor and stays there, and the self-destruct begins. |
 | [choot](code-choot.md) | A Choot: it rests until Samus comes near across, waits a moment, springs straight up, and then floats back down like a leaf, swinging from side to side, to where it started. Nothing in the room stops it. |
-| [chozo_statue](code-chozo_statue.md) | A Chozo statue that comes to life. It sits with a hand held out; when Samus comes down onto the hand as a ball, and what it waits for has happened, it wakes. One kind closes its hand on her and carries her off across the room, its feet breaking through what they tread on, and sets her down. The other lowers the room's liquid. Nothing hurts it and it hurts nothing; it is solid. |
+| [chozo_statue](code-chozo_statue.md) | A Chozo statue that comes to life. It sits with a hand held out; when Samus comes down onto the hand as a ball, and what it waits for has happened, it wakes. When it has not, it refuses her each time she comes to rest there: its eye flickers as it shudders, and it rests again, leaving her as she was. One kind closes its hand on her and carries her off across the room, its feet breaking through what they tread on, and sets her down. The other lowers the room's liquid. Nothing hurts it and it hurts nothing; it is solid. |
 | [corpse](code-corpse.md) | The husk of a creature the giant Metroid has drained. It is solid, and lies as it fell until something disturbs it: Samus coming to rest against it, after a moment, or at once a shot, a bomb or her touch. Then it crumbles to dust, row by row, and is gone. |
 | [covern](code-covern.md) | A Covern: a ghost of the Wrecked Ship. Unseen, it watches how Samus moves; when she has stood still for a while, or kept one course for a moment, it appears ahead of her, flickering in, bobs there for a time, able to hurt and be hurt, and fades away again. |
 | [crawler](code-crawler.md) | A crawler: it follows the surface it is on, round every corner, and does nothing else. The Zoomers, the Zeela, the Sova, the Sciser, the Zero and the Viola are all this scene with their own data files. One that pursues turns toward Samus when it is free to; a hard enough shake of the room makes any of them let go and fall. |
@@ -1717,86 +1718,6 @@ Whether the thing seen is gone, as a shot that has struck or left the room: a lo
 
 **Gives** boolean.
 
-## job
-
-Work a way to play's code has done off the game's own thread: one of its functions, run in a state of the code of its own that reaches only what it is given, the worker (i job worker), and the values it was given. The game goes on while it works, so it is not code that hangs the game, whose notice (hung script) would stand over a game that answers: the player stops it by leaving the way to play that ran it (stop), and it fails there as stopped code does.
-
-### job: what you can call
-
-#### `self:is_done()`
-
-Whether it is done: its function has given its result, or failed.
-
-**Gives** boolean: whether it is done.
-
-#### `self:result()`
-
-What its function gave, once it is done; where it failed, it fails here as it did.
-
-**Gives** any value: the first value its function gave; nil for none.
-
-## random
-
-Chance drawn from a seed: the same seed draws the same numbers, in the same order.
-
-### random: what you can call
-
-#### `self:below(count)`
-
-A whole number from 0 up to, and not, `count`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `count` | whole number | How many numbers there are to draw from, 1 or more. |
-
-**Gives** whole number: the number drawn.
-
-## state
-
-A state of the player's that is a mod's code, the file `file`, which other code puts the player in: nothing moves them in it but what the code does, until it is finished with and they are at rest again.
-
-It has all a [player_state](code-player_state.md) has.
-
-### state: what you can call
-
-#### `self:player()`
-
-The player.
-
-**Gives** player.
-
-#### `self:look()`
-
-The look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise.
-
-**Gives** text.
-
-#### `self:set_look(look)`
-
-Sets it: the look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `look` | text | The look the player is shown in, by the name of one of the looks their pictures have; standing, until code says otherwise. |
-
-#### `self:finish()`
-
-Ends the state as the update ends: the player is at rest, standing or falling, from the next.
-
-### state: what your code may give
-
-#### `enter(self)`
-
-The player has come into the state.
-
-#### `move(self)`
-
-One update of the state: what moves the player in it.
-
-#### `exit(self)`
-
-The player is leaving the state, finished with or thrown out of it by a hurt.
-
 ## seen_countdown
 
 A countdown over play as a look of the HUD sees it that draws in its place: what is left of it, and nothing to change.
@@ -2172,61 +2093,6 @@ Shows or hides the pictures behind the room (its backdrops): a player's scope th
 | --- | --- | --- |
 | `shown` | boolean | True to show them, false to hide them. |
 
-## sequence
-
-A scripted sequence belonging to one room. It owns its own timeline, and at the right moments tells the room's objects, terrain, effects and camera what to do through their own methods. It holds no behaviour that belongs to something in the room. It starts when it is told to "start", or by itself as the room is set up if its condition holds or the room was entered at the entry point it names.
-
-### sequence: what you can call
-
-#### `self:elapsed()`
-
-How many updates the sequence has played since it started.
-
-**Gives** whole number.
-
-#### `self:room()`
-
-The room the sequence is of, from the room's setting up on.
-
-**Gives** room.
-
-#### `self:start()`
-
-Starts the sequence from the beginning. Starting one that is playing changes nothing.
-
-### sequence: what your code may give
-
-#### `on_started(self)`
-
-Called as the sequence starts, before its first update is played: as its room is set up, for one that starts by itself, with the player already in the room. What must hold from the first moment is done here.
-
-#### `play(self, room, elapsed)`
-
-Plays the update that comes `elapsed` updates after the sequence started, and returns whether that was its last.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `room` | room | The room the sequence is of. |
-| `elapsed` | whole number | How many updates have gone by since it started: none on its first. |
-
-**Gives** boolean: true once it is over.
-
-#### `while_room_held(self, room)`
-
-Called in place of an update of the sequence while the room is held still, as under a player's state that stops it: the sequence does not move on, and nothing happens. A sequence with something that goes on all the same, a count kept through held time say, plays that here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `room` | room | The room the sequence is of. |
-
-#### `on_told(self, what)`
-
-Called when the sequence is told anything but "start". A sequence that knows other words acts on them here.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `what` | text | The word it is told. |
-
 ## seen_crumble_dust
 
 The dust falling from one of the pictures of an enemy crumbling to dust (dust crumble), as the look that takes its place sees it: the piece it falls from, and nothing to change.
@@ -2517,44 +2383,6 @@ Whether the thing seen is gone, as a shot that has struck or left the room: a lo
 
 **Gives** boolean.
 
-## worker
-
-What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked.
-
-### worker: what you can call
-
-#### `self:read_data(path)`
-
-A data file of the content, as the mods switched on lay it, read as a table.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `path` | text | The file, by its path, as "randomizer/logic.json". |
-
-**Gives** any value: what it holds: an object as a table by its names, an array as one by 1 to its count.
-
-#### `self:world()`
-
-The world as its rooms' scenes give it: its rooms, its exits, the places items lie and what each item type gives.
-
-**Gives** table, a World: the world.
-
-#### `self:random(seed)`
-
-Chance drawn from `seed`: the same seed draws the same numbers.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `seed` | whole number | What the numbers are drawn from. |
-
-**Gives** random: what draws them.
-
-#### `self:seconds_spent()`
-
-How long the job has worked, in seconds since it began: its own time, on its own thread, and not the processor time of all the game's threads, which go on drawing and playing meanwhile, and which counted with it once ran the Randomizer's seconds out on a phone before it had worked them.
-
-**Gives** number: the seconds.
-
 ## mode
 
 A way to play that is a mod's code: chosen as a new game begins (ways to play mode), it has the screen until it begins a game of its own, with what it has given her and in the room it says, or goes to the title. Its code may write on a black screen, or add rows as a mod's page does (scripted rows), headed by its name, whose BACK goes to the ways to play again. It may read the world and the content's data, and do its work as a job off the game's own thread (mode job); the game it begins may be laid out anew (mode layout), which is all play reads of it: play never calls the code.
@@ -2742,88 +2570,3 @@ The cursor has come to the row `row`.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `row` | whole number | The row's number, the first being 1. |
-
-## page
-
-A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again.
-
-### page: what you can call
-
-#### `self:add_row(name)`
-
-Adds a row named `name`, and gives its number, from 1. Rows are added as the page is opened.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The words of the row. |
-
-**Gives** whole number: the row's number, the first being 1.
-
-#### `self:set_value(row, value)`
-
-Shows `value` beside the row `row`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `row` | whole number | The row's number, as it was given when the row was added. |
-| `value` | text | What is shown. |
-
-#### `self:say(words)`
-
-Says `words` beneath the rows, in place of what it said before.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `words` | text | What is said; empty for nothing. |
-
-#### `self:play_sound(name)`
-
-Has the sound `name` heard.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `name` | text | The sound, by its name: its file is `sounds/`, the name, and `.ogg`. |
-
-#### `self:close()`
-
-Closes the page.
-
-#### `self:ask_text(row, typed?)`
-
-Asks the player to type words in the row `row`, as a login's name or a room's code: the keys or a touch screen's keyboard go to them, shown beside the row as they are typed, in the case they are typed in, until they are entered, which tells `on_typed`, or put away by cancel, which leaves the row as it was.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `row` | whole number | The row's number, as it was given when the row was added. |
-| `typed` | text; may be left out | The words there to begin with; none for none. |
-
-### page: what your code may give
-
-#### `enter(self)`
-
-The page is opened: its rows are added here.
-
-#### `on_chosen(self, row)`
-
-The row `row` was chosen, by the number it was added as.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `row` | whole number | The row's number, the first being 1. |
-
-#### `on_moved_to(self, row)`
-
-The cursor has come to the row `row`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `row` | whole number | The row's number, the first being 1. |
-
-#### `on_typed(self, row, text)`
-
-The player entered the words asked for in the row `row`.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `row` | whole number | The row's number, the first being 1. |
-| `text` | text | The words, in the case they were typed in. |

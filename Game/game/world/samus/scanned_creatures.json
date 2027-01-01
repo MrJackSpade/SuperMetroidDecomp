@@ -1,0 +1,2369 @@
+{
+ "creatures": {
+  "enemies/alcoon.json": "alcoon",
+  "enemies/alcoon_fireball.json": "alcoon",
+  "enemies/armored_zoomer.json": "geemer",
+  "enemies/atomic.json": "atomic",
+  "enemies/baby_metroid.json": "baby_metroid",
+  "enemies/baby_turtle.json": "tatori_jr",
+  "enemies/beetom.json": "beetom",
+  "enemies/boyon.json": "boyon",
+  "enemies/bull.json": "bull",
+  "enemies/cacatac.json": "cacatac",
+  "enemies/choot.json": "chute_leech",
+  "enemies/covern.json": "covern",
+  "enemies/dessgeega.json": "dessgeega",
+  "enemies/dessgeega_large.json": "dessgeega",
+  "enemies/dragon.json": "dragon",
+  "enemies/evir.json": "evir",
+  "enemies/evir_spit.json": "evir",
+  "enemies/eye_door_eye.json": "gadora",
+  "enemies/eye_door_spit.json": "gadora",
+  "enemies/eye_door_sweat.json": "gadora",
+  "enemies/fake_kraid.json": "mini_kraid",
+  "enemies/fireflea.json": "fireflea",
+  "enemies/fune.json": "fune",
+  "enemies/gamet.json": "gamet",
+  "enemies/geega.json": "geega",
+  "enemies/geruta.json": "geruta",
+  "enemies/grapple_ripper.json": "gripper",
+  "enemies/holtz.json": "holtz",
+  "enemies/jet_ripper.json": "ripper_ii",
+  "enemies/kago.json": "kago",
+  "enemies/kago_bug.json": "kago",
+  "enemies/kamer.json": "suspensor_platform",
+  "enemies/ki_hunter_acid.json": "kihunter",
+  "enemies/ki_hunter_green.json": "kihunter",
+  "enemies/ki_hunter_red.json": "kihunter",
+  "enemies/ki_hunter_yellow.json": "kihunter",
+  "enemies/magdollite.json": "magdollite",
+  "enemies/mama_turtle.json": "tatori",
+  "enemies/maridia_fly.json": "menu",
+  "enemies/mella.json": "mella",
+  "enemies/mellow.json": "mellow",
+  "enemies/metaree.json": "metaree",
+  "enemies/metroid.json": "metroid",
+  "enemies/mochtroid.json": "mochtroid",
+  "enemies/multiviola.json": "multiviola",
+  "enemies/namihe.json": "namihe",
+  "enemies/ninja_pirate_gold.json": "silver_space_pirate",
+  "enemies/ninja_pirate_silver.json": "zebesian",
+  "enemies/orange_zoomer.json": "geemer",
+  "enemies/oum.json": "oum",
+  "enemies/owtch.json": "owtch",
+  "enemies/pirate_claw.json": "silver_space_pirate",
+  "enemies/powamp.json": "powamp",
+  "enemies/puyo.json": "puyo",
+  "enemies/rinka.json": "rinka",
+  "enemies/rio.json": "reo",
+  "enemies/ripper.json": "ripper",
+  "enemies/sbug.json": "cosmic_bug",
+  "enemies/sciser.json": "sciser",
+  "enemies/shaktool.json": "shaktool",
+  "enemies/sidehopper.json": "sidehopper",
+  "enemies/sidehopper_large.json": "sidehopper",
+  "enemies/sidehopper_tourian.json": "blue_sidehopper",
+  "enemies/skree.json": "skree",
+  "enemies/skultera.json": "skultera",
+  "enemies/sova.json": "sova",
+  "enemies/squeept.json": "squeept",
+  "enemies/suspensor_platform.json": "suspensor_platform",
+  "enemies/tripper.json": "tripper",
+  "enemies/viola.json": "viola",
+  "enemies/walking_pirate_gold.json": "zebesian",
+  "enemies/walking_pirate_green.json": "zebesian",
+  "enemies/walking_pirate_grey.json": "zebesian",
+  "enemies/walking_pirate_magenta.json": "zebesian",
+  "enemies/walking_pirate_red.json": "zebesian",
+  "enemies/walking_pirate_silver.json": "zebesian",
+  "enemies/wall_pirate_gold.json": "zebesian",
+  "enemies/wall_pirate_grey.json": "zebesian",
+  "enemies/wall_pirate_magenta.json": "zebesian",
+  "enemies/wall_pirate_silver.json": "zebesian",
+  "enemies/waver.json": "waver",
+  "enemies/work_robot.json": "work_robot",
+  "enemies/work_robot_unpowered.json": "work_robot",
+  "enemies/yapping_maw.json": "yapping_maw",
+  "enemies/yard.json": "yard",
+  "enemies/zeb.json": "zeb",
+  "enemies/zebbo.json": "zebbo",
+  "enemies/zebetite.json": "zebetite",
+  "enemies/zeela.json": "zeela",
+  "enemies/zero.json": "zero",
+  "enemies/zoa.json": "zoa",
+  "enemies/zoomer.json": "geemer",
+  "bosses/bomb_torizo.json": "torizo",
+  "bosses/bomb_torizo_hand.json": "torizo",
+  "bosses/botwoon.json": "botwoon",
+  "bosses/botwoon_segment.json": "botwoon",
+  "bosses/ceres_ridley.json": "ridley",
+  "bosses/crocomire.json": "crocomire",
+  "bosses/draygon.json": "draygon",
+  "bosses/draygon_cannon.json": "cannon",
+  "bosses/draygon_cannon_shot.json": "cannon",
+  "bosses/draygon_goop.json": "draygon",
+  "bosses/golden_torizo.json": "golden_torizo",
+  "bosses/golden_torizo_drool.json": "golden_torizo",
+  "bosses/golden_torizo_orb.json": "golden_torizo",
+  "bosses/golden_torizo_sonic_boom.json": "golden_torizo",
+  "bosses/kraid.json": "kraid",
+  "bosses/kraid_ceiling_rock.json": "kraid",
+  "bosses/kraid_lint.json": "kraid",
+  "bosses/kraid_nail.json": "kraid",
+  "bosses/kraid_rock.json": "kraid",
+  "bosses/kraid_second_nail.json": "kraid",
+  "bosses/mother_brain.json": "mother_brain",
+  "bosses/mother_brain_baby.json": "baby_metroid",
+  "bosses/mother_brain_bomb.json": "mother_brain",
+  "bosses/mother_brain_ceiling_pipe.json": "mother_brain",
+  "bosses/mother_brain_charge_particle.json": "mother_brain",
+  "bosses/mother_brain_drool.json": "mother_brain",
+  "bosses/mother_brain_dying_drool.json": "mother_brain",
+  "bosses/mother_brain_glass.json": "mother_brain",
+  "bosses/mother_brain_glass_shard.json": "mother_brain",
+  "bosses/mother_brain_ring.json": "mother_brain",
+  "bosses/mother_brain_turret.json": "cannon",
+  "bosses/mother_brain_turret_bullet.json": "cannon",
+  "bosses/phantoon.json": "phantoon",
+  "bosses/phantoon_flame.json": "phantoon",
+  "bosses/ridley.json": "ridley",
+  "bosses/spore_spawn.json": "spore_spawn",
+  "bosses/spore_spawn_spore.json": "spore_spawn",
+  "bosses/torizo_drool.json": "torizo",
+  "bosses/torizo_egg.json": "golden_torizo",
+  "bosses/torizo_eye_beam.json": "golden_torizo",
+  "bosses/torizo_orb.json": "torizo",
+  "bosses/torizo_shot.json": "torizo",
+  "bosses/torizo_sonic_boom.json": "torizo",
+  "bosses/torizo_super_missile.json": "golden_torizo",
+  "objects/dead_soldier.json": "fallen_federation_soldier"
+ },
+ "entries": {
+  "alcoon": {
+   "width": 35,
+   "height": 48,
+   "pieces": [
+    {
+     "picture": "enemies/alcoon_crateria_power_bombs/alcoon_walking_left_near_leg_stepping.png",
+     "x": -2,
+     "y": -4
+    }
+   ],
+   "health": 200,
+   "contact": 50,
+   "attacks": {
+    "fireball": 20
+   },
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 2,
+    "super_missile": 2,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "atomic": {
+   "width": 19,
+   "height": 20,
+   "pieces": [
+    {
+     "picture": "enemies/atomic_attic_default/atomic_facing_up_right_turned0.png",
+     "x": -4
+    }
+   ],
+   "health": 250,
+   "contact": 40,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "baby_metroid": {
+   "width": 78,
+   "height": 80,
+   "pieces": [
+    {
+     "picture": "enemies/baby_metroid_0/baby_metroid_nuclei_dark.png",
+     "x": -1
+    }
+   ],
+   "attacks": {
+    "energy_drain_per_second": 240
+   }
+  },
+  "beetom": {
+   "width": 21,
+   "height": 18,
+   "pieces": [
+    {
+     "picture": "enemies/beetom/beetom_crawling_left_legs_tucked.png",
+     "x": -14
+    }
+   ],
+   "health": 60,
+   "contact": 10,
+   "takes": {
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 2,
+    "power_bomb": 2,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1
+   }
+  },
+  "blue_sidehopper": {
+   "width": 56,
+   "height": 40,
+   "pieces": [
+    {
+     "picture": "enemies/sidehopper_tourian/large_sidehopper_legs_bent.png",
+     "x": -1,
+     "y": -9
+    }
+   ],
+   "health": 1500,
+   "contact": 120,
+   "takes": {
+    "super_missile": 1
+   }
+  },
+  "botwoon": {
+   "width": 16,
+   "height": 29,
+   "pieces": [
+    {
+     "picture": "bosses/botwoon_below_eighth/botwoon_head_closed_up.png",
+     "x": -12,
+     "y": -3
+    }
+   ],
+   "health": 3000,
+   "contact": 120,
+   "attacks": {
+    "body": 128,
+    "acid": 96
+   },
+   "takes": {
+    "missile": 1,
+    "super_missile": 1,
+    "charged_beams": 1
+   }
+  },
+  "boyon": {
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/boyon/boyon_resting_round.png"
+    }
+   ],
+   "health": 1000,
+   "contact": 10,
+   "takes": {
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1
+   }
+  },
+  "bull": {
+   "width": 22,
+   "height": 27,
+   "pieces": [
+    {
+     "picture": "enemies/bull/bull_tentacles_upright.png",
+     "x": -1,
+     "y": -1
+    }
+   ],
+   "health": 100,
+   "contact": 10,
+   "takes": {
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "cacatac": {
+   "width": 24,
+   "height": 28,
+   "pieces": [
+    {
+     "picture": "enemies/cacatac_crocomire_speedway/cacatac_upright_splayed.png",
+     "y": -7
+    }
+   ],
+   "health": 60,
+   "contact": 20,
+   "attacks": {
+    "thorn": 5
+   },
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "cannon": {
+   "width": 8,
+   "height": 8,
+   "pieces": [
+    {
+     "picture": "bosses/mother_brain_turret/pointing_1/projectile_mother_brain_turret_facing_down_left.png"
+    }
+   ],
+   "attacks": {
+    "shot": 20
+   }
+  },
+  "chute_leech": {
+   "width": 32,
+   "height": 8,
+   "pieces": [
+    {
+     "picture": "enemies/choot/choot_lying_flat.png",
+     "y": -4
+    }
+   ],
+   "health": 100,
+   "contact": 80,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "cosmic_bug": {
+   "width": 8,
+   "height": 8,
+   "pieces": [
+    {
+     "picture": "enemies/sbug_climb_default/sbug_facing_up_wings_up.png"
+    }
+   ],
+   "contact": 0
+  },
+  "covern": {
+   "width": 29,
+   "height": 32,
+   "pieces": [
+    {
+     "picture": "enemies/covern/wrecked_ship_ghost_wisps_at_rest.png",
+     "x": -1
+    }
+   ],
+   "health": 300,
+   "contact": 60,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "crocomire": {
+   "width": 142,
+   "height": 116,
+   "pieces": [
+    {
+     "picture": "bosses/crocomire/crocomire_body_arm_upright_mouth_open.png",
+     "x": -33,
+     "y": -24
+    }
+   ],
+   "contact": 40,
+   "attacks": {
+    "plasma_ball": 20
+   },
+   "takes": {
+    "power_bomb": 1
+   }
+  },
+  "dessgeega": {
+   "width": 34,
+   "height": 25,
+   "pieces": [
+    {
+     "picture": "enemies/dessgeega/dessgeega_legs_bent.png",
+     "x": -3,
+     "y": -7
+    }
+   ],
+   "health": 120,
+   "contact": 80,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "dragon": {
+   "width": 27,
+   "height": 56,
+   "pieces": [
+    {
+     "picture": "enemies/dragon_crocomire_escape/dragon_body_facing_left.png",
+     "x": -1
+    },
+    {
+     "picture": "enemies/dragon_crocomire_escape/dragon_wing_facing_left_raised.png",
+     "x": -1
+    }
+   ],
+   "health": 300,
+   "contact": 24,
+   "attacks": {
+    "fireball": 10
+   },
+   "takes": {
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "draygon": {
+   "width": 125,
+   "height": 116,
+   "pieces": [
+    {
+     "picture": "bosses/draygon/draygon_body_facing_left_jaw_shut.png",
+     "x": -3
+    },
+    {
+     "picture": "bosses/draygon/draygon_eye_facing_left_open.png",
+     "x": 27,
+     "y": 24
+    }
+   ],
+   "health": 6000,
+   "contact": 160,
+   "takes": {
+    "missile": 1,
+    "super_missile": 1,
+    "shinespark": 0.5,
+    "charged_beams": 1
+   }
+  },
+  "evir": {
+   "width": 34,
+   "height": 46,
+   "pieces": [
+    {
+     "picture": "enemies/evir/evir_body_facing_left_legs_hanging.png"
+    },
+    {
+     "picture": "enemies/evir/evir_arms_facing_left_folded.png"
+    }
+   ],
+   "health": 300,
+   "contact": 100,
+   "attacks": {
+    "thorn": 100
+   },
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "fireflea": {
+   "width": 18,
+   "height": 18,
+   "pieces": [
+    {
+     "picture": "enemies/fireflea/fireflea_glow_brightest_wings_up.png"
+    }
+   ],
+   "health": 20,
+   "contact": 4,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "fune": {
+   "width": 32,
+   "height": 40,
+   "pieces": [
+    {
+     "picture": "enemies/fune/fune_facing_left_mouth_closed.png",
+     "x": -8
+    }
+   ],
+   "health": 20,
+   "contact": 10,
+   "attacks": {
+    "fireball": 60
+   },
+   "takes": {
+    "super_missile": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1
+   }
+  },
+  "gadora": {
+   "width": 16,
+   "height": 32,
+   "pieces": [
+    {
+     "picture": "enemies/eye_door_eye/heated_norfair/eye_open.png"
+    }
+   ],
+   "health": 300,
+   "attacks": {
+    "lid_spine": 60,
+    "sphere": 4
+   }
+  },
+  "gamet": {
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/gamet/gamet_facing_left_wings_up.png"
+    }
+   ],
+   "health": 20,
+   "contact": 16,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "geega": {
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/geega/geega_level_facing_left_wings_up.png"
+    }
+   ],
+   "health": 10,
+   "contact": 10,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "geemer": {
+   "width": 22,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/zoomer/spiny_crawler_upside_up_spines_turned0.png",
+     "x": -5,
+     "y": -8
+    }
+   ],
+   "health": 15,
+   "contact": 5,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 2,
+    "power_bomb": 2,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "geruta": {
+   "width": 43,
+   "height": 21,
+   "pieces": [
+    {
+     "picture": "enemies/geruta/norfair_rio_wings_spread.png",
+     "x": -1,
+     "y": -14
+    }
+   ],
+   "health": 120,
+   "contact": 60,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 2,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "golden_torizo": {
+   "width": 71,
+   "height": 91,
+   "pieces": [
+    {
+     "picture": "bosses/golden_torizo/torizo_facing_left_left_foot_forward_far_arm_down_golden_torizo_chest_closed.png",
+     "x": -20,
+     "y": -17
+    }
+   ],
+   "shaded_by": "bosses/golden_torizo.json",
+   "health": 13500,
+   "contact": 160,
+   "attacks": {
+    "returned_super_missile": 200,
+    "energy_wave": 120
+   },
+   "takes": {
+    "missile": 1,
+    "super_missile": 2,
+    "charged_beams": 1
+   }
+  },
+  "gripper": {
+   "width": 35,
+   "height": 14,
+   "pieces": [
+    {
+     "picture": "enemies/grapple_ripper/grapple_ripper_flying_left_flame_medium.png",
+     "x": -16,
+     "y": -2
+    }
+   ],
+   "health": 200,
+   "contact": 10,
+   "takes": {
+    "missile": 1,
+    "super_missile": 1,
+    "power_bomb": 1,
+    "shinespark": 1,
+    "screw_attack": 1
+   }
+  },
+  "holtz": {
+   "width": 38,
+   "height": 21,
+   "pieces": [
+    {
+     "picture": "enemies/holtz/lower_norfair_rio_wings_raised.png",
+     "x": -5
+    }
+   ],
+   "health": 900,
+   "contact": 120,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 2,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "super_missile": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "kago": {
+   "width": 32,
+   "height": 32,
+   "pieces": [
+    {
+     "picture": "enemies/kago/kago_hive_at_rest.png"
+    }
+   ],
+   "contact": 0,
+   "attacks": {
+    "insect": 20
+   }
+  },
+  "kihunter": {
+   "width": 50,
+   "height": 50,
+   "pieces": [
+    {
+     "picture": "enemies/ki_hunter_green/ki_hunter_wings_facing_left_raised.png",
+     "x": -2,
+     "y": -4
+    },
+    {
+     "picture": "enemies/ki_hunter_green/ki_hunter_hovering_facing_left.png",
+     "x": -2,
+     "y": -4
+    }
+   ],
+   "health": 60,
+   "contact": 20,
+   "attacks": {
+    "acid": 20
+   },
+   "takes": {
+    "power_beam": 0.5,
+    "wave_beam": 0.5,
+    "ice_beam": 0.5,
+    "spazer": 0.5,
+    "plasma_beam": 0.5,
+    "missile": 2,
+    "super_missile": 2,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "kraid": {
+   "width": 124,
+   "height": 118,
+   "pieces": [
+    {
+     "picture": "bosses/kraid/body/body.png",
+     "x": -34,
+     "y": 87
+    },
+    {
+     "picture": "bosses/kraid/body/head_mouth_closed.png",
+     "x": -34,
+     "y": -1
+    }
+   ],
+   "health": 1000,
+   "contact": 20,
+   "attacks": {
+    "claw": 10,
+    "belly_spine": 10
+   },
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "charged_beams": 1
+   }
+  },
+  "magdollite": {
+   "width": 24,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/magdollite/magdollite_head_facing_left_high.png",
+     "x": -4,
+     "y": -55
+    }
+   ],
+   "health": 20,
+   "contact": 40,
+   "attacks": {
+    "lava": 40
+   },
+   "takes": {
+    "super_missile": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1
+   }
+  },
+  "mella": {
+   "width": 16,
+   "height": 15,
+   "pieces": [
+    {
+     "picture": "enemies/mella/fly_wings_raised_out.png",
+     "y": -1
+    }
+   ],
+   "health": 30,
+   "contact": 16,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 2,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "mellow": {
+   "width": 16,
+   "height": 10,
+   "pieces": [
+    {
+     "picture": "enemies/mellow/fly_wings_raised_out.png",
+     "y": -3
+    }
+   ],
+   "health": 9,
+   "contact": 8,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "menu": {
+   "width": 14,
+   "height": 14,
+   "pieces": [
+    {
+     "picture": "enemies/maridia_fly/fly_wings_raised_out.png",
+     "x": -1,
+     "y": -1
+    }
+   ],
+   "health": 100,
+   "contact": 60,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "metaree": {
+   "width": 24,
+   "height": 26,
+   "pieces": [
+    {
+     "picture": "enemies/metaree/metaree_facing_viewer.png",
+     "x": -1
+    }
+   ],
+   "health": 50,
+   "contact": 50,
+   "takes": {
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "screw_attack": 1
+   }
+  },
+  "metroid": {
+   "width": 38,
+   "height": 31,
+   "pieces": [
+    {
+     "picture": "enemies/metroid/metroid_nuclei_bright.png",
+     "x": -5
+    },
+    {
+     "picture": "enemies/metroid/shell/effect_actor_effect_actor_metroid_shell_rounded.png",
+     "x": -5
+    }
+   ],
+   "health": 500,
+   "contact": 0,
+   "attacks": {
+    "energy_drain_per_second": 45
+   },
+   "takes": {
+    "missile": 1,
+    "super_missile": 2,
+    "power_bomb": 0.5,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1
+   }
+  },
+  "mini_kraid": {
+   "width": 57,
+   "height": 62,
+   "pieces": [
+    {
+     "picture": "enemies/fake_kraid/fake_kraid_stepping_facing_left_feet_together.png",
+     "x": -9,
+     "y": -4
+    }
+   ],
+   "health": 400,
+   "contact": 100,
+   "attacks": {
+    "spit": 20,
+    "spine": 6
+   },
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 2,
+    "super_missile": 2,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "mochtroid": {
+   "width": 28,
+   "height": 22,
+   "pieces": [
+    {
+     "picture": "enemies/mochtroid/mochtroid_floating_wide.png",
+     "x": -2,
+     "y": -4
+    }
+   ],
+   "health": 100,
+   "contact": 90,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "mother_brain": {
+   "width": 96,
+   "height": 118,
+   "pieces": [
+    {
+     "picture": "bosses/mother_brain/body/mother_brain_body_standing.png",
+     "x": -6,
+     "y": 25
+    },
+    {
+     "picture": "bosses/mother_brain/head/mother_brain_head_eye_open.png",
+     "x": 44
+    }
+   ],
+   "health": 3000,
+   "attacks": {
+    "vessel_contact": 60
+   }
+  },
+  "multiviola": {
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/multiviola/multiviola_plain.png"
+    }
+   ],
+   "health": 90,
+   "contact": 50,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 2,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "namihe": {
+   "width": 32,
+   "height": 40,
+   "pieces": [
+    {
+     "picture": "enemies/namihe/namihe_facing_left_mouth_closed.png",
+     "x": -8
+    }
+   ],
+   "health": 20,
+   "contact": 10,
+   "attacks": {
+    "fireball": 200
+   },
+   "takes": {
+    "screw_attack": 1
+   }
+  },
+  "oum": {
+   "width": 31,
+   "height": 32,
+   "pieces": [
+    {
+     "picture": "enemies/oum/oum_facing_left_turned0.png",
+     "x": -16
+    }
+   ],
+   "contact": 0,
+   "attacks": {
+    "tentacles": 100
+   }
+  },
+  "owtch": {
+   "width": 15,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/owtch/owtch_crawling_feet_at_rest.png"
+    }
+   ],
+   "health": 20,
+   "contact": 100,
+   "takes": {
+    "plasma_beam": 1,
+    "super_missile": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "phantoon": {
+   "width": 70,
+   "height": 96,
+   "pieces": [
+    {
+     "picture": "bosses/phantoon/phantoon_body.png",
+     "x": -5
+    },
+    {
+     "picture": "bosses/phantoon/phantoon_eyeball_centered.png",
+     "x": 19,
+     "y": 46
+    },
+    {
+     "picture": "bosses/phantoon/phantoon_mouth_narrow.png",
+     "x": 19,
+     "y": 78
+    }
+   ],
+   "health": 2500,
+   "contact": 40,
+   "attacks": {
+    "flame": 40
+   },
+   "takes": {
+    "missile": 1,
+    "super_missile": 2,
+    "charged_beams": 1
+   }
+  },
+  "powamp": {
+   "width": 24,
+   "height": 36,
+   "pieces": [
+    {
+     "picture": "enemies/powamp/powamp_balloon_inflated.png"
+    },
+    {
+     "picture": "enemies/powamp/powamp_body_tail_down.png",
+     "y": 16
+    }
+   ],
+   "health": 10,
+   "contact": 100,
+   "attacks": {
+    "spine": 20
+   },
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "puyo": {
+   "width": 12,
+   "height": 8,
+   "pieces": [
+    {
+     "picture": "enemies/puyo_crab_maze/puyo_grounded_tall.png",
+     "x": -10
+    }
+   ],
+   "health": 100,
+   "contact": 60,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "reo": {
+   "width": 31,
+   "height": 23,
+   "pieces": [
+    {
+     "picture": "enemies/rio/rio_wings_up_legs_tucked.png",
+     "y": -4
+    }
+   ],
+   "health": 45,
+   "contact": 15,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "ridley": {
+   "width": 120,
+   "height": 90,
+   "pieces": [
+    {
+     "picture": "bosses/ridley/ridley_tail_tip_pointing_toward0.png",
+     "x": 60,
+     "y": -15
+    },
+    {
+     "picture": "bosses/ridley/ridley_tail_outer_link.png",
+     "x": 59,
+     "y": -11
+    },
+    {
+     "picture": "bosses/ridley/ridley_tail_outer_link.png",
+     "x": 54
+    },
+    {
+     "picture": "bosses/ridley/ridley_tail_middle_link.png",
+     "x": 45,
+     "y": 7
+    },
+    {
+     "picture": "bosses/ridley/ridley_tail_middle_link.png",
+     "x": 33,
+     "y": 9
+    },
+    {
+     "picture": "bosses/ridley/ridley_tail_base_link.png",
+     "x": 21,
+     "y": 7
+    },
+    {
+     "picture": "bosses/ridley/ridley_tail_base_link.png",
+     "x": 10,
+     "y": 2
+    },
+    {
+     "picture": "bosses/ridley/ridley_body_left.png",
+     "x": -24,
+     "y": -14
+    },
+    {
+     "picture": "bosses/ridley/ridley_wing_facing_left_raised.png",
+     "x": -24,
+     "y": -14
+    }
+   ],
+   "health": 18000,
+   "contact": 160,
+   "attacks": {
+    "tail": 120,
+    "fireball": 60
+   },
+   "takes": {
+    "missile": 1,
+    "super_missile": 2,
+    "power_bomb": 1,
+    "charged_beams": 1
+   }
+  },
+  "rinka": {
+   "width": 14,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/rinka/rinka_white_hot.png",
+     "x": -1
+    }
+   ],
+   "health": 10,
+   "contact": 40,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "ripper": {
+   "width": 23,
+   "height": 13,
+   "pieces": [
+    {
+     "picture": "enemies/ripper/ripper_flying_left_eye_lit.png",
+     "x": -1,
+     "y": -2
+    }
+   ],
+   "health": 200,
+   "contact": 5,
+   "takes": {
+    "super_missile": 1,
+    "power_bomb": 1,
+    "screw_attack": 1
+   }
+  },
+  "ripper_ii": {
+   "width": 35,
+   "height": 14,
+   "pieces": [
+    {
+     "picture": "enemies/jet_ripper/grapple_ripper_flying_left_flame_medium.png",
+     "x": -16,
+     "y": -2
+    }
+   ],
+   "health": 200,
+   "contact": 10,
+   "takes": {
+    "super_missile": 1,
+    "power_bomb": 1,
+    "screw_attack": 1
+   }
+  },
+  "sciser": {
+   "width": 32,
+   "height": 23,
+   "pieces": [
+    {
+     "picture": "enemies/sciser_crab_maze/sciser_upside_up_legs_tucked.png",
+     "y": -5
+    }
+   ],
+   "health": 200,
+   "contact": 120,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 2,
+    "power_bomb": 2,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "shaktool": {
+   "width": 88,
+   "height": 48,
+   "pieces": [
+    {
+     "picture": "enemies/shaktool/shaktool_arm.png",
+     "x": -2,
+     "y": 13
+    },
+    {
+     "picture": "enemies/shaktool/shaktool_arm.png",
+     "x": 6,
+     "y": 3
+    },
+    {
+     "picture": "enemies/shaktool/shaktool_arm.png",
+     "x": 16,
+     "y": -3
+    },
+    {
+     "picture": "enemies/shaktool/shaktool_arm.png",
+     "x": 58,
+     "y": 13
+    },
+    {
+     "picture": "enemies/shaktool/shaktool_arm.png",
+     "x": 50,
+     "y": 3
+    },
+    {
+     "picture": "enemies/shaktool/shaktool_arm.png",
+     "x": 40,
+     "y": -3
+    },
+    {
+     "picture": "enemies/shaktool/shaktool_saw_hand_primary_piece_turned0.png",
+     "x": -8,
+     "y": 24
+    },
+    {
+     "picture": "enemies/shaktool/shaktool_saw_hand_primary_piece_turned0.png",
+     "x": 64,
+     "y": 24
+    },
+    {
+     "picture": "enemies/shaktool/shaktool_head_down.png",
+     "x": 28,
+     "y": -7
+    }
+   ],
+   "health": 300,
+   "contact": 120,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1
+   }
+  },
+  "sidehopper": {
+   "width": 34,
+   "height": 25,
+   "pieces": [
+    {
+     "picture": "enemies/sidehopper/sidehopper_legs_bent.png",
+     "x": -3,
+     "y": -7
+    }
+   ],
+   "health": 60,
+   "contact": 20,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "silver_space_pirate": {
+   "width": 31,
+   "height": 51,
+   "pieces": [
+    {
+     "picture": "enemies/ninja_pirate_gold/ninja_pirate_looking_at_viewer_facing_left.png",
+     "x": -19,
+     "y": -22
+    }
+   ],
+   "health": 1800,
+   "contact": 100,
+   "attacks": {
+    "thrown_pincer": 20
+   },
+   "takes": {
+    "spazer": 0.5,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 2,
+    "charged_beams": 1
+   }
+  },
+  "skree": {
+   "width": 20,
+   "height": 27,
+   "pieces": [
+    {
+     "picture": "enemies/skree/skree_facing_viewer.png",
+     "x": -6
+    }
+   ],
+   "health": 15,
+   "contact": 10,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "skultera": {
+   "width": 28,
+   "height": 27,
+   "pieces": [
+    {
+     "picture": "enemies/skultera_red_fish/skultera_swimming_left_tail_straight.png",
+     "x": -5,
+     "y": -3
+    }
+   ],
+   "health": 300,
+   "contact": 80,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "sova": {
+   "width": 21,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/sova/spiny_crawler_upside_up_spines_turned0.png",
+     "x": -6,
+     "y": -8
+    }
+   ],
+   "health": 40,
+   "contact": 20,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 2,
+    "power_bomb": 2,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "spore_spawn": {
+   "width": 96,
+   "height": 78,
+   "pieces": [
+    {
+     "picture": "bosses/spore_spawn/spore_spawn_husk.png",
+     "y": -24
+    }
+   ],
+   "health": 960,
+   "contact": 12,
+   "attacks": {
+    "spore": 4
+   },
+   "takes": {
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "charged_beams": 2
+   }
+  },
+  "squeept": {
+   "width": 27,
+   "height": 29,
+   "pieces": [
+    {
+     "picture": "enemies/squeept/norfair_lava_jumper_claws_curled_down.png",
+     "x": -2,
+     "y": -7
+    }
+   ],
+   "health": 300,
+   "contact": 50,
+   "takes": {
+    "super_missile": 1,
+    "power_bomb": 1,
+    "screw_attack": 1
+   }
+  },
+  "suspensor_platform": {
+   "width": 32,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/kamer/platform_light_dark.png"
+    }
+   ],
+   "contact": 0
+  },
+  "tatori": {
+   "width": 63,
+   "height": 38,
+   "pieces": [
+    {
+     "picture": "enemies/mama_turtle/turtle_mama_out_of_shell_facing_left.png"
+    }
+   ],
+   "contact": 200
+  },
+  "tatori_jr": {
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/baby_turtle/turtle_baby_crawling_left_legs_tucked.png"
+    }
+   ],
+   "contact": 0
+  },
+  "torizo": {
+   "width": 71,
+   "height": 91,
+   "pieces": [
+    {
+     "picture": "bosses/bomb_torizo/torizo_facing_left_left_foot_forward_far_arm_down_bomb_torizo_loaded.png",
+     "x": -219,
+     "y": -17
+    }
+   ],
+   "health": 800,
+   "contact": 8,
+   "attacks": {
+    "claw_swipe": 10,
+    "energy_wave": 10
+   },
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 2,
+    "charged_beams": 1
+   }
+  },
+  "tripper": {
+   "width": 30,
+   "height": 21,
+   "pieces": [
+    {
+     "picture": "enemies/tripper/tripper_hovering_facing_left_jet_short.png",
+     "x": -4
+    }
+   ],
+   "health": 20,
+   "contact": 0,
+   "takes": {
+    "super_missile": 1,
+    "power_bomb": 1,
+    "screw_attack": 1
+   }
+  },
+  "viola": {
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/viola/viola_plain.png"
+    }
+   ],
+   "health": 30,
+   "contact": 15,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 2,
+    "power_bomb": 2,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "waver": {
+   "width": 26,
+   "height": 11,
+   "pieces": [
+    {
+     "picture": "enemies/waver_bubble_mountain/waver_level_facing_left.png",
+     "x": -6,
+     "y": -4
+    }
+   ],
+   "health": 30,
+   "contact": 10,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "work_robot": {
+   "width": 26,
+   "height": 63,
+   "pieces": [
+    {
+     "picture": "enemies/work_robot/work_robot_walking_left_near_foot_easing_up.png",
+     "x": -4
+    }
+   ],
+   "contact": 0,
+   "attacks": {
+    "ring_maximum": 20,
+    "ring_minimum": 4
+   }
+  },
+  "yapping_maw": {
+   "width": 40,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/yapping_maw/yapping_maw_facing_up_jaws_wide.png",
+     "x": -1,
+     "y": -13
+    }
+   ],
+   "health": 20,
+   "contact": 0,
+   "takes": {
+    "super_missile": 1,
+    "speed_booster": 1,
+    "shinespark": 1
+   }
+  },
+  "yard": {
+   "width": 18,
+   "height": 22,
+   "pieces": [
+    {
+     "picture": "enemies/yard/yard_crawling_upside_right_facing_up_legs_tucked.png",
+     "x": -10,
+     "y": -7
+    }
+   ],
+   "health": 10,
+   "contact": 100,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 2,
+    "power_bomb": 2,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "zeb": {
+   "width": 16,
+   "height": 14,
+   "pieces": [
+    {
+     "picture": "enemies/zeb/zeb_facing_left_wings_up.png",
+     "y": -2
+    }
+   ],
+   "health": 9,
+   "contact": 6,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "zebbo": {
+   "width": 16,
+   "height": 15,
+   "pieces": [
+    {
+     "picture": "enemies/zebbo/zebbo_rising_facing_left_wings_up.png"
+    }
+   ],
+   "health": 30,
+   "contact": 20,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "zebesian": {
+   "width": 31,
+   "height": 50,
+   "pieces": [
+    {
+     "picture": "enemies/walking_pirate_grey/walking_pirate_standing_facing_left.png",
+     "x": -10,
+     "y": -5
+    }
+   ],
+   "health": 20,
+   "contact": 15,
+   "attacks": {
+    "beam": 15
+   },
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 2,
+    "super_missile": 2,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "zebetite": {
+   "width": 12,
+   "height": 48,
+   "pieces": [
+    {
+     "picture": "enemies/zebetite/zebetite_tall_intact.png",
+     "x": -2
+    }
+   ],
+   "health": 1000,
+   "contact": 0,
+   "takes": {
+    "missile": 1,
+    "super_missile": 1
+   }
+  },
+  "zeela": {
+   "width": 20,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/zeela/spiny_crawler_upside_up_spines_turned0.png",
+     "x": -6,
+     "y": -8
+    }
+   ],
+   "health": 30,
+   "contact": 10,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 2,
+    "power_bomb": 2,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "zero": {
+   "width": 27,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/zero/zero_upside_up_contracted.png",
+     "x": -5,
+     "y": -10
+    }
+   ],
+   "health": 50,
+   "contact": 40,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 2,
+    "power_bomb": 2,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "zoa": {
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "enemies/zoa/zoa_darting_facing_left_tail_tucked.png"
+    }
+   ],
+   "health": 40,
+   "contact": 15,
+   "takes": {
+    "power_beam": 1,
+    "wave_beam": 1,
+    "ice_beam": 1,
+    "spazer": 1,
+    "plasma_beam": 1,
+    "missile": 1,
+    "super_missile": 1,
+    "bomb": 1,
+    "power_bomb": 1,
+    "speed_booster": 1,
+    "shinespark": 1,
+    "screw_attack": 1,
+    "charged_beams": 1
+   }
+  },
+  "fallen_federation_soldier": {
+   "width": 40,
+   "height": 24,
+   "pieces": [
+    {
+     "picture": "objects/dead_soldier/red_brinstar_kraid/dead_soldier.png",
+     "x": 0,
+     "y": -8
+    }
+   ]
+  }
+ },
+ "items": {
+  "bomb": {
+   "name": "bombs_title",
+   "had_with": "bombs",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/bombs_primary.png"
+    }
+   ],
+   "figures": {
+    "damage": "30"
+   }
+  },
+  "charge_beam": {
+   "name": "charge_beam_title",
+   "had_with": "charge_beam",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/charge_beam_primary.png"
+    }
+   ],
+   "figures": {
+    "charged_shot": "X3"
+   }
+  },
+  "energy_tank": {
+   "name": "energy_tank_title",
+   "had_with": "energy",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/energy_tank_bright.png"
+    }
+   ],
+   "figures": {
+    "per_tank": "100",
+    "most": "1499"
+   }
+  },
+  "grappling_beam": {
+   "name": "grapple_beam_title",
+   "had_with": "grapple_beam",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/grapple_beam_primary.png"
+    }
+   ]
+  },
+  "gravity_suit": {
+   "name": "gravity_suit_title",
+   "had_with": "gravity_suit",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/gravity_suit_primary.png"
+    }
+   ],
+   "figures": {
+    "harm_taken": "25%"
+   }
+  },
+  "hi_jump_boots": {
+   "name": "hi_jump_boots_title",
+   "had_with": "hi_jump_boots",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/hi_jump_boots_primary.png"
+    }
+   ],
+   "figures": {
+    "jump_height": "X1.5"
+   }
+  },
+  "ice_beam": {
+   "name": "ice_beam_title",
+   "had_with": "ice_beam",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/ice_beam_primary.png"
+    }
+   ],
+   "figures": {
+    "damage": "30",
+    "charged_shot": "90"
+   }
+  },
+  "missile": {
+   "name": "missile_tank_title",
+   "had_with": "missiles",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/missile_tank_bright.png"
+    }
+   ],
+   "figures": {
+    "damage": "100",
+    "per_tank": "5",
+    "most": "230"
+   }
+  },
+  "morphing_ball": {
+   "name": "morph_ball_title",
+   "had_with": "morph_ball",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/morph_ball_primary.png"
+    }
+   ]
+  },
+  "plasma_beam": {
+   "name": "plasma_beam_title",
+   "had_with": "plasma_beam",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/plasma_beam_primary.png"
+    }
+   ],
+   "figures": {
+    "damage": "150",
+    "charged_shot": "450"
+   }
+  },
+  "power_bomb": {
+   "name": "power_bomb_tank_title",
+   "had_with": "power_bombs",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/power_bomb_tank_bright.png"
+    }
+   ],
+   "figures": {
+    "damage": "200",
+    "per_tank": "5",
+    "most": "50"
+   }
+  },
+  "reserve_tank": {
+   "name": "reserve_tank_title",
+   "had_with": "reserve_energy",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/reserve_tank_primary.png"
+    }
+   ],
+   "figures": {
+    "per_tank": "100",
+    "most": "400"
+   }
+  },
+  "screw_attack": {
+   "name": "screw_attack_title",
+   "had_with": "screw_attack",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/screw_attack_primary.png"
+    }
+   ],
+   "figures": {
+    "damage": "2000"
+   }
+  },
+  "space_jump": {
+   "name": "space_jump_title",
+   "had_with": "space_jump",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/space_jump_primary.png"
+    }
+   ]
+  },
+  "spazer": {
+   "name": "spazer_beam_title",
+   "had_with": "spazer",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/spazer_beam_primary.png"
+    }
+   ],
+   "figures": {
+    "damage": "40",
+    "charged_shot": "120"
+   }
+  },
+  "speed_booster": {
+   "name": "speed_booster_title",
+   "had_with": "speed_booster",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/speed_booster_primary.png"
+    }
+   ],
+   "figures": {
+    "damage": "500",
+    "speed": "X2"
+   }
+  },
+  "spring_ball": {
+   "name": "spring_ball_title",
+   "had_with": "spring_ball",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/spring_ball_primary.png"
+    }
+   ]
+  },
+  "super_missile": {
+   "name": "super_missile_tank_title",
+   "had_with": "super_missiles",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/super_missile_tank_bright.png"
+    }
+   ],
+   "figures": {
+    "damage": "300",
+    "per_tank": "5",
+    "most": "50"
+   }
+  },
+  "varia_suit": {
+   "name": "varia_suit_title",
+   "had_with": "varia_suit",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/varia_suit_primary.png"
+    }
+   ],
+   "figures": {
+    "harm_taken": "50%"
+   }
+  },
+  "wave_beam": {
+   "name": "wave_beam_title",
+   "had_with": "wave_beam",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/wave_beam_primary.png"
+    }
+   ],
+   "figures": {
+    "damage": "50",
+    "charged_shot": "150"
+   }
+  },
+  "x_ray_scope": {
+   "name": "xray_scope_title",
+   "had_with": "xray_scope",
+   "width": 16,
+   "height": 16,
+   "pieces": [
+    {
+     "picture": "items/upper_crateria/xray_scope_primary.png"
+    }
+   ]
+  },
+  "hyper_beam": {
+   "name": "scan_name_hyper_beam",
+   "had_with": "hyper_beam",
+   "width": 56,
+   "height": 3,
+   "pieces": [
+    {
+     "picture": "samus/shots/plasma/pictures/plasma_startup_right_full.png",
+     "x": -1,
+     "y": -27
+    }
+   ],
+   "figures": {
+    "damage": "1000"
+   }
+  }
+ }
+}

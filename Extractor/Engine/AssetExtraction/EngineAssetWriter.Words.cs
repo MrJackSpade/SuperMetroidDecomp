@@ -20,6 +20,9 @@ public sealed partial class EngineAssetWriter
     /// <summary>The names the translations the extractor carries in itself are known by, before each one's file name.</summary>
     private const string TranslationResource = "Languages.";
 
+    /// <summary>The resource of the scan log's texts in English, and how the names of them all begin.</summary>
+    private const string ScanTexts = "ScanTexts.english.json", ScanTextPrefix = "scan_text_";
+
     /// <summary>The words given so far, by name: in English, and in Japanese where no other Japanese is given.</summary>
     private readonly SortedDictionary<string, string> _words = new(StringComparer.Ordinal);
 
@@ -76,6 +79,8 @@ public sealed partial class EngineAssetWriter
     private void WriteWords()
     {
         GiveSetupWords();
+        foreach ((string name, string words) in ReadTranslation(ScanTexts, System.Text.Encoding.UTF8.GetString(CarriedFiles.Of(ScanTexts))))
+            Words(name, words);
         var english = new SortedDictionary<string, string>(_words, StringComparer.Ordinal);
         WriteLanguage("english", english);
         var japanese = new SortedDictionary<string, string>(_words, StringComparer.Ordinal);
@@ -85,6 +90,9 @@ public sealed partial class EngineAssetWriter
 
         foreach ((string resource, string language, SortedDictionary<string, string> translated) in CarriedTranslations())
         {
+            // The scan log's texts are in English in a language they are not translated to yet.
+            foreach ((string name, string words) in english.Where(each => each.Key.StartsWith(ScanTextPrefix, StringComparison.Ordinal)))
+                translated.TryAdd(name, words);
             string[] missing = [.. english.Keys.Where(name => !translated.ContainsKey(name))];
             string[] extra = [.. translated.Keys.Where(name => !english.ContainsKey(name))];
             if (missing.Length > 0 || extra.Length > 0)

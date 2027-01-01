@@ -11,10 +11,11 @@ namespace Game.Menus;
 /// RESTART tells on a page of its own that the game starts again, so that it is not taken for a fault (#4898), and then starts it
 /// with it. The machine's, as the window's rows are.
 /// </summary>
+[SettingRows("Display:Renderer")]
 public sealed partial class GameRendererRows : SettingsRows
 {
     /// <summary>RENDERER as chosen, by its choice's name.</summary>
-    [Configuration("Display:Renderer", Row = typeof(GameRendererRows))]
+    [Configuration("Display:Renderer")]
     private partial string Chosen { get; }
 
     /// <summary>Whether the renderer chosen is other than the one the game started with, and so is drawn with from its next start.</summary>

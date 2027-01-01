@@ -731,6 +731,8 @@ public sealed partial class EngineAssetWriter
             data.Tiles = sheets.Tiles;
             data.Cells = cells;
             _areaCells[name] = [.. cells.Select(cell => (cell.Column, cell.Row))];
+            if (name == ScannerRoomArea)
+                AddScannerRoom(data);
             if (markers?.Invoke(id) is { Count: > 0 } others)
                 marked.AddRange(others);
 

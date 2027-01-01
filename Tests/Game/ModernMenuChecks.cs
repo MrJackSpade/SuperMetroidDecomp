@@ -696,7 +696,7 @@ public sealed class ModernMenuChecks
     {
         var listed = new Engine.Values.ModRepositoryData();
         listed.Deserialize(File.ReadAllText(RepositoryFolder.Of(ModRepository.Folder, ModRepository.Manifest)));
-        return new RepositoryMod("tree", commit, ModRepository.Described(id, listed.Mods[id], "somebody/mods"));
+        return new RepositoryMod("tree", commit, ModRepository.Described(id, listed.Mods[id]), "somebody/mods", listed.Mods[id].Revision);
     }
 
     /// <summary>Every mod of the project's is shown by its clip, before it is installed, and nothing is installed by it.</summary>
@@ -755,7 +755,7 @@ public sealed class ModernMenuChecks
     {
         using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         OfferedClips clips = play.Session.Service<OfferedClips>();
-        LiveScene Kept(string commit, params (string Path, byte[] Bytes)[] files) => clips.Keep(new RepositoryMod("tree", commit, new Engine.Values.ModManifestData { Id = "shown", Name = "Shown", Source = "somebody/mods" }), files, play.Session.Definition);
+        LiveScene Kept(string commit, params (string Path, byte[] Bytes)[] files) => clips.Keep(new RepositoryMod("tree", commit, new Engine.Values.ModManifestData { Id = "shown", Name = "Shown" }, "somebody/mods", null), files, play.Session.Definition);
         Expect.Equal(("shown", ModPreviews.File, 1), Kept("b", (ModPreviews.File, "{ \"scene\": 1 }"u8.ToArray())).Failure is { } unread ? (unread.Mod, unread.File, unread.Line) : default, "a scene that cannot be read");
         Expect.Equal(ModPreviews.File, Kept("c", ("languages/english.json", "{}"u8.ToArray())).Failure?.File, "a clip with no scene");
         Expect.Throws<InvalidDataException>(() => Kept("d", ("../out.txt", [1])));

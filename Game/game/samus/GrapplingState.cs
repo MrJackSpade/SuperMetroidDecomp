@@ -75,6 +75,12 @@ public partial class GrapplingState : PlayerState, IPlayerLook
     /// <summary>The swing is hers before the enemies act, as the cartridge plays the grapple's whole step in her input's part of the update.</summary>
     public override bool MovesBeforeEnemies => true;
 
+    /// <summary>
+    /// The swing places her where its line has her, through no block, so she touches no item she swings over: the
+    /// cartridge's swing tries no block's reaction, and an item is touched only through those ($84:EED3).
+    /// </summary>
+    public override bool TouchesWhatLiesInBlocks => false;
+
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {

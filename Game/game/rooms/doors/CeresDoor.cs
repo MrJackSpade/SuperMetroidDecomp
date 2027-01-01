@@ -20,6 +20,13 @@ public partial class CeresDoor : RoomDoor
     [Export]
     public bool OfRidleysRoom { get; set; }
 
+    /// <summary>
+    /// Whether its sliding door stands a tile nearer the doorway, as Ridley's does, within the wall: for one in a wall with nothing
+    /// over the doorway that reaches out as far as a sliding door does, whose top Samus would otherwise come down on. One that faces right alone.
+    /// </summary>
+    [Export]
+    public bool SetIntoWall { get; set; }
+
     /// <summary>A condition that holds the sliding door shut while it is false (<see cref="Barrier.HeldShutBy"/>); null when nothing does.</summary>
     [Export]
     public Condition? HeldShutBy { get; set; }
@@ -41,8 +48,8 @@ public partial class CeresDoor : RoomDoor
         (string file, int across) = (Facing, OfRidleysRoom) switch
         {
             (Door.Way.Right, true) => ("objects/ceres_ridley_room_door.json", FacingRightRidleys),
-            (Door.Way.Right, false) => ("objects/ceres_door_right.json", FacingRight),
-            (Door.Way.Left, false) => ("objects/ceres_door_left.json", FacingLeft),
+            (Door.Way.Right, false) => ("objects/ceres_door_right.json", SetIntoWall ? FacingRightRidleys : FacingRight),
+            (Door.Way.Left, false) when !SetIntoWall => ("objects/ceres_door_left.json", FacingLeft),
             _ => throw new LayingException($"faces {Facing}, which no sliding door of its kind does"),
         };
         yield return new LaidThing(SlidingDoor, LaidPlace.Beside, () => Made(content, file, across));

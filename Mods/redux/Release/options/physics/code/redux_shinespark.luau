@@ -33,7 +33,7 @@ function Spark.launch_as_held(self, samus, input, forward)
 end
 
 -- Lifted onto a slope with the way it flies held, it turns into a run at full boost ($94:B1F0): a dash of nine pixels, her body an
--- attack of the boost's, and two pixels up. Put in the run by no input of hers, she is then tried a pixel ahead, the slopes taking
+-- attack of the boost's, on her feet and at rest up and down, and two pixels up. Put in the run by no input of hers, she is then tried a pixel ahead, the slopes taking
 -- their share of it and none of it climbing them, and where that is stopped she stops at the wall instead ($91:EADE, $94:971E). The
 -- run's body is hers outright, as the cartridge sets the run's pose with no feeling for room.
 function Spark.lifted_onto_slope(self, samus)
@@ -44,6 +44,7 @@ function Spark.lifted_onto_slope(self, samus)
 	samus:set_has_momentum(true)
 	samus:begin_stage(samus:full_boost_stage())
 	samus:set_speed((samus:speed()), 0)
+	samus:set_course("at_rest")
 	samus:move_down_by(-2)
 	samus:strike("speed_boost")
 	samus:take_form_outright(samus:form_or("standing"), false, true)

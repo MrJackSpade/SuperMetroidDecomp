@@ -80,7 +80,7 @@ public sealed partial class Armament(IConfiguration configuration) : ISamusFollo
     public bool HoldsShot(GameInput asked)
     {
         ArgumentNullException.ThrowIfNull(asked);
-        return Shots.AreHeld(asked) || (asked.IsHeld(Actions.UseInHand) && Selected != Equipment.XrayScope);
+        return Shots.AreHeld(asked) || (asked.IsHeld(Actions.UseInHand) && !Equipment.IsLookedThrough(Selected));
     }
 
     /// <summary>Whether a shot is pressed afresh in what the player asks for, before or after it is settled (<see cref="HoldsShot"/>).</summary>
@@ -88,7 +88,7 @@ public sealed partial class Armament(IConfiguration configuration) : ISamusFollo
     public bool PressesShot(GameInput asked)
     {
         ArgumentNullException.ThrowIfNull(asked);
-        return Shots.ArePressedAfresh(asked) || (asked.WasPressed(Actions.UseInHand) && Selected != Equipment.XrayScope);
+        return Shots.ArePressedAfresh(asked) || (asked.WasPressed(Actions.UseInHand) && !Equipment.IsLookedThrough(Selected));
     }
 
     /// <summary>
@@ -152,6 +152,9 @@ public sealed partial class Armament(IConfiguration configuration) : ISamusFollo
         Readies = readies;
         if (_hand is null)
             return false;
+        // The scanner selected as the X-ray scope takes its place is the scope from now on.
+        if (_hand.Selected == Equipment.Scanner && !Items.ContainsKey(Equipment.Scanner))
+            _hand.Select(Equipment.XrayScope);
         _before = (_hand.Copy(), _missiles);
         return Choose(_hand, ref _missiles, asked, situation, readies);
     }
@@ -203,8 +206,8 @@ public sealed partial class Armament(IConfiguration configuration) : ISamusFollo
     /// <summary>The item chosen by its own intent, the first of them; null where none is.</summary>
     /// <param name="asked">What is asked on the update.</param>
     /// <param name="situation">Samus as she stands, by whether play is held to the cartridge's, which has no such choice.</param>
-    private static string? ChosenItem(GameInput asked, SamusSituation situation) => situation.HeldToCartridge ? null
-        : Actions.ItemChoices.Where(choice => asked.WasPressed(choice.Action)).Select(choice => choice.Item).FirstOrDefault();
+    private string? ChosenItem(GameInput asked, SamusSituation situation) => situation.HeldToCartridge ? null
+        : Actions.ItemChoices.Where(choice => Items.ContainsKey(choice.Item) && asked.WasPressed(choice.Action)).Select(choice => choice.Item).FirstOrDefault();
 
     /// <summary>The item selected for as long as its use is held: one used at once, or ammunition readied; null where none is.</summary>
     /// <param name="hand">What is selected, by which an item can be taken or not.</param>
@@ -231,7 +234,7 @@ public sealed partial class Armament(IConfiguration configuration) : ISamusFollo
     /// <param name="missiles">Which were.</param>
     /// <param name="asked">What is asked on the update.</param>
     /// <param name="situation">Samus as she stands.</param>
-    private static string ReadiedAfter(ItemInHand hand, string missiles, GameInput asked, SamusSituation situation)
+    private string ReadiedAfter(ItemInHand hand, string missiles, GameInput asked, SamusSituation situation)
     {
         if (ChosenItem(asked, situation) is Amounts.Missiles or Amounts.SuperMissiles)
             missiles = ChosenItem(asked, situation)!;

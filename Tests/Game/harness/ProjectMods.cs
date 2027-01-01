@@ -48,10 +48,10 @@ public static class ProjectMods
                 throw new InvalidDataException($"{holding.Length} of the checks' mod repositories hold a mod \"{id}\", not one.");
             (string top, Engine.Values.ModRepositoryData manifest) = holding[0];
             Engine.Values.RepositoryModData mod = manifest.Mods[id];
-            Engine.Values.ModManifestData described = ModRepository.Described(id, mod, ProjectDefinition.Loaded.Repository);
+            Engine.Values.ModManifestData described = ModRepository.Described(id, mod);
             string files = Path.Combine(top, id, ModRepository.Released);
-            mods.Install(staging => ModRepository.Fill(staging, described, Directory.EnumerateFiles(files, "*", SearchOption.AllDirectories)
-                .Select(file => (Path.GetRelativePath(files, file).Replace('\\', '/'), File.ReadAllBytes(file)))));
+            mods.Install(staging => ModRepository.Fill(staging, id, Directory.EnumerateFiles(files, "*", SearchOption.AllDirectories)
+                .Select(file => (Path.GetRelativePath(files, file).Replace('\\', '/'), File.ReadAllBytes(file)))), (ProjectDefinition.Loaded.Repository, mod.Revision));
             if (on.FirstOrDefault(option => (described.Options ?? []).All(each => each.Id != option)) is { } unknown)
                 throw new KeyNotFoundException($"The project's mod \"{id}\" has no option \"{unknown}\".");
             foreach (Engine.Values.ModOptionData option in described.Options ?? [])

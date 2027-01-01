@@ -200,6 +200,12 @@ Whether the player enters a room's exit by coming to overlap it in this state. O
 
 **Gives** boolean.
 
+#### `self:touches_what_lies_in_blocks()`
+
+Whether the player touches what lies in a block, as an item does, by moving into it in this state. One that is placed where it puts them, moving through no block, touches nothing that lies in one, however their body lies over it.
+
+**Gives** boolean.
+
 #### `self:stops()`
 
 What of the room waits while the player is in this state: nothing, unless the state says otherwise, as one in which time stands still for everything but the player does. Play asks as each update begins.
@@ -607,6 +613,12 @@ What of the player the room's triggers are tried against after this state has mo
 #### `meets_exits(self)`
 
 Whether the player enters a room's exit by coming to overlap it in this state. One that does not is taken through an exit only by whoever moves them (enter exit).
+
+**Gives** boolean.
+
+#### `touches_what_lies_in_blocks(self)`
+
+Whether the player touches what lies in a block, as an item does, by moving into it in this state. One that is placed where it puts them, moving through no block, touches nothing that lies in one, however their body lies over it.
 
 **Gives** boolean.
 

@@ -43,7 +43,7 @@ public static class Actions
     public static IReadOnlyList<(GameAction Action, string Item)> ItemChoices { get; } =
     [
         (ChooseMissile, Amounts.Missiles), (ChooseSuperMissile, Amounts.SuperMissiles), (ChoosePowerBomb, Amounts.PowerBombs),
-        (ChooseXray, Equipment.XrayScope), (ChooseGrapple, Equipment.GrappleBeam),
+        (ChooseXray, Equipment.XrayScope), (ChooseXray, Equipment.Scanner), (ChooseGrapple, Equipment.GrappleBeam),
     ];
 
     /// <summary>Fire a Missile at once, whatever is chosen.</summary>
@@ -127,7 +127,7 @@ public static class Actions
     /// <summary>Every one of them, each something the player asks for: what CUSTOM has an input for, and what a scheme may answer. What the settling alone tells Samus is among the <see cref="Commands"/>.</summary>
     public static IReadOnlyList<GameAction> All { get; } =
     [
-        Run, ToggleRun, ItemSelect, ItemCancel, AngleUp, AngleDown, AimUp, .. ItemChoices.Select(choice => choice.Action), UseMissile, UseSuperMissile, UsePowerBomb, UseXray, UseGrapple,
+        Run, ToggleRun, ItemSelect, ItemCancel, AngleUp, AngleDown, AimUp, .. ItemChoices.Select(choice => choice.Action).Distinct(), UseMissile, UseSuperMissile, UsePowerBomb, UseXray, UseGrapple,
         UseInHand, SpecialAttack, BombSpread, CrystalFlash, ReadyAmmunition, StandStill, WallJump, PauseOnEquipment, MenuPageLeft, MenuPageRight, MenuPrevious, MenuNext, MenuOther, MenuThird, MenuFourth,
     ];
 

@@ -4,6 +4,7 @@
   "super_missiles": { "used_by": "use_super_missile", "fires": "super_missile" },
   "power_bombs": { "used_by": "use_power_bomb", "fires_in_ball": "power_bomb" },
   "grapple_beam": { "used_by": "use_grapple", "fires": "" },
-  "xray_scope": { "used_by": "use_xray" }
+  "xray_scope": { "used_by": "use_xray" },
+  "scanner": { "used_by": "use_xray" }
  }
 }

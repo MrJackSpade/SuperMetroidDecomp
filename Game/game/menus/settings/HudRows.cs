@@ -6,6 +6,7 @@ using Game.Settings;
 namespace Game.Menus;
 
 /// <summary>The row of the HUD's style, which steps through the game's own and the mods', named STYLE on its page.</summary>
+[SettingRows("Hud:Style")]
 public partial class HudStyleRows : SettingsRows, ITakes<HudStyles>
 {
     /// <summary>The session's styles of the HUD, handed as this is made.</summary>
@@ -40,6 +41,7 @@ public partial class HudStyleRows : SettingsRows, ITakes<HudStyles>
 }
 
 /// <summary>The row of the HUD's style in the menus' modern look, named HUD STYLE.</summary>
+[SettingRows("Hud:Style", Layout = "Modern")]
 public sealed class ModernHudStyleRows : HudStyleRows
 {
     /// <inheritdoc/>
@@ -50,6 +52,7 @@ public sealed class ModernHudStyleRows : HudStyleRows
 /// The row of how what Samus carries is shown on the styles of the HUD that are not the cartridge's (#5324): held while the
 /// style is CLASSIC, which shows the strip whatever it is set to. Named WEAPON SELECT.
 /// </summary>
+[SettingRows("Hud:WeaponSelect")]
 public partial class WeaponSelectRows : SettingsRows
 {
     /// <summary>The style of the HUD set, whose CLASSIC holds the row.</summary>
@@ -65,6 +68,7 @@ public partial class WeaponSelectRows : SettingsRows
 }
 
 /// <summary>The row of how what Samus carries is shown, in the menus' modern look: WEAPON DISPLAY.</summary>
+[SettingRows("Hud:WeaponSelect", Layout = "Modern")]
 public sealed class ModernWeaponSelectRows : WeaponSelectRows
 {
     /// <inheritdoc/>
@@ -75,6 +79,7 @@ public sealed class ModernWeaponSelectRows : WeaponSelectRows
 /// The row of the HUD's readout: held while the style is CLASSIC, and while what Samus carries is shown as on the cartridge,
 /// saying which holds it. Named WEAPON READOUT.
 /// </summary>
+[SettingRows("Hud:WeaponReadout")]
 public partial class WeaponReadoutRows : SettingsRows
 {
     /// <summary>The style of the HUD set, whose CLASSIC holds the row.</summary>
@@ -100,6 +105,7 @@ public partial class WeaponReadoutRows : SettingsRows
 }
 
 /// <summary>The row of the HUD's readout in the menus' modern look: WEAPON SWITCHER, held while WEAPON DISPLAY is CLASSIC.</summary>
+[SettingRows("Hud:WeaponReadout", Layout = "Modern")]
 public sealed class ModernWeaponReadoutRows : WeaponReadoutRows
 {
     /// <inheritdoc/>

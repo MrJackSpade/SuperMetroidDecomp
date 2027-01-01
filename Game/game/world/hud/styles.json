@@ -12,6 +12,8 @@
   "hud/hud_grapple_icon_selected.png": "hud/floating/grapple_icon_selected.png",
   "hud/hud_x_ray_icon_deselected.png": "hud/floating/x_ray_icon_deselected.png",
   "hud/hud_x_ray_icon_selected.png": "hud/floating/x_ray_icon_selected.png",
+  "hud/hud_scanner_icon_deselected.png": "hud/floating/scanner_icon_deselected.png",
+  "hud/hud_scanner_icon_selected.png": "hud/floating/scanner_icon_selected.png",
   "hud/hud_auto_filled.png": "hud/floating/auto_filled.png",
   "hud/hud_auto_empty.png": "hud/floating/auto_empty.png"
  },

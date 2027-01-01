@@ -38,6 +38,9 @@ public static class Cartridge
         SuperMissiles = 0x09ca, SuperMissileCapacity = 0x09cc, PowerBombs = 0x09ce, PowerBombCapacity = 0x09d0,
         ReserveCapacity = 0x09d4, Reserve = 0x09d6;
 
+    /// <summary>Whether the room's save station takes no one until the room is left: set as a game is loaded at it or as it is used, cleared by a door.</summary>
+    public const int StationHeld = 0x1e75;
+
     /// <summary>Samus's place: whole pixels across, the part of a pixel across, whole pixels down, the part of a pixel down.</summary>
     public const int SamusX = 0x0af6, SamusXPart = 0x0af8, SamusY = 0x0afa, SamusYPart = 0x0afc;
 

@@ -58,7 +58,7 @@ internal sealed class ModFailureWork(GameSession session, ModFailure failure, Sc
     /// <summary>Asks the repository the mod came from for an update of it, where it is installed from one.</summary>
     public void Ask()
     {
-        if (session.Mods.Has(failure.Mod) && session.Mods.Find(failure.Mod) is { Manifest.Source: not null } mod)
+        if (session.Mods.Has(failure.Mod) && session.Mods.Find(failure.Mod) is { Source: not null } mod)
             _asking = ModRepository.UpdateOf(mod, NuGetVersion.Running(), GitHub.Of(session.Definition, tree));
     }
 

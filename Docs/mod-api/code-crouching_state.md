@@ -13,13 +13,15 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### crouching_state: what you can call
 
-#### `self:plain_crouch(owner)`
+#### `self:plain_crouch(owner, form, around_middle)`
 
-What a taller form asked for that has no room leaves: the plain crouch. The player stays crouched with their aim level for the update, whatever aim the input asked for: the taller pose was picked, and what is fallen back to is the plain crouching one.
+What a taller form asked for that has no room leaves: the plain crouch. The player stays crouched with their aim level for the update, whatever aim the input asked for: the taller pose was picked, and what is fallen back to is the plain crouching one. The room felt for the taller form leaves its mark, as the cartridge's test of a taller pose does (feel for form).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `owner` | player | The crouched player. |
+| `form` | text | The taller form asked for. |
+| `around_middle` | boolean | Whether it was felt for about the middle. |
 
 **Gives** player_state: this state, to carry on in.
 
@@ -45,13 +47,15 @@ Whether the crouch's form is taken where the player is, with no feeling for room
 
 ### crouching_state: what your code may give
 
-#### `plain_crouch(self, owner)`
+#### `plain_crouch(self, owner, form, around_middle)`
 
-What a taller form asked for that has no room leaves: the plain crouch. The player stays crouched with their aim level for the update, whatever aim the input asked for: the taller pose was picked, and what is fallen back to is the plain crouching one.
+What a taller form asked for that has no room leaves: the plain crouch. The player stays crouched with their aim level for the update, whatever aim the input asked for: the taller pose was picked, and what is fallen back to is the plain crouching one. The room felt for the taller form leaves its mark, as the cartridge's test of a taller pose does (feel for form).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `owner` | player | The crouched player. |
+| `form` | text | The taller form asked for. |
+| `around_middle` | boolean | Whether it was felt for about the middle. |
 
 **Gives** player_state: this state, to carry on in.
 

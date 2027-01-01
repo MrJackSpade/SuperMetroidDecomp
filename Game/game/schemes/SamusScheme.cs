@@ -101,7 +101,7 @@ public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
 
         bool forgetsCharge = Armed.Choose(input, situation, rules.Contains(SchemeRule.ReadiesAmmunition));
         Armed.ShowChoice(rules.Contains(SchemeRule.ShowsItsChoice) ? ChoiceShown : null);
-        shared.Held.Take(input, Armed.Shots, usesScope: Armed.Selected == Equipment.XrayScope);
+        shared.Held.Take(input, Armed.Shots, usesScope: Equipment.IsLookedThrough(Armed.Selected));
         input = Codes(BombSpread(Shots(input, situation, forgetsCharge), situation, forgetsCharge));
         if (forgetsCharge)
             input = input.With([], [Commands.ForgetCharge]);
@@ -141,7 +141,7 @@ public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
         foreach ((string item, HandItemData data) in Armed.Items)
         {
             if (data.UsedBy is { } name && new GameAction(name) is var uses && (input.IsHeld(uses) || input.WasPressed(uses)))
-                input = As(input, uses, item == armed || Armed.CanTake(item) ? UseOf(item, situation) : item == Equipment.XrayScope ? null : GameAction.Attack);
+                input = As(input, uses, item == armed || Armed.CanTake(item) ? UseOf(item, situation) : Equipment.IsLookedThrough(item) ? null : GameAction.Attack);
         }
 
         input = As(input, Actions.UseInHand, UseOf(armed, situation));
@@ -167,7 +167,7 @@ public abstract partial class SamusScheme(SharedControls shared) : ControlScheme
     /// <summary>What using <paramref name="item"/> is as she now is: looking through the X-ray scope, or its shot.</summary>
     /// <param name="item">The item, by name; empty for the beam alone.</param>
     /// <param name="situation">Samus as she stands, by her form.</param>
-    private GameAction UseOf(string item, SamusSituation situation) => item == Equipment.XrayScope ? Actions.UseXray : Armed.ShotOf(item, situation.Form);
+    private GameAction UseOf(string item, SamusSituation situation) => Equipment.IsLookedThrough(item) ? Actions.UseXray : Armed.ShotOf(item, situation.Form);
 
     /// <summary><paramref name="input"/> with <paramref name="means"/> held and pressed as <paramref name="intent"/> is, in its place; only without it where it means nothing.</summary>
     /// <param name="input">The commands as settled so far.</param>

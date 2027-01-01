@@ -24,7 +24,7 @@ internal static partial class EnemyFrameCartridgeLookup
     internal static EnemySpritemapCatalog RequireSameBankDisplayBindings(EnemySpritemapCatalog catalog)
     {
         foreach ((EnemyFrameId shown, EnemyFrameId selected) in catalog.selection.DisplayFrames)
-            if (Of(shown).Bank != Of(selected).Bank)
+            if (Of(EnemyDerivedFrames.StoredFor(shown)).Bank != Of(EnemyDerivedFrames.StoredFor(selected)).Bank)
                 throw new InvalidDataException($"Enemy composition binding {shown} must select a named frame in the same bank.");
         return catalog;
     }

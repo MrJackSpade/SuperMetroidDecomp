@@ -432,7 +432,7 @@ public partial class Hud : GameHud, Engine.Core.ITakes<HudStyles>, Engine.Core.I
             int energyEnd = carried.EnergyEnd(left, tanks, PartArea(0));
             var around = new HudNames.Around(
                 -display.Margin.X, display.Size.X - display.Margin.X, right.Y, energyEnd, PartArea(2).Position.X,
-                Strip: !carried.InReadout, Carries: _icons.Exists(icon => Carries(inventory, icon)), countdownShows ? countdownArea.Position.X : null);
+                Strip: !carried.InReadout, Carries: _icons.Exists(icon => Carries((Samus)samus, icon)), countdownShows ? countdownArea.Position.X : null);
             HudNames.Showing? now = mayName ? answers.Names.Now(room, around, VisorOptics.Moves(session.Configuration)) : null;
             if (_name is { } name)
             {
@@ -488,8 +488,9 @@ public partial class Hud : GameHud, Engine.Core.ITakes<HudStyles>, Engine.Core.I
             Refresh(session, room);
     }
 
-    /// <summary>Whether what <paramref name="icon"/> stands for is carried.</summary>
-    private static bool Carries(Inventory inventory, Icon icon) => inventory.Capacity(icon.Selects) > 0 || inventory.Owns(icon.Selects);
+    /// <summary>Whether what <paramref name="icon"/> stands for is carried, and can be selected: the scanner's gives way to the X-ray scope's.</summary>
+    private static bool Carries(Samus samus, Icon icon) =>
+        (samus.Inventory.Capacity(icon.Selects) > 0 || samus.Inventory.Owns(icon.Selects)) && samus.HandItems.ContainsKey(icon.Selects);
 
     /// <summary>
     /// What the HUD shows as the look <paramref name="style"/> of a mod's style sees it: its energy, what is carried and the map at
@@ -633,7 +634,7 @@ public partial class Hud : GameHud, Engine.Core.ITakes<HudStyles>, Engine.Core.I
             station.Position.X.Whole, station.Position.Y.Whole, station.Size.X, station.Size.Y))],
         Raining = _session.Player.Room.OnlyLooks.Any(static place => place.LookName == Engine.World.Effects.ParticleRain.Named && place.Seen is Engine.World.Effects.SeenRain { Falls: true }),
         Map = MapSeen(_session, _session.Player.Room),
-        Carried = [.. _icons.Where(icon => Carries(_session.Player.Inventory, icon)).Select(icon => icon.Selects)],
+        Carried = [.. _icons.Where(icon => Carries((Samus)_session.Player, icon)).Select(icon => icon.Selects)],
     };
 
     /// <summary>Whether her death is what <paramref name="session"/> plays now, which each build answers.</summary>

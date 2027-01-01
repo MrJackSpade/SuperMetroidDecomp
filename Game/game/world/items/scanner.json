@@ -1,0 +1,15 @@
+{
+ "scene": "res://game/objects/item/item.tscn",
+ "name": "scanner",
+ "grants_equipment": "scanner",
+ "message": "scanner",
+ "timeline": "items/scanner_looks.json",
+ "fanfare": "item_fanfare",
+ "message_hold_updates": 360,
+ "brief_sound": "samus_menu_cursor",
+ "struck_by": [
+  "bomb",
+  "power_bomb"
+ ],
+ "uncounted": true
+}

@@ -516,11 +516,11 @@ public sealed class GameModsChecks
         /// <param name="id">The mod's id, which is its name too.</param>
         /// <param name="fill">Writes the mod's files, all but the manifest, given the folder they go in.</param>
         /// <param name="says">More of the manifest, as JSON's keys and values; no tags, for nothing more.</param>
-        public void Install(string id, Action<string> fill, string says = "\"tags\": []") => Mods.Install(folder =>
+        public void Install(string id, Action<string> fill, string says = "\"tags\": []", (string Repository, int? Revision)? from = null) => Mods.Install(folder =>
         {
             fill(folder);
             File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), $"{{ \"id\": \"{id}\", \"name\": \"{id}\", {says} }}");
-        });
+        }, from);
 
         /// <summary>Starts the game at its title.</summary>
         public void Start()

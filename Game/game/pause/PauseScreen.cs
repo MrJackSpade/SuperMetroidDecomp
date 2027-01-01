@@ -154,6 +154,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing, IStepsBeneath, ISt
 
         /// <summary>The list of a randomizer game's objectives, which nothing can be done on but turn and leave.</summary>
         Objectives,
+
+        /// <summary>The scan log, for a Samus with the scanner.</summary>
+        Log,
     }
 
     /// <summary>
@@ -173,6 +176,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing, IStepsBeneath, ISt
 
         /// <summary>The page of a randomizer game's objectives, by the button OBJ.</summary>
         Objectives,
+
+        /// <summary>The scan log, by the button LOG.</summary>
+        Log,
     }
 
     /// <summary>
@@ -658,6 +664,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing, IStepsBeneath, ISt
     /// with L, the turns the cartridge makes kept as it makes them, so that only presses it does nothing with turn to
     /// the options; where the area has no map the ring is the equipment and the options alone. A randomizer game with
     /// objectives has the page that lists them between the options and the map (#5068), on L from the map as Map Rando has it.
+    /// A Samus with the scanner has the scan log after the equipment (<see cref="PauseLog"/>).
     /// With the menus' modern look L drops the settings over whichever page shows, and R alone turns the pages, round (<see cref="Sides"/>).
     /// </summary>
     /// <param name="input">What the player holds, presses and points at on this update.</param>
@@ -706,6 +713,15 @@ public partial class PauseScreen : GameMode, Menus.IPageRing, IStepsBeneath, ISt
         {
             if (forward || back)
                 BeginPageTurn(forward);
+            return Leaves(input) ? InUse.Leaves : InUse.Stays;
+        }
+
+        if (_pageShown == Page.Log)
+        {
+            if (forward || back)
+                BeginPageTurn(forward);
+            else
+                Log.Step(input);
             return Leaves(input) ? InUse.Leaves : InUse.Stays;
         }
 

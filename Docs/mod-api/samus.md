@@ -669,6 +669,40 @@ It has all a [PlayerValues](#playervalues) has, and:
 | `bomb_spread_throws` | a list, each a [FinePoint](shared.md#finepoint) | How each bomb of a spread is thrown, left to right, across and down, in pixels an update. |
 | `special_attack_trails` | an object, each name with text | The special attacks whose last two lights are shots of their own, by the beam: the data file of that shot. |
 
+## ScanEntryData
+
+What the scan log shows of a creature beside its name and its text.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `width` | a whole number | How wide the creature is as the log shows it, in pixels: what of its pictures lies outside is not shown. |
+| `height` | a whole number | How tall it is, in the same. |
+| `pieces` | a list, each a [ScanPieceData](#scanpiecedata) | The pictures it is made of, the hindmost first. |
+| `shaded_by` | text; may be left out | The data file of a Torizo whose colours at its full health the pictures are shown in; none for the pictures' own. |
+| `health` | a whole number; may be left out | Its health; none for one that has none to show. |
+| `contact` | a whole number; may be left out | What touching it costs; none for one that has none to show. |
+| `attacks` | an object, each name with a whole number; may be left out | What its attacks cost, by the name of each, whose words are "scan_attack_" and that name. |
+| `takes` | an object, each name with a number; may be left out | How much of a weapon's harm it takes, by the weapon: 1 for all of it, 2 for twice it. One not here does it none. |
+
+## ScanPieceData
+
+One of the pictures a creature is made of in the scan log.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `picture` | text | The picture, by its path in the assets. |
+| `x` | a whole number; may be left out | How far across its corner lies from the creature's, in pixels; none for at it. |
+| `y` | a whole number; may be left out | How far down it lies. |
+
+## ScannedCreaturesData
+
+Which creatures the scanner reads, what each is told of as, those that differ only in colour or size being one, and what the scan log has of each.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `creatures` | an object, each name with text | The name of the creature's entry, by the data file its values are read from. One not here is not read. |
+| `entries` | an object, each name with a [ScanEntryData](#scanentrydata) | What the scan log shows of each entry, by its name. Its own name and its text are words, "scan_name_" and "scan_text_" with the entry's name after. |
+
 ## SidesData
 
 A pair of places across, left and right.

@@ -340,5 +340,17 @@ public partial class Samus
     }
 
     /// <summary>What she can be armed with, in the order the choice goes round it, with the intent that uses each and what it fires.</summary>
-    public virtual IReadOnlyDictionary<string, HandItemData> HandItems => Values.HandItems ?? [];
+    /// <remarks>The scanner and the X-ray scope share one place: the scanner has it while she has that alone, and otherwise the scope.</remarks>
+    public virtual IReadOnlyDictionary<string, HandItemData> HandItems
+    {
+        get
+        {
+            Dictionary<string, HandItemData> all = Values.HandItems ?? [];
+            string absent = LooksThroughScanner ? Equipment.XrayScope : Equipment.Scanner;
+            return all.ContainsKey(absent) ? all.Where(item => item.Key != absent).ToDictionary(StringComparer.Ordinal) : all;
+        }
+    }
+
+    /// <summary>Whether what she looks through is the scanner: she has it, and not the X-ray scope that takes its place.</summary>
+    public virtual bool LooksThroughScanner => Inventory.Owns(Equipment.Scanner) && !Inventory.Owns(Equipment.XrayScope);
 }

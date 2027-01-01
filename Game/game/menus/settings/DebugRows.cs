@@ -8,10 +8,11 @@ namespace Game.Menus;
 // The tester's debug page's rows (#4572).
 
 /// <summary>ENDING TIME, the clear time the ending takes, a tester's tool for reaching each of its endings (#4447): off, then from nothing up by the hour, round again.</summary>
+[SettingRows("Debug:EndingTime")]
 public sealed partial class EndingTimeRows : SettingsRows
 {
     /// <summary>The time, in minutes, the ending takes the game to have been cleared in; none for the time played.</summary>
-    [Configuration("Debug:EndingTime", Row = typeof(EndingTimeRows))]
+    [Configuration("Debug:EndingTime")]
     private partial int? EndingTime { get; set; }
 
     /// <summary>Where the menu's pages stand what is theirs, and the ending's time's steps, as the data has them.</summary>

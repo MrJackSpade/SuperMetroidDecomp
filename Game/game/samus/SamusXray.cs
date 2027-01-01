@@ -150,6 +150,8 @@ public partial class SamusXray : Node2D
         AddChild(_wash);
         AddChild(_behind);
         AddChild(_dark);
+        // Over the wash, so that it is as bright outside the cone as in it.
+        AddChild(_scan);
     }
 
     /// <inheritdoc/>
@@ -169,6 +171,18 @@ public partial class SamusXray : Node2D
         // The dark it lays again pulses with the Firefleas' own.
         if (_liftedDark is not null)
             _dark.QueueRedraw();
+    }
+
+    /// <summary>What it reads of the creatures its cone rests on, for a Samus with the scanner.</summary>
+    private readonly CreatureScan _scan = new() { Name = "Scan" };
+
+    /// <summary>Reads the creature the cone rests on as it was last looked through, for a Samus with the scanner; not while play is held to the cartridge's, which has none.</summary>
+    /// <param name="samus">Samus, who looks.</param>
+    public void Scan(Samus samus)
+    {
+        ArgumentNullException.ThrowIfNull(samus);
+        if (samus.Inventory.IsOn(Equipment.Scanner) && !Settings.CartridgePlay.Holds(samus.Room.Session))
+            _scan.Read(samus, new CreatureScan.Cone(_eye, _facingLeft, _swing, _halfWidth, samus.Values.XrayReach));
     }
 
     /// <summary>Whether the scope is being looked through.</summary>
@@ -241,7 +255,7 @@ public partial class SamusXray : Node2D
         _light = room.Light;
         _showsRock = samus.Decides(Decisions.ScopeShowsRockBehind);
         bool seesFireflea = _firefleaDark is null || samus.Decides(Decisions.ScopeSeesThroughDarkenedRooms);
-        _seesThrough = room.ShowsBlocksToSight && seesFireflea;
+        _seesThrough = room.ShowsBlocksToSight && seesFireflea && !samus.LooksThroughScanner;
         _washes = seesFireflea;
         Redraw();
     }
@@ -308,6 +322,7 @@ public partial class SamusXray : Node2D
         (IsOpen, Suspends, IsStranded, _closing, IsLooking, HoldsTime) = (false, Stopped.Nothing, false, null, false, false);
         _warming = Countdown.Over;
         _sight = null;
+        _scan.LetGo();
         ShowBackdropsAgain();
         samus.Room.Sounds.Request(Sounds.XrayEnd, channel: "samus");
         Redraw();
@@ -324,6 +339,7 @@ public partial class SamusXray : Node2D
         (IsOpen, IsStranded, _closing, IsLooking) = (false, false, null, false);
         _warming = Countdown.Over;
         _sight = null;
+        _scan.LetGo();
         ShowBackdropsAgain();
         Redraw();
     }

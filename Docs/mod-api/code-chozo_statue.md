@@ -5,7 +5,7 @@ Written by the build from the game's own classes and their comments (`Shared/Gen
 
 ## chozo_statue
 
-A Chozo statue that comes to life. It sits with a hand held out; when Samus comes down onto the hand as a ball, and what it waits for has happened, it wakes. One kind closes its hand on her and carries her off across the room, its feet breaking through what they tread on, and sets her down. The other lowers the room's liquid. Nothing hurts it and it hurts nothing; it is solid.
+A Chozo statue that comes to life. It sits with a hand held out; when Samus comes down onto the hand as a ball, and what it waits for has happened, it wakes. When it has not, it refuses her each time she comes to rest there: its eye flickers as it shudders, and it rests again, leaving her as she was. One kind closes its hand on her and carries her off across the room, its feet breaking through what they tread on, and sets her down. The other lowers the room's liquid. Nothing hurts it and it hurts nothing; it is solid.
 
 It has all a [enemy](code-enemy.md) has.
 
@@ -189,6 +189,44 @@ Whether Samus has come down onto its hand as a ball, with everything it waits fo
 
 **Gives** boolean: true once she is in it and it may begin.
 
+#### `self:wakes()`
+
+Whether what it waits for has happened, so that it wakes as she lies in its hand.
+
+**Gives** boolean.
+
+#### `self:samus_is_on_hand(samus, hand_left, hand_top, hand_width, hand_height)`
+
+Whether Samus stands on its hand, whatever her form.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | Samus. |
+| `hand_left` | whole number | The rectangle of its hand, in the room's pixels. |
+| `hand_top` | whole number | The rectangle of its hand, in the room's pixels. |
+| `hand_width` | whole number | The rectangle of its hand, in the room's pixels. |
+| `hand_height` | whole number | The rectangle of its hand, in the room's pixels. |
+
+**Gives** boolean: true while she lies on its top.
+
+#### `self:samus_lies_in_hand(samus, hand_left, hand_top, hand_width, hand_height)`
+
+Whether Samus has come down onto its hand as a ball that it notices, whether or not what it waits for has happened.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | Samus, who must be a still ball in her own control and not moving up. |
+| `hand_left` | whole number | The rectangle of its hand, in the room's pixels, whose top she must lie on. |
+| `hand_top` | whole number | The rectangle of its hand, in the room's pixels, whose top she must lie on. |
+| `hand_width` | whole number | The rectangle of its hand, in the room's pixels, whose top she must lie on. |
+| `hand_height` | whole number | The rectangle of its hand, in the room's pixels, whose top she must lie on. |
+
+**Gives** boolean: true while she lies in it as it would take her.
+
+#### `self:refuse()`
+
+Refuses her, who lies in its hand without what it waits for having happened, unless it has since she came onto it: its eye flickers as it shudders, and it rests again. Only what is seen and heard changes.
+
 #### `self:take_hand(samus)`
 
 Its hand has her: she is held, and the room is made ready for what it does.
@@ -259,6 +297,20 @@ Sets it: whether its timeline has said that it is ready to wake.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `ready` | boolean | Whether its timeline has said that it is ready to wake. |
+
+#### `self:refused_her()`
+
+Whether it has refused her since she last came onto its hand; she must leave it to be refused again.
+
+**Gives** boolean.
+
+#### `self:set_refused_her(refused_her)`
+
+Sets it: whether it has refused her since she last came onto its hand; she must leave it to be refused again.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `refused_her` | boolean | Whether it has refused her since she last came onto its hand; she must leave it to be refused again. |
 
 #### `self:stage()`
 
@@ -421,6 +473,44 @@ Whether Samus has come down onto its hand as a ball, with everything it waits fo
 | `hand_height` | whole number | The rectangle of its hand, in the room's pixels, whose top she must lie on. |
 
 **Gives** boolean: true once she is in it and it may begin.
+
+#### `wakes(self)`
+
+Whether what it waits for has happened, so that it wakes as she lies in its hand.
+
+**Gives** boolean.
+
+#### `samus_is_on_hand(self, samus, hand_left, hand_top, hand_width, hand_height)`
+
+Whether Samus stands on its hand, whatever her form.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | Samus. |
+| `hand_left` | whole number | The rectangle of its hand, in the room's pixels. |
+| `hand_top` | whole number | The rectangle of its hand, in the room's pixels. |
+| `hand_width` | whole number | The rectangle of its hand, in the room's pixels. |
+| `hand_height` | whole number | The rectangle of its hand, in the room's pixels. |
+
+**Gives** boolean: true while she lies on its top.
+
+#### `samus_lies_in_hand(self, samus, hand_left, hand_top, hand_width, hand_height)`
+
+Whether Samus has come down onto its hand as a ball that it notices, whether or not what it waits for has happened.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `samus` | player | Samus, who must be a still ball in her own control and not moving up. |
+| `hand_left` | whole number | The rectangle of its hand, in the room's pixels, whose top she must lie on. |
+| `hand_top` | whole number | The rectangle of its hand, in the room's pixels, whose top she must lie on. |
+| `hand_width` | whole number | The rectangle of its hand, in the room's pixels, whose top she must lie on. |
+| `hand_height` | whole number | The rectangle of its hand, in the room's pixels, whose top she must lie on. |
+
+**Gives** boolean: true while she lies in it as it would take her.
+
+#### `refuse(self)`
+
+Refuses her, who lies in its hand without what it waits for having happened, unless it has since she came onto it: its eye flickers as it shudders, and it rests again. Only what is seen and heard changes.
 
 #### `take_hand(self, samus)`
 

@@ -42,8 +42,15 @@ public sealed partial class EngineAssetWriter
                 WriteGlow(path, pixels, width, height);
                 WriteGlow(path, pixels, width, height, LargeReadout);
             }
+            else if (path.StartsWith(FloatingFolder, StringComparison.Ordinal))
+            {
+                WriteGlow(path, pixels, width, height);
+            }
         }
     }
+
+    /// <summary>Where the icons the floating HUD draws are.</summary>
+    private const string FloatingFolder = "hud/floating/";
 
     /// <summary>
     /// Writes the project's own letterings (#5395), each drawn as a strip of cells among the shapes it keeps and written as
@@ -55,7 +62,7 @@ public sealed partial class EngineAssetWriter
     {
         WriteOwnLettering("visor_marks", "hud/visor_marks.json", ".,'9", [2, 2, 2, 5], new RgbaPixel(255, 255, 255));
         WriteOwnLettering("config_letters", "pause/config_letters.json", "CONFIGBJ", [6, 6, 7, 6, 3, 7, 6, 6], new RgbaPixel(0, 0, 0));
-        WriteDrawnLettering("pause/settings_letters.json", "SETINGOPAJUZ", SettingsLetters, new RgbaPixel(0, 0, 0));
+        WriteDrawnLettering("pause/settings_letters.json", "SETINGOPAJUZL", SettingsLetters, new RgbaPixel(0, 0, 0));
         WriteReadoutFigures();
         WriteReadoutAuto();
         WritePercentSign();
@@ -67,14 +74,14 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static readonly string[] SettingsLetters =
     [
-        ".### #### #### ## ##..# .#### .###. ####. .###. ..## ##.## ####",
-        "#### #### #### ## ###.# ##### ##### ##### ##### ..## ##.## ####",
-        "##.. ##.. .##. ## ###.# ##... ##.## ##.## ##.## ..## ##.## ..##",
-        "###. ###. .##. ## ##### ##.## ##.## ##.## ##.## ..## ##.## .##.",
-        ".### ###. .##. ## ##### ##.## ##.## ##### ##### ..## ##.## .##.",
-        "..## ##.. .##. ## #.### ##.## ##.## ####. ##### #### ##.## ##..",
-        "#### #### .##. ## #.### ##### ##### ##... ##.## #### ##### ####",
-        "###. #### .##. ## #..## .#### .###. ##... ##.## .##. .###. ####",
+        ".### #### #### ## ##..# .#### .###. ####. .###. ..## ##.## #### ##..",
+        "#### #### #### ## ###.# ##### ##### ##### ##### ..## ##.## #### ##..",
+        "##.. ##.. .##. ## ###.# ##... ##.## ##.## ##.## ..## ##.## ..## ##..",
+        "###. ###. .##. ## ##### ##.## ##.## ##.## ##.## ..## ##.## .##. ##..",
+        ".### ###. .##. ## ##### ##.## ##.## ##### ##### ..## ##.## .##. ##..",
+        "..## ##.. .##. ## #.### ##.## ##.## ####. ##### #### ##.## ##.. ##..",
+        "#### #### .##. ## #.### ##### ##### ##... ##.## #### ##### #### ####",
+        "###. #### .##. ## #..## .#### .###. ##... ##.## .##. .###. #### ####",
     ];
 
     /// <summary>The white the weapon readout's figures and AUTO are drawn in, for what writes them to tint, and the black of their dark edge.</summary>

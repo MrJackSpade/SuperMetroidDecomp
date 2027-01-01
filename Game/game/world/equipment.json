@@ -11,6 +11,7 @@
   "speed_booster": { "grants": { "speed_boost": true } },
   "grapple_beam": { "grants": { "grapple": true } },
   "xray_scope": { "grants": { "xray": true } },
+  "scanner": { "grants": {} },
   "charge_beam": { "grants": { "charge_shots": true } },
   "ice_beam": { "grants": { "ice_shots": true } },
   "wave_beam": { "grants": { "wave_shots": true } },

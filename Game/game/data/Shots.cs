@@ -21,7 +21,7 @@ public readonly struct Shots(IReadOnlyDictionary<string, HandItemData> items)
             return true;
         foreach ((string item, HandItemData data) in _items)
         {
-            if (data.UsedBy == action.Name && item != Equipment.XrayScope)
+            if (data.UsedBy == action.Name && !Equipment.IsLookedThrough(item))
                 return true;
         }
 

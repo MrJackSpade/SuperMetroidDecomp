@@ -1,0 +1,111 @@
+{
+ "things": {
+  "ScannerDoorway": {
+   "kind": "setup_patch",
+   "patch": "scanner_doorway",
+   "starts_when": {
+    "any": [
+     {
+      "none": [
+       {
+        "play_is_held": true
+       }
+      ]
+     },
+     {
+      "entered_at": "ToScannerRoom"
+     }
+    ]
+   }
+  },
+  "ScannerDoorwayFrame": {
+   "kind": "setup_patch",
+   "patch": "scanner_doorway_frame",
+   "starts_when": {
+    "any": [
+     {
+      "none": [
+       {
+        "play_is_held": true
+       }
+      ]
+     },
+     {
+      "entered_at": "ToScannerRoom"
+     }
+    ]
+   }
+  },
+  "ScannerDoorFrame": {
+   "definition": "objects/ceres_door_frame.json",
+   "at": [
+    0,
+    304
+   ],
+   "present_when": {
+    "any": [
+     {
+      "none": [
+       {
+        "play_is_held": true
+       }
+      ]
+     },
+     {
+      "entered_at": "ToScannerRoom"
+     }
+    ]
+   }
+  },
+  "DoorToScannerRoom": {
+   "kind": "ceres_door",
+   "at": [
+    0,
+    304
+   ],
+   "sliding_door": "ScannerDoor",
+   "way_out": "ToScannerRoom",
+   "leads_to_room": "rooms/ceres/scanner_room.room",
+   "leads_to_exit": "ToMagnetStairs",
+   "sliding_door_present_when": {
+    "any": [
+     {
+      "none": [
+       {
+        "play_is_held": true
+       }
+      ]
+     },
+     {
+      "entered_at": "ToScannerRoom"
+     }
+    ]
+   },
+   "set_into_wall": true
+  },
+  "ScannerDoorColours": {
+   "kind": "ceres_door_colours",
+   "colours_file": "objects/ceres_doors_escaping.json",
+   "starts_when": {
+    "fact_recorded": "ceres_ridley_escaped"
+   },
+   "doors": [
+    "ScannerDoor"
+   ],
+   "present_when": {
+    "any": [
+     {
+      "none": [
+       {
+        "play_is_held": true
+       }
+      ]
+     },
+     {
+      "entered_at": "ToScannerRoom"
+     }
+    ]
+   }
+  }
+ }
+}

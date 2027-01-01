@@ -7,7 +7,7 @@ using Godot;
 namespace Game;
 
 /// <summary>
-/// An item's words on the band as they are first read (<see cref="VisorBand"/>, #5402): in the Chozo's script, which then decodes into the
+/// An item's words on the band as they are first read (<see cref="VisorBand"/>, #5402), or an entry of the scan log as it is opened, which is a description alone (<see cref="PauseLog"/>): in the Chozo's script, which then decodes into the
 /// player's letters. A caret reads the title and how the item is used, line after line, and a wave sweeps the description from left to
 /// right, each line a little after the one above. It is drawn in the place of the band's own words, in the picture they are drawn in, until
 /// all is read, and from then the band draws them itself.
@@ -73,14 +73,14 @@ internal sealed partial class ChozoScript : Node2D
         }
 
         // The description begins as the caret reaches the last line it reads.
-        _restBegins = (int)Math.Ceiling(_lines[^1].Before * data.TitleUpdates / _titled);
-        _ends = data.TitleUpdates;
+        _restBegins = _lines.Count == 0 ? 0 : (int)Math.Ceiling(_lines[^1].Before * data.TitleUpdates / _titled);
+        _ends = _lines.Count == 0 ? 0 : data.TitleUpdates;
         if (rest.Length > 0)
         {
             int lag = Math.Min(data.LagMost, data.LagPerLine * (rest.Length - 1)), first = rest[0].Place.Position.Y, foot = rest[^1].Place.End.Y;
             _across = rest.Max(line => line.Place.Size.X);
             _lines.AddRange(rest.Select(line => new Line(line, Titled: false, Before: 0, Lag: Math.Max(0, CellTopOf(line) - first) * lag / Math.Max(1, foot - first), PiecesOf(line))));
-            _ends = Math.Max(data.TitleUpdates, _restBegins + data.RestUpdates + lag);
+            _ends = Math.Max(_ends, _restBegins + data.RestUpdates + lag);
         }
 
         AddChild(_cuts);

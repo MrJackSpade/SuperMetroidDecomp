@@ -3657,4 +3657,14 @@ public enum EnemyFrameId
     /// spawned or loaded enemy that animates shows it until its first animation step, and an enemy that hides shows it.
     /// </summary>
     PointAtOrigin,
+    /// <summary>
+    /// The Chozo statue of Lower Norfair: hands cupped together before its chest, its eye glowing. The cartridge never
+    /// shows it; the statue shows it as it refuses Samus (#5943).
+    /// </summary>
+    ChozoStatueLowerNorfairHandsCuppedEyeGlowing,
+    /// <summary>
+    /// The Chozo statue of the Wrecked Ship: hands cupped together before its chest, its eye glowing. The cartridge never
+    /// shows it; the statue shows it as it refuses Samus (#5943).
+    /// </summary>
+    ChozoStatueWreckedShipHandsCuppedEyeGlowing,
 }

@@ -85,6 +85,14 @@ public static class MovieStart
         // once. A liquid a boss had stilled is stilled here, and moves no more beneath a pause's darkening.
         CarryLiquid(playing.Room, Word);
 
+        // A station the cartridge holds for the visit, the one a game was loaded at or one used, takes no one here
+        // either, though the room was not entered at it.
+        if (Word(Cartridge.StationHeld) != 0)
+        {
+            foreach (Engine.World.Objects.Station station in playing.Room.Objects.OfType<Engine.World.Objects.Station>())
+                station.HoldForTheVisit();
+        }
+
         // A movie that begins paused begins with the pause screen up and in use, as the cartridge's state says: the
         // pause is asked for as a player asks, and played through its darkening, while play still goes on beneath it,
         // and its fading in, until the screen is fully lit again.

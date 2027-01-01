@@ -402,6 +402,15 @@ Fits `form` to the body where it is, changing nothing: the form taken, where tha
 
 **Gives** something of the game's own, to keep and to give back: how the form fits.
 
+#### `self:feel_for_form(form, around_middle?)`
+
+Feels for room for `form` where the body is, as a change of pose does, for one that has none: the player keeps their form and their whole pixel, and is at the part of a pixel up and down that the tries left, as the cartridge's test of a taller pose leaves its position where a block stops it ($91:FDAE, $94:8FB6).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `form` | text | The form's name. |
+| `around_middle` | boolean; may be left out | Whether it is felt for about the middle. |
+
 #### `self:take_fit(fit)`
 
 Puts the player where a fitting leaves them, in the form it gives, and returns that form: null when they stay in the form they have.
@@ -3912,6 +3921,50 @@ Sets it: the hundredths of a point of ongoing damage kept toward the next whole 
 | --- | --- | --- |
 | `ongoing_hundredths` | whole number | The hundredths of a point of ongoing damage kept toward the next whole one, as the plain ongoing points taken keeps them. |
 
+#### `self:make_job(things, function, given, worker)`
+
+Makes one, for `change_state` or an answer that wants one: Work a way to play's code has done off the game's own thread, as its code is given it: it says when it is done and what it gave (mode job work).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `things` | something of the game's own, to keep and to give back | The way to play's own code and the source of its files, from which the job's state is made anew. |
+| `function` | any value | One its file returns by name, as that is how the job's state finds it again. |
+| `given` | table, a list of any value | What the function is given after the worker, in order: plain values and tables of them. |
+| `worker` | something of the game's own, to keep and to give back | What it is given first, by which it reads the content, the world and its own time. |
+
+**Gives** job: it, not begun.
+
+#### `self:make_random(seed)`
+
+Makes one, for `change_state` or an answer that wants one: Chance drawn from a seed: the same seed draws the same numbers, in the same order.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `seed` | whole number | What its numbers are drawn from. |
+
+**Gives** random: it, not begun.
+
+#### `self:make_state(player)`
+
+Makes one, for `change_state` or an answer that wants one: A state of the player's that is a mod's code, which other code puts the player in (`enter_state`): nothing moves them in it but what the code does, until it is finished with and they are at rest again. The code takes the place of any member it has a function for: `enter`, `move` and `exit` are the state's own, given the player.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `player` | player | The player it is made for, whom other code puts in it. |
+
+**Gives** state: it, not begun.
+
+#### `self:make_worker(content, world)`
+
+Makes one, for `change_state` or an answer that wants one: What a job's function is given first: all that its state of the code reaches of the game. It reads the content's data files, the world as authored, and draws seeded chance, and it reads how long it has worked. Mods' code may take the place of any member of it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The content whose data files it reads. |
+| `world` | table, a World | The world, as read on the game's own thread. |
+
+**Gives** worker: it, not begun.
+
 #### `self:make_air_turning_state(from_jump)`
 
 Makes one, for `change_state` or an answer that wants one: Turning around in the air. The player faces the new way from the start and goes on moving the old way, reversing, by the turn's move values; each update of the turn ends their momentum. The turn does not land, is not cut short, and does not lose its upward speed against a ceiling; when its time is up the jump or the fall it came from goes on, a jump aiming level in the stance of steering the way the player now faces, and one begun aiming diagonally down aiming straight down.
@@ -4745,6 +4798,15 @@ Fits `form` to the body where it is, changing nothing: the form taken, where tha
 | `around_middle` | boolean | Whether the body keeps its middle where it can, on the ground as in the air. |
 
 **Gives** something of the game's own, to keep and to give back: how the form fits.
+
+#### `feel_for_form(self, form, around_middle)`
+
+Feels for room for `form` where the body is, as a change of pose does, for one that has none: the player keeps their form and their whole pixel, and is at the part of a pixel up and down that the tries left, as the cartridge's test of a taller pose leaves its position where a block stops it ($91:FDAE, $94:8FB6).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `form` | text | The form's name. |
+| `around_middle` | boolean | Whether it is felt for about the middle. |
 
 #### `take_fit(self, fit)`
 

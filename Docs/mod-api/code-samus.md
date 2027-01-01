@@ -189,6 +189,12 @@ What she can be armed with, in the order the choice goes round it, with the inte
 
 **Gives** table of something of the game's own, to keep and to give back by text.
 
+#### `self:looks_through_scanner()`
+
+Whether what she looks through is the scanner: she has it, and not the X-ray scope that takes its place.
+
+**Gives** boolean.
+
 #### `self:strike_with_charge()`
 
 While the charge's glow is shown at the end of her arm cannon (glow shown) and CHARGE SAW is on, the glow strikes what it touches with her charged spin's hit, the cartridge's pseudo screw attack, which every enemy takes by its own table: a saw of one update at the glow, made again each update the glow is shown. Off while play is held to the cartridge's.
@@ -3099,6 +3105,12 @@ The weapon she is told to fire: that of the item whose intent she is told, as sh
 What she can be armed with, in the order the choice goes round it, with the intent that uses each and what it fires.
 
 **Gives** table of something of the game's own, to keep and to give back by text.
+
+#### `looks_through_scanner(self)`
+
+Whether what she looks through is the scanner: she has it, and not the X-ray scope that takes its place.
+
+**Gives** boolean.
 
 #### `strike_with_charge(self)`
 

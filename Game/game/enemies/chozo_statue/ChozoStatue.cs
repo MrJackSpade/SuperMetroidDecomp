@@ -12,13 +12,15 @@ namespace Game.Enemies;
 
 /// <summary>
 /// A Chozo statue that comes to life. It sits with a hand held out; when Samus comes down onto the hand as a ball,
-/// and what it waits for has happened, it wakes. One kind closes its hand on her and carries her off across the
+/// and what it waits for has happened, it wakes. When it has not, it refuses her each time she comes to rest there: its
+/// eye flickers as it shudders, and it rests again, leaving her as she was (#5943). One kind closes its hand on her and carries her off across the
 /// room, its feet breaking through what they tread on, and sets her down. The other lowers the room's liquid.
 /// Nothing hurts it and it hurts nothing; it is solid.
 /// </summary>
 /// <remarks>
-/// Its timelines are "idle", whose cue "await_hand" says it is ready, "activated", and "lowered" for one whose work
-/// was done before. The cues of "activated" are "sound:" with a sound's name; "move:" with how far across it steps
+/// Its timelines are "idle", whose cue "await_hand" says it is ready, "activated", "lowered" for one whose work
+/// was done before, and "refused", whose cues are "sound:" with a sound's name, "shake:" with for how many updates it
+/// shudders, and "rest", which has it sit idle again. The cues of "activated" are "sound:" with a sound's name; "move:" with how far across it steps
 /// this update and where it holds Samus from its middle, across and down; "footstep:" with how far across from its
 /// middle its foot comes down; "lower_liquid", which sets the room's liquid falling after its delay; "settle_liquid",
 /// which puts that liquid where it lies lowered at once; "unlock", which gives Samus back her freedom; and "release", which
@@ -98,6 +100,9 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// <summary>Whether its timeline has said that it is ready to wake.</summary>
     private bool _ready;
 
+    /// <summary>Whether it has refused her since she last came onto its hand; she must leave it to be refused again.</summary>
+    private bool _refusedHer;
+
     /// <summary>What it is doing: watching for her, about to take her, holding her until it may wake, or awake.</summary>
     private readonly StateMachine<ChozoStatue> _stage;
     /// <summary>The hold its hand has on Samus while it carries her.</summary>
@@ -146,7 +151,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
         AlwaysActive = true;
         // It stands in front of everything, Samus in its hand too.
         Standing = Standing.Frontmost;
-        (_ready, _lowerIn) = (false, 0);
+        (_ready, _lowerIn, _refusedHer) = (false, 0, false);
         _stage.ChangeTo(new Watching());
         _hand = GetNode<Collider>("Hand");
         _hand.Enabled = false;
@@ -186,6 +191,14 @@ public partial class ChozoStatue : Enemy, IClosingStep
 
             case "footstep":
                 Tread(parts.Whole(1));
+                break;
+
+            case "shake":
+                ShakeFor(parts.Whole(1));
+                break;
+
+            case "rest":
+                Play("idle");
                 break;
 
             case "lower_liquid":
@@ -232,8 +245,19 @@ public partial class ChozoStatue : Enemy, IClosingStep
             Collider hand = statue._hand ?? throw new InvalidOperationException($"The Chozo statue \"{statue.Name}\" is not in a room.");
             hand.Enabled = !statue.Room.Terrain.IsSolidIn(hand.RoomRect, SlopeTreatment.Wall);
             Player samus = statue.Room.Player;
-            if (!hand.Enabled || !statue.SamusIsInHand(samus, hand.RoomRect))
+            if (!hand.Enabled || !statue.SamusLiesInHand(samus, hand.RoomRect))
+            {
+                // She must leave its hand to be refused again.
+                if (!hand.Enabled || !statue.SamusIsOnHand(samus, hand.RoomRect))
+                    statue._refusedHer = false;
                 return this;
+            }
+
+            if (!statue.Wakes)
+            {
+                statue.Refuse();
+                return this;
+            }
 
             // The ball is hers no more from the moment it is in the hand, as the cartridge takes her controls as her
             // movement brings her into it: she is held as she is, and nothing asked of the ball since moves it. The
@@ -299,7 +323,28 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// <param name="samus">Samus, who must be a still ball in her own control and not moving up.</param>
     /// <param name="hand">The rectangle of its hand, in the room's pixels, whose top she must lie on.</param>
     /// <returns>True once she is in it and it may begin.</returns>
-    protected virtual bool SamusIsInHand(Player samus, PixelRect hand)
+    protected virtual bool SamusIsInHand(Player samus, PixelRect hand) => SamusLiesInHand(samus, hand) && Wakes;
+
+    /// <summary>Whether what it waits for has happened, so that it wakes as she lies in its hand.</summary>
+    protected virtual bool Wakes => WakesWhen is not { } wakes || wakes.IsTrue(Room);
+
+    /// <summary>Whether Samus stands on its hand, whatever her form.</summary>
+    /// <param name="samus">Samus.</param>
+    /// <param name="hand">The rectangle of its hand, in the room's pixels.</param>
+    /// <returns>True while she lies on its top.</returns>
+    protected virtual bool SamusIsOnHand(Player samus, PixelRect hand)
+    {
+        PixelRect body = samus.BodyRect;
+        return body.Bottom == hand.Top && body.Left < hand.Right && body.Right > hand.Left;
+    }
+
+    /// <summary>
+    /// Whether Samus has come down onto its hand as a ball that it notices, whether or not what it waits for has happened.
+    /// </summary>
+    /// <param name="samus">Samus, who must be a still ball in her own control and not moving up.</param>
+    /// <param name="hand">The rectangle of its hand, in the room's pixels, whose top she must lie on.</param>
+    /// <returns>True while she lies in it as it would take her.</returns>
+    protected virtual bool SamusLiesInHand(Player samus, PixelRect hand)
     {
         if (ArmedWhen is { } armed && !armed.IsTrue(Room))
             return false;
@@ -312,10 +357,19 @@ public partial class ChozoStatue : Enemy, IClosingStep
             return false;
         if (samus.PoseFacing == Facing.Left && !samus.Inventory.Owns(Equipment.SpringBall))
             return false;
-        PixelRect body = samus.BodyRect;
-        if (body.Bottom != hand.Top || body.Left >= hand.Right || body.Right <= hand.Left)
-            return false;
-        return WakesWhen is not { } wakes || wakes.IsTrue(Room);
+        return SamusIsOnHand(samus, hand);
+    }
+
+    /// <summary>
+    /// Refuses her, who lies in its hand without what it waits for having happened, unless it has since she came onto it:
+    /// its eye flickers as it shudders, and it rests again. Only what is seen and heard changes.
+    /// </summary>
+    protected virtual void Refuse()
+    {
+        if (_refusedHer)
+            return;
+        _refusedHer = true;
+        Play("refused", restart: true);
     }
 
     /// <summary>Its hand has her: she is held, and the room is made ready for what it does.</summary>

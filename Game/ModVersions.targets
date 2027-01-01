@@ -4,7 +4,7 @@
        Mods/<id>/Release/, changed in place, and the game tells an update by its revision in Mods/mods.json, which
        .github/workflows/mod-revisions.yml raises whenever a file of the mod changes. The build fails
        where versions come back: a mod list naming versions, a folder named as a version within a mod's Release folder, a
-       mod's manifest or needs naming its version or game versions, or the classes of mods' data or recordings given one. -->
+       mod's manifest naming its version or game versions, or the classes of mods' data or recordings given one. -->
   <Target Name="RefuseModVersions" BeforeTargets="BeforeBuild">
     <PropertyGroup>
       <_Repository>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))</_Repository>
@@ -14,7 +14,7 @@
     <ItemGroup>
       <_ModList Include="$(_Repository)/Mods/mods.json;$(_Repository)/Tests/TestFixtures/example-mod/mods.json" />
       <_ModReleaseFile Include="$(_Repository)/Mods/*/Release/**/*;$(_Repository)/Tests/TestFixtures/example-mod/*/Release/**/*" />
-      <_ModOwnFile Include="@(_ModReleaseFile)" Condition=" '%(Filename)%(Extension)' == 'mod.json' or '%(Filename)%(Extension)' == 'needs.json' " />
+      <_ModOwnFile Include="@(_ModReleaseFile)" Condition=" '%(Filename)%(Extension)' == 'mod.json' " />
       <_ModDataClass Include="$(_Repository)/Engine/Shared/Core/Values/engine/content/ModManifestData.cs;$(_Repository)/Engine/Shared/Core/Values/engine/content/ModRepositoryData.cs;$(_Repository)/Engine/Godot/content/RecordedMod.cs;$(_Repository)/Engine/Godot/content/ModFailure.cs" />
     </ItemGroup>
     <PropertyGroup>

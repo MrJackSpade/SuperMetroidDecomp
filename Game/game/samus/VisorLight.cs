@@ -73,7 +73,7 @@ public partial class VisorLight : Node2D
     /// VISOR LIGHT: how strongly her visor's cone shows in the room's air, from none up. What her beam lights is not changed
     /// by it, but for none, which puts her beam out altogether and leaves the glint on her glass (#4738).
     /// </summary>
-    [Configuration("Lighting:VisorLight", Key = "DisplaySettings:VisorLight", Default = UsualStrength, Max = 100, Step = 5, Order = 30, Sub = true, Row = typeof(Menus.VisorLightRows))]
+    [Configuration("Lighting:VisorLight", Key = "DisplaySettings:VisorLight", Default = UsualStrength, Max = 100, Step = 5, Order = 30, Sub = true)]
     private partial int Strength { get; }
 
     /// <summary>How strongly the glint on her glass, her beam and the glow about her glass facing the screen light, at the usual darkness.</summary>

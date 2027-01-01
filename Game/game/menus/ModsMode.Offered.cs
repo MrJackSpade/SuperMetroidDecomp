@@ -159,7 +159,7 @@ public abstract partial class ModsMode
     /// <param name="offered">The mod as a repository offers it.</param>
     /// <param name="installed">The one of its id the player has.</param>
     private protected static bool IsUpdate(RepositoryMod offered, InstalledMod installed) =>
-        string.Equals(installed.Manifest.Source, offered.Repository, StringComparison.OrdinalIgnoreCase) && offered.Updates(installed);
+        string.Equals(installed.Source, offered.Repository, StringComparison.OrdinalIgnoreCase) && offered.Updates(installed);
 
     /// <summary>Whether a repository is the project's own, which is always there and cannot be removed.</summary>
     /// <param name="repository">Its owner and name, in any case; null is none.</param>

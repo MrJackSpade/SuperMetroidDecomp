@@ -73,6 +73,7 @@ public static class DataForms
         DataForm.Of<SamusColoursData>("samus/colours.json"),
         DataForm.Of<DeathData>("samus/death.json"),
         DataForm.Of<PowerBombValues>("samus/power_bomb.json"),
+        DataForm.Of<ScannedCreaturesData>("samus/scanned_creatures.json"),
         DataForm.Of<HardModeData>("difficulties_hard.json"),
         DataForm.Of<HudValues>("hud/hud.json"),
         DataForm.Of<HudStylesData>("hud/styles.json"),

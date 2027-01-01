@@ -363,6 +363,20 @@ The region of the room the station covers.
 
 **Gives** left: whole number, top: whole number, width: whole number, height: whole number.
 
+#### `self:hold_for_the_visit()`
+
+Has it take no one until its room is entered again, as one used, or resumed at, takes no one: for a room set up to stand as it stood elsewhere, where the player had already used it or resumed a game at it.
+
+#### `self:has_feet_on_floor(player)`
+
+Whether the player's feet are on its floor, for a station that is a floor their movement touches (takes on update after); any other has none to stand on and asks only that they stand in it. The floor is the block half its width back of where it stands: the cartridge's station is the block whose column holds the player's middle less half a block ($84:B5B7), and it is touched only by a body that reaches over it ($84:B5C8).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `player` | player | Who stands in it. |
+
+**Gives** boolean: whether their body reaches over its floor.
+
 #### `self:prelude_for(player)`
 
 What the station does with the player it has taken before it asks whether to be used, one update at a time: nothing, unless a station of the game says. It holds them through it.
@@ -792,6 +806,20 @@ How much of its work it has done, from 0 to 1; none while it is not working.
 The region of the room the station covers.
 
 **Gives** left: whole number, top: whole number, width: whole number, height: whole number.
+
+#### `hold_for_the_visit(self)`
+
+Has it take no one until its room is entered again, as one used, or resumed at, takes no one: for a room set up to stand as it stood elsewhere, where the player had already used it or resumed a game at it.
+
+#### `has_feet_on_floor(self, player)`
+
+Whether the player's feet are on its floor, for a station that is a floor their movement touches (takes on update after); any other has none to stand on and asks only that they stand in it. The floor is the block half its width back of where it stands: the cartridge's station is the block whose column holds the player's middle less half a block ($84:B5B7), and it is touched only by a body that reaches over it ($84:B5C8).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `player` | player | Who stands in it. |
+
+**Gives** boolean: whether their body reaches over its floor.
 
 #### `prelude_for(self, player)`
 

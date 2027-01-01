@@ -110,6 +110,9 @@ public static class Sounds
     /// <summary>A menu's cursor moving.</summary>
     public const string MenuMove = "samus_menu_cursor";
 
+    /// <summary>Something chosen in a menu, and a creature scanned.</summary>
+    public const string MenuConfirm = "samus_menu_confirm";
+
     /// <summary>Going back a page of a menu, in the menus' modern look: the map's scrolling, as short as the cursor's and lower.</summary>
     public const string MenuBack = "samus_map_scroll";
 

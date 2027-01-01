@@ -1586,11 +1586,12 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
         _bubbleWait = _bubbleWait.Stepped();
         // The stride of the run she was in as the update began moves on, on the update she leaves the run too: the
         // cartridge plays the pose she is in before it takes up the next, so a stride that ends as she jumps is
-        // counted, and the boost's stage with it.
+        // counted, and the boost's stage with it. Her footsteps are heard by the stride as the update before left it:
+        // the cartridge asks for them as she moves ($90:A3E5), before her pictures move on ($90:8000).
         if (_ranFromStart)
         {
-            StepStride();
             StepFootsteps();
+            StepStride();
         }
 
         if (_rolledFromStart)

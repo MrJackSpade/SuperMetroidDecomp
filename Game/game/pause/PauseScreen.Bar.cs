@@ -185,6 +185,20 @@ public partial class PauseScreen
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
             });
         }
+        else if (named == Named.Log)
+        {
+            // In the letters of the settings' button, on the plate of the pages', in its middle.
+            Texture2D plate = Session.Content.LoadTexture(Button("samus").Lit);
+            PlacePlate(parent, plate, at);
+            LetterFont letters = _settingsLetters ??= LetterFont.Read(Session.Content, "pause/settings_letters.json");
+            string words = Session.Text.Get("pause_log_button");
+            parent.AddChild(new Label
+            {
+                Name = $"{named}", Text = words, LabelSettings = letters.Layers[^1],
+                Position = at + new Vector2(((int)plate.GetWidth() + Widened - letters.WidthOf(words)) / 2, OptionsButtonWords.Y),
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
+            });
+        }
         else
         {
             PauseButtonData button = Button(named == Named.Map ? "map" : "samus");

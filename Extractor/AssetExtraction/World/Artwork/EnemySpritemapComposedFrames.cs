@@ -3,8 +3,8 @@ using SuperMetroid.Core.Enemies.Artwork;
 namespace SuperMetroid.AssetExtraction.World.Artwork;
 
 /// <summary>
-/// The frames the cartridge composes from one spritemap each, which the extracted enemy compositions document holds
-/// (#1402), keyed by each frame's name (#2556). The listing is the authored one the document is written in; no reader
+/// The frames the cartridge composes from one spritemap each, and those made of them (<see cref="Enemies.EnemyDerivedFrames"/>),
+/// which the extracted enemy compositions document holds (#1402), keyed by each frame's name (#2556). The listing is the authored one the document is written in; no reader
 /// takes a frame by its place in it, and the document's readers find each frame by name.
 /// </summary>
 internal static partial class EnemySpritemapComposedFrames
@@ -891,6 +891,7 @@ internal static partial class EnemySpritemapComposedFrames
         EnemyFrameId.ChozoStatueLowerNorfairHandOutstretched,
         EnemyFrameId.ChozoStatueLowerNorfairHandOpen,
         EnemyFrameId.ChozoStatueLowerNorfairHandOpenEyeGlowing,
+        EnemyFrameId.ChozoStatueLowerNorfairHandsCuppedEyeGlowing,
         EnemyFrameId.ChozoStatueLowerNorfairFingersCurling,
         EnemyFrameId.ChozoStatueLowerNorfairFingersCurled,
         EnemyFrameId.ChozoStatueLowerNorfairFingersClenched,
@@ -899,6 +900,7 @@ internal static partial class EnemySpritemapComposedFrames
         EnemyFrameId.ChozoStatueWreckedShipHandOutstretched,
         EnemyFrameId.ChozoStatueWreckedShipHandOpen,
         EnemyFrameId.ChozoStatueWreckedShipHandOpenEyeGlowing,
+        EnemyFrameId.ChozoStatueWreckedShipHandsCuppedEyeGlowing,
         EnemyFrameId.ChozoStatueWreckedShipFingersCurling,
         EnemyFrameId.ChozoStatueWreckedShipFingersCurled,
         EnemyFrameId.ChozoStatueWreckedShipFingersClenched,

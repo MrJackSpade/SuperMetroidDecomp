@@ -738,7 +738,7 @@ Nothing in this section affects play. A look reads gameplay state and is never r
 | `OptionsRow`, `OptionsPage`, `IOptionsLook`, `OptionsBook` | A row of a page of settings and what it does: steps, opens a page, takes a button, acts, reports; a page of them; the look a game draws a page in; the pages together and how the player works the one shown. The book is no screen: the screen that holds it leaves, binds and fades. |
 | `OptionRows` | Makes the page of every category of settings as the attributes place the settings, the placed rows and the categories, dressed as each category says, and the row of any setting a `[Configuration]` property reads by what it is. It names no setting: every word is the game's text's, by the names it gives. |
 | `ISettingsRows`, `SettingsRows`, `SettingsRowsContext`, `ISettingsMenu`, `SettingsRowClasses` | The rows of a setting that does more than its kind, or of a row that is no setting, made by the class its attribute names; what they are made with, and the menu whose book of pages they work; and the list of those classes the generator makes them by. |
-| `ConfigurationAttribute`, `ConfigurationCategoryAttribute`, `ConfigurationRowAttribute`, `ConfiguredSettings` | A setting, declared and placed by the partial property that reads it, with the class that makes its rows; the place and the dress of a category of settings; the place of a row that is no setting; and the list of them, with their places, the menus are made from. |
+| `ConfigurationAttribute`, `SettingRowsAttribute`, `ConfigurationCategoryAttribute`, `ConfigurationRowAttribute`, `ConfiguredSettings` | A setting, declared and placed by the partial property that reads it; the class that makes a setting's rows, which names the setting; the place and the dress of a category of settings; the place of a row that is no setting; and the list of them, with their places, the menus are made from. |
 | `StandardSettings` | The settings every game has, as a configuration has them, and what the engine does with them. |
 | `RowsCursor`, `RowsScreen` (base) | The cursor on a page's rows and how the player works it by buttons, pointer and touch; a screen that is nothing but such a page, which fades and hands over. A screen says what its rows are and what taking each does. |
 | `CinematicSprite`, `WidePicture`, `GradedView` | What cinematics are made of. |
@@ -926,17 +926,23 @@ The player's code is named in their data file; as they are made once for a sessi
 which has nothing to ask while no code is named. A mod whose options each change them has one file of code that asks which are on (`option`).
 Their states are such classes too, each with code of its own, named by the state in the same file (`"states"`): so the game makes a
 state by the `Of` the build writes for its class, given the player, and never by `new`.
-`ScriptedEnemy` and `ScriptedObject` are such classes with nothing of their own, for what is wholly a mod's.
+`ScriptedEnemy` and `ScriptedObject` are such classes with nothing of their own, for what is wholly a mod's. So are `ScriptedSequence`,
+whose code its room's file names (`code_file`), `ScriptedState`, made by its `Of` for the file of code other code names
+(`enter_state`), and in the game `ScriptedPage`, made by `ScriptedPageScreen.Of` with the code its data names (#5944). What such
+a class keeps that code is not to read or set, and what it does that code is not to take the place of, is in a plain class it
+derives from (`OnlineLink`, `ScriptedPageScreen`, `ModeJobWork`). What a way to play's code is handed that has no code of its
+own, its chance, its jobs and their worker (`ModeRandom`, `ModeJob`, `ModeWorker`), is made of such classes too. A setting such a
+class reads is a virtual `[Configuration]` property of its own, read through its own virtual `Configuration`.
 
-**Code.** A class of any other kind that stands in for what a mod's code is (`[ModStandIn]`, `engine/mods/`):
-`ScriptedSequence`, `ScriptedState`, and in the game, whose menus they are part of, `ScriptedMode` and
-`ScriptedPage`. A control scheme's code and that of a rule of the controls (`SchemeCode`, `ControlRuleCode`, and the game's class of each, which is the kind and says what code is told of the player) is given and gives tables, which it calls through code of its own. Each is a thin class on its kind's base, and holds nothing of any one mod. Code plugs into the parts above
+**Code.** A class of any other kind that stands in for what a mod's code is (`[ModStandIn]`): in the game, whose menus it is part
+of, `ScriptedMode`, whose `run_job` takes every value given after the function, which no member of an overridden class can take. A control scheme's code and that of a rule of the controls (`SchemeCode`, `ControlRuleCode`, and the game's class of each, which is the kind and says what code is told of the player) is given and gives tables, which it calls through code of its own. Each is a thin class on its kind's base, and holds nothing of any one mod. Code plugs into the parts above
 and nowhere else: a definition names it, a room places it, a decision or a moment is answered by it.
 
 - **What code is offered** is a member of the thing's own class marked `[ForMods]`, or, where what there is does not cross as
   it stands, a small private member beside it in `<Class>.ForMods.cs`. What it is asked for is a virtual member of the base
   marked `[AsksMods]`. An overridden class needs neither mark: `[ModName]` gives a member another name to code where its own is
-  taken. The comments of each, its summary and what it says of each thing
+  taken. The two marks and `[ModStandIn]` are obsolete (#5944), and each use of them warns (RMOD0001): what still has them is
+  what an overridden class cannot be made of yet, the kinds of a look's (`ForLooks`), the room, and `ScriptedMode`. The comments of each, its summary and what it says of each thing
   given and given back, are what the makers of mods read, and the build fails where one is missing.
 - Only numbers, true and false, text, places and things cross. A type that does not is not made to: the member is given
   another shape.

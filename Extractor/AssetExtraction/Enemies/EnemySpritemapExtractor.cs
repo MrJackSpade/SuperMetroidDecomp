@@ -26,10 +26,15 @@ internal static partial class EnemySpritemapExtractor
         var frames = new Dictionary<EnemyFrameId, EnemySpritemapParts>();
         foreach (EnemyFrameName definition in EnemySpritemapDefinitions.Frames)
         {
+            // A frame made of the cartridge's is composed once every frame it stores is read.
+            if (EnemyDerivedFrames.Frames.ContainsKey(definition.Frame))
+                continue;
             SnesAddress location = EnemyFrameCartridgeLookup.Of(definition.Frame);
             if (!frames.TryAdd(definition.Frame, EnemySpritemapParts.FromOwnedArray(ExtractParts(bus, location.Bank, location.Offset))))
                 throw new InvalidDataException($"Enemy composition {definition.Name} repeats a visual identity.");
         }
+        foreach ((EnemyFrameId frame, EnemyDerivedFrames.Derived derived) in EnemyDerivedFrames.Frames)
+            frames.Add(frame, EnemySpritemapParts.FromOwnedArray(EnemyDerivedFrames.Compose(derived, frames)));
         return EnemyFrameCartridgeLookup.RequireSameBankDisplayBindings(
             new EnemySpritemapCatalog(frames, EnemySpritemapDefinitions.Frames.ToDictionary(frame => frame.Frame, frame => frame.Frame)));
     }

@@ -88,7 +88,7 @@ function Checks.the_doors_between_areas_are_varias_pairs_as_they_lead_as_authore
 	Expect.equal(32, Common.count(doors), "the doors of the pairs")
 end
 
--- Every map of the pool fits the world: every exit it names is one of the world's, every room of it is placed, and every
+-- Every map of the pool fits the world: every exit it names is one of the world's, every room is placed, those it knows nothing of too, and every
 -- door with a cap leads somewhere. Whether a world on it can be finished hangs on the doors and items it is dealt, and is
 -- judged as one is made, as Map Rando does.
 function Checks.every_map_of_the_pool_fits_the_world(worker)
@@ -108,6 +108,7 @@ function Checks.every_map_of_the_pool_fits_the_world(worker)
 		local map = Maps.map(pool, at)
 		local leads = Maps.leadsIn(map, exits)
 		local places = Maps.placesOf(map)
+		Maps.layTheRest(pool, world, leads, places)
 		for _, room in world.rooms do
 			Expect.isTrue(places[room.scene] ~= nil, "on map " .. at .. " the room " .. room.scene .. " is placed")
 		end
@@ -116,6 +117,70 @@ function Checks.every_map_of_the_pool_fits_the_world(worker)
 			if was and capped[was] then
 				Expect.isTrue(leads[door] ~= false, "on map " .. at .. " the door " .. door .. " leads somewhere")
 			end
+		end
+	end
+end
+
+-- Rooms a mod puts in the world, which the pool knows nothing of, lie from the room they lead to as they were authored to, one
+-- beyond another too, and their ways lead where they were; what the pool knows and the map leaves out stays left out.
+function Checks.rooms_the_pool_does_not_know_are_laid_beside_the_one_they_lead_to(_worker)
+	local site, lost = "rooms/crateria/landing_site.room", "rooms/crateria/parlor.room"
+	local cabin, hold, far = "rooms/crateria/cabin.room", "rooms/crateria/hold.room", "rooms/far/far.room"
+	local function room(scene, area, x, y)
+		return { scene = scene, area = area, map_x = x, map_y = y }
+	end
+	local function exit(from, name, to, toExit)
+		return { room = from, name = name, leads_to_room = to, leads_to_exit = toExit }
+	end
+	local world = {
+		rooms = { room(site, "crateria", 23, 0), room(cabin, "crateria", 26, 5), room(hold, "crateria", 27, 5), room(lost, "crateria", 1, 1), room(far, "far", 4, 4) },
+		exits = {
+			exit(hold, "Out", cabin, "ToHold"), exit(cabin, "ToHold", hold, "Out"), exit(far, "Out", cabin, "ToFar"),
+			exit(site, "In", cabin, "Out"), exit(cabin, "Out", site, "In"), exit(site, "ToParlor", lost, "ToSite"),
+			exit(site, "ToTube", cabin, "Out"),
+		},
+	}
+	local pool = { rooms = { "crateria/landing_site", "crateria/parlor" }, exits = {} }
+	local leads = {}
+	for _, each in world.exits do
+		leads[Common.exit(each.room, each.name)] = false
+	end
+	leads[site .. "|ToTube"] = lost .. "|ToSite"
+	local places = { [site] = { area = "maridia", x = 10, y = 20 } }
+	Maps.layTheRest(pool, world, leads, places)
+	local function lies(scene: string): string
+		local place = places[scene]
+		return if place then place.area .. " " .. place.x .. "," .. place.y else "nowhere"
+	end
+	Expect.equal(cabin .. "|Out", leads[site .. "|In"], "the way in")
+	Expect.equal(site .. "|In", leads[cabin .. "|Out"], "the way out")
+	Expect.equal(false, leads[site .. "|ToParlor"], "an exit between two rooms of the pool that it does not name")
+	Expect.equal(lost .. "|ToSite", leads[site .. "|ToTube"], "an exit the map leads elsewhere than into the room it does not know")
+	Expect.equal("maridia 13,25", lies(cabin), "the room beside one of the pool")
+	Expect.equal("maridia 14,25", lies(hold), "the room beyond it")
+	Expect.equal("far 4,4", lies(far), "a room of an area of its own")
+	Expect.equal("maridia 10,20", lies(site), "a room of the pool")
+	Expect.equal("nowhere", lies(lost), "a room of the pool the map leaves out")
+end
+
+-- Of the game's own rooms a map of the pool says all there is to say: laying the rest changes none of its leads.
+function Checks.laying_the_rest_leaves_the_games_own_rooms_as_the_map_lays_them(worker)
+	local world = worker:world()
+	local pool = Maps.read(worker:read_data(Settings.MapsFile))
+	local exits, known = {}, {}
+	for _, room in pool.rooms do
+		known[Common.sceneOf(room)] = true
+	end
+	for _, exit in world.exits do
+		table.insert(exits, Common.exit(exit.room, exit.name))
+	end
+	local map = Maps.map(pool, 1)
+	local was, leads, places = Maps.leadsIn(map, exits), Maps.leadsIn(map, exits), Maps.placesOf(map)
+	Maps.layTheRest(pool, world, leads, places)
+	for _, exit in world.exits do
+		if known[exit.room] and exit.leads_to_room and known[exit.leads_to_room] then
+			local name = Common.exit(exit.room, exit.name)
+			Expect.equal(was[name], leads[name], name)
 		end
 	end
 end

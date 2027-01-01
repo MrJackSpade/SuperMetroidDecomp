@@ -1,0 +1,11 @@
+{
+  "id": "smarter_enemies",
+  "name": "Smarter Enemies",
+  "author": "MrJackSpade",
+  "description": "Enemies all over Zebes watch Samus, aim where she is going and pick their moment. They have no more health and do no more damage.",
+  "api": 1,
+  "tags": [
+    "enemies",
+    "code"
+  ]
+}

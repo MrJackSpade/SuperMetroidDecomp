@@ -132,8 +132,10 @@ public partial class XrayState : PlayerState, IUntouchable, IPlayerLook
         // Up wins when up and down are both held.
         int swing = owner.Input.IsHeld(GameAction.Up) ? -1 : owner.Input.IsHeld(GameAction.Down) ? 1 : 0;
         samus.Xray?.Look(samus, swing);
-        if (!_turn.IsRunning)
-            Look = LookAt(samus, samus.Xray?.Swing ?? 0);
+        if (_turn.IsRunning)
+            return null;
+        Look = LookAt(samus, samus.Xray?.Swing ?? 0);
+        samus.Xray?.Scan(samus);
         return null;
     }
 

@@ -55,6 +55,9 @@ public static partial class ItemMessages
     private static Said? SaidBy(GameSession session, string message)
     {
         GameText text = session.Text;
+        // A creature scanned is told of as an item is: its name, and that it is done.
+        if (message.StartsWith(CreatureScan.MessagePrefix, StringComparison.Ordinal))
+            return new Said(text.Get(message), [text.Get("scan_completed")], []);
         if (!text.Has(message + "_description"))
             return null;
         string title = text.Get(message + "_title");

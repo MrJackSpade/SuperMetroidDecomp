@@ -110,6 +110,7 @@ public sealed partial class EngineAssetWriter
                 .Timeline("idle", ChozoStatueAnimations.Segments, ChozoStatueAnimations.StartingWith(definition.Idle), Cue)
                 .Timeline("activated", ChozoStatueAnimations.Segments, ChozoStatueAnimations.StartingWith(definition.Activated), Cue)
                 .Timeline("lowered", ChozoStatueAnimations.Segments, ChozoStatueAnimations.StartingWith(definition.Idle), Done);
+            statue.Timeline("refused", Refusal(statue.Picture, site));
 
             // A plug's breaking up, which the old game draws over its block from the update the block is made empty:
             // the shot block's own pictures, each for as long as the old frame stood. Its last frame, the block gone,
@@ -218,5 +219,37 @@ public sealed partial class EngineAssetWriter
 
             statue.Write();
         }
+    }
+
+    /// <summary>How many updates a Chozo statue that refuses Samus shudders for: as long as its eye flickers.</summary>
+    private const int RefusalShudder = 36;
+
+    /// <summary>
+    /// The timeline of a statue refusing Samus, whose requirement she has not met (#5943): its eye flickers three times as
+    /// it shudders and rattles, with its hands cupped, and then it rests as it did.
+    /// </summary>
+    /// <param name="picture">The picture of each of its frames.</param>
+    /// <param name="site">The statue.</param>
+    private static TimelineData Refusal(Func<EnemyFrameId, string> picture, ChozoStatueSite site)
+    {
+        (EnemyFrameId cupped, EnemyFrameId glowing) = site switch
+        {
+            ChozoStatueSite.LowerNorfair => (EnemyFrameId.ChozoStatueLowerNorfairHandsCupped, EnemyFrameId.ChozoStatueLowerNorfairHandsCuppedEyeGlowing),
+            ChozoStatueSite.WreckedShip => (EnemyFrameId.ChozoStatueWreckedShipHandsCupped, EnemyFrameId.ChozoStatueWreckedShipHandsCuppedEyeGlowing),
+            _ => throw new InvalidDataException($"There is a Chozo statue of {site}, which this does not know."),
+        };
+        string sound = EngineNames.SoundCue(EnemySoundEffectDefinitions.ChozoGrabsSamusSound);
+        return new TimelineData
+        {
+            Steps =
+            [
+                new TimelineStepData { Picture = picture(glowing), Updates = 8, Cues = [sound, $"shake:{RefusalShudder}"] },
+                new TimelineStepData { Picture = picture(cupped), Updates = 6 },
+                new TimelineStepData { Picture = picture(glowing), Updates = 8 },
+                new TimelineStepData { Picture = picture(cupped), Updates = 6 },
+                new TimelineStepData { Picture = picture(glowing), Updates = 8 },
+                new TimelineStepData { Picture = picture(cupped), Updates = 1, Cues = ["rest"] },
+            ],
+        };
     }
 }

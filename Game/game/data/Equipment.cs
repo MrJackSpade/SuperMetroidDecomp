@@ -52,6 +52,17 @@ public static class Equipment
     /// <summary>The plasma beam.</summary>
     public const string PlasmaBeam = "plasma_beam";
 
+    /// <summary>
+    /// The scanner, this game's own and none of the cartridge's: it is looked through as the X-ray scope is, and reads the creature its
+    /// beam rests on (<see cref="CreatureScan"/>), but sees nothing the room hides. The scope takes its place, and reads them too for a
+    /// Samus who found it; for one who did not, the scope is the cartridge's alone.
+    /// </summary>
+    public const string Scanner = "scanner";
+
+    /// <summary>Whether <paramref name="item"/> is looked through with the run held, and not fired: the X-ray scope, or the scanner before it.</summary>
+    /// <param name="item">What is selected, by name; empty for the beam alone.</param>
+    public static bool IsLookedThrough(string item) => item is XrayScope or Scanner;
+
     /// <summary>The reserve tanks. Switched on, they refill Samus's energy by themselves when it runs out.</summary>
     public const string ReserveTank = "reserve_tank";
 
@@ -62,5 +73,5 @@ public static class Equipment
     public const string HyperBeam = "hyper_beam";
 
     /// <summary>Every one of them.</summary>
-    public static IReadOnlyList<string> All { get; } = [VariaSuit, GravitySuit, MorphBall, Bombs, SpringBall, ScrewAttack, HiJumpBoots, SpaceJump, SpeedBooster, GrappleBeam, XrayScope, ChargeBeam, IceBeam, WaveBeam, Spazer, PlasmaBeam, ReserveTank, HyperBeam];
+    public static IReadOnlyList<string> All { get; } = [VariaSuit, GravitySuit, MorphBall, Bombs, SpringBall, ScrewAttack, HiJumpBoots, SpaceJump, SpeedBooster, GrappleBeam, XrayScope, Scanner, ChargeBeam, IceBeam, WaveBeam, Spazer, PlasmaBeam, ReserveTank, HyperBeam];
 }

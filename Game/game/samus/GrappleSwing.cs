@@ -460,11 +460,18 @@ public sealed class GrappleSwing
     /// <param name="pixel">The pixel's column or row in the room; blocks are sixteen of them.</param>
     private static int BlockStart(int pixel) => pixel & ~15;
 
-    /// <summary>Whether the block at a point stops the swing: anything solid does, and a slope through its whole tile, as the cartridge's swing takes every slope block ($94:AA9C).</summary>
+    /// <summary>
+    /// Whether the block at a point stops the swing: anything solid does, and a slope through its whole tile, as the
+    /// cartridge's swing takes every slope block ($94:AA9C); and what is open to the player alone, a way out or the block
+    /// an item lies in, for the line is not the player: the cartridge's door and item blocks are solid to it ($94:AB90).
+    /// </summary>
     /// <param name="owner">Samus, whose room's terrain is asked.</param>
     /// <param name="point">The point in the room, felt for as a single pixel.</param>
-    private static bool Strikes(Player owner, PixelPosition point) =>
-        owner.Room.Terrain.IsSolidIn(new PixelRect(point.X.Whole, point.Y.Whole, 1, 1), SlopeTreatment.Whole);
+    private static bool Strikes(Player owner, PixelPosition point)
+    {
+        var felt = new PixelRect(point.X.Whole, point.Y.Whole, 1, 1);
+        return owner.Room.Terrain.IsSolidIn(felt, SlopeTreatment.Whole) || owner.Room.Collision.OpenToPlayerAloneOver(felt) is not null;
+    }
 
     /// <summary>
     /// Puts her where the line's end is: at the line's length from what holds it, and from there by the way the line

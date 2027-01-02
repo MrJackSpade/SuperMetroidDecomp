@@ -57,10 +57,11 @@ public sealed class ModRepositoryChecks
 
     /// <summary>
     /// A mod installed by a game before 2.1.0, whose manifest gives no revision, is offered the repository's as an update,
-    /// which MOD ERROR offers where that mod stops play (#5389); one at the repository's revision is not.
+    /// which MOD ERROR offers where that mod stops play (#5389); so is one a later game installed, at a later revision than
+    /// the repository offers this game (#5977); one at the repository's revision is not.
     /// </summary>
     [Check]
-    public void AModInstalledWithNoRevisionIsOfferedTheRepositorys()
+    public void AModInstalledAtAnotherRevisionIsOfferedTheRepositorys()
     {
         using var play = new GameModsChecks.ModPlay();
         var offered = new RepositoryMod("tree", "commit", new Engine.Values.ModManifestData { Id = "older", Name = "Older", Revision = 3 });
@@ -68,6 +69,62 @@ public sealed class ModRepositoryChecks
         Expect.True(offered.Updates(play.Mods.Find("older")), "one with no revision is updated");
         play.Install("older", static _ => { }, "\"revision\": 3");
         Expect.False(offered.Updates(play.Mods.Find("older")), "one at the same revision is not");
+        play.Install("older", static _ => { }, "\"revision\": 4");
+        Expect.True(offered.Updates(play.Mods.Find("older")), "one a later game installed is taken back to this game's");
+    }
+
+    /// <summary>
+    /// A mod a later game installed, whose repository and revision it keeps in the list of mods and not in the mod's manifest,
+    /// is known by them here, and they are still there once this game has written the list (#5977). It is off and cannot be
+    /// switched on until it is installed again, and is then on again, as the player had it.
+    /// </summary>
+    [Check]
+    public void AModALaterGameInstalledKeepsWhereItIsFrom()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "later-mods-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(folder, "later"));
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "later", "mod.json"), """{ "id": "later", "name": "Later" }""");
+            File.WriteAllText(Path.Combine(folder, "installed.json"), """{ "mods": [{ "id": "later", "on": true, "source": "somebody/mods", "revision": 36 }], "sources": [] }""");
+            new InstalledMods(folder, static _ => false).Move("later", 0);
+            var mods = new InstalledMods(folder, static _ => false);
+            InstalledMod later = mods.Find("later");
+            Expect.Equal(("somebody/mods", 36, false, true), (later.Source, later.Revision, later.On, later.NeedsReinstall));
+            Expect.Throws<InvalidOperationException>(() => mods.Switch("later", true));
+            var offered = new RepositoryMod("tree", "commit", new Engine.Values.ModManifestData { Id = "later", Name = "Later", Source = "somebody/mods", Revision = 21 });
+            Expect.True(offered.Updates(later), "this game's own is offered in its place");
+            InstalledMod again = mods.Install(staging => File.WriteAllText(Path.Combine(staging, "mod.json"), """{ "id": "later", "name": "Later", "source": "somebody/mods", "revision": 21 }"""));
+            Expect.Equal((true, false), (again.On, again.NeedsReinstall));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>A mod installed from a repository must be installed again in an earlier version of the game than installed it, and in no other; one from no repository never (#5977).</summary>
+    [Check]
+    public void AModIsInstalledAgainOnlyInAnEarlierGame()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "downgraded-mods-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            InstalledMods As(string? version) => new(folder, static _ => false, version is null ? null : NuGetVersion.Parse(version));
+            InstalledMods by = As("2.3.0-unstable.15");
+            by.Install(staging => File.WriteAllText(Path.Combine(staging, "mod.json"), """{ "id": "from", "name": "From", "source": "somebody/mods", "revision": 5 }"""));
+            by.Install(staging => File.WriteAllText(Path.Combine(staging, "mod.json"), """{ "id": "own", "name": "Own" }"""));
+            foreach ((string? version, bool again) in new (string?, bool)[] { ("2.2.16", true), ("2.3.0-unstable.14", true), ("2.3.0-unstable.15", false), ("2.3.0", false), (null, false) })
+            {
+                InstalledMods mods = As(version);
+                mods.Move("own", 0);
+                Expect.Equal((again, !again, true), (mods.Find("from").NeedsReinstall, mods.Find("from").On, mods.Find("own").On), version ?? "a developer's build");
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     /// <summary>

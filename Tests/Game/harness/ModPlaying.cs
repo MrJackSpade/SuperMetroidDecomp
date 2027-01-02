@@ -52,6 +52,11 @@ public sealed class ModPlaying : PlayedGame
     {
     }
 
+    /// <summary>Plays with the store of mods <paramref name="store"/> opens, such as one another version of the game left.</summary>
+    /// <param name="first">Makes the mode the game begins in.</param>
+    /// <param name="store">Opens the store in the folder it is given, which is empty.</param>
+    public static ModPlaying WithStore(Func<GameMode> first, Func<string, InstalledMods> store) => new(first, (folder, _) => store(folder), []);
+
     /// <summary>Installs the mods and starts the game.</summary>
     /// <param name="first">Makes the mode the game begins in.</param>
     /// <param name="installs">Installs the mods in the folder it is given, and gives the store of them.</param>

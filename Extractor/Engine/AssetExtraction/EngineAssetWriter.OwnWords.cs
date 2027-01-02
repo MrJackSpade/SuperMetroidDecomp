@@ -449,6 +449,8 @@ public sealed partial class EngineAssetWriter
         ["mods_added"] = "ADDED {repository}",
         ["mods_removed"] = "REMOVED {repository}",
         ["mods_update"] = "UPDATE",
+        ["mods_reinstall"] = "REINSTALL",
+        ["mods_downgraded"] = "THE GAME WAS DOWNGRADED. REINSTALL THIS MOD TO USE IT.",
         ["mods_update_offered"] = "\u2191 {name}",
         ["mods_uninstall"] = "UNINSTALL",
         ["mods_move"] = "MOVE",

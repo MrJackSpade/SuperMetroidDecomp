@@ -667,6 +667,8 @@
   "mods_moving": "MOVENDO",
   "mods_uninstalled": "{name} DESINSTALADO",
   "mods_up_to_date": "JÁ ESTÁ ATUALIZADO",
+  "mods_reinstall": "REINSTALAR",
+  "mods_downgraded": "O JOGO VOLTOU A UMA VERSÃO ANTERIOR. REINSTALE ESTE MOD PARA USÁ-LO.",
   "mods_update": "ATUALIZAR",
   "mods_update_offered": "↑ {name}",
   "mods_working": "AGUARDE...",

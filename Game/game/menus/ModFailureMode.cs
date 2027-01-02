@@ -103,7 +103,7 @@ public partial class ModFailureMode(ModFailure failure) : RowsScreen, Settings.I
 
         ((Node?)_modern?.Layer ?? layer).AddChild(_measure);
         MenuRows rows = MakeRows();
-        if (Session.Mods.Has(failure.Mod) && Session.Mods.Find(failure.Mod) is { Manifest.Source: not null } mod)
+        if (Session.Mods.Has(failure.Mod) && Session.Mods.Find(failure.Mod) is { Source: not null } mod)
             _asking = ModRepository.UpdateOf(mod, NuGetVersion.Running(), GitHub.Of(Session.Definition, GetTree()));
         return new Laid(rows, cursor, Fade: null, data.MoveSound);
     }

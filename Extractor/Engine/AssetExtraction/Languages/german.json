@@ -667,6 +667,8 @@
   "mods_moving": "WIRD VERSCHOBEN",
   "mods_uninstalled": "{name} DEINSTALLIERT",
   "mods_up_to_date": "AKTUELL",
+  "mods_reinstall": "NEU INSTALLIEREN",
+  "mods_downgraded": "DAS SPIEL WURDE AUF EINE ÄLTERE VERSION ZURÜCKGESETZT. INSTALLIERE DIESEN MOD NEU, UM IHN ZU NUTZEN.",
   "mods_update": "AKTUALISIEREN",
   "mods_update_offered": "↑ {name}",
   "mods_working": "ARBEITET...",

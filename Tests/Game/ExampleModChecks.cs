@@ -626,6 +626,40 @@ public sealed partial class ExampleModChecks
     }
 
     /// <summary>
+    /// A mod a later version of the game installed is off on the MODS page, which says that it must be installed again, and
+    /// neither the list nor its own page switches it on (#5977).
+    /// </summary>
+    [Check]
+    public void AModOfALaterGameSaysItMustBeInstalledAgain()
+    {
+        using var play = ModPlaying.WithStore(static () => new ModsMode(), folder =>
+        {
+            new InstalledMods(folder, static _ => false, NuGetVersion.Parse("2.3.0")).Install(staging =>
+                File.WriteAllText(InstalledMods.PlaceIn(staging, InstalledMods.ManifestFile), """{ "id": "later", "name": "Later", "source": "somebody/mods", "revision": 5 }"""));
+            return new InstalledMods(folder, static _ => false, NuGetVersion.Parse("2.2.16"));
+        });
+        string why = play.Session.Text.Get("mods_downgraded");
+        void IsHeld(string where)
+        {
+            ModernSheet shown = Everything(play.Session.Mode).OfType<ModernPage>().Single().Shown ?? throw new CheckFailedException("The mods show no page.");
+            ModernRow row = shown.Rows[shown.Row];
+            Expect.Equal((true, false, why.ToUpperInvariant()), (row.Held, row.On, row.About?.ToUpperInvariant()), where);
+            Expect.False(play.Session.Mods.Find("later").On, $"it is on, {where}");
+        }
+
+        play.Run(60);
+        play.Press(GameAction.MenuDown);
+        IsHeld("in the list");
+        play.Press(Game.Data.Actions.MenuThird);
+        IsHeld("in the list, once switched");
+        play.Press(GameAction.Confirm);
+        play.Run(30);
+        IsHeld("on its page");
+        play.Press(GameAction.Confirm);
+        IsHeld("on its page, once switched");
+    }
+
+    /// <summary>
     /// While a repository is typed on ADD, a tap on the row keeps the typing, as it brings back a touch screen's keyboard;
     /// a controller's cancel or a tap off the row puts it away and gives the page back; a key's cancel is a letter typed.
     /// </summary>

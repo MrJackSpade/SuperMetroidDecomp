@@ -1181,13 +1181,13 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
 
     /// <summary>
     /// Whether <paramref name="mod"/> is held at OFF, as something it needs could not be met by switching it on
-    /// (<see cref="ModRules.HeldOff"/>).
+    /// (<see cref="ModRules.HeldOff"/>), or as it must be installed again (<see cref="InstalledMod.NeedsReinstall"/>).
     /// </summary>
-    private bool IsHeldOff(InstalledMod mod) => mod.Unread is null && ModRules.HeldOff(mod.On, SwitchingOn(mod.Id).Mods);
+    private bool IsHeldOff(InstalledMod mod) => mod.NeedsReinstall || mod.Unread is null && ModRules.HeldOff(mod.On, SwitchingOn(mod.Id).Mods);
 
     /// <summary>What switching the mod installed as <paramref name="id"/> on does: the mods it switches on, or what it needs that keeps it off (<see cref="ModRules.SwitchingOn"/>).</summary>
     private (IReadOnlyList<string>? Mods, ModNeed? Blocking) SwitchingOn(string id) => ModRules.SwitchingOn(id, Mods.All.DistinctBy(each => each.Id).ToDictionary(each => each.Id, each =>
-        new ModStanding(each.On, each.Unread is null, each.Manifest.Requires,
+        new ModStanding(each.On, each.Unread is null && !each.NeedsReinstall, each.Manifest.Requires,
             each.Manifest.Api is not { } written || written == Engine.Mods.ModThings.Api, each.Manifest.Conflicts)));
 
     /// <summary>
@@ -1311,7 +1311,9 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
             case Page.InstalledMod:
                 InstalledMod mod = Mods.Find(KeyShown());
                 Add(Data.Controls.Y, "mods_uninstall", Act.Uninstall);
-                if (mod.Unread is not null || mod.Manifest.Source is null)
+                if (mod.NeedsReinstall)
+                    AddLit(Data.Controls.X, "mods_reinstall", Act.Update);
+                else if (mod.Unread is not null || mod.Source is null)
                     Add(Data.Controls.X, "mods_reload", Act.Reload);
                 else if (UpdateOf(mod) is not null)
                     AddLit(Data.Controls.X, "mods_update", Act.Update);
@@ -1324,7 +1326,7 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
                 if (installed is null || installed.Unread is not null)
                     Add(Data.Controls.X, "mods_install", Act.Install);
                 else if (IsUpdate(offered, installed))
-                    AddLit(Data.Controls.X, "mods_update", Act.Update);
+                    AddLit(Data.Controls.X, installed.NeedsReinstall ? "mods_reinstall" : "mods_update", Act.Update);
                 break;
         }
 
@@ -1367,7 +1369,7 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     /// <param name="offered">The mod as a repository offers it.</param>
     /// <param name="installed">The one of its id the player has.</param>
     private static bool IsUpdate(RepositoryMod offered, InstalledMod installed) =>
-        string.Equals(installed.Manifest.Source, offered.Repository, StringComparison.OrdinalIgnoreCase) && offered.Updates(installed);
+        string.Equals(installed.Source, offered.Repository, StringComparison.OrdinalIgnoreCase) && offered.Updates(installed);
 
     /// <summary>
     /// The mods offered that BROWSE lists under its TAG and FIND: all of them until a tag is chosen or something found;
@@ -1771,10 +1773,10 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     {
         bool aside = IsSetAside(mod);
         (Texture2D? picture, int at, int count) = PictureOf(mod);
-        return new ModLook(mod.Manifest, picture, at, count, UpdateOf(mod) is not null,
-            [.. aside ? [Said("mods_failed", ("why", WhyAside(mod)))] : Array.Empty<string>(), .. WrongOf(mod.Manifest)], mod.ChangesPlay, MetOf(mod.Manifest),
+        return new ModLook(mod.Manifest, picture, at, count, UpdateOf(mod) is not null && !mod.NeedsReinstall,
+            [.. mod.NeedsReinstall ? [Said("mods_downgraded").TrimEnd('.')] : Array.Empty<string>(), .. aside ? [Said("mods_failed", ("why", WhyAside(mod)))] : Array.Empty<string>(), .. WrongOf(mod.Manifest)], mod.ChangesPlay, MetOf(mod.Manifest),
             // The scene stands in the place of the first picture, and L and R turn from it to the others.
-            aside || at > 0 ? null : _scenes.Of(mod));
+            aside || mod.NeedsReinstall || at > 0 ? null : _scenes.Of(mod));
     }
 
     /// <summary>
@@ -1947,6 +1949,8 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
                 bool updates = UpdateOf(mod) is not null;
                 if (IsSetAside(mod))
                     return new(NameOf(mod.Manifest), Words("mods_set_aside"), pieces.Lit);
+                if (mod.NeedsReinstall && _carrying?.Id != mod.Id)
+                    return new(NameOf(mod.Manifest), OnOff(mod.On), OnColour(mod.On), Words("mods_reinstall"), true, Held: true);
                 if (_carrying?.Id == mod.Id)
                     return new(NameOf(mod.Manifest), OnOff(mod.On), OnColour(mod.On), Words("mods_moving"), true);
                 return new(NameOf(mod.Manifest), OnOff(mod.On), OnColour(mod.On),
@@ -1955,7 +1959,7 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
                 RepositoryMod offered = OfferedOf(Key(row));
                 InstalledMod? installed = InstalledAs(offered.Id);
                 return installed is null ? new(NameOf(offered.Manifest), Ruled: afterFind)
-                    : IsUpdate(offered, installed) ? new(NameOf(offered.Manifest), UpdateOffered(), pieces.Lit, Ruled: afterFind)
+                    : IsUpdate(offered, installed) ? new(NameOf(offered.Manifest), installed.NeedsReinstall ? Words("mods_reinstall") : UpdateOffered(), pieces.Lit, Ruled: afterFind)
                     : new(NameOf(offered.Manifest), Words("mods_installed_list"), Ruled: afterFind);
             case Act.Switch:
                 InstalledMod switched = Mods.Find(KeyShown());
@@ -2005,9 +2009,10 @@ public partial class ModsMode(string? opens = null, Func<GameMode>? back = null)
     private string? RowAbout(Row row) => row.Act switch
     {
         Act.OpenInstalled => Mods.Find(Key(row)) is var mod && IsSetAside(mod)
-            ? $"{Said("mods_failed", ("why", WhyAside(mod)))}." : mod.Manifest.Description?.Capitals(InCapitals),
+            ? $"{Said("mods_failed", ("why", WhyAside(mod)))}." : mod.NeedsReinstall ? Said("mods_downgraded") : mod.Manifest.Description?.Capitals(InCapitals),
         Act.OpenOffered => OfferedOf(Key(row)).Manifest.Description?.Capitals(InCapitals),
         Act.Switch when IsSetAside(Mods.Find(KeyShown())) => Said("mods_failed_held", ("why", WhyAside(Mods.Find(KeyShown())))),
+        Act.Switch or Act.SwitchOption when Mods.Find(KeyShown()).NeedsReinstall => Said("mods_downgraded"),
         Act.Switch => SwitchingOn(KeyShown()).Blocking is { } unmet && IsHeldOff(Mods.Find(KeyShown()))
             ? Said("mods_held_needs", ("name", NameById(unmet.Id)), ("why", WhyNotMet(unmet)))
             : Said("mods_about_switch"),

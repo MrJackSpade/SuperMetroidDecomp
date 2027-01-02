@@ -918,7 +918,10 @@ placed from the `ShownView` and fills the display, not the standard screen.
   and the player's added (the engine's `ModRepository` and `GitHub`, asked as the game names itself and its own
   repository in its `GameDefinition`); a mod has no versions: a repository's list of its mods names each, its files are in its `Release` folder,
   and it is offered as they are, an update where its revision in the list, which a workflow raises whenever a file of
-  it changes, is later than the one installed. One
+  it changes, is another than the one installed. One a later version of the game installed from a repository, as where the
+  player has gone back to an earlier one, is off and cannot be switched on until it is installed again
+  (`InstalledMod.NeedsReinstall`, #5977), as it may ask for what this version has not; its page says so, and nothing is
+  downloaded or deleted unasked. One
   installed whose folder or manifest is missing or wrong is kept in the list unread, with why (`InstalledMod.Unread`,
   #5113): the game starts without it and tells of it on the screen of a mod's failure, as of one that lacks what it
   needs. The

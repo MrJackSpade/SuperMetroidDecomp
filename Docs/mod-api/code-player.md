@@ -2320,6 +2320,16 @@ Moves the player across by a distance, leftward when it is negative, whatever th
 
 **Gives** boolean, whether it was stopped: how the move went.
 
+#### `self:at_most_across(distance)`
+
+A distance across with no more whole pixels to it, either way, than one move of the player's may have (most whole across), its part of a pixel kept: their own speed and what they are given to move by, together.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | number | How far they would go, leftward when less than nothing. |
+
+**Gives** number: the distance capped.
+
 #### `self:take_block_pull()`
 
 Takes what a block that pulls gave the player to go down by this update, to be part of the move being made: the player's own moves down take it themselves, and a state that moves the player up or down by a distance of its own adds it to that distance.
@@ -6154,6 +6164,16 @@ Moves the player across by a distance, leftward when it is negative, whatever th
 | `reach` | number | How far they set out to go, before slopes and before what a block carries them by. |
 
 **Gives** boolean, whether it was stopped: how the move went.
+
+#### `at_most_across(self, distance)`
+
+A distance across with no more whole pixels to it, either way, than one move of the player's may have (most whole across), its part of a pixel kept: their own speed and what they are given to move by, together.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `distance` | number | How far they would go, leftward when less than nothing. |
+
+**Gives** number: the distance capped.
 
 #### `take_block_pull(self)`
 

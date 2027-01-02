@@ -371,6 +371,36 @@ public sealed class GameModsChecks
         }
     }
 
+    /// <summary>
+    /// Code requires its own mod's file where a mod laid over it holds one at the same path, and is refused one only the other
+    /// mod holds (#5978).
+    /// </summary>
+    [Check]
+    public void CodeRequiresItsOwnModsFileThoughAModOverItHasOneByItsName()
+    {
+        using var play = new ModPlay();
+        play.Install("over", static folder =>
+        {
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "code/shared.luau"), "return { whose = \"over\" }");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "code/theirs.luau"), "return { whose = \"over\" }");
+        });
+        play.Install("under", static folder =>
+        {
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "decisions.json"), "{ \"rolling_builds_dash\": { \"code\": \"code/mine.luau\" } }");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "code/shared.luau"), "return { whose = \"under\" }");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "code/mine.luau"),
+                "assert(require(\"code/shared.luau\").whose == \"under\", \"another mod's\")\nreturn { rolling_builds_dash = function() return true end }");
+        });
+        play.Start();
+        GameSession session = play.Session;
+        Expect.True(session.Decisions is not null, "its own file is the one required");
+
+        File.WriteAllText(session.Content.ModFileOf("code/mine.luau"), "require(\"code/theirs.luau\")\nreturn {}");
+        session.ReadModsAgain();
+        ModFailure wrong = FailureOfDecisions(session);
+        Expect.True(wrong.Mod == "under" && wrong.Problem?.Contains("code/theirs.luau: is a file of code that the mod laid from", StringComparison.Ordinal) == true, $"{wrong.Mod}: {wrong.Problem}");
+    }
+
     /// <summary>RELOAD takes a mod's files as they are in its folder now, its data and its code, with no restart; code made wrong fails as it is read, and is told of by its file.</summary>
     [Check]
     public void AModsFilesAreReadAgainWithNoRestart()

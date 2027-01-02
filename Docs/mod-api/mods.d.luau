@@ -3625,6 +3625,10 @@ export type Player = {
     --   reach: How far they set out to go, before slopes and before what a block carries them by.
     --   Gives: How the move went.
     move_across_by: (self: Player, reach: number) -> boolean,
+    -- A distance across with no more whole pixels to it, either way, than one move of the player's may have (most whole across), its part of a pixel kept: their own speed and what they are given to move by, together.
+    --   distance: How far they would go, leftward when less than nothing.
+    --   Gives: The distance capped.
+    at_most_across: (self: Player, distance: number) -> number,
     -- Takes what a block that pulls gave the player to go down by this update, to be part of the move being made: the player's own moves down take it themselves, and a state that moves the player up or down by a distance of its own adds it to that distance.
     --   Gives: How far down it is; 0 for no pull.
     take_block_pull: (self: Player) -> number,
@@ -5217,6 +5221,10 @@ export type PlayerCode = {
     --   reach: How far they set out to go, before slopes and before what a block carries them by.
     --   Gives: How the move went.
     move_across_by: ((self: Player, reach: number) -> boolean)?,
+    -- A distance across with no more whole pixels to it, either way, than one move of the player's may have (most whole across), its part of a pixel kept: their own speed and what they are given to move by, together.
+    --   distance: How far they would go, leftward when less than nothing.
+    --   Gives: The distance capped.
+    at_most_across: ((self: Player, distance: number) -> number)?,
     -- Takes what a block that pulls gave the player to go down by this update, to be part of the move being made: the player's own moves down take it themselves, and a state that moves the player up or down by a distance of its own adds it to that distance.
     --   Gives: How far down it is; 0 for no pull.
     take_block_pull: ((self: Player) -> number)?,

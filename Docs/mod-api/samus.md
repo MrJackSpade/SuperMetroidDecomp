@@ -671,10 +671,13 @@ It has all a [PlayerValues](#playervalues) has, and:
 
 ## ScanEntryData
 
-What the scan log shows of a creature beside its name and its text.
+What the scan log shows of a creature, or of a power-up, beside its text.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
+| `name` | text; may be left out | The words that name a power-up, its message's title; none for a creature, whose name is its entry's own. |
+| `had_with` | text; may be left out | What she has once she has found a power-up: the equipment, or the amount it lets her carry more of. None for a creature. |
+| `figures` | an object, each name with text; may be left out | A power-up's figures as they are written, by the name of each, whose words are "scan_figure_" and that name. |
 | `width` | a whole number | How wide the creature is as the log shows it, in pixels: what of its pictures lies outside is not shown. |
 | `height` | a whole number | How tall it is, in the same. |
 | `pieces` | a list, each a [ScanPieceData](#scanpiecedata) | The pictures it is made of, the hindmost first. |
@@ -702,6 +705,7 @@ Which creatures the scanner reads, what each is told of as, those that differ on
 | --- | --- | --- |
 | `creatures` | an object, each name with text | The name of the creature's entry, by the data file its values are read from. One not here is not read. |
 | `entries` | an object, each name with a [ScanEntryData](#scanentrydata) | What the scan log shows of each entry, by its name. Its own name and its text are words, "scan_name_" and "scan_text_" with the entry's name after. |
+| `items` | an object, each name with a [ScanEntryData](#scanentrydata) | What the scan log shows of each of her power-ups, by its entry's name, whose text is "scan_text_" and that name; one is listed once she has it. |
 
 ## SidesData
 
@@ -754,6 +758,7 @@ The levels of a suit's light.
 | --- | --- | --- |
 | `starts` | a list, each a whole number | The levels of red, green and blue it starts at. |
 | `settles` | a list, each a whole number | The levels of red, green and blue it settles at. |
+| `music_as_it_ends` | text; may be left out | The music its light asks for again as it goes out, behind whatever music waits; none for a light that asks for none. |
 
 ## SuitLightData
 

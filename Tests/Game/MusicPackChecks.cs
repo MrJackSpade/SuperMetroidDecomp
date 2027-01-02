@@ -85,7 +85,7 @@ public sealed class MusicPackChecks
     [Check]
     public void EveryPieceAPackReplacesIsTheGames()
     {
-        ContentLibrary game = ContentLibrary.ForProject();
+        ContentLibrary game = ProjectContent.Library();
         foreach (string piece in MusicPackImport.PiecesReplaced)
             Expect.True(game.Has($"music/{piece}.ogg"), piece);
     }

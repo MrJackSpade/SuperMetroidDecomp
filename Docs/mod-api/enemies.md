@@ -285,6 +285,7 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | --- | --- | --- |
 | `landing_speed` | a number | The speed it takes on landing from a fall when it was placed with none. |
 | `pursues` | true or false | Whether it turns toward Samus when it is free to go either way along its surface. |
+| `reads_slopes_ahead` | true or false | Whether the sloped ground that slows its crawl along a floor or ceiling is what lies ahead of its leading edge, in each row its body covers, and not what lies under the middle of the face it presses with. |
 | `falls_with_shake` | a [RoomShakeData](shared.md#roomshakedata); may be left out | The shake of the room it falls with; none for one that falls with none. |
 
 ## DeadSidehopperValues
@@ -867,6 +868,17 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `right_burst_effect` | text | The effect thrown up to the right as it breaks the surface. |
 | `surface_sound` | text | The sound of it breaking the surface on its way out, by name. |
 
+## OumStoodOnData
+
+The place and radii an Oum's box that only shoves takes for the Oum's own as it asks whether Samus stands on it: the cartridge asks with the box's record where the Oum's should be, and reads these words of its code instead.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `x` | a whole number | Read as the Oum's place across, as the sixteen bits read. |
+| `x_radius` | a whole number | Read as its radius across. |
+| `y` | a whole number | Read as its place down. |
+| `y_radius` | a whole number | Read as its radius down. |
+
 ## OumValues
 
 What the data file of an oum gives it.
@@ -888,6 +900,7 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `shove_distance` | a whole number | How far its touch shoves Samus aside, in pixels. |
 | `speed_curve` | text | The data file of the speed curve its bounces follow. |
 | `poses` | an object, each name with a [ColliderPoseData](shared.md#colliderposedata) | The poses of its colliders, each by its name. |
+| `stood_on_reads` | an object, each name with an object, each name with a [OumStoodOnData](#oumstoodondata) | For each pose, by each part that only shoves, the place and radii its touch reads as the Oum's asking whether Samus stands on it. A part not named, the jet's, asks by the Oum's own body. |
 
 ## OwtchValues
 

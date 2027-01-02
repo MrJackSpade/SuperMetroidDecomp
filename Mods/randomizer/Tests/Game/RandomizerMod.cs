@@ -24,7 +24,7 @@ internal static class RandomizerMod
     /// <summary>The game's content with the mod laid over it.</summary>
     public static ContentLibrary Content()
     {
-        var content = ContentLibrary.ForProject();
+        var content = ProjectContent.Library();
         content.LayOver([Release]);
         return content;
     }
@@ -32,7 +32,7 @@ internal static class RandomizerMod
     /// <summary>Each of the game's rooms' files, by its path in the assets tree, with its text: the rooms the extractor made.</summary>
     public static IReadOnlyDictionary<string, string> GameRooms()
     {
-        var content = ContentLibrary.ForProject();
+        var content = ProjectContent.Library();
         return content.FilesWithin("rooms").Where(file => file.EndsWith(RoomBuilder.Ending, StringComparison.Ordinal))
             .ToDictionary(file => "rooms/" + file, file => content.ReadText("rooms/" + file), StringComparer.Ordinal);
     }
@@ -132,7 +132,9 @@ internal static class RandomizerMod
 
     /// <summary>The failures of the mod's file of checks <paramref name="file"/>, run by its harness, each named for its check, with its line.</summary>
     /// <param name="file">The file's path in the folder of the mod's checks; an empty answer means all of it passed.</param>
-    public static IReadOnlyList<string> RunChecks(string file) => ModValues.ListOf(Call("tests/run.luau", "run", ModValue.Of("tests/" + file)), static failure => failure.Text);
+    /// <param name="named">What the names of the checks run begin with; null for all of them.</param>
+    public static IReadOnlyList<string> RunChecks(string file, string? named = null) =>
+        ModValues.ListOf(Call("tests/run.luau", "run", [ModValue.Of("tests/" + file), .. named is null ? Array.Empty<ModValue>() : [ModValue.Of(named)]]), static failure => failure.Text);
 
     /// <summary>The mod's files of code, and its checks', by their paths: "tests/" the checks', any other the mod's own.</summary>
     /// <param name="path">The path the mod's code requires the file by.</param>

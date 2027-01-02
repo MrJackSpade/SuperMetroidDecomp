@@ -663,6 +663,10 @@ public sealed partial class EngineAssetWriter
         Dictionary<AreaId, HashSet<Position16<MapTiles>>> heatedCells = HeatedCells();
         Dictionary<AreaId, HashSet<Position16<MapTiles>>> underwaterCells = UnderwaterCells();
         string remaining = look.Mark(VariaMapMark.Remaining), found = look.Mark(VariaMapMark.Found);
+
+        // Every area's map lists the one set of small pictures, whose dictionary they share: the files are written once all
+        // are made, so the scanner's room's picture, added with Ceres's, is listed by the areas made before it as well.
+        var written = new List<(string Path, AreaData Data)>();
         foreach (AreaId id in AreaIds.All)
         {
             IAreaMapView map = screens.Get(id);
@@ -740,7 +744,10 @@ public sealed partial class EngineAssetWriter
                 data.Markers = marked;
             if (labels?.Invoke(id, revealedBy) is { Count: > 0 } laid)
                 data.Labels = laid;
-            _tree.WriteData($"{folder}/{name}.json", data.Serialize());
+            written.Add(($"{folder}/{name}.json", data));
         }
+
+        foreach ((string path, AreaData data) in written)
+            _tree.WriteData(path, data.Serialize());
     }
 }

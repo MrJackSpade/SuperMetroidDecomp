@@ -182,7 +182,12 @@ internal sealed partial class RoomFileWriter
             // through its door: the asset extractor leaves its blocks the open doorway and lists it (#4507).
             LevelCaps = [.. blueCaps.Select(cap => (cap.X, cap.Y))];
             foreach (BlueCapData cap in blueCaps)
-                _caps[(cap.X, cap.Y)] = [CapOf((cap.X, cap.Y), "blue", cap.Way)];
+            {
+                Placed placed = CapOf((cap.X, cap.Y), "blue", cap.Way);
+                if (cap.Unseen)
+                    placed.Settings["drawn_nowhere"] = true;
+                _caps[(cap.X, cap.Y)] = [placed];
+            }
             foreach (DoorDefinition door in doorsIn)
             {
                 if (door.Orientation.Closing == DoorClosingBehavior.BlueDoorCloses && door.RoomObjectBlock is { } block

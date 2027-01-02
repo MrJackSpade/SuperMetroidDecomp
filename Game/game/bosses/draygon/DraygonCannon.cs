@@ -186,7 +186,9 @@ public partial class DraygonCannon : Enemy, ILatchable, Rooms.IShownAtRest
     }
 
     /// <summary>The patches of its room's tiles it lays as its room is entered: its broken patch, where it starts broken.</summary>
-    public virtual IReadOnlyList<string> PatchesAtRest => StartsBroken ? [BrokenPatch] : [];
+    /// <param name="content">The library its definition is read from, which it needs nothing of.</param>
+    /// <returns>The patches' names.</returns>
+    public virtual IReadOnlyList<string> PatchesAtRest(ContentLibrary content) => StartsBroken ? [BrokenPatch] : [];
 
     /// <summary>
     /// Keeps its housing with the room's rock as it is drawn: a shake throws the rock one way and shows an enemy shaken

@@ -31,6 +31,9 @@ public partial class Samus
     /// </summary>
     private int _strideAt, _strideLeft, _stridesLeft;
 
+    /// <summary>How many updates the picture of her stride she is at lasts in all, by which what shows her knows how far through it she is.</summary>
+    private int _strideLasts;
+
     /// <summary>Whether she was running as the update began, so that her stride moves on though she leaves the run on it.</summary>
     private bool _ranFromStart;
 
@@ -42,6 +45,28 @@ public partial class Samus
 
     /// <summary>The picture of her running stride she is at, counted from nought: the stride the boost is counted by, each picture lasting as her dash and the boost's stage have it.</summary>
     public virtual int StridePicture => _strideAt;
+
+    /// <summary>
+    /// Which of <paramref name="steps"/> pictures shows her stride now, where a timeline draws the one stride in a number of
+    /// its own, as a mod's may: the one as far through them as she is through the stride play counts, so that a foot comes
+    /// down where play has it at every pace. Drawn in as many as play counts, it is <see cref="StridePicture"/>. Nothing
+    /// in play reads it.
+    /// </summary>
+    /// <param name="steps">How many pictures the stride is drawn in, one at least; more than it lasts updates, some are passed over.</param>
+    /// <returns>The picture, from 0.</returns>
+    public virtual int StrideShownIn(int steps)
+    {
+        int counted = Values.RunStrideUpdates.Length;
+        if (steps == counted || _strideLasts <= 0)
+            return _strideAt;
+        int gone = Math.Clamp(_strideLasts - _strideLeft, 0, _strideLasts - 1);
+        return (_strideAt * _strideLasts + gone) * steps / (counted * _strideLasts);
+    }
+
+    /// <summary>Takes her stride to a picture, to last so many updates.</summary>
+    /// <param name="picture">Which picture of the stride, from 0.</param>
+    /// <param name="updates">How many updates it lasts, her slowing among them.</param>
+    protected virtual void BeginStridePicture(int picture, int updates) => (_strideAt, _strideLeft, _strideLasts) = (picture, updates, updates);
 
     /// <summary>The last stage of the boost: the one at which she is boosting.</summary>
     protected virtual int FullBoostStage => Values.BoostStrideCounts.Length - 1;
@@ -127,16 +152,15 @@ public partial class Samus
     {
         if (Values.RunStrideUpdates.Length == 0 || --_strideLeft > 0)
             return;
-        _strideAt++;
-        if (_strideAt < Values.RunStrideUpdates.Length)
+        int next = _strideAt + 1;
+        if (next < Values.RunStrideUpdates.Length)
         {
-            _strideLeft = StridePictureUpdates(_strideAt);
+            BeginStridePicture(next, StridePictureUpdates(next));
             return;
         }
 
         // The stride is complete, and begins again.
-        _strideAt = 0;
-        _strideLeft = CountCompletedStride() + StrideSlowing;
+        BeginStridePicture(0, CountCompletedStride() + StrideSlowing);
     }
 
     /// <summary>

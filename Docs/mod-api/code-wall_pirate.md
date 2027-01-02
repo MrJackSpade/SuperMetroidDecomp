@@ -69,6 +69,16 @@ Sets it: how far across its leap carries it, in pixels: the width of its shaft.
 | --- | --- | --- |
 | `jump_span` | whole number | How far across its leap carries it, in pixels: the width of its shaft. |
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered: the first picture of its climb down the wall it clings to.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
+
 #### `self:climb_timeline()`
 
 The name of its climbing timeline for its wall and the way it climbs.
@@ -153,6 +163,16 @@ Whether its leap is the slower of the two.
 How far across its leap carries it, in pixels: the width of its shaft.
 
 **Gives** whole number.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered: the first picture of its climb down the wall it clings to.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
 
 #### `climb_timeline(self)`
 

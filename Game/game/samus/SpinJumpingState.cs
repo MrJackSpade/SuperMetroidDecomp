@@ -91,11 +91,19 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
     /// </remarks>
     private int _pictureLeft;
 
+    /// <summary>How many updates that picture lasts in all.</summary>
+    private int _pictureLasts = 1;
+
     /// <summary>
     /// The picture of the spin she shows, as play counts it, held as long as her pictures are held where she is: so a
     /// spin in water turns as slowly as the cartridge's (#4501). Null while the spin's pictures are not counted.
     /// </summary>
     internal virtual int? CountedPicture => _pictureLeft > 0 ? _picture : null;
+
+    /// <summary>The step of <paramref name="timeline"/> that shows the picture play counts, where the timeline may draw each in several (<see cref="FrameTimeline.StepAt"/>).</summary>
+    /// <param name="timeline">The spin's timeline, while its pictures are counted.</param>
+    /// <returns>The step, from 0.</returns>
+    internal virtual int CountedStepOf(FrameTimeline timeline) => timeline.StepAt(_picture, _pictureLasts - _pictureLeft, _pictureLasts);
 
     /// <summary>A spin jump from the ground.</summary>
     public SpinJumpingState()
@@ -465,7 +473,12 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
     /// </summary>
     /// <param name="samus">Samus, by how long her pictures are held where she is.</param>
     protected virtual void BeginTurnPictures(Samus samus) =>
-        (_picture, _pictureLeft) = (1, TurnPictures(samus)[0] + samus.PictureHold(asChangeBegins: true));
+        BeginPicture(1, TurnPictures(samus)[0] + samus.PictureHold(asChangeBegins: true));
+
+    /// <summary>Takes the spin to a picture, to last so many updates.</summary>
+    /// <param name="picture">Which picture of the spin.</param>
+    /// <param name="updates">How many updates it lasts.</param>
+    protected virtual void BeginPicture(int picture, int updates) => (_picture, _pictureLeft, _pictureLasts) = (picture, updates, Math.Max(updates, 1));
 
     /// <summary>How many updates each picture of a turn of the spin she is in is held, in order.</summary>
     /// <param name="samus">Samus, whose values give them for each kind of spin.</param>
@@ -494,8 +507,8 @@ public partial class SpinJumpingState : PlayerState, IPlayerLook
         if (--_pictureLeft > 0)
             return;
         int[] turn = TurnPictures(samus);
-        _picture = _picture >= turn.Length ? 1 : _picture + 1;
-        _pictureLeft = turn[_picture - 1] + samus.PictureHold(asChangeBegins: false);
+        int next = _picture >= turn.Length ? 1 : _picture + 1;
+        BeginPicture(next, turn[next - 1] + samus.PictureHold(asChangeBegins: false));
     }
 
     /// <summary>What a fresh press of the jump at a wall comes to.</summary>

@@ -89,6 +89,16 @@ A new switch of its own.
 
 **Gives** gate_switch: the switch.
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered: shut, turned to its switch's side, and its switch beside it, which it lays.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: its housing and column, and its switch over them.
+
 #### `self:take_place()`
 
 Takes one of the room's places for its column, if one is free.
@@ -199,6 +209,16 @@ A new switch of its own.
 | `content` | something of the game's own, to keep and to give back | What makes the switch from its definition. |
 
 **Gives** gate_switch: the switch.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered: shut, turned to its switch's side, and its switch beside it, which it lays.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: its housing and column, and its switch over them.
 
 #### `take_place(self)`
 

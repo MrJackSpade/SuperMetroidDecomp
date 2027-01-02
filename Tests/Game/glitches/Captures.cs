@@ -119,7 +119,7 @@ internal static class Captures
     /// <param name="entry">The capture's name within it.</param>
     /// <param name="cases">How many cases the capture must hold, those left out among them.</param>
     /// <param name="keyColumns">The names of the columns that tell one case from another, all of whole numbers.</param>
-    /// <param name="run">Whether each case has a play of its own, which of its updates are compared, and how closely.</param>
+    /// <param name="run">Which of its updates are compared, and how closely.</param>
     /// <param name="setUp">Given a case's numbers, in the order of those columns, and the case, how it is played; null to leave it out.</param>
     /// <param name="also">Further columns compared on every update, each with what of her is written as the capture writes it.</param>
     internal static void RunPositionMatrix(string zip, string entry, int cases, string[] keyColumns, CaptureRun run,
@@ -129,9 +129,9 @@ internal static class Captures
             ? column : throw new InvalidOperationException($"The capture {entry} has no column \"{name}\"."))], run, setUp, also);
 
     /// <summary>
-    /// Plays the cases of a native capture, which the others of this name come to: her place, and whatever else is asked
+    /// Plays cases of a native capture, those chosen to stand for it (<see cref="ChosenCases"/>), which the others of this name come to: her place, and whatever else is asked
     /// for, must be the capture's on every update compared, and the first that is not fails the check with the updates
-    /// that led to it. Where the checks are shared out among processes, this one plays its share of the cases.
+    /// that led to it.
     /// </summary>
     /// <param name="zip">The archive's file name among the fixtures.</param>
     /// <param name="entry">The capture's name within it.</param>
@@ -159,26 +159,25 @@ internal static class Captures
         int[] keyColumns = keyColumnsOf(header);
         int[] alsoColumns = [.. also.Select(column => Array.IndexOf(header, column.Column) is var index and >= 0
             ? index : throw new InvalidOperationException($"The capture {entry} has no column \"{column.Column}\"."))];
-        var groups = lines[1..].Select(line => line.Split(',')).GroupBy(fields => string.Join(",", keyColumns.Select(column => fields[column]))).ToList();
+        // A row is read whole only where its case is played: the keys alone say which case each is of.
+        int keysEnd = keyColumns.Max() + 2;
+        var groups = lines[1..].GroupBy(line => line.Split(',', keysEnd) is var fields ? string.Join(",", keyColumns.Select(column => fields[column])) : "").ToList();
         Expect.Equal(cases, groups.Count);
-        using var assets = new GlitchAssets();
-        using var restarted = new RestartedPlay(assets);
-        // Run side by side, this process plays its share of the cases; cases restarted one after another in one play,
-        // each in what the case before left, are played together by one process.
-        bool wholeHere = run.Plays == CasePlay.Restarted && Engine.Tests.CheckShard.TakesWhole($"{zip}/{entry}");
-        foreach ((var group, int caseIndex) in groups.Select((group, at) => (group, at)))
+        if (run.Only is { } only)
+            groups = [.. groups.Where(group => only([.. group.Key.Split(',').Select(int.Parse)]))];
+        IReadOnlyList<int> chosen = ChosenCases.Of([.. groups.Select(group => group.Key.Split(','))], [.. groups.Select(group => group.Count())], run.OneOf);
+        var assets = new GlitchAssets();
+        foreach (var rows in chosen.Select(at => groups[at]))
         {
-            if (run.Plays == CasePlay.Restarted ? !wholeHere : !Engine.Tests.CheckShard.Takes(caseIndex))
-                continue;
-            int[] key = [.. group.Key.Split(',').Select(int.Parse)];
+            int[] key = [.. rows.Key.Split(',').Select(int.Parse)];
+            string[][] group = [.. rows.Select(row => row.Split(','))];
             // A case the check leaves out, under a ticket of its own, is given no setting.
-            var recorded = new CaptureCase(header, [.. group]);
+            var recorded = new CaptureCase(header, group);
             if (setUp(key, recorded) is not var (room, at, left, settle, input))
                 continue;
             int? lastFrame = run.LastFrame?.Invoke(recorded);
             Facing facing = left ? Facing.Left : Facing.Right;
-            using GlitchPlay? own = run.Plays == CasePlay.Fresh ? new GlitchPlay(room, at, facing, assets: assets) : null;
-            GlitchPlay play = own ?? restarted.In(room, at, facing);
+            using var play = new GlitchPlay(room, at, facing, assets: assets);
             Samus samus = play.Samus;
             settle(play, samus);
             string stateBefore = samus.State.GetType().Name;
@@ -200,7 +199,7 @@ internal static class Captures
                 string played = $"frame {frame}: {actual} in {samus.State.GetType().Name}, moving {samus.Velocity.X},{samus.Velocity.Y} {samus.Steering}{(samus.HasMomentum ? " with momentum" : "")}{(samus.IsRising ? " rising" : "")}{(samus.IsAdrift ? " adrift" : "")}";
                 if (actual != expected)
                 {
-                    throw new CheckFailedException($"{zip} case {group.Key} frame {frame}: {string.Join(",", ["x", "y", .. also.Select(column => column.Column)])} expected {expected}, got {actual}, in {samus.State.GetType().Name} after {stateBefore}. " +
+                    throw new CheckFailedException($"{zip} case {rows.Key} frame {frame}: {string.Join(",", ["x", "y", .. also.Select(column => column.Column)])} expected {expected}, got {actual}, in {samus.State.GetType().Name} after {stateBefore}. " +
                         $"The game's last updates: {string.Join("; ", [.. lately, played])}.");
                 }
 
@@ -334,12 +333,17 @@ internal static class Captures
             (column, at) => at == row && column >= first && column <= last ? 'f' : null);
     }
 
-    /// <summary>How each case of a capture is played, and how much of it.</summary>
-    /// <param name="Plays">Whether each case has a play of its own, or a room's cases share one.</param>
-    internal sealed record CaptureRun(CasePlay Plays = CasePlay.Fresh)
+    /// <summary>How each case of a capture is played, each in a play of its own, and how much of it.</summary>
+    internal sealed record CaptureRun
     {
         /// <summary>Every update of each case, each in a play of its own.</summary>
         public static CaptureRun Whole { get; } = new();
+
+        /// <summary>Which of the capture's cases are the check's, by their numbers, where another check has the rest; null for all of them.</summary>
+        public Func<int[], bool>? Only { get; init; }
+
+        /// <summary>How many captures the check plays in all, this one among them: what it may play is shared among them (<see cref="ChosenCases"/>).</summary>
+        public int OneOf { get; init; } = 1;
 
         /// <summary>
         /// The last update of a case the check plays and compares, where the probe stopped modelling what the
@@ -370,53 +374,5 @@ internal static class Captures
         /// <param name="value">What a row has there.</param>
         /// <returns>What the check's own reading of her is held against.</returns>
         public string Read(string column, string value) => Readings.TryGetValue(column, out Func<string, string>? reading) ? reading(value) : value;
-    }
-
-    /// <summary>Whether a case of a capture is played in a play of its own.</summary>
-    internal enum CasePlay
-    {
-        /// <summary>In a play of its own, begun afresh: nothing of one case is left to the next.</summary>
-        Fresh,
-
-        /// <summary>
-        /// In one play for all the cases in a room, restarted for each as entering the room does: for a check whose
-        /// setting gives her all that its cases read, the rest of her left from the case before.
-        /// </summary>
-        Restarted,
-    }
-
-    /// <summary>
-    /// One play kept for the cases in one room, restarted for each, and made afresh when the room changes or the case
-    /// before left play, as a door's passage begun leaves it.
-    /// </summary>
-    /// <param name="assets">The folder every play writes its room's layout into, which whoever gives it takes away.</param>
-    private sealed class RestartedPlay(GlitchAssets assets) : IDisposable
-    {
-        /// <summary>The play kept; null before the first case.</summary>
-        private GlitchPlay? _play;
-
-        /// <summary>The room it is in, told from another by being another object.</summary>
-        private GlitchRoom? _room;
-
-        /// <summary>The play, in <paramref name="room"/> with Samus arriving at <paramref name="at"/> facing <paramref name="facing"/>.</summary>
-        /// <param name="room">The case's room.</param>
-        /// <param name="at">Her middle as the case begins, in the room's pixels.</param>
-        /// <param name="facing">The way she faces.</param>
-        /// <returns>A play that is this one's to dispose of, not its user's.</returns>
-        public GlitchPlay In(GlitchRoom room, PixelPosition at, Facing facing)
-        {
-            if (_play is not null && ReferenceEquals(room, _room) && _play.Session.Mode is PlayingMode)
-            {
-                _play.Restart(at, facing);
-                return _play;
-            }
-
-            _play?.Dispose();
-            (_play, _room) = (new GlitchPlay(room, at, facing, assets: assets), room);
-            return _play;
-        }
-
-        /// <inheritdoc/>
-        public void Dispose() => _play?.Dispose();
     }
 }

@@ -58,7 +58,7 @@ public sealed class ModPlaying : PlayedGame
     /// <param name="installs">Installs the mods in the folder it is given, and gives the store of them.</param>
     /// <param name="mods">The project's mods handed to <paramref name="installs"/>, the first over the rest; none where it makes its own.</param>
     private ModPlaying(Func<GameMode> first, Func<string, IReadOnlyList<ProjectMod>, InstalledMods> installs, ProjectMod[] mods)
-        : base(ModdedGame.Of(first), ContentLibrary.ForProject(), folder => installs(folder, mods))
+        : base(ModdedGame.Of(first), ProjectContent.Library(), folder => installs(folder, mods))
     {
     }
 

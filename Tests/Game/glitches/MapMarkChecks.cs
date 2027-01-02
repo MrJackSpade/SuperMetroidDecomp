@@ -14,11 +14,20 @@ public sealed class MapMarkChecks
     /// <summary>The folders, within the assets, of the three maps' area files.</summary>
     private static readonly string[] MapFolders = ["areas", "hud/areas", "menus/save_map/areas"];
 
-    /// <summary>The facts the markers of each map's areas name, taken together, are the places the world's items are remembered by, each once and nothing else.</summary>
+    /// <summary>
+    /// The facts the markers of each map's areas name, taken together, are the places the world's counted items are remembered
+    /// by, each once and nothing else. An item left out of the share of items found (<c>uncounted</c>), as the scanner in its room
+    /// off Ceres's stairs, is marked on no map: missed, it stays missed.
+    /// </summary>
     [Check]
     public void EveryItemLocationIsMarkedOnceOnEachMap()
     {
-        IReadOnlyCollection<string> locations = [.. Engine.World.WorldIndex.Of(ProjectDefinition.Loaded, Engine.Content.ContentLibrary.ForProject()).ItemTypes.Keys];
+        var content = ProjectContent.Library();
+        IReadOnlyCollection<string> locations =
+        [
+            .. Engine.World.WorldIndex.Of(ProjectDefinition.Loaded, content).ItemTypes
+                .Where(place => Engine.World.Objects.ItemType.Read(content, place.Value).IsCounted).Select(place => place.Key),
+        ];
         foreach (string folder in MapFolders)
         {
             var marked = new List<string>();

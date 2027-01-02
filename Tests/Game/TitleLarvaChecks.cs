@@ -70,7 +70,7 @@ public sealed class TitleLarvaChecks
         Options options = Options.Load(Path.Combine(saves, "options.json"), definition.StandardBindings);
         new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).Lights = lights;
         var loop = new GameLoop { Name = "TitleLarvaLoop" };
-        loop.Start(definition, new NothingPressed(), ContentLibrary.ForProject(), InstalledMods.None, new SaveFile(saves, definition.SaveSlots), options);
+        loop.Start(definition, new NothingPressed(), ProjectContent.Library(), InstalledMods.None, new SaveFile(saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(loop);
         loop.SetPhysicsProcess(false);
         // The title's start is an update by itself, before the larva's first.

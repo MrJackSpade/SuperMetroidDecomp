@@ -367,15 +367,15 @@ The region of the room the station covers.
 
 Has it take no one until its room is entered again, as one used, or resumed at, takes no one: for a room set up to stand as it stood elsewhere, where the player had already used it or resumed a game at it.
 
-#### `self:has_feet_on_floor(player)`
+#### `self:feet_met_floor(player)`
 
-Whether the player's feet are on its floor, for a station that is a floor their movement touches (takes on update after); any other has none to stand on and asks only that they stand in it. The floor is the block half its width back of where it stands: the cartridge's station is the block whose column holds the player's middle less half a block ($84:B5B7), and it is touched only by a body that reaches over it ($84:B5C8).
+Whether the player's feet met its floor on this update, for a station that is a floor their movement touches (takes on update after). Its floor is the block beneath it half its width back of where it stands: the cartridge's station is the block whose column holds the player's middle less half a block ($84:B5B7). A player whose moves are tried where they end, as the cartridge's are (where it ends), meets it where the tile that stopped their move down is that block (tile stood on): the cartridge tries the reaction only of the first block beneath them that their move down meets, the scan going from one side or the other by the update ($94:9775). One whose moves are tried at every pixel has no one tile that stopped them, and meets it where their body reaches over that block ($84:B5C8).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `player` | player | Who stands in it. |
 
-**Gives** boolean: whether their body reaches over its floor.
+**Gives** boolean: whether their feet met it.
 
 #### `self:prelude_for(player)`
 
@@ -811,15 +811,15 @@ The region of the room the station covers.
 
 Has it take no one until its room is entered again, as one used, or resumed at, takes no one: for a room set up to stand as it stood elsewhere, where the player had already used it or resumed a game at it.
 
-#### `has_feet_on_floor(self, player)`
+#### `feet_met_floor(self, player)`
 
-Whether the player's feet are on its floor, for a station that is a floor their movement touches (takes on update after); any other has none to stand on and asks only that they stand in it. The floor is the block half its width back of where it stands: the cartridge's station is the block whose column holds the player's middle less half a block ($84:B5B7), and it is touched only by a body that reaches over it ($84:B5C8).
+Whether the player's feet met its floor on this update, for a station that is a floor their movement touches (takes on update after). Its floor is the block beneath it half its width back of where it stands: the cartridge's station is the block whose column holds the player's middle less half a block ($84:B5B7). A player whose moves are tried where they end, as the cartridge's are (where it ends), meets it where the tile that stopped their move down is that block (tile stood on): the cartridge tries the reaction only of the first block beneath them that their move down meets, the scan going from one side or the other by the update ($94:9775). One whose moves are tried at every pixel has no one tile that stopped them, and meets it where their body reaches over that block ($84:B5C8).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `player` | player | Who stands in it. |
 
-**Gives** boolean: whether their body reaches over its floor.
+**Gives** boolean: whether their feet met it.
 
 #### `prelude_for(self, player)`
 

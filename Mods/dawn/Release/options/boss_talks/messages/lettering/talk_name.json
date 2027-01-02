@@ -1,0 +1,14 @@
+{
+  "font": "fonts/saira/saira.ttf",
+  "size": 10,
+  "colours": [
+    "ffd166"
+  ],
+  "cell": {
+    "width": 10,
+    "height": 13
+  },
+  "proportional": true,
+  "smooth": true,
+  "weight": 450
+}

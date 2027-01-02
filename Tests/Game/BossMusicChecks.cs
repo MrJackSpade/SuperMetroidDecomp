@@ -44,7 +44,7 @@ public sealed class BossMusicChecks
     /// <exception cref="InvalidOperationException">The room places none.</exception>
     private static T Placed<T>(string scene, out Node room) where T : Node
     {
-        room = ProjectDefinition.Loaded.CreateRoom(scene, Engine.Content.ContentLibrary.ForProject());
+        room = ProjectDefinition.Loaded.CreateRoom(scene, ProjectContent.Library());
         foreach (Node child in room.GetChildren())
         {
             if (child is T placed)

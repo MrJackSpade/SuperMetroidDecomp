@@ -195,6 +195,16 @@ How far the ship is now from where it rests, in whole pixels right and down.
 
 **Gives** right: whole number, down: whole number.
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered: its hatch shut, and its hull over it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: its hatch and its hull.
+
 #### `self:triggered(what)`
 
 Told a word by a trigger of the room, a rule or another thing of it.
@@ -392,9 +402,17 @@ The effects of the dust its engines raise to its right, one for each place of du
 
 #### `self:band_light()`
 
-The band's light, made once.
+The band's light, made once, as it is first shown, and a child of the gunship from then on, freed with it; none before.
 
-**Gives** something of the game's own, to keep and to give back.
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_band_light(band_light?)`
+
+Sets it: the band's light, made once, as it is first shown, and a child of the gunship from then on, freed with it; none before.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `band_light` | something of the game's own, to keep and to give back; may be left out | The band's light, made once, as it is first shown, and a child of the gunship from then on, freed with it; none before. |
 
 ### gunship: what your code may give
 
@@ -547,6 +565,16 @@ The part of the room, in its pixels, whose terrain is the ship's hull, where it 
 How far the ship is now from where it rests, in whole pixels right and down.
 
 **Gives** right: whole number, down: whole number.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered: its hatch shut, and its hull over it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: its hatch and its hull.
 
 #### `triggered(self, what)`
 

@@ -50,7 +50,8 @@ public partial class Samus
         if (PutOutSpecialAttack(beam))
             ForgetCharge();
         if (Inventory.Amount(Amounts.PowerBombs) == 0)
-            Follower?.RanOut(Amounts.PowerBombs);
+            foreach (ISamusFollower follower in Followers)
+                follower.RanOut(Amounts.PowerBombs);
     }
 
     /// <summary>

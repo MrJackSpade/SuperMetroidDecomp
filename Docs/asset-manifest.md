@@ -193,6 +193,7 @@ class in Engine/Shared/Core/Values reads, as its JSON reader names them.
 | `items/plasma_beam.json` | `PlacedItem` | code, colliders, light, picture_offset, scene, timelines |
 | `items/power_bomb_tank.json` | `PlacedItem` | code, colliders, light, picture_offset, scene, timelines |
 | `items/reserve_tank.json` | `PlacedItem` | code, colliders, light, picture_offset, scene, timelines |
+| `items/scanner.json` | `PlacedItem` | code, colliders, light, picture_offset, scene, timelines |
 | `items/screw_attack.json` | `PlacedItem` | code, colliders, light, picture_offset, scene, timelines |
 | `items/space_jump.json` | `PlacedItem` | code, colliders, light, picture_offset, scene, timelines |
 | `items/spazer_beam.json` | `PlacedItem` | code, colliders, light, picture_offset, scene, timelines |
@@ -814,7 +815,28 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/wrecked_ship_power_on/wrecked_ship_panels_vents_horizontal.png` | `assets/rooms/wrecked_ship/electric_death.room`, `assets/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
 | `backdrops/wrecked_ship_power_on/wrecked_ship_panels_vents_vertical.png` | `assets/rooms/wrecked_ship/assembly_line.room` |
 | `backdrops/yellow_refill/station_columns.png` | `assets/rooms/brinstar/green_brinstar_missile_refill.room`, `assets/rooms/brinstar/kraid_refill.room`, `assets/rooms/tourian/tourian_recharge.room` |
+| `bosses/bomb_torizo/torizo_facing_left_left_foot_forward_far_arm_down_bomb_torizo_loaded.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/botwoon_below_eighth/botwoon_head_closed_up.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/crocomire/crocomire_body_arm_upright_mouth_open.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/draygon/draygon_body_facing_left_jaw_shut.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/draygon/draygon_eye_facing_left_open.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/golden_torizo/torizo_facing_left_left_foot_forward_far_arm_down_golden_torizo_chest_closed.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/kraid/body/body.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/kraid/body/head_mouth_closed.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/mother_brain/body/mother_brain_body_standing.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/mother_brain/head/mother_brain_head_eye_open.png` | `game/world/samus/scanned_creatures.json` |
 | `bosses/mother_brain_baby.json` | `game/bosses/mother_brain/mother_brain.tscn` |
+| `bosses/mother_brain_turret/pointing_1/projectile_mother_brain_turret_facing_down_left.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/phantoon/phantoon_body.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/phantoon/phantoon_eyeball_centered.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/phantoon/phantoon_mouth_narrow.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/ridley/ridley_body_left.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/ridley/ridley_tail_base_link.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/ridley/ridley_tail_middle_link.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/ridley/ridley_tail_outer_link.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/ridley/ridley_tail_tip_pointing_toward0.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/ridley/ridley_wing_facing_left_raised.png` | `game/world/samus/scanned_creatures.json` |
+| `bosses/spore_spawn/spore_spawn_husk.png` | `game/world/samus/scanned_creatures.json` |
 | `cinematics/ceres_destruction.json` | `game/cinematics/CeresDestruction.cs`, `game/data/DataForms.cs` |
 | `cinematics/ceres_destruction_staging.json` | `game/cinematics/CeresDestruction.cs`, `game/data/DataForms.cs` |
 | `cinematics/ending.json` | `game/cinematics/Ending.cs`, `game/data/DataForms.cs` |
@@ -860,7 +882,81 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `effects/smoke.json` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/flyway.room` and 6 more |
 | `effects/smoke_puff.json` | `assets/rooms/crateria/bomb_torizo.room`, `assets/rooms/crateria/climb.room`, `assets/rooms/crateria/flyway.room` and 6 more |
 | `effects/spores.json` | `assets/rooms/brinstar/big_pink.room`, `assets/rooms/brinstar/dachora.room`, `assets/rooms/brinstar/spore_spawn_farming.room` and 2 more |
+| `enemies/alcoon_crateria_power_bombs/alcoon_walking_left_near_leg_stepping.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/atomic_attic_default/atomic_facing_up_right_turned0.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/baby_metroid_0/baby_metroid_nuclei_dark.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/baby_turtle/turtle_baby_crawling_left_legs_tucked.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/beetom/beetom_crawling_left_legs_tucked.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/boyon/boyon_resting_round.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/bull/bull_tentacles_upright.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/cacatac_crocomire_speedway/cacatac_upright_splayed.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/choot/choot_lying_flat.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/covern/wrecked_ship_ghost_wisps_at_rest.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/dessgeega/dessgeega_legs_bent.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/dragon_crocomire_escape/dragon_body_facing_left.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/dragon_crocomire_escape/dragon_wing_facing_left_raised.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/evir/evir_arms_facing_left_folded.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/evir/evir_body_facing_left_legs_hanging.png` | `game/world/samus/scanned_creatures.json` |
 | `enemies/evir_spit.json` | `game/enemies/evir/evir.tscn` |
+| `enemies/eye_door_eye/heated_norfair/eye_open.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/fake_kraid/fake_kraid_stepping_facing_left_feet_together.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/fireflea/fireflea_glow_brightest_wings_up.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/fune/fune_facing_left_mouth_closed.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/gamet/gamet_facing_left_wings_up.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/geega/geega_level_facing_left_wings_up.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/geruta/norfair_rio_wings_spread.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/grapple_ripper/grapple_ripper_flying_left_flame_medium.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/holtz/lower_norfair_rio_wings_raised.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/jet_ripper/grapple_ripper_flying_left_flame_medium.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/kago/kago_hive_at_rest.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/kamer/platform_light_dark.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/ki_hunter_green/ki_hunter_hovering_facing_left.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/ki_hunter_green/ki_hunter_wings_facing_left_raised.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/magdollite/magdollite_head_facing_left_high.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/mama_turtle/turtle_mama_out_of_shell_facing_left.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/maridia_fly/fly_wings_raised_out.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/mella/fly_wings_raised_out.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/mellow/fly_wings_raised_out.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/metaree/metaree_facing_viewer.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/metroid/metroid_nuclei_bright.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/metroid/shell/effect_actor_effect_actor_metroid_shell_rounded.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/mochtroid/mochtroid_floating_wide.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/multiviola/multiviola_plain.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/namihe/namihe_facing_left_mouth_closed.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/ninja_pirate_gold/ninja_pirate_looking_at_viewer_facing_left.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/oum/oum_facing_left_turned0.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/owtch/owtch_crawling_feet_at_rest.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/powamp/powamp_balloon_inflated.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/powamp/powamp_body_tail_down.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/puyo_crab_maze/puyo_grounded_tall.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/rinka/rinka_white_hot.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/rio/rio_wings_up_legs_tucked.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/ripper/ripper_flying_left_eye_lit.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/sbug_climb_default/sbug_facing_up_wings_up.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/sciser_crab_maze/sciser_upside_up_legs_tucked.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/shaktool/shaktool_arm.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/shaktool/shaktool_head_down.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/shaktool/shaktool_saw_hand_primary_piece_turned0.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/sidehopper/sidehopper_legs_bent.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/sidehopper_tourian/large_sidehopper_legs_bent.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/skree/skree_facing_viewer.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/skultera_red_fish/skultera_swimming_left_tail_straight.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/sova/spiny_crawler_upside_up_spines_turned0.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/squeept/norfair_lava_jumper_claws_curled_down.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/tripper/tripper_hovering_facing_left_jet_short.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/viola/viola_plain.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/walking_pirate_grey/walking_pirate_standing_facing_left.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/waver_bubble_mountain/waver_level_facing_left.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/work_robot/work_robot_walking_left_near_foot_easing_up.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/yapping_maw/yapping_maw_facing_up_jaws_wide.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/yard/yard_crawling_upside_right_facing_up_legs_tucked.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/zeb/zeb_facing_left_wings_up.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/zebbo/zebbo_rising_facing_left_wings_up.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/zebetite/zebetite_tall_intact.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/zeela/spiny_crawler_upside_up_spines_turned0.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/zero/zero_upside_up_contracted.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/zoa/zoa_darting_facing_left_tail_tucked.png` | `game/world/samus/scanned_creatures.json` |
+| `enemies/zoomer/spiny_crawler_upside_up_spines_turned0.png` | `game/world/samus/scanned_creatures.json` |
 | `hud/floating/auto_empty.png` | `game/world/hud/styles.json` |
 | `hud/floating/auto_filled.png` | `game/world/hud/styles.json` |
 | `hud/floating/energy_tank_empty.png` | `game/world/hud/styles.json` |
@@ -874,8 +970,12 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `hud/floating/max_ammo_power_bomb_selected.png` | `game/world/hud/styles.json` |
 | `hud/floating/max_ammo_super_missile_deselected.png` | `game/world/hud/styles.json` |
 | `hud/floating/max_ammo_super_missile_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/scanner_icon_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/scanner_icon_selected.png` | `game/world/hud/styles.json` |
 | `hud/floating/x_ray_icon_deselected.png` | `game/world/hud/styles.json` |
 | `hud/floating/x_ray_icon_selected.png` | `game/world/hud/styles.json` |
+| `hud/hud_scanner_icon_deselected.png` | `game/world/hud/hud.json` |
+| `hud/hud_scanner_icon_selected.png` | `game/world/hud/hud.json`, `game/world/messages/box.json` |
 | `hud/readout.json` | `game/data/DataForms.cs`, `game/hud/ReadoutLook.cs` |
 | `hud/readout/auto.json` | `game/world/hud/readout.json` |
 | `hud/readout/auto_dark.json` | `game/world/hud/readout.json` |
@@ -897,6 +997,8 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `hud/readout/missiles_lit.png` | `game/world/hud/readout.json` |
 | `hud/readout/power_bombs.png` | `game/world/hud/readout.json` |
 | `hud/readout/power_bombs_lit.png` | `game/world/hud/readout.json` |
+| `hud/readout/scanner.png` | `game/world/hud/readout.json` |
+| `hud/readout/scanner_lit.png` | `game/world/hud/readout.json` |
 | `hud/readout/super_missiles.png` | `game/world/hud/readout.json` |
 | `hud/readout/super_missiles_lit.png` | `game/world/hud/readout.json` |
 | `hud/readout/unlimited.png` | `game/world/hud/readout.json` |
@@ -915,6 +1017,30 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `hud/styles.json` | `game/data/DataForms.cs`, `game/hud/Hud.cs` |
 | `hud/visor_marks.json` | `game/world/hud/visor_messages.json` |
 | `hud/visor_messages.json` | `game/data/DataForms.cs`, `game/hud/VisorBand.cs` |
+| `items/hi_jump_boots_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/morph_ball_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/scanner/scanner_alternate.png` | `game/world/items/scanner_looks.json` |
+| `items/scanner/scanner_primary.png` | `game/world/items/scanner_looks.json` |
+| `items/scanner_looks.json` | `game/world/items/scanner.json` |
+| `items/upper_crateria/bombs_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/charge_beam_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/energy_tank_bright.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/grapple_beam_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/gravity_suit_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/ice_beam_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/missile_tank_bright.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/plasma_beam_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/power_bomb_tank_bright.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/reserve_tank_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/screw_attack_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/space_jump_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/spazer_beam_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/speed_booster_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/spring_ball_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/super_missile_tank_bright.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/varia_suit_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/wave_beam_primary.png` | `game/world/samus/scanned_creatures.json` |
+| `items/upper_crateria/xray_scope_primary.png` | `game/world/samus/scanned_creatures.json` |
 | `items/{message}.json` | `game/messages/ItemMessages.cs` |
 | `lettering/cut_4.json` | `game/world/hud/styles.json` |
 | `lettering/cut_7.json` | `game/world/hud/visor_messages.json` |
@@ -981,6 +1107,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `objects/ceres_arrival_platform.json` | `assets/rooms/ceres/ceres_elevator.room` |
 | `objects/ceres_doors_escaping.json` | `assets/rooms/ceres/ceres_elevator.room`, `assets/rooms/ceres/ceres_ridley.room`, `assets/rooms/ceres/ceres_ridley_hallway.room` and 4 more |
 | `objects/ceres_getaway_wings.json` | `assets/rooms/ceres/ceres_ridley.room`, `game/data/DataForms.cs` |
+| `objects/dead_soldier/red_brinstar_kraid/dead_soldier.png` | `game/world/samus/scanned_creatures.json` |
 | `objects/energy_station_arm.json` | `game/objects/station/energy_station.tscn` |
 | `objects/energy_station_rest.json` | `game/objects/station/energy_station.tscn` |
 | `objects/gunship/glow.json` | `game/data/DataForms.cs` |
@@ -994,12 +1121,14 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `objects/save_station_rest.json` | `game/objects/station/save_station.tscn` |
 | `objects/save_station_working.json` | `game/objects/station/save_station.tscn` |
 | `pause/config_letters.json` | `game/pause/PauseScreen.Bar.cs`, `game/pause/PauseScreen.Settings.cs` |
+| `pause/map_arrow_7.png` | `game/pause/PauseLog.cs` |
+| `pause/map_indicator_large.png` | `game/samus/CreatureScan.cs` |
 | `pause/objective_done.png` | `game/pause/PauseObjectives.cs` |
 | `pause/options_box.png` | `game/world/hud/visor_messages.json` |
 | `pause/options_button_plate.png` | `game/pause/PauseScreen.cs` |
 | `pause/pause.json` | `game/data/DataForms.cs`, `game/pause/PauseFile.cs` |
 | `pause/screen.json` | `game/data/DataForms.cs`, `game/pause/PauseScreen.cs` |
-| `pause/settings_letters.json` | `game/pause/PauseScreen.Settings.cs` |
+| `pause/settings_letters.json` | `game/pause/PauseScreen.Bar.cs`, `game/pause/PauseScreen.Settings.cs` |
 | `rooms/brinstar_kraid_backdrop_dying.json` | `assets/rooms/brinstar/kraid.room` |
 | `rooms/brinstar_kraid_backdrop_dying_before_grown.json` | `assets/rooms/brinstar/kraid.room` |
 | `rooms/brinstar_kraid_backdrop_growing.json` | `assets/rooms/brinstar/kraid.room` |
@@ -1049,12 +1178,46 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `rooms/wrecked_ship_phantoon_power.json` | `assets/rooms/wrecked_ship/phantoon.room`, `game/data/DataForms.cs` |
 | `samus/colours.json` | `game/data/DataForms.cs`, `game/samus/Samus.Colours.cs`, `game/sprites/SamusSpriteImport.cs` |
 | `samus/death.json` | `game/data/DataForms.cs`, `game/samus/DeathMode.cs` |
+| `samus/scanned_creatures.json` | `game/data/DataForms.cs`, `game/samus/CreatureScan.cs` |
+| `samus/shots/plasma/pictures/plasma_startup_right_full.png` | `game/world/samus/scanned_creatures.json` |
 | `sounds/enemy_low_warble.ogg` | `game/world/hud/styles.json` |
 | `sounds/samus_hud_weapon_select.ogg` | `game/world/hud/styles.json` |
 | `sounds/samus_map_return.ogg` | `game/world/hud/styles.json` |
 | `sounds/samus_menu_cursor.ogg` | `game/world/hud/styles.json` |
 | `sprites/spritesomething/layout.json` | `game/sprites/SpriteSheetLayout.cs` |
 | `text/emergency.json` | `assets/rooms/ceres/ceres_ridley.room`, `game/data/DataForms.cs` |
+| `tiles/blue_ceres/1.png` | `game/world/rooms/ceres/magnet_stairs_in_blue_ceres.json`, `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/102.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/174.png` | `game/world/rooms/ceres/magnet_stairs_in_blue_ceres.json` |
+| `tiles/blue_ceres/175.png` | `game/world/rooms/ceres/magnet_stairs_in_blue_ceres.json` |
+| `tiles/blue_ceres/2.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/24.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/25.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/262.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/263.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/264.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/265.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/33.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/352.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/353.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/354.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/384.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/385.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/386.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/387.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/417.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/418.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/419.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/420.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/43.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/450.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/452.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/484.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/516.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/56.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/57.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/70.png` | `game/world/rooms/ceres/scanner_room_in_blue_ceres.json` |
+| `tiles/blue_ceres/73.png` | `game/world/rooms/ceres/magnet_stairs_in_blue_ceres.json` |
 | `tiles/clear.png` | `assets/rooms/brinstar/alpha_power_bomb.room`, `assets/rooms/brinstar/beta_power_bomb.room`, `assets/rooms/brinstar/big_pink.room` and 102 more |
 | `tiles/clear_glass.png` | `assets/rooms/maridia/glass_tunnel.room`, `assets/rooms/wrecked_ship/attic.room`, `assets/rooms/wrecked_ship/wrecked_ship_east_super.room` and 1 more |
 | `tiles/red_brinstar_kraid/436.png` | `assets/rooms/brinstar/warehouse_entrance.room` |
@@ -1066,6 +1229,38 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `tiles/shared/bowling_alley_chozo_middle_right.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
 | `tiles/shared/bowling_alley_chozo_top_middle.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
 | `tiles/shared/bowling_alley_chozo_top_right.png` | `assets/rooms/wrecked_ship/bowling_alley.room` |
+| `tiles/white_ceres/1.png` | `game/world/rooms/ceres/magnet_stairs_in_white_ceres.json`, `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/102.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/174.png` | `game/world/rooms/ceres/magnet_stairs_in_white_ceres.json` |
+| `tiles/white_ceres/175.png` | `game/world/rooms/ceres/magnet_stairs_in_white_ceres.json` |
+| `tiles/white_ceres/2.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/24.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/25.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/262.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/263.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/264.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/265.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/33.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/352.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/353.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/354.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/384.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/385.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/386.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/387.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/417.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/418.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/419.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/420.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/43.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/450.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/452.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/484.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/516.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/56.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/57.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/70.png` | `game/world/rooms/ceres/scanner_room_in_white_ceres.json` |
+| `tiles/white_ceres/73.png` | `game/world/rooms/ceres/magnet_stairs_in_white_ceres.json` |
 | `tiles/{graphics}/1023.png` | `assets/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
 | `tiles/{graphics}/colourings.json` | `engine/content/ContentLibrary.cs` |
 | `tiles/{graphics}/door_lit.json` | `game/rooms/doors/LitThroughDoor.cs` |

@@ -26,7 +26,7 @@ public sealed class PicturePartsChecks
                 {"picture": "PART", "x": 0, "y": 0},
                 {"picture": "PART", "x": 12, "y": 1, "turn": 1}]}}}
             """.Replace("PART", Character, StringComparison.Ordinal));
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         try
         {
             content.LayOver([folder]);
@@ -61,7 +61,7 @@ public sealed class PicturePartsChecks
     [Check]
     public void ZebesComingClearIsDrawnFromItsPlanetAndTheStarsShownAfterIt()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         CeresDestructionData scene = content.Data<CeresDestructionData>("cinematics/ceres_destruction.json");
         IReadOnlyList<PicturePart> parts = PictureNames.Of(Game.DiskAssets.OfProject()).PartsOf(scene.Zebes)
             ?? throw new CheckFailedException($"{scene.Zebes} is not drawn from parts.");
@@ -120,7 +120,7 @@ public sealed class PicturePartsChecks
                 {"picture": "PART", "from": [4, 4, 4, 4], "x": 0, "y": 0},
                 {"picture": "PART", "from": [4, 4, 4, 4], "x": 4, "y": 0, "turn": 1}]}}}
             """.Replace("PART", Character, StringComparison.Ordinal));
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         try
         {
             content.LayOver([folder]);
@@ -152,7 +152,7 @@ public sealed class PicturePartsChecks
         string folder = Layer("""
             {"pictures": {"mod/whole.png": {"size": [4, 4], "parts": [{"picture": "PART", "from": [4, 4, 4, 4], "x": 0, "y": 0}]}}}
             """.Replace("PART", Character, StringComparison.Ordinal));
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         try
         {
             Image redrawn = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
@@ -182,7 +182,7 @@ public sealed class PicturePartsChecks
         string folder = Layer("""
             {"pictures": {"mod/whole.png": {"size": [8, 8], "parts": [THE_PART]}}}
             """.Replace("THE_PART", part, StringComparison.Ordinal));
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         try
         {
             try
@@ -220,7 +220,7 @@ public sealed class PicturePartsChecks
             {"pictures": {"mod/whole.png": {"size": [8, 8], "parts": [{"picture": "PART", "x": 0, "y": 0}]}}}
             """.Replace("PART", Character, StringComparison.Ordinal);
         string storedFolder = Layer(stored), drawnFolder = Layer(drawn);
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         try
         {
             content.LayOver([storedFolder, drawnFolder]);

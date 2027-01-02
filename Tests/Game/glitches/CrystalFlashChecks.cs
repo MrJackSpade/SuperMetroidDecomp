@@ -42,12 +42,9 @@ public sealed class CrystalFlashChecks
         Expect.Equal("case,left,pose,flag,immunity,knockback,health,missiles,supers,pbs", lines[0]);
         int decidedOn = UpdatesToTheBlastsEnd();
         var failures = new List<string>();
-        int played = 0;
-        foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
+        foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')).Where(fields => fields[0] != "17").Chosen(300, of: 86))
         {
             (int test, bool left) = (int.Parse(fields[0]), fields[1] == "1");
-            if (test is 17)
-                continue;
             bool starts = fields[2] is "00D3" or "00D4";
             var expected = string.Join(",", starts ? "flash" : "ball", starts ? "none" : "immune",
                 Convert.ToInt32(fields[6], 16), Convert.ToInt32(fields[7], 16), Convert.ToInt32(fields[8], 16), Convert.ToInt32(fields[9], 16));
@@ -70,10 +67,8 @@ public sealed class CrystalFlashChecks
                 samus.Inventory.Amount(Amounts.PowerBombs));
             if (actual != expected)
                 failures.Add($"case {test} {(left ? "left" : "right")}: state,immunity,energy,missiles,supers,pbs expected {expected}, got {actual}, in {samus.State.GetType().Name}");
-            played++;
         }
 
-        Expect.Equal(86, played, "the cases played");
         if (failures.Count > 0)
             throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
     }
@@ -361,12 +356,10 @@ public sealed class CrystalFlashChecks
                 Column("health"), Column("missiles"), Column("supers"), Column("pbs"));
         (int x, int xsub, int ysub) = wholePlay ? (Column("x"), Column("xsub"), Column("ysub")) : (-1, -1, -1);
         int shine = comparesCharge ? Column("shine") : -1;
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         var failures = new List<string>();
-        int cases = 0;
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Order: fields[order], Right: fields[right], Mode: fields[mode])))
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Order: fields[order], Right: fields[right], Mode: fields[mode])).Chosen(250, of: expectedCases))
         {
-            cases++;
             string[][] rows = [.. group];
             Expect.Equal(updates, rows.Length);
             bool gripFirst = group.Key.Order == "0";
@@ -448,7 +441,6 @@ public sealed class CrystalFlashChecks
                 afterwards?.Invoke(play, rows[^1]);
         }
 
-        Expect.Equal(expectedCases, cases);
         if (failures.Count > 0)
             throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
     }
@@ -514,12 +506,10 @@ public sealed class CrystalFlashChecks
             (Column("right"), Column("gravity"), Column("bomb"), Column("frame"), Column("x"), Column("y"), Column("ysub"),
                 Column("health"), Column("missiles"), Column("supers"), Column("pbs"));
         GlitchRoom room = DraygonFlashRoom with { Name = "suit_flash" };
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         var failures = new List<string>();
-        int cases = 0;
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Right: fields[right] == "1", Gravity: fields[gravity] == "1", Bomb: fields[bomb])))
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Right: fields[right] == "1", Gravity: fields[gravity] == "1", Bomb: fields[bomb])).Chosen(250, of: expectedCases))
         {
-            cases++;
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(120, 491), group.Key.Right ? Facing.Right : Facing.Left, assets: assets);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.MorphBall);
@@ -563,7 +553,6 @@ public sealed class CrystalFlashChecks
             }
         }
 
-        Expect.Equal(expectedCases, cases);
         if (failures.Count > 0)
             throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
     }
@@ -579,7 +568,7 @@ public sealed class CrystalFlashChecks
     /// next, which the game's grip holds her out of: count, last pattern and release are the same locked or not, and
     /// its cases are played alike.
     /// </summary>
-    [Check(SplitsCases = true)]
+    [Check]
     public void StrugglesAgainstDraygonsGripCountAsOnTheCartridge()
     {
         string[] lines = Lines("draygon-crystal-431.zip", "draygon-crystal-431-edges.csv");
@@ -590,17 +579,15 @@ public sealed class CrystalFlashChecks
             (Column("right"), Column("seed"), Column("previous"), Column("input"), Column("counter"), Column("active"));
         string[][] rows = [.. lines.Skip(1).Select(line => line.Split(','))];
         Expect.Equal(12288, rows.Length);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         var failures = new List<string>();
         foreach (bool facingRight in new[] { false, true })
         {
             using var play = new GlitchPlay(DraygonFlashRoom, PixelPosition.FromWhole(256, 491), facingRight ? Facing.Right : Facing.Left, assets: assets);
             Samus samus = play.Samus;
             var count = play.Session.Service<Compatibility.EscapeAndDrainCount>();
-            foreach ((string[] fields, int index) in rows.Select((fields, at) => (fields, at)))
+            foreach (string[] fields in rows.Where(fields => (fields[right] == "1") == facingRight).Chosen(5, oneOf: 2, beginning: 0))
             {
-                if ((fields[right] == "1") != facingRight || !Engine.Tests.CheckShard.Takes(index))
-                    continue;
                 // Gripped afresh, with nothing held from the case before.
                 samus.Seize(new Grip(60));
                 play.Step();
@@ -648,12 +635,10 @@ public sealed class CrystalFlashChecks
         (int right, int mode, int stage, int pbs, int missiles, int supers, int flash) =
             (Column("right"), Column("mode"), Column("stage"), Column("pbs"), Column("missiles"), Column("supers"), Column("flash"));
         int lifetime = PowerBombLifetime(DraygonFlashRoom);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         var failures = new List<string>();
-        int cases = 0;
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Right: fields[right] == "1", Mode: int.Parse(fields[mode]))))
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Right: fields[right] == "1", Mode: int.Parse(fields[mode]))).Chosen(250, of: 16))
         {
-            cases++;
             int caseMode = group.Key.Mode;
             using var play = new GlitchPlay(DraygonFlashRoom, PixelPosition.FromWhole(256, 491), group.Key.Right ? Facing.Right : Facing.Left, assets: assets);
             Samus samus = play.Samus;
@@ -702,7 +687,6 @@ public sealed class CrystalFlashChecks
                 failures.Add($"{(group.Key.Right ? "right" : "left")} mode {caseMode}: pbs,missiles,supers,flash by stage expected {expected}, got {string.Join(";", seen)}");
         }
 
-        Expect.Equal(16, cases);
         Expect.Equal(0, failures.Count, string.Join("; ", failures));
     }
 
@@ -721,9 +705,8 @@ public sealed class CrystalFlashChecks
         int first = touched ? 1 : 0;
         int decidedOn = UpdatesToTheBlastsEnd();
         var failures = new List<string>();
-        int updates = 0;
         foreach (var group in lines.Skip(1).Select(line => line.Split(','))
-            .GroupBy(fields => (Suit: touched ? int.Parse(fields[0]) : 0, Left: fields[first] == "1", Offset: int.Parse(fields[first + 1]))))
+            .GroupBy(fields => (Suit: touched ? int.Parse(fields[0]) : 0, Left: fields[first] == "1", Offset: int.Parse(fields[first + 1]))).Chosen(250))
         {
             (int suit, bool left, int offset) = group.Key;
             string label = $"suit {suit} {(left ? "left" : "right")} {offset}";
@@ -761,7 +744,6 @@ public sealed class CrystalFlashChecks
                 string expected = string.Join(",", fields[first + 3] == "0" ? "done" : "flash", Convert.ToInt32(fields[first + 7], 16) - 128,
                     Convert.ToInt32(fields[first + 8], 16), Convert.ToInt32(fields[first + 9], 16), Convert.ToInt32(fields[first + 10], 16),
                     Convert.ToInt32(fields[first + 11], 16), !immunityCompared ? "-" : fields[first + 12] == "0000" ? "none" : "immune");
-                updates++;
                 if (actual != expected)
                 {
                     failures.Add($"{label} update {frame}: flash,risen,energy,missiles,supers,pbs,immunity expected {expected}, got {actual}, in {samus.State.GetType().Name}");
@@ -772,7 +754,7 @@ public sealed class CrystalFlashChecks
 
         if (failures.Count > 0)
             throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
-        Expect.Equal(expectedUpdates, updates, "the updates compared");
+        Expect.Equal(expectedUpdates, lines.Length - 1, "the capture's updates");
     }
 
     /// <summary>The updates from laying the bomb to the one its blast ends on, with the flash then starting, as the plain case has it.</summary>

@@ -221,7 +221,8 @@ public sealed class MessageLookChecks
         {
             using ModPlaying play = Playing(code);
             MessageBoxStyle style = MessageBoxStyle.Read(play.Session.Content, play.Session.Definition.MessageBoxFile);
-            using var band = (VisorBand)play.Session.Definition.ShowsMessage(play.Session, Item, asks: false, style)!;
+            // A band no box shows is freed here: no box takes it to free, and Dispose would let go of its wrapper alone.
+            var band = (VisorBand)play.Session.Definition.ShowsMessage(play.Session, Item, asks: false, style)!;
             string told = "";
             try
             {
@@ -231,6 +232,10 @@ public sealed class MessageLookChecks
             catch (Engine.Scripting.ModCodeException wrong)
             {
                 told = wrong.Message;
+            }
+            finally
+            {
+                band.Free();
             }
 
             Expect.True(told.Contains(says, StringComparison.Ordinal), told);

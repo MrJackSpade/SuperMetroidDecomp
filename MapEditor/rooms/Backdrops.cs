@@ -67,12 +67,12 @@ internal static partial class Backdrops
 
     /// <summary>
     /// The backdrops of a room whose pictures the files hold none of, each by its name in the room and the picture it names: as the game
-    /// finds them as the room is entered, a picture named with its graphics left to the room in every graphics its versions are drawn with.
+    /// finds them as the room is entered, a picture named with its graphics left to the room in every graphics its states are drawn with.
     /// </summary>
     /// <param name="project">The mod, whose game's kinds of thing are asked.</param>
     /// <param name="content">The files the pictures are looked for in.</param>
     /// <param name="file">The room's file.</param>
-    /// <param name="graphics">The graphics each of its versions is drawn with.</param>
+    /// <param name="graphics">The graphics each of its states is drawn with.</param>
     public static IEnumerable<(string Thing, string Picture)> WithoutPictures(ModProject project, ContentLibrary content, JsonObject file, IEnumerable<string> graphics)
     {
         string[] drawnWith = [.. graphics.Distinct()];

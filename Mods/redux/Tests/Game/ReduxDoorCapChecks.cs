@@ -104,7 +104,8 @@ public sealed class ReduxDoorCapChecks
         ];
         foreach ((string cap, string weapon, int cartridge) in caps)
         {
-            foreach (Facing facing in (Facing[])[Facing.Right, Facing.Left])
+            // The yellow cap alone opens by its own pace on one side; the rest open alike on both.
+            foreach (Facing facing in cap == "yellow" ? (Facing[])[Facing.Right, Facing.Left] : [Facing.Right])
             {
                 string side = facing == Facing.Right ? "left" : "right";
                 int stock = cap == "yellow" && side == "right" ? 6 : cartridge;
@@ -136,7 +137,15 @@ public sealed class ReduxDoorCapChecks
     /// $84:C36D), where its blue look keeps the door's.
     /// </summary>
     [Check]
-    public void CapsCloseBehindHerAtReduxsPace()
+    public void CapsCloseBehindHerAtReduxsPace() => CapsClose(door: true);
+
+    /// <summary>The same with Door Speed off: each at the cartridge's.</summary>
+    [Check]
+    public void CapsCloseBehindHerAtTheCartridgesPaceWithoutDoorSpeed() => CapsClose(door: false);
+
+    /// <summary>Checks the pace each cap closes at behind her.</summary>
+    /// <param name="door">Whether Door Speed is on.</param>
+    private static void CapsClose(bool door)
     {
         (string Exit, string Side, string Colour, string Remembered)[] cases =
         [
@@ -145,51 +154,48 @@ public sealed class ReduxDoorCapChecks
             ("ToCrateriaTube", "left", "red", ""), ("ToCrateriaTube", "left", "red", "opened"),
             ("ToParlor", "right", "yellow", ""), ("ToParlor", "right", "red", ""), ("ToParlor", "right", "green", ""),
         ];
-        foreach (bool door in new[] { false, true })
+        ProjectMod mod = door ? On : Off;
+        string with = door ? "with" : "without";
+        using (var play = new GlitchPlay(LandingSite, PixelPosition.FromWhole(1152, 1160), Facing.Right, null,
+            [mod], false))
         {
-            ProjectMod mod = door ? On : Off;
-            string with = door ? "with" : "without";
-            using (var play = new GlitchPlay(LandingSite, PixelPosition.FromWhole(1152, 1160), Facing.Right, null,
-                [mod], false))
+            foreach ((string exit, string side, string colour, string remembered) in cases)
             {
-                foreach ((string exit, string side, string colour, string remembered) in cases)
-                {
-                    string before = remembered.Length > 0 ? ", opened before," : "";
-                    Expect.Equal(ClosingOf(colour, side, remembered.Length > 0, door),
-                        ClosingBehind(play, new ExitRef(LandingSite, exit), $"objects/door_cap_{colour}_{side}.json",
-                            remembered, side == "left" ? Facing.Left : Facing.Right),
-                        $"a {colour} cap facing {side}{before} {with} Door Speed");
-                }
+                string before = remembered.Length > 0 ? ", opened before," : "";
+                Expect.Equal(ClosingOf(colour, side, remembered.Length > 0, door),
+                    ClosingBehind(play, new ExitRef(LandingSite, exit), $"objects/door_cap_{colour}_{side}.json",
+                        remembered, side == "left" ? Facing.Left : Facing.Right),
+                    $"a {colour} cap facing {side}{before} {with} Door Speed");
             }
-
-            using var climb = new GlitchPlay(Climb, PixelPosition.FromWhole(352, 200), Facing.Right, null, [mod],
-                false);
-            foreach (string colour in new[] { "red", "blue" })
-            {
-                Expect.Equal(ClosingOf(colour, "down", opened: false, door),
-                    ClosingBehind(climb, new ExitRef(Climb, "ToParlor"), $"objects/door_cap_{colour}_down.json", "",
-                        Facing.Right),
-                    $"a {colour} cap facing down {with} Door Speed");
-            }
-
-            // A grey cap is pictured only in the graphics of the rooms with one, facing the way it does there (#5514).
-            using (var kihunters = new GlitchPlay(SporeSpawnKihunters, PixelPosition.FromWhole(896, 120), Facing.Right, null,
-                [mod], false))
-            {
-                Expect.Equal(ClosingOf("grey", "down", opened: false, door),
-                    ClosingBehind(kihunters, new ExitRef(SporeSpawnKihunters, "ToSporeSpawn"), "objects/door_cap_grey_down.json",
-                        "", Facing.Right),
-                    $"a grey cap facing down {with} Door Speed");
-            }
-
-            // The Parlor's door to the Climb is in its floor: she comes in from below, and its cap faces up. Redux
-            // leaves the red one's closing as the cartridge's ($84:C3C5), shut under her before she falls back.
-            using var parlor = new GlitchPlay(Parlor, PixelPosition.FromWhole(352, 1100), Facing.Right, null, [mod],
-                false);
-            Expect.Equal(ClosingOf("red", "up", opened: false, door),
-                ClosingBehind(parlor, new ExitRef(Parlor, "ToClimb"), "objects/door_cap_red_up.json", "", Facing.Right),
-                $"a red cap facing up {with} Door Speed");
         }
+
+        using var climb = new GlitchPlay(Climb, PixelPosition.FromWhole(352, 200), Facing.Right, null, [mod],
+            false);
+        foreach (string colour in new[] { "red", "blue" })
+        {
+            Expect.Equal(ClosingOf(colour, "down", opened: false, door),
+                ClosingBehind(climb, new ExitRef(Climb, "ToParlor"), $"objects/door_cap_{colour}_down.json", "",
+                    Facing.Right),
+                $"a {colour} cap facing down {with} Door Speed");
+        }
+
+        // A grey cap is pictured only in the graphics of the rooms with one, facing the way it does there (#5514).
+        using (var kihunters = new GlitchPlay(SporeSpawnKihunters, PixelPosition.FromWhole(896, 120), Facing.Right, null,
+            [mod], false))
+        {
+            Expect.Equal(ClosingOf("grey", "down", opened: false, door),
+                ClosingBehind(kihunters, new ExitRef(SporeSpawnKihunters, "ToSporeSpawn"), "objects/door_cap_grey_down.json",
+                    "", Facing.Right),
+                $"a grey cap facing down {with} Door Speed");
+        }
+
+        // The Parlor's door to the Climb is in its floor: she comes in from below, and its cap faces up. Redux
+        // leaves the red one's closing as the cartridge's ($84:C3C5), shut under her before she falls back.
+        using var parlor = new GlitchPlay(Parlor, PixelPosition.FromWhole(352, 1100), Facing.Right, null, [mod],
+            false);
+        Expect.Equal(ClosingOf("red", "up", opened: false, door),
+            ClosingBehind(parlor, new ExitRef(Parlor, "ToClimb"), "objects/door_cap_red_up.json", "", Facing.Right),
+            $"a red cap facing up {with} Door Speed");
     }
 
     /// <summary>

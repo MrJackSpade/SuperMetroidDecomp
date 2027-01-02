@@ -23,7 +23,7 @@ public sealed class GameSessionEndChecks
         GameDefinition definition = ProjectDefinition.Loaded;
         Options options = Options.Load(Path.Combine(saves, "options.json"), definition.StandardBindings);
         var loop = new GameLoop { Name = "SessionEndLoop" };
-        loop.Start(definition, new NothingPressed(), ContentLibrary.ForProject(), InstalledMods.None, new SaveFile(saves, definition.SaveSlots), options);
+        loop.Start(definition, new NothingPressed(), ProjectContent.Library(), InstalledMods.None, new SaveFile(saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(loop);
         loop.SetPhysicsProcess(false);
         Player player;

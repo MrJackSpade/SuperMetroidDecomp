@@ -43,6 +43,18 @@ public partial class Squeept : Enemy
     /// <summary>The offset its pictures are drawn at, which its flame's are drawn at too.</summary>
     public virtual Vector2I PictureOffset => Visual?.PictureOffset ?? Vector2I.Zero;
 
+    /// <summary>The first picture of its flame, as a flame of it shows it on its own visual, at the offset its pictures are drawn at.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <param name="flame">The flame's visual, which is given that offset.</param>
+    /// <returns>The picture.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> FlameAtRest(ContentLibrary content, ActorVisual flame)
+    {
+        ArgumentNullException.ThrowIfNull(flame);
+        ReadDefinition(content);
+        flame.PictureOffset = GetNode<ActorVisual>("Visual").PictureOffset;
+        return [Rooms.RestPicture.Of(content, flame, Timelines.Get("flame").Steps.First(step => step.Picture.Length > 0))];
+    }
+
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
     {

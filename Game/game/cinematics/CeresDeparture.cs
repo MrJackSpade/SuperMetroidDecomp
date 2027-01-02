@@ -27,7 +27,7 @@ public partial class CeresDeparture : GameMode, Engine.Core.ITakes<Escape>
     /// The terms play goes on beneath the departure on, as the cartridge has it: Samus with no energy left neither
     /// begins to die nor is saved by her reserves, the pause is refused, and nothing of the escape's takes play.
     /// </summary>
-    private static readonly PlayTerms BeneathTheDeparture = new() { PlayerMayDie = false, PlayerMayBeSaved = false, MayPause = false, ServicesMayTakeOver = false };
+    private static readonly PlayTerms BeneathTheDeparture = new() { PlayerMayDie = false, PlayerMayBeSaved = false, MayPause = false, MayConverse = false, ServicesMayTakeOver = false };
 
     /// <summary>The play that goes on beneath it.</summary>
     private readonly PlayingMode _playing;

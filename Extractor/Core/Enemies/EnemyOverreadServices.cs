@@ -11,11 +11,17 @@ public sealed partial class EnemyOverreadServices
     /// <summary>Keeps every decoded service.</summary>
     /// <param name="magdolliteApexGrowth">Whether a Magdollite arm grows a final segment at its full height, by its place.</param>
     /// <param name="fallingSparkUnauthoredLaunch">The drift a falling spark takes on the random choice past its authored launches.</param>
-    internal EnemyOverreadServices(MagdolliteApexGrowth magdolliteApexGrowth, FallingSparkUnauthoredLaunch fallingSparkUnauthoredLaunch)
+    /// <param name="oumStoodOn">What the Oum's boxes that only shove read as its place and size.</param>
+    internal EnemyOverreadServices(MagdolliteApexGrowth magdolliteApexGrowth, FallingSparkUnauthoredLaunch fallingSparkUnauthoredLaunch,
+        Compatibility.OumStoodOnReads oumStoodOn)
     {
         MagdolliteApexGrowth = Ensure.NotNull(magdolliteApexGrowth);
         FallingSparkUnauthoredLaunch = Ensure.NotNull(fallingSparkUnauthoredLaunch);
+        OumStoodOn = Ensure.NotNull(oumStoodOn);
     }
+
+    /// <summary>What the Oum's boxes that only shove read as its place and size, asking whether Samus stands on it.</summary>
+    internal Compatibility.OumStoodOnReads OumStoodOn { get; }
 
     /// <summary>Whether a Magdollite arm grows one final segment on reaching its full height, by the place it holds.</summary>
     internal MagdolliteApexGrowth MagdolliteApexGrowth { get; }

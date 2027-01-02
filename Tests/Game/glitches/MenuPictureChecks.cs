@@ -15,7 +15,7 @@ public sealed class MenuPictureChecks
     [Check]
     public void ATankItsLastStepFullIsTheFullTank()
     {
-        ReserveBarData bar = ContentLibrary.ForProject().Data<PauseData>("pause/pause.json").Equipment.Reserve.Bar;
+        ReserveBarData bar = ProjectContent.Library().Data<PauseData>("pause/pause.json").Equipment.Reserve.Bar;
         Expect.Equal(bar.Full, bar.Fills[^1]);
         Expect.Equal(bar.Fills.Count, bar.Fills.Distinct().Count());
         Expect.Equal(Game.Data.Tank.Energy / bar.EnergyPerStep + 1, bar.Fills.Count);
@@ -28,7 +28,7 @@ public sealed class MenuPictureChecks
     [Check]
     public void TheMapsArrowsAreOneArrow()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         PauseMapData pause = content.Data<PauseData>("pause/pause.json").Map;
         SaveMapRoomData saved = content.Data<SaveMapData>("menus/save_map.json").Room;
         List<string> looks = pause.Arrows["up"].Pictures;
@@ -51,7 +51,7 @@ public sealed class MenuPictureChecks
     [Check]
     public void WhatDiffersInItsWordsAloneOnThePauseScreenIsOnePicture()
     {
-        PauseData pause = ContentLibrary.ForProject().Data<PauseData>("pause/pause.json");
+        PauseData pause = ProjectContent.Library().Data<PauseData>("pause/pause.json");
         OnePicture(pause.Backdrops.Values.Select(backdrop => backdrop.Picture), "the areas' backdrops");
         OnePicture([pause.Buttons["map"].Lit, pause.Buttons["samus"].Lit], "the lit buttons of a page");
         OnePicture([pause.Buttons["map"].Dim, pause.Buttons["samus"].Dim], "the dim buttons of a page");
@@ -77,7 +77,7 @@ public sealed class MenuPictureChecks
     [Check]
     public void TheMenusShowOnePictureOfOneThing()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         FileSelectData fileSelect = content.Data<FileSelectData>("menus/file_select.json");
         OptionsMenuData options = content.Data<OptionsMenuData>("menus/options.json");
         GameOverData gameOver = content.Data<GameOverData>("menus/game_over.json");
@@ -104,7 +104,7 @@ public sealed class MenuPictureChecks
     [Check]
     public void MessagesThatDifferInTheirWordsAloneAreInOneBox()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         MessageBoxStyleData box = content.Data<MessageBoxStyleData>("messages/box.json");
         OnePicture(new[] { "energy_recharge_completed", "missile_recharge_completed", "map_data_access_completed" }.Select(name => box.Notices[name].Picture), "the stations' boxes");
         foreach (string answer in new[] { "yes", "no" })
@@ -130,7 +130,7 @@ public sealed class MenuPictureChecks
     [Check]
     public void ACopyThereAndBackShowsOneArrow()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         FileSelectData data = content.Data<FileSelectData>("menus/file_select.json");
         foreach ((string there, string back) in new[] { ("1_2", "2_1"), ("2_3", "3_2"), ("1_3", "3_1") })
         {
@@ -151,7 +151,7 @@ public sealed class MenuPictureChecks
     [Check]
     public void EveryPlaceOfThePlanetIsOneAreasLitAndDim()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         SaveMapWorldData world = content.Data<SaveMapData>("menus/save_map.json").World;
         Expect.Equal(world.Order.Count, world.Areas.Count);
         var owners = new Dictionary<Vector2I, string>();

@@ -24,7 +24,7 @@ namespace Game.Objects;
 /// its left, and its visual, which stands at the middle of its column, is turned about there for one on its right.
 /// </remarks>
 [ModOverridable]
-public partial class Gate : Barrier, ILaysThings
+public partial class Gate : Barrier, ILaysThings, IShownAtRest
 {
     /// <summary>The colours a gate's switch may be, each set off by shots of its own.</summary>
     public enum Colour
@@ -105,6 +105,25 @@ public partial class Gate : Barrier, ILaysThings
         made.TellsWhat = "toggle";
         made.PresentWhen = PresentWhen;
         return made;
+    }
+
+    /// <summary>What it shows as its room is entered: shut, turned to its switch's side, and its switch beside it, which it lays.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>Its housing and column, and its switch over them.</returns>
+    public virtual IReadOnlyList<RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        ActorVisual own = EntityNode.ChildrenOf<ActorVisual>(this).First();
+        own.Turned = SwitchSide == Facing.Right ? PictureTurn.FlipX : PictureTurn.None;
+        GateSwitch laid = Switch(content);
+        try
+        {
+            return [RestPicture.Of(content, own, TimelineSet.From(DataFile, Values.Timelines).Get("closed").Steps[0]), .. ((IShownAtRest)laid).ShownAtRest(content)];
+        }
+        finally
+        {
+            laid.Free();
+        }
     }
 
     /// <inheritdoc/>

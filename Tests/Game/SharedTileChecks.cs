@@ -29,7 +29,7 @@ public sealed class SharedTileChecks
     [Check]
     public void WhatSeveralSetsDrawAlikeIsOnePicture()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         PictureNames names = PictureNames.Of(Game.DiskAssets.OfProject());
         string[] tiles = [.. names.All.Where(name => name.StartsWith("tiles/", StringComparison.Ordinal) && name.Count(letter => letter == '/') >= 2
             && name.IndexOf('.', StringComparison.Ordinal) == name.Length - ".png".Length)];
@@ -70,7 +70,7 @@ public sealed class SharedTileChecks
     [Check]
     public void ASharedPictureIsShownBySeveralSetsAndASetsOwnByItAlone()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         var shownIn = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (string file in content.FilesWithin("rooms").Where(file => file.Contains("_in_", StringComparison.Ordinal)
             && file.EndsWith(".json", StringComparison.Ordinal) && !file.EndsWith(".drips.json", StringComparison.Ordinal)))

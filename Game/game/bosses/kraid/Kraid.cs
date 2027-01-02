@@ -57,7 +57,7 @@ namespace Game.Enemies;
 /// "rising_rock", "rising_rock_small" and "ceiling_rock". All its places are in the room's own pixels.</para>
 /// </remarks>
 [ModOverridable]
-public partial class Kraid : Boss, Engine.Core.ITakes<Compatibility.SharedFadeCount>
+public partial class Kraid : Boss, Engine.Core.ITakes<Compatibility.SharedFadeCount>, Rooms.IShownAtRest, IGrowsToFight
 {
     /// <summary>The session's count of steps the gradual fades share, handed as this is made.</summary>
     private Compatibility.SharedFadeCount _fadeCount = null!;
@@ -386,6 +386,29 @@ public partial class Kraid : Boss, Engine.Core.ITakes<Compatibility.SharedFadeCo
         foreach (IKraidPart ofHis in GroupMembers.OfType<IKraidPart>().ToList())
             ofHis.ArmTouched();
         base.Touch(part);
+    }
+
+    /// <summary>
+    /// What it shows, as a picture of its room shows it: not as the room is entered, when it waits hidden under the floor, but
+    /// as it fights once it has risen: its body, its head, its arm and its foot, each at the first picture of what it plays
+    /// as it rises, where it stands risen. Sunk, as a room where it has been beaten has it, it shows nothing.
+    /// </summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>Its body and its parts, its body beneath them.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        if (Sunk)
+            return [];
+        ReadDefinition(content);
+        if (GetNodeOrNull<ActorVisual>("Arm") is { } arm)
+            arm.Position = new Vector2(Values.ArmPlace.X, Values.ArmPlace.Y);
+        if (GetNodeOrNull<ActorVisual>("Foot") is { } foot)
+            foot.Position = new Vector2(Values.FootPlace.X, Values.FootPlace.Y);
+        Vector2I risen = new Vector2I(RiseStart.X, RisenY) - (Vector2I)((Node2D)this).Position.Round();
+        return [.. new[] { ("Visual", "body"), ("Foot", "foot_initial"), ("Arm", "arm_rising_or_sinking"), ("Head", "head_roar") }
+            .Where(part => GetNodeOrNull<ActorVisual>(part.Item1) is not null)
+            .Select(part => Rooms.RestPicture.Of(content, GetNode<ActorVisual>(part.Item1), Timelines.Get(part.Item2).Steps[0]))
+            .Select(shown => shown with { At = shown.At + risen })];
     }
 
     /// <inheritdoc/>

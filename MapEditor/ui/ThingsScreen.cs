@@ -17,10 +17,7 @@ internal sealed partial class ThingsScreen : HBoxContainer
     private readonly VBoxContainer _things = new(), _middle = new(), _settings = new();
 
     /// <summary>The code of the enemy open.</summary>
-    private readonly CodeEdit _code = new()
-    {
-        GuttersDrawLineNumbers = true, IndentUseSpaces = false, IndentSize = 4, IndentAutomatic = true, AutoBraceCompletionEnabled = true, DrawTabs = false,
-    };
+    private readonly CodePane _code;
 
     /// <summary>What is wrong with the thing open.</summary>
     private readonly Label _wrong = Look.Label("", Look.Wrong);
@@ -35,7 +32,7 @@ internal sealed partial class ThingsScreen : HBoxContainer
     private string _open = "";
 
     /// <summary>For Godot, which makes its classes with nothing given.</summary>
-    public ThingsScreen() => (_editor, _window) = (null!, null!);
+    public ThingsScreen() => (_editor, _window, _code) = (null!, null!, null!);
 
     /// <summary>The screen of an editor's window.</summary>
     public ThingsScreen(Editor editor, EditorWindow window)
@@ -44,23 +41,11 @@ internal sealed partial class ThingsScreen : HBoxContainer
         AddThemeConstantOverride("separation", 0);
         _settings.AddThemeConstantOverride("separation", 12);
         _wrong.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _code.AddThemeFontOverride("font", new SystemFont { FontNames = ["Consolas", "monospace"] });
-        _code.SyntaxHighlighter = Highlighter();
-        _code.FocusExited += TakeCode;
+        // What is wrong with its code is told under the screen, with all else that is wrong with the enemy.
+        _code = new CodePane(editor, window, tellsWrong: false);
         var bar = new PanelContainer();
         bar.AddThemeStyleboxOverride("panel", Look.Box(Look.Window, null, 12, 8, 0));
         this.Tall().Holding(Look.SidePanel(236, Look.Scrolled(_things)), new VBoxContainer().Wide().Holding(_middle.Wide().Tall(), bar.Holding(_wrong)), Look.SidePanel(320, Look.Scrolled(_settings)));
-    }
-
-    /// <summary>The colours of the words of code.</summary>
-    private static CodeHighlighter Highlighter()
-    {
-        var colours = new CodeHighlighter { NumberColor = new Color("ffd75e"), SymbolColor = Look.Quiet, FunctionColor = Look.Link, MemberVariableColor = Look.Text };
-        foreach (string word in new[] { "and", "break", "continue", "do", "else", "elseif", "end", "false", "for", "function", "if", "in", "local", "nil", "not", "or", "repeat", "return", "self", "then", "true", "until", "while" })
-            colours.AddKeywordColor(word, new Color("b79cff"));
-        colours.AddColorRegion("--", "", new Color("7f8b96"), lineOnly: true);
-        colours.AddColorRegion("\"", "\"", new Color("7fd1b0"));
-        return colours;
     }
 
     /// <summary>Opens a thing.</summary>
@@ -246,9 +231,7 @@ internal sealed partial class ThingsScreen : HBoxContainer
         _codeOf = MadeThings.CodeOf(project, open);
         if (_codeOf.Length > 0)
         {
-            string text = project.State.TextOf(project, _codeOf) ?? "";
-            if (_code.Text != text)
-                _code.Text = text;
+            _code.Show(_codeOf);
             _middle.AddChild(_code.Wide().Tall());
         }
         else
@@ -320,14 +303,5 @@ internal sealed partial class ThingsScreen : HBoxContainer
         if (!shares.Any(share => share.Same(now)))
             shares.Add(now);
         return Look.Named(Words.Setting(name), Look.List(shares.Select(share => share is JsonText word ? Words.Of("damage:" + word.Value) : $"× {share}"), shares.FindIndex(share => share.Same(now)), at => changed(shares[at])));
-    }
-
-    /// <summary>Takes the code as it is typed now.</summary>
-    private void TakeCode()
-    {
-        if (_codeOf.Length == 0 || _editor.Project.State.TextOf(_editor.Project, _codeOf) is not { } was || was == _code.Text)
-            return;
-        (string file, string text) = (_codeOf, _code.Text);
-        _editor.Project.Edit(state => state.WithText(file, text));
     }
 }

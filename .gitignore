@@ -51,6 +51,8 @@ Diagnostic/**/obj/
 # file remains a one-time migration source; JSON, atomic backups, and temporary writes are
 # equally local playthrough state.
 *.srm
+# A check's fixture of saved games is the checks' own test data, kept with them.
+!/Tests/TestFixtures/**/*.srm
 *.save.json
 *.save.json.bak
 *.save.json.*.tmp

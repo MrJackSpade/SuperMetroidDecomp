@@ -23,7 +23,7 @@ namespace Game.Enemies;
 /// stopped as by a wall, and reaches what lies beside them, the Bombs above the palm among it.
 /// </remarks>
 [ModOverridable]
-public partial class BombTorizoHand : RoomObject, ICrumblingHand
+public partial class BombTorizoHand : RoomObject, ICrumblingHand, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override BombTorizoHandValues Values => (BombTorizoHandValues)base.Values;
@@ -82,6 +82,15 @@ public partial class BombTorizoHand : RoomObject, ICrumblingHand
         _fragments.Clear();
         foreach ((string name, BombTorizoFragmentData fragment) in Values.Fragments)
             _fragments[name] = new Fragment(fragment.X, fragment.Y, fragment.Shot);
+    }
+
+    /// <summary>What it shows as its room is entered: the first picture of its crumbling, whole.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The picture.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        return [.. GetChildren().OfType<ActorVisual>().Select(visual => Rooms.RestPicture.Of(content, visual, new TimelineStep(_crumble[0].Picture, 1, [])))];
     }
 
     /// <inheritdoc/>

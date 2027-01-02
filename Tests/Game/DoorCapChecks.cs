@@ -17,7 +17,7 @@ public sealed class DoorCapChecks
     [Check]
     public void ACapIsOnePictureForEachColouringOfIt()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         (string Graphics, string Colour, string Look, string Picture)[] cases =
         [
             ("upper_crateria", "blue", "closed", "plain/closed.png"), ("tourian", "blue", "closed", "plain/closed.png"),
@@ -42,7 +42,7 @@ public sealed class DoorCapChecks
     [Check]
     public void ACapIsOneDrawingTurnedTheWayItFaces()
     {
-        ContentLibrary content = ContentLibrary.ForProject().DrawnWith("upper_crateria");
+        ContentLibrary content = ProjectContent.Library().DrawnWith("upper_crateria");
         (string Way, PictureTurn Turn)[] ways =
         [
             ("left", PictureTurn.None), ("right", PictureTurn.FlipX), ("up", PictureTurn.SwapAxes), ("down", PictureTurn.SwapAxes | PictureTurn.FlipY),

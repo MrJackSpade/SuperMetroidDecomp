@@ -88,7 +88,7 @@ public sealed class TitleMenuChecks
         Options options = Options.Load(Path.Combine(saves, "options.json"), definition.StandardBindings);
         new PlayerChoices(options.ConfigurationOf(Game.Settings.SettingNames.Now)).TasSync = tasSync;
         var loop = new GameLoop { Name = "TitleLoop" };
-        loop.Start(definition, new NothingPressed(), ContentLibrary.ForProject(), InstalledMods.None, new SaveFile(saves, definition.SaveSlots), options);
+        loop.Start(definition, new NothingPressed(), ProjectContent.Library(), InstalledMods.None, new SaveFile(saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(loop);
         loop.SetPhysicsProcess(false);
         GameSession session = loop.Session;

@@ -20,6 +20,25 @@ function Remove-TemporaryFolder([string] $folder) {
     [IO.Directory]::Delete($folder, $true)
 }
 
+# Whether anything a run began, whose process was $id and whose folder is $folder, runs still. Windows keeps the number of
+# the process that began each one; Linux gives a process whose parent ended to another, so there it is known by the
+# temporary folder it was given, which every process the run began has in its environment.
+function Test-RunGoesOn([string] $id, [string] $folder) {
+    if ($IsWindows) { return [bool](Get-CimInstance Win32_Process -Filter "ParentProcessId = $id") }
+    # A folder an earlier clean-up moved aside is named as the run gave it, with -over after.
+    $given = "TMPDIR=$($folder -replace '-over$', '')"
+    foreach ($process in [IO.Directory]::GetDirectories('/proc')) {
+        if ((Split-Path $process -Leaf) -notmatch '^\d+$') { continue }
+        # Another user's process, which no run of this user's began, cannot be read; one may end while the others are read.
+        try { $variables = [IO.File]::ReadAllText("$process/environ").Split([char]0) }
+        catch [UnauthorizedAccessException] { continue }
+        catch [IO.FileNotFoundException] { continue }
+        catch [IO.DirectoryNotFoundException] { continue }
+        if ($variables -contains $given) { return $true }
+    }
+    return $false
+}
+
 # Deletes the folders of runs that are over, then makes this process's and has it and every process it begins use it.
 # Returns what Exit-TemporaryFolder is given.
 function Enter-TemporaryFolder {
@@ -31,7 +50,7 @@ function Enter-TemporaryFolder {
         $owner = Get-Process -Id $id -ErrorAction Ignore
         if ($owner -and "$($owner.StartTime.Ticks)" -eq $began) { continue }
         # What a killed run began may be running still.
-        if (Get-CimInstance Win32_Process -Filter "ParentProcessId = $id") { continue }
+        if (Test-RunGoesOn $id $left) { continue }
         # Windows moves no folder a file is open in: one that will not move is in use, and is the next run's to delete.
         $over = "$left-over"
         if (-not $left.EndsWith('-over')) {
@@ -44,8 +63,9 @@ function Enter-TemporaryFolder {
 
     $folder = Join-Path $runs "$PID-$((Get-Process -Id $PID).StartTime.Ticks)"
     New-Item -ItemType Directory -Path $folder | Out-Null
-    $entered = [pscustomobject]@{ Folder = $folder; Temp = $env:TEMP; Tmp = $env:TMP }
-    $env:TEMP = $env:TMP = $folder
+    # Windows' programs read TEMP and TMP; .NET on Linux reads TMPDIR.
+    $entered = [pscustomobject]@{ Folder = $folder; Temp = $env:TEMP; Tmp = $env:TMP; TmpDir = $env:TMPDIR }
+    $env:TEMP = $env:TMP = $env:TMPDIR = $folder
     return $entered
 }
 
@@ -53,5 +73,6 @@ function Enter-TemporaryFolder {
 function Exit-TemporaryFolder($entered) {
     $env:TEMP = $entered.Temp
     $env:TMP = $entered.Tmp
+    $env:TMPDIR = $entered.TmpDir
     Remove-TemporaryFolder $entered.Folder
 }

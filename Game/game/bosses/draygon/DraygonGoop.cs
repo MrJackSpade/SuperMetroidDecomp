@@ -27,6 +27,9 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
     /// <summary>How many more updates it stays stuck.</summary>
     private int _stuckFor;
 
+    /// <summary>Whether its hit landed on Samus since its last turn, which sticks it to her on its next.</summary>
+    private bool _touched;
+
     /// <inheritdoc/>
     protected override bool DeliversHitNow => !_stuck && base.DeliversHitNow;
 
@@ -56,7 +59,15 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
             Leave(room);
     }
 
-    /// <summary>Its own turn: following her while stuck, or flying on and sticking where it comes near her.</summary>
+    /// <inheritdoc/>
+    protected override void OnMetTarget(Room room, IHittable target, HitResult result)
+    {
+        base.OnMetTarget(room, target, result);
+        if (!_stuck && result != HitResult.Ignored && ReferenceEquals(target, room?.Player))
+            _touched = true;
+    }
+
+    /// <summary>Its own turn: following her while stuck, or flying on and sticking where it comes near her or has touched her.</summary>
     /// <param name="room">The room it is in, whose player it sticks to.</param>
     protected virtual void PlayTurn(Room room)
     {
@@ -74,9 +85,13 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
             return;
         }
 
-        // One a shot has burst has no speed left and stays where it is.
+        // One a shot has burst has no speed left and stays where it is. It sticks where it comes near her, or where its
+        // hit landed on her since its last turn: the cartridge's gob touched takes up the sticking the nearness takes
+        // up, which it plays on its next turn once it has moved ($86:8C38, $86:8E39).
         Position += Velocity.OverOneUpdate;
-        if (Math.Abs(samus.Position.X.Whole - Position.X.Whole) < Values.ReachAcross && Math.Abs(samus.Position.Y.Whole - Position.Y.Whole) < Values.ReachDown)
+        bool touched = _touched;
+        _touched = false;
+        if (touched || (Math.Abs(samus.Position.X.Whole - Position.X.Whole) < Values.ReachAcross && Math.Abs(samus.Position.Y.Whole - Position.Y.Whole) < Values.ReachDown))
         {
             if (samus.SpeedHalvings >= Values.MostStuck)
                 return;
@@ -86,8 +101,10 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
             _stuck = true;
 
             // Sticking ends what a hit left her of being safe from the next, as the cartridge's goop clears her hurt
-            // timers: what touches her on the next update hurts her again.
+            // timers: what touches her on the next update hurts her again. The knockback's timer is one of them, so a
+            // knockback under way makes the one move it has begun and is over ($86:8DC3).
             samus.BeInvincibleFor(0);
+            samus.EndKnockbackWithin(1);
             Velocity = PixelVelocity.Zero;
             PlayTimeline(Values.StuckTimeline);
             return;

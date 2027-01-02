@@ -14,7 +14,7 @@ public sealed class DoorWorldChecks
     [Check]
     public void EveryExitOfTheGameIsADoorAndEveryDoorLeadsToADoor()
     {
-        WorldIndex index = WorldIndex.Of(ProjectDefinition.Loaded, ContentLibrary.ForProject());
+        WorldIndex index = WorldIndex.Of(ProjectDefinition.Loaded, ProjectContent.Library());
         List<AuthoredDoor> doors = [.. index.Exits.OfType<AuthoredDoor>()];
         Expect.Equal(index.Exits.Count, doors.Count);
         foreach (AuthoredDoor door in doors)

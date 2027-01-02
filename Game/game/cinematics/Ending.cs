@@ -28,13 +28,19 @@ namespace Game.Cinematics;
 /// pictures, and the names of its words. How it is staged is in a data file of its own (<see cref="EndingStagingData"/>): the
 /// numbers of its fades, its waits, its shakes and Samus's leap, where she stands, and its shooting stars.
 /// </remarks>
-public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes>
+public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes>, Engine.Core.ITakes<Achievements.AchievementTracker>
 {
     /// <summary>The session's control schemes, handed as this is made.</summary>
     private Schemes.SamusSchemes _schemes = null!;
 
     /// <inheritdoc/>
     void Engine.Core.ITakes<Schemes.SamusSchemes>.Take(Schemes.SamusSchemes service) => _schemes = service;
+
+    /// <summary>The session's achievements, told that the game was finished, handed as this is made.</summary>
+    private Achievements.AchievementTracker _achievements = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Achievements.AchievementTracker>.Take(Achievements.AchievementTracker service) => _achievements = service;
 
     /// <summary>The data file of what it shows.</summary>
     public string DataFile { get; set; } = "cinematics/ending.json";
@@ -405,6 +411,7 @@ public partial class Ending : Cinematic, Engine.Core.ITakes<Schemes.SamusSchemes
     /// <inheritdoc/>
     protected override void Enter()
     {
+        _achievements.Finished(Session, fromZebes: !StartsAtCredits);
         _data = Session.Content.Data<EndingData>(DataFile);
         _staging = Session.Content.Data<EndingStagingData>(StagingFile);
         EndingData read = _data;

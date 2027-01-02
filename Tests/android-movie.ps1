@@ -106,7 +106,7 @@ function Write-NamedFrames([string[]]$Report, [string]$Build, [string]$NdkBin) {
     $zip = [IO.Compression.ZipFile]::OpenRead($apk)
     try { [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry("lib/arm64-v8a/lib$Library.so"), $library, $true) }
     finally { $zip.Dispose() }
-    $loads = @(& (Join-Path $NdkBin 'llvm-readelf.exe') -lW $library | Where-Object { $_ -match '^\s*LOAD\s' } | ForEach-Object {
+    $loads = @(& (Join-Path $NdkBin "llvm-readelf$script:exe") -lW $library | Where-Object { $_ -match '^\s*LOAD\s' } | ForEach-Object {
             $f = -split $_
             [pscustomobject]@{ Offset = [Convert]::ToInt64($f[1], 16); Address = [Convert]::ToInt64($f[2], 16); Size = [Convert]::ToInt64($f[4], 16) }
         })
@@ -117,7 +117,7 @@ function Write-NamedFrames([string[]]$Report, [string]$Build, [string]$NdkBin) {
         $load = $loads | Where-Object { $inElf -ge $_.Offset -and $inElf -lt $_.Offset + $_.Size } | Select-Object -First 1
         if ($null -eq $load) { continue }
         $address = '0x{0:x}' -f ($inElf - $load.Offset + $load.Address)
-        $named = & (Join-Path $NdkBin 'llvm-symbolizer.exe') "--obj=$symbols" --functions=linkage --demangle --inlining $address
+        $named = & (Join-Path $NdkBin "llvm-symbolizer$script:exe") "--obj=$symbols" --functions=linkage --demangle --inlining $address
         if ($LASTEXITCODE -ne 0) { throw "llvm-symbolizer could not read $symbols." }
         Write-Output "  #$($Matches[1]) lib$Library.so $address"
         $named | Where-Object { $_ } | ForEach-Object { Write-Output "      $_" }
@@ -127,8 +127,12 @@ function Write-NamedFrames([string[]]$Report, [string]$Build, [string]$NdkBin) {
 try {
     $root = Split-Path -Parent $PSScriptRoot
     $sdk = Get-Setting 'ANDROID_HOME'
-    $ndkBin = Join-Path (Get-Setting 'ANDROID_NDK_ROOT') 'toolchains\llvm\prebuilt\windows-x86_64\bin'
-    $script:adb = Join-Path $sdk 'platform-tools\adb.exe'
+    # The SDK's tools are named for the system they run on: Windows' end in .exe.
+    if ($IsWindows) { $hostSystem = 'windows-x86_64'; $script:exe = '.exe' }
+    elseif ($IsLinux) { $hostSystem = 'linux-x86_64'; $script:exe = '' }
+    else { throw "The Android movie runs on Windows and Linux, not on $([Runtime.InteropServices.RuntimeInformation]::OSDescription)." }
+    $ndkBin = Join-Path (Get-Setting 'ANDROID_NDK_ROOT') "toolchains\llvm\prebuilt\$hostSystem\bin"
+    $script:adb = Join-Path $sdk "platform-tools\adb$script:exe"
     if (-not (Test-Path $script:adb)) { throw "There is no $script:adb." }
     $projectFolder = Join-Path $root $Project
 

@@ -81,6 +81,10 @@ public sealed partial class EngineAssetWriter
                 .With(v => v.LandingSpeed = EngineNames.Number(CrawlerMotionDefinitions.DefaultCrawlSpeed.X))
                 // The orange Zoomer is the one that turns toward Samus.
                 .With(v => v.Pursues = id == EnemyDefinitionId.OrangeZoomer)
+                // And the one slowed by the slopes ahead of it: it moves across by the entry that scales a move by each slope
+                // it meets ($A3:E0C5 and $A3:E1B6 call $A0:C6A4), where the rest scale their speed by the slope under them
+                // before a move across that scales nothing ($A3:E833 calls $A3:E8A5, then $A0:C6AB).
+                .With(v => v.ReadsSlopesAhead = id == EnemyDefinitionId.OrangeZoomer)
                 .Looks(CrawlerAnimations.Segments, CrawlerAnimations.StartingWith,
                     ("floor", CrawlerSurfaceAnimations.AnimationFor(family, CrawlerSurfaceOrientation.OnFloor)),
                     ("ceiling", CrawlerSurfaceAnimations.AnimationFor(family, CrawlerSurfaceOrientation.OnCeiling)),

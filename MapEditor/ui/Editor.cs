@@ -1,3 +1,4 @@
+using Engine.Content;
 using Engine.Core;
 using Game.Rooms;
 using Godot;
@@ -49,6 +50,22 @@ internal enum Layer
 
     /// <summary>The areas the camera and triggers go by.</summary>
     CameraZones,
+
+    /// <summary>The triggers that open and close the screens the camera goes by, and the screens each does.</summary>
+    ScrollTriggers,
+}
+
+/// <summary>Which of a room's layers the tools work on, as the cartridge's editors number them.</summary>
+internal enum Editing
+{
+    /// <summary>The first: the room's tiles.</summary>
+    Tiles,
+
+    /// <summary>The second: the picture behind the room, painted tile by tile.</summary>
+    Backdrop,
+
+    /// <summary>The third: the effects laid over the room, its liquid, fog and the like.</summary>
+    Effects,
 }
 
 /// <summary>What is about to be put in a room by the next press in it.</summary>
@@ -66,7 +83,7 @@ internal sealed class Editor
     /// <summary>An editor with a new mod.</summary>
     public Editor(GameDefinition definition)
     {
-        Project = new ModProject(definition, ProjectSettings.GlobalizePath("user://map_editor/mod"));
+        Project = new ModProject(definition, ProjectSettings.GlobalizePath("user://map_editor/mod"), ContentLibrary.ForProject());
         Pictures = new TilePictures(Project);
         Things = new ThingSettings(Project);
         Project.FormsOf = what => Things.Of(what).ToDictionary(setting => setting.Name, setting => setting.Form, StringComparer.Ordinal);
@@ -104,8 +121,8 @@ internal sealed class Editor
     /// <summary>The room open.</summary>
     public string Room { get; private set; }
 
-    /// <summary>Which of the room's versions is shown, by its name.</summary>
-    public string Version { get; private set; } = "";
+    /// <summary>Which of the room's states is shown, by its name.</summary>
+    public string State { get; private set; } = "";
 
     /// <summary>The tool in hand.</summary>
     public Tool Tool { get; set; } = Tool.Pencil;
@@ -122,11 +139,23 @@ internal sealed class Editor
     /// <summary>The thing chosen, by its name in the room; empty for none.</summary>
     public string Thing { get; set; } = "";
 
+    /// <summary>The rule of the room chosen, by its name; empty for none (<see cref="RoomRules"/>).</summary>
+    public string Rule { get; set; } = "";
+
     /// <summary>The tiles marked out; null for none.</summary>
     public Rect2I? Region { get; set; }
 
     /// <summary>What is shown of the room.</summary>
-    public HashSet<Layer> Layers { get; } = [Layer.Backdrop, Layer.Tiles, Layer.Things, Layer.Doors, Layer.Liquid];
+    public HashSet<Layer> Layers { get; } = [Layer.Backdrop, Layer.Tiles, Layer.Things, Layer.Doors, Layer.Liquid, Layer.ScrollTriggers];
+
+    /// <summary>Which of the room's layers the tools work on.</summary>
+    public Editing Editing { get; set; } = Editing.Tiles;
+
+    /// <summary>What was copied of the picture behind the room, which the pencil paints there in place of the brush while it is held; null for nothing.</summary>
+    public Image? Clip { get; set; }
+
+    /// <summary>Whether the room is shown moving as the game shows it, its tiles and things going round their pictures.</summary>
+    public bool Animates { get; set; }
 
     /// <summary>The open room's file.</summary>
     public Engine.Json.JsonObject RoomFile => Project.Room(Room);
@@ -135,11 +164,10 @@ internal sealed class Editor
     public string Area { get; private set; } = "";
 
     /// <summary>The path of the layout shown.</summary>
-    public string LayoutPath => LayoutOf(RoomFile, Version);
+    public string LayoutPath => LayoutOf(RoomFile, State);
 
-    /// <summary>The path of the layout one of a room's versions is drawn with: its own, or else the terrain's.</summary>
-    public static string LayoutOf(Engine.Json.JsonObject room, string version) =>
-        ((room["versions"] as Engine.Json.JsonObject)?[version] as Engine.Json.JsonObject)?.Text("layout_file") is { Length: > 0 } own ? own : ModProject.LayoutsOf(room)[0];
+    /// <inheritdoc cref="RoomSight.LayoutOf"/>
+    public static string LayoutOf(Engine.Json.JsonObject room, string state) => RoomSight.LayoutOf(room, state);
 
     /// <summary>The layout shown.</summary>
     public RoomLayout Layout => Project.Layout(LayoutPath);
@@ -152,11 +180,23 @@ internal sealed class Editor
     /// <param name="thing">The thing of it to choose; empty for none.</param>
     public void Open(string room, string thing = "")
     {
-        (Room, Thing, Region, Placing) = (room, thing, null, null);
-        Version = VersionsOf(RoomFile).LastOrDefault() ?? "";
+        (Room, Thing, Region, Placing, Rule) = (room, thing, null, null, "");
+        State = RoomSight.StatesOf(RoomFile).LastOrDefault() ?? "";
         Set = Layout.Graphics;
         Area = RoomFile.Text("area");
         Show();
+    }
+
+    /// <summary>Told as a way out is followed into the room it leads to (<see cref="Follow"/>), the view to be kept as near as it was.</summary>
+    public event Action? Followed;
+
+    /// <summary>Opens the room a way out leads to, with the way in there chosen, as a way is followed through.</summary>
+    /// <param name="room">The room's file.</param>
+    /// <param name="thing">The way in there, by its name; empty for none.</param>
+    public void Follow(string room, string thing)
+    {
+        Open(room, thing);
+        Followed?.Invoke();
     }
 
     /// <summary>Shows an area: its first room is opened, where it has one and the open room is of another.</summary>
@@ -174,19 +214,16 @@ internal sealed class Editor
     /// <summary>Lets go of what is chosen, so that the room itself is.</summary>
     public void ChooseRoom()
     {
-        (Placing, Region, Thing) = (null, null, "");
+        (Placing, Region, Thing, Rule) = (null, null, "", "");
         Show();
     }
 
-    /// <summary>Shows another of the room's versions.</summary>
-    public void ShowVersion(string version)
+    /// <summary>Shows another of the room's states.</summary>
+    public void ShowState(string state)
     {
-        Version = version;
+        State = state;
         Show();
     }
-
-    /// <summary>The names of a room's versions, in order.</summary>
-    public static IReadOnlyList<string> VersionsOf(Engine.Json.JsonObject room) => [.. (room["versions"] as Engine.Json.JsonObject)?.Members.Select(version => version.Key) ?? []];
 
     /// <summary>Begins a new mod, or opens one.</summary>
     /// <param name="zip">The mod's zip; null for a new one.</param>
@@ -218,6 +255,9 @@ internal sealed class Editor
     /// </summary>
     public bool Spin(Spin spin)
     {
+        // The picture behind the room is painted as it is drawn: nothing of it turns.
+        if (Editing == Editing.Backdrop)
+            return false;
         if (Region is not { } region)
         {
             if (Turned(Brush, spin) is not { } brush)
@@ -253,12 +293,61 @@ internal sealed class Editor
         return path;
     }
 
-    /// <summary>Puts away what is chosen: the tiles marked out, or the thing.</summary>
+    /// <summary>
+    /// The picture behind the room in the state shown that its second layer is, painted tile by tile (<see cref="RoomSight.SecondLayer"/>);
+    /// null for a room with none.
+    /// </summary>
+    public SeenBackdrop? SecondLayer => RoomSight.Of(Project, Things, Room, State).SecondLayer;
+
+    /// <summary>
+    /// Lays tiles' pictures into the picture behind the room, or clears as much as a tile of it, at places in the room in pixels. Told
+    /// whether the change joins the one before, as a stroke does.
+    /// </summary>
+    public void PaintBackdrop(IEnumerable<(Vector2I At, Image? Picture)> painted, bool joins)
+    {
+        if (SecondLayer is not { } layer)
+            return;
+        (string room, string graphics) = (Room, Layout.Graphics);
+        (Vector2I, Image?)[] all = [.. painted];
+        Project.Edit(state => Backdrops.Painted(Project, state, room, layer.Name, layer.Lies, graphics, all), joins);
+    }
+
+    /// <summary>
+    /// Takes what is marked out for the brush: the tiles, or on the second layer the part of the picture behind the room, which the pencil
+    /// paints there while it is held.
+    /// </summary>
+    public void Copy()
+    {
+        if (Region is not { } region)
+            return;
+        if (Editing == Editing.Backdrop)
+        {
+            if (SecondLayer is not { } layer)
+                return;
+            Clip = Backdrops.Cut(Project, Room, layer.Name, layer.Lies, Layout.Graphics, region);
+        }
+        else
+            Brush = Stamp.Cut(Layout, region);
+        (Region, Tool) = (null, Tool.Pencil);
+        Show();
+    }
+
+    /// <summary>Puts away what is chosen: the tiles marked out, or the part of the picture behind the room, or the thing.</summary>
     public void Delete()
     {
         if (Region is { } region)
         {
-            EditLayout(layout => layout.With(Stamp.Places(region).Select(at => (at, Tile.Empty))));
+            if (Editing == Editing.Backdrop)
+                PaintBackdrop(Stamp.Places(region).Select(at => (at * Tile.Size, (Image?)null)), joins: false);
+            else
+                EditLayout(layout => layout.With(Stamp.Places(region).Select(at => (at, Tile.Empty))));
+            return;
+        }
+
+        if (Rule.Length > 0)
+        {
+            (string ruled, string rule) = (Room, Rule);
+            Project.Edit(state => RoomRules.Deleted(Project, state, ruled, rule));
             return;
         }
 
@@ -280,8 +369,10 @@ internal sealed class Editor
             Area = RoomFile.Text("area");
         if (Thing.Length > 0 && RoomFile.ThingOf(Thing) is null)
             Thing = "";
-        if (!VersionsOf(RoomFile).Contains(Version))
-            Version = VersionsOf(RoomFile).LastOrDefault() ?? "";
+        if (Rule.Length > 0 && RoomRules.RuleOf(RoomFile, Rule) is null)
+            Rule = "";
+        if (!RoomSight.StatesOf(RoomFile).Contains(State))
+            State = RoomSight.StatesOf(RoomFile).LastOrDefault() ?? "";
         if (Region is { } region && !new Rect2I(0, 0, Layout.Columns, Layout.Rows).Encloses(region))
             Region = null;
     }

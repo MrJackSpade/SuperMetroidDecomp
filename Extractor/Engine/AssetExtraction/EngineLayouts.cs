@@ -98,7 +98,7 @@ internal sealed partial class EngineLayouts
             foreach (HalfwayReadData read in Halfway)
                 copy.Halfway.Add(new HalfwayReadData { Column = read.Column, Row = read.Row, Block = read.Block });
             foreach (BlueCapData cap in BlueCaps)
-                copy.BlueCaps.Add(new BlueCapData { X = cap.X, Y = cap.Y, Way = cap.Way });
+                copy.BlueCaps.Add(new BlueCapData { X = cap.X, Y = cap.Y, Way = cap.Way, Unseen = cap.Unseen });
             foreach (List<int> drip in Drips)
                 copy.Drips.Add([.. drip]);
             foreach (DripBlockData block in DripBlocks)
@@ -504,18 +504,24 @@ internal sealed partial class EngineLayouts
     /// How many updates the block an item is hidden in stays gone once shot: the old game's block crumbling away, the
     /// item showing, and the block coming back over it.
     /// </summary>
-    private static int HiddenItemBlockUpdates()
-    {
-        int Updates(Animation<CollectibleSequence> animation)
-        {
-            (List<IAnimationBeat<CollectibleImage, CollectiblePhase>> lead, List<IAnimationBeat<CollectibleImage, CollectiblePhase>>? cycle) =
-                EngineTimelines.Played(CollectibleSequenceAnimations.Segments, animation);
-            if (cycle is not null)
-                throw new InvalidDataException("An item's reveal goes round and round, so it has no length.");
-            return lead.OfType<AnimationBeat<CollectibleImage, CollectiblePhase>.Frame>().Sum(frame => frame.Duration);
-        }
+    private static int HiddenItemBlockUpdates() =>
+        CollectibleUpdates(CollectibleSequenceAnimations.ShotBlockReveal) + CollectibleUpdates(CollectibleSequenceAnimations.Revealed);
 
-        return Updates(CollectibleSequenceAnimations.ShotBlockReveal) + Updates(CollectibleSequenceAnimations.Revealed);
+    /// <summary>
+    /// How many updates the block an item hides in stays open once the item is taken, before it stands again: the old
+    /// game shows it empty for a while, then growing back, both passable, and only then puts its saved block back.
+    /// </summary>
+    private static int HiddenItemBlockUpdatesAfterTaken() => CollectibleUpdates(CollectibleSequenceAnimations.CollectedShotBlock);
+
+    /// <summary>How many updates an animation of what an item shows at its block lasts.</summary>
+    /// <param name="animation">The animation, which must come to an end.</param>
+    private static int CollectibleUpdates(Animation<CollectibleSequence> animation)
+    {
+        (List<IAnimationBeat<CollectibleImage, CollectiblePhase>> lead, List<IAnimationBeat<CollectibleImage, CollectiblePhase>>? cycle) =
+            EngineTimelines.Played(CollectibleSequenceAnimations.Segments, animation);
+        if (cycle is not null)
+            throw new InvalidDataException("An item's block goes round and round, so it has no length.");
+        return lead.OfType<AnimationBeat<CollectibleImage, CollectiblePhase>.Frame>().Sum(frame => frame.Duration);
     }
 
     /// <summary>
@@ -549,6 +555,7 @@ internal sealed partial class EngineLayouts
                         Solid = true,
                         BrokenBy = AnyWeapon(),
                         RegrowsAfter = HiddenItemBlockUpdates(),
+                        RegrowsAfterTaken = HiddenItemBlockUpdatesAfterTaken(),
                         BreakSound = EngineNames.Sound(
                             SuperMetroid.Core.Audio.EnemySound.BlockCrumble, SuperMetroid.Core.Compatibility.SoundRequestPriority.Normal),
 
@@ -801,15 +808,16 @@ internal sealed partial class EngineLayouts
         $"rooms/{EngineSheets.FileName(room.Area.ToString())}/{EngineSheets.FileName(state.Level.Name)}_in_{EngineSheets.FileName(state.GraphicsSet.ToString())}.json";
 
     /// <summary>
-    /// The blue door caps the level of one state of a room holds, built: each by the block that answers a shot and the
-    /// way it faces (<see cref="Layout.BlueCaps"/>).
+    /// The blue door caps the level of one state of a room holds, built: each by the block that answers a shot, the way it
+    /// faces, and whether a fill's rock covers it, drawn nowhere (<see cref="Layout.BlueCaps"/>).
     /// </summary>
     /// <param name="room">The room, whose area is part of the layout's path.</param>
     /// <param name="state">The state, whose layout must have been built.</param>
-    internal IEnumerable<(Position16<RoomBlocks> Block, ColoredDoorOrientation Way)> BlueCapsOf(RoomDefinition room, RoomStateSettings state) =>
+    internal IEnumerable<(Position16<RoomBlocks> Block, ColoredDoorOrientation Way, bool Unseen)> BlueCapsOf(RoomDefinition room, RoomStateSettings state) =>
         _layouts[PathOf(room, state)].BlueCaps.Select(cap => (
             new Position16<RoomBlocks>(cap!.X, cap.Y),
-            Enum.Parse<ColoredDoorOrientation>(cap.Way, ignoreCase: true)));
+            Enum.Parse<ColoredDoorOrientation>(cap.Way, ignoreCase: true),
+            cap.Unseen));
 
     /// <summary>The doors that lead out of one state of a room, through its level's door blocks; not the elevator's ride.</summary>
     /// <param name="room">The room, whose list of doors the blocks name by number.</param>

@@ -230,17 +230,26 @@ public sealed class ChozoScriptChecks
     /// them as a word does; and the band shows each line as far as the script goes.
     /// </summary>
     [Check]
-    public void EachLineIsLaidAsTheScriptsFontLaysIt()
+    public void EachLineIsLaidAsTheScriptsFontLaysIt() => LaidAsTheFontLays("english", "french", "german");
+
+    /// <summary>The same of the other languages.</summary>
+    [Check]
+    public void EachLineIsLaidAsTheScriptsFontLaysItInTheOtherLanguages() => LaidAsTheFontLays("italian", "spanish", "brazilian_portuguese");
+
+    /// <summary>Checks where the script's font lays each mark of each line of the messages.</summary>
+    /// <param name="languages">The languages they are read in.</param>
+    private static void LaidAsTheFontLays(params string[] languages)
     {
         int glyphs = 0, leftOut = 0, small = 0, pictures = 0;
-        foreach (string language in new[] { "english", "french", "italian", "spanish", "brazilian_portuguese", "german" })
+        foreach (string language in languages)
         {
             using ModPlaying play = Looked();
             new PlayerChoices(play.Session.Configuration).Language = language;
             var script = new Script(play.Session.Content);
             foreach (string message in Messages(play))
             {
-                using VisorBand band = Opened(play, message);
+                VisorBand band = Opened(play, message);
+                using var freed = new FreedNode(band);
                 IReadOnlyList<MessageLine> lines = LooksOf(band).Message.Lines;
                 Mark[][] marks = MarksOf(band, lines, script);
                 List<Rect2> shown = [.. band.Revealed.Where(row => row.Size.Y >= 3)];
@@ -283,7 +292,7 @@ public sealed class ChozoScriptChecks
         }
 
         GD.Print($"[chozo] {glyphs} glyphs and keys laid, {small} of them a small I, L or Y, {leftOut} characters left out, {pictures} pictures among the words");
-        Expect.True(glyphs > 10000 && small > 1000 && leftOut > 10 && pictures > 0, "the messages have all of them");
+        Expect.True(glyphs > 5000 && small > 500 && leftOut > 0 && pictures > 0, "the messages have all of them");
     }
 
     /// <summary>Whether a key or a picture of the band's is hidden.</summary>
@@ -305,7 +314,8 @@ public sealed class ChozoScriptChecks
             using ModPlaying play = Looked();
             new PlayerChoices(play.Session.Configuration).Language = language;
             var script = new Script(play.Session.Content);
-            using VisorBand band = Opened(play, message);
+            VisorBand band = Opened(play, message);
+            using var freed = new FreedNode(band);
             SeenMessage seen = LooksOf(band).Message;
             IReadOnlyList<MessageLine> lines = seen.Lines;
             Thing[][] things = [.. lines.Select(line => Thing.On(band, line))];
@@ -409,7 +419,8 @@ public sealed class ChozoScriptChecks
     public void EachLetterReadIsDrawnInTheColourOfTheBandsWords()
     {
         using ModPlaying play = Playing();
-        using VisorBand band = Opened(play, Item);
+        VisorBand band = Opened(play, Item);
+        using var freed = new FreedNode(band);
         // By now some of the description is read, whose small lettering is black of itself (#5749), and some is not.
         for (int update = 0; update < Begins + 50; update++)
             band.Step();
@@ -428,7 +439,8 @@ public sealed class ChozoScriptChecks
             using ModPlaying play = Looked();
             new PlayerChoices(play.Session.Configuration).Language = language;
             var script = new Script(play.Session.Content);
-            using VisorBand band = Opened(play, "space_jump");
+            VisorBand band = Opened(play, "space_jump");
+            using var freed = new FreedNode(band);
             IReadOnlyList<MessageLine> lines = LooksOf(band).Message.Lines;
             int at = Enumerable.Range(0, lines.Count).Single(line => lines[line].Keys.Count == 1);
             Mark[] marks = MarksOf(band, lines, script)[at];

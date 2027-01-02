@@ -25,29 +25,9 @@ internal static partial class Program
     /// addresses are the Japanese and American cartridge's, which the game plays alone; a ROM hack is known here only where its
     /// code leaves the capture's boundaries where the cartridge has them.
     /// </summary>
-    private static readonly Dictionary<string, RecordedRom> RecordedRoms = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, RecordedRom> CartridgeRoms = new(StringComparer.Ordinal)
     {
         ["12B77C4BC9C1832CEE8881244659065EE1D84C70C3D29E6EAF92E6798CC2CA72"] = new([], null, []),
-        // Super Metroid Redux v1.5: Redux's options but for those its ROM does not have. Heavy Physics: the air's gravity
-        // at $90:9EA2 is the cartridge's $001C. Spazer + Plasma, Skip Ceres and Save Refill: $82:AFD6, $84:88C5, $82:EEB7
-        // and $84:AFEE hold the cartridge's code. The Classic options give parts of Redux back to the cartridge.
-        // Its buttons are read by Redux's REDUX scheme, its Control Freak controls: the cartridge's controls of play keep their
-        // buttons where the cartridge does, item cancel's looking through the X-ray scope ($88:8737), angle down's arming her
-        // with the chosen item ($90:C4F8) and angle up's keeping her aim (the pose table at $B8:A000, read by $91:8236). It keeps
-        // its AUTO RUN in the cartridge's MOONWALK word, $09E4, which turns the dash button about ($90:FB9F). Its elevators
-        // are the game's FAST ELEVATORS ($A3:9581 to $A3:95EB).
-        ["5EED08CC6A61E434E4C5DE713E548AA760BB410E2B683F3CA98B43F5CEEBFF42"] = new(
-            [
-                ("redux",
-                [
-                    "physics", "weapon_cooldown", "weapon_tuning", "coloured_samus", "one_shot_doors", "xray_scope", "gunship_landing",
-                    "door_speed", "message_boxes", "equipment_page", "clear_time", "item_sounds", "fireflea_xray", "power_bomb_reveal",
-                    "missile_station", "tourian_doors", "enemy_drops", "quicksand", "reserve_tanks", "green_brinstar_power_bomb",
-                    "map_item_circles", "ceres_getaway", "tractor_beam",
-                ]),
-            ],
-            ("redux", ["attack", "jump", "run", "xray", "item_select", "ready", "aim"], AutoRunAsMoonwalk: true),
-            ["Gameplay:FastElevators"]),
     };
 
     /// <summary>What the game plays a movie recorded on a ROM with.</summary>
@@ -55,6 +35,55 @@ internal static partial class Program
     /// <param name="Scheme">The mods' scheme the buttons are read by, its input on each of the cartridge's controls of play in the order the cartridge keeps their buttons (shot, jump, dash, item cancel, item select, angle down, angle up), and whether the ROM keeps AUTO RUN in the word the cartridge keeps MOONWALK in; null for the game's own on the cartridge's controls.</param>
     /// <param name="Settings">The game's settings switched on, by their keys in the player's configuration, for what the ROM always does that the game has as a setting; none for the cartridge.</param>
     private sealed record RecordedRom((string Id, string[] Options)[] Mods, (string Name, string[] SetupInputs, bool AutoRunAsMoonwalk)? Scheme, string[] Settings);
+
+    /// <summary>
+    /// The ROM a movie may be recorded on, by its SHA-256: the cartridge's (<see cref="CartridgeRoms"/>), or a ROM hack one of
+    /// the project's mods says it plays, in its checks' recorded_roms.json. A mod's file names each ROM by its SHA-256, with the
+    /// mod's options that match what the ROM does, the scheme its buttons are read by (its name, its inputs on the cartridge's
+    /// controls of play in the order the cartridge keeps their buttons, and whether the ROM keeps AUTO RUN in the cartridge's
+    /// MOONWALK word), the game's settings the ROM always has on, and why each is so.
+    /// </summary>
+    /// <param name="romHash">The ROM's SHA-256, in capitals.</param>
+    /// <returns>What the game plays a movie recorded on it with; null for a ROM neither the cartridge nor a mod's.</returns>
+    private static RecordedRom? RecordedOn(string romHash)
+    {
+        if (CartridgeRoms.TryGetValue(romHash, out RecordedRom? cartridge))
+            return cartridge;
+        string mods = Path.Combine(RepositoryRoot(), "Mods");
+        foreach (string folder in Directory.EnumerateDirectories(mods).Order(StringComparer.Ordinal))
+        {
+            string file = Path.Combine(folder, "Tests", "recorded_roms.json");
+            if (!File.Exists(file))
+                continue;
+            JsonObject roms = JsonNode.Parse(File.ReadAllText(file))?.AsObject()
+                ?? throw new ConversionException($"{file} holds no ROMs.");
+            if (roms[romHash] is not JsonObject rom)
+                continue;
+            static string[] Texts(JsonNode? node, string file, string what) =>
+                [.. (node as JsonArray ?? throw new ConversionException($"{file} gives no list of {what}.")).Select(each => each?.GetValue<string>() ?? throw new ConversionException($"{file} gives an empty one of its {what}."))];
+            JsonObject scheme = rom["scheme"] as JsonObject ?? throw new ConversionException($"{file} gives no scheme.");
+            return new RecordedRom(
+                [(Path.GetFileName(folder), Texts(rom["options"], file, "options"))],
+                (scheme["name"]?.GetValue<string>() ?? throw new ConversionException($"{file} names no scheme."),
+                    Texts(scheme["inputs"], file, "inputs"), scheme["auto_run_as_moonwalk"]?.GetValue<bool>() ?? false),
+                Texts(rom["settings"], file, "settings"));
+        }
+
+        return null;
+    }
+
+    /// <summary>The repository's root: the nearest folder above the tool that holds the project's mods and a git checkout.</summary>
+    /// <returns>Its path.</returns>
+    private static string RepositoryRoot()
+    {
+        for (DirectoryInfo? at = new(AppContext.BaseDirectory); at is not null; at = at.Parent)
+        {
+            if (Directory.Exists(Path.Combine(at.FullName, "Mods")) && Path.Exists(Path.Combine(at.FullName, ".git")))
+                return at.FullName;
+        }
+
+        throw new ConversionException($"No repository holds the tool at {AppContext.BaseDirectory}.");
+    }
     /// <summary>The bytes of a record of the trace: a header of eight, and the whole 128 KB of the cartridge's working memory.</summary>
     private const int CheckpointSize = 131080;
 
@@ -210,8 +239,8 @@ internal static partial class Program
             nativeCapture = "Snes9x 1.60 913b75d07c6e8d54e966e2c4a79d7c55428007df; instrumented J/U input boundaries and MessageBox_Routine entry and return";
         }
         string romHash = Digest(romPath);
-        if (!RecordedRoms.TryGetValue(romHash, out RecordedRom? recordedOn))
-            throw new ConversionException($"The ROM {romHash} is none a movie may be recorded on: the pinned J/U Super Metroid ROM, or a ROM hack of RecordedRoms");
+        RecordedRom recordedOn = RecordedOn(romHash)
+            ?? throw new ConversionException($"The ROM {romHash} is none a movie may be recorded on: the pinned J/U Super Metroid ROM, or a ROM hack a mod's recorded_roms.json names");
         string eventsPath = Path.Combine(traceFolder, "input-events.csv");
         string boundariesPath = Path.Combine(traceFolder, "update-boundaries.wram.gz");
         string output = Path.GetFullPath(outputPath);

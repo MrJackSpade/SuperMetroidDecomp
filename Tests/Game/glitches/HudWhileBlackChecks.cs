@@ -38,7 +38,7 @@ public sealed class HudWhileBlackChecks
     [Check]
     public void ADemoShowsItsHudOnlyWhileItIsSeen()
     {
-        using var play = new ModPlaying(static () => AttractDemoMode.Of(Engine.Content.ContentLibrary.ForProject(), Demo));
+        using var play = new ModPlaying(static () => AttractDemoMode.Of(ProjectContent.Library(), Demo));
         var demo = (AttractDemoMode)play.Session.Mode;
         int black = 0, seen = 0;
         for (int update = 0; ReferenceEquals(play.Session.Mode, demo); update++)

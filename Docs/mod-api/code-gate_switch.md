@@ -47,6 +47,16 @@ The colour's name in its data.
 
 **Gives** text.
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered: its colour's look, turned to its side of the gate.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
+
 ### gate_switch: what your code may give
 
 #### `colour(self)`
@@ -66,3 +76,13 @@ The side of its gate it is on.
 The colour's name in its data.
 
 **Gives** text.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered: its colour's look, turned to its side of the gate.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.

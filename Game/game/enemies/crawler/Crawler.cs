@@ -73,6 +73,7 @@ public partial class Crawler : Enemy
         _fallsForGood = false;
         _crawl.Speed = Pixels.FromNumber(CrawlSpeed);
         _crawl.SpeedOnLanding = CrawlSpeed == 0 ? Pixels.FromNumber(Values.LandingSpeed) : null;
+        _crawl.ReadsSlopesAhead = Values.ReadsSlopesAhead;
         CrawlFrom(StartsOn, PressesLeft, PressesUp, settled: false);
     }
 

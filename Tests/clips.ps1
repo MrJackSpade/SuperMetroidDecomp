@@ -7,8 +7,10 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'temporary-folder.ps1')
+. (Join-Path $PSScriptRoot '..\Engine\Tools\one-godot.ps1')
 
 try {
+    Assert-NoGodotRuns 'as the clips begin' -Beside 'Super Metroid Rebirth'
     $repository = Split-Path -Parent $PSScriptRoot
     $windows = Join-Path $PSScriptRoot 'Windows'
     & (Join-Path $repository 'Tools\build-godot.ps1') -Project 'Tests\Windows'
@@ -16,6 +18,7 @@ try {
     & (Join-Path $repository 'Tools\import-godot.ps1') -Project 'Tests\Windows'
     if ($LASTEXITCODE -ne 0) { exit 1 }
     $godot = & (Join-Path $repository 'Engine\Tools\godot-editor.ps1')
+    Assert-NoGodotRuns 'as the clips would start' -Beside 'Super Metroid Rebirth'
     $temporary = Enter-TemporaryFolder
     try {
         & dotnet run (Join-Path $repository 'Agents\Tools\on-hidden-desktop.cs') -- $godot --path $windows --fixed-fps 60 --disable-vsync `

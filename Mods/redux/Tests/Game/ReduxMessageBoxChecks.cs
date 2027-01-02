@@ -28,7 +28,7 @@ public sealed class ReduxMessageBoxChecks
     private const int ReduxHold = 32;
 
     /// <summary>
-    /// Every item's message holds 32 updates with the option, as Redux's, and the cartridge's 360 without it; the
+    /// Every item's message, the scanner's among them, holds 32 updates with the option, as Redux's, and the cartridge's 360 without it; the
     /// fanfare is the cartridge's either way.
     /// </summary>
     [Check]
@@ -40,7 +40,7 @@ public sealed class ReduxMessageBoxChecks
                 projectMods: [mod], tasSync: false);
             GameSession session = play.Session;
             string[] items = [.. session.Content.DataNamesIn("items").Where(name => !name.EndsWith("_looks", StringComparison.Ordinal))];
-            Expect.Equal(21, items.Length, $"the items {string.Join(", ", items)}");
+            Expect.Equal(22, items.Length, $"the items {string.Join(", ", items)}");
             foreach (string item in items)
             {
                 string file = $"items/{item}.json";

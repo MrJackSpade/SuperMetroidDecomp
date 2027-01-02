@@ -9,7 +9,7 @@ namespace Game;
 /// <summary>
 /// Samus's part of how the player asks for things: she carries out the commands the control scheme gives (#5254), and settles
 /// nothing of the controls. She tells the scheme how she stands (<see cref="SituationOf"/>), and the controls what happens to her
-/// (<see cref="Follower"/>). What she is armed with is theirs, and she knows nothing of it (#5684).
+/// (<see cref="Followers"/>). What she is armed with is theirs, and she knows nothing of it (#5684).
 /// </summary>
 public partial class Samus
 {
@@ -95,7 +95,8 @@ public partial class Samus
     {
         if (State.InAnothersHands || (State is XrayState && !CartridgePlay.Holds(Room.Session)))
         {
-            Follower?.RefusedItems();
+            foreach (ISamusFollower follower in Followers)
+                follower.RefusedItems();
         }
         else if (Input.WasPressed(Commands.ForgetCharge))
         {

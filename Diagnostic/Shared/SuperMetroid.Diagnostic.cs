@@ -37,8 +37,12 @@ public partial class SuperMetroid
     public override GameMode CreateDeathMode(PlayingMode playing) =>
         throw new InvalidOperationException("Samus never dies in the title's demos, which a diagnostic run plays.");
 
-    /// <summary>Its demos go straight through.</summary>
-    private partial void AddServicesAroundPlay(SessionServices services) => services.Add(_demos);
+    /// <summary>Its demos go straight through; and no unlock of the achievements of a diagnostic run counts as Ranked (#5971).</summary>
+    private partial void AddServicesAroundPlay(SessionServices services)
+    {
+        services.Add(_demos);
+        services.Add(new Achievements.AchievementTracker(casualBecause: "diagnostic"));
+    }
 
     /// <summary>The schedule of the run's demos: every one once, straight through.</summary>
     private readonly Engine.Core.DemoSchedule _demos = Engine.Core.DemoSchedule.StraightThrough();

@@ -27,6 +27,16 @@ Sets it: the group of the Squeept it is the flame of (group), which is placed be
 | --- | --- | --- |
 | `group` | text | The group of the Squeept it is the flame of (group), which is placed before it. |
 
+#### `self:shown_at_rest(content)`
+
+What a picture of its room shows of it: the first picture of the game's own Squeept's flame, seen through, as it is seen only while its Squeept rises.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library the Squeept's definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the flame.
+
 #### `self:squeept()`
 
 The Squeept it follows, found as it enters its room; null until then.
@@ -62,3 +72,13 @@ Sets it: what steps its timeline, which goes on whether it is seen or not; null 
 The group of the Squeept it is the flame of (group), which is placed before it.
 
 **Gives** text.
+
+#### `shown_at_rest(self, content)`
+
+What a picture of its room shows of it: the first picture of the game's own Squeept's flame, seen through, as it is seen only while its Squeept rises.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library the Squeept's definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the flame.

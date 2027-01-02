@@ -52,6 +52,15 @@ internal static class RoomEdits
     public static Vector2I? PlaceOf(JsonObject thing) => thing.Numbers("at") is { Length: 2 } at ? new Vector2I(at[0], at[1])
         : thing.Text("definition").Length > 0 || thing.Text("kind") is "camera_zone" or "trigger" or "standard_door" or "entry_point" || thing.Text("kind").StartsWith("screen_", StringComparison.Ordinal) ? Vector2I.Zero : null;
 
+    /// <summary>The kinds of thing that are the room's third layer: the effects laid over it, its liquid, heat, colours, fog, rain and the like.</summary>
+    public static readonly IReadOnlySet<string> EffectKinds = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "room_liquid", "liquid", "room_heat", "colour_effect", "real_fog", "particle_rain", "falling_spores", "heat_shimmer", "overlay_effect",
+    };
+
+    /// <summary>Whether a thing of a room is one of the effects laid over it (<see cref="EffectKinds"/>).</summary>
+    public static bool IsEffect(JsonObject thing) => EffectKinds.Contains(thing.Text("kind"));
+
     /// <summary>What the thing is: the file that defines it, or else its kind.</summary>
     public static string WhatIs(JsonObject thing) => thing.Text("definition") is { Length: > 0 } definition ? definition : thing.Text("kind");
 
@@ -111,8 +120,8 @@ internal static class RoomEdits
             Vector2I[] cells = [.. CellsOf(json).Where(cell => cell.X < screens.X && cell.Y < screens.Y)
                 .Union(Stamp.Places(new Rect2I(Vector2I.Zero, screens)).Where(cell => cell.X >= before.X || cell.Y >= before.Y))];
             json = json.With("map_cells", new JsonArray([.. cells.Select(cell => JsonEdit.List(cell.X, cell.Y))]));
-            return json["versions"] is not JsonObject versions ? json : json.With("versions", versions.Members.Aggregate(versions, (all, version) =>
-                version.Value is JsonObject said && said.Numbers("screens") is { Length: > 0 } scrolls ? all.With(version.Key, said.With("screens", Scrolls(scrolls))) : all));
+            return json["versions"] is not JsonObject versions ? json : json.With("versions", versions.Members.Aggregate(versions, (all, state) =>
+                state.Value is JsonObject said && said.Numbers("screens") is { Length: > 0 } scrolls ? all.With(state.Key, said.With("screens", Scrolls(scrolls))) : all));
         });
         return AreaMap.Place(project, state, room);
 

@@ -528,7 +528,7 @@ public sealed class GameModsChecks
             GameDefinition definition = ProjectDefinition.Loaded;
             Options options = Options.Load(Path.Combine(Folder, "options.json"), definition.StandardBindings);
             _loop = new GameLoop { Name = "ModLoop" };
-            _loop.Start(definition, new NothingPressed(), ContentLibrary.ForProject(), Mods, Saves, options);
+            _loop.Start(definition, new NothingPressed(), ProjectContent.Library(), Mods, Saves, options);
             TestRunner.Stage.AddChild(_loop);
             _loop.SetPhysicsProcess(false);
         }

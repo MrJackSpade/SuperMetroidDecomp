@@ -25,7 +25,7 @@ public sealed class ImportSaveChecks
             for (int slot = 0; slot < 3; slot++)
             {
                 Expect.True(CartridgeSave.Holds(kept, slot), $"saved game {slot + 1} is held");
-                SaveData taken = CartridgeSave.OfSlot(kept, slot, ContentLibrary.ForProject()).Data;
+                SaveData taken = CartridgeSave.OfSlot(kept, slot, ProjectContent.Library()).Data;
                 Expect.True(taken.Room.StartsWith("rooms/", StringComparison.Ordinal), taken.Room);
                 Expect.True(taken.EntryPoint.Length > 0, "it was saved at an entry point");
                 Expect.True(taken.PlayUpdates > 0, "it was played");
@@ -53,7 +53,7 @@ public sealed class ImportSaveChecks
     [Check]
     public void AFileOfNoSavedGameIsRefusedForWhyItHoldsNone()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         Expect.Equal(Game.Menus.ImportSaveMode.Refusal.Unreadable, Game.Menus.ImportSaveMode.Of("NONE", [], content).Refused);
         Expect.Equal(Game.Menus.ImportSaveMode.Refusal.NotASave, Game.Menus.ImportSaveMode.Of("SHORT", new byte[CartridgeSave.KeptBytes - 1], content).Refused);
         Expect.Equal(Game.Menus.ImportSaveMode.Refusal.Empty, Game.Menus.ImportSaveMode.Of("BLANK", new byte[CartridgeSave.KeptBytes], content).Refused);

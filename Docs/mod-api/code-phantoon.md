@@ -64,6 +64,20 @@ The one pixel at its middle.
 
 **Gives** text, the name of the part.
 
+#### `self:has_flown_into_rage()`
+
+Whether he has flown into a rage at a super missile since he came into his room.
+
+**Gives** boolean.
+
+#### `self:set_has_flown_into_rage(has_flown_into_rage)`
+
+Sets it: whether he has flown into a rage at a super missile since he came into his room.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `has_flown_into_rage` | boolean | Whether he has flown into a rage at a super missile since he came into his room. |
+
 #### `self:set_hurt_areas(eye, body, touch)`
 
 Says which of it shots can land on, and whether its touch hurts.
@@ -95,6 +109,16 @@ One of its pictures, in the colours of the health it has left.
 | `picture` | text | The picture's path, which may hold "{health}". |
 
 **Gives** text: the picture's path in those colours.
+
+#### `self:shown_at_rest(content)`
+
+What he shows, as a picture of his room shows him: not as the room is entered, when he is not yet seen, but as he first appears, whole, in the colours of his full health: his body, his tentacles, his mouth and his closed eye, each part's first picture of what it plays as the room is set up.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library his definition is read from, drawn with his room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: his parts, his body beneath them.
 
 #### `self:show_whole()`
 
@@ -838,6 +862,12 @@ The one pixel at its middle.
 
 **Gives** text, the name of the part.
 
+#### `has_flown_into_rage(self)`
+
+Whether he has flown into a rage at a super missile since he came into his room.
+
+**Gives** boolean.
+
 #### `answer_shot(self, hit_damage, hit_kinds, hit_from_x, hit_from_y, damage)`
 
 His answer to a shot that meets him hurt, with the damage it did.
@@ -881,6 +911,16 @@ One of its pictures, in the colours of the health it has left.
 | `picture` | text | The picture's path, which may hold "{health}". |
 
 **Gives** text: the picture's path in those colours.
+
+#### `shown_at_rest(self, content)`
+
+What he shows, as a picture of his room shows him: not as the room is entered, when he is not yet seen, but as he first appears, whole, in the colours of his full health: his body, his tentacles, his mouth and his closed eye, each part's first picture of what it plays as the room is set up.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library his definition is read from, drawn with his room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: his parts, his body beneath them.
 
 #### `show_whole(self)`
 

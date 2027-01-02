@@ -35,11 +35,11 @@ How high her shell stands above her middle, in pixels and negative, under someth
 
 #### `self:set_shell_height(half_height)`
 
-Makes her shell, and the part of her that hurts, stand `half_height` pixels each way from her middle.
+Makes her shell, and the part of her that hurts, stand `half_height` pixels each way from her middle. A shell of no height is the one row at her middle, and stops whoever comes down onto it all the same, as the cartridge's solid enemy of no radius does: her shell is solid throughout, its radius only changing ($A2:8E1F).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `half_height` | whole number | How many pixels; none, or fewer, and her shell stops no one. |
+| `half_height` | whole number | How many pixels; fewer than none, and her shell stops no one. |
 
 #### `self:shell()`
 
@@ -141,11 +141,11 @@ How high her shell stands above her middle, in pixels and negative, under someth
 
 #### `set_shell_height(self, half_height)`
 
-Makes her shell, and the part of her that hurts, stand `half_height` pixels each way from her middle.
+Makes her shell, and the part of her that hurts, stand `half_height` pixels each way from her middle. A shell of no height is the one row at her middle, and stops whoever comes down onto it all the same, as the cartridge's solid enemy of no radius does: her shell is solid throughout, its radius only changing ($A2:8E1F).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `half_height` | whole number | How many pixels; none, or fewer, and her shell stops no one. |
+| `half_height` | whole number | How many pixels; fewer than none, and her shell stops no one. |
 
 #### `shell(self)`
 

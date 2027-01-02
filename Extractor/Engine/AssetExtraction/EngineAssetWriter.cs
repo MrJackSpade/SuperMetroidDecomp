@@ -317,6 +317,10 @@ public sealed partial class EngineAssetWriter
             Told(audioFailed);
         }
 
+        // A making that failed writes no pictures' names, so the files held for their steps' forms are never put: the tree
+        // lets go of them, and the failure is told rather than waited on for ever.
+        if (failures.Count > 0)
+            tree.LetGoOfHeld();
         try
         {
             tree.Finish();

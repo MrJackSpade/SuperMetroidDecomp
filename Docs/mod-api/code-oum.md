@@ -31,6 +31,16 @@ What the part of it Samus has met does at her touch, in the pose it is in.
 
 **Gives** text: what it does at her touch, in the pose's own words.
 
+#### `self:stands_on_as_read(read)`
+
+Whether Samus stands on a place and radii as the cartridge asks it ($A0:ABE7), in its sixteen-bit words: within the radii across, and her middle three pixels lower still above the place, near enough to it down.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `read` | something of the game's own, to keep and to give back | The place and radii asked about. |
+
+**Gives** boolean: whether the cartridge takes her to stand on it.
+
 #### `self:roll_timeline()`
 
 The name of its rolling timeline for the way it faces and rolls.
@@ -272,6 +282,16 @@ What the part of it Samus has met does at her touch, in the pose it is in.
 | `part` | text, the name of the part | The part Samus met. |
 
 **Gives** text: what it does at her touch, in the pose's own words.
+
+#### `stands_on_as_read(self, read)`
+
+Whether Samus stands on a place and radii as the cartridge asks it ($A0:ABE7), in its sixteen-bit words: within the radii across, and her middle three pixels lower still above the place, near enough to it down.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `read` | something of the game's own, to keep and to give back | The place and radii asked about. |
+
+**Gives** boolean: whether the cartridge takes her to stand on it.
 
 #### `roll_timeline(self)`
 

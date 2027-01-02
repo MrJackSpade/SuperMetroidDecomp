@@ -1,0 +1,47 @@
+{
+  "5EED08CC6A61E434E4C5DE713E548AA760BB410E2B683F3CA98B43F5CEEBFF42": {
+    "rom": "Super Metroid Redux v1.5",
+    "why": "Redux's options but for those its ROM does not have. Heavy Physics: the air's gravity at $90:9EA2 is the cartridge's $001C. Spazer + Plasma, Skip Ceres and Save Refill: $82:AFD6, $84:88C5, $82:EEB7 and $84:AFEE hold the cartridge's code. The Classic options give parts of Redux back to the cartridge. Its buttons are read by Redux's REDUX scheme, its Control Freak controls: the cartridge's controls of play keep their buttons where the cartridge does, item cancel's looking through the X-ray scope ($88:8737), angle down's arming her with the chosen item ($90:C4F8) and angle up's keeping her aim (the pose table at $B8:A000, read by $91:8236). It keeps its AUTO RUN in the cartridge's MOONWALK word, $09E4, which turns the dash button about ($90:FB9F). Its elevators are the game's FAST ELEVATORS ($A3:9581 to $A3:95EB).",
+    "options": [
+      "physics",
+      "weapon_cooldown",
+      "weapon_tuning",
+      "coloured_samus",
+      "one_shot_doors",
+      "xray_scope",
+      "gunship_landing",
+      "door_speed",
+      "message_boxes",
+      "equipment_page",
+      "clear_time",
+      "item_sounds",
+      "fireflea_xray",
+      "power_bomb_reveal",
+      "missile_station",
+      "tourian_doors",
+      "enemy_drops",
+      "quicksand",
+      "reserve_tanks",
+      "green_brinstar_power_bomb",
+      "map_item_circles",
+      "ceres_getaway",
+      "tractor_beam"
+    ],
+    "scheme": {
+      "name": "redux",
+      "inputs": [
+        "attack",
+        "jump",
+        "run",
+        "xray",
+        "item_select",
+        "ready",
+        "aim"
+      ],
+      "auto_run_as_moonwalk": true
+    },
+    "settings": [
+      "Gameplay:FastElevators"
+    ]
+  }
+}

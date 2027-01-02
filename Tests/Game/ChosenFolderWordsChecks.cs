@@ -13,7 +13,7 @@ public sealed class ChosenFolderWordsChecks
     [Check]
     public void TheScreensWordsFitInEveryLanguage()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         var screen = new Control { Size = GameSession.StandardScreen };
         Label words = ChosenFolderScreen.LabelOfWords();
         screen.AddChild(words);

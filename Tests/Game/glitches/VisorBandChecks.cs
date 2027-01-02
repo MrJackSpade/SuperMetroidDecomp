@@ -19,7 +19,7 @@ public sealed class VisorBandChecks
     private static readonly float[] NoLines = [];
 
     /// <summary>The glass's times and measures, as the band's data has them.</summary>
-    private static readonly VisorGlassData Glass = VisorBand.DataOf(Engine.Content.ContentLibrary.ForProject()).Glass;
+    private static readonly VisorGlassData Glass = VisorBand.DataOf(ProjectContent.Library()).Glass;
 
     /// <summary>The lines of a made-up message as the band lays them, in its pixels: a heading, a line, a rule one pixel high and a short line.</summary>
     private static readonly Rect2[] Lines = [new(0, 0, 120, 8), new(0, 10, 175, 6), new(0, 18, 175, 1), new(0, 21, 60, 6)];

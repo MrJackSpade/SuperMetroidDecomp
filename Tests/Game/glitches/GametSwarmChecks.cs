@@ -19,6 +19,7 @@ public sealed class GametSwarmChecks
     [Check]
     public void TheFiveStandStraightAfterTheirLeader()
     {
+        using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
         foreach ((string name, string entry, string enemies) in new[]
                  {
                      ("acid_snakes_tunnel", "ToCrocomireSpeedway", "Gamet Gamet2 Gamet3 Gamet4 Gamet5 Dragon Dragon2"),
@@ -30,7 +31,6 @@ public sealed class GametSwarmChecks
                      ("upper_norfair_farming", "ToBubbleMountain", "Fune Gamet Gamet2 Gamet3 Gamet4 Gamet5"),
                  })
         {
-            using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
             Room room = play.Enter($"rooms/norfair/{name}.room", entry);
             const string five = "Gamet Gamet2 Gamet3 Gamet4 Gamet5";
             Expect.Equal(enemies, string.Join(' ', room.Enemies.Select(enemy => enemy.Name)), $"{name}: the enemies' turns");

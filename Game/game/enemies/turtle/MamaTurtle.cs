@@ -370,14 +370,18 @@ public partial class MamaTurtle : Enemy
         }
     }
 
-    /// <summary>Makes her shell, and the part of her that hurts, stand <paramref name="halfHeight"/> pixels each way from her middle.</summary>
-    /// <param name="halfHeight">How many pixels; none, or fewer, and her shell stops no one.</param>
+    /// <summary>
+    /// Makes her shell, and the part of her that hurts, stand <paramref name="halfHeight"/> pixels each way from her
+    /// middle. A shell of no height is the one row at her middle, and stops whoever comes down onto it all the same, as the
+    /// cartridge's solid enemy of no radius does: her shell is solid throughout, its radius only changing ($A2:8E1F).
+    /// </summary>
+    /// <param name="halfHeight">How many pixels; fewer than none, and her shell stops no one.</param>
     protected virtual void SetShellHeight(int halfHeight)
     {
         if (Solid is not { } shell)
             return;
-        shell.Rect = new PixelRect(-shell.Size.X / 2, -halfHeight, shell.Size.X, halfHeight * 2);
-        shell.Enabled = halfHeight > 0;
+        shell.Rect = new PixelRect(-shell.Size.X / 2, -halfHeight, shell.Size.X, Math.Max(halfHeight * 2, 1));
+        shell.Enabled = halfHeight >= 0;
     }
 
     /// <summary>Her shell, which she meets the room's blocks with: she has no other body.</summary>

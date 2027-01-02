@@ -61,6 +61,13 @@ internal sealed partial class RoomFileWriter
     /// <summary>The doors a room's level has no blocks for, which something of the room makes later, by room.</summary>
     private readonly Dictionary<RoomDefinition, HashSet<string>> _doorsMadeLater = [];
 
+    /// <summary>
+    /// Doors of the cartridge's lists that no block leads through and whose caps it never shows, each left out of the room it
+    /// leads into. The Waterway Energy Tank's second door, into Kraid's refill room, would close a blue cap at (352, 48), on a
+    /// second screen the one-screen room does not have, which the wide view drew in the black beside the room (#5973).
+    /// </summary>
+    private static readonly HashSet<string> DoorsOfNoCap = new(StringComparer.Ordinal) { BrinstarDoorDefinitions.WaterwayEnergyTankToKraidRefill.Name };
+
     /// <summary>Every door, by its name.</summary>
     private readonly Dictionary<string, DoorDefinition> _doors = DoorDefinitions.Definitions.ToDictionary(door => door.Name, StringComparer.Ordinal);
 

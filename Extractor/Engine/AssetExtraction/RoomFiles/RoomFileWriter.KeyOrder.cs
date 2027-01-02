@@ -12,7 +12,7 @@ internal sealed partial class RoomFileWriter
     private static readonly Dictionary<string, string[]> KeyOrders = new(StringComparer.Ordinal)
     {
         ["part:actor_visual"] = ["kind", "at", "picture"],
-        ["part:door_cap"] = ["kind", "colour", "distance", "after", "held_shut_by", "closes_behind", "held_open_by", "shuts_once_clear", "plain_once", "present_when", "remembered_as"],
+        ["part:door_cap"] = ["kind", "colour", "distance", "after", "held_shut_by", "closes_behind", "held_open_by", "shuts_once_clear", "plain_once", "present_when", "remembered_as", "drawn_nowhere"],
         ["part:door_cap/held_open_by"] = ["all", "any"],
         ["part:door_cap/held_open_by/all[]"] = ["fact_recorded", "none"],
         ["part:door_cap/held_open_by/all[]/none[]"] = ["item_taken", "fact_recorded", "enemy_hurt", "enemies_killed"],
@@ -80,7 +80,7 @@ internal sealed partial class RoomFileWriter
         ["thing:bosses/mother_brain_turret.json/present_when/all[]/any[]/all[]"] = ["fact_recorded", "none"],
         ["thing:bosses/phantoon.json"] = ["definition", "at", "told_of_door", "told_of_room", "fight_music", "victory_music", "present_when", "always_active"],
         ["thing:bosses/ridley.json"] = ["definition", "at", "told_of_liquid", "told_of_arena", "fight_music", "victory_music", "present_when", "always_active"],
-        ["thing:bosses/spore_spawn.json"] = ["definition", "at", "told_of_room", "husk", "present_when", "always_active"],
+        ["thing:bosses/spore_spawn.json"] = ["definition", "at", "husk", "told_of_room", "present_when", "always_active"],
         ["thing:bosses/spore_spawn.json/present_when"] = ["none", "fact_recorded"],
         ["thing:camera_zone"] = ["kind", "at", "opens_to", "told_at_setup", "present_when"],
         ["thing:camera_zone/present_when"] = ["none", "fact_recorded", "all", "any"],
@@ -113,7 +113,7 @@ internal sealed partial class RoomFileWriter
         ["thing:enemies/armored_zoomer.json"] = ["definition", "at", "presses_left", "crawl_speed"],
         ["thing:enemies/atomic.json"] = ["definition", "at", "spin", "speed", "present_when", "look"],
         ["thing:enemies/atomic.json/present_when"] = ["none", "fact_recorded"],
-        ["thing:enemies/baby_metroid.json"] = ["definition", "at", "victim", "told_of_room", "told_of_view", "attack_music", "afterward_music", "arena_left", "always_active"],
+        ["thing:enemies/baby_metroid.json"] = ["definition", "at", "victim", "told_of_room", "attack_music", "afterward_music", "told_of_view", "arena_left", "always_active"],
         ["thing:enemies/baby_turtle.json"] = ["definition", "at", "starts_facing", "always_active", "group"],
         ["thing:enemies/beetom.json"] = ["definition", "at"],
         ["thing:enemies/boulder.json"] = ["definition", "at", "trigger_height", "trigger_reach", "drop_height", "breaks_on_landing", "rolls", "always_active"],

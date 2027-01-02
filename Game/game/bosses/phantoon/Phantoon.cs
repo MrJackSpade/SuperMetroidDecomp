@@ -35,7 +35,7 @@ namespace Game.Enemies;
 /// screen.
 /// </remarks>
 [ModOverridable]
-public partial class Phantoon : Boss
+public partial class Phantoon : Boss, Rooms.IShownAtRest, IFliesIntoRage
 {
     /// <inheritdoc/>
     public override PhantoonValues Values => (PhantoonValues)base.Values;

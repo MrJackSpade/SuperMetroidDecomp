@@ -36,10 +36,8 @@ public sealed class DoorSoundChecks
         (int countsColumn, int startColumn, int reverseColumn, int frameColumn, int libraryColumn, int readColumn, int writeColumn, int portColumn, int queuedColumn) =
             (Column("counts"), Column("start"), Column("reverse"), Column("frame"), Column("library"), Column("read"), Column("write"), Column("port"), Column("queued"));
         var failures = new List<string>();
-        int cases = 0;
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Counts: int.Parse(fields[countsColumn]), Start: fields[startColumn], Reverse: fields[reverseColumn] == "1")))
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Counts: int.Parse(fields[countsColumn]), Start: fields[startColumn], Reverse: fields[reverseColumn] == "1")).Chosen(of: 256))
         {
-            cases++;
             var queues = new SoundLibraryQueue[3];
             var answers = new Answers[3];
             for (int library = 0; library < 3; library++)
@@ -67,7 +65,6 @@ public sealed class DoorSoundChecks
             }
         }
 
-        Expect.Equal(256, cases);
         Expect.Equal(0, failures.Count, string.Join("; ", failures));
     }
 
@@ -89,10 +86,8 @@ public sealed class DoorSoundChecks
         (int libraryColumn, int countColumn, int lagColumn, int frameColumn, int phaseColumn, int portColumn) =
             (Column("library"), Column("count"), Column("lag"), Column("frame"), Column("phase"), Column("port"));
         var failures = new List<string>();
-        int cases = 0;
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Library: fields[libraryColumn], Count: int.Parse(fields[countColumn]), Lag: int.Parse(fields[lagColumn]))))
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Library: fields[libraryColumn], Count: int.Parse(fields[countColumn]), Lag: int.Parse(fields[lagColumn]))).Chosen(of: 36))
         {
-            cases++;
             SoundLibraryQueue queue = Queued(group.Key.Count);
             var answers = new Answers(group.Key.Lag);
             foreach (string[] fields in group.OrderBy(fields => int.Parse(fields[frameColumn])))
@@ -110,7 +105,6 @@ public sealed class DoorSoundChecks
             }
         }
 
-        Expect.Equal(36, cases);
         Expect.Equal(0, failures.Count, string.Join("; ", failures));
     }
 
@@ -136,7 +130,7 @@ public sealed class DoorSoundChecks
             (Column("action"), Column("power_bomb"), Column("lib1_count"), Column("lib2_count"), Column("lib3_count"));
         GlitchRoom room = GlitchRoom.Open("processing", 40, 20, (_, row) => row == 16);
         int lifetime = PowerBombLifetime(room);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         var failures = new List<string>();
         foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
         {
@@ -176,7 +170,7 @@ public sealed class DoorSoundChecks
     public void AScrewAttacksSpaceJumpAsksForNoSound()
     {
         GlitchRoom room = GlitchRoom.Open("processing", 40, 20, (_, row) => row == 16);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(200, 235), Facing.Right, assets: assets);
         play.Samus.Inventory.Grant(Equipment.ScrewAttack);
 

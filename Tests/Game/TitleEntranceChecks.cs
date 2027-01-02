@@ -10,10 +10,10 @@ namespace Game.Tests;
 public sealed class TitleEntranceChecks
 {
     /// <summary>The entrance, by its numbers as the game's data has them.</summary>
-    private static readonly TitleEntrance Entrance = new(Engine.Content.ContentLibrary.ForProject().Data<Rebirth.Values.Game.TitleEntranceData>(TitleEntrance.DataFile));
+    private static readonly TitleEntrance Entrance = new(ProjectContent.Library().Data<Rebirth.Values.Game.TitleEntranceData>(TitleEntrance.DataFile));
 
     /// <summary>The opening's scenes, by their numbers as the game's data has them.</summary>
-    private static readonly TitleCloseUps CloseUps = new(Engine.Content.ContentLibrary.ForProject().Data<Rebirth.Values.Game.TitleCloseUpsData>(TitleCloseUps.DataFile), Entrance);
+    private static readonly TitleCloseUps CloseUps = new(ProjectContent.Library().Data<Rebirth.Values.Game.TitleCloseUpsData>(TitleCloseUps.DataFile), Entrance);
 
     /// <summary>The update a second of the entrance falls on.</summary>
     /// <param name="seconds">How long after the entrance begins.</param>

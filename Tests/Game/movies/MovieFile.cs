@@ -11,26 +11,11 @@ namespace Game.Tests.Movies;
 /// </summary>
 public sealed class MovieFile
 {
-    /// <summary>The movie file of each trace, by the trace's name, from the repository's root.</summary>
-    private static readonly Dictionary<string, string> Files = new(StringComparer.Ordinal)
-    {
-        ["full-100-percent"] = "Tests/TestFixtures/full-100-percent/Super Metroid 100%.smv",
-        ["low-13-percent"] = "Tests/TestFixtures/low-13-percent/13_speedbooster.lsmv",
-        ["lowc"] = "Tests/TestFixtures/contributed-movies/lowc.smv",
-        // Recorded on Super Metroid Redux v1.5, played with the project's Redux mod (#5894).
-        ["redux"] = "Tests/TestFixtures/contributed-movies/Super Metroid Redux v1.5.smv",
-        // The same playthrough's later parts (#5917): from the file select's map after its death, and from the Wrecked Ship
-        // to the ending.
-        ["redux-2"] = "Tests/TestFixtures/contributed-movies/Super Metroid Redux v1.5 (2).smv",
-        ["redux-3"] = "Tests/TestFixtures/contributed-movies/Super Metroid Redux v1.5 (3).smv",
-        ["mother-brain-glitch"] = "Tests/TestFixtures/issue-1275-movies/mother brain glitch.smv",
-        ["ridley"] = "Tests/TestFixtures/issue-1266-ridley/Ridley fight showcase.smv",
-
-        // The owner's private glitch-demos recordings, as Snes9x 1.60 plays them (#4191): their snes9x-rr 1.51
-        // savestates rewritten as 1.60 ones, their input kept.
-        ["green-brinstar-floor-clip"] = "Tests/GlitchDemos/converted/green brin floor clip (snes9x 1.60, through 5200).smv",
-        ["grapple-speed-keep"] = "Tests/GlitchDemos/converted/grapplespeedkeep (snes9x 1.60).smv",
-    };
+    /// <summary>
+    /// The folders the repository's movies are kept under, from its root: the fixtures, and the owner's own recordings,
+    /// which are in a checkout only where they have been fetched.
+    /// </summary>
+    private static readonly string[] MovieFolders = ["Tests/TestFixtures", "Tests/GlitchDemos"];
 
     /// <summary>How much memory the cartridge keeps while switched off.</summary>
     private const int KeptBytes = 0x2000;
@@ -54,24 +39,33 @@ public sealed class MovieFile
     public int ButtonsOn(int frame) => _frames[frame];
 
     /// <summary>Reads the movie file of <paramref name="trace"/>, from the repository at <paramref name="repository"/>.</summary>
-    /// <exception cref="InvalidDataException">The file is not the movie the trace was made from, or is of a kind this does not read.</exception>
-    /// <param name="trace">The trace, whose name finds the file and whose digest of the movie the file must match.</param>
+    /// <exception cref="InvalidDataException">No movie of the repository's is the one the trace was made from, or it is of a kind this does not read.</exception>
+    /// <param name="trace">The trace, whose digest of the movie finds the file: the repository's movie with that SHA-256.</param>
     /// <param name="repository">The folder the files' paths begin from: the checkout, or a device's copy of the part of it needed.</param>
     public static MovieFile Of(MovieTrace trace, string repository)
     {
         ArgumentNullException.ThrowIfNull(trace);
-        if (!Files.TryGetValue(trace.Name, out string? relative))
-            throw new InvalidDataException($"No movie file is listed for the trace \"{trace.Name}\".");
-        byte[] bytes = File.ReadAllBytes(Path.Combine(repository, relative));
-        string sha = Convert.ToHexString(Sha256.Hash(bytes));
-        if (!string.Equals(sha, trace.MovieSha256, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"{relative} is not the movie the trace \"{trace.Name}\" was made from: its SHA-256 is {sha}.");
-        if (bytes.AsSpan(0, 4).SequenceEqual("SMV\x1a"u8))
-            return FromSnes9x(bytes);
-        if (bytes.AsSpan(0, 4).SequenceEqual("PK\x03\x04"u8))
-            return FromLsnes(bytes);
-        throw new InvalidDataException($"{relative} is neither a Snes9x nor an lsnes movie.");
+        // The trace's movie is the one of the repository's movies whose SHA-256 is the one the trace was made from.
+        foreach (string folder in MovieFolders.Select(folder => Path.Combine(repository, folder)).Where(Directory.Exists))
+        {
+            foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+                .Where(file => file.EndsWith(".smv", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".lsmv", StringComparison.OrdinalIgnoreCase))
+                .Order(StringComparer.Ordinal))
+            {
+                byte[] bytes = File.ReadAllBytes(file);
+                if (!string.Equals(Convert.ToHexString(Sha256.Hash(bytes)), trace.MovieSha256, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (bytes.AsSpan(0, 4).SequenceEqual("SMV\x1a"u8))
+                    return FromSnes9x(bytes);
+                if (bytes.AsSpan(0, 4).SequenceEqual("PK\x03\x04"u8))
+                    return FromLsnes(bytes);
+                throw new InvalidDataException($"{file} is neither a Snes9x nor an lsnes movie.");
+            }
+        }
+
+        throw new InvalidDataException($"No movie file in the repository has the SHA-256 {trace.MovieSha256} that the trace \"{trace.Name}\" was made from.");
     }
+
 
     /// <summary>A Snes9x movie of one controller: a 16-bit word a frame, and before them the cartridge's kept memory or a snapshot.</summary>
     /// <param name="movie">The whole of the <c>.smv</c> file.</param>

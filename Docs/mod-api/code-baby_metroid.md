@@ -103,6 +103,16 @@ Where its middle is from its prey's as it clamps on (on its prey).
 
 **Gives** x: number, y: number.
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered: the first picture of its hover, at the first beat of its pulse.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
+
 #### `self:step_doing(samus)`
 
 Plays one step of what it is doing. Returns whether the next step is to be played at once.
@@ -469,6 +479,16 @@ How far across the room its arena starts, in pixels; it wakes once the view's le
 Where its middle is from its prey's as it clamps on (on its prey).
 
 **Gives** x: number, y: number.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered: the first picture of its hover, at the first beat of its pulse.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
 
 #### `step_doing(self, samus)`
 

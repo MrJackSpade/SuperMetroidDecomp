@@ -105,7 +105,7 @@ public sealed class MoviePlayback : IDisposable
             {
                 if (!CartridgeSave.Holds(_file.KeptMemory, slot))
                     continue;
-                CartridgeSave save = CartridgeSave.OfSlot(_file.KeptMemory, slot, Engine.Content.ContentLibrary.ForProject());
+                CartridgeSave save = CartridgeSave.OfSlot(_file.KeptMemory, slot, ProjectContent.Library());
                 kept.Write(slot + 1, save.Data);
                 _ofFile[slot + 1] = (save.FileSettings, save.FileControls);
                 Console.WriteLine($"SAVED GAME in slot {slot + 1} of the cartridge: {save.Data.Room} at {save.Data.EntryPoint}, {save.Data.Facts.Count} facts, {save.Data.Explored.Count} cells explored.");
@@ -120,7 +120,7 @@ public sealed class MoviePlayback : IDisposable
             // file the choice begins on gives them until the movie takes one (TakeFile).
             int chosen = kept.ChosenSlot - 1;
             if (CartridgeSave.Holds(_file.KeptMemory, chosen))
-                CartridgeSave.OfSlot(_file.KeptMemory, chosen, Engine.Content.ContentLibrary.ForProject()).ApplySettings(Session.Options, Session.Configuration);
+                CartridgeSave.OfSlot(_file.KeptMemory, chosen, ProjectContent.Library()).ApplySettings(Session.Options, Session.Configuration);
             CarryAutoRun();
         }
         else
@@ -227,7 +227,7 @@ public sealed class MoviePlayback : IDisposable
         Engine.Content.InstalledMods mods = _mods is null ? Engine.Content.InstalledMods.None : new Engine.Content.InstalledMods(_mods, _definition.IsLookOrSound);
         _controller = new MovieController();
         _loop = new GameLoop { Name = "MovieLoop" };
-        _loop.Start(_definition, _controller, Engine.Content.ContentLibrary.ForProject(), mods, new SaveFile(_saves, _definition.SaveSlots), options);
+        _loop.Start(_definition, _controller, ProjectContent.Library(), mods, new SaveFile(_saves, _definition.SaveSlots), options);
         if (mods.AllSetAside.Any())
             throw new InvalidOperationException("The movie's mods are not all laid: " + string.Join("; ", mods.AllSetAside));
         _host.AddChild(_loop);

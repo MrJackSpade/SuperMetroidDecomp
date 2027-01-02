@@ -42,4 +42,10 @@ public sealed partial class OumValues : EnemyValues, IFollowsSpeedCurve
     public string SpeedCurveFile { get; set; } = "";
     /// <summary>The poses of its colliders, each by its name.</summary>
     public Dictionary<string, ColliderPoseData> Poses { get; set; } = [];
+
+    /// <summary>
+    /// For each pose, by each part that only shoves, the place and radii its touch reads as the Oum's asking whether Samus
+    /// stands on it. A part not named, the jet's, asks by the Oum's own body.
+    /// </summary>
+    public Dictionary<string, Dictionary<string, OumStoodOnData>> StoodOnReads { get; set; } = [];
 }

@@ -47,7 +47,7 @@ namespace Game.Enemies;
 /// from its own place. All its places are in the room's own pixels.
 /// </remarks>
 [ModOverridable]
-public partial class Draygon : Boss
+public partial class Draygon : Boss, IDiesOfCurrent
 {
     /// <inheritdoc/>
     public override DraygonValues Values => (DraygonValues)base.Values;
@@ -352,9 +352,14 @@ public partial class Draygon : Boss
         if (Room.Player is not IGrapples { LineHolds: true } || Updates % Values.GrappleShockEvery != 0)
             return;
         Health.Take(Math.Min(Values.GrappleShockDamage, Health.Current));
-        if (Health.IsEmpty)
-            BeginDeath();
+        if (!Health.IsEmpty)
+            return;
+        DiedOfCurrent = true;
+        BeginDeath();
     }
+
+    /// <summary>Whether the current of a live wire, through Samus's grapple beam, emptied its health.</summary>
+    public virtual bool DiedOfCurrent { get; protected set; }
 
     /// <summary>The ways its eye looks, clockwise from up, each the middle of its quarter of the turn.</summary>
     private static readonly string[] EyeWays = ["up", "right", "down", "left"];

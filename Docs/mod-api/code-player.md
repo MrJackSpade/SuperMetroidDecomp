@@ -739,6 +739,14 @@ Lets the player go from `grip`, by their struggle or by what held them: they sta
 | --- | --- | --- |
 | `grip` | something of the game's own, to keep and to give back | The grip that lets go or was broken. |
 
+#### `self:end_grip(grip)`
+
+Frees the player from `grip` and does nothing else: what lets them go so puts them in whatever it has them do itself, as a release that sets a pose of its own does. A grip that no longer holds them frees nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `grip` | something of the game's own, to keep and to give back | The grip that lets go. |
+
 #### `self:struggle_in_grip()`
 
 Tries the player's struggle against the grip that holds them, once they have moved on an update, whatever they do in it: free, they stand.
@@ -2523,6 +2531,51 @@ What this update's input asked of `state`, which is about to move the player. A 
 
 Settles the player where this update's movement left them, before any change of state takes effect: they stand on what is under them, land, are moved by the blocks they are in, splash, and take the room's ongoing damage. A hurt taken here interrupts them on this same update.
 
+#### `self:speed_across_as_update_began()`
+
+The player's speed across as this update began, before the blocks they are in did anything to it: what the input is weighed against where the game decides a pose by the player's momentum before its blocks take it, as the cartridge's input handling comes before the reactions of the blocks Samus is in ($90:E90F, $94:9B60).
+
+**Gives** number.
+
+#### `self:set_speed_across_as_update_began(speed_across_as_update_began)`
+
+Sets it: the player's speed across as this update began, before the blocks they are in did anything to it: what the input is weighed against where the game decides a pose by the player's momentum before its blocks take it, as the cartridge's input handling comes before the reactions of the blocks Samus is in ($90:E90F, $94:9B60).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `speed_across_as_update_began` | number | The player's speed across as this update began, before the blocks they are in did anything to it: what the input is weighed against where the game decides a pose by the player's momentum before its blocks take it, as the cartridge's input handling comes before the reactions of the blocks Samus is in ($90:E90F, $94:9B60). |
+
+#### `self:tried_to_move_across()`
+
+Whether a move of the player's own across on this update set out to go anywhere, what carries them included. One of nothing, as a player at rest makes, meets no wall beside them: the cartridge tries no collision for a move of nothing ($94:971E), so what is touched by being run into is not touched by one who stands against it.
+
+**Gives** boolean.
+
+#### `self:set_tried_to_move_across(tried_to_move_across)`
+
+Sets it: whether a move of the player's own across on this update set out to go anywhere, what carries them included. One of nothing, as a player at rest makes, meets no wall beside them: the cartridge tries no collision for a move of nothing ($94:971E), so what is touched by being run into is not touched by one who stands against it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `tried_to_move_across` | boolean | Whether a move of the player's own across on this update set out to go anywhere, what carries them included. One of nothing, as a player at rest makes, meets no wall beside them: the cartridge tries no collision for a move of nothing ($94:971E), so what is touched by being run into is not touched by one who stands against it. |
+
+#### `self:tile_stood_on()`
+
+The one tile of the ground that stopped a move down of the player's own on the latest update, in room pixels: the first of those under them that the move, tried where it ends, met, from the side its moves are tried from (tries from right). Null when none did, or it was no single tile. What the player's feet meet so, and not all they stand over, is what asks this.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
+
+#### `self:set_tile_stood_on(left?, top?, width?, height?)`
+
+Sets it: the one tile of the ground that stopped a move down of the player's own on the latest update, in room pixels: the first of those under them that the move, tried where it ends, met, from the side its moves are tried from (tries from right). Null when none did, or it was no single tile. What the player's feet meet so, and not all they stand over, is what asks this.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `left` | whole number; may be left out | The one tile of the ground that stopped a move down of the player's own on the latest update, in room pixels: the first of those under them that the move, tried where it ends, met, from the side its moves are tried from (tries from right). Null when none did, or it was no single tile. What the player's feet meet so, and not all they stand over, is what asks this. |
+| `top` | whole number; may be left out | The one tile of the ground that stopped a move down of the player's own on the latest update, in room pixels: the first of those under them that the move, tried where it ends, met, from the side its moves are tried from (tries from right). Null when none did, or it was no single tile. What the player's feet meet so, and not all they stand over, is what asks this. |
+| `width` | whole number; may be left out | The one tile of the ground that stopped a move down of the player's own on the latest update, in room pixels: the first of those under them that the move, tried where it ends, met, from the side its moves are tried from (tries from right). Null when none did, or it was no single tile. What the player's feet meet so, and not all they stand over, is what asks this. |
+| `height` | whole number; may be left out | The one tile of the ground that stopped a move down of the player's own on the latest update, in room pixels: the first of those under them that the move, tried where it ends, met, from the side its moves are tried from (tries from right). Null when none did, or it was no single tile. What the player's feet meet so, and not all they stand over, is what asks this. |
+
 #### `self:on_landed()`
 
 Called as the player comes down onto the ground. The engine's player leaves its landing effect at its feet, if its scene names one.
@@ -4065,13 +4118,14 @@ Makes one, for `change_state` or an answer that wants one: A jump, from its star
 
 **Gives** jumping_state: it, not begun.
 
-#### `self:make_jumping_state_with_stance(stance)`
+#### `self:make_jumping_state_with_stance_and_keeps_steering(stance, keeps_steering?)`
 
 Makes one, for `change_state` or an answer that wants one: A jump, from its start until the player lands: it keeps the jump's own move values through its rise and its fall. A jump from the ground may first gather itself, moving nothing. Letting go of the jump while rising cuts the rise short; steering against the way the player faces turns them in the air.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `stance` | something of the game's own, to keep and to give back | The stance it begins in, whose aim becomes the player's. |
+| `keeps_steering` | boolean; may be left out | Whether the player goes on steered or unsteered as they were, as a jump that takes over the moving of a player already shown in that stance does; otherwise the steering is set afresh as the stance is taken up. |
 
 **Gives** jumping_state: it, not begun.
 
@@ -5225,6 +5279,14 @@ Lets the player go from `grip`, by their struggle or by what held them: they sta
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `grip` | something of the game's own, to keep and to give back | The grip that lets go or was broken. |
+
+#### `end_grip(self, grip)`
+
+Frees the player from `grip` and does nothing else: what lets them go so puts them in whatever it has them do itself, as a release that sets a pose of its own does. A grip that no longer holds them frees nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `grip` | something of the game's own, to keep and to give back | The grip that lets go. |
 
 #### `struggle_in_grip(self)`
 
@@ -6831,6 +6893,24 @@ What this update's input asked of `state`, which is about to move the player. A 
 #### `settle_after_moving(self)`
 
 Settles the player where this update's movement left them, before any change of state takes effect: they stand on what is under them, land, are moved by the blocks they are in, splash, and take the room's ongoing damage. A hurt taken here interrupts them on this same update.
+
+#### `speed_across_as_update_began(self)`
+
+The player's speed across as this update began, before the blocks they are in did anything to it: what the input is weighed against where the game decides a pose by the player's momentum before its blocks take it, as the cartridge's input handling comes before the reactions of the blocks Samus is in ($90:E90F, $94:9B60).
+
+**Gives** number.
+
+#### `tried_to_move_across(self)`
+
+Whether a move of the player's own across on this update set out to go anywhere, what carries them included. One of nothing, as a player at rest makes, meets no wall beside them: the cartridge tries no collision for a move of nothing ($94:971E), so what is touched by being run into is not touched by one who stands against it.
+
+**Gives** boolean.
+
+#### `tile_stood_on(self)`
+
+The one tile of the ground that stopped a move down of the player's own on the latest update, in room pixels: the first of those under them that the move, tried where it ends, met, from the side its moves are tried from (tries from right). Null when none did, or it was no single tile. What the player's feet meet so, and not all they stand over, is what asks this.
+
+**Gives** left: whole number or nil, top: whole number or nil, width: whole number or nil, height: whole number or nil.
 
 #### `on_landed(self)`
 

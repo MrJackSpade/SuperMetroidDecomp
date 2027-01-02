@@ -16,10 +16,16 @@ public partial class PauseScreen
     /// <summary>The letters of the settings' plate; null until they are first asked for.</summary>
     private LetterFont? _settingsLetters;
 
-    /// <summary>The bar as the menus are drawn now: the settings can change that while the screen is up.</summary>
-    private Bar BarNow => Menus.MainMenu.Drawn(Session) ? _settingsBar ??= new SettingsBar(this) : s_bar;
+    /// <summary>
+    /// The bar as the menus are drawn now: the settings can change that while the screen is up. While a movie is played it
+    /// is the cartridge's own, whatever the menus' look.
+    /// </summary>
+    private Bar BarNow => Settings.CartridgePlay.PlaysMovie(Session) ? s_cartridgeBar
+        : Menus.MainMenu.Drawn(Session) ? _settingsBar ??= new SettingsBar(this) : s_bar;
 
     private static readonly Bar s_bar = new();
+
+    private static readonly CartridgeBar s_cartridgeBar = new();
 
     private SettingsBar? _settingsBar;
 
@@ -48,6 +54,24 @@ public partial class PauseScreen
 
         /// <summary>Shows the plate that names the options at <paramref name="at"/> in <paramref name="parent"/>, where the bar has one of its own; whether it did.</summary>
         public virtual bool ShowsOptionsPlate(Node2D parent, Vector2 at) => false;
+    }
+
+    /// <summary>
+    /// The bar while a movie is played: the cartridge's, whose L turns to the page before and R to the page after, none
+    /// beyond either end, and which has no options among its pages. The owner's decision, #5917: "Cartridge pages in
+    /// movies"; TAS SYNC keeps the options a page of the ring.
+    /// </summary>
+    private sealed class CartridgeBar : Bar
+    {
+        /// <inheritdoc/>
+        public override void AddOptions(List<Named> ring)
+        {
+        }
+
+        /// <summary>The pages before and after, none past the ring's ends.</summary>
+        /// <inheritdoc/>
+        public override (Named? Left, Named? Right) Sides(List<Named> ring, int at, Named next) =>
+            (at > 0 ? ring[at - 1] : null, at < ring.Count - 1 ? ring[at + 1] : null);
     }
 
     /// <summary>The bar with the menus' modern look: L is the settings' own on every page, and drops them over the page it is pressed on.</summary>

@@ -24,7 +24,7 @@ public sealed class StatueHallPictureChecks
     [Check]
     public void TheGuardiansBehindTheRoomAreWholeFiguresInEveryLook()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         Dictionary<string, StatueData> statues = content.Data<StatueHallData>(HallFile).Statues;
         foreach ((string guardian, int glowing, int letGo) in new[] { ("kraid", 3414, 3414), ("draygon", 3198, 3189) })
         {
@@ -41,7 +41,7 @@ public sealed class StatueHallPictureChecks
     [Check]
     public void ASparkIsOneDrawingTurned()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach ((string guardian, StatueData statue) in content.Data<StatueHallData>(HallFile).Statues)
         {
             List<TimelineStepData> steps = content.Data<TimelineData>(statue.Particle).Steps;
@@ -54,7 +54,7 @@ public sealed class StatueHallPictureChecks
     [Check]
     public void TheFourGuardiansHaveOneSoul()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach ((string guardian, StatueData statue) in content.Data<StatueHallData>(HallFile).Statues)
             Expect.Equal("rooms/tourian_statue_hall/soul.json", statue.Soul, guardian);
         TimelineData soul = content.Data<TimelineData>("rooms/tourian_statue_hall/soul.json");

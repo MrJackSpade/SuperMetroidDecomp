@@ -39,7 +39,7 @@ public sealed class ShotChecks
             (Column("generation"), Column("visible"), Column("frame"), Column("id"), Column("health"), Column("events"));
         var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Generation: int.Parse(cells[generationColumn]), Visible: int.Parse(cells[visibleColumn]))).ToList();
         Expect.Equal(14, cases.Count);
-        foreach (var group in cases)
+        foreach (var group in cases.Chosen())
         {
             (int generation, int visible) = group.Key;
             string label = $"generation {generation}, in view {visible}";
@@ -96,7 +96,7 @@ public sealed class ShotChecks
             (Column("delay"), Column("frame"), Column("health"), Column("secondaryId"), Column("events"));
         var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => int.Parse(cells[delayColumn])).ToList();
         Expect.Equal(9, cases.Count);
-        foreach (var group in cases)
+        foreach (var group in cases.Chosen())
         {
             int delay = group.Key;
             string label = $"the second shot on update {delay}";
@@ -206,7 +206,7 @@ public sealed class ShotChecks
     /// Metroid from a population entry of its own. The blasts meet it on 96, 144, 441, 489 and 786; the fifth kills it,
     /// and with the random number at 1 it leaves a Power Bomb, at 2 to 4 energy.
     /// </summary>
-    [Check(SplitsCases = true)]
+    [Check]
     public void MetroidPowerBombFarmingMatchesTheCartridge()
     {
         Enemy? metroid = null;
@@ -354,8 +354,8 @@ public sealed class ShotChecks
         string[] header = lines[0].Split(',');
         var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Left: cells[0] == "1", Beam: int.Parse(cells[1]))).ToList();
         Expect.Equal(6, cases.Count);
-        using var assets = new GlitchAssets();
-        foreach (var group in cases)
+        var assets = new GlitchAssets();
+        foreach (var group in cases.Chosen())
         {
             (bool left, int beam) = group.Key;
             int targets = left ? 63 : 0;
@@ -397,8 +397,8 @@ public sealed class ShotChecks
         int[] widths = [144, 128, 64], heights = [80, 16, 192], originsX = [2260, 2004, 38], originsY = [546, 34, 1606], targets = [0x1561, 0x301, 0x2981];
         var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Room: int.Parse(cells[0]), Beam: int.Parse(cells[1]), Offset: int.Parse(cells[2]))).ToList();
         Expect.Equal(27, cases.Count);
-        using var assets = new GlitchAssets();
-        foreach (var group in cases)
+        var assets = new GlitchAssets();
+        foreach (var group in cases.Chosen())
         {
             (int index, int beam, int offset) = group.Key;
             bool left = index == 2;

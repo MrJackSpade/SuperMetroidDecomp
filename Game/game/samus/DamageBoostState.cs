@@ -75,10 +75,15 @@ public partial class DamageBoostState : PlayerState, IPlayerLook
             _knockbackLeft = Countdown.Of(updates);
     }
 
-    /// <summary>The boost lasts while the jump and the way it carries her are the first of its chords held.</summary>
+    /// <summary>
+    /// The boost lasts while the jump and the way it carries her are the first of its chords held, and through the last
+    /// update of the knockback it was begun in, however it is let go: on that update the cartridge's knockback, its time
+    /// run out, is not yet over and holds her pose against her input, so she lets the boost go only on the update after
+    /// ($18AA, $0A52).
+    /// </summary>
     /// <param name="owner">Samus, by what she holds.</param>
     /// <returns>The boost where it goes on; null where it was let go.</returns>
-    public override PlayerState? Asked(Player owner) => FirstChord(owner) == _toward ? this : null;
+    public override PlayerState? Asked(Player owner) => FirstChord(owner) == _toward || _knockbackLeft.Remaining == 1 ? this : null;
 
     /// <summary>
     /// Let go, she faces the way she did before the boost and jumps on, aiming level: steering that way where the

@@ -81,13 +81,13 @@ internal static class NewRoom
     private static JsonObject Plain(ModProject project, string area, string layout)
     {
         string? music = project.Rooms.Where(room => project.Room(room).Text("area") == area)
-            .SelectMany(room => (project.Room(room)["versions"] as JsonObject)?.Members.Select(version => ((JsonObject)version.Value).Text("music")) ?? [])
+            .SelectMany(room => (project.Room(room)["versions"] as JsonObject)?.Members.Select(state => ((JsonObject)state.Value).Text("music")) ?? [])
             .Where(name => name.Length > 0).GroupBy(name => name).OrderByDescending(each => each.Count()).FirstOrDefault()?.Key;
-        JsonObject version = new JsonObject().Add("layout_file", new JsonText(layout)).Add("keeps_music", new JsonBoolean(true));
+        JsonObject state = new JsonObject().Add("layout_file", new JsonText(layout)).Add("keeps_music", new JsonBoolean(true));
         if (music is not null)
-            version = version.With("music", new JsonText(music));
+            state = state.With("music", new JsonText(music));
         return new JsonObject().Add("area", new JsonText(area)).Add("map_cell", JsonEdit.List(0, 0)).Add("map_cells", new JsonArray([]))
-            .Add("versions", new JsonObject().Add("otherwise", version))
+            .Add("versions", new JsonObject().Add("otherwise", state))
             .Add("player_in_view", JsonEdit.List(96, 160)).Add("view_above_while_rising", new JsonNumber(160))
             .Add("things", new JsonObject().Add("Terrain", new JsonObject().Add("kind", new JsonText("terrain")).Add("layout_file", new JsonText(layout))));
     }
@@ -119,7 +119,7 @@ internal static class NewRoom
             things.Add(name, thing);
         }
 
-        JsonObject? last = (from["versions"] as JsonObject)?.Members.Select(version => version.Value).OfType<JsonObject>().LastOrDefault();
+        JsonObject? last = (from["versions"] as JsonObject)?.Members.Select(state => state.Value).OfType<JsonObject>().LastOrDefault();
         return from.With("things", things).With("versions", new JsonObject().Add("otherwise",
             (last ?? new JsonObject()).Without("when").Without("patches").With("layout_file", new JsonText(layout))));
     }

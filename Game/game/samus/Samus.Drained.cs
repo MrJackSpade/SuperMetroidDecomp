@@ -109,6 +109,7 @@ public partial class Samus
         Inventory.Lose(amount, 1);
         if (left >= 2)
             return;
-        Follower?.DrainedOfLast(amount);
+        foreach (ISamusFollower follower in Followers)
+            follower.DrainedOfLast(amount);
     }
 }

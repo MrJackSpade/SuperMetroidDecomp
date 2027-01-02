@@ -135,7 +135,7 @@ Takes back a landing this update's move made, for what takes the player in its p
 
 #### `self:land(owner)`
 
-Comes down: a low form that can jump, with the jump held, jumps again at once; one coming down fast enough bounces, and bounces once more, lower; otherwise it is on the ground, at rest across.
+Comes down: a low form that can jump, with the jump held, jumps again at once, moving as it moved before: a jump of its own again, or a fall, as the cartridge's ball keeps its pose as it jumps again ($91:F25E); one coming down fast enough bounces, and bounces once more, lower; otherwise it is on the ground, at rest across.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -491,7 +491,7 @@ Takes back a landing this update's move made, for what takes the player in its p
 
 #### `land(self, owner)`
 
-Comes down: a low form that can jump, with the jump held, jumps again at once; one coming down fast enough bounces, and bounces once more, lower; otherwise it is on the ground, at rest across.
+Comes down: a low form that can jump, with the jump held, jumps again at once, moving as it moved before: a jump of its own again, or a fall, as the cartridge's ball keeps its pose as it jumps again ($91:F25E); one coming down fast enough bounces, and bounces once more, lower; otherwise it is on the ground, at rest across.
 
 | Given | Written as | What it is |
 | --- | --- | --- |

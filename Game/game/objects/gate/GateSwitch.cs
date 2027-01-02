@@ -21,7 +21,7 @@ namespace Game.Objects;
 /// visual stands. It looks the same however often it is struck.
 /// </remarks>
 [ModOverridable]
-public partial class GateSwitch : Barrier
+public partial class GateSwitch : Barrier, Rooms.IShownAtRest
 {
     /// <summary>Its colour.</summary>
     [Export]
@@ -57,6 +57,17 @@ public partial class GateSwitch : Barrier
             PixelRect onLeft = collider.Rect;
             collider.Rect = new PixelRect(2 * middle - onLeft.Right, onLeft.Top, onLeft.Width, onLeft.Height);
         }
+    }
+
+    /// <summary>What it shows as its room is entered: its colour's look, turned to its side of the gate.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The picture.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        ActorVisual visual = GetNode<ActorVisual>("Visual");
+        visual.Turned = Side == Facing.Right ? PictureTurn.FlipX : PictureTurn.None;
+        return [Rooms.RestPicture.Of(content, visual, TimelineSet.From(DataFile, Values.Timelines).Get(ColourName).Steps[0])];
     }
 
     /// <inheritdoc/>

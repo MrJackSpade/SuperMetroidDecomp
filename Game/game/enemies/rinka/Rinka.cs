@@ -17,7 +17,7 @@ namespace Game.Enemies;
 /// It plays "life", whose cue "hide" keeps it unseen and harmless while it forms and "fire" brings it out to take aim.
 /// </remarks>
 [ModOverridable]
-public partial class Rinka : Enemy, IReachedByBlast
+public partial class Rinka : Enemy, IReachedByBlast, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override RinkaValues Values => (RinkaValues)base.Values;
@@ -118,6 +118,15 @@ public partial class Rinka : Enemy, IReachedByBlast
         if (Quiet)
             AlwaysActive = true;
         BeginForming();
+    }
+
+    /// <summary>What it shows once it has formed: the first picture of its life.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The picture.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Visual"), Timelines.Get("life").Steps.First(step => step.Picture.Length > 0))];
     }
 
     /// <summary>Starts its life over where it stands: hidden, forming.</summary>

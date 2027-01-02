@@ -68,11 +68,12 @@ internal sealed class ModProject
     /// <summary>A mod with nothing in it yet.</summary>
     /// <param name="definition">The game.</param>
     /// <param name="folder">The folder it is worked on in, which is its alone.</param>
-    public ModProject(GameDefinition definition, string folder)
+    /// <param name="content">The game's files with nothing laid over them, the project's own to lay the mod over.</param>
+    public ModProject(GameDefinition definition, string folder, ContentLibrary content)
     {
         _folder = folder;
         Definition = definition;
-        Content = ContentLibrary.ForProject();
+        Content = content;
         Game = Content.WithNothingLaid();
         _gameRooms = [.. Game.Rooms];
         _glows = new(() => new GlowPictures(Game));
@@ -266,10 +267,10 @@ internal sealed class ModProject
         return read;
     }
 
-    /// <summary>The layouts a room is drawn with, that of each of its versions and of its terrain, each once.</summary>
+    /// <summary>The layouts a room is drawn with, that of each of its states and of its terrain, each once.</summary>
     public static IReadOnlyList<string> LayoutsOf(JsonObject room) =>
     [
-        .. ((room["versions"] as JsonObject)?.Members.Select(version => (version.Value as JsonObject)?.Text("layout_file") ?? "") ?? [])
+        .. ((room["versions"] as JsonObject)?.Members.Select(state => (state.Value as JsonObject)?.Text("layout_file") ?? "") ?? [])
             .Concat(((room["things"] as JsonObject)?.Members ?? []).Select(thing => thing.Value as JsonObject).Where(thing => thing?.Text("kind") == "terrain").Select(thing => thing!.Text("layout_file")))
             .Where(path => path.Length > 0).Distinct(),
     ];

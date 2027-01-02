@@ -73,7 +73,7 @@ public partial class DeathMode : GameMode, Engine.Core.ITakes<Compatibility.Shar
     /// </summary>
     private static readonly PlayTerms TimeStandingStill = new()
     {
-        PlayerMayDie = false, PlayerMayBeSaved = false, MayPause = false, ServicesMayTakeOver = false, CountsPlayTime = false,
+        PlayerMayDie = false, PlayerMayBeSaved = false, MayPause = false, MayConverse = false, ServicesMayTakeOver = false, CountsPlayTime = false,
     };
 
     /// <summary>The updates her suit has been breaking up for after the one it began on, all of them once it has; none until it begins. A look of the HUD is told it (#5311).</summary>

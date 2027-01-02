@@ -81,6 +81,9 @@ public partial class SamusSuitLight : Node2D
     /// <summary>The colour the light starts in and the one it settles to, by the suit's name.</summary>
     private readonly Dictionary<string, (int[] Starts, int[] Settles)> _suits = new(StringComparer.Ordinal);
 
+    /// <summary>The music each suit's light asks for again as it goes out, by the suit's name; a suit not here asks for none.</summary>
+    private readonly Dictionary<string, string> _musicAsItEnds = new(StringComparer.Ordinal);
+
     /// <summary>What the light is doing, each stage of it a state of its own.</summary>
     private readonly StateMachine<SamusSuitLight> _stage;
 
@@ -132,8 +135,13 @@ public partial class SamusSuitLight : Node2D
         (_whitening, _settling, _fullLevel) = (data.Whitening, data.Settling, data.FullLevel);
         _white = Levels(data.White);
         _suits.Clear();
+        _musicAsItEnds.Clear();
         foreach ((string suit, SuitLevelsData colours) in data.Suits)
+        {
             _suits[suit] = (Levels(colours.Starts), Levels(colours.Settles));
+            if (colours.MusicAsItEnds is { } music)
+                _musicAsItEnds[suit] = music;
+        }
         ReadFlair(data.Flair);
         Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
         ZIndex = RoomDepth.Overlay;
@@ -150,12 +158,16 @@ public partial class SamusSuitLight : Node2D
         (_waited, _covered, _left, _right, _speed) = (0, 0, 0, 0, _startSpeed);
         _stage.ChangeTo(new Waiting());
         (_colour, _settlesTo) = ([.. colours.Starts], colours.Settles);
+        MusicAsItEnds = _musicAsItEnds.GetValueOrDefault(suit);
         _beam = (Shape.None, 0, 0, 0);
         BeginFlair();
     }
 
     /// <summary>Whether the light has gone out, which ends the collecting of the suit.</summary>
     public bool IsDone => _stage.Current is Done;
+
+    /// <summary>The music the light of the suit begun asks for again as it goes out; none for one that asks for none.</summary>
+    public string? MusicAsItEnds { get; private set; }
 
     /// <summary>
     /// The count the cartridge's light keeps in the word a crystal flash counts its drains on: nought as it waits and

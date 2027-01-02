@@ -118,7 +118,8 @@ internal sealed partial class RoomFileWriter
     {
         List<(RoomStateCondition? Condition, RoomStateSettings State)> versions = VersionsOf(room);
         RoomStateSettings basis = Choice(room).Default;
-        DoorDefinition[] doorsIn = [.. _doorOrder.Where(door => door.DestinationRoom == room)];
+        // The doors in whose caps the room has: none of a door that never shows its cap.
+        DoorDefinition[] doorsIn = [.. _doorOrder.Where(door => door.DestinationRoom == room && !DoorsOfNoCap.Contains(door.Name))];
         // Each thing by its signature, which says it and all it names, in the order first placed.
         var merged = new Dictionary<string, Merged>(StringComparer.Ordinal);
         // The default version's things come first, in the order it lists them; the order enemies are listed in is the order they act in.
@@ -240,8 +241,8 @@ internal sealed partial class RoomFileWriter
                     power.Add(new RoomFields
                     {
                         ["hears"] = "power_" + step.ToString(CultureInfo.InvariantCulture),
-                        ["recolours_as"] = "PhantoonPower", ["recolour_steps"] = EngineAssetWriter.PhantoonPowerFile, ["recolour_step"] = step,
-                    });
+                        ["recolours_as"] = "PhantoonPower", ["recolour_steps"] = EngineAssetWriter.PhantoonPowerFile,
+                    }.ThenUnlessNought("recolour_step", step));
                 }
 
                 Placed changes = Placed.Kinded("relay", "PhantoonRoom").With("rules", power);
@@ -611,7 +612,7 @@ internal sealed partial class RoomFileWriter
                     // step's number: hidden is the file's first step, and each step of the reveal follows it.
                     var arenaRules = new List<object>
                     {
-                        new RoomFields { ["hears"] = "hidden", ["recolours_as"] = "RidleyArena", ["recolour_steps"] = EngineAssetWriter.RidleyArenaFile, ["recolour_step"] = 0 },
+                        new RoomFields { ["hears"] = "hidden", ["recolours_as"] = "RidleyArena", ["recolour_steps"] = EngineAssetWriter.RidleyArenaFile },
                     };
                     for (int step = 0; step < EngineAssetWriter.RidleyArenaRevealSteps; step++)
                     {
@@ -796,8 +797,8 @@ internal sealed partial class RoomFileWriter
                 sporeSpawnRules.Add(new RoomFields
                 {
                     ["hears"] = "hardening_" + step.ToString(CultureInfo.InvariantCulture),
-                    ["recolours_as"] = "SporeSpawn", ["recolour_steps"] = EngineAssetWriter.SporeSpawnHardeningFile, ["recolour_step"] = step,
-                });
+                    ["recolours_as"] = "SporeSpawn", ["recolour_steps"] = EngineAssetWriter.SporeSpawnHardeningFile,
+                }.ThenUnlessNought("recolour_step", step));
             }
 
             Placed changes = Placed.Kinded("relay", "SporeSpawnRoom").With("rules", sporeSpawnRules);
@@ -905,8 +906,8 @@ internal sealed partial class RoomFileWriter
                     changed.Add(new RoomFields
                     {
                         ["hears"] = $"backdrop_{fade}_" + step.ToString(CultureInfo.InvariantCulture),
-                        ["recolours_as"] = "KraidBackdrop", ["recolour_steps"] = EngineAssetWriter.KraidBackdropFile(fade), ["recolour_step"] = step,
-                    });
+                        ["recolours_as"] = "KraidBackdrop", ["recolour_steps"] = EngineAssetWriter.KraidBackdropFile(fade),
+                    }.ThenUnlessNought("recolour_step", step));
                 }
             }
 
@@ -1001,8 +1002,8 @@ internal sealed partial class RoomFileWriter
             rules.Add(new RoomFields
             {
                 ["hears"] = "flash_" + image.ToString(CultureInfo.InvariantCulture),
-                ["recolours_as"] = flashed, ["recolour_steps"] = EngineAssetWriter.MotherBrainRoomFlashFile, ["recolour_step"] = image,
-            });
+                ["recolours_as"] = flashed, ["recolour_steps"] = EngineAssetWriter.MotherBrainRoomFlashFile,
+            }.ThenUnlessNought("recolour_step", image));
         }
 
         // The acid lies still once her brain has come to rest on the floor, and the room keeps its steady grey in place of the
@@ -1014,7 +1015,7 @@ internal sealed partial class RoomFileWriter
         });
         // Her room's lights go out as the giant Metroid is struck its last, and come back a step at a time: the lights out is the
         // file's first step, and each step of their coming back follows it.
-        rules.Add(new RoomFields { ["hears"] = "lights_out", ["recolours_as"] = lit, ["recolour_steps"] = EngineAssetWriter.MotherBrainRoomLightsFile, ["recolour_step"] = 0 });
+        rules.Add(new RoomFields { ["hears"] = "lights_out", ["recolours_as"] = lit, ["recolour_steps"] = EngineAssetWriter.MotherBrainRoomLightsFile });
         for (int step = 0; step < EngineAssetWriter.MotherBrainLightsBackSteps; step++)
         {
             rules.Add(new RoomFields

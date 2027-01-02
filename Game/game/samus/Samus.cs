@@ -133,8 +133,11 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
     /// <summary>The jump from the ground she is in while it gathers itself; none once it has gathered.</summary>
     private JumpingState? _gatheringJump;
 
-    /// <summary>What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.</summary>
-    internal virtual ISamusFollower? Follower { get; set; }
+    /// <summary>
+    /// Those that go by what happens to her: the controls, which find her as she comes into a room, and the achievements. She
+    /// tells each of them and asks nothing of any.
+    /// </summary>
+    internal virtual List<ISamusFollower> Followers { get; } = [];
 
     /// <summary>Whether she is in a spin jump.</summary>
     public virtual bool IsSpinJumping => State is SpinJumpingState;
@@ -763,6 +766,12 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
         // hit sent it.
         if (from is MoonwalkingState && to is KnockedBackState)
             Facing = Facing.Opposite();
+
+        // A turn in the air that ends of itself into a jump's pose hands a fresh press of the attack to the next update's
+        // firing too, as a jump's pose taken up asked for does (Entering): the cartridge's change of pose out of the turn
+        // keeps the press for its next shot however the turn ended ($91:F5E6, $0B5E).
+        if (from is AirTurningState && to is JumpingState && IsShotPressed(Input))
+            _shotHanded = true;
     }
 
     /// <summary>
@@ -853,7 +862,7 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
 
         // A run taken up afresh starts its stride again.
         if (!alreadyRunning && Values.RunStrideUpdates.Length > 0)
-            (_strideAt, _strideLeft) = (0, Values.RunStrideUpdates[0] + PictureHold(asChangeBegins: true));
+            BeginStridePicture(0, Values.RunStrideUpdates[0] + PictureHold(asChangeBegins: true));
 
         // A run that goes on with nothing asked of it stays in the pose it has: fire held with no way held brings no
         // arm out, so that fire held with a way afterwards still does, and steps her on for it. A run taken up out of
@@ -906,8 +915,14 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
     /// <summary>A wall she runs into leaves her in the wall-stop pose, whose input is asked in its own order.</summary>
     protected internal override PlayerState StoppedByWall() => WallStoppedState.Of(this);
 
-    /// <summary>She has run into a wall once she moves in the wall-stop pose: from the update after the wall stopped her.</summary>
-    public override bool MovedAgainstWall => MovedAs is WallStoppedState;
+    /// <summary>
+    /// She has run into a wall once she moves in the wall-stop pose, from the update after the wall stopped her, and only
+    /// while she pushes on: holding the way she faces, or moving across by anything. The cartridge's block is touched by a
+    /// move into it, which holding the way makes each frame, and a move of nothing touches nothing ($94:971E), so she who
+    /// stands against it at rest runs into nothing.
+    /// </summary>
+    public override bool MovedAgainstWall => MovedAs is WallStoppedState
+        && (TriedToMoveAcross || Input.IsHeld(Facing == Facing.Right ? GameAction.Right : GameAction.Left));
 
     /// <inheritdoc/>
     public override bool IsSeenDoing(string doing) => doing switch
@@ -1081,12 +1096,21 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
     /// The speed booster's power makes her body an attack on what touches it on an update whose movement steps her
     /// dash, from the update after she reaches full boost: running, in the air, turning, as a ball on the ground.
     /// Movement that steps no dash, a change of posture, standing, a crouch, a knockback, leaves her body no attack
-    /// though the boost's count stands at full: the cartridge's enemies go by what her last movement left.
+    /// though the boost's count stands at full: the cartridge's enemies go by what her last movement left. It takes the
+    /// place of what her spin made her body: the cartridge keeps one kind of blow for her body, and the boost's is set as
+    /// the dash is stepped, after the spin set a screw attack's or a charged spin's ($90:981E, $90:A501, $90:A509), so a
+    /// boost at full touches enemies as the boost and spends no charge.
     /// </summary>
     protected override void OnDashStepped()
     {
-        if (IsBoosting && Power(HitKinds.SpeedBoost) is { } boost)
-            boost.IsActive = true;
+        if (!IsBoosting || Power(HitKinds.SpeedBoost) is not { } boost)
+            return;
+        boost.IsActive = true;
+        foreach (string spin in (string[])[HitKinds.ScrewAttack, HitKinds.ChargedSpin])
+        {
+            if (Power(spin) is { } spun)
+                spun.IsActive = false;
+        }
     }
 
     /// <inheritdoc/>
@@ -1358,6 +1382,8 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHearsIt
         }
         if (result is not (HitResult.Hurt or HitResult.Destroyed))
             return;
+        foreach (ISamusFollower follower in Followers)
+            follower.StruckWithBody(power.Name, (Enemy)target, result);
         Room.Sounds.Request(Sounds.EnemyContactKill, channel: "enemies", priority: SoundPriority.WhenIdle);
 
         // An enemy is struck in its own turn, before she moves on this update: the knockback has this update's

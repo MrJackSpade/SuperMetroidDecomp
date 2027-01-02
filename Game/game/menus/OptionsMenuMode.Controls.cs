@@ -26,4 +26,16 @@ public partial class OptionsMenuMode
         _setup = setup.IsDone ? null : setup;
         Book.Show(Book.Page, Book.Row);
     }
+
+    /// <summary>
+    /// Forgets the layout made for the kind of controller held, so that it is read as Godot gives it again (#5974): for a
+    /// layout made wrongly. With no controller held nothing is done.
+    /// </summary>
+    private void ForgetLayout()
+    {
+        if (Controllers.Held is not { } controller)
+            return;
+        if (Session.Options.Layouts.Remove(ControllerInput.IdOf(controller)))
+            Session.Options.Save();
+    }
 }

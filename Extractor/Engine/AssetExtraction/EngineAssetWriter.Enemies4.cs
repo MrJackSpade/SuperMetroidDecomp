@@ -1,6 +1,8 @@
 using SuperMetroid.AssetExtraction.Enemies;
 using SuperMetroid.Core.Audio;
+using SuperMetroid.Core.Compatibility;
 using SuperMetroid.Core.Enemies;
+using SuperMetroid.Core.Enemies.Artwork;
 using SuperMetroid.Core.Enemies.FallingSparks;
 using SuperMetroid.Core.Enemies.KiHunters;
 using SuperMetroid.Core.Enemies.LavaJumpers;
@@ -48,6 +50,32 @@ public sealed partial class EngineAssetWriter
         reaction == OumReactions.DamagingTouch ? "hurts"
         : reaction == OumReactions.NonDamagingTouch ? "shoves"
         : throw new InvalidDataException($"A box of the Oum meets Samus's touch with {reaction}, which this does not know.");
+
+    /// <summary>
+    /// What each part that only shoves, of each pose the Oum shows, reads as its place and radii asking whether Samus stands
+    /// on it, decoded from the player's cartridge; the jet's parts, which ask truly, are not named.
+    /// </summary>
+    /// <param name="shown">The poses the Oum shows.</param>
+    private Dictionary<string, Dictionary<string, OumStoodOnData>> OumStoodOnReads(IEnumerable<string> shown)
+    {
+        var poses = new HashSet<string>(shown, StringComparer.Ordinal);
+        var reads = new Dictionary<string, Dictionary<string, OumStoodOnData>>(StringComparer.Ordinal);
+        foreach ((EnemyFrameId frame, OumStoodOnWords?[] boxes) in EnemyOverreadDecoding.Decode(_cartridge.Cartridge).OumStoodOn.ByFrame)
+        {
+            string pose = EngineEnemy.PoseName(frame);
+            if (!poses.Contains(pose))
+                continue;
+            var parts = new Dictionary<string, OumStoodOnData>(StringComparer.Ordinal);
+            for (int box = 0; box < boxes.Length; box++)
+            {
+                if (boxes[box] is { } words)
+                    parts[$"Part{box + 1}"] = new OumStoodOnData { X = words.X, XRadius = words.XRadius, Y = words.Y, YRadius = words.YRadius };
+            }
+            if (parts.Count > 0)
+                reads[pose] = parts;
+        }
+        return reads;
+    }
 
     /// <summary>Writes the Ki-Hunters, the Rio, the Squeept, the Oum, the turtles and the Spark.</summary>
     private void WriteMoreCuedEnemies()
@@ -191,6 +219,8 @@ public sealed partial class EngineAssetWriter
             // and only the boxes of its jet hurt her.
             .PosedByFrame(OumCollisionDefinitions.Frames, v => v.Poses,
                 static (colliders, shots, touches) => new ColliderPoseData { Colliders = colliders, Shots = shots, Touches = touches }, OumShotBox, OumTouchBox)
+            // A box that only shoves asks whether she stands on it by words of the Oum's code that its record points it to.
+            .With(v => v.StoodOnReads = OumStoodOnReads(v.Poses.Keys))
             // Its shell: a bomb's blast and a plasma beam take no notice of it, and any other beam, a missile or a super
             // missile is spent on it. Its soft part answers as its reactions say.
             .With(v => v.Answers = new(StringComparer.Ordinal)

@@ -50,6 +50,7 @@ public abstract partial class PlayedGame
     /// <param name="held">The actions; none for nothing held.</param>
     public void Step(params GameAction[] held)
     {
+        Engine.Tests.CheckTime.ThrowIfOver();
         var now = new HashSet<GameAction>(held);
         InputSample sample = InputSample.None with
         {

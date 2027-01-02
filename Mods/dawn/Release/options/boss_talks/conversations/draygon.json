@@ -1,0 +1,33 @@
+{
+  "again": {
+    "when": {
+      "conversation_had": "conversations/draygon.json"
+    },
+    "lines": [
+      "dawn_draygon_again_1",
+      "dawn_draygon_again_2"
+    ],
+    "said_by": [
+      "shelly",
+      "dawn aside"
+    ]
+  },
+  "first": {
+    "lines": [
+      "dawn_draygon_first_1",
+      "dawn_draygon_first_2",
+      "dawn_draygon_first_3",
+      "dawn_draygon_first_4",
+      "dawn_draygon_first_5",
+      "dawn_draygon_first_6"
+    ],
+    "said_by": [
+      "shelly",
+      "dawn aside",
+      "shelly sad",
+      "shelly",
+      "dawn",
+      "shelly sad"
+    ]
+  }
+}

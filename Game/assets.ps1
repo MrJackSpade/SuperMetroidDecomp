@@ -38,7 +38,7 @@ function Get-ExtractorSources([string] $Root) {
 
 try {
     $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-    . (Join-Path $root 'tools\project-executable.ps1')
+    . (Join-Path $root 'Tools\project-executable.ps1')
 
     $gitFolder = (& git -C $root rev-parse --absolute-git-dir)
     if ($LASTEXITCODE -ne 0) { throw "No git folder for $root." }
@@ -67,7 +67,7 @@ try {
     # Built in Release, as the game ships it (.github/workflows/release.yml): a Debug build writes the same files in
     # about four times as long, its sound rendering and encoding unoptimised (#4775).
     Write-Output 'Building the extractor...'
-    & pwsh -NoProfile -NonInteractive -File (Join-Path $root 'tools\build.ps1') $project -c Release
+    & pwsh -NoProfile -NonInteractive -File (Join-Path $root 'Tools\build.ps1') $project -c Release
     if ($LASTEXITCODE -ne 0) { throw 'The extractor did not build.' }
     $runner = Resolve-ProjectExecutable $project 'Release'
     if (-not (Test-Path $runner)) { throw "The build left no extractor at $runner." }

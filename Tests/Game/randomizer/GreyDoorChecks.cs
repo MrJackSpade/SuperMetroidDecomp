@@ -16,15 +16,20 @@ public sealed class GreyDoorChecks
     /// the two that are grey in a randomizer game alone among them.
     /// </summary>
     [Check]
-    public void EveryGreyDoorStandsOpenUntilTheFightBegins()
+    public void EveryGreyDoorStandsOpenUntilTheFightBegins() => StandOpen(
+        ("brinstar/kraid", 2), ("brinstar/mini_kraid", 2), ("brinstar/spore_spawn", 1), ("crateria/bomb_torizo", 1), ("maridia/botwoon", 1), ("maridia/draygon", 2));
+
+    /// <summary>The same of the other rooms.</summary>
+    [Check]
+    public void EveryOtherGreyDoorStandsOpenUntilTheFightBegins() => StandOpen(
+        ("maridia/plasma", 1), ("norfair/crocomire", 1), ("norfair/golden_torizo", 1), ("norfair/metal_pirates", 2), ("norfair/ridley", 2), ("wrecked_ship/phantoon", 1));
+
+    /// <summary>Checks that a room's grey doors stand open as she comes in by each.</summary>
+    /// <param name="rooms">The rooms, each with how many grey doors it has.</param>
+    private static void StandOpen(params (string Name, int Doors)[] rooms)
     {
         var found = new List<string>();
-        foreach ((string name, int doors) in new[]
-        {
-            ("brinstar/kraid", 2), ("brinstar/mini_kraid", 2), ("brinstar/spore_spawn", 1), ("crateria/bomb_torizo", 1), ("maridia/botwoon", 1),
-            ("maridia/draygon", 2), ("maridia/plasma", 1), ("norfair/crocomire", 1), ("norfair/golden_torizo", 1), ("norfair/metal_pirates", 2),
-            ("norfair/ridley", 2), ("wrecked_ship/phantoon", 1),
-        })
+        foreach ((string name, int doors) in rooms)
         {
             using GlitchPlay play = Begun(name, randomized: true);
             foreach (Barrier door in GreyDoors(play.Room))

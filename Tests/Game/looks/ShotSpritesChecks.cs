@@ -25,7 +25,7 @@ public sealed class ShotSpritesChecks
     [Check]
     public void AShotOfTwoDrawingsIsShownTurnedToEachWay()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach (string shot in new[] { "samus/shots/missile", "samus/shots/super_missile", "samus/shots/power/plain" })
         {
             var named = new HashSet<string>(StringComparer.Ordinal);
@@ -49,7 +49,7 @@ public sealed class ShotSpritesChecks
     [Check]
     public void TheWaveBeamsOrbsAreSpritesThatAreMoved()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach (string beams in new[] { "wave", "ice_wave" })
         {
             string folder = $"samus/shots/{beams}/pictures/";
@@ -79,7 +79,7 @@ public sealed class ShotSpritesChecks
     [Check]
     public void ThePlasmaBeamWithTheWaveBeamIsOneBarShownTwice()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach (string beams in new[] { "plasma_wave", "plasma_ice_wave" })
         {
             foreach (string way in Ways)
@@ -108,7 +108,7 @@ public sealed class ShotSpritesChecks
     [Check]
     public void TheSpazersShotsAreOneBarShownThreeTimes()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach (string beams in new[] { "spazer", "spazer_ice", "spazer_wave", "spazer_ice_wave" })
         {
             var named = new HashSet<string>(StringComparer.Ordinal);
@@ -140,7 +140,7 @@ public sealed class ShotSpritesChecks
     [Check]
     public void TheChargedPlasmaBeamsBarIsShownAsFarAsItHasGrown()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach (string beams in new[] { "plasma", "plasma_ice" })
         {
             IReadOnlyList<TimelineStep> steps = FrameTimeline.Read(content, $"samus/shots/{beams}/charged_right.json").Steps;
@@ -163,7 +163,7 @@ public sealed class ShotSpritesChecks
     [Check]
     public void WhatSeveralBeamsDrawAlikeIsOnePicture()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         string FoldersOf(string timeline) => string.Join(" ", FrameTimeline.Read(content, timeline).Steps
             .SelectMany(step => step.Pieces?.Select(piece => piece.Picture) ?? [step.Picture]).Where(picture => picture.Length > 0)
             .Select(picture => picture.Split('/')[2]).Distinct().Order(StringComparer.Ordinal));

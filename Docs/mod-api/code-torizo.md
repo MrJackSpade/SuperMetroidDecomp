@@ -367,6 +367,16 @@ Gives its body a look.
 | --- | --- | --- |
 | `look` | text | The look's name, which stands in its pictures' names from its next picture on. |
 
+#### `self:shown_at_rest(content)`
+
+What it shows sitting, as a picture of its room shows it: the first picture its start shows, or where that shows none (Bomb Torizo's, whose statue is seen only once its hand begins to crumble), the first its awakening shows, in its first look, facing left as it starts.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
+
 #### `self:watch_samus(samus)`
 
 What it keeps of what Samus does, each update before its stage; nothing, but for the golden one.
@@ -1087,6 +1097,16 @@ Gives its body a look.
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `look` | text | The look's name, which stands in its pictures' names from its next picture on. |
+
+#### `shown_at_rest(self, content)`
+
+What it shows sitting, as a picture of its room shows it: the first picture its start shows, or where that shows none (Bomb Torizo's, whose statue is seen only once its hand begins to crumble), the first its awakening shows, in its first look, facing left as it starts.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
 
 #### `watch_samus(self, samus)`
 

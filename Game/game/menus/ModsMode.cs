@@ -67,13 +67,13 @@ public abstract partial class ModsMode(string? opens, Func<GameMode>? back) : Ga
         /// <summary>The first, whose rows lead to the others.</summary>
         Top,
 
-        /// <summary>INSTALLED: the mods installed, A to Z by name.</summary>
+        /// <summary>INSTALLED: the mods installed, in the order they are laid, the first over the rest; moved within it by MOVE.</summary>
         Installed,
 
-        /// <summary>One mod installed: its switches, its place in the order, its update and its uninstalling.</summary>
+        /// <summary>One mod installed: its switches, the mods it needs, its details and pictures, its update or reloading and its uninstalling.</summary>
         InstalledMod,
 
-        /// <summary>BROWSE: every mod the repositories offer.</summary>
+        /// <summary>BROWSE: every mod the repositories offer, A to Z, under TAG and FIND.</summary>
         Browse,
         Offered,
 
@@ -81,7 +81,7 @@ public abstract partial class ModsMode(string? opens, Func<GameMode>? back) : Ga
         Repositories,
         Details,
 
-        /// <summary>PREVIEWS of a mod, one picture at a time over the whole screen.</summary>
+        /// <summary>PICTURES of a mod, one at a time over the whole screen.</summary>
         Preview,
         Ask,
     }

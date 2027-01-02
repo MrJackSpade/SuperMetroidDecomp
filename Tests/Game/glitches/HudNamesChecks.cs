@@ -48,7 +48,7 @@ public sealed class HudNamesChecks
     [Check]
     public void ANamesLettersSettleFromTheLeft()
     {
-        HudNamesData names = Hud.StylesOf(Engine.Content.ContentLibrary.ForProject()).Names;
+        HudNamesData names = Hud.StylesOf(ProjectContent.Library()).Names;
         foreach ((int update, string shown) in new[] { (-1, "     "), (0, "A    "), (3, "ZA   "), (4, "KZ   "), (7, "KR"), (15, "KRAI"), (16, "KRAID") })
         {
             string now = HudNames.Settling("KRAID", update, "ABCDEFXZ", names);
@@ -71,7 +71,7 @@ public sealed class HudNamesChecks
     [Check]
     public void ANameFitsWhereThereIsRoomForIt()
     {
-        HudNamesLayoutData at = Hud.StylesOf(Engine.Content.ContentLibrary.ForProject()).Names.Layout;
+        HudNamesLayoutData at = Hud.StylesOf(ProjectContent.Library()).Names.Layout;
         foreach ((int words, int split, int to, HudNames.Place? place) in new (int, int, int, HudNames.Place?)[]
         {
             (64, 64, 200, new(100, 24, false)), (150, 80, 200, new(100, 15, false)), (170, 80, 200, new(100, 0, false)), (180, 90, 200, new(100, 0, false)),
@@ -152,7 +152,7 @@ public sealed class HudNamesChecks
     [Check]
     public void HerEnergyEndsWhereTheLastOfItIsDrawn()
     {
-        ReadoutLook look = ReadoutLook.Read(Engine.Content.ContentLibrary.ForProject());
+        ReadoutLook look = ReadoutLook.Read(ProjectContent.Library());
         foreach ((int tanks, int reserves, string? auto) in new[] { (0, 0, null), (3, 0, "AUTO"), (0, 4, null), (7, 4, "AUTO"), (14, 1, null) })
         {
             var drawing = new HudDrawing();
@@ -254,22 +254,33 @@ public sealed class HudNamesChecks
     /// A boss is named alone, once, as it has shown itself for a moment once it has risen to fight, a heavy rumble with it: Kraid not under the
     /// floor, Phantoon as he fades in, a Torizo not in its seat, and Mother Brain not in her tank.
     /// </summary>
-    [Check(SplitsCases = true)]
-    public void ABossIsNamedOnceAsItShowsItself()
+    [Check]
+    public void ABossOfBrinstarIsNamedOnceAsItShowsItself() => NamedOnce(
+        ("brinstar/kraid", "ToKraidEyeDoor", null, false, "KRAID"), ("brinstar/spore_spawn", "ToSporeSpawnKihunters", null, false, "SPORE SPAWN"));
+
+    /// <summary>The same of Crateria's.</summary>
+    [Check]
+    public void ABossOfCrateriaIsNamedOnceAsItShowsItself() => NamedOnce(
+        ("crateria/bomb_torizo", "ToFlyway", null, false, ""), ("crateria/bomb_torizo", "ToFlyway", null, true, "BOMB TORIZO"));
+
+    /// <summary>The same of Maridia's bosses, the Wrecked Ship's and Tourian's.</summary>
+    [Check]
+    public void ABossOfMaridiaTheShipOrTourianIsNamedOnceAsItShowsItself() => NamedOnce(
+        ("maridia/botwoon", "ToBotwoonHallway", null, false, "BOTWOON"), ("maridia/draygon", "ToThePrecious", (256, 400), false, "DRAYGON"),
+        ("tourian/mother_brain", "ToRinkaShaft", null, false, ""), ("wrecked_ship/phantoon", "ToBasement", null, false, "PHANTOON"));
+
+    /// <summary>The same of Norfair's.</summary>
+    [Check]
+    public void ABossOfNorfairIsNamedOnceAsItShowsItself() => NamedOnce(
+        ("norfair/crocomire", "ToCrocomireSpeedway", (1000, 150), false, "CROCOMIRE"), ("norfair/golden_torizo", "ToScrewAttack", null, false, "GOLDEN TORIZO"),
+        ("norfair/ridley", "ToLowerNorfairFarming", null, false, "RIDLEY"));
+
+    /// <summary>Checks that each boss is named as it shows itself, and not again.</summary>
+    /// <param name="bosses">Each boss's room, the way in, where she stands in it (null for where she comes in), whether she has the bombs, and the name; empty for one that does not show itself.</param>
+    private static void NamedOnce(params (string Room, string Entry, (int X, int Y)? Stands, bool Bombs, string Named)[] bosses)
     {
-        int played = 0;
-        foreach ((string room, string entry, (int X, int Y)? stands, bool bombs, string named) in new (string, string, (int, int)?, bool, string)[]
+        foreach ((string room, string entry, (int X, int Y)? stands, bool bombs, string named) in bosses)
         {
-            ("brinstar/kraid", "ToKraidEyeDoor", null, false, "KRAID"), ("brinstar/spore_spawn", "ToSporeSpawnKihunters", null, false, "SPORE SPAWN"),
-            ("crateria/bomb_torizo", "ToFlyway", null, false, ""), ("crateria/bomb_torizo", "ToFlyway", null, true, "BOMB TORIZO"),
-            ("maridia/botwoon", "ToBotwoonHallway", null, false, "BOTWOON"), ("maridia/draygon", "ToThePrecious", (256, 400), false, "DRAYGON"),
-            ("norfair/crocomire", "ToCrocomireSpeedway", (1000, 150), false, "CROCOMIRE"), ("norfair/golden_torizo", "ToScrewAttack", null, false, "GOLDEN TORIZO"),
-            ("norfair/ridley", "ToLowerNorfairFarming", null, false, "RIDLEY"), ("tourian/mother_brain", "ToRinkaShaft", null, false, ""),
-            ("wrecked_ship/phantoon", "ToBasement", null, false, "PHANTOON"),
-        })
-        {
-            if (!CheckShard.Takes(played++))
-                continue;
             using ModPlaying play = InBrinstar();
             play.Session.Service<Game.Assists.TesterAssists>().Settings.Invincible = true;
             Engine.World.Room entered = play.Enter($"rooms/{room}.room", entry);
@@ -285,12 +296,15 @@ public sealed class HudNamesChecks
             play.Session.Sounds.TakeMade();
             // Each name as it reads whole, and the sound heard as it does.
             var names = new List<string>();
-            for (int update = 1; update < 2500; update++)
+            // Until it is named and a while after, in which it would be named again; one that stays hidden is given as long as most take.
+            for (int update = 1, last = named.Length > 0 ? 2500 : 600; update < last; update++)
             {
                 play.Run(1);
                 foreach (var made in play.Session.Sounds.TakeMade().Where(made => made.Sound is not null && made.Channel == "hud_name"))
                 {
                     names.Add($"{Words(play)} {made.Gain}");
+                    if (made.Gain > 3)
+                        last = Math.Min(last, update + 200);
                     if (made.Gain > 3)
                         Expect.True(boss.HasRisenToFight, $"{room}: named risen");
                 }
@@ -329,7 +343,7 @@ public sealed class HudNamesChecks
     [Check]
     public void EveryLanguagesNamesAreInTheirLetters()
     {
-        Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
+        Engine.Content.ContentLibrary content = ProjectContent.Library();
         HudNamesData data = Hud.StylesOf(content).Names;
         LetterFont letters = LetterFont.Read(content, data.Lettering), under = LetterFont.Read(content, data.UnderLettering);
         Expect.True(data.Scrambled.All(letters.Has) && data.UnderScrambled.All(under.Has), "the letters they are scrambled in are theirs");

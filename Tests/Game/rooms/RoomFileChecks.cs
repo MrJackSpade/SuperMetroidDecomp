@@ -2,6 +2,7 @@ using Engine.Content;
 using Engine.Editor;
 using Engine.Tests;
 using Engine.World;
+using System.Text.Json.Nodes;
 
 namespace Game.Tests.Rooms;
 
@@ -12,7 +13,7 @@ public sealed class RoomFileChecks
     [Check]
     public void ARoomOpenedAndSavedUnchangedIsTheSameFile()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         IReadOnlyList<PlacedKind> kinds = ProjectDefinition.Loaded.AllPlacedKinds;
         var builder = new RoomBuilder(content, kinds, forEditing: true);
         var writer = new RoomWriter(content, kinds);
@@ -22,7 +23,10 @@ public sealed class RoomFileChecks
             Room room = builder.Build(path);
             using Godot.PackedScene scene = RoomWriter.Pack(room);
             room.Free();
-            if (writer.Write(scene) != content.ReadText(path))
+            // A file the game's own data lays nothing over is written back letter for letter; one it lays something over is
+            // read as the two laid together, which is no file's text, and is written back as the same values.
+            string written = writer.Write(scene), file = content.ReadText(path), read = content.Read(path, text => text);
+            if (file == read ? written != file : !JsonNode.DeepEquals(JsonNode.Parse(written), JsonNode.Parse(read)))
                 changed.Add(path);
         }
 
@@ -33,7 +37,7 @@ public sealed class RoomFileChecks
     [Check]
     public void EachRoomsOutlineIsThatOfTheRoomBuilt()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         Engine.Core.GameDefinition game = ProjectDefinition.Loaded;
         foreach (string path in game.RoomsIn(content))
         {
@@ -83,7 +87,7 @@ public sealed class RoomFileChecks
             Expect.Equal(3, things.Members.Count);
             Expect.Equal(1, things.Members.Count(thing => thing.Value is Engine.Json.JsonNull));
 
-            ContentLibrary content = ContentLibrary.ForProject();
+            ContentLibrary content = ProjectContent.Library();
             content.LayOver([mod]);
             WorldIndex world = WorldIndex.Of(ProjectDefinition.Loaded, content);
             Expect.True(world.Rooms.Contains(added));

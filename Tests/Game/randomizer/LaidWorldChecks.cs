@@ -17,7 +17,7 @@ public sealed class LaidWorldChecks
 {
     /// <summary>The game alone gives no way to play besides its own: those are mods' (#5242).</summary>
     [Check]
-    public void TheGameAloneGivesNoOtherWayToPlay() => Expect.False(Menus.WaysToPlayMode.AreIn(ContentLibrary.ForProject()));
+    public void TheGameAloneGivesNoOtherWayToPlay() => Expect.False(Menus.WaysToPlayMode.AreIn(ProjectContent.Library()));
 
     /// <summary>
     /// A door the world's layout joins to another than its scenes do carries Samus there: Main Hall's door to the Acid

@@ -561,6 +561,13 @@ public partial class FxShots : Node
         ("newgame", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
         ("optionsmenuhome", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
         ("titlemods", Landing, "AtGunship", -1, -1, Facing.Right, false, 450),
+        // The talks the Dawn mod's bosses have with her as she comes in, each line gone on from after 130 updates.
+        ("bosstalk-sporespawn_playmod-dawn+boss_talks+_talkthrough130_every3", "rooms/brinstar/spore_spawn.room", "ToSporeSpawnKihunters", -1, -1, Facing.Right, false, 1000),
+        ("bosstalk-kraid_playmod-dawn+boss_talks+_talkthrough130_every3", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 1000),
+        ("bosstalkjapanese-kraid_playmod-dawn+boss_talks+_talkthrough130_lang-japanese_every3", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 1000),
+        ("bosstalk-botwoon_playmod-dawn+boss_talks+_talkthrough130_every3", "rooms/maridia/botwoon.room", "ToBotwoonHallway", -1, -1, Facing.Right, false, 1000),
+        ("bosstalk-draygon_playmod-dawn+boss_talks+_talkthrough130_every3", "rooms/maridia/draygon.room", "ToThePrecious", -1, -1, Facing.Left, false, 1000),
+        ("bosstalk-ridley_playmod-dawn+boss_talks+_talkthrough130_every3", "rooms/norfair/ridley.room", "ToLowerNorfairFarming", -1, -1, Facing.Left, false, 1000),
         ("randomizer_randomizer", "rooms/crateria/landing_site.room", "AtGunship", -1, -1, Facing.Right, false, 60),
         ("importsave_srm-smsrm", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
         ("pausequit_every10", Landing, "AtGunship", -1, -1, Facing.Right, false, 640),
@@ -573,6 +580,21 @@ public partial class FxShots : Node
         // The Wrecked Ship's Chozo statue refusing Samus before Phantoon is beaten, twice: she lands on its hand, rolls up,
         // stands, hops and comes down on it again, and rolls up again (#5943).
         ("chozorefuse_from1", "rooms/wrecked_ship/bowling_alley.room", "ToPreBowling", 1192, 340, Facing.Right, false, 330),
+        // The map editor's reported rooms, as the game shows them (#5822, #5826, #5950-#5961, #5968).
+        ("ref_bombtorizo", "rooms/crateria/bomb_torizo.room", "ToFlyway", -1, -1, Facing.Right, false, 20),
+        ("ref_goldentorizo", "rooms/norfair/golden_torizo.room", "ToAcidStatue", -1, -1, Facing.Right, false, 20),
+        ("ref_phantoon_every150", "rooms/wrecked_ship/phantoon.room", "ToBasement", -1, -1, Facing.Right, false, 900),
+        ("ref_kraid_every150", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 900),
+        ("ref_lavadive", "rooms/norfair/lava_dive.room", "ToLowerNorfairElevator", -1, -1, Facing.Right, false, 20),
+        ("ref_escape4", "rooms/tourian/tourian_escape4.room", "ToTourianEscape3", -1, -1, Facing.Right, false, 20),
+        ("ref_mb", "rooms/tourian/mother_brain.room", "ToRinkaShaft", 200, 190, Facing.Left, false, 20),
+        ("ref_ceresridley", "rooms/ceres/ceres_ridley.room", "CeresRidley", -1, -1, Facing.Right, false, 20),
+        ("ref_ceresdoor", "rooms/ceres/ceres_elevator.room", "ToFallingTile", -1, -1, Facing.Left, false, 20),
+        ("ref_pinkhoppers", "rooms/brinstar/pink_brinstar_hoppers.room", "ToHopperEnergyTank", -1, -1, Facing.Left, false, 20),
+        ("ref_crabtunnel", "rooms/maridia/crab_tunnel.room", "ToMainStreet", -1, -1, Facing.Right, false, 20),
+        ("ref_belowbotwoon", "rooms/maridia/below_botwoon_energy_tank.room", "ToAqueduct", -1, -1, Facing.Right, false, 20),
+        // Kraid's refill room, with no stray blue door cap in the black to its right (#5973).
+        ("kraidrefill_cap", "rooms/brinstar/kraid_refill.room", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 20),
     ];
 
     /// <summary>
@@ -1058,6 +1080,7 @@ public partial class FxShots : Node
                 [20] = GameAction.Pause, [100] = Game.Data.Actions.MenuPageLeft, [190] = GameAction.MenuRight, [205] = GameAction.MenuRight, [220] = GameAction.MenuRight, [235] = GameAction.MenuRight, [250] = GameAction.MenuRight,
                 [280] = GameAction.Confirm, [330] = GameAction.Confirm, [370] = GameAction.Confirm, [410] = GameAction.MenuUp, [450] = GameAction.Confirm,
             })
+            : System.Text.RegularExpressions.Regex.Match(room.Name, "_talkthrough([0-9]+)") is { Success: true } talked ? new TapsInput(Enumerable.Range(1, 20).ToDictionary(i => i * int.Parse(talked.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), _ => GameAction.Confirm))
             : room.Name.StartsWith("titleupdatetop", StringComparison.Ordinal) ? new TapsInput(new() { [200] = GameAction.Confirm })
             : room.Name.StartsWith("fileselectnew", StringComparison.Ordinal) ? new TapsInput(new() { [60] = GameAction.MenuDown, [75] = GameAction.MenuDown, [100] = GameAction.Confirm, [150] = GameAction.Cancel })
             : room.Name.StartsWith("titlequit", StringComparison.Ordinal) ? new TapsInput([], new() { [40] = Game.Data.Actions.StandardBindings[Game.Data.Controls.Select][0] })
@@ -2475,6 +2498,9 @@ public partial class FxShots : Node
         // A row "_manymods" has more of the project's mods installed than a page names.
         if (row.Contains("_manymods", StringComparison.Ordinal))
             return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [.. new[] { "explosions", "particles", "pixel_effects", "visor", "gba" }.Select(id => new ProjectMod(id))]);
+        // A row "_playmod-<id>" has the project's mod of that id installed, its options off but one named after it ("+<option>+").
+        if (System.Text.RegularExpressions.Regex.Match(row, "_playmod-([a-z]+)(?:\\+([a-z_]+)\\+)?") is { Success: true } projectMod)
+            return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod(projectMod.Groups[1].Value, projectMod.Groups[2].Success ? [projectMod.Groups[2].Value] : [])]);
         // A row "_gbamod" has the project's GBA controls installed (#5088).
         if (row.Contains("_gbamod", StringComparison.Ordinal))
             return ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new ProjectMod("gba")]);

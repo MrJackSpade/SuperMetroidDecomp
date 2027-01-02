@@ -626,6 +626,9 @@ public sealed partial class EngineAssetWriter
                 {
                     Starts = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.VariaBeam),
                     Settles = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.VariaOrange),
+                    // The Varia suit's light ($91:D4E4 spawns it with $88:E026) asks for the item room's music again as it
+                    // goes out ($88:E258); the Gravity suit's ($91:D5BA, with $88:E05C) ends past the asking, at $88:E25F.
+                    MusicAsItEnds = MusicName(MusicTrack.Elevator),
                 },
                 ["gravity_suit"] = new()
                 {

@@ -10,7 +10,7 @@ namespace Game.Loading;
 /// the game is set up and play is made, its room with it. Play does not begin at once: what is made is laid under
 /// an <see cref="Arrival"/>, which holds the black and then brings play up.
 /// </summary>
-public partial class GameLoad : SetUpMode, Engine.Core.ITakes<KeptExploredMaps>, Engine.Core.ITakes<Assists.TesterAssists>, Engine.Core.ITakes<Game.Settings.HudStyles>
+public partial class GameLoad : SetUpMode, Engine.Core.ITakes<KeptExploredMaps>, Engine.Core.ITakes<Assists.TesterAssists>, Engine.Core.ITakes<Game.Settings.HudStyles>, Engine.Core.ITakes<Achievements.AchievementTracker>
 {
     /// <summary>The session's explored maps the cartridge keeps, handed as this is made.</summary>
     private KeptExploredMaps _keptMaps = null!;
@@ -29,6 +29,12 @@ public partial class GameLoad : SetUpMode, Engine.Core.ITakes<KeptExploredMaps>,
 
     /// <inheritdoc/>
     void Engine.Core.ITakes<Game.Settings.HudStyles>.Take(Game.Settings.HudStyles service) => _hudStyles = service;
+
+    /// <summary>The session's achievements, told of each game loaded or begun, handed as this is made.</summary>
+    private Achievements.AchievementTracker _achievements = null!;
+
+    /// <inheritdoc/>
+    void Engine.Core.ITakes<Achievements.AchievementTracker>.Take(Achievements.AchievementTracker service) => _achievements = service;
 
     /// <summary>A load that sets the game up as <paramref name="makes"/> does.</summary>
     /// <param name="makes">Called on the load's update, after its random number is drawn, with the session set up; it gives the mode that follows.</param>
@@ -66,6 +72,7 @@ public partial class GameLoad : SetUpMode, Engine.Core.ITakes<KeptExploredMaps>,
 
         // The tester's assists act on the game just loaded before any room is made from it.
         load._assists.AfterLoad(session);
+        load._achievements.Loaded(session);
 
         // Nothing of Ceres is set up for the game saved as Ceres was left.
         if (SavedLeavingCeres(session))
@@ -232,6 +239,7 @@ public partial class GameLoad : SetUpMode, Engine.Core.ITakes<KeptExploredMaps>,
         foreach (string fact in facts)
             session.Progress.Record(fact);
         load._assists.AfterNewGame(session);
+        load._achievements.NewGame(session);
     }
 
     /// <summary>

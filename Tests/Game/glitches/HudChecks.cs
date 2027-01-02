@@ -31,7 +31,7 @@ public sealed class HudChecks
     [Check]
     public void EveryPictureOfTheStripsHasItsCopyOffIt()
     {
-        Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
+        Engine.Content.ContentLibrary content = ProjectContent.Library();
         HudStylesData styles = Hud.StylesOf(content);
         Expect.True(styles.Pictures.Count > 0, "there are copies");
         foreach ((string strip, string copy) in styles.Pictures)
@@ -45,7 +45,7 @@ public sealed class HudChecks
     [Check]
     public void WhatIsWrittenOffTheStripHasItsDarkEdgeAndItsGlow()
     {
-        Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
+        Engine.Content.ContentLibrary content = ProjectContent.Library();
         HudStylesData styles = Hud.StylesOf(content);
         ReadoutLook look = ReadoutLook.Read(content);
         string[] letterings = [StripWords.Figures, StripWords.MostFigures, StripWords.MostFiguresSelected, StripWords.EnergyLetters, StripWords.AutoFullLetters, StripWords.AutoEmptyLetters];
@@ -136,7 +136,7 @@ public sealed class HudChecks
     [Check]
     public void EveryLanguagesWordsFitTheStrip()
     {
-        Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
+        Engine.Content.ContentLibrary content = ProjectContent.Library();
         LetterFont energy = LetterFont.Read(content, StripWords.EnergyLetters), full = LetterFont.Read(content, StripWords.AutoFullLetters), empty = LetterFont.Read(content, StripWords.AutoEmptyLetters);
         LetterFont readout = ReadoutLook.Read(content).Auto;
         foreach (string language in new[] { "english", "japanese", "french", "italian", "spanish", "brazilian_portuguese", "german" })

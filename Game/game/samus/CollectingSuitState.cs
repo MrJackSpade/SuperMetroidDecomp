@@ -70,9 +70,10 @@ public partial class CollectingSuitState : PlayerState, IUntouchable, IPlayerLoo
         bool wasOut = samus.SuitLight.IsDone;
         if (samus.SuitLight.Step())
             samus.ShowSuitPutOn();
-        // As the light goes out the item room's music is asked for again, behind whatever music waits ($88:E258).
-        if (!wasOut && samus.SuitLight.IsDone)
-            owner.Room.Session.Sounds.RequestMusic(Game.Data.Music.Elevator);
+        // As the light goes out the music its suit's light asks for is asked for again, behind whatever music waits: the
+        // Varia suit's asks for the item room's ($88:E258), the Gravity suit's for none ($88:E25F).
+        if (!wasOut && samus.SuitLight.IsDone && samus.SuitLight.MusicAsItEnds is { } music)
+            owner.Room.Session.Sounds.RequestMusic(music);
         samus._drainCount.TakeSuitLightStage(samus.SuitLight.StageNumber);
         if (!samus.SuitLight.IsDone || samus.WaitsToAnnounceSuit())
             return null;

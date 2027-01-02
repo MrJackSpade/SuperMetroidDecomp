@@ -35,7 +35,7 @@ namespace Game.Objects;
 /// </para>
 /// </remarks>
 [ModOverridable]
-public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesGround, ICarriesHerInside, Engine.Core.ITakes<Escape>, Engine.Core.ITakes<ElevatorJourney>
+public partial class Gunship : RoomObject, Rooms.IShownAtRest, IShowsWork, ITriggerTarget, ICarriesGround, ICarriesHerInside, Engine.Core.ITakes<Escape>, Engine.Core.ITakes<ElevatorJourney>
 {
     /// <summary>The session's escape's countdown, handed as this is made.</summary>
     private Escape _escape = null!;
@@ -130,6 +130,18 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget, ICarriesG
         _dustEffects.AddRange(Values.DustEffects);
         if (_dustEffects.Count != Values.DustAcross.Length)
             throw new InvalidDataException($"The gunship must name {Values.DustAcross.Length} dust effects, one for each place its engines raise dust to a side.");
+    }
+
+    /// <summary>What it shows as its room is entered: its hatch shut, and its hull over it.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>Its hatch and its hull.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        ActorVisual pad = GetNode<ActorVisual>("Pad");
+        pad.Position = new Vector2(0, -Values.PadAboveTop);
+        return [Rooms.RestPicture.Of(content, pad, FrameTimeline.Read(content, Values.PadClosed).Steps[0]),
+            Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Hull"), new TimelineStep(Values.HullPicture, 1, []))];
     }
 
     /// <inheritdoc/>

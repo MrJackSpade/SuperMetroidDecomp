@@ -43,8 +43,8 @@ public partial class Gunship
     /// <summary>Where its hull's visual is, named once and not made from its text each frame.</summary>
     private static readonly NodePath HullPath = "Hull";
 
-    /// <summary>The band's light, made once.</summary>
-    private readonly PointLight2D _bandLight = new() { Name = "BandLight", Height = 40, ShadowEnabled = false, Enabled = false };
+    /// <summary>The band's light, made once, as it is first shown, and a child of the gunship from then on, freed with it; none before.</summary>
+    private PointLight2D? _bandLight;
 
     /// <inheritdoc/>
     public override void _Process(double delta)
@@ -52,8 +52,9 @@ public partial class Gunship
         base._Process(delta);
         if (GetNodeOrNull<ActorVisual>(HullPath) is not { } hull)
             return;
-        if (_bandLight.GetParent() is null)
+        if (_bandLight is null)
         {
+            _bandLight = new PointLight2D { Name = "BandLight", Height = 40, ShadowEnabled = false, Enabled = false };
             AirLight.ShowIn(_bandLight);
             AddChild(_bandLight);
         }

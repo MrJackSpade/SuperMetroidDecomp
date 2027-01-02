@@ -147,11 +147,15 @@ What it shows as its room is entered, before anything in it has played: its hous
 
 **Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
-#### `self:patches_at_rest()`
+#### `self:patches_at_rest(content)`
 
 The patches of its room's tiles it lays as its room is entered: its broken patch, where it starts broken.
 
-**Gives** table, a list of text.
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, which it needs nothing of. |
+
+**Gives** table, a list of text: the patches' names.
 
 #### `self:show_housing(timeline)`
 
@@ -309,11 +313,15 @@ What it shows as its room is entered, before anything in it has played: its hous
 
 **Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
-#### `patches_at_rest(self)`
+#### `patches_at_rest(self, content)`
 
 The patches of its room's tiles it lays as its room is entered: its broken patch, where it starts broken.
 
-**Gives** table, a list of text.
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, which it needs nothing of. |
+
+**Gives** table, a list of text: the patches' names.
 
 #### `show_housing(self, timeline)`
 

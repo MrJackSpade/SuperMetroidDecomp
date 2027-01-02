@@ -146,6 +146,10 @@ public sealed partial class EngineAssetWriter
             SilencesSounds = true,
             // The old fanfare ($84:8BDD, every item's) asks nothing to stop: the box it comes with does.
             FanfareSilencesSounds = false,
+            // Open and waiting to be put away, the old box spins reading the controller until a button is held, giving the
+            // music's queue and the sounds no turn ($85:84A3); from the frame one is held it reads every other frame, with
+            // both their turns on each ($85:84B5).
+            WaitingTurnsOnlyWhileHeld = true,
             FirstReadUpdates = firstRead,
             UpdatesBetweenReads = betweenReads,
             // The old question's choice is moved by the menus' left and right, and by select: select is the button the

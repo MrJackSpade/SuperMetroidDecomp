@@ -131,6 +131,152 @@ public sealed partial class EngineAssetWriter
         return written;
     }
 
+    /// <summary>What follows a picture's name in its double's (<see cref="SamusDoubled"/>).</summary>
+    private const string DoubleEnding = "b.png";
+
+    /// <summary>
+    /// One step of her run as two, of a picture and of its double: a picture of its own name, "run_0b.png" after
+    /// "run_0.png", that the list of names draws from the first. The two look as the one did, and a mod that gives the
+    /// first alone gives both; one that gives the double too draws the stride in twice as many, by giving nothing
+    /// but pictures.
+    /// </summary>
+    /// <param name="step">The step, of a picture that lasts two updates at least.</param>
+    private TimelineStepData[] SamusDoubled(SamusStep step)
+    {
+        TimelineStepData first = SamusStepWritten(step), second = SamusStepWritten(step);
+        if (first.Picture is not { Length: > 0 } picture || step.Updates < 2)
+            throw new InvalidDataException($"Samus's pose {step.Pose} has at its frame {step.Frame} no picture that can be shown as two.");
+        second.Picture = picture[..^".png".Length] + DoubleEnding;
+        _tree.WriteDrawnFrom(second.Picture, SamusPictures.Width, SamusPictures.Height, [new PicturePartData { Picture = picture, X = 0, Y = 0 }]);
+        (first.Updates, second.Updates) = (step.Updates - step.Updates / 2, step.Updates / 2);
+        return [first, second];
+    }
+
+    /// <summary>
+    /// How many updates a picture she holds for good is drawn through before it comes round, and her breathing at least;
+    /// and how many the way down from a jump's top is drawn through before it comes to that.
+    /// </summary>
+    private const int DrawnThrough = 120, TippingOver = 30;
+
+    /// <summary>What a later picture drawn from another is named with after it, before its number; and one of the way down from a jump's top.</summary>
+    private const string LaterPicture = "_p", SinkingPicture = "_s";
+
+    /// <summary>The names already written as drawn from another picture: poses share pictures, and looks share poses.</summary>
+    private readonly HashSet<string> _samusLater = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// A look's steps with each written in parts, a picture's first part showing it and the rest names of their own drawn
+    /// from it: the look is as it was, and a mod draws it as finely as it likes by giving nothing but pictures. A step of
+    /// three updates or fewer has a part an update, a longer one twenty-four a second. A picture held for good, and
+    /// breathing, come round only after <see cref="DrawnThrough"/> updates or as near as whole breaths come.
+    /// </summary>
+    /// <param name="played">The steps, and the one it goes back to after the last, or null where it ends there.</param>
+    /// <returns>The steps written, the one gone back to, and which step of <paramref name="played"/> each is a part of.</returns>
+    private (List<TimelineStepData> Steps, int? LoopsTo, List<SamusStep> Of) SamusInParts((List<SamusStep> Steps, int? LoopsTo) played)
+    {
+        var written = new List<TimelineStepData>();
+        var of = new List<SamusStep>();
+        var shown = new Dictionary<string, int>(StringComparer.Ordinal);
+        int? loopsTo = null;
+        void Write(SamusStep step, int updates, int part, int parts)
+        {
+            TimelineStepData one = SamusStepWritten(step with { Updates = updates });
+            if (one.Picture is { Length: > 0 } picture)
+            {
+                int before = shown.GetValueOrDefault(picture);
+                shown[picture] = before + 1;
+                if (before > 0)
+                    one.Picture = SamusLater(picture, LaterPicture, before);
+            }
+
+            if (parts > 1)
+                one.Part = [part, parts];
+            written.Add(one);
+            of.Add(step);
+        }
+
+        for (int at = 0; at < played.Steps.Count; at++)
+        {
+            SamusStep step = played.Steps[at];
+            if (at == played.LoopsTo)
+            {
+                loopsTo = written.Count;
+                List<SamusStep> round = played.Steps[at..];
+                if (round.Count == 1 && step.Updates > 1)
+                {
+                    // Held for good: each four parts stand for ten updates, and share what holds a picture longer.
+                    int[] parts = [.. SamusParts(DrawnThrough)];
+                    for (int part = 0; part < parts.Length; part++)
+                        Write(step, parts[part], part % 4, 4);
+                    break;
+                }
+
+                if (round.TrueForAll(each => each.Updates >= 8))
+                {
+                    for (int breaths = DrawnThrough / round.Sum(each => each.Updates); breaths > 1; breaths--)
+                        round.ForEach(Whole);
+                }
+            }
+
+            Whole(step);
+        }
+
+        return (written, loopsTo, of);
+
+        void Whole(SamusStep step)
+        {
+            int[] parts = [.. SamusParts(step.Updates)];
+            for (int part = 0; part < parts.Length; part++)
+                Write(step, parts[part], part, parts.Length);
+        }
+    }
+
+    /// <summary>How long each part is of a step of so many updates (<see cref="SamusInParts"/>).</summary>
+    /// <param name="updates">The step's updates.</param>
+    private static IEnumerable<int> SamusParts(int updates)
+    {
+        if (updates <= 3)
+            return Enumerable.Repeat(1, updates);
+        if (updates == 4)
+            return [2, 2];
+        var parts = new List<int>();
+        for (int left = updates; left > 0; left -= parts[^1])
+            parts.Add(left is 1 or 2 ? left : left == 4 ? 2 : parts.Count % 2 == 0 ? 3 : 2);
+        return parts;
+    }
+
+    /// <summary>The name of a later picture drawn from <paramref name="picture"/>, listed as drawn from it.</summary>
+    /// <param name="picture">The picture it shows.</param>
+    /// <param name="ending">What its name has after the picture's, before its number.</param>
+    /// <param name="number">Its number.</param>
+    private string SamusLater(string picture, string ending, int number)
+    {
+        string named = $"{picture[..^".png".Length]}{ending}{number}.png";
+        if (_samusLater.Add(named))
+            _tree.WriteDrawnFrom(named, SamusPictures.Width, SamusPictures.Height, [new PicturePartData { Picture = picture, X = 0, Y = 0 }]);
+        return named;
+    }
+
+    /// <summary>
+    /// The way down from a jump's top, in pictures drawn from the one the jump holds: she tips over, and then falls for as
+    /// long as it lasts. Its own look only where a mod draws it, for the old game shows one picture all the way.
+    /// </summary>
+    /// <param name="held">The step the jump holds.</param>
+    private (List<TimelineStepData> Steps, int LoopsTo) SamusSinking(SamusStep held)
+    {
+        int[] tipping = [.. SamusParts(TippingOver)], falling = [.. SamusParts(DrawnThrough)];
+        var steps = new List<TimelineStepData>();
+        foreach (int updates in tipping.Concat(falling))
+        {
+            TimelineStepData one = SamusStepWritten(held with { Updates = updates });
+            one.Picture = SamusLater(one.Picture ?? throw new InvalidDataException($"Samus's jump {held.Pose} holds no picture."), SinkingPicture, steps.Count);
+            one.Part = [steps.Count % 4, 4];
+            steps.Add(one);
+        }
+
+        return (steps, tipping.Length);
+    }
+
     /// <summary>A timeline of her body's pictures.</summary>
     /// <param name="steps">Its steps as they are written; none at all throws.</param>
     /// <param name="loopsTo">The step it goes back to after its last, from 0, or null where it ends there.</param>
@@ -403,6 +549,22 @@ public sealed partial class EngineAssetWriter
         Dictionary<string, TimelineData> timelines, Dictionary<string, int> heights, Dictionary<string, List<ArmCannonPlaceData>> coverPlaces,
         HashSet<SamusProjectileDirection> coverAims)
     {
+        void AddInParts(string name, (List<SamusStep> Steps, int? LoopsTo) played)
+        {
+            (List<TimelineStepData> steps, int? loopsTo, List<SamusStep> of) = SamusInParts(played);
+            timelines.Add(name, SamusTimeline(steps, loopsTo));
+            if (ArmCannonPlaces(of, coverAims) is { } places)
+                coverPlaces.Add(name, places);
+        }
+
+        void AddSinking(string name, SamusStep held)
+        {
+            (List<TimelineStepData> steps, int loopsTo) = SamusSinking(held);
+            timelines.Add(name, SamusTimeline(steps, loopsTo));
+            if (ArmCannonPlaces([.. steps.Select(_ => held)], coverAims) is { } places)
+                coverPlaces.Add(name, places);
+        }
+
         void Add(string name, (List<SamusStep> Steps, int? LoopsTo) played)
         {
             timelines.Add(name, SamusTimeline(played));
@@ -410,11 +572,35 @@ public sealed partial class EngineAssetWriter
                 coverPlaces.Add(name, places);
         }
 
+        // Her run, each picture followed by its double, for a mod to draw the stride in twice as many (SamusDoubled).
+        void Running(string? aim, P right, P left)
+        {
+            string held = aim is null ? "" : "_" + aim;
+            foreach ((string name, P pose) in new[] { ($"running_right{held}", right), ($"running_left{held}", left) })
+            {
+                (List<SamusStep> steps, int? loopsTo) = SamusPlayed(pose);
+                if (loopsTo != 0)
+                    throw new InvalidDataException($"Samus's run {pose} does not come round to its first picture, and is not one stride.");
+                timelines.Add(name, SamusTimeline(steps.SelectMany(SamusDoubled), loopsTo));
+                if (ArmCannonPlaces([.. steps.SelectMany(step => new[] { step, step })], coverAims) is { } places)
+                    coverPlaces.Add(name, places);
+            }
+
+            heights["running" + held] = SamusShotHeight(right, left);
+        }
+
         // A look, or a look with one aim, shown by one old pose for each side.
         void Look(string look, string? aim, P right, P left, Seg? from = null, bool oneSegment = false, string suffix = "")
         {
-            Add($"{look}_right{(aim is null ? "" : "_" + aim)}{suffix}", SamusPlayed(right, from, oneSegment));
-            Add($"{look}_left{(aim is null ? "" : "_" + aim)}{suffix}", SamusPlayed(left, from, oneSegment));
+            string held = aim is null ? "" : "_" + aim;
+            foreach ((string side, P pose) in new[] { ("right", right), ("left", left) })
+            {
+                (List<SamusStep> Steps, int? LoopsTo) played = SamusPlayed(pose, from, oneSegment);
+                AddInParts($"{look}_{side}{held}{suffix}", played);
+                if (look == "jumping")
+                    AddSinking($"{look}_sinking_{side}{held}{suffix}", played.Steps[^1]);
+            }
+
             if (suffix.Length == 0)
                 heights[aim is null ? look : $"{look}_{aim}"] = SamusShotHeight(right, left);
         }
@@ -423,8 +609,8 @@ public sealed partial class EngineAssetWriter
         void Passing(string from, string to, P right, P left, string held = "")
         {
             string suffix = held.Length == 0 ? "" : "_" + held;
-            Add($"{from}_to_{to}_right{suffix}", SamusPlayed(right));
-            Add($"{from}_to_{to}_left{suffix}", SamusPlayed(left));
+            AddInParts($"{from}_to_{to}_right{suffix}", SamusPlayed(right));
+            AddInParts($"{from}_to_{to}_left{suffix}", SamusPlayed(left));
         }
 
         Look("standing", null, P.FacingRightNormalPose, P.FacingLeftNormalPose);
@@ -438,12 +624,12 @@ public sealed partial class EngineAssetWriter
         Look("wall_stopped", "diagonal_up", P.RanIntoWallAimUpRightPose, P.RanIntoWallAimUpLeftPose);
         Look("wall_stopped", "diagonal_down", P.RanIntoWallAimDownRightPose, P.RanIntoWallAimDownLeftPose);
 
-        Look("running", null, P.MovingRightNormalPose, P.MovingLeftNormalPose);
-        Look("running", "diagonal_up", P.RunningAimDiagonalUpRightPose, P.RunningAimDiagonalUpLeftPose);
-        Look("running", "diagonal_down", P.RunningAimDiagonalDownRightPose, P.RunningAimDiagonalDownLeftPose);
+        Running(null, P.MovingRightNormalPose, P.MovingLeftNormalPose);
+        Running("diagonal_up", P.RunningAimDiagonalUpRightPose, P.RunningAimDiagonalUpLeftPose);
+        Running("diagonal_down", P.RunningAimDiagonalDownRightPose, P.RunningAimDiagonalDownLeftPose);
 
         // Running with her arm held out, once the attack has been held in a run aiming level.
-        Look("running", "arm_out", P.MovingRightGunExtendedPose, P.MovingLeftGunExtendedPose);
+        Running("arm_out", P.MovingRightGunExtendedPose, P.MovingLeftGunExtendedPose);
 
         // The Godot Samus, like the old turning poses, faces the way she turns to from the turn's start.
         Look("turning", null, P.TurningLeftToRightPose, P.TurningRightToLeftPose);

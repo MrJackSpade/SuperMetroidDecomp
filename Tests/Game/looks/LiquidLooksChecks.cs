@@ -146,7 +146,8 @@ public sealed class LiquidLooksChecks
             using var play = new ModPlaying(ModPlaying.NewGame);
             string[] given = Splashing(play, scene, entry, static room => GivenTo(LookOf(room)));
             Expect.True(LookOf(play.Room).Shader.GetShaderUniformList().Count > 40, "the game's shader compiles");
-            Expect.Equal(scene == LavaRoom, (bool)LookOf(play.Room).GetShaderParameter("lava"));
+            // Lava boils thick and acid thin, as the shader's uniform says (#5846).
+            Expect.Equal(scene == LavaRoom, (bool)LookOf(play.Room).GetShaderParameter("boils_thick"));
             if (scene == AcidRoom)
                 Expect.True(given.Any(static each => each.Contains("burning 1", StringComparison.Ordinal)) && given.Any(static each => each.Contains("burning 0", StringComparison.Ordinal)), "the acid hurts her on some updates and not on others");
         }

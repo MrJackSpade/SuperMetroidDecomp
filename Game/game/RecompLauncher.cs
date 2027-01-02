@@ -19,4 +19,40 @@ internal static class RecompLauncher
 
     /// <summary>The folder RecompLauncher named as it started the game; null when it was started any other way.</summary>
     public static string? DataFolder { get; } = Environment.GetEnvironmentVariable(FolderVariable) is { Length: > 0 } named ? named : null;
+
+    /// <summary>
+    /// Where RecompLauncher listens for the achievements the game earns (<see cref="Achievements.LauncherChannel"/>, #5971), as it
+    /// names it in <c>RL_SESSION</c>: in the environment, or on Android in the intent that opened the game; null when it was
+    /// started any other way. Asked on the game's own thread.
+    /// </summary>
+    public static string? Session
+    {
+        get
+        {
+            if (!_sessionRead)
+                (_session, _sessionRead) = (SessionNamed(), true);
+            return _session;
+        }
+    }
+
+    /// <summary>Where RecompLauncher listens, once asked.</summary>
+    private static string? _session;
+
+    /// <summary>Whether <see cref="_session"/> has been read.</summary>
+    private static bool _sessionRead;
+
+    /// <summary>The variable, and on Android the intent's extra, RecompLauncher names its achievements' channel in.</summary>
+    private const string SessionVariable = "RL_SESSION";
+
+    /// <summary>The channel RecompLauncher names, read as asked for.</summary>
+    private static string? SessionNamed()
+    {
+#if GODOT_ANDROID
+        Godot.GodotObject activity = Godot.Engine.GetSingleton("AndroidRuntime").Call("getActivity").AsGodotObject();
+        Godot.GodotObject intent = activity.Call("getIntent").AsGodotObject();
+        return intent.Call("hasExtra", SessionVariable).AsBool() ? intent.Call("getStringExtra", SessionVariable).AsString() : null;
+#else
+        return Environment.GetEnvironmentVariable(SessionVariable) is { Length: > 0 } named ? named : null;
+#endif
+    }
 }

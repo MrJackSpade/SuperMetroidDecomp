@@ -104,16 +104,19 @@ public sealed class RandomizedPlayChecks
     {
         ContentLibrary content = RandomizerMod.Content();
         var unseen = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (AuthoredDoor door in WorldIndex.Of(ProjectDefinition.Loaded, content).Exits.OfType<AuthoredDoor>())
+        var sets = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string path in WorldIndex.Of(ProjectDefinition.Loaded, content).Exits.OfType<AuthoredDoor>()
+            .Where(door => door.Caps.Any(file => file.StartsWith("objects/door_cap_", StringComparison.Ordinal))).Select(door => door.Ref.Room).Distinct())
         {
-            if (!door.Caps.Any(file => file.StartsWith("objects/door_cap_", StringComparison.Ordinal)))
-                continue;
-            Room room = ProjectDefinition.Loaded.CreateRoom(door.Ref.Room, content);
+            Room room = ProjectDefinition.Loaded.CreateRoom(path, content);
             string[] layouts = [.. room.Versions.Select(version => version.LayoutFile).Append(room.GetChildren().OfType<Terrain>().Single().LayoutFile).Where(file => file.Length > 0).Distinct()];
+            KeptScripts.Keep(room);
             room.Free();
             foreach (string layout in layouts)
             {
                 string graphics = content.Data<Engine.Values.TerrainLayoutData>(layout).Graphics ?? "";
+                if (!sets.Add(graphics))
+                    continue;
                 foreach ((string cap, string look) in new[] { ("blue_cap", "closed"), ("red_cap", "red_closed"), ("green_cap", "green_closed"), ("yellow_cap", "yellow_closed") })
                 {
                     using Image picture = content.DrawnWith(graphics).LoadTexture($"objects/door_cap/{ContentLibrary.ColouringOpening}{cap}}}/{look}.png").GetImage();

@@ -1,0 +1,204 @@
+{
+  "scene": {
+    "room": "rooms/crateria/statues_hallway.room",
+    "entry_point": "",
+    "start": {
+      "x": 60,
+      "y": 171,
+      "facing": "right",
+      "as": "standing"
+    },
+    "view": {
+      "x": 0,
+      "y": 21
+    },
+    "equipment": [
+      "morph_ball"
+    ],
+    "capacities": {
+      "energy": 99
+    },
+    "amounts": {
+      "energy": 99
+    },
+    "inputs": [
+      {
+        "updates": 20,
+        "held": []
+      },
+      {
+        "updates": 60,
+        "held": [
+          "right"
+        ]
+      },
+      {
+        "updates": 12,
+        "held": []
+      },
+      {
+        "updates": 26,
+        "held": [
+          "left"
+        ]
+      },
+      {
+        "updates": 10,
+        "held": []
+      },
+      {
+        "updates": 24,
+        "held": [
+          "jump"
+        ]
+      },
+      {
+        "updates": 40,
+        "held": []
+      },
+      {
+        "updates": 30,
+        "held": [
+          "right"
+        ]
+      },
+      {
+        "updates": 30,
+        "held": [
+          "right",
+          "jump"
+        ]
+      },
+      {
+        "updates": 45,
+        "held": [
+          "right"
+        ]
+      },
+      {
+        "updates": 30,
+        "held": []
+      },
+      {
+        "updates": 4,
+        "held": [
+          "attack"
+        ]
+      },
+      {
+        "updates": 32,
+        "held": []
+      },
+      {
+        "updates": 3,
+        "held": [
+          "down"
+        ]
+      },
+      {
+        "updates": 30,
+        "held": []
+      },
+      {
+        "updates": 4,
+        "held": [
+          "attack"
+        ]
+      },
+      {
+        "updates": 20,
+        "held": []
+      },
+      {
+        "updates": 20,
+        "held": [
+          "angle_up"
+        ]
+      },
+      {
+        "updates": 3,
+        "held": [
+          "angle_up",
+          "attack"
+        ]
+      },
+      {
+        "updates": 15,
+        "held": [
+          "angle_up"
+        ]
+      },
+      {
+        "updates": 3,
+        "held": [
+          "up"
+        ]
+      },
+      {
+        "updates": 12,
+        "held": []
+      },
+      {
+        "updates": 25,
+        "held": [
+          "up"
+        ]
+      },
+      {
+        "updates": 12,
+        "held": []
+      },
+      {
+        "updates": 3,
+        "held": [
+          "down"
+        ]
+      },
+      {
+        "updates": 12,
+        "held": []
+      },
+      {
+        "updates": 3,
+        "held": [
+          "down"
+        ]
+      },
+      {
+        "updates": 16,
+        "held": []
+      },
+      {
+        "updates": 40,
+        "held": [
+          "left"
+        ]
+      },
+      {
+        "updates": 10,
+        "held": []
+      },
+      {
+        "updates": 3,
+        "held": [
+          "up"
+        ]
+      },
+      {
+        "updates": 12,
+        "held": []
+      },
+      {
+        "updates": 3,
+        "held": [
+          "up"
+        ]
+      },
+      {
+        "updates": 30,
+        "held": []
+      }
+    ],
+    "lasts_updates": 642
+  }
+}

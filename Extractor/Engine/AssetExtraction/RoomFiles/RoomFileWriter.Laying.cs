@@ -16,7 +16,7 @@ internal sealed partial class RoomFileWriter
     private static readonly Regex CapDefinition = new(@"^objects/door_cap_(?<colour>[a-z]+)_(?<facing>[a-z]+)\.json$", RegexOptions.Compiled);
 
     /// <summary>The settings of a cap placed by itself that a door's cap is given as they are.</summary>
-    private static readonly string[] CapKept = ["held_shut_by", "held_open_by", "shuts_once_clear", "plain_once", "present_when", "remembered_as"];
+    private static readonly string[] CapKept = ["held_shut_by", "held_open_by", "shuts_once_clear", "plain_once", "present_when", "remembered_as", "drawn_nowhere"];
 
     /// <summary>How far before its doorway a cap stands where it is not told otherwise: in a side wall, and in a floor or a ceiling.</summary>
     private const int SideCap = 16, LevelCap = 32;

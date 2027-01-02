@@ -44,6 +44,7 @@ public partial class StandardDoor : RoomDoor
         made.ClosesBehindEntry = cap.ClosesBehind ? WayOut : "";
         made.PresentWhen = cap.PresentWhen;
         made.RememberedAs = cap.RememberedAs;
+        made.DrawnNowhere = cap.DrawnNowhere;
         return made;
     }
 }

@@ -10,7 +10,7 @@ public sealed class TitleRestChecks
     private static readonly TitleRest Offering = default;
 
     /// <summary>When PRESS START shows, as the game's own assets have it.</summary>
-    private static readonly TitleRestData Rest = Engine.Content.ContentLibrary.ForProject().Data<TitleRestData>(TitleRestLook.DataFile);
+    private static readonly TitleRestData Rest = ProjectContent.Library().Data<TitleRestData>(TitleRestLook.DataFile);
 
     /// <summary>The title with the box open that asks whether to quit, NO chosen.</summary>
     private static readonly TitleRest Asking = new(Asking: true);

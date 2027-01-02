@@ -18,7 +18,7 @@ public sealed class LargeShotBlockChecks
     [Check]
     public void AStoneNamesOnePictureAsLargeAsItself()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach (string file in content.FilesWithin("blocks"))
             Expect.True(content.Data<BlockTypeData>($"blocks/{file}").Pictures?.IntactParts is null, $"{file} names no picture for each of its tiles");
 
@@ -42,7 +42,7 @@ public sealed class LargeShotBlockChecks
     [Check]
     public void EachTileOfAStoneShowsItsPieceInEverySetThatHasIt()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         var stones = new HashSet<(string Graphics, string Block)>();
         foreach (string file in content.FilesWithin("rooms")
             .Where(file => file.Contains("_in_", StringComparison.Ordinal) && file.EndsWith(".json", StringComparison.Ordinal) && !file.EndsWith(".drips.json", StringComparison.Ordinal)))

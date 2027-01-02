@@ -209,6 +209,20 @@ Where its mouth is.
 
 **Gives** x: number, y: number.
 
+#### `self:died_of_current()`
+
+Whether the current of a live wire, through Samus's grapple beam, emptied its health.
+
+**Gives** boolean.
+
+#### `self:set_died_of_current(died_of_current)`
+
+Sets it: whether the current of a live wire, through Samus's grapple beam, emptied its health.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `died_of_current` | boolean | Whether the current of a live wire, through Samus's grapple beam, emptied its health. |
+
 #### `self:face(way)`
 
 Turns it to face a way, and starts its body, eye, tail and arms over on their timelines for that way: its body's first step sets its eye following Samus, and its eye blinks until her aim from it changes.
@@ -845,6 +859,12 @@ A speed that is a whole number of pixels, as the cartridge splits one along an a
 Where its mouth is.
 
 **Gives** x: number, y: number.
+
+#### `died_of_current(self)`
+
+Whether the current of a live wire, through Samus's grapple beam, emptied its health.
+
+**Gives** boolean.
 
 #### `face(self, way)`
 

@@ -27,6 +27,18 @@ Sets it: how near Samus must come, in pixels across and down, for it to look at 
 | --- | --- | --- |
 | `trigger_distance` | whole number | How near Samus must come, in pixels across and down, for it to look at her. |
 
+#### `self:shine()`
+
+Its shine, once it has entered its room.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `self:shine_light()`
+
+Its light, once it has entered its room.
+
+**Gives** something of the game's own, to keep and to give back.
+
 #### `self:glow()`
 
 Its glow, its own: it begins on its first level, and each level lasts its updates and gives way to the next, round and round. The blocks of a room that wake together glow together only because each counts alike.
@@ -104,11 +116,19 @@ Sets it: whether it has turned its eyes to Samus, which it does once and for as 
 | --- | --- | --- |
 | `looked` | boolean | Whether it has turned its eyes to Samus, which it does once and for as long as she is in the room. |
 
-#### `self:shine()`
+#### `self:shine_field()`
 
-Its glowing pixels shining over it: the mask of the picture shown now, drawn where the picture lies.
+Its glowing pixels shining over it: the mask of the picture shown now, drawn where the picture lies; made as it first enters its room, over the pictures it is made of, and a child of it from then on, freed with it. None before.
 
-**Gives** something of the game's own, to keep and to give back.
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_shine_field(shine_field?)`
+
+Sets it: its glowing pixels shining over it: the mask of the picture shown now, drawn where the picture lies; made as it first enters its room, over the pictures it is made of, and a child of it from then on, freed with it. None before.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `shine_field` | something of the game's own, to keep and to give back; may be left out | Its glowing pixels shining over it: the mask of the picture shown now, drawn where the picture lies; made as it first enters its room, over the pictures it is made of, and a child of it from then on, freed with it. None before. |
 
 #### `self:shining()`
 
@@ -126,9 +146,17 @@ Sets it: the mask the shine draws now; none while it does not glow.
 
 #### `self:light()`
 
-Its light, made once.
+Its light, made with its shine; none before.
 
-**Gives** something of the game's own, to keep and to give back.
+**Gives** something of the game's own, to keep and to give back or nil.
+
+#### `self:set_light(light?)`
+
+Sets it: its light, made with its shine; none before.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `light` | something of the game's own, to keep and to give back; may be left out | Its light, made with its shine; none before. |
 
 ### face_block: what your code may give
 
@@ -137,6 +165,18 @@ Its light, made once.
 How near Samus must come, in pixels across and down, for it to look at her.
 
 **Gives** whole number.
+
+#### `shine(self)`
+
+Its shine, once it has entered its room.
+
+**Gives** something of the game's own, to keep and to give back.
+
+#### `shine_light(self)`
+
+Its light, once it has entered its room.
+
+**Gives** something of the game's own, to keep and to give back.
 
 #### `glow(self)`
 

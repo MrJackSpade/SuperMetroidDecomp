@@ -21,6 +21,9 @@ internal sealed partial class BlueCapData
 
     /// <summary>The side the cap faces.</summary>
     public string Way { get; set; } = "";
+
+    /// <summary>Whether it is drawn nowhere, a fill's rock covering it: it still answers a shot and sounds as it opens.</summary>
+    public bool Unseen { get; set; }
 }
 
 /// <summary>

@@ -1,0 +1,37 @@
+{
+  "again": {
+    "when": {
+      "conversation_had": "conversations/botwoon.json"
+    },
+    "lines": [
+      "dawn_botwoon_again_1",
+      "dawn_botwoon_again_2",
+      "dawn_botwoon_again_3"
+    ],
+    "said_by": [
+      "lamia",
+      "dawn",
+      "lamia shy"
+    ]
+  },
+  "first": {
+    "lines": [
+      "dawn_botwoon_first_1",
+      "dawn_botwoon_first_2",
+      "dawn_botwoon_first_3",
+      "dawn_botwoon_first_4",
+      "dawn_botwoon_first_5",
+      "dawn_botwoon_first_6",
+      "dawn_botwoon_first_7"
+    ],
+    "said_by": [
+      "lamia",
+      "dawn",
+      "lamia",
+      "dawn aside",
+      "lamia shy",
+      "dawn",
+      "lamia shy"
+    ]
+  }
+}

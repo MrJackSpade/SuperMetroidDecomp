@@ -351,7 +351,8 @@ public partial class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneath
     /// throw carried it as one in the air, whatever lies under it. A throw her movement ends leaves her in the pose
     /// she was thrown in, so the jump goes on steered or unsteered as the throw had her
     /// (<paramref name="poseKept"/>), as the cartridge's jump pose keeps its acceleration mode with no setup of its
-    /// own; one her input ends puts her in the pose it asks for, whose setup steers her afresh. In the knockback's
+    /// own, and in its stance, aiming ahead with her arm level ($51 or $52), which a landing out of it goes by; one her
+    /// input ends puts her in the pose it asks for, whose setup steers her afresh. In the knockback's
     /// pose she stays as she is, to be set down on her next update.
     /// </summary>
     /// <param name="owner">Samus, thrown.</param>
@@ -363,7 +364,9 @@ public partial class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneath
         switch (Pose)
         {
             case ThrowPose.Jump:
-                return JumpingState.Of(owner, keepsSpeed: true, keepsSteering: poseKept);
+                return poseKept
+                    ? JumpingState.Of(owner, new AirStance(Aim.Forward, AirArm.Forward), keepsSteering: true)
+                    : JumpingState.Of(owner, keepsSpeed: true, keepsSteering: false);
             case ThrowPose.Hurt:
                 _settingDown = true;
                 return this;

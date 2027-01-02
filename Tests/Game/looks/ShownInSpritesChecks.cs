@@ -39,7 +39,7 @@ public sealed class ShownInSpritesChecks
                 "-27,-9 54x23 52", "-28,-5 56x23 52", "-29,5 58x19 52", "-30,12 60x19 52",
             ],
             [stones + "stone_ash.png", stones + "stone_cooling.png", stones + "stone_dim.png", stones + "stone_hot.png"]);
-        Expect.True(FrameTimeline.Read(ContentLibrary.ForProject(), file).Steps.All(step => step.Pieces is { Count: 4 }), "every step shows four stones");
+        Expect.True(FrameTimeline.Read(ProjectContent.Library(), file).Steps.All(step => step.Pieces is { Count: 4 }), "every step shows four stones");
     }
 
     /// <summary>The droplets of the splash Samus dives in are one sprite, shown to either side of it wherever there are any, over the spouts while they last (#5536).</summary>
@@ -56,7 +56,7 @@ public sealed class ShownInSpritesChecks
                 spouts + "ring.png", spouts + "splashdown.png", spouts + "spouts_high.png", spouts + "spouts_higher.png", spouts + "spouts_highest.png",
                 spouts + "spouts_rising.png", spouts + "spouts_sinking.png", folder + "droplets.png",
             ]);
-        Expect.Equal("0 0 0 0 2 2 2 2 2", string.Join(" ", FrameTimeline.Read(ContentLibrary.ForProject(), file).Steps
+        Expect.Equal("0 0 0 0 2 2 2 2 2", string.Join(" ", FrameTimeline.Read(ProjectContent.Library(), file).Steps
             .Select(step => PicturesOf(step).Count(picture => picture == folder + "droplets.png"))));
     }
 
@@ -80,7 +80,7 @@ public sealed class ShownInSpritesChecks
                 "effects/enemy_death_samus_contact/fireball_cluster.png", explosion + "flash.png", explosion + "ring.png", explosion + "scattering.png",
                 smoke + "fading.png", smoke + "risen.png", smoke + "rising.png", "effects/smoke_puff/effect_actor_effect_actor_small_dud_shot_smoke_fading.png",
             ]);
-        IReadOnlyList<TimelineStep> steps = FrameTimeline.Read(ContentLibrary.ForProject(), file).Steps;
+        IReadOnlyList<TimelineStep> steps = FrameTimeline.Read(ProjectContent.Library(), file).Steps;
         Expect.Equal("7 sound:enemy_contact_kill:when_idle, 16 drop",
             string.Join(", ", steps.Select((step, at) => (step.Cues, At: at)).Where(step => step.Cues.Count > 0).Select(step => $"{step.At} {string.Join(" ", step.Cues)}")));
         Expect.Equal(33, steps.Sum(step => step.Updates));
@@ -109,7 +109,7 @@ public sealed class ShownInSpritesChecks
             ],
             pictures);
 
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         IReadOnlyList<TimelineStep> steps = FrameTimeline.Read(content, opening).Steps;
         Expect.Equal("40 8 8 8 24 8 7 6 5 4 1", string.Join(" ", steps.Select(step => step.Updates)), "how long each step of it opening lasts");
         foreach (IReadOnlyList<TimelinePiece> pieces in steps.Select(step => step.Pieces).OfType<IReadOnlyList<TimelinePiece>>())
@@ -132,7 +132,7 @@ public sealed class ShownInSpritesChecks
     /// <param name="pictures">Every picture its steps show, each once, in order of name.</param>
     private static void Draws(string file, string[] drawn, string[] pictures)
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         IReadOnlyList<TimelineStep> steps = FrameTimeline.Read(content, file).Steps;
         Expect.Equal(string.Join(", ", drawn), string.Join(", ", steps.Select(step => DrawnBy(content, step))), file);
         Expect.Equal(string.Join(" ", pictures),

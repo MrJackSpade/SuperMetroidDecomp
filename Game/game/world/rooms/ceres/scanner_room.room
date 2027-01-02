@@ -1,15 +1,7 @@
 {
  "area": "ceres",
- "map_cell": [
-  14,
-  17
- ],
- "map_cells": [
-  [
-   0,
-   0
-  ]
- ],
+ "map_cell": [14, 17],
+ "map_cells": [[0, 0]],
  "versions": {
   "ceres_ridley_defeated": {
    "when": {
@@ -17,65 +9,44 @@
    },
    "layout_file": "rooms/ceres/scanner_room_in_white_ceres.json",
    "keeps_music": true,
-   "screens": [
-    2
-   ]
+   "screens": [2]
   },
   "otherwise": {
    "layout_file": "rooms/ceres/scanner_room_in_blue_ceres.json",
    "keeps_music": true,
-   "screens": [
-    2
-   ]
+   "screens": [2]
   }
  },
- "player_in_view": [
-  96,
-  160
- ],
+ "player_in_view": [96, 160],
  "view_above_while_rising": 160,
  "things": {
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/ceres/scanner_room_in_blue_ceres.json",
-   "lit_through": [
-    "tiles/clear.png"
-   ]
+   "lit_through": ["tiles/clear.png"]
   },
   "MirroredDoorFrame": {
    "definition": "objects/ceres_door_frame_mirrored.json",
-   "at": [
-    256,
-    48
-   ]
+   "at": [256, 48]
   },
   "DoorToMagnetStairs": {
    "kind": "ceres_door",
-   "at": [
-    240,
-    48
-   ],
-   "facing": "left",
+   "at": [240, 48],
    "sliding_door": "CeresDoor",
+   "facing": "left",
    "way_out": "ToMagnetStairs",
    "leads_to_room": "rooms/ceres/magnet_stairs.room",
    "leads_to_exit": "ToScannerRoom"
   },
   "Scanner": {
    "definition": "items/scanner.json",
-   "at": [
-    80,
-    120
-   ],
+   "at": [80, 120],
    "remembered_as": "scanner_room_scanner"
   },
   "Backdrop": {
    "kind": "backdrop",
    "picture": "backdrops/blue_ceres/ceres_capsule_hall.png",
-   "scroll_share": [
-    0.75,
-    0
-   ],
+   "scroll_share": [0.75, 0],
    "present_when": {
     "none": [
      {
@@ -87,10 +58,7 @@
   "Backdrop2": {
    "kind": "backdrop",
    "picture": "backdrops/white_ceres/ceres_capsule_hall.png",
-   "scroll_share": [
-    0.75,
-    0
-   ],
+   "scroll_share": [0.75, 0],
    "present_when": {
     "fact_recorded": "ceres_ridley_defeated"
    }
@@ -104,12 +72,10 @@
   "DoorColours": {
    "kind": "ceres_door_colours",
    "colours_file": "objects/ceres_doors_escaping.json",
+   "doors": ["CeresDoor"],
    "starts_when": {
     "fact_recorded": "ceres_ridley_escaped"
-   },
-   "doors": [
-    "CeresDoor"
-   ]
+   }
   },
   "Haze": {
    "kind": "overlay_effect",
@@ -133,10 +99,7 @@
   },
   "Steam": {
    "definition": "objects/ceres_steam_up.json",
-   "at": [
-    128,
-    156
-   ],
+   "at": [128, 156],
    "present_when": {
     "fact_recorded": "ceres_ridley_defeated"
    },

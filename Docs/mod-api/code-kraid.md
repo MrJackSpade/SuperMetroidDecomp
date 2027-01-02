@@ -520,6 +520,16 @@ Sets it: whether it has begun to rise to its full height: its spikes are out of 
 | --- | --- | --- |
 | `has_begun_growing` | boolean | Whether it has begun to rise to its full height: its spikes are out of sight from then until each next comes out. |
 
+#### `self:shown_at_rest(content)`
+
+What it shows, as a picture of its room shows it: not as the room is entered, when it waits hidden under the floor, but as it fights once it has risen: its body, its head, its arm and its foot, each at the first picture of what it plays as it rises, where it stands risen. Sunk, as a room where it has been beaten has it, it shows nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: its body and its parts, its body beneath them.
+
 #### `self:step_limbs()`
 
 Its arm and its foot, after the step of every stage but its last: the arm's pictures first, as the cartridge's arm takes its turn before its foot's, whose turn may set the arm a timeline that it then first steps on the next update.
@@ -1706,6 +1716,16 @@ The count that moves on each time its spikes are set back at their heights; they
 Whether it has begun to rise to its full height: its spikes are out of sight from then until each next comes out.
 
 **Gives** boolean.
+
+#### `shown_at_rest(self, content)`
+
+What it shows, as a picture of its room shows it: not as the room is entered, when it waits hidden under the floor, but as it fights once it has risen: its body, its head, its arm and its foot, each at the first picture of what it plays as it rises, where it stands risen. Sunk, as a room where it has been beaten has it, it shows nothing.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: its body and its parts, its body beneath them.
 
 #### `step_limbs(self)`
 

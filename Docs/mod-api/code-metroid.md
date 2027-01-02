@@ -37,6 +37,20 @@ What it shows as its room is entered, before anything in it has played: its brai
 
 **Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
 
+#### `self:died_clinging()`
+
+Whether what emptied its health struck it while it clung to Samus.
+
+**Gives** boolean.
+
+#### `self:set_died_clinging(died_clinging)`
+
+Sets it: whether what emptied its health struck it while it clung to Samus.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `died_clinging` | boolean | Whether what emptied its health struck it while it clung to Samus. |
+
 #### `self:drain(samus)`
 
 Drains one update's share of an energy from her, lessened by her suit, at once: a part more than it holds over takes a whole energy, with no hurt, flash or knockback.
@@ -219,6 +233,12 @@ What it shows as its room is entered, before anything in it has played: its brai
 | `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
 
 **Gives** table, a list of something of the game's own, to keep and to give back: the pictures, the first beneath the others.
+
+#### `died_clinging(self)`
+
+Whether what emptied its health struck it while it clung to Samus.
+
+**Gives** boolean.
 
 #### `is_power_bomb(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
 

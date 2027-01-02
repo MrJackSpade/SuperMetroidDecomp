@@ -59,18 +59,25 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     /// <summary>Whether it has turned its eyes to Samus, which it does once and for as long as she is in the room.</summary>
     private bool _looked;
 
-    /// <summary>Its glowing pixels shining over it: the mask of the picture shown now, drawn where the picture lies.</summary>
-    private readonly Node2D _shine = new()
-    {
-        Name = "Shine", LightMask = 0,
-        Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded },
-    };
+    /// <summary>
+    /// Its glowing pixels shining over it: the mask of the picture shown now, drawn where the picture lies; made as it first
+    /// enters its room, over the pictures it is made of, and a child of it from then on, freed with it. None before.
+    /// </summary>
+    private Node2D? _shine;
 
     /// <summary>The mask the shine draws now; none while it does not glow.</summary>
     private ImageTexture? _shining;
 
-    /// <summary>Its light, made once.</summary>
-    private readonly PointLight2D _light = new() { Name = "GlowLight", Enabled = false, ShadowEnabled = false, Height = 60 };
+    /// <summary>Its light, made with its shine; none before.</summary>
+    private PointLight2D? _light;
+
+    /// <summary>Its shine, once it has entered its room.</summary>
+    /// <exception cref="InvalidOperationException">It has not.</exception>
+    protected virtual Node2D Shine => _shine ?? throw new InvalidOperationException($"The face block \"{Name}\" has not entered its room.");
+
+    /// <summary>Its light, once it has entered its room.</summary>
+    /// <exception cref="InvalidOperationException">It has not.</exception>
+    protected virtual PointLight2D ShineLight => _light ?? throw new InvalidOperationException($"The face block \"{Name}\" has not entered its room.");
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -87,16 +94,22 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
         Play("looking_ahead");
         _looked = false;
         _glow = ColourSteps.Round(_glowLevels, Values.GlowUpdates, GlowColours);
-        if (_light.GetParent() is null)
+        if (_light is null)
         {
+            _light = new PointLight2D { Name = "GlowLight", Enabled = false, ShadowEnabled = false, Height = 60 };
+            _shine = new Node2D
+            {
+                Name = "Shine", LightMask = 0,
+                Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded },
+            };
             AddChild(_light);
             _shine.Draw += DrawShine;
             AddChild(_shine);
         }
 
-        _light.Enabled = false;
+        ShineLight.Enabled = false;
         _shining = null;
-        _shine.QueueRedraw();
+        Shine.QueueRedraw();
         if (IsAwake)
             Glow();
     }
@@ -137,9 +150,9 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
         if (_glow is not { HasBegun: true } glow || Visual is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture
             || !Room.Light.Shows(Engine.World.Look.Lighting))
         {
-            _light.Enabled = false;
+            ShineLight.Enabled = false;
             _shining = null;
-            _shine.QueueRedraw();
+            Shine.QueueRedraw();
             return;
         }
 
@@ -150,30 +163,30 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
         float now = Brightness(level);
         if (now <= 0 || brightest <= 0)
         {
-            _light.Enabled = false;
+            ShineLight.Enabled = false;
             _shining = null;
-            _shine.QueueRedraw();
+            Shine.QueueRedraw();
             return;
         }
 
         // Its colour: the reddest the level shows, the glow of its eyes.
         Color colour = level.Select(swap => swap.To).MaxBy(c => c.R - Math.Max(c.G, c.B));
         ImageTexture mask = MaskOf(picture, visual);
-        _light.Texture = Engine.World.GlowLight.ShapeOf(mask).Light;
+        ShineLight.Texture = Engine.World.GlowLight.ShapeOf(mask).Light;
         // Its glowing pixels shine on its surface, at its picture's own depth, over it.
-        (_shine.ZIndex, _shine.ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
+        (Shine.ZIndex, Shine.ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
         float given = Room.Light.Given;
         float shine = Values.ShineStrength * Room.Light.Shining.R * now / brightest * given;
         _shining = mask;
-        _shine.QueueRedraw();
-        _light.TextureScale = Values.LightReach;
+        Shine.QueueRedraw();
+        ShineLight.TextureScale = Values.LightReach;
         float strongest = Math.Max(colour.R, Math.Max(colour.G, colour.B));
-        _light.Color = new Color(colour.R / strongest, colour.G / strongest, colour.B / strongest);
+        ShineLight.Color = new Color(colour.R / strongest, colour.G / strongest, colour.B / strongest);
         // Its glowing pixels shine in the red the level shows, at its full brightness.
-        _shine.SelfModulate = new Color(_light.Color.R * shine, _light.Color.G * shine, _light.Color.B * shine);
-        _light.Energy = Values.LightStrength * now / brightest * given;
-        _light.Position = visual.Position + visual.ShownMiddle;
-        _light.Enabled = true;
+        Shine.SelfModulate = new Color(ShineLight.Color.R * shine, ShineLight.Color.G * shine, ShineLight.Color.B * shine);
+        ShineLight.Energy = Values.LightStrength * now / brightest * given;
+        ShineLight.Position = visual.Position + visual.ShownMiddle;
+        ShineLight.Enabled = true;
     }
 
     /// <summary>Draws its glowing pixels where its picture lies.</summary>
@@ -181,7 +194,7 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     {
         if (_shining is not { } mask || Visual is not { } visual)
             return;
-        visual.DrawOverPicture(_shine, mask, visual.Transform);
+        visual.DrawOverPicture(Shine, mask, visual.Transform);
     }
 
     /// <summary>How bright a level of the glow is: the brightest channel of the brightest colour it shows.</summary>

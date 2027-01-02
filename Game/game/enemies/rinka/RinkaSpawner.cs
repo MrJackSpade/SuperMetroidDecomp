@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Content;
 using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
@@ -17,7 +18,7 @@ namespace Game.Enemies;
 /// and the display too without TAS SYNC (<see cref="Engine.Core.GameSession.PlayView"/>, #4568).
 /// </summary>
 [ModOverridable]
-public partial class RinkaSpawner : Spawner, ITriggerTarget
+public partial class RinkaSpawner : Spawner, ITriggerTarget, Rooms.IShownAtRest
 {
     /// <summary>Which of the places is this source's own.</summary>
     [Export]
@@ -31,6 +32,24 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
 
     /// <summary>The view as the room was set up, which its first Rinka's place is chosen by; null once that is made.</summary>
     private PixelRect? _viewAtSetUp;
+
+    /// <summary>What a picture of its room shows of it: nothing of a source is seen, so a Rinka it makes, at its own place and seen through.</summary>
+    /// <param name="content">The library the Rinka's definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The Rinka.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        if (content.MakeFrom(Spawns) is not Enemy made)
+            throw new InvalidDataException($"The Rinka source \"{Name}\" makes {Spawns}, which is no enemy.");
+        try
+        {
+            made.DataFile = Spawns;
+            return made is Rooms.IShownAtRest shown ? [.. shown.ShownAtRest(content).Select(each => each with { Strength = each.Strength / 2 })] : [];
+        }
+        finally
+        {
+            made.Free();
+        }
+    }
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()

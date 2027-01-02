@@ -9,8 +9,8 @@ public static class ItemsFound
     /// <summary>How much of an ammunition one expansion adds.</summary>
     private const int PerExpansion = 5;
 
-    /// <summary>The equipment and beams that are found.</summary>
-    private static readonly string[] Found =
+    /// <summary>The equipment and beams that are found: the sixteen upgrades.</summary>
+    public static IReadOnlyList<string> Upgrades { get; } =
     [
         Equipment.VariaSuit, Equipment.SpringBall, Equipment.MorphBall, Equipment.ScrewAttack, Equipment.GravitySuit,
         Equipment.HiJumpBoots, Equipment.SpaceJump, Equipment.Bombs, Equipment.SpeedBooster, Equipment.GrappleBeam,
@@ -33,6 +33,6 @@ public static class ItemsFound
         ArgumentNullException.ThrowIfNull(capacity);
         int count = capacity(Amounts.Energy) / Tank.Energy + capacity(Amounts.ReserveEnergy) / Tank.Energy
             + capacity(Amounts.Missiles) / PerExpansion + capacity(Amounts.SuperMissiles) / PerExpansion + capacity(Amounts.PowerBombs) / PerExpansion;
-        return Math.Clamp(count + Found.Count(owns), 0, 100);
+        return Math.Clamp(count + Upgrades.Count(owns), 0, 100);
     }
 }

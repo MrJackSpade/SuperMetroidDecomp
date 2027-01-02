@@ -18,12 +18,22 @@ public sealed class LetteringChecks
     [Check]
     public void TheFlagsTheLetteringFallsBackOnStandNoTallerThanItsOwnLetters()
     {
-        foreach (string lettering in new[] { "large", "small" })
+        // The letterings as the menus make them from menus/lettering.json, through words drawn in each.
+        ContentLibrary content = ProjectContent.Library();
+        foreach (Menus.OptionsMenuLook.Lettering lettering in new[] { Menus.OptionsMenuLook.Lettering.Large, Menus.OptionsMenuLook.Lettering.Small })
         {
-            var settings = GD.Load<LabelSettings>($"res://game/menus/lettering_{lettering}.tres");
-            var font = (FontVariation)settings.Font;
-            foreach (int size in Enumerable.Range(1, 4).Select(times => settings.FontSize * times))
-                Expect.Equal($"{lettering} {size}: {font.BaseFont.GetHeight(size)}", $"{lettering} {size}: {font.GetHeight(size)}");
+            Label words = Menus.OptionsMenuLook.Words(content, "Words", "A", lettering, 0, 0);
+            try
+            {
+                LabelSettings settings = words.LabelSettings;
+                var font = (FontVariation)settings.Font;
+                foreach (int size in Enumerable.Range(1, 4).Select(times => settings.FontSize * times))
+                    Expect.Equal($"{lettering} {size}: {font.BaseFont.GetHeight(size)}", $"{lettering} {size}: {font.GetHeight(size)}");
+            }
+            finally
+            {
+                words.Free();
+            }
         }
     }
 
@@ -35,7 +45,7 @@ public sealed class LetteringChecks
     [Check]
     public void AnAccentedCapitalKeepsTheShapeOfItsLetter()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach (string file in new[]
         {
             "messages/lettering/text_font.json", "messages/lettering/title_font.json", "hud/strip_energy.json",
@@ -86,7 +96,7 @@ public sealed class LetteringChecks
     [Check]
     public void TheLettersOnTheButtonsAreWords()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         Dictionary<string, string> glyphs = content.Data<MessageBoxStyleData>("messages/box.json").Written.Glyphs, keys = VisorBand.DataOf(content).Keys;
         string[] lettered = ["a", "b", "x", "y", "l", "r", "select", "xbox_a", "xbox_b", "xbox_x", "xbox_y"];
         foreach ((string control, string glyph) in glyphs)
@@ -147,7 +157,7 @@ public sealed class LetteringChecks
     [Check]
     public void TheCopyrightIsWordsThatFadeIn()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         TitleFadingData copyright = content.Data<TitleData>("menus/title.json").Opening.Copyright;
         PlacedWordsData placed = content.Data<PlacedWordsData>(Menus.TitleCopyright.WordsFile);
         Expect.Equal("", copyright.Picture);
@@ -165,7 +175,7 @@ public sealed class LetteringChecks
     [Check]
     public void TheLettersThatWereDrawnInThePagesAreWords()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         PauseData pause = content.Data<PauseData>("pause/pause.json");
         Expect.Equal("pause_heading_samus", pause.Equipment.Base.Words[^1].Words);
         Expect.Equal("button_l button_r pause_start", string.Join(" ", pause.Frame.SelectMany(picture => picture.Words).Select(words => words.Words)));

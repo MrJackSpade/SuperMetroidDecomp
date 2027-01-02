@@ -180,7 +180,7 @@ public sealed class OneSidedDoorChecks
         }
 
         foreach (string file in new[] { "shot_block_permanent_super_missile_block", "shot_block_permanent_power_bomb_block", "bomb_block_permanent_break1x1" })
-            Expect.True(BlockType.Read(Engine.Content.ContentLibrary.ForProject(), $"blocks/{file}.json").BrokenBy.Contains(new HitKind(HitKinds.EscapeBeam)), file);
+            Expect.True(BlockType.Read(ProjectContent.Library(), $"blocks/{file}.json").BrokenBy.Contains(new HitKind(HitKinds.EscapeBeam)), file);
     }
 
     /// <summary>Each of <paramref name="facts"/> is one that some room of the game, or the game itself, knows by that name.</summary>

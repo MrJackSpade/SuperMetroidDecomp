@@ -41,7 +41,7 @@ public sealed class WeaponReadoutChecks
     }
 
     /// <summary>The readouts' look, read afresh from the game's own assets.</summary>
-    private static ReadoutLook Look() => ReadoutLook.Read(Engine.Content.ContentLibrary.ForProject());
+    private static ReadoutLook Look() => ReadoutLook.Read(ProjectContent.Library());
 
     /// <summary>The readout's column as the game's own assets have it: its sizes, its meter's sections and its times.</summary>
     private static ReadoutColumnData Column() => Look().Data.Column;

@@ -46,7 +46,7 @@ public sealed class ReduxColouredSamusChecks
     public void TheWireframeShowsHerInTheColoursOfHerSuitWithColouredSamusOn()
     {
         GlitchRoom room = GlitchRoom.Open("redux_coloured_samus", 16, 16, (_, row) => row == 12);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         ProjectMod[] on = [new ProjectMod("redux", "coloured_samus")];
         (string Label, string[] Suits, ProjectMod[] Mods, bool InColour, (Color Light, Color OwnInk) Shown)[] cases =
         [
@@ -78,7 +78,7 @@ public sealed class ReduxColouredSamusChecks
     public void SwitchingTheGravitySuitOffShowsTheVariaSuitsColours()
     {
         GlitchRoom room = GlitchRoom.Open("redux_coloured_samus", 16, 16, (_, row) => row == 12);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         using var play = Paused(room, assets, [new ProjectMod("redux", "coloured_samus")], [Equipment.VariaSuit, Equipment.GravitySuit]);
         Expect.Equal(GravitySuit, InksShown(Wireframe(play)), "both suits on");
         play.Step(GameAction.MenuDown);

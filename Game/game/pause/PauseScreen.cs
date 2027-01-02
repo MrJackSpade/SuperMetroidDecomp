@@ -331,7 +331,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing, IStepsBeneath, ISt
     /// asked for again, and Samus with no energy left does not begin to die until play is its own again, though her
     /// reserves may still save her.
     /// </summary>
-    private static readonly PlayTerms BeneathThePause = new() { MayPause = false, PlayerMayDie = false };
+    private static readonly PlayTerms BeneathThePause = new() { MayPause = false, MayConverse = false, PlayerMayDie = false };
 
     /// <summary>
     /// Whether her reserves saved Samus on the update of play just played beneath the pause. The refill takes the

@@ -44,11 +44,16 @@ try {
     $folder = Join-Path $root $Project
     $godot = & (Join-Path $root 'Engine\Tools\godot-editor.ps1')
     $sdk = Get-Setting 'ANDROID_HOME'
-    $ndkBin = Join-Path (Get-Setting 'ANDROID_NDK_ROOT') 'toolchains\llvm\prebuilt\windows-x86_64\bin'
+    # The SDK's tools are named for the system they run on: Windows' end in .exe, and apksigner is a batch file there.
+    if ($IsWindows) { $hostSystem = 'windows-x86_64'; $exe = '.exe'; $apksigner = 'apksigner.bat' }
+    elseif ($IsLinux) { $hostSystem = 'linux-x86_64'; $exe = ''; $apksigner = 'apksigner' }
+    else { throw "The Android export runs on Windows and Linux, not on $([Runtime.InteropServices.RuntimeInformation]::OSDescription)." }
+    $ndkBin = Join-Path (Get-Setting 'ANDROID_NDK_ROOT') "toolchains\llvm\prebuilt\$hostSystem\bin"
     $java = Get-Setting 'JAVA_HOME'
+    $keytool = Join-Path $java "bin\keytool$exe"
     $buildTools = Get-ChildItem (Join-Path $sdk 'build-tools') -Directory | Sort-Object { [version]$_.Name } | Select-Object -Last 1
     if ($null -eq $buildTools) { throw "No build-tools in $sdk." }
-    foreach ($tool in @($godot, (Join-Path $ndkBin 'clang.exe'), (Join-Path $java 'bin\keytool.exe'))) {
+    foreach ($tool in @($godot, (Join-Path $ndkBin "clang$exe"), $keytool)) {
         if (-not (Test-Path $tool)) { throw "There is no $tool." }
     }
 
@@ -69,20 +74,31 @@ try {
     $kept = Join-Path $folder '.godot\exported'
     if (Test-Path $kept) { Remove-Item -Recurse -Force $kept }
 
+    # Godot keeps its settings and export templates in the user's application data on Windows, and on Linux its
+    # configuration (the settings) apart from its data (the templates, the .NET build's logs), where XDG says.
+    if ($IsWindows) { $dataHome = [Environment]::GetFolderPath('ApplicationData'); $godotData = 'Godot' }
+    else {
+        $userFolder = [Environment]::GetFolderPath('UserProfile')
+        $dataHome = if ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { Join-Path $userFolder '.local/share' }
+        $godotData = 'godot'
+    }
+
     # The build template, Godot's installed one with the game's engine in it.
-    $installed = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Godot\export_templates'
+    $installed = Join-Path $dataHome "$godotData\export_templates"
     $versions = @(Get-ChildItem $installed -Directory -Filter "$version.*.mono" -ErrorAction Stop)
     if ($versions.Count -ne 1) { throw "Expected one installed set of Godot $version's .NET export templates in $installed, found $($versions.Count)." }
     & dotnet run --file (Join-Path $PSScriptRoot 'AndroidEngine\BuildTemplate.cs') -- (Join-Path $versions[0].FullName 'android_source.zip') (Join-Path $folder '.export-engine\android_source.zip')
     if ($LASTEXITCODE -ne 0) { throw "The game's Android engine could not be put in the build template ($LASTEXITCODE)." }
 
     # Godot's editor settings of its own, giving the Android SDK and Java, and the templates' version, which an export asks for.
+    # On Windows both are in one folder of application data; on Linux the settings are configuration and the templates data.
     $appdata = Join-Path $work 'appdata'
-    $editor = Join-Path $appdata 'Godot'
-    $ownTemplate = Join-Path $editor "export_templates\$($versions[0].Name)"
-    New-Item -ItemType Directory -Force $ownTemplate | Out-Null
+    if ($IsWindows) { $ownData = Join-Path $appdata 'Godot'; $ownConfig = $ownData }
+    else { $ownData = Join-Path $appdata 'data/godot'; $ownConfig = Join-Path $appdata 'config/godot' }
+    $ownTemplate = Join-Path $ownData "export_templates\$($versions[0].Name)"
+    New-Item -ItemType Directory -Force $ownTemplate, $ownConfig | Out-Null
     Copy-Item (Join-Path $versions[0].FullName 'version.txt') $ownTemplate -Force
-    Set-Content -Encoding utf8 (Join-Path $editor "editor_settings-$version.tres") @"
+    Set-Content -Encoding utf8 (Join-Path $ownConfig "editor_settings-$version.tres") @"
 [gd_resource type="EditorSettings" format=3]
 
 [resource]
@@ -91,9 +107,10 @@ export/android/android_sdk_path = "$($sdk -replace '\\', '/')"
 "@
 
     # Godot and the .NET build it starts read these: the settings above, Java, the NDK's linker.
-    $env:APPDATA = $appdata
+    if ($IsWindows) { $env:APPDATA = $appdata }
+    else { $env:XDG_DATA_HOME = Join-Path $appdata 'data'; $env:XDG_CONFIG_HOME = Join-Path $appdata 'config' }
     $env:JAVA_HOME = $java
-    $env:PATH = "$ndkBin;$env:PATH"
+    $env:PATH = "$ndkBin$([IO.Path]::PathSeparator)$env:PATH"
     $unsigned = Join-Path $work 'unsigned.apk'
     if (Test-Path $unsigned) { Remove-Item $unsigned }
     Invoke-Step 'import' $godot @('--headless', '--path', "`"$folder`"", '--import') $work
@@ -105,23 +122,23 @@ export/android/android_sdk_path = "$($sdk -replace '\\', '/')"
     $exported = [IO.Compression.ZipFile]::OpenRead($unsigned)
     try { $hasCode = $null -ne $exported.GetEntry("lib/arm64-v8a/lib$assembly.so") } finally { $exported.Dispose() }
     if (-not $hasCode) {
-        $buildLog = Get-ChildItem (Join-Path $appdata 'Godot\mono\build_logs') -Recurse -Filter msbuild_log.txt | Sort-Object LastWriteTime | Select-Object -Last 1
+        $buildLog = Get-ChildItem (Join-Path $ownData 'mono\build_logs') -Recurse -Filter msbuild_log.txt | Sort-Object LastWriteTime | Select-Object -Last 1
         throw "The export holds none of the project's code (lib/arm64-v8a/lib$assembly.so): its .NET build failed. Its log is $($buildLog.FullName)."
     }
 
     # Signed with the Android SDK's own debug key, made as the SDK makes it when there is none.
-    $keystore = Join-Path $env:USERPROFILE '.android\debug.keystore'
+    $keystore = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.android\debug.keystore'
     if (-not (Test-Path $keystore)) {
         New-Item -ItemType Directory -Force (Split-Path $keystore) | Out-Null
-        & (Join-Path $java 'bin\keytool.exe') -genkeypair -v -keystore $keystore -storepass android -alias androiddebugkey -keypass android `
+        & $keytool -genkeypair -v -keystore $keystore -storepass android -alias androiddebugkey -keypass android `
             -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
         if ($LASTEXITCODE -ne 0) { throw "keytool could not make $keystore." }
     }
     $aligned = Join-Path $work 'aligned.apk'
-    & (Join-Path $buildTools.FullName 'zipalign.exe') -f -p 4 $unsigned $aligned
+    & (Join-Path $buildTools.FullName "zipalign$exe") -f -p 4 $unsigned $aligned
     if ($LASTEXITCODE -ne 0) { throw "zipalign failed with $LASTEXITCODE." }
     New-Item -ItemType Directory -Force (Split-Path -Parent ([IO.Path]::GetFullPath($Out))) | Out-Null
-    & (Join-Path $buildTools.FullName 'apksigner.bat') sign --ks $keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out $Out $aligned
+    & (Join-Path $buildTools.FullName $apksigner) sign --ks $keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out $Out $aligned
     if ($LASTEXITCODE -ne 0) { throw "apksigner failed with $LASTEXITCODE." }
     Remove-Item $aligned, $unsigned
     Write-Output "Built $Out ($((Get-Item $Out).Length) bytes)."

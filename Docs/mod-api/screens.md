@@ -65,6 +65,47 @@ It has all a [PlaceData](shared.md#placedata) has, and:
 | `accurate_words` | text | The words they say in their place where the player has the time shown to the second (ACCURATE TIME). |
 | `put_up` | a list, each a whole number | How many are put up together at each step, in order, each number one or more; past these, and where there are none, one is put up after another, as the cartridge's are. |
 
+## ConversationSeatData
+
+A place a speaker of a conversation is pictured at, standing on its foot.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `x` | a whole number | How far across the standard screen the middle of the picture is. |
+| `foot` | a whole number | How far down the standard screen the foot of the picture is. |
+| `height` | a whole number | How tall the picture is drawn, in the game's pixels, whatever size its file is; it is as wide as its own shape has it. |
+| `comes_from` | a whole number | How far across from the place a speaker begins to come in from, in pixels: less than nothing for from the left. |
+| `moves_out` | a whole number; may be left out | How much further across it is, at most, on a display wider than the standard screen, in pixels: less than nothing for to the left. It goes no further than the display does; nowhere when not given. |
+| `mirrored` | true or false; may be left out | Whether the picture is drawn turned about, left for right. |
+
+## ConversationSeatingData
+
+Who speaks in the game's conversations, and how they are shown as they do: each at a place of their own, under their name.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `shade_colour` | text | The colour laid over play while a conversation is had, as "#rrggbbaa"; empty for none. |
+| `name_font` | text | The data file of the lettering the name of the one speaking is in; empty for no names. |
+| `name_x` | a whole number | How far across the standard screen the name of the one speaking begins. |
+| `name_y` | a whole number | How far down the standard screen the name of the one speaking begins. |
+| `listener_tint` | text | The tint of one seated who is not speaking, as "#rrggbb"; white leaves them as they are. |
+| `seated_over` | a whole number | How many updates one seated takes to come in to their place; 0 for at once. |
+| `seats` | an object, each name with a [ConversationSeatData](#conversationseatdata) | The places speakers are pictured at, each by its name. |
+| `speakers` | an object, each name with a [ConversationSpeakerData](#conversationspeakerdata) | Those who speak in the game's conversations, each by the name a line is said by (`said_by`). |
+| `box_across` | true or false; may be left out | Whether the box reaches from side to side of the display, however wide that is; it is as wide as the style says when not given. |
+| `more_x` | a whole number | How far across the standard screen the mark is that shows, by going on and off, that a line has all been said. |
+| `more_y` | a whole number | How far down the standard screen that mark is. |
+
+## ConversationSpeakerData
+
+One who speaks in the game's conversations: their name, where they are pictured, and their pictures.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | Their name as it is shown, by the name of its words in the game's languages; empty for none shown. |
+| `seat` | text | The place they are pictured at, by its name among the style's seats. |
+| `portraits` | an object, each name with text | Their pictures by name, each a path in the assets tree. A line that names none has them as "neutral". |
+
 ## ConversationStyleData
 
 How the game's conversations are shown: the box the words are typed in, where the one speaking is pictured, and how the words are typed.
@@ -86,6 +127,8 @@ How the game's conversations are shown: the box the words are typed in, where th
 | `updates_per_letter` | a whole number | How many updates each letter takes, until the words say otherwise. |
 | `letter_sound` | text | The sound of typing; empty for none. |
 | `letters_per_sound` | a whole number | How many letters each sound of typing is for. |
+| `words_width` | a whole number; may be left out | How wide the words may be, in pixels: a line of them that is wider goes on under itself from the last space that fits. None for words parted into lines only where they are written so. |
+| `seating` | a [ConversationSeatingData](#conversationseatingdata); may be left out | How those who speak are seated, for conversations whose lines say who says them (`said_by`); none for a game with no such. |
 
 ## EndingData
 
@@ -689,6 +732,7 @@ How message boxes look and pause play.
 | `after_closing` | a list, each a [MessagePauseUpdateData](#messagepauseupdatedata) | The updates of the pause after it closes. |
 | `silences_sounds` | true or false | Whether it silences the sounds. |
 | `fanfare_silences_sounds` | true or false | Whether a message that comes with a fanfare silences the sounds, whether or not others do. |
+| `waiting_turns_only_while_held` | true or false | Whether a message waiting to be put away gives the music and the sounds their turns only on an update on which something is held. |
 | `first_read_updates` | a whole number | How many updates pass before the first read of the controls. |
 | `updates_between_reads` | a whole number | How many updates pass between reads of the controls. |
 | `move_actions` | a list, each text | The actions that move its cursor. |

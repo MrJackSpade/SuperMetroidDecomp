@@ -119,8 +119,11 @@ public partial class Draygon
     /// </summary>
     protected virtual void StandSamusUp()
     {
-        _grip = null;
+        // The grip lets her go with it: what she does then is the release's to say, not a grip's letting go.
         Player samus = Room.Player;
+        if (_grip is { } grip)
+            samus.EndGrip(grip);
+        _grip = null;
         samus.ComeToRest();
         samus.BeStopped();
 

@@ -70,6 +70,33 @@ public partial class Samus
     /// </summary>
     protected override void WaitToAttack()
     {
+        WaitWithWeapons();
+        KeepChargeSounding();
+    }
+
+    /// <inheritdoc/>
+    protected override void Attack(GameInput input)
+    {
+        UseWeapons(input);
+        KeepChargeSounding();
+    }
+
+    /// <summary>
+    /// A charge that stands at its sound's count asks for the sound on each update it stands there, whether she attacks
+    /// or not: the cartridge's charge handler runs on every frame her weapons are run and asks whenever the charge reads
+    /// that count ($90:BAFC, $90:BB3B), which a spin, holding the charge where it is, has it do again and again.
+    /// </summary>
+    protected virtual void KeepChargeSounding()
+    {
+        if (State is RefillingFromReservesState or DyingState || SamusLooks.FacesOut(this) || ChargedFor != Values.ChargeSoundUpdates)
+            return;
+        Room.Sounds.Request(Sounds.Charging, channel: "weapons", priority: SoundPriority.High);
+        _chargeSounds = true;
+    }
+
+    /// <summary>What <see cref="WaitToAttack"/> does of her weapons, before the charge's sound is asked for.</summary>
+    protected virtual void WaitWithWeapons()
+    {
         // Her grapple's line is played first, before anything of her weapons and before the enemies act.
         Grapple?.StepBeforeEnemies(this);
         if (State is RefillingFromReservesState or DyingState)
@@ -84,8 +111,9 @@ public partial class Samus
             base.WaitToAttack();
     }
 
-    /// <inheritdoc/>
-    protected override void Attack(GameInput input)
+    /// <summary>What <see cref="Attack"/> does of her weapons, before the charge's sound is asked for.</summary>
+    /// <param name="input">What the player wants on this update.</param>
+    protected virtual void UseWeapons(GameInput input)
     {
         // Her grapple's line is played first, before her weapons fire and before the enemies act. A line that takes
         // hold there puts her in her swing at once, and she fires nothing on that update: her weapons only wait.
@@ -93,7 +121,7 @@ public partial class Samus
         Grapple?.StepBeforeEnemies(this);
         if (!ReferenceEquals(State, before))
         {
-            WaitToAttack();
+            WaitWithWeapons();
             return;
         }
 
@@ -104,7 +132,7 @@ public partial class Samus
         // does otherwise.
         if (HandedWay is not null && (weapon != Arsenal.Beam || Inventory.Can(Abilities.HyperShots)))
         {
-            WaitToAttack();
+            WaitWithWeapons();
             return;
         }
 
@@ -128,7 +156,8 @@ public partial class Samus
             // With no attack for her beams nothing is spent, but a try with none left counts as having used the last, as in
             // the cartridge's dispatch whatever her beams.
             if (Inventory.Amount(Amounts.PowerBombs) == 0)
-                Follower?.RanOut(Amounts.PowerBombs);
+                foreach (ISamusFollower follower in Followers)
+                    follower.RanOut(Amounts.PowerBombs);
         }
 
         // A spread is thrown only with no bomb of hers out, a Power Bomb as much as a bomb, as the cartridge's one count
@@ -236,15 +265,10 @@ public partial class Samus
         }
 
         // The charge begins to sound a little way into it, on the weapons' channel, so that the shot's own sound
-        // takes its place. A charge let go that fires nothing is hushed, as the cartridge hushes a release that makes
-        // no shot; a charge that ends any other way, another weapon chosen or Samus caught, is not, and whatever her
-        // sounds then play sounds on (the scream of Mother Brain drained by the Metroid among them).
-        if (weapon == Arsenal.Beam && ChargedFor == Values.ChargeSoundUpdates)
-        {
-            Room.Sounds.Request(Sounds.Charging, channel: "weapons", priority: SoundPriority.High);
-            _chargeSounds = true;
-        }
-        else if (_chargeSounds && ChargedFor < Values.ChargeSoundUpdates)
+        // takes its place (KeepChargeSounding). A charge let go that fires nothing is hushed, as the cartridge hushes a
+        // release that makes no shot; a charge that ends any other way, another weapon chosen or Samus caught, is not,
+        // and whatever her sounds then play sounds on (the scream of Mother Brain drained by the Metroid among them).
+        if (_chargeSounds && ChargedFor < Values.ChargeSoundUpdates)
         {
             if (!fired && weapon == Arsenal.Beam && (!held || _shotHandedNow))
                 Room.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.Essential);
@@ -253,9 +277,11 @@ public partial class Samus
         // The controls are told of a shot, and of the last of what it took, as the cartridge's missile and Power Bomb routines
         // put an item away as they fire, a shot that ends at once as much as one that flies.
         if (fired)
-            Follower?.Fired(weapon);
+            foreach (ISamusFollower follower in Followers)
+                follower.Fired(weapon);
         if (hadSome && Inventory.Amount(spends) == 0)
-            Follower?.RanOut(spends);
+            foreach (ISamusFollower follower in Followers)
+                follower.RanOut(spends);
     }
 
     /// <summary>

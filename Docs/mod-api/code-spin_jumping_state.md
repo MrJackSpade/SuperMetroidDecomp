@@ -19,6 +19,16 @@ The picture of the spin she shows, as play counts it, held as long as her pictur
 
 **Gives** whole number or nil.
 
+#### `self:counted_step_of(timeline)`
+
+The step of `timeline` that shows the picture play counts, where the timeline may draw each in several (step at).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `timeline` | something of the game's own, to keep and to give back | The spin's timeline, while its pictures are counted. |
+
+**Gives** whole number: the step, from 0.
+
 #### `self:look()`
 
 The look of the spin she is in, or of that spin braced against a wall on the updates it is ready to jump off one: the picture a wall jump is waited for in.
@@ -137,6 +147,15 @@ Shows the first picture of the spin's turn, as a spin taken up out of a wall jum
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `samus` | samus | Samus, by how long her pictures are held where she is. |
+
+#### `self:begin_picture(picture, updates)`
+
+Takes the spin to a picture, to last so many updates.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `picture` | whole number | Which picture of the spin. |
+| `updates` | whole number | How many updates it lasts. |
 
 #### `self:turn_pictures(samus)`
 
@@ -280,6 +299,20 @@ Sets it: the updates left of that picture; nothing while the spin's pictures are
 | --- | --- | --- |
 | `picture_left` | whole number | The updates left of that picture; nothing while the spin's pictures are not counted. |
 
+#### `self:picture_lasts()`
+
+How many updates that picture lasts in all.
+
+**Gives** whole number.
+
+#### `self:set_picture_lasts(picture_lasts)`
+
+Sets it: how many updates that picture lasts in all.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `picture_lasts` | whole number | How many updates that picture lasts in all. |
+
 #### `self:spin()`
 
 The kind of spin she is in, by its look: the screw attack's, the space jump's or the plain one.
@@ -315,6 +348,16 @@ Sets it: whether this update is one on which the spin is ready to jump off a wal
 The picture of the spin she shows, as play counts it, held as long as her pictures are held where she is: so a spin in water turns as slowly as the cartridge's. Null while the spin's pictures are not counted.
 
 **Gives** whole number or nil.
+
+#### `counted_step_of(self, timeline)`
+
+The step of `timeline` that shows the picture play counts, where the timeline may draw each in several (step at).
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `timeline` | something of the game's own, to keep and to give back | The spin's timeline, while its pictures are counted. |
+
+**Gives** whole number: the step, from 0.
 
 #### `look(self)`
 
@@ -434,6 +477,15 @@ Shows the first picture of the spin's turn, as a spin taken up out of a wall jum
 | Given | Written as | What it is |
 | --- | --- | --- |
 | `samus` | samus | Samus, by how long her pictures are held where she is. |
+
+#### `begin_picture(self, picture, updates)`
+
+Takes the spin to a picture, to last so many updates.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `picture` | whole number | Which picture of the spin. |
+| `updates` | whole number | How many updates it lasts. |
 
 #### `turn_pictures(self, samus)`
 

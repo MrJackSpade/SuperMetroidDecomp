@@ -60,7 +60,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void NoTwoSettingsExplainedShareAName()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         var shared = new List<string>();
         foreach (string language in content.DataNamesIn("languages"))
         {
@@ -102,7 +102,7 @@ public sealed class ModernMenuChecks
     [Check]
     public void EachLanguageExplainsTheSameChoices()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         GameText english = GameText.Read(content, "languages/english.json");
         string[] helps = [.. english.Names.Where(static name => name.StartsWith("help_", StringComparison.Ordinal))];
         Expect.True(helps.Length > 0, "there is something explained");
@@ -474,7 +474,15 @@ public sealed class ModernMenuChecks
 
     /// <summary>Every scene a setting of play is shown by has Samus go another way with it on: what it does is there to be seen.</summary>
     [Check]
-    public void TheSceneOfASettingOfPlayShowsWhatItDoes()
+    public void TheSceneOfAutoRunMoonwalkOrRespinShowsWhatItDoes() => ScenesShow("menu_auto_run", "menu_moonwalk", "menu_respin");
+
+    /// <summary>The same of the other settings of play.</summary>
+    [Check]
+    public void TheSceneOfAnyOtherSettingOfPlayShowsWhatItDoes() => ScenesShow("menu_speedkeep", "menu_infinite_space_jump", "menu_turn_aiming_down", "menu_charge_saw");
+
+    /// <summary>Checks that the scene of each setting goes another way with the setting on.</summary>
+    /// <param name="rows">The settings' rows, by their words.</param>
+    private static void ScenesShow(params string[] rows)
     {
         using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
@@ -489,7 +497,7 @@ public sealed class ModernMenuChecks
             ("menu_charge_saw", on => _ = new PlayerChoices(play.Session.Configuration) { ChargeSaw = on }),
         ];
 
-        foreach ((string row, Action<bool> set) in settings)
+        foreach ((string row, Action<bool> set) in settings.Where(setting => rows.Contains(setting.Row)))
         {
             List<string> Went(bool on)
             {
@@ -525,7 +533,15 @@ public sealed class ModernMenuChecks
 
     /// <summary>Every scene can be played, one after another in the one game, and each comes round again.</summary>
     [Check]
-    public void EverySceneIsPlayedOverAndOver()
+    public void EverySceneIsPlayedOverAndOver() => PlayedAgain(half: 0);
+
+    /// <summary>The same of the other half of the scenes.</summary>
+    [Check]
+    public void EveryOtherSceneIsPlayedOverAndOver() => PlayedAgain(half: 1);
+
+    /// <summary>Checks that every second scene is played, and begins again.</summary>
+    /// <param name="half">0 for the first of each two, 1 for the second.</param>
+    private static void PlayedAgain(int half)
     {
         using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         play.Run(60);
@@ -535,7 +551,7 @@ public sealed class ModernMenuChecks
         try
         {
             // The scene before is still shown until the cursor has rested, which is a showing of its own.
-            foreach (string row in LiveScenes.Rows.DistinctBy(LiveScenes.For))
+            foreach (string row in LiveScenes.Rows.DistinctBy(LiveScenes.For).Where((_, at) => at % 2 == half))
             {
                 Expect.True(play.Session.Text.Has(row), $"{row} is a row's words");
                 room.Scene = LiveScenes.For(row);
@@ -601,10 +617,19 @@ public sealed class ModernMenuChecks
     /// where it is played and nowhere else, and what the player has installed, laid and set is as it was.
     /// </summary>
     [Check]
-    public void AModIsShownPlayedBeforeItIsSwitchedOn()
+    public void AModIsShownPlayedBeforeItIsSwitchedOn() => ShownPlayed(half: 0);
+
+    /// <summary>The same of the other half of the mods.</summary>
+    [Check]
+    public void EveryOtherModIsShownPlayedBeforeItIsSwitchedOn() => ShownPlayed(half: 1);
+
+    /// <summary>Checks that every second mod with a scene is played before it is switched on, and nothing else changed by it.</summary>
+    /// <param name="half">0 for the first of each two, 1 for the second.</param>
+    private static void ShownPlayed(int half)
     {
         string[] ids = [.. Directory.EnumerateDirectories(RepositoryFolder.Of(ModRepository.Folder))
-            .Where(static mod => File.Exists(Path.Combine(mod, "Release", ModPreviews.File))).Select(static mod => Path.GetFileName(mod))];
+            .Where(static mod => File.Exists(Path.Combine(mod, "Release", ModPreviews.File))).Select(static mod => Path.GetFileName(mod))
+            .Order(StringComparer.Ordinal).Where((_, at) => at % 2 == half)];
         Expect.True(ids.Length > 0, "a mod of the project's gives a scene");
         using var play = new ModPlaying(ModernSettingsMode.AtHome, [.. ids.Select(static id => new ProjectMod(id))]);
         GameSession session = play.Session;
@@ -701,7 +726,15 @@ public sealed class ModernMenuChecks
 
     /// <summary>Every mod of the project's is shown by its clip, before it is installed, and nothing is installed by it.</summary>
     [Check]
-    public void EveryModOfTheProjectsIsShownByItsClip()
+    public void EveryModOfTheProjectsIsShownByItsClip() => ShownByClip(half: 0);
+
+    /// <summary>The same of the other half of the mods.</summary>
+    [Check]
+    public void EveryOtherModOfTheProjectsIsShownByItsClip() => ShownByClip(half: 1);
+
+    /// <summary>Checks that every second mod of the project's is shown by its clip.</summary>
+    /// <param name="half">0 for the first of each two, 1 for the second.</param>
+    private static void ShownByClip(int half)
     {
         var listed = new Engine.Values.ModRepositoryData();
         listed.Deserialize(File.ReadAllText(RepositoryFolder.Of(ModRepository.Folder, ModRepository.Manifest)));
@@ -713,7 +746,7 @@ public sealed class ModernMenuChecks
         TestRunner.Stage.AddChild(room);
         try
         {
-            foreach (string id in listed.Mods.Keys)
+            foreach (string id in listed.Mods.Keys.Where((_, at) => at % 2 == half))
             {
                 RepositoryMod offered = Offered(id);
                 Expect.Equal(null, clips.Of(offered), $"{id} before its clip is brought");
@@ -755,7 +788,7 @@ public sealed class ModernMenuChecks
     {
         using var play = new ModPlaying(ModernSettingsMode.AtHome, static _ => { });
         OfferedClips clips = play.Session.Service<OfferedClips>();
-        LiveScene Kept(string commit, params (string Path, byte[] Bytes)[] files) => clips.Keep(new RepositoryMod("tree", commit, new Engine.Values.ModManifestData { Id = "shown", Name = "Shown" }, "somebody/mods", null), files, play.Session.Definition);
+        LiveScene Kept(string commit, params (string Path, byte[] Bytes)[] files) => clips.Keep(new RepositoryMod("tree", commit, new Engine.Values.ModManifestData { Id = "shown", Name = "Shown" }, "somebody/mods", null), [(InstalledMods.ManifestFile, """{ "id": "shown", "name": "Shown" }"""u8.ToArray()), .. files], play.Session.Definition);
         Expect.Equal(("shown", ModPreviews.File, 1), Kept("b", (ModPreviews.File, "{ \"scene\": 1 }"u8.ToArray())).Failure is { } unread ? (unread.Mod, unread.File, unread.Line) : default, "a scene that cannot be read");
         Expect.Equal(ModPreviews.File, Kept("c", ("languages/english.json", "{}"u8.ToArray())).Failure?.File, "a clip with no scene");
         Expect.Throws<InvalidDataException>(() => Kept("d", ("../out.txt", [1])));
@@ -988,7 +1021,7 @@ public sealed class ModernMenuChecks
     public void TheWorldIsReadAgainOnlyForAModThatChangesARoom()
     {
         string folder = Path.Combine(Path.GetTempPath(), "world-" + Guid.NewGuid().ToString("N"));
-        ContentLibrary whole = ContentLibrary.ForProject();
+        ContentLibrary whole = ProjectContent.Library();
         WorldIndex known = WorldIndex.Of(ProjectDefinition.Loaded, whole);
         WorldIndex With(string file, string text)
         {
@@ -1179,7 +1212,7 @@ public sealed class ModernMenuChecks
     public void ADescriptionEndsAtAWholeSentence()
     {
         const string First = "One short sentence.", Rest = " A second one that is a good deal longer than the first and takes lines of its own.";
-        Godot.Font font = ModernTheme.Of(ContentLibrary.ForProject()).Regular;
+        Godot.Font font = ModernTheme.Of(ProjectContent.Library()).Regular;
         Expect.Equal(First, ModernFit.WholeSentences(font, First + Rest, 8, 120, 2));
         Expect.Equal(First + Rest, ModernFit.WholeSentences(font, First + Rest, 8, 120, 20));
     }

@@ -195,6 +195,20 @@ Sets it: how near the player must come, in whole pixels both across and down fro
 | --- | --- | --- |
 | `opens_when_near` | whole number | How near the player must come, in whole pixels both across and down from where it stands, for it to open by itself; it closes again once they are farther. Zero for one that does not. One held shut stays shut however near they are. It does not look on every update: it looks each time the look it rests in, shut, held shut or open, has played through, and the look that follows is played from that very update. As its room is set up it stands open and unseen; looking for the first time it stays so, or is shut at once with no closing shown, or, held shut, shows itself shutting. |
 
+#### `self:drawn_nowhere()`
+
+Whether it is drawn nowhere, what lies about it showing in its place: it stands, answers hits and sounds as any does, as a door's cap the rock a room shows over its doorway covers.
+
+**Gives** boolean.
+
+#### `self:set_drawn_nowhere(drawn_nowhere)`
+
+Sets it: whether it is drawn nowhere, what lies about it showing in its place: it stands, answers hits and sounds as any does, as a door's cap the rock a room shows over its doorway covers.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `drawn_nowhere` | boolean | Whether it is drawn nowhere, what lies about it showing in its place: it stands, answers hits and sounds as any does, as a door's cap the rock a room shows over its doorway covers. |
+
 #### `self:is_open()`
 
 Whether the barrier is open.
@@ -662,6 +676,12 @@ The entry point of its room whose use has it stand open as the room is set up an
 How near the player must come, in whole pixels both across and down from where it stands, for it to open by itself; it closes again once they are farther. Zero for one that does not. One held shut stays shut however near they are. It does not look on every update: it looks each time the look it rests in, shut, held shut or open, has played through, and the look that follows is played from that very update. As its room is set up it stands open and unseen; looking for the first time it stays so, or is shut at once with no closing shown, or, held shut, shows itself shutting.
 
 **Gives** whole number.
+
+#### `drawn_nowhere(self)`
+
+Whether it is drawn nowhere, what lies about it showing in its place: it stands, answers hits and sounds as any does, as a door's cap the rock a room shows over its doorway covers.
+
+**Gives** boolean.
 
 #### `is_open(self)`
 

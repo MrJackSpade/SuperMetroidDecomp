@@ -180,7 +180,7 @@ public sealed partial class EditorWindow : Control
                 ChooseFile(Words.Of("import_rooms"), "*.zip", saves: false, "", Import);
                 break;
             case 4:
-                SaveImage("room_image", MadeThings.IdOf(_editor.Room), () => RoomPicture.Of(_editor, _editor.Room, _editor.Version));
+                SaveImage("room_image", MadeThings.IdOf(_editor.Room), () => RoomPicture.Of(_editor, _editor.Room, _editor.State));
                 break;
             case 5:
                 SaveImage("area_image", _editor.Area, () => RoomPicture.OfArea(_editor, _editor.Area));
@@ -192,7 +192,7 @@ public sealed partial class EditorWindow : Control
     }
 
     /// <summary>A mod of its own that rooms are put in as they are saved for another mod, or read from as they come from one.</summary>
-    internal ModProject Exchange => _exchange ??= new ModProject(_editor.Project.Definition, ProjectSettings.GlobalizePath("user://map_editor/exchange"));
+    internal ModProject Exchange => _exchange ??= new ModProject(_editor.Project.Definition, ProjectSettings.GlobalizePath("user://map_editor/exchange"), _editor.Project.Game.WithNothingLaid());
 
     /// <summary>What <see cref="Exchange"/> gives, made as it is first needed.</summary>
     private ModProject? _exchange;
@@ -276,6 +276,29 @@ public sealed partial class EditorWindow : Control
     {
         dialog.Theme = Look.Theme;
         AddChild(dialog);
+    }
+
+    /// <summary>
+    /// Opens a file of the mod's code in a window of its own, beside the editor's, to be changed there while the room is seen: what is
+    /// typed is taken as the code is left and as the window is closed.
+    /// </summary>
+    /// <param name="file">The file's path in the mod.</param>
+    internal void OpenCode(string file)
+    {
+        var pane = new CodePane(_editor, null);
+        var ground = new PanelContainer { Theme = Look.Theme };
+        ground.AddThemeStyleboxOverride("panel", Look.Box(Look.Window, null, 12, 8, 8));
+        ground.SetAnchorsPreset(LayoutPreset.FullRect);
+        var window = new Window { Title = file, Size = new Vector2I(760, 640), ForceNative = true, WrapControls = false };
+        window.AddChild(ground.Holding(pane));
+        window.CloseRequested += () =>
+        {
+            pane.Take();
+            window.QueueFree();
+        };
+        AddChild(window);
+        pane.Show(file);
+        window.PopupCentered();
     }
 
     /// <summary>Tells something.</summary>
@@ -395,10 +418,8 @@ public sealed partial class EditorWindow : Control
                     GetViewport().GuiReleaseFocus();
                     Open(new SaveModDialog(_editor, this));
                     break;
-                case Key.C when _editor.Region is { } region:
-                    _editor.Brush = Stamp.Cut(_editor.Layout, region);
-                    (_editor.Region, _editor.Tool) = (null, Tool.Pencil);
-                    _editor.Show();
+                case Key.C when _editor.Region is not null:
+                    _editor.Copy();
                     break;
                 default:
                     return;

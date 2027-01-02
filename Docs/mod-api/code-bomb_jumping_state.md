@@ -105,7 +105,7 @@ The ball is asked as the low form it was thrown in is, in the pose it was thrown
 
 #### `self:thrown(owner, pose_kept)`
 
-What she is once the throw is over: the jump she was thrown in, falling, or the ball, in the air where the throw carried it as one in the air, whatever lies under it. A throw her movement ends leaves her in the pose she was thrown in, so the jump goes on steered or unsteered as the throw had her (`pose_kept`), as the cartridge's jump pose keeps its acceleration mode with no setup of its own; one her input ends puts her in the pose it asks for, whose setup steers her afresh. In the knockback's pose she stays as she is, to be set down on her next update.
+What she is once the throw is over: the jump she was thrown in, falling, or the ball, in the air where the throw carried it as one in the air, whatever lies under it. A throw her movement ends leaves her in the pose she was thrown in, so the jump goes on steered or unsteered as the throw had her (`pose_kept`), as the cartridge's jump pose keeps its acceleration mode with no setup of its own, and in its stance, aiming ahead with her arm level ($51 or $52), which a landing out of it goes by; one her input ends puts her in the pose it asks for, whose setup steers her afresh. In the knockback's pose she stays as she is, to be set down on her next update.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -351,7 +351,7 @@ The ball is asked as the low form it was thrown in is, in the pose it was thrown
 
 #### `thrown(self, owner, pose_kept)`
 
-What she is once the throw is over: the jump she was thrown in, falling, or the ball, in the air where the throw carried it as one in the air, whatever lies under it. A throw her movement ends leaves her in the pose she was thrown in, so the jump goes on steered or unsteered as the throw had her (`pose_kept`), as the cartridge's jump pose keeps its acceleration mode with no setup of its own; one her input ends puts her in the pose it asks for, whose setup steers her afresh. In the knockback's pose she stays as she is, to be set down on her next update.
+What she is once the throw is over: the jump she was thrown in, falling, or the ball, in the air where the throw carried it as one in the air, whatever lies under it. A throw her movement ends leaves her in the pose she was thrown in, so the jump goes on steered or unsteered as the throw had her (`pose_kept`), as the cartridge's jump pose keeps its acceleration mode with no setup of its own, and in its stance, aiming ahead with her arm level ($51 or $52), which a landing out of it goes by; one her input ends puts her in the pose it asks for, whose setup steers her afresh. In the knockback's pose she stays as she is, to be set down on her next update.
 
 | Given | Written as | What it is |
 | --- | --- | --- |

@@ -33,6 +33,16 @@ The look its statue takes once it has begun to crumble, by name; null while it r
 
 **Gives** text or nil.
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered: the first picture of its crumbling, whole.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
+
 #### `self:throw(name)`
 
 Breaks a piece off and lets it fall.
@@ -108,6 +118,16 @@ What has it crumble: that Samus has the Bombs, or in a randomizer game that she 
 The look its statue takes once it has begun to crumble, by name; null while it rests whole.
 
 **Gives** text or nil.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered: the first picture of its crumbling, whole.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
 
 #### `throw(self, name)`
 

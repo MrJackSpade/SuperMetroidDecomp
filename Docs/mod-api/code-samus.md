@@ -150,6 +150,22 @@ Whether her beam's charge reads as held for at least `updates` updates, as every
 
 Her flare has counted its fast ring of sparks back onto its first picture: a hyper shot's count is over, and a charge kept through the gift of the hyper beam is gone with it, as the cartridge clears it.
 
+#### `self:keep_charge_sounding()`
+
+A charge that stands at its sound's count asks for the sound on each update it stands there, whether she attacks or not: the cartridge's charge handler runs on every frame her weapons are run and asks whenever the charge reads that count ($90:BAFC, $90:BB3B), which a spin, holding the charge where it is, has it do again and again.
+
+#### `self:wait_with_weapons()`
+
+What wait to attack does of her weapons, before the charge's sound is asked for.
+
+#### `self:use_weapons(input)`
+
+What attack does of her weapons, before the charge's sound is asked for.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `input` | something of the game's own, to keep and to give back | What the player wants on this update. |
+
 #### `self:throw_bomb_spread()`
 
 Throws the five bombs of a spread from where she is, in whole pixels as the cartridge starts them, higher the longer the throw was wound up.
@@ -1123,6 +1139,25 @@ The picture of her running stride she is at, counted from nought: the stride the
 
 **Gives** whole number.
 
+#### `self:stride_shown_in(steps)`
+
+Which of `steps` pictures shows her stride now, where a timeline draws the one stride in a number of its own, as a mod's may: the one as far through them as she is through the stride play counts, so that a foot comes down where play has it at every pace. Drawn in as many as play counts, it is stride picture. Nothing in play reads it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `steps` | whole number | How many pictures the stride is drawn in, one at least; more than it lasts updates, some are passed over. |
+
+**Gives** whole number: the picture, from 0.
+
+#### `self:begin_stride_picture(picture, updates)`
+
+Takes her stride to a picture, to last so many updates.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `picture` | whole number | Which picture of the stride, from 0. |
+| `updates` | whole number | How many updates it lasts, her slowing among them. |
+
 #### `self:full_boost_stage()`
 
 The last stage of the boost: the one at which she is boosting.
@@ -1232,19 +1267,11 @@ How far a crash's echoes have turned about her, which one crash leaves for the n
 
 **Gives** something of the game's own, to keep and to give back.
 
-#### `self:follower()`
+#### `self:followers()`
 
-What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
+Those that go by what happens to her: the controls, which find her as she comes into a room, and the achievements. She tells each of them and asks nothing of any.
 
-**Gives** something of the game's own, to keep and to give back or nil.
-
-#### `self:set_follower(follower?)`
-
-Sets it: what goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
-
-| Given | Written as | What it is |
-| --- | --- | --- |
-| `follower` | something of the game's own, to keep and to give back; may be left out | What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it. |
+**Gives** table, a list of something of the game's own, to keep and to give back.
 
 #### `self:is_spin_jumping()`
 
@@ -2823,6 +2850,20 @@ Sets it: the picture of her running stride she is at, how many more updates it l
 | --- | --- | --- |
 | `strides_left` | whole number | The picture of her running stride she is at, how many more updates it lasts, and how many strides are left to complete before the boost's stage is done. |
 
+#### `self:stride_lasts()`
+
+How many updates the picture of her stride she is at lasts in all, by which what shows her knows how far through it she is.
+
+**Gives** whole number.
+
+#### `self:set_stride_lasts(stride_lasts)`
+
+Sets it: how many updates the picture of her stride she is at lasts in all, by which what shows her knows how far through it she is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `stride_lasts` | whole number | How many updates the picture of her stride she is at lasts in all, by which what shows her knows how far through it she is. |
+
 #### `self:ran_from_start()`
 
 Whether she was running as the update began, so that her stride moves on though she leaves the run on it.
@@ -3066,6 +3107,22 @@ Whether her beam's charge reads as held for at least `updates` updates, as every
 #### `flare_counted_back(self)`
 
 Her flare has counted its fast ring of sparks back onto its first picture: a hyper shot's count is over, and a charge kept through the gift of the hyper beam is gone with it, as the cartridge clears it.
+
+#### `keep_charge_sounding(self)`
+
+A charge that stands at its sound's count asks for the sound on each update it stands there, whether she attacks or not: the cartridge's charge handler runs on every frame her weapons are run and asks whenever the charge reads that count ($90:BAFC, $90:BB3B), which a spin, holding the charge where it is, has it do again and again.
+
+#### `wait_with_weapons(self)`
+
+What wait to attack does of her weapons, before the charge's sound is asked for.
+
+#### `use_weapons(self, input)`
+
+What attack does of her weapons, before the charge's sound is asked for.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `input` | something of the game's own, to keep and to give back | What the player wants on this update. |
 
 #### `throw_bomb_spread(self)`
 
@@ -3992,6 +4049,25 @@ The picture of her running stride she is at, counted from nought: the stride the
 
 **Gives** whole number.
 
+#### `stride_shown_in(self, steps)`
+
+Which of `steps` pictures shows her stride now, where a timeline draws the one stride in a number of its own, as a mod's may: the one as far through them as she is through the stride play counts, so that a foot comes down where play has it at every pace. Drawn in as many as play counts, it is stride picture. Nothing in play reads it.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `steps` | whole number | How many pictures the stride is drawn in, one at least; more than it lasts updates, some are passed over. |
+
+**Gives** whole number: the picture, from 0.
+
+#### `begin_stride_picture(self, picture, updates)`
+
+Takes her stride to a picture, to last so many updates.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `picture` | whole number | Which picture of the stride, from 0. |
+| `updates` | whole number | How many updates it lasts, her slowing among them. |
+
 #### `full_boost_stage(self)`
 
 The last stage of the boost: the one at which she is boosting.
@@ -4093,11 +4169,11 @@ How far a crash's echoes have turned about her, which one crash leaves for the n
 
 **Gives** something of the game's own, to keep and to give back.
 
-#### `follower(self)`
+#### `followers(self)`
 
-What goes by what happens to her: the controls, which find her as she comes into a room. She tells it and asks nothing of it.
+Those that go by what happens to her: the controls, which find her as she comes into a room, and the achievements. She tells each of them and asks nothing of any.
 
-**Gives** something of the game's own, to keep and to give back or nil.
+**Gives** table, a list of something of the game's own, to keep and to give back.
 
 #### `is_spin_jumping(self)`
 

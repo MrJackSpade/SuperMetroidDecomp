@@ -21,8 +21,8 @@ public sealed class PauseRingChecks
     private const int Most = 400;
 
     /// <summary>
-    /// Paused on the map: L held opens the options; R from the options turns back to the pause screen; R held there
-    /// turns to the equipment as the cartridge does, and on to the options; L from the options turns back to the pause
+    /// Paused on the map: L held opens the options; R from the options turns back to the pause screen; R held there turns
+    /// to the equipment as the cartridge does, and held again on to the options; L from the options turns back to the pause
     /// screen; item select over it opens the options too.
     /// </summary>
     [Check]
@@ -43,9 +43,20 @@ public sealed class PauseRingChecks
         play.Step(Actions.MenuPageRight);
         StepUntil(play, () => play.Session.Mode is PauseScreen, [], "R pressed in the options turns to the pause screen's map");
 
-        // R held turns to the equipment, as on the cartridge, and on to the options, which R does nothing on there.
-        int toOptions = StepUntil(play, () => play.Session.Mode is OptionsMenuMode, [Actions.MenuPageRight], "R held from the map turns through the equipment to the options");
-        Expect.True(toOptions > 1, "the turn to the equipment came first");
+        // R held turns to the equipment, as on the cartridge, and held again on to the options, which R does nothing on there.
+        // The pause screen's held input counts once, on the update it comes to repeat, as the cartridge's does ($80:8146): a
+        // hold turns one page, and the next turns another once R has been let go long enough for that to come to repeat.
+        int holds = 0;
+        for (int update = 0; play.Session.Mode is not OptionsMenuMode; update++)
+        {
+            if (update >= Most)
+                throw new CheckFailedException($"Not seen within {Most} updates: R held again and again from the map turns through the equipment to the options.");
+            bool holding = update % 20 < 10;
+            holds += holding && update % 20 == 0 ? 1 : 0;
+            play.Step(holding ? [Actions.MenuPageRight] : []);
+        }
+
+        Expect.True(holds > 1, "the turn to the equipment came first");
         play.Steps(fadeIn);
 
         // L from the options turns back to the equipment.
@@ -176,6 +187,9 @@ public sealed class PauseRingChecks
     [Check]
     public void BackFromAPageTwoDeepComesBackToThePageThatOpenedIt()
     {
+        // ADVANCED is Windows's alone (GamepadRows), and no other page lies two deep.
+        if (Godot.OS.GetName() != "Windows")
+            return;
         GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
         play.Step(GameAction.Pause);

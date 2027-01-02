@@ -467,6 +467,8 @@ A lettering: the letters of a font file, at a size and in the colours they are s
 | `cell` | a [CellSizeData](#cellsizedata) | The size of a cell of the grid its words are laid on: a letter the font lacks is as wide as one. |
 | `line_height` | a whole number; may be left out | How far apart its lines lie; the height of a cell when not given. |
 | `proportional` | true or false; may be left out | Whether each letter is as wide as it is drawn, so that its words do not lie on the grid of cells; they do when not given. |
+| `smooth` | true or false; may be left out | Whether its letters are drawn smooth, at the display's own resolution, and any letter the font lacks from the device's own fonts; they are drawn in whole pixels, and only the font's, when not given. |
+| `weight` | a whole number; may be left out | How heavy its strokes are, of a font whose file holds a range of weights: 400 is regular and 700 bold. The font's own when not given. |
 
 ## LightData
 
@@ -951,3 +953,4 @@ One step of a timeline: the picture shown, for how long, and the cues it gives.
 | `pieces` | a list, each a [TimelinePieceData](#timelinepiecedata); may be left out | The pieces shown together in place of one picture, the first the furthest beneath: one sprite shown several times, or several. |
 | `pictures` | a list, each text; may be left out | The pictures of the parts of a thing drawn in parts, in place of one picture. |
 | `form` | text; may be left out | The name of the form what shows this step is given by whatever draws it otherwise than by its picture; none where it is shown as its picture. The engine carries it and reads nothing of it. |
+| `part` | a list, each a whole number; may be left out | Which part of one longer step this is, from 0, and of how many, for a step written as several so that each may show a picture of its own: what holds a step longer than its own time is shared out among them. None for a whole step. |

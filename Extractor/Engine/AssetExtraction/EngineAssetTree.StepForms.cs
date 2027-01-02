@@ -10,34 +10,46 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// </summary>
 /// <remarks>
 /// A blast is known by the pictures that share its picture's stored image, which are known only once every picture has
-/// been given and stored. So a data file is written as it is given, as any is, its text kept where it holds steps
-/// (<see cref="NoteSteps"/>); and once the pictures' names are known the steps' forms are found, and each file with a
-/// step that has one is put on the disk again with them, in place of the one written (<see cref="WriteStepForms"/>).
+/// been given and stored. So a data file that holds steps is made as it is given, as any is, but held from the disk, its
+/// text kept (<see cref="NoteSteps"/>); and once the pictures' names are known the steps' forms are found, and each such
+/// file is put on the disk once, with them (<see cref="WriteStepForms"/>). No path is written twice (#5975).
 /// </remarks>
 internal sealed partial class EngineAssetTree
 {
-    /// <summary>Taken around <see cref="_stepped"/>.</summary>
+    /// <summary>Taken around <see cref="_stepped"/> and <see cref="_formsWritten"/>.</summary>
     private readonly Lock _steppedGate = new();
 
     /// <summary>The text of each data file given that holds steps, by its path.</summary>
     private readonly Dictionary<string, string> _stepped = new(StringComparer.Ordinal);
 
-    /// <summary>Keeps the text of the data file <paramref name="path"/>, <paramref name="json"/>, where it holds steps, for their forms to be written on them.</summary>
-    /// <param name="path">The file's path within the tree, already given to be written; one that is not a <c>.json</c> file is let be.</param>
+    /// <summary>Whether the steps' forms have been written (<see cref="WriteStepForms"/>), after which no file that holds steps may be given.</summary>
+    private bool _formsWritten;
+
+    /// <summary>Whether the data file <paramref name="path"/>, <paramref name="json"/>, holds steps, whose forms are written on them before it is put on the disk.</summary>
+    /// <param name="path">The file's path within the tree; one that is not a <c>.json</c> file holds none.</param>
     /// <param name="json">The file's whole text.</param>
+    private static bool HoldsSteps(string path, string json) =>
+        path.EndsWith(".json", StringComparison.Ordinal) && json.Contains("\"steps\"", StringComparison.Ordinal);
+
+    /// <summary>Keeps the text of the data file <paramref name="path"/>, <paramref name="json"/>, which holds steps, for their forms to be written on them.</summary>
+    /// <param name="path">The file's path within the tree, already given to be written and held from the disk.</param>
+    /// <param name="json">The file's whole text.</param>
+    /// <exception cref="InvalidOperationException">The steps' forms have been written already, so the file would never be put on the disk.</exception>
     private void NoteSteps(string path, string json)
     {
-        if (!path.EndsWith(".json", StringComparison.Ordinal) || !json.Contains("\"steps\"", StringComparison.Ordinal))
-            return;
         lock (_steppedGate)
+        {
+            if (_formsWritten)
+                throw new InvalidOperationException($"The data file {path}, which holds steps, was given after the steps' forms were written.");
             _stepped.TryAdd(path, json);
+        }
     }
 
     /// <summary>
     /// Writes its form on every step that has one, once the names are known: of the steps of each data file kept, the
     /// file's own (<c>steps</c>) and those of each of its timelines (<c>timelines/*/steps</c>). A step goes by its
-    /// picture, or by its first piece's where it shows pieces. A step given no form is left as it was written, and a
-    /// file none of whose steps has one is not written again.
+    /// picture, or by its first piece's where it shows pieces. A step given no form is left as it was given. Each file
+    /// kept is put on the disk then, once, as it was given where none of its steps has a form.
     /// </summary>
     /// <param name="shown">Each name, the id of the file that holds what it shows, and the turn that makes it from the file.</param>
     private void WriteStepForms(IReadOnlyList<(string Name, string Id, PictureTurn FromFile, (int Width, int Height) Size)> shown)
@@ -53,13 +65,27 @@ internal sealed partial class EngineAssetTree
 
         KeyValuePair<string, string>[] stepped;
         lock (_steppedGate)
+        {
+            _formsWritten = true;
             stepped = [.. _stepped];
+        }
+
         foreach ((string path, string json) in stepped.OrderBy(each => each.Key, StringComparer.Ordinal))
         {
+            Task<string> made;
+            TaskCompletionSource onDisk;
+            lock (_writtenGate)
+            {
+                made = _written[path].Made;
+                if (!_heldWrites.Remove(path, out onDisk!))
+                    throw new InvalidOperationException($"The data file {path}, which holds steps, was not held from the disk for its steps' forms.");
+            }
+
+            // Its making, and that of every file given again at its path, must have agreed before it is put on the disk.
+            made.GetAwaiter().GetResult();
             byte[] text = Encoding.UTF8.GetBytes(json);
             List<(int End, string Form)> forms = StepFormsOf(path, text, twins);
-            if (forms.Count > 0)
-                WriteAgain(path, WithForms(text, forms));
+            Put(path, forms.Count > 0 ? WithForms(text, forms) : text, onDisk);
         }
     }
 
@@ -227,23 +253,5 @@ internal sealed partial class EngineAssetTree
 
         written.Write(text, from, text.Length - from);
         return written.ToArray();
-    }
-
-    /// <summary>Puts <paramref name="bytes"/> on the disk in place of the file written at <paramref name="path"/>, once that one is there.</summary>
-    /// <param name="path">The path of a file given to the tree before.</param>
-    /// <param name="bytes">The whole file as it is to be.</param>
-    private void WriteAgain(string path, byte[] bytes)
-    {
-        Task first;
-        lock (_writtenGate)
-            first = _written[path].OnDisk;
-
-        // A folder's files are put in the order they are given, and the first is given by the thread that makes it:
-        // this one is given only once that one is on the disk, so it is the one left there.
-        first.GetAwaiter().GetResult();
-        var onDisk = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        lock (_writtenGate)
-            _writings.Add(onDisk.Task);
-        Put(path, bytes, onDisk, again: true);
     }
 }

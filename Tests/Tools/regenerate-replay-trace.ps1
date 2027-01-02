@@ -38,7 +38,7 @@ param(
     [Parameter(Mandatory)][string]$Name,
     [Parameter(Mandatory)][string]$Capture,
     [Nullable[int]]$StartFrame,
-    [string]$Compactor = (Join-Path $PSScriptRoot 'ReplayTraceCompactor\bin\Debug\net10.0\ReplayTraceCompactor.exe')
+    [string]$Compactor = (Join-Path $PSScriptRoot "ReplayTraceCompactor\bin\Debug\net10.0\ReplayTraceCompactor$(if ($IsWindows) { '.exe' })")
 )
 
 Set-StrictMode -Version Latest

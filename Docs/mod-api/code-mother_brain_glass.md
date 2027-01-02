@@ -31,6 +31,26 @@ Sets it: what is told "stage_" and a stage's number, counted from none, as it co
 
 Counts a shot that landed on Mother Brain's head inside the tank.
 
+#### `self:shown_at_rest(content)`
+
+It shows nothing of itself: its tank is drawn by the things of its room that are its panes, by the patches it lays.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: nothing.
+
+#### `self:patches_at_rest(content)`
+
+The patches of its room's tiles it lays as its room is entered: its first stage's, which what it tells lays.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from. |
+
+**Gives** table, a list of text: the patch's name.
+
 #### `self:show(stage)`
 
 Shows `stage`, one it comes to as it breaks: what it tells makes the room's blocks as that stage's patch has them, and the glass stands over its cells.
@@ -148,6 +168,26 @@ What is told "stage_" and a stage's number, counted from none, as it comes to th
 #### `count_head_shot(self)`
 
 Counts a shot that landed on Mother Brain's head inside the tank.
+
+#### `shown_at_rest(self, content)`
+
+It shows nothing of itself: its tank is drawn by the things of its room that are its panes, by the patches it lays.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: nothing.
+
+#### `patches_at_rest(self, content)`
+
+The patches of its room's tiles it lays as its room is entered: its first stage's, which what it tells lays.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from. |
+
+**Gives** table, a list of text: the patch's name.
 
 #### `show(self, stage)`
 

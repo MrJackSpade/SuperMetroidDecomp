@@ -31,6 +31,24 @@ public partial class Phantoon
     protected override string PictureOf(TimelineStep step) => Coloured(step.Picture);
 
     /// <summary>
+    /// What he shows, as a picture of his room shows him: not as the room is entered, when he is not yet seen, but as he first
+    /// appears, whole, in the colours of his full health: his body, his tentacles, his mouth and his closed eye, each part's
+    /// first picture of what it plays as the room is set up.
+    /// </summary>
+    /// <param name="content">The library his definition is read from, drawn with his room's graphics.</param>
+    /// <returns>His parts, his body beneath them.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        string full = "_health_" + _healthBands.At(Values.MaxHealth).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return [.. new[] { ("Visual", "body"), ("Tentacles", "tentacles"), ("Mouth", "mouth_idle"), ("Eye", "eye_close") }.Select(part =>
+        {
+            TimelineStep first = Timelines.Get(part.Item2).Steps[0];
+            return Rooms.RestPicture.Of(content, GetNode<ActorVisual>($"{PartsGroup}/{part.Item1}"), first with { Picture = first.Picture.Replace("{health}", full, StringComparison.Ordinal) });
+        })];
+    }
+
+    /// <summary>
     /// Shows the whole of him as he now is. While his hurt flash shows he is white. His parts take the colours of
     /// the health he has left as his body does, on the update it changes. And he is seen through, his colours added
     /// to the room's, but for the two windows in which he is solid: his swoop, and his turn in a flame rain.

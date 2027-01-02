@@ -17,8 +17,10 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'temporary-folder.ps1')
+. (Join-Path $PSScriptRoot '..\Engine\Tools\one-godot.ps1')
 
 try {
+    Assert-NoGodotRuns 'as the movie begins' -Beside 'Super Metroid Rebirth'
     if (-not $NoBuild) {
         & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot '..\Game\assets.ps1') -IfStale
         if ($LASTEXITCODE -ne 0) { exit 2 }
@@ -36,7 +38,7 @@ try {
     if (-not (Test-Path $trace)) { throw "No movie trace at $Movie or under Tests/TestFixtures/replay-traces." }
     $trace = (Resolve-Path $trace).Path
 
-    # Each movie has logs of its own, so that two movies can be played at once.
+    # Each movie has logs of its own, which a later run of another does not write over.
     $name = Split-Path $trace -Leaf
     $project = Join-Path $PSScriptRoot 'Windows'
     $out = Join-Path $project ".godot\movie.$name.out.log"
@@ -44,6 +46,7 @@ try {
     $arguments = @('--headless', '--path', "`"$project`"", 'res://game_tests/movies/movie_runner.tscn', '--', "`"$trace`"")
     if ($Until -gt 0) { $arguments += @('--until', "$Until") }
     # Godot runs at the lowest priority, so that a movie takes nothing from whatever else the machine is doing.
+    Assert-NoGodotRuns 'as the movie would start' -Beside 'Super Metroid Rebirth'
     $temporary = Enter-TemporaryFolder
     try {
         $process = Start-Process -FilePath $godot -ArgumentList $arguments -NoNewWindow -PassThru `

@@ -25,7 +25,7 @@ public sealed class VisorSaveMapChecks
     private static readonly Rect2I Window = new(-16, 24, 288, 144), HudWindow = new(287, 9, 40, 24);
 
     /// <summary>When the map moves, as its data has it.</summary>
-    private static readonly HudSaveMapMotionData Motion = Hud.StylesOf(Engine.Content.ContentLibrary.ForProject()).SaveMap.Motion;
+    private static readonly HudSaveMapMotionData Motion = Hud.StylesOf(ProjectContent.Library()).SaveMap.Motion;
 
     /// <summary>Wherever the map was moved to before it closes, her cell far past a side of it too, it has a cell for all the window shows on its way.</summary>
     [Check]

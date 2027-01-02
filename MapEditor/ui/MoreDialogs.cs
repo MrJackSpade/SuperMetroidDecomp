@@ -83,6 +83,31 @@ internal sealed partial class SavePatternDialog : Dialog
     }
 }
 
+/// <summary>Adds a state to a room, a copy of the one shown, asked before the others.</summary>
+internal sealed partial class NewStateDialog : Dialog
+{
+    /// <summary>For Godot, which makes its classes with nothing given.</summary>
+    public NewStateDialog()
+    {
+    }
+
+    /// <summary>The dialog for a room and the state it copies.</summary>
+    public NewStateDialog(Editor editor, string room, string copyOf)
+        : base(Words.Of("add_state"), 420)
+    {
+        var name = new LineEdit();
+        Body.AddChild(Look.Named(Words.Of("name"), name));
+        Ends(Words.Of("add_state"), () => Tries(() =>
+        {
+            string added = "";
+            editor.Project.Edit(state => RoomStates.Added(editor.Project, state, room, name.Text, copyOf, new Engine.Json.JsonObject().Add("fact_recorded", new Engine.Json.JsonText("")), out added));
+            Close();
+            editor.ShowState(added);
+        }));
+        Ready += name.GrabFocus;
+    }
+}
+
 /// <summary>Chooses the rooms to save for another mod.</summary>
 internal sealed partial class ExportRoomsDialog : Dialog
 {

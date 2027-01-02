@@ -27,6 +27,16 @@ Sets it: which of the places is this source's own.
 | --- | --- | --- |
 | `own_place` | whole number | Which of the places is this source's own. |
 
+#### `self:shown_at_rest(content)`
+
+What a picture of its room shows of it: nothing of a source is seen, so a Rinka it makes, at its own place and seen through.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library the Rinka's definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the Rinka.
+
 #### `self:triggered(what)`
 
 Told a word by a trigger of the room, a rule or another thing of it: "stop", which ends its Rinka and has it make no more.
@@ -97,6 +107,16 @@ Sets it: the view as the room was set up, which its first Rinka's place is chose
 Which of the places is this source's own.
 
 **Gives** whole number.
+
+#### `shown_at_rest(self, content)`
+
+What a picture of its room shows of it: nothing of a source is seen, so a Rinka it makes, at its own place and seen through.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library the Rinka's definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the Rinka.
 
 #### `triggered(self, what)`
 

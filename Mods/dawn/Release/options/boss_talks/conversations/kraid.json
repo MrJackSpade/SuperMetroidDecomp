@@ -1,0 +1,37 @@
+{
+  "again": {
+    "when": {
+      "conversation_had": "conversations/kraid.json"
+    },
+    "lines": [
+      "dawn_kraid_again_1",
+      "dawn_kraid_again_2",
+      "dawn_kraid_again_3"
+    ],
+    "said_by": [
+      "lizard",
+      "dawn",
+      "lizard happy"
+    ]
+  },
+  "first": {
+    "lines": [
+      "dawn_kraid_first_1",
+      "dawn_kraid_first_2",
+      "dawn_kraid_first_3",
+      "dawn_kraid_first_4",
+      "dawn_kraid_first_5",
+      "dawn_kraid_first_6",
+      "dawn_kraid_first_7"
+    ],
+    "said_by": [
+      "lizard",
+      "dawn",
+      "lizard",
+      "lizard happy",
+      "lizard",
+      "dawn aside",
+      "lizard happy"
+    ]
+  }
+}

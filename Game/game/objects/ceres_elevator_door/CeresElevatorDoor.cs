@@ -21,7 +21,7 @@ namespace Game.Objects;
 /// the floor and the floor's parts. The floor it is given has a part named "Platform".
 /// </remarks>
 [ModOverridable]
-public partial class CeresElevatorDoor : RoomObject
+public partial class CeresElevatorDoor : RoomObject, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override CeresElevatorDoorValues Values => (CeresElevatorDoorValues)base.Values;
@@ -83,6 +83,15 @@ public partial class CeresElevatorDoor : RoomObject
         _glow = [.. Values.Glow.Select(ColourChange.From)];
         if (_glow.Length == 0)
             throw new InvalidDataException("The Ceres elevator door must be given at least one step of the room's glow.");
+    }
+
+    /// <summary>What it shows as its room is entered: its picture blocking the way.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The picture, on each of its visuals.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        return [.. GetChildren().OfType<ActorVisual>().Select(visual => Rooms.RestPicture.Of(content, visual, new TimelineStep(Values.BlockedPicture, 1, [])))];
     }
 
     /// <inheritdoc/>

@@ -43,7 +43,7 @@ public sealed class EyeDoorEyeChecks
     public void TheDoorClearedLiesTheSameWayOnBothSides()
     {
         const string cleared = "enemies/eye_door_eye/{graphics}/eye_clear.png";
-        var steps = ContentLibrary.ForProject().Data<Rebirth.Values.Game.EyeDoorEyeValues>("enemies/eye_door_eye.json").Timelines!;
+        var steps = ProjectContent.Library().Data<Rebirth.Values.Game.EyeDoorEyeValues>("enemies/eye_door_eye.json").Timelines!;
         Expect.Equal(string.Join(", ", steps["destroyed_left"].Steps.Select(step => $"{step.Picture} {step.Updates}")),
             string.Join(", ", steps["destroyed_right"].Steps.Select(step => $"{step.Picture} {step.Updates}")));
         Expect.True(steps["destroyed_left"].Steps.All(step => step.Turn is null), "the eye that faces left turns nothing");

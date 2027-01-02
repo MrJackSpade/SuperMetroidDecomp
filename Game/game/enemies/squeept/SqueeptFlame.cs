@@ -1,4 +1,5 @@
 using Engine.Actors.Components;
+using Engine.Content;
 using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
@@ -19,7 +20,7 @@ namespace Game.Enemies;
 /// its data file, drawn at the offset its own are.
 /// </remarks>
 [ModOverridable]
-public partial class SqueeptFlame : RoomObject
+public partial class SqueeptFlame : RoomObject, Rooms.IShownAtRest
 {
     /// <summary>The group of the Squeept it is the flame of (<see cref="Enemy.Group"/>), which is placed before it.</summary>
     [Export]
@@ -30,6 +31,30 @@ public partial class SqueeptFlame : RoomObject
 
     /// <summary>What steps its timeline, which goes on whether it is seen or not; null until it has entered its room.</summary>
     private TimelinePlayer? _playing;
+
+    /// <summary>
+    /// The data file of the game's own Squeept, whose flame a picture of a room shows a flame by: which Squeept a flame is of
+    /// is known only once it is in its room.
+    /// </summary>
+    private const string StockSqueept = "enemies/squeept.json";
+
+    /// <summary>What a picture of its room shows of it: the first picture of the game's own Squeept's flame, seen through, as it is seen only while its Squeept rises.</summary>
+    /// <param name="content">The library the Squeept's definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The flame.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        if (content.MakeFrom(StockSqueept) is not Squeept squeept)
+            throw new InvalidDataException($"{StockSqueept} is no Squeept.");
+        try
+        {
+            squeept.DataFile = StockSqueept;
+            return [.. squeept.FlameAtRest(content, GetNode<ActorVisual>("Visual")).Select(each => each with { Strength = 0.5f })];
+        }
+        finally
+        {
+            squeept.Free();
+        }
+    }
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()

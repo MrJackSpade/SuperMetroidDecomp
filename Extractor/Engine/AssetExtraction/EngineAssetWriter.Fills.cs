@@ -50,8 +50,10 @@ public sealed partial class EngineAssetWriter
         {
             var rock = new Position16<RoomBlocks>(45, 31);
             Layouts.FillShutIn(room, state, rock, (49, 0, 14, 22), (50, 22, 13, 8));
-            // The frame of the door to Kassiuz's room, four blocks across, rows 22 to 25: the half toward the pocket.
-            Layouts.FillLike(room, state, rock, [.. Blocks(48, 21, 2, 6)]);
+            // The frame of the door to Kassiuz's room, four blocks across, rows 22 to 25: the half toward the pocket. It only shows
+            // as the rock: a beam shot through the door goes on to the cap of the pocket's door behind it and opens it, drawn
+            // nowhere but heard, as the cartridge's does (the owner's choice, 2027-01-01, where Redux movie 3 shoots it).
+            Layouts.FillLike(room, state, rock, [.. Blocks(48, 21, 2, 6)], looksOnly: true);
         }
     }
 

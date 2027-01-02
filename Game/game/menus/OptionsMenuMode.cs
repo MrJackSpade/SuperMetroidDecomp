@@ -281,8 +281,11 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, ISet
     /// <summary>The rows of the tab <paramref name="tab"/> that are mods' options.</summary>
     private protected virtual IEnumerable<OptionsRow> ModRows(OptionsPage tab) => [];
 
-    /// <summary>The words of the row that begins a controller's layout, and of what its page says until it is chosen, which is the owner's (#4753).</summary>
-    private protected virtual (string Row, string About) SetupWords => ("menu_continue", "menu_advanced_notice");
+    /// <summary>
+    /// The words of the row that begins a controller's layout, of the row that forgets the held controller's (#5974), and of
+    /// what its page says until it is chosen, which is the owner's (#4753).
+    /// </summary>
+    private protected virtual (string Row, string Reset, string About) SetupWords => ("menu_continue", "menu_reset_controller", "menu_advanced_notice");
 
     /// <summary>The Mapping page's rows as the look groups them.</summary>
     private protected virtual IEnumerable<OptionsRow> InMappingGroups(IEnumerable<OptionsRow> rows) => rows;
@@ -500,6 +503,7 @@ public partial class OptionsMenuMode : GameMode, Settings.IShownUnfiltered, ISet
         Page(AdvancedPage,
         [
             new(Words(SetupWords.Row), () => "", OnConfirm: BeginSetup),
+            new(Words(SetupWords.Reset), () => "", OnConfirm: ForgetLayout),
         ], notice: _setup?.Saying(Session.Text) ?? Words(SetupWords.About), leftBy: Words("menu_exit")),
     ];
 

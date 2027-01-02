@@ -305,7 +305,7 @@ public sealed class ReduxPhysicsChecks
     [Check]
     public void UnderReduxTheSpeedGlowKeepsToItsColoursOutOfAScrewAttack()
     {
-        Expect.Equal("4 4", string.Join(" ", BoostRuns.PastEndUpdates(mod: null)), "on the cartridge each of the two colourings past the end shows for four updates");
+        // That the cartridge's show, each for four updates, is the game's own check (SpeedGlowChecks).
         Expect.Equal("", string.Join(" ", BoostRuns.PastEndUpdates(Profile)), "under Redux none shows");
     }
 

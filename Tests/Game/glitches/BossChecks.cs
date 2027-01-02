@@ -280,7 +280,6 @@ public sealed class BossChecks
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
         int frameColumn = Column("frame");
-        int[] keys = [.. Enumerable.Range(0, frameColumn)];
         bool energyRecorded = header.Contains("samusHealth"), placesRecorded = header.Contains("p0_id");
         bool lightsRecorded = header.Contains("lights"), powerBombsRecorded = header.Contains("powerBombs");
         bool lightPlacesRecorded = header.Contains("lightsAt");
@@ -291,13 +290,15 @@ public sealed class BossChecks
             (Column("health"), Column("x"), Column("y"), Column("samusX"), Column("samusY"));
         // The probe wrote its input word in decimal, where the captures' readers take it in hexadecimal.
         int inputColumn = Column("input");
-        var groups = lines.Skip(1).Select(line => line.Split(','))
-            .Select(fields => { fields[inputColumn] = int.Parse(fields[inputColumn], System.Globalization.CultureInfo.InvariantCulture).ToString("X4"); return fields; })
-            .GroupBy(fields => string.Join(",", keys.Select(column => fields[column]))).ToList();
-        Expect.Equal(cases, groups.Count);
-        foreach (var group in groups)
+        // A row is read whole only where its case is played: the captures are long, and their rows some sixty columns.
+        foreach (var group in lines.Skip(1).GroupBy(line => string.Join(",", line.Split(',', frameColumn + 1)[..frameColumn])).Chosen(of: cases))
         {
-            var recorded = new CaptureCase(header, [.. group]);
+            var recorded = new CaptureCase(header, [.. group.Select(line =>
+            {
+                string[] fields = line.Split(',');
+                fields[inputColumn] = int.Parse(fields[inputColumn], System.Globalization.CultureInfo.InvariantCulture).ToString("X4");
+                return fields;
+            })]);
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
             using var play = new GlitchPlay(fight.Room, fight.At, Facing.Right, viewAt: fight.View);
             Samus samus = play.Samus;

@@ -22,10 +22,15 @@ internal sealed partial class EngineLayouts
     /// <param name="state">The state whose layout is filled.</param>
     /// <param name="source">The column and row of the block copied.</param>
     /// <param name="cells">The columns and rows of the blocks replaced.</param>
+    /// <param name="looksOnly">
+    /// Whether each block only shows as the copied one, and goes on doing what it did: colliding as it did, and keeping a door's
+    /// cap it holds, drawn nowhere, which still answers a shot and sounds as it opens. Otherwise it does as the copied block does,
+    /// and a cap it held is gone (#4507).
+    /// </param>
     /// <exception cref="InvalidDataException">The layout is not built, a block lies outside the level, or a patch already given covers one.</exception>
     internal void FillLike(
-        RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> source, IReadOnlyList<Position16<RoomBlocks>> cells) =>
-        FillLike(PathOf(room, state), room, state, source, cells);
+        RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> source, IReadOnlyList<Position16<RoomBlocks>> cells, bool looksOnly = false) =>
+        FillLike(PathOf(room, state), room, state, source, cells, looksOnly);
 
     /// <summary>
     /// Gives the layout at <paramref name="path"/>, of one state of a room or of a part of it (<see cref="Part"/>), the
@@ -36,9 +41,11 @@ internal sealed partial class EngineLayouts
     /// <param name="state">The state, whose effect decides which blocks are animated and whether heavy spikes hurt.</param>
     /// <param name="source">The column and row of the block copied.</param>
     /// <param name="cells">The columns and rows of the blocks replaced.</param>
+    /// <param name="looksOnly">Whether each block only shows as the copied one and goes on doing what it did, as the other overload says.</param>
     /// <exception cref="InvalidDataException">The layout is not built, a block lies outside the level, or a patch already given covers one.</exception>
     internal void FillLike(
-        string path, RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> source, IReadOnlyList<Position16<RoomBlocks>> cells)
+        string path, RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> source, IReadOnlyList<Position16<RoomBlocks>> cells,
+        bool looksOnly = false)
     {
         Layout layout = _layouts.TryGetValue(path, out Layout? built)
             ? built
@@ -60,12 +67,22 @@ internal sealed partial class EngineLayouts
             }
 
             RoomBlockBehavior behavior = layout.Level.Behaviors[cell.Y * width + cell.X].In(room.Area);
-            char letter = Letter(layout, Tile(copied, behavior, underElevator: false, layout.Tileset), path);
+            RoomTerrainBlock shown = looksOnly ? copied with { Collision = layout.Level.Foreground[cell.Y * width + cell.X].Collision } : copied;
+            char letter = Letter(layout, Tile(shown, behavior, underElevator: false, layout.Tileset), path);
             string row = layout.Rows[cell.Y];
             layout.Rows[cell.Y] = string.Concat(row.AsSpan(0, cell.X), letter.ToString(), row.AsSpan(cell.X + 1));
 
-            // A door's cap the fill covers is gone with its blocks: no cap is placed there (#4507).
-            layout.BlueCaps.RemoveAll(capped => capped.X == cell.X && capped.Y == cell.Y);
+            // A door's cap the fill covers is gone with its blocks, no cap placed there (#4507); one only shown over keeps doing
+            // what it did, drawn nowhere.
+            if (looksOnly)
+            {
+                foreach (BlueCapData capped in layout.BlueCaps.Where(capped => capped.X == cell.X && capped.Y == cell.Y))
+                    capped.Unseen = true;
+            }
+            else
+            {
+                layout.BlueCaps.RemoveAll(capped => capped.X == cell.X && capped.Y == cell.Y);
+            }
         }
     }
 

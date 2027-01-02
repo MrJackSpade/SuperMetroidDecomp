@@ -25,6 +25,17 @@ The offset its pictures are drawn at, which its flame's are drawn at too.
 
 **Gives** x: whole number, y: whole number.
 
+#### `self:flame_at_rest(content, flame)`
+
+The first picture of its flame, as a flame of it shows it on its own visual, at the offset its pictures are drawn at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+| `flame` | something of the game's own, to keep and to give back | The flame's visual, which is given that offset. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
+
 #### `self:gravity()`
 
 The speed down it gains each update, in pixels an update.
@@ -93,6 +104,17 @@ Whether it is on its way up, as it is while its flame shows.
 The offset its pictures are drawn at, which its flame's are drawn at too.
 
 **Gives** x: whole number, y: whole number.
+
+#### `flame_at_rest(self, content, flame)`
+
+The first picture of its flame, as a flame of it shows it on its own visual, at the offset its pictures are drawn at.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+| `flame` | something of the game's own, to keep and to give back | The flame's visual, which is given that offset. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
 
 #### `gravity(self)`
 

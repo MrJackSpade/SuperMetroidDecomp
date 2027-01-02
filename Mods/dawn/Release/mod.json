@@ -1,0 +1,25 @@
+{
+  "id": "dawn",
+  "name": "Dawn",
+  "author": "MrJackSpade",
+  "description": "Dawn, of a game still being made, in Samus's place, every move of hers drawn anew in many more pictures than the original has. How she moves and fights is unchanged.",
+  "options": [
+    {
+      "id": "boss_talks",
+      "name": "Boss Talks",
+      "description": "Spore Spawn, Kraid, Botwoon, Draygon and Ridley have a word with her before they fight. START skips it.",
+      "on": true
+    },
+    {
+      "id": "monster_girls",
+      "name": "Monster Girls",
+      "description": "An imp of HR & Legal paces to the right of the gunship. She throws her pen at whoever comes near, and strikes with her tail at whoever comes close.",
+      "on": true
+    }
+  ],
+  "tags": [
+    "graphics",
+    "enemies",
+    "code"
+  ]
+}

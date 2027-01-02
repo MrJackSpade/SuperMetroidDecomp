@@ -27,7 +27,7 @@ public sealed class TileTurnChecks
     [Check]
     public void ATilesPictureHasOneNameAndItsLayoutSaysHowItIsTurned()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         PictureNames names = PictureNames.Of(Game.DiskAssets.OfProject());
         Expect.Equal("", string.Join(" ", names.All.Where(name => System.Text.RegularExpressions.Regex.IsMatch(name, "^tiles/[^/]+/[0-9]+(_h|_v)[._]"))));
 
@@ -64,7 +64,7 @@ public sealed class TileTurnChecks
     [Check]
     public void MovingSpikesHaveThreePicturesInEachSet()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         string[] drawnAs = ["/86_vertical_spikes_idle_", "/156_horizontal_spikes_idle_", "/spikes_blue_upright_", "/spikes_pink_upright_", "/spikes_pink_lying_"];
         string[] spikes = [.. PictureNames.Of(Game.DiskAssets.OfProject()).All.Where(name => name.StartsWith("tiles/", StringComparison.Ordinal)
             && name.IndexOf('.', StringComparison.Ordinal) == name.Length - ".png".Length && System.Text.RegularExpressions.Regex.IsMatch(name, "/(86|156|spikes)_"))];
@@ -96,7 +96,7 @@ public sealed class TileTurnChecks
     public void TheConveyorBeltIsFourPictures()
     {
         const string Belt = "tiles/wrecked_ship_power_on/269_";
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         string[] four = [.. Enumerable.Range(0, 4).Select(step => $"{Belt}wrecked_ship_treadmill_idle_{step}.png")];
         Expect.Equal(string.Join(" ", four), string.Join(" ", PictureNames.Of(Game.DiskAssets.OfProject()).All
             .Where(name => name.StartsWith(Belt, StringComparison.Ordinal) && name.IndexOf('.', StringComparison.Ordinal) == name.Length - ".png".Length).Order(StringComparer.Ordinal)));
@@ -120,7 +120,7 @@ public sealed class TileTurnChecks
     public void ATurnedTileShowsItsPictureItsFrontAndItsMapsTurned()
     {
         const string Layout = "rooms/norfair/red_kihunter_shaft_in_heated_norfair.json";
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         int pictures = 0, fronts = 0, regions = 0;
         foreach (TileData tile in content.Data<TerrainLayoutData>(Layout).Tiles.Values.Where(tile => tile is { Turn: not null, Picture: not null }))
         {
@@ -157,7 +157,7 @@ public sealed class TileTurnChecks
     [Check]
     public void ATurnedPictureIsNamedInTheDripsAsTheGameNamesIt()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         PictureNames names = PictureNames.Of(Game.DiskAssets.OfProject());
         int turned = 0;
         foreach (string file in content.FilesWithin("rooms").Where(file => file.EndsWith(".drips.json", StringComparison.Ordinal)))

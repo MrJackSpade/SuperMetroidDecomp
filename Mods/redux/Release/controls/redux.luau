@@ -80,6 +80,17 @@ local function keep_angle(wants, inputs, situation)
 		return
 	end
 	local angle = stepped(aim, up, down)
+	-- Standing facing right with no angle yet, down held with AIM and no way is diagonally up: Redux's list of that pose has no
+	-- down with AIM, as facing left and the runs have ($B8:A310, beside $B8:A4BE, $B8:A526 and $B8:A684).
+	if state == "standing" and situation.facing == "right" and (aim ~= "up" and aim ~= "diagonal_up" and aim ~= "diagonal_down")
+		and down.held and not down.pressed and not up.held and not inputs.left.held and not inputs.right.held then
+		angle = "diagonal_up"
+	end
+	-- Crouched with no angle yet, up with AIM is straight up only freshly pressed: held on, it is diagonally up (Redux's lists of
+	-- the crouched poses, $B8:ADC6 and $B8:AEA0).
+	if state == "crouching" and (aim ~= "up" and aim ~= "diagonal_up" and aim ~= "diagonal_down") and up.held and not up.pressed then
+		angle = "diagonal_up"
+	end
 	local flies_as_a_jump = state == "grapple_released" and situation.form == "jumping"
 	if state == "crouching" or (state == "turning" and situation.form == "crouching") then
 		-- Crouched aiming straight up, the way she faces stands her up aiming so, as a tap of up does; she walks from there.

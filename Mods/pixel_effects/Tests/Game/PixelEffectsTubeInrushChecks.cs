@@ -250,12 +250,10 @@ public sealed class PixelEffectsTubeInrushChecks
     public void ACrystalFlashBegunAsTheTubeBreaksGoesAsWithNoMod()
     {
         // The update of the blast the tube starts cracking on: it bursts 50 on, and the blast ends on update 154.
-        foreach (int cracks in new[] { 110, 130 })
-        {
-            (PixelPosition At, bool Flashed) plain = Flash($"flash_{cracks}_no_mod", cracks), modded = Flash($"flash_{cracks}_inrush", cracks, Inrush);
-            Expect.True(plain.Flashed && modded.Flashed, $"cracked on {cracks}, the flash begins");
-            Expect.Equal(plain.At, modded.At, $"cracked on {cracks}");
-        }
+        const int cracks = 130;
+        (PixelPosition At, bool Flashed) plain = Flash("flash_no_mod", cracks), modded = Flash("flash_inrush", cracks, Inrush);
+        Expect.True(plain.Flashed && modded.Flashed, "the flash begins");
+        Expect.Equal(plain.At, modded.At);
     }
 
     /// <summary>

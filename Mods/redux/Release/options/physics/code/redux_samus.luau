@@ -72,6 +72,15 @@ function Samus.choose_own_state(self, current)
 			self:set_aim(if self:holds("angle_down") then "diagonal_down" else "diagonal_up")
 			return self:make_running_state()
 		end
+		-- Crouched aiming diagonally, the way she faces with AIM (which the scheme holds as the angle it keeps) stands her aiming so:
+		-- Redux's lists of those poses ($B8:ADFE for $71, $B8:AE36 for $73, $B8:AED8 for $72, $B8:AF10 for $74) take it after a fresh
+		-- up, the way behind, the jump and a fresh down, and before the plain stand, where the cartridge's stand her aiming level.
+		if doing == "CrouchingState" and (aim == "diagonal_up" or aim == "diagonal_down")
+			and (self:holds("angle_up") or self:holds("angle_down")) and self:holds(self:facing())
+			and not self:holds(opposite(self:facing())) and not self:pressed("up") and not self:pressed("down")
+			and not self:jump_pressed() then
+			return self:make_standing_state()
+		end
 		-- Standing aiming up with AIM held, the way she faces runs her aiming up: Redux's list for that pose ($B8:A208) takes it before
 		-- keeping her stand, where the cartridge's keeps her standing.
 		if doing == "StandingState" and aim == "up" and aims_up(self) and self:holds(self:facing())

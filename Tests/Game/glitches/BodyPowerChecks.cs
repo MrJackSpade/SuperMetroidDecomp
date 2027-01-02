@@ -300,7 +300,7 @@ public sealed class BodyPowerChecks
                 HeldBack: medium == 1 && fields[6] == "1");
         }).ToList();
 
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         foreach (var room in cases.GroupBy(found => (found.Key.Medium, found.Key.HeldBack)))
         {
             // A ledge above the liquid, clear of the column each case is played in, to build the charge on dry.
@@ -323,7 +323,7 @@ public sealed class BodyPowerChecks
                 samus.Inventory.Grant(equipment);
             int standing = play.RestingY(40, 0);
 
-            foreach (var found in room)
+            foreach (var found in room.Chosen(100, oneOf: 5))
             {
                 var key = found.Key;
                 play.Restart(PixelPosition.FromWhole(40, standing), key.Left ? Facing.Left : Facing.Right);

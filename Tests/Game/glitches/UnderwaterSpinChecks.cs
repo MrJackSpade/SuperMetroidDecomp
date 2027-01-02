@@ -105,7 +105,7 @@ public sealed class UnderwaterSpinChecks
     /// <param name="play">The play stepped.</param>
     /// <param name="updates">How many updates are played.</param>
     /// <param name="held">The actions held on every one of them.</param>
-    /// <returns>The picture's path on each update, in order.</returns>
+    /// <returns>The picture's path on each update, in order: the whole picture's, where it is drawn in several.</returns>
     private static string[] Shown(GlitchPlay play, int updates, params GameAction[] held)
     {
         var shown = new string[updates];
@@ -113,6 +113,9 @@ public sealed class UnderwaterSpinChecks
         {
             play.Step(held);
             shown[update] = play.Samus.GetChildren().OfType<SamusVisual>().Single().GetNode<Engine.Actors.Components.ActorVisual>("Picture").Picture;
+
+            // A picture drawn in several is the one it is drawn from, whose name its own begins with ("_p" and its number).
+            shown[update] = System.Text.RegularExpressions.Regex.Replace(shown[update], @"_p\d+\.png$", ".png");
         }
 
         return shown;

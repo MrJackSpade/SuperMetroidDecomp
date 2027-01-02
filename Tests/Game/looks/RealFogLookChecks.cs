@@ -111,7 +111,7 @@ public sealed class RealFogLookChecks
     [Check]
     public void ALowHazeOfThePlainLookIsNotOnWholePixels()
     {
-        ShaderMaterial look = HazeLook.LowHaze(OverlayEffect.ReadLook(Engine.Content.ContentLibrary.ForProject(), "effects/fog.json"), new ImageTexture(), 4);
+        ShaderMaterial look = HazeLook.LowHaze(OverlayEffect.ReadLook(ProjectContent.Library(), "effects/fog.json"), new ImageTexture(), 4);
         Expect.True(look.GetShaderParameter("whole_pixels").Obj is null, "whole_pixels is left as the look has it");
     }
 

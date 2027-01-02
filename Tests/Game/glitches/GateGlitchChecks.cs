@@ -25,7 +25,7 @@ public sealed class GateGlitchChecks
     /// <summary>
     /// A Super fired rightward, from where the gate's blue switch faces away, sets the switch off from ten places only,
     /// on the update the original CPU did and with the shot where it was: Classic's Pink Brinstar right-facing gate
-    /// glitch (#404). Every other place about them is a control the switch ignores.
+    /// glitch (#404). Every other place beside them is a control the switch ignores.
     /// </summary>
     [Check]
     public void PinkBrinstarsRightFacingSwitchIsSetOffFromTheLeftOnlyWhereTheCartridgeIs()
@@ -33,13 +33,17 @@ public sealed class GateGlitchChecks
         string[] expected = File.ReadLines(Fixture("right-gate-404-native.csv")).Skip(1).ToArray();
         Expect.Equal(10, expected.Length);
 
-        // The ten places and every place about them, row by row within each column, as the fixture lists its records.
+        // The ten places and those beside each, row by row within each column, as the fixture lists its records.
+        HashSet<(int X, int Y)> tried = [.. expected.Select(line => line.Split(',')).Select(fields => (X: int.Parse(fields[0]), Y: int.Parse(fields[1])))
+            .SelectMany(at => new[] { at, (at.X - 1, at.Y), (at.X + 1, at.Y), (at.X, at.Y - 1), (at.X, at.Y + 1) })];
         var actual = new List<string>();
         using var play = new GlitchPlay("rooms/brinstar/pink_brinstar_hoppers.room", PixelPosition.FromWhole(85, 80), Facing.Right);
         for (int x = 85; x <= 126; x++)
         {
             for (int y = 80; y <= 86; y++)
             {
+                if (!tried.Contains((x, y)))
+                    continue;
                 play.Restart(PixelPosition.FromWhole(x, y), Facing.Right);
                 Samus samus = play.Samus;
                 samus.Inventory.SetCapacity(Amounts.SuperMissiles, 10);

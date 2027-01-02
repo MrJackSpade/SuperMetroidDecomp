@@ -74,6 +74,9 @@ public partial class Phantoon
             AnswerShot(hit, 0);
     }
 
+    /// <summary>Whether he has flown into a rage at a super missile since he came into his room.</summary>
+    public virtual bool HasFlownIntoRage { get; protected set; }
+
     /// <summary>His answer to a shot that meets him hurt, with the damage it did.</summary>
     /// <param name="hit">The shot's hit, whose kinds tell the super missile that enrages him.</param>
     /// <param name="damage">The harm it did him; none for one that did not hurt.</param>
@@ -87,6 +90,7 @@ public partial class Phantoon
         if (damage >= Values.RoundDamage && hit.Carries(new HitKind(HitKinds.SuperMissile)))
         {
             CloseAfterDamage();
+            HasFlownIntoRage = true;
             _phase.ChangeTo(new FadeOutBeforeRage());
             return;
         }
@@ -126,6 +130,13 @@ public partial class Phantoon
         SetHurtAreas(eye: false, body: false, touch: false);
         return false;
     }
+
+    /// <summary>
+    /// Only its touch touches Samus: with its touch off, what of it is there to be shot touches no one, as the cartridge's
+    /// Phantoon is not met at all while it fades in beneath its rain, intangible until the fade ends ($A7:D767).
+    /// </summary>
+    /// <returns>Its part of touch that overlaps her; none while its touch is off.</returns>
+    protected override Collider? PartTouchingPlayer() => Touching(ColliderRole.Hitbox, Room.Player.BodyRect).Part;
 
     /// <summary>Says which of it shots can land on, and whether its touch hurts.</summary>
     /// <param name="eye">Whether its eye is there to be met.</param>

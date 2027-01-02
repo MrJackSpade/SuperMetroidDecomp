@@ -1,0 +1,12 @@
+{
+ "things": {
+  "ImpWoman": {
+   "definition": "enemies/imp_woman.json",
+   "at": [
+    1520,
+    1207
+   ],
+   "starts_facing": "left"
+  }
+ }
+}

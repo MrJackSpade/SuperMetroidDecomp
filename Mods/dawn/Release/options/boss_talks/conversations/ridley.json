@@ -1,0 +1,35 @@
+{
+  "again": {
+    "when": {
+      "conversation_had": "conversations/ridley.json"
+    },
+    "lines": [
+      "dawn_ridley_again_1",
+      "dawn_ridley_again_2",
+      "dawn_ridley_again_3"
+    ],
+    "said_by": [
+      "aurelia",
+      "dawn",
+      "aurelia"
+    ]
+  },
+  "first": {
+    "lines": [
+      "dawn_ridley_first_1",
+      "dawn_ridley_first_2",
+      "dawn_ridley_first_3",
+      "dawn_ridley_first_4",
+      "dawn_ridley_first_5",
+      "dawn_ridley_first_6"
+    ],
+    "said_by": [
+      "aurelia",
+      "dawn",
+      "aurelia",
+      "aurelia",
+      "dawn aside",
+      "aurelia shock"
+    ]
+  }
+}

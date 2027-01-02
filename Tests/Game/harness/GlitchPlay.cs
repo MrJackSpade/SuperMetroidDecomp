@@ -48,8 +48,8 @@ public sealed class GlitchPlay : PlayedGame
     /// <param name="facing">The way she faces.</param>
     /// <param name="viewAt">The room's place at the screen's top left corner, in whole pixels; null for a view that follows her from the start.</param>
     /// <param name="assets">
-    /// Assets to write the room's layout into and play from, which the check that gives them takes away itself, so
-    /// that its many plays share one folder; with none, the play makes its own.
+    /// Assets to write the room's layout into and play from, which a check's many plays share; with none, the play makes
+    /// its own.
     /// </param>
     /// <param name="projectMods">The project's own mods it plays with (<see cref="ProjectMods"/>), with the options of each named, the first laid over the rest; null for the game's own assets alone, and an empty list for a store with no mod in it yet (<see cref="PlayedGame.InstallMade"/>).</param>
     /// <param name="tasSync">Whether TAS SYNC is on as play begins, which leaves out what a mod changes of play; null for on with the game alone, as it is for the harnesses that play recordings, and off where <paramref name="projectMods"/> are given.</param>
@@ -78,7 +78,7 @@ public sealed class GlitchPlay : PlayedGame
             // Recordings of the cartridge play as the cartridge does (#4375); a check of a mod plays with what it changes.
             new PlayerChoices(configuration).TasSync = tasSync ?? projectMods is null;
             configured?.Invoke(configuration);
-        }, begun.Own)
+        }, unlit: scene == GlitchRoom.ScenePath)
     {
         _room = scene;
     }
@@ -86,34 +86,24 @@ public sealed class GlitchPlay : PlayedGame
     /// <summary>What a play is begun from.</summary>
     /// <param name="Definition">The game's definition, which begins in the room.</param>
     /// <param name="Content">The assets it is played from.</param>
-    /// <param name="Own">The assets of a room no scene has that the play takes away itself; null for the game's, or shared ones.</param>
-    private sealed record Beginning(GlitchGame Definition, Engine.Content.ContentLibrary Content, GlitchAssets? Own)
+    private sealed record Beginning(GlitchGame Definition, Engine.Content.ContentLibrary Content)
     {
         /// <summary>For play in a scene of the game's.</summary>
         /// <param name="scene">The room's scene.</param>
         /// <param name="arrival">How she comes into it.</param>
         /// <param name="first">Makes the mode the game begins in instead; null for play in the room.</param>
         public static Beginning In(string scene, RoomEntry arrival, Func<GameMode>? first) =>
-            new(GlitchGame.Of(ProjectDefinition.Loaded, scene, arrival, null, first), Engine.Content.ContentLibrary.ForProject(), null);
+            new(GlitchGame.Of(ProjectDefinition.Loaded, scene, arrival, null, first), ProjectContent.Library());
 
         /// <summary>For play in a room no scene has, whose layout is written into the assets.</summary>
         /// <param name="room">The room.</param>
         /// <param name="arrival">How she comes into it.</param>
-        /// <param name="shared">Assets another takes away; null to make the play's own.</param>
+        /// <param name="shared">Assets shared with other plays; null to make the play's own.</param>
         public static Beginning In(GlitchRoom room, RoomEntry arrival, GlitchAssets? shared)
         {
             GlitchAssets assets = shared ?? new GlitchAssets();
-            try
-            {
-                (GlitchRoom Room, string Layout) built = (room, assets.WriteLayout(room));
-                return new(GlitchGame.Of(ProjectDefinition.Loaded, GlitchRoom.ScenePath, arrival, built, null), assets.Library, shared is null ? assets : null);
-            }
-            catch
-            {
-                if (shared is null)
-                    assets.Dispose();
-                throw;
-            }
+            (GlitchRoom Room, string Layout) built = (room, assets.WriteLayout(room));
+            return new(GlitchGame.Of(ProjectDefinition.Loaded, GlitchRoom.ScenePath, arrival, built, null), assets.Library);
         }
     }
 

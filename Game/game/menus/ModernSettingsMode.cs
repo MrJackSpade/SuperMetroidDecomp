@@ -157,7 +157,7 @@ public partial class ModernSettingsMode : OptionsMenuMode
     }
 
     /// <inheritdoc/>
-    private protected override (string Row, string About) SetupWords => ("menus_controller_setup", "menus_controller_setup_about");
+    private protected override (string Row, string Reset, string About) SetupWords => ("menus_controller_setup", "menus_reset", "menus_controller_setup_about");
 
     /// <summary>Those of a kind together under its name.</summary>
     /// <inheritdoc/>

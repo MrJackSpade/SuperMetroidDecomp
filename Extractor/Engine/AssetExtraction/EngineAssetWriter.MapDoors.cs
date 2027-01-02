@@ -70,8 +70,12 @@ public sealed partial class EngineAssetWriter
 
         foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States())
         {
-            foreach ((Position16<RoomBlocks> block, ColoredDoorOrientation way) in Layouts.BlueCapsOf(room, state))
-                Blue(room, block, way);
+            // A cap a fill's rock covers is no doorway on the map.
+            foreach ((Position16<RoomBlocks> block, ColoredDoorOrientation way, bool unseen) in Layouts.BlueCapsOf(room, state))
+            {
+                if (!unseen)
+                    Blue(room, block, way);
+            }
             foreach (DoorDefinition door in Layouts.DoorsOutOf(room, state))
             {
                 // A closing door is a door of its room only where its cap stands on the screen Samus arrives on: one the

@@ -43,12 +43,38 @@ reads the assets the game made beside it, so the game is started once first.
 - A tile the mod draws is a PNG for each of its pictures under `tiles/<mod>/`, a file beside them that says how it behaves, by which it is opened
   again, and its name in `pictures.json`, by which the game turns it.
 
-- A room is drawn as the game shows it as it is entered. A thing whose look the game puts together as it enters its room says what it
-  shows then (`Game.Rooms.IShownAtRest`): a refill station with its arms, a Metroid's shell over its brain, Shaktool's chain, Mother
-  Brain's brain in her glass, the eye door's growth. Any other shows the first step of its definition's first timeline, read as the game
-  reads a timeline, so that a step of several pieces, as a gate's, is drawn whole. The patches its things lay then, as a cannon of
-  Draygon's broken from the start, are laid over the tiles. What the game draws behind the tiles is drawn behind them: a thing at a depth
-  behind theirs, or at theirs and before the room's terrain in its file, as a pipe set in the rock.
+- A room is drawn in one of its states as the game shows it as it is entered (`RoomSight`), the canvas and a picture saved of it alike:
+  at the game's depths, back to front, so that the parts of the pictures behind it and of its tiles that lie in front of the things
+  standing in it are drawn over them, as Ceres Ridley's room is drawn of its backdrop's front and the shutters of Pink Brinstar Hoppers
+  lie under its floor. A thing whose condition asks about what a state is chosen by, or about the way in, is there in the states it says;
+  one that asks about nothing of that is there in all of them. On the canvas one not there in the state shown is a faint line where it
+  stands. A thing shown while a patch is laid is there where the state or a thing lays it as the room is entered, as Mother Brain's tank.
+  A state's own patches are laid over its tiles, with those its things lay. A screen a state walls off with one tile all over shows
+  faintly what another state has there, as the main shaft's way down to the Etecoons.
+- A thing whose look the game puts together as it enters its room says what it shows then (`Game.Rooms.IShownAtRest`): a refill station
+  with its arms, a Metroid's shell over its brain, a gate with its switch. One the game does not show yet as the room is entered shows what
+  it is seen as once it appears, as Kraid risen, Phantoon and the Torizos sitting; one that stands in several places in turn shows each,
+  as the Zebetites; one never seen shows what it makes, seen through, as a Rinka source. Any other shows the first step of its
+  definition's first timeline, of the way it faces where its timelines are named by the ways, read as the game reads a timeline. One
+  its room's file has unseen shows nothing.
+- The palette shows each thing the open room's graphics do not draw as the first set of graphics that does shows it.
+- A room's versions are called its states, as they are what the room is in as it is entered. A state added is a copy of the one
+  shown, asked before the others (`RoomStates`); the last one a room has is kept.
+- The scroll triggers, triggers that open and close a screen the camera goes by, are a layer of their own, each in the colour of what
+  it does, with a line to its screen.
+- Animate shows the room moving as the game does: a tile that goes round its pictures, and a thing round the steps of its first
+  timeline, sixty updates a second. What says what it shows (`IShownAtRest`) stands still.
+- The tools work on the layer chosen over the room (`Editing`): L1 its tiles, L2 the picture behind it, L3 the effects laid over it.
+  The second is painted a tile at a time, the brush's tiles' pictures laid into the backdrop's picture where it lies (`Backdrops.Painted`),
+  marked out, copied and cleared; a picture of the game's becomes one of the mod's own the first time it is painted. On the third a
+  press chooses one of the effects, and the room's panel lists them, and adds one of any kind.
+- Code of the mod's is read and changed in one pane (`CodePane`), on the Things tab and in the room's panel, and in a window of its own
+  beside the editor's. A thing placed in a room that may have code of its own is given it there, for that one alone (`PlacedCode`): it
+  begins as its definition's code, or as code that does what it does already.
+- A room's rules, its events, are made and changed in its panel (`RoomRules`): each follows a moment, by whom, if a condition holds,
+  and does what it gives, its code among it.
+- Ctrl+click follows a door or an elevator, and Go to the other door too (`Editor.Follow`): the room it leads to opens as near as the
+  view was, the screen of the way in in the middle.
 - Every door in a wall is shown and linked, Ceres's among them; only the standard door is made, moved and capped. A turning floor, as
   Ceres's elevator shaft, is the room's rock, drawn where it lies level with the tiles.
 - A backdrop's picture is an image of its own, named by its path whatever the room is drawn with (`Backdrops`): the rooms the asset

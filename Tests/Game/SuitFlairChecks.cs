@@ -96,6 +96,6 @@ public sealed class SuitFlairChecks
     public void TheSoundsItsLightNamesAreInstalledFromTheRom()
     {
         foreach (string sound in (string[])["suit_light_rise", "suit_light_piece", "suit_light_closes"])
-            Expect.True(Engine.Content.ContentLibrary.ForProject().Has($"sounds/{sound}.ogg"), $"the sound {sound} is installed");
+            Expect.True(ProjectContent.Library().Has($"sounds/{sound}.ogg"), $"the sound {sound} is installed");
     }
 }

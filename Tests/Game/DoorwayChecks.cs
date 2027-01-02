@@ -63,7 +63,7 @@ public sealed class DoorwayChecks
     [Check]
     public void EveryDoorwayStandsWhereItsRoomsLayoutLeavesIt()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         GameDefinition game = ProjectDefinition.Loaded;
         var wrong = new List<string>();
         int doorways = 0;

@@ -98,7 +98,7 @@ public sealed class GateLookChecks
     public void AGatesColumnIsOnePictureThatSlides()
     {
         const string housings = "objects/gate/{colouring:gate_housing}/", column = "objects/gate/column.png";
-        BarrierValues values = ContentLibrary.ForProject().Data<BarrierValues>("objects/gate.json");
+        BarrierValues values = ProjectContent.Library().Data<BarrierValues>("objects/gate.json");
         string Shows(string timeline) => string.Join(" ", FrameTimeline.From(values.Timelines![timeline]).Steps.Select(step =>
         {
             IReadOnlyList<TimelinePiece> pieces = step.Pieces!;
@@ -124,7 +124,7 @@ public sealed class GateLookChecks
     [Check]
     public void AGateIsOnePictureForEachColouringOfIt()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         string housing = content.Data<BarrierValues>("objects/gate.json").Timelines!["closed"].Steps[0].Pieces![0].Picture!;
         string Switch(string colour) => content.Data<GateSwitchValues>("objects/gate_switch.json").Timelines![colour].Steps[0].Picture!;
         string Shown(string graphics) => string.Join(" ", new[] { housing, Switch("blue"), Switch("red"), Switch("green"), Switch("yellow") }

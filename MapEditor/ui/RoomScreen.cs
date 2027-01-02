@@ -43,6 +43,12 @@ internal sealed partial class RoomScreen : HBoxContainer
     /// <summary>What the parts made now were made of, so that each is made again only where that is otherwise.</summary>
     private string _roomsOf = "", _paletteOf = "", _toolsOf = "";
 
+    /// <summary>The pictures of definitions the open room's graphics have none of, in the first set that has one (<see cref="PictureElsewhere"/>).</summary>
+    private readonly Dictionary<string, Texture2D?> _elsewhere = new(StringComparer.Ordinal);
+
+    /// <summary>How many times other files had been laid as those were found (<see cref="Engine.Content.ContentLibrary.Layings"/>).</summary>
+    private int _elsewhereOf = -1;
+
     /// <summary>The room that was open as the rooms were last listed.</summary>
     private string _listed = "";
 
@@ -183,15 +189,33 @@ internal sealed partial class RoomScreen : HBoxContainer
     /// <summary>Shows the tools, the one in hand marked.</summary>
     private void ShowTools()
     {
-        if (_toolsOf == $"{_editor.Tool}")
+        if (_toolsOf == $"{_editor.Tool}|{_editor.Animates}|{_editor.Editing}")
             return;
-        _toolsOf = $"{_editor.Tool}";
+        _toolsOf = $"{_editor.Tool}|{_editor.Animates}|{_editor.Editing}";
         _tools.Clear();
+        foreach (Editing layer in Enum.GetValues<Editing>())
+        {
+            _tools.AddChild(Look.Choice(Words.Of("editing:" + layer), layer == _editor.Editing, () =>
+            {
+                (_editor.Editing, _editor.Region, _editor.Thing, _editor.Placing, _editor.Clip) = (layer, null, "", null, null);
+                if (layer == Editing.Effects)
+                    _page = Page.Objects;
+                _editor.Show();
+            }, strong: true, Words.Of("editing_tip:" + layer)));
+        }
+
+        _tools.AddChild(new VSeparator { CustomMinimumSize = new Vector2(12, 0) });
         foreach (Tool tool in Enum.GetValues<Tool>())
             _tools.AddChild(Look.Choice(Words.Of("tool:" + tool), tool == _editor.Tool, () => Take(tool), strong: true, EditorWindow.KeyOf(tool).ToString()));
         _tools.AddChild(new VSeparator { CustomMinimumSize = new Vector2(12, 0) });
         foreach (Spin spin in Enum.GetValues<Spin>())
             _tools.AddChild(Look.Button(Words.Of("spin:" + spin), () => _window.Spin(spin), EditorWindow.KeyOf(spin).ToString()));
+        _tools.AddChild(new VSeparator { CustomMinimumSize = new Vector2(12, 0) });
+        _tools.AddChild(Look.Choice(Words.Of("animate"), _editor.Animates, () =>
+        {
+            _editor.Animates = !_editor.Animates;
+            _editor.Show();
+        }));
     }
 
     /// <summary>Takes a tool in hand.</summary>
@@ -259,7 +283,7 @@ internal sealed partial class RoomScreen : HBoxContainer
             Image picture = _editor.Pictures.Of(stamp, _editor.Set.StartsWith(':') ? _editor.Layout.Graphics : _editor.Set);
             list.AddChild(Swatch(name, picture, isBrush, () =>
             {
-                _editor.Brush = stamp;
+                (_editor.Brush, _editor.Clip) = (stamp, null);
                 (_editor.Placing, _editor.Region, _editor.Thing) = (null, null, "");
                 if (_editor.Tool is not (Tool.Rectangle or Tool.Fill))
                     _editor.Tool = Tool.Pencil;
@@ -286,7 +310,7 @@ internal sealed partial class RoomScreen : HBoxContainer
             Image picture = _editor.Pictures.Of(pattern.Stamp, _editor.Layout.Graphics, pattern.Drawn);
             Button swatch = Swatch(pattern.Name, picture, isBrush, () =>
             {
-                (_editor.Brush, _editor.Placing, _editor.Region, _editor.Thing) = (pattern.Stamp, null, null, "");
+                (_editor.Brush, _editor.Placing, _editor.Region, _editor.Thing, _editor.Clip) = (pattern.Stamp, null, null, "", null);
                 if (_editor.Tool is not (Tool.Rectangle or Tool.Fill))
                     _editor.Tool = Tool.Pencil;
                 _editor.Project.Edit(state => Patterns.WithDrawn(state, pattern));
@@ -380,9 +404,12 @@ internal sealed partial class RoomScreen : HBoxContainer
         }
         else
         {
-            // What this room's graphics have a picture of comes first: the rest are of other areas.
-            foreach ((string what, Texture2D? picture) in WhatOf(_page).Select(what => (what, _editor.Things.PictureOf(_editor.Project.Usual.New(what, _editor.Room, _editor.Layout.Graphics), _editor.Layout.Graphics)?.Picture))
-                .OrderBy(each => each.Item2 is null && each.what.EndsWith(".json", StringComparison.Ordinal)))
+            // What this room's graphics have a picture of comes first: the rest are of other areas, each shown as the first of the
+            // sets of graphics that has one shows it.
+            string graphics = _editor.Layout.Graphics;
+            foreach ((string what, Texture2D? picture, bool own) in WhatOf(_page).Select(what => (what, PictureIn(what, graphics)))
+                .Select(each => (each.what, each.Item2 ?? PictureElsewhere(each.what), each.Item2 is not null || !each.what.EndsWith(".json", StringComparison.Ordinal)))
+                .OrderBy(each => !each.Item3))
             {
                 list.AddChild(Line(Words.Named(what), picture, Look.Quiet, new Placing(what)));
             }
@@ -418,6 +445,25 @@ internal sealed partial class RoomScreen : HBoxContainer
             line.AddChild(said);
             return line;
         }
+    }
+
+    /// <summary>The picture a thing of the palette is seen by in a set of graphics; null where the set has none of it.</summary>
+    private Texture2D? PictureIn(string what, string graphics) => _editor.Things.PictureOf(_editor.Project.Usual.New(what, _editor.Room, graphics), graphics)?.Picture;
+
+    /// <summary>The picture a definition is seen by in the first of the sets of graphics that has one of it; null where none has, worked out once for each.</summary>
+    private Texture2D? PictureElsewhere(string what)
+    {
+        if (_elsewhereOf != _editor.Project.Content.Layings)
+        {
+            _elsewhere.Clear();
+            _elsewhereOf = _editor.Project.Content.Layings;
+        }
+
+        if (!what.EndsWith(".json", StringComparison.Ordinal))
+            return null;
+        if (!_elsewhere.TryGetValue(what, out Texture2D? picture))
+            _elsewhere[what] = picture = _editor.Sets.Graphics.Select(set => PictureIn(what, set)).FirstOrDefault(found => found is not null);
+        return picture;
     }
 
     /// <summary>What a page has: every definition of its folder, and for the objects also the kinds of thing any room may have.</summary>

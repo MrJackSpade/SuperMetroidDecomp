@@ -24,7 +24,7 @@ namespace Game.Enemies;
 /// that wall. Its shot is "laser".
 /// </remarks>
 [ModOverridable]
-public partial class WallPirate : SpacePirate
+public partial class WallPirate : SpacePirate, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override WallPirateValues Values => (WallPirateValues)base.Values;
@@ -65,6 +65,15 @@ public partial class WallPirate : SpacePirate
     /// none between them at the top.
     /// </summary>
     private int _arcAngle;
+
+    /// <summary>What it shows as its room is entered: the first picture of its climb down the wall it clings to.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The picture.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Visual"), Timelines.Get(Wall == Facing.Right ? "moving_down_right_wall" : "moving_down_left_wall").Steps[0])];
+    }
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()

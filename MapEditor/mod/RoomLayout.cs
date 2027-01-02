@@ -18,8 +18,21 @@ internal sealed class RoomLayout
     /// <summary>The tiles, row by row.</summary>
     private readonly Tile[] _tiles;
 
+    /// <summary>
+    /// The order its file gives its keys in, which it is written in again, so that a file laid over it says nothing of the order: a layout
+    /// read through a layer of the game's own files stands in that layer's order. Empty for a new one, written in the order of its data.
+    /// </summary>
+    private readonly IReadOnlyList<string> _order;
+
+    /// <summary>
+    /// The rows its file writes, letter by letter, which it writes again where a place's tile is still the one its letter names: a file
+    /// may name one tile by two letters, as a layer over it adds a letter of its own. Null for a new one, or one of another size.
+    /// </summary>
+    private readonly IReadOnlyList<string>? _letters;
+
     /// <summary>A layout of the tiles given.</summary>
-    private RoomLayout(TerrainLayoutData rest, int columns, int rows, Tile[] tiles) => (_rest, Columns, Rows, _tiles) = (rest, columns, rows, tiles);
+    private RoomLayout(TerrainLayoutData rest, int columns, int rows, Tile[] tiles, IReadOnlyList<string> order, IReadOnlyList<string>? letters) =>
+        (_rest, Columns, Rows, _tiles, _order, _letters) = (rest, columns, rows, tiles, order, letters);
 
     /// <summary>How many tiles it is across.</summary>
     public int Columns { get; }
@@ -44,7 +57,7 @@ internal sealed class RoomLayout
 
     /// <summary>A layout of open space.</summary>
     public static RoomLayout Open(int columns, int rows, string graphics) =>
-        new(new TerrainLayoutData { TileSize = Tile.Size, Backdrop = "000000", Graphics = graphics }, columns, rows, [.. Enumerable.Repeat(Tile.Empty, columns * rows)]);
+        new(new TerrainLayoutData { TileSize = Tile.Size, Backdrop = "000000", Graphics = graphics }, columns, rows, [.. Enumerable.Repeat(Tile.Empty, columns * rows)], [], null);
 
     /// <summary>The layout a file's JSON writes.</summary>
     public static RoomLayout Read(string json)
@@ -69,7 +82,7 @@ internal sealed class RoomLayout
                 tiles[part.Y * columns + part.X] = tile;
         }
 
-        return new RoomLayout(data, columns, data.Rows.Count, tiles);
+        return new RoomLayout(data, columns, data.Rows.Count, tiles, [.. ((JsonObject)JsonValue.Parse(json)).Members.Select(member => member.Key)], data.Rows);
     }
 
     /// <summary>The layout's file.</summary>
@@ -93,11 +106,24 @@ internal sealed class RoomLayout
             legend.Add(free.Current.ToString(), tile.Data);
         }
 
-        return JsonValue.Parse(new TerrainLayoutData
+        var written = (JsonObject)JsonValue.Parse(new TerrainLayoutData
         {
             TileSize = _rest.TileSize, Tiles = legend, Patches = _rest.Patches, Backdrop = _rest.Backdrop, Halfway = _rest.Halfway, Graphics = _rest.Graphics,
-            Rows = [.. Enumerable.Range(0, Rows).Select(row => string.Concat(Enumerable.Range(0, Columns).Select(column => letters[this[column, row].Written])))],
-        }.Serialize()) + "\n";
+            Rows = [.. Enumerable.Range(0, Rows).Select(row => string.Concat(Enumerable.Range(0, Columns).Select(column => LetterAt(column, row))))],
+        }.Serialize());
+        var ordered = new JsonObject();
+        foreach (string key in _order.Where(key => written[key] is not null).Concat(written.Members.Select(member => member.Key).Where(key => !_order.Contains(key))))
+            ordered.Add(key, written[key]!);
+        return ordered + "\n";
+
+        // The letter its file gives the place, where that still names its tile; or else the first that names it.
+        char LetterAt(int column, int row)
+        {
+            Tile tile = this[column, row].Written;
+            if (_letters is { } rows && rows[row][column] is var given && legend.TryGetValue(given.ToString(), out TileData? named) && Tile.Of(named) == tile)
+                return given;
+            return letters[tile];
+        }
     }
 
     /// <summary>The letters a tile may be named by, those a person can tell apart first.</summary>
@@ -118,7 +144,7 @@ internal sealed class RoomLayout
         var tiles = (Tile[])_tiles.Clone();
         foreach ((Vector2I at, Tile tile) in changes.Where(change => Has(change.At.X, change.At.Y)))
             tiles[at.Y * Columns + at.X] = tile;
-        return Settled(_rest, Columns, Rows, tiles);
+        return Settled(_rest, Columns, Rows, tiles, _order, _letters);
     }
 
     /// <summary>
@@ -138,11 +164,11 @@ internal sealed class RoomLayout
     }
 
     /// <summary>A layout of the tiles given, those of blocks of several that are not whole each by itself.</summary>
-    private static RoomLayout Settled(TerrainLayoutData rest, int columns, int rows, Tile[] tiles)
+    private static RoomLayout Settled(TerrainLayoutData rest, int columns, int rows, Tile[] tiles, IReadOnlyList<string> order, IReadOnlyList<string>? letters)
     {
         var room = new Rect2I(0, 0, columns, rows);
         return new RoomLayout(rest, columns, rows, [.. Stamp.Places(room).Select(at =>
-            BlockPart.Settled(tiles[at.Y * columns + at.X], at, place => room.HasPoint(place) ? tiles[place.Y * columns + place.X] : null))]);
+            BlockPart.Settled(tiles[at.Y * columns + at.X], at, place => room.HasPoint(place) ? tiles[place.Y * columns + place.X] : null))], order, letters);
     }
 
     /// <summary>The layout at another size, its top left as it was and open space where it is larger.</summary>
@@ -159,11 +185,14 @@ internal sealed class RoomLayout
                 tiles[row * columns + column] = Has(column, row) ? this[column, row] : Tile.Empty;
         }
 
-        return Settled(_rest, columns, rows, tiles);
+        return Settled(_rest, columns, rows, tiles, _order, null);
     }
+
+    /// <summary>The names of the patches of its tiles its file gives, which things of its room lay.</summary>
+    public IReadOnlyList<string> PatchNames => [.. (_rest.Patches?.Keys ?? Enumerable.Empty<string>()).Order(StringComparer.Ordinal)];
 
     /// <summary>The layout drawn with another set of graphics.</summary>
     public RoomLayout DrawnWith(string graphics) => new(
         new TerrainLayoutData { TileSize = _rest.TileSize, Tiles = _rest.Tiles, Patches = _rest.Patches, Backdrop = _rest.Backdrop, Halfway = _rest.Halfway, Graphics = graphics },
-        Columns, Rows, _tiles);
+        Columns, Rows, _tiles, _order, _letters);
 }

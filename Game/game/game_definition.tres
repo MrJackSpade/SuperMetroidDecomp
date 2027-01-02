@@ -10,6 +10,7 @@ PlayerScene = ExtResource("2")
 Hud = ExtResource("3")
 FontFile = "text/font.json"
 MessageBoxFile = "messages/box.json"
+ConversationFile = "messages/conversation.json"
 Repository = "MrJackSpade/SuperMetroidDecomp"
 UserAgent = "SuperMetroidRebirth"
 AreasFolder = "areas"

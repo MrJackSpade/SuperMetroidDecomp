@@ -63,11 +63,20 @@ internal sealed class ThingSettings(ModProject project)
     /// <summary>The pictures found so far, by the thing as its room's file says it, and the graphics of its room.</summary>
     private readonly Dictionary<(string Thing, string Graphics), (Texture2D Picture, Vector2I At)?> _pictures = [];
 
+    /// <summary>The timeline each thing moves by as it is shown, by the thing as its room's file says it and its room's graphics; null for one that does not move.</summary>
+    private readonly Dictionary<(string Thing, string Graphics), FrameTimeline?> _moving = [];
+
+    /// <summary>The pictures found so far of each step of a thing that moves, by the thing, its room's graphics and the step.</summary>
+    private readonly Dictionary<(string Thing, string Graphics, int Step), (Texture2D Picture, Vector2I At)?> _steps = [];
+
     /// <summary>The patches of its room's tiles each thing lays as its room is entered, by the thing as its room's file says it.</summary>
     private readonly Dictionary<string, IReadOnlyList<string>> _patches = new(StringComparer.Ordinal);
 
     /// <summary>How each thing that is a picture behind its room lies, by the thing as its room's file says it; null for any other.</summary>
     private readonly Dictionary<string, Behind?> _behind = new(StringComparer.Ordinal);
+
+    /// <summary>The region each thing covers that has one of its own and no picture, by the thing as its room's file says it; null for one with none.</summary>
+    private readonly Dictionary<string, Rect2I?> _regions = new(StringComparer.Ordinal);
 
     /// <summary>The depth each thing is drawn at, by the thing as its room's file says it.</summary>
     private readonly Dictionary<string, int> _depths = new(StringComparer.Ordinal);
@@ -81,9 +90,12 @@ internal sealed class ThingSettings(ModProject project)
         if (_layings == project.Content.Layings)
             return;
         _pictures.Clear();
+        _moving.Clear();
+        _steps.Clear();
         _patches.Clear();
         _behind.Clear();
         _depths.Clear();
+        _regions.Clear();
         _settings.Clear();
         _layings = project.Content.Layings;
     }
@@ -167,6 +179,21 @@ internal sealed class ThingSettings(ModProject project)
         return made;
     }
 
+    /// <summary>Whether a thing of a kind may be given code of its own where it is placed (<see cref="PlacedCode"/>).</summary>
+    /// <param name="what">What the thing is: its definition's file, or its kind.</param>
+    public bool TakesCode(string what)
+    {
+        Node made = Made(what);
+        try
+        {
+            return PlacedSettings.Has(made, PlacedCode.Setting);
+        }
+        finally
+        {
+            made.Free();
+        }
+    }
+
     /// <summary>Whether a thing of a kind has a place in its room, and not only its own look of all of it.</summary>
     public bool HasPlace(string what)
     {
@@ -190,6 +217,31 @@ internal sealed class ThingSettings(ModProject project)
         Engine.World.Objects.HiddenArea => new(Tile.Size, Tile.Size),
         _ => Vector2I.Zero,
     };
+
+    /// <summary>
+    /// The part of its room a thing covers that its class gives a size of its own, as the game places it from its place: a way out, as a
+    /// door or a sand fall's foot, a trigger, a screen of the view; null for one with none, or of no size, which is a point.
+    /// </summary>
+    /// <param name="thing">The thing as its room's file says it.</param>
+    public Rect2I? RegionOf(JsonObject thing)
+    {
+        if (RoomEdits.PlaceOf(thing) is not { } at)
+            return null;
+        KeepTrue();
+        string key = thing.ToString();
+        if (_regions.TryGetValue(key, out Rect2I? known))
+            return known;
+        Node made = MadeAs(thing);
+        try
+        {
+            Vector2I size = made is RoomExit exit ? exit.Size : SizeOf(made);
+            return _regions[key] = size.X > 0 && size.Y > 0 ? new Rect2I(at, size) : null;
+        }
+        finally
+        {
+            made.Free();
+        }
+    }
 
     /// <summary>A thing as its room's file says it: made as the game makes it, its settings given, and where it is placed.</summary>
     private Node MadeAs(JsonObject thing)
@@ -231,6 +283,53 @@ internal sealed class ThingSettings(ModProject project)
         }
     }
 
+    /// <summary>
+    /// The picture a thing shows some updates after its room is entered, as an animated view shows it: the step its first timeline
+    /// shows then, played as a visual plays it. One that says what it shows (<see cref="Game.Rooms.IShownAtRest"/>), or whose timeline
+    /// shows one picture, is shown as it is entered.
+    /// </summary>
+    /// <param name="thing">The thing as its room's file says it.</param>
+    /// <param name="graphics">The set of graphics its room is drawn with.</param>
+    /// <param name="update">How many updates since its room was entered.</param>
+    public (Texture2D Picture, Vector2I At)? PictureOf(JsonObject thing, string graphics, int update)
+    {
+        string what = thing.Text("definition");
+        if (update <= 0 || what.Length == 0)
+            return PictureOf(thing, graphics);
+        KeepTrue();
+        string key = thing.ToString();
+        if (!_moving.TryGetValue((key, graphics), out FrameTimeline? timeline))
+        {
+            Node made = MadeAs(thing);
+            try
+            {
+                ContentLibrary content = graphics.Length > 0 ? project.Content.DrawnWith(graphics) : project.Content;
+                _moving[(key, graphics)] = timeline = made is Game.Rooms.IShownAtRest || made is CanvasItem { Visible: false } ? null : FirstSeen.TimelineOf(content, what, FacingOf(made));
+            }
+            finally
+            {
+                made.Free();
+            }
+        }
+
+        if (timeline is null || FirstSeen.StepAt(timeline, update) is not { } step)
+            return PictureOf(thing, graphics);
+        if (_steps.TryGetValue((key, graphics, step), out var known))
+            return known;
+        Node shown = MadeAs(thing);
+        try
+        {
+            return _steps[(key, graphics, step)] = Seen(shown, what, graphics, timeline.Steps[step]);
+        }
+        finally
+        {
+            shown.Free();
+        }
+    }
+
+    /// <summary>The way a thing faces as it starts, as the game names a way; empty for one that faces no way.</summary>
+    private static string FacingOf(Node made) => made is Engine.Actors.Enemy enemy ? enemy.StartsFacing.ToString().ToLowerInvariant() : "";
+
     /// <summary>The patches of its room's tiles a thing lays as its room is entered, by their names; none for most.</summary>
     /// <param name="thing">The thing as its room's file says it.</param>
     public IReadOnlyList<string> PatchesOf(JsonObject thing)
@@ -244,7 +343,7 @@ internal sealed class ThingSettings(ModProject project)
         Node made = MadeAs(thing);
         try
         {
-            return _patches[key] = made is Game.Rooms.IShownAtRest shown ? shown.PatchesAtRest : [];
+            return _patches[key] = made is Game.Rooms.IShownAtRest shown ? shown.PatchesAtRest(project.Content) : [];
         }
         finally
         {
@@ -307,13 +406,20 @@ internal sealed class ThingSettings(ModProject project)
     /// What a thing shows as its room is entered, all of it together: what its class says it shows then, or else the first step its
     /// definition shows on its first visual. Null where the graphics have none of it.
     /// </summary>
-    private (Texture2D, Vector2I)? Seen(Node made, string what, string graphics)
+    /// <param name="made">The thing, made as its room's file says it.</param>
+    /// <param name="what">Its definition's path.</param>
+    /// <param name="graphics">The set of graphics its room is drawn with.</param>
+    /// <param name="step">The step of its first timeline it is shown at; null for the first it shows.</param>
+    private (Texture2D, Vector2I)? Seen(Node made, string what, string graphics, TimelineStep? step = null)
     {
+        // What its room's file has unseen, as a wall that only holds Samus back, shows nothing.
+        if (made is CanvasItem { Visible: false })
+            return null;
         ContentLibrary content = graphics.Length > 0 ? project.Content.DrawnWith(graphics) : project.Content;
         IReadOnlyList<Game.Rooms.RestPicture> shown;
         try
         {
-            shown = made is Game.Rooms.IShownAtRest rest ? rest.ShownAtRest(content) : FirstShown(made, what, content);
+            shown = made is Game.Rooms.IShownAtRest rest ? rest.ShownAtRest(content) : FirstShown(made, what, content, step);
         }
         catch (ContentException)
         {
@@ -329,11 +435,11 @@ internal sealed class ThingSettings(ModProject project)
     }
 
     /// <summary>The first step a thing's definition shows, on its first visual, where that visual puts it.</summary>
-    private static IReadOnlyList<Game.Rooms.RestPicture> FirstShown(Node made, string what, ContentLibrary content)
+    private static IReadOnlyList<Game.Rooms.RestPicture> FirstShown(Node made, string what, ContentLibrary content, TimelineStep? at)
     {
         ActorVisual? own = made.GetChildren().OfType<ActorVisual>().FirstOrDefault();
         string rest = Written(made, "RestTimeline")?.Value is JsonText { Value.Length: > 0 } timeline ? timeline.Value : "";
-        TimelineStep? step = FirstSeen.StepOf(content, what, rest);
+        TimelineStep? step = at ?? FirstSeen.StepOf(content, what, rest, FacingOf(made));
         if (step is null && own?.Picture is { Length: > 0 } picture)
             step = new TimelineStep(picture, 1, []);
         if (step is null)

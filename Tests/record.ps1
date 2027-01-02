@@ -64,8 +64,10 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'temporary-folder.ps1')
+. (Join-Path $PSScriptRoot '..\Engine\Tools\one-godot.ps1')
 
 try {
+    Assert-NoGodotRuns 'as the recording begins' -Beside 'Super Metroid Rebirth'
     if ($Until -gt 0 -and -not $Movie) { throw '-Until is a movie''s update; give it with -Movie.' }
     if ($Demos -gt 0 -and $Movie) { throw '-Demos is the attract sequence''s; a movie is recorded without it.' }
     if ($Ending -and ($Movie -or $Demos -gt 0)) { throw '-Ending records the ending by itself; give it without -Movie and -Demos.' }
@@ -132,6 +134,7 @@ try {
     $noControllers = @{}
     (Get-Content -Raw (Join-Path $PSScriptRoot '..\Tools\no-controllers.json') | ConvertFrom-Json).PSObject.Properties |
         ForEach-Object { $noControllers[$_.Name] = $_.Value }
+    Assert-NoGodotRuns 'as the recording would start' -Beside 'Super Metroid Rebirth'
     $temporary = Enter-TemporaryFolder
     try {
         $process = Start-Process -FilePath $godot -ArgumentList $arguments -Wait -PassThru -Environment $noControllers `

@@ -24,11 +24,8 @@ internal sealed class GlowPictures
     public GlowPictures(ContentLibrary game)
     {
         _game = game;
-        var pictures = (JsonObject)((JsonObject)JsonValue.Parse(game.ReadText(PictureNames.File)))["pictures"]!;
-        foreach ((string name, _) in pictures.Members)
+        foreach (string name in game.PicturesWithin("rooms").Where(static name => name.EndsWith(Endings[0], StringComparison.Ordinal)))
         {
-            if (!name.StartsWith("rooms/", StringComparison.Ordinal) || !name.EndsWith(Endings[0], StringComparison.Ordinal))
-                continue;
             string[] parts = name[..^Endings[0].Length].Split('.');
             if (!_effects.TryGetValue(parts[0], out List<string>? of))
                 _effects[parts[0]] = of = [];

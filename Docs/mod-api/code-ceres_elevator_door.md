@@ -41,6 +41,16 @@ Sets it: the platform's two pictures.
 | --- | --- | --- |
 | `platform_pictures` | something of the game's own, to keep and to give back | The platform's two pictures. |
 
+#### `self:shown_at_rest(content)`
+
+What it shows as its room is entered: its picture blocking the way.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture, on each of its visuals.
+
 #### `self:flicker()`
 
 Shows the platform and the glow as they are this update.
@@ -156,6 +166,16 @@ The shaft's picture, whose platform and glow it keeps flickering.
 The platform's two pictures.
 
 **Gives** something of the game's own, to keep and to give back.
+
+#### `shown_at_rest(self, content)`
+
+What it shows as its room is entered: its picture blocking the way.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture, on each of its visuals.
 
 #### `flicker(self)`
 

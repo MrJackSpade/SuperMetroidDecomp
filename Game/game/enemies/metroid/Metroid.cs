@@ -20,7 +20,7 @@ namespace Game.Enemies;
 /// while frozen; unfrozen it takes only a power bomb's.
 /// </remarks>
 [ModOverridable]
-public partial class Metroid : Enemy, Rooms.IShownAtRest
+public partial class Metroid : Enemy, Rooms.IShownAtRest, IClings
 {
     /// <inheritdoc/>
     public override MetroidValues Values => (MetroidValues)base.Values;
@@ -119,8 +119,12 @@ public partial class Metroid : Enemy, Rooms.IShownAtRest
     protected override bool DiesAtOnce(Hit hit)
     {
         _killedByMissile = hit.CarriesAny([new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
+        DiedClinging = _moving.Current is Attached;
         return true;
     }
+
+    /// <summary>Whether what emptied its health struck it while it clung to Samus.</summary>
+    public virtual bool DiedClinging { get; protected set; }
 
     /// <summary>Whether <paramref name="hit"/> is a power bomb's blast.</summary>
     /// <param name="hit">Any hit that landed on it, told by its kinds.</param>

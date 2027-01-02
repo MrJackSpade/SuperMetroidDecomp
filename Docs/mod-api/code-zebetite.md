@@ -49,7 +49,7 @@ Stands the barrier whose turn it is where it belongs, or is gone if none is left
 
 #### `self:shown_at_rest(content)`
 
-What it shows as its room is entered, before anything in it has played: the first of the barriers, whole, where it stands with none fallen, a column or the two stubs of a pair, wherever its room's file places it.
+What it shows, as a picture of its room shows it: each of the barriers, whole, where it stands, a column or the two stubs of a pair, wherever its room's file places it. Only the first stands as the room is entered, and each of the others stands in its place once the one before has fallen: a picture of the room shows where all of them stand.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -177,7 +177,7 @@ Stands the barrier whose turn it is where it belongs, or is gone if none is left
 
 #### `shown_at_rest(self, content)`
 
-What it shows as its room is entered, before anything in it has played: the first of the barriers, whole, where it stands with none fallen, a column or the two stubs of a pair, wherever its room's file places it.
+What it shows, as a picture of its room shows it: each of the barriers, whole, where it stands, a column or the two stubs of a pair, wherever its room's file places it. Only the first stands as the room is entered, and each of the others stands in its place once the one before has fallen: a picture of the room shows where all of them stand.
 
 | Given | Written as | What it is |
 | --- | --- | --- |

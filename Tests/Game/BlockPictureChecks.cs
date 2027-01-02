@@ -39,7 +39,7 @@ public sealed class BlockPictureChecks
     [Check]
     public void EverySetWithABlockShowsItsPicturesInAColouringItSays()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         var wrong = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string file in content.FilesWithin("blocks").Where(file => file.EndsWith(".json", StringComparison.Ordinal)))
         {
@@ -74,7 +74,7 @@ public sealed class BlockPictureChecks
     [Check]
     public void ALayoutShowsABlocksPictureInItsSetsColouring()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         string[] named = [.. content.FilesWithin("blocks").Where(file => file.EndsWith(".json", StringComparison.Ordinal)).SelectMany(file => PicturesOf(content, $"blocks/{file}")).Distinct()];
         var shownIn = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var wrong = new SortedSet<string>(StringComparer.Ordinal);

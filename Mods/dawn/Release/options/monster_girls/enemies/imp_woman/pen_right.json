@@ -1,0 +1,13 @@
+{
+ "loops_to": 0,
+ "offset": {
+  "x": -4,
+  "y": -1
+ },
+ "steps": [
+  {
+   "picture": "enemies/imp_woman/pen_right.png",
+   "updates": 4
+  }
+ ]
+}

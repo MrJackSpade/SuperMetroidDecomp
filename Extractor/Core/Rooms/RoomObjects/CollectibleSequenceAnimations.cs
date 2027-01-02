@@ -87,6 +87,10 @@ internal static partial class CollectibleSequenceAnimations
     /// <summary>A shot block crumbling away from its item.</summary>
     internal static Animation<CollectibleSequence> ShotBlockReveal { get; } = Once(C.ShotBlockReveal);
 
+    /// <summary>A collected item's shot block standing empty, then growing back, before its saved block returns.</summary>
+    internal static Animation<CollectibleSequence> CollectedShotBlock { get; } = new(
+        [Segments.Whole(C.CollectedShotBlockEmpty), Segments.Whole(C.ShotBlockRespawn)], AnimationEnd.Stops);
+
     /// <summary>The whole of <paramref name="segment"/>, once.</summary>
     /// <param name="segment">The one sequence played, after which the animation stops.</param>
     private static Animation<CollectibleSequence> Once(CollectibleSequence segment) =>

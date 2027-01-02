@@ -65,6 +65,13 @@ internal sealed class RoomFields
         return this;
     }
 
+    /// <summary>
+    /// Sets <paramref name="key"/> to <paramref name="value"/> unless it is nought, which a reader takes a number it is not given
+    /// to be, and gives these fields back: a file says no more than it means, and the map editor, which writes back only what
+    /// is not a setting's default, gives back the file it opened.
+    /// </summary>
+    public RoomFields ThenUnlessNought(string key, int value) => value == 0 ? this : Then(key, value);
+
     /// <summary>Where a member of the name stands among the members; -1 for none.</summary>
     /// <param name="key">The name.</param>
     public int IndexOf(string key) => _members.FindIndex(member => member.Key == key);

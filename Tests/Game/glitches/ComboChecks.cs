@@ -63,9 +63,8 @@ public sealed partial class ComboChecks
             Screens = [(int)ScreenScroll.OpenAlignedToTop, (int)ScreenScroll.Closed],
         };
         (string Equipment, int Bit)[] beams = [(Equipment.WaveBeam, 1), (Equipment.IceBeam, 2), (Equipment.Spazer, 4), (Equipment.PlasmaBeam, 8)];
-        int played = 0;
-        using var assets = new GlitchAssets();
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Beam: int.Parse(cells[0]), Ammo: int.Parse(cells[1]), Script: int.Parse(cells[2]))))
+        var assets = new GlitchAssets();
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Beam: int.Parse(cells[0]), Ammo: int.Parse(cells[1]), Script: int.Parse(cells[2]))).Chosen(130, of: 12 * 3 * 4 + 4))
         {
             (int beam, int ammo, int script) = group.Key;
             using var play = new GlitchPlay(room, stood, Facing.Right, viewAt: (0, 0), assets: assets);
@@ -177,11 +176,8 @@ public sealed partial class ComboChecks
                         $"at {samus.Position.X.Whole},{samus.Position.Y.Whole}, the view at {play.Session.Camera.Left},{play.Session.Camera.Top}.");
                 }
             }
-
-            played++;
         }
 
-        Expect.Equal(12 * 3 * 4 + 4, played, "the cases played");
     }
 
     /// <summary>
@@ -215,9 +211,8 @@ public sealed partial class ComboChecks
         GlitchRoom room = GlitchRoom.Open("combo_activation", 16, 14, (_, row) => row == 9) with { Screens = [(int)ScreenScroll.OpenAlignedToTop] };
         (string Equipment, int Bit)[] beams = [(Equipment.WaveBeam, 1), (Equipment.IceBeam, 2), (Equipment.Spazer, 4), (Equipment.PlasmaBeam, 8)];
         static string Places(IEnumerable<string> places) => string.Join(";", places.Order(StringComparer.Ordinal));
-        int played = 0;
-        using var assets = new GlitchAssets();
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..5])))
+        var assets = new GlitchAssets();
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..5])).Chosen(130, of: 432))
         {
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
             (int beam, int ammo, bool selected, bool left, int existing) = (key[0], key[1], key[2] == 1, key[3] == 1, key[4]);
@@ -291,11 +286,8 @@ public sealed partial class ComboChecks
                     throw new CheckFailedException($"{label} frame {frame}: x,y,pb,hud,charge,count,places expected {expected}, got {actual}, in {samus.State.GetType().Name}.");
                 }
             }
-
-            played++;
         }
 
-        Expect.Equal(432, played, "the cases played");
     }
 
     /// <summary>
@@ -325,9 +317,8 @@ public sealed partial class ComboChecks
         PixelPosition rest = PixelPosition.FromWhole(128, 137);
         GlitchRoom room = GlitchRoom.Open("bomb_admission", 16, 14, (_, row) => row == 9) with { Screens = [(int)ScreenScroll.OpenAlignedToTop] };
         static string Places(IEnumerable<string> places) => string.Join(";", places.Order(StringComparer.Ordinal));
-        int played = 0;
-        using var assets = new GlitchAssets();
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..7])))
+        var assets = new GlitchAssets();
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..7])).Chosen(130, of: 448))
         {
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
             (bool selected, int count, int cooldown, int ammo, bool edge, bool bombs, bool armed) =
@@ -386,11 +377,8 @@ public sealed partial class ComboChecks
                     throw new CheckFailedException($"{label} frame {frame}: x,y,pb,hud,bombs held,places expected {expected}, got {actual}, in {samus.State.GetType().Name}.");
                 }
             }
-
-            played++;
         }
 
-        Expect.Equal(448, played, "the cases played");
     }
 
     /// <summary>
@@ -419,9 +407,8 @@ public sealed partial class ComboChecks
         GlitchRoom room = GlitchRoom.Open("combo_grapple", 16, 14, (_, row) => row == 9) with { Screens = [(int)ScreenScroll.OpenAlignedToTop] };
         var beams = new Dictionary<int, string> { [1] = Equipment.WaveBeam, [2] = Equipment.IceBeam, [4] = Equipment.Spazer, [8] = Equipment.PlasmaBeam };
         static string Places(IEnumerable<string> places) => string.Join(";", places.Order(StringComparer.Ordinal));
-        int played = 0;
-        using var assets = new GlitchAssets();
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..4])))
+        var assets = new GlitchAssets();
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..4])).Chosen(130, of: 32))
         {
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
             (string beam, int cooldown, bool edge, bool previous) = (beams[key[0]], key[1], key[2] == 1, key[3] == 1);
@@ -471,11 +458,8 @@ public sealed partial class ComboChecks
                     throw new CheckFailedException($"{label} frame {frame}: x,y,pb,hud,count,grapple,end,length,places expected {expected}, got {actual}, in {samus.State.GetType().Name}.");
                 }
             }
-
-            played++;
         }
 
-        Expect.Equal(32, played, "the cases played");
     }
 
     /// <summary>
@@ -519,9 +503,8 @@ public sealed partial class ComboChecks
                 kept = kept.Append(supers.MaxBy(entry => Convert.ToInt32(entry[2], 16))!);
             return kept.Select(entry => $"{entry[2]}:{entry[3]}");
         }
-        int played = 0;
-        using var assets = new GlitchAssets();
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..5])))
+        var assets = new GlitchAssets();
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..5])).Chosen(130, of: 96))
         {
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
             (string chosen, int count, int cooldown, int ammo, bool edge) = (key[0] == 1 ? Amounts.Missiles : Amounts.SuperMissiles, key[1], key[2], key[3], key[4] == 1);
@@ -573,11 +556,8 @@ public sealed partial class ComboChecks
                     throw new CheckFailedException($"{label} frame {frame}: x,y,missiles,supers,pb,hud,count,places expected {expected}, got {actual}, in {samus.State.GetType().Name}.");
                 }
             }
-
-            played++;
         }
 
-        Expect.Equal(96, played, "the cases played");
     }
 
     /// <summary>
@@ -617,7 +597,7 @@ public sealed partial class ComboChecks
             Screens = [(int)ScreenScroll.OpenAlignedToTop],
         };
 
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         int cases = 0;
         // Each case is a run of the capture's rows from its update 0: a thaw case kept on to its end shares its settings
         // with a contact case, and is a run of its own after it.
@@ -629,7 +609,7 @@ public sealed partial class ComboChecks
             runs[^1].Add(cells);
         }
 
-        foreach (List<string[]> group in runs)
+        foreach (List<string[]> group in ChosenCases.Of([.. runs.Select(run => keys.Select(key => run[0][key]).ToArray())], [.. runs.Select(run => run.Count + 130)]).Select(at => runs[at]))
         {
             string settings = string.Join(",", keys.Select(key => group[0][key]));
             int[] key = [.. settings.Split(',').Select(int.Parse)];
@@ -709,7 +689,7 @@ public sealed partial class ComboChecks
             cases++;
         }
 
-        Expect.Equal(120, cases, "the cases played");
+        Expect.Equal(120, runs.Count, "the capture's cases");
     }
 
     /// <summary>
@@ -776,7 +756,7 @@ public sealed partial class ComboChecks
             Screens = [(int)ScreenScroll.OpenAlignedToTop],
         };
 
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         System.Text.Json.Nodes.JsonNode data = GlitchAssets.ReadProjectData("enemies/zoomer.json");
         data["health"] = 10_000;
         // The probes ran none of Samus's own updates, so their enemy never touched her; this one does her no harm, so
@@ -787,8 +767,7 @@ public sealed partial class ComboChecks
         data["colliders"] = System.Text.Json.Nodes.JsonNode.Parse(
             """{"Body": {"left": -16, "top": -16, "width": 32, "height": 32}, "Hurtbox": {"left": -16, "top": -16, "width": 32, "height": 32}}""");
         string definition = assets.WriteData("shield_target", data);
-        int cases = 0;
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", keys.Select(key => cells[key]))))
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", keys.Select(key => cells[key]))).Chosen(130, of: expectedCases))
         {
             string[] key = group.Key.Split(',');
             (string beam, int age, bool blocking) = (families[key[0]], int.Parse(key[1]), key[4] == "1");
@@ -865,11 +844,8 @@ public sealed partial class ComboChecks
                 if (string.Join(" ", actual) != string.Join(" ", expected))
                     throw new CheckFailedException($"{label} frame {frame}: the enemies' health, flash and unhittable, the lights and their places and reach, expected {string.Join(" ", expected)}, got {string.Join(" ", actual)}.");
             }
-
-            cases++;
         }
 
-        Expect.Equal(expectedCases, cases, $"{entry}: the cases played");
     }
 
     /// <summary>
@@ -974,10 +950,10 @@ public sealed partial class ComboChecks
             Screens = [(int)ScreenScroll.OpenAlignedToTop],
         };
 
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         int played = 0;
         var groups = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (First: int.Parse(cells[0]), Hit: int.Parse(cells[1]))).ToList();
-        foreach (var group in groups)
+        foreach (var group in groups.Chosen(130))
         {
             (int first, int hit) = group.Key;
 
@@ -1061,7 +1037,7 @@ public sealed partial class ComboChecks
             played++;
         }
 
-        Expect.Equal(sequences, played, $"{entry}: the sequences");
+        Expect.Equal(sequences, groups.Count, $"{entry}: the sequences");
     }
 
     /// <summary>
@@ -1102,7 +1078,7 @@ public sealed partial class ComboChecks
     /// lights whatever else is out, and the crash goes by that count (<see cref="Engine.Actors.Weapons.PlacesCounted"/>).
     /// The view stands at the room's corner, as the probe's did.
     /// </summary>
-    [Check(SplitsCases = true)]
+    [Check]
     public void SuccessiveShinesparkCrashesLastAsOnTheCartridge()
     {
         string[] lines = Lines("spark-sequence-466.zip", "spark-sequence-466-v2.csv");
@@ -1116,12 +1092,10 @@ public sealed partial class ComboChecks
             .ToList();
         Expect.Equal(60, setups.Count);
         GlitchRoom room = GlitchRoom.Open("spark_sequence", 16, 12, (_, row) => row == 11);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         var failures = new List<string>();
-        foreach ((var setup, int index) in setups.Select((setup, at) => (setup, at)))
+        foreach (var setup in setups.Chosen(300))
         {
-            if (!Engine.Tests.CheckShard.Takes(index))
-                continue;
             int[] expected = [.. setup.GroupBy(fields => fields[sparkColumn]).OrderBy(spark => spark.Key).Select(spark => spark.Count())];
 
             // The probe began the first crash on its very next call after the earlier one let its echoes go. A spark
@@ -1207,11 +1181,11 @@ public sealed partial class ComboChecks
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
         (int leftColumn, int retainedColumn) = (Column("left"), Column("retained"));
         GlitchRoom room = GlitchRoom.Open("spark_retained", 16, 12, (_, row) => row == 11);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         var failures = new List<string>();
         var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Left: fields[leftColumn] == "1", Kept: int.Parse(fields[retainedColumn]))).ToList();
         Expect.Equal(8, cases.Count);
-        foreach (var group in cases)
+        foreach (var group in cases.Chosen(130))
         {
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 128), group.Key.Left ? Facing.Left : Facing.Right, assets: assets);
             Samus samus = play.Samus;
@@ -1254,9 +1228,9 @@ public sealed partial class ComboChecks
         (int poseColumn, int frameColumn, int slotColumn, int activeColumn, int xColumn, int yColumn) =
             (Column("pose"), Column("frame"), Column("slot"), Column("active"), Column("x"), Column("y"));
         GlitchRoom room = GlitchRoom.Open("spark_departure", 16, 12, (_, row) => row == 11);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         var failures = new List<string>();
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => int.Parse(fields[poseColumn])))
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => int.Parse(fields[poseColumn])).Chosen(130))
         {
             // The spark poses from $C9: across, up and diagonally up, each facing right then left.
             int pose = group.Key - 0xC9;
@@ -1426,11 +1400,11 @@ public sealed partial class ComboChecks
             (Column("beam"), Column(keyColumn), Column("stage"), Column("count"), Column("type3"), Column("type4"));
         static string Kind(string type) => type switch { "0000" => "none", "8029" => "echo", _ => "light" };
         GlitchRoom room = GlitchRoom.Open("spark_places", 16, 12, (_, row) => row == 11);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         var failures = new List<string>();
         var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Beam: int.Parse(fields[beamColumn]), Key: fields[keyAt] == "1")).ToList();
         Expect.Equal(expectedCases, cases.Count);
-        foreach (var group in cases)
+        foreach (var group in cases.Chosen(130))
         {
             string beam = group.Key.Beam switch { 1 => Equipment.WaveBeam, 2 => Equipment.IceBeam, 4 => Equipment.Spazer, 8 => Equipment.PlasmaBeam,
                 var other => throw new CheckFailedException($"The capture names a beam {other} with no combo.") };

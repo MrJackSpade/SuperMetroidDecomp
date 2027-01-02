@@ -51,7 +51,7 @@ namespace Game.Enemies;
 /// "landing_dust_left" and "landing_dust_right", and for a golden one "egg", "super_missile" and "eye_beam".</para>
 /// </remarks>
 [ModOverridable]
-public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
+public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>, Rooms.IShownAtRest
 {
     /// <summary>The session's count of steps the gradual fades share, handed as this is made.</summary>
     private SharedFadeCount _fadeCount = null!;
@@ -165,6 +165,21 @@ public abstract partial class Torizo : Boss, Engine.Core.ITakes<SharedFadeCount>
     /// <param name="look">The look's name, which stands in its pictures' names from its next picture on.</param>
     [ModName("take_look")]
     public virtual void ShowLook(string look) => _look = look;
+
+    /// <summary>
+    /// What it shows sitting, as a picture of its room shows it: the first picture its start shows, or where that shows none
+    /// (Bomb Torizo's, whose statue is seen only once its hand begins to crumble), the first its awakening shows, in its
+    /// first look, facing left as it starts.
+    /// </summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The picture.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        TimelineStep sitting = new[] { Values.StartTimeline, Values.AwakeningTimeline }.SelectMany(name => Timelines.Get(name).Steps)
+            .First(step => step.Picture.Length > 0);
+        return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Visual"), sitting with { Picture = sitting.Picture.Replace("{look}", Values.StartLook, StringComparison.Ordinal) })];
+    }
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)

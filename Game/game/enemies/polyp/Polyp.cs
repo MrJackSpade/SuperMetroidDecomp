@@ -18,7 +18,7 @@ namespace Game.Enemies;
 /// under "rock_drifts", and the eight waits between rocks under "cooldowns".
 /// </remarks>
 [ModOverridable]
-public partial class Polyp : Enemy
+public partial class Polyp : Enemy, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override PolypValues Values => (PolypValues)base.Values;
@@ -48,6 +48,28 @@ public partial class Polyp : Enemy
         _cooldowns.AddRange(Values.Cooldowns);
         if (_drifts.Count != 16 || _cooldowns.Count != 8)
             throw new InvalidDataException("A Polyp must be given sixteen rock drifts and eight cooldowns.");
+    }
+
+    /// <summary>
+    /// What a picture of its room shows of it: nothing of the vent is drawn, so a rock it lobs, at its mouth and seen through, to
+    /// say where it is.
+    /// </summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The rock.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        string rock = Values.Shots?.GetValueOrDefault("rock")?.Projectile?.Timeline
+            ?? throw new InvalidDataException($"{DataFile} gives a Polyp no rock with a timeline (\"shots\").");
+        var visual = new ActorVisual();
+        try
+        {
+            return [Rooms.RestPicture.Of(content, visual, FrameTimeline.Read(content, rock).Steps[0], strength: 0.5f)];
+        }
+        finally
+        {
+            visual.Free();
+        }
     }
 
     /// <inheritdoc/>

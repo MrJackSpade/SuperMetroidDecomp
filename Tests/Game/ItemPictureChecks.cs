@@ -30,7 +30,7 @@ public sealed class ItemPictureChecks
     [Check]
     public void EveryItemIsPicturedInEverySetItMayLieIn()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach ((string graphics, bool shells) in Sets)
         {
             ContentLibrary drawn = content.DrawnWith(graphics);
@@ -59,7 +59,7 @@ public sealed class ItemPictureChecks
             ("old_tourian", "items/hi_jump_boots_primary.png", "items/hi_jump_boots_primary.png"),
             ("wrecked_ship_power_on", "objects/item_shell/{colouring:item_shell}/chozo_orb_dim.png", "objects/item_shell/heated_norfair_and_wrecked_ship/chozo_orb_dim.png"),
         ];
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach ((string graphics, string picture, string name) in shown)
         {
             ContentLibrary drawn = content.DrawnWith(graphics);

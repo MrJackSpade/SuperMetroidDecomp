@@ -108,7 +108,7 @@ public sealed class ShotsInDepthLookChecks
     [Check]
     public void EachOfAnEffectsTimelinesShowsItsOnePicturesAndBeginsItsBlast()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         Rebirth.Values.Game.InDepthData told = content.Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
         var scene = new Node { Name = "Blasts" };
         TestRunner.Stage.AddChild(scene);
@@ -166,7 +166,7 @@ public sealed class ShotsInDepthLookChecks
     [Check]
     public void TheDeathOfAnEnemyHerTouchKillsIsAClusterWhicheverPicturesItShows()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         Rebirth.Values.Game.InDepthData told = content.Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
         var scene = new Node { Name = "Blasts" };
         TestRunner.Stage.AddChild(scene);
@@ -195,7 +195,7 @@ public sealed class ShotsInDepthLookChecks
     [Check]
     public void APickupDrawnAsAnotherThingShowsItsPicture()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         TimelineStep small = FrameTimeline.Read(content, "pickups/small_energy_timeline.json").Steps[^1];
         TimelineStep big = FrameTimeline.Read(content, "pickups/big_energy_timeline.json").Steps[^1];
         Expect.Equal(small.Picture, big.Picture);
@@ -270,7 +270,7 @@ public sealed class ShotsInDepthLookChecks
     [Check]
     public void ACorpsesDustLiesWhereItsOwnDrawingsLay()
     {
-        FrameTimeline dust = FrameTimeline.Read(ContentLibrary.ForProject(), "effects/dust_corpse_dust_cloud.json");
+        FrameTimeline dust = FrameTimeline.Read(ProjectContent.Library(), "effects/dust_corpse_dust_cloud.json");
         Expect.Equal("-4,-4 -4,-6 -4,-8 -4,-10", string.Join(" ", dust.Steps.Select(step => $"{step.Offset.X},{step.Offset.Y}")));
     }
 
@@ -338,7 +338,7 @@ public sealed class ShotsInDepthLookChecks
     [Check]
     public void TheSparksFacingRightAreOneSetForEveryBeam()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         var values = new SamusValues();
         values.Deserialize(content.Read("samus/samus.json", static text => text));
         ChargeFlareData flare = values.ChargeFlare ?? throw new CheckFailedException("She has no flare.");

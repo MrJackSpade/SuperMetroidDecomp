@@ -25,7 +25,7 @@ namespace Game.Enemies;
 /// nought. Its data names the terrain patches that close and open its room.
 /// </remarks>
 [ModOverridable]
-public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
+public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>, Rooms.IShownAtRest
 {
     /// <summary>The session's count of steps the gradual fades share, handed as this is made.</summary>
     private SharedFadeCount _fadeCount = null!;
@@ -164,6 +164,16 @@ public partial class BabyMetroid : Enemy, Engine.Core.ITakes<SharedFadeCount>
         {
             _doing.ChangeTo(new ChaseSamus());
         }
+    }
+
+    /// <summary>What it shows as its room is entered: the first picture of its hover, at the first beat of its pulse.</summary>
+    /// <param name="content">The library its definition is read from, drawn with its room's graphics.</param>
+    /// <returns>The picture.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        TimelineStep first = Timelines.Get("normal").Steps[0];
+        return [Rooms.RestPicture.Of(content, GetNode<ActorVisual>("Visual"), first with { Picture = first.Picture.Replace("{shade}", "_0", StringComparison.Ordinal) })];
     }
 
     /// <inheritdoc/>

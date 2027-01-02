@@ -105,7 +105,7 @@ public sealed class XModeChecks
         (int scenarioAt, int frameAt, int inputAt, int xAt, int yAt) = (Column("scenario"), Column("frame"), Column("input"), Column("x"), Column("y"));
         GlitchRoom room = GlitchRoom.Open("x_mode_jump", 64, 64, (_, row) => row is >= 32 and < 36);
         var failures = new List<string>();
-        foreach (var scenario in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => fields[scenarioAt]))
+        foreach (var scenario in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => fields[scenarioAt]).Chosen())
         {
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(512, 480), Facing.Right);
             Samus samus = play.Samus;

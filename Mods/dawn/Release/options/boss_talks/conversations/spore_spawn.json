@@ -1,0 +1,33 @@
+{
+  "again": {
+    "when": {
+      "conversation_had": "conversations/spore_spawn.json"
+    },
+    "lines": [
+      "dawn_spore_spawn_again_1",
+      "dawn_spore_spawn_again_2"
+    ],
+    "said_by": [
+      "belladonna happy",
+      "dawn"
+    ]
+  },
+  "first": {
+    "lines": [
+      "dawn_spore_spawn_first_1",
+      "dawn_spore_spawn_first_2",
+      "dawn_spore_spawn_first_3",
+      "dawn_spore_spawn_first_4",
+      "dawn_spore_spawn_first_5",
+      "dawn_spore_spawn_first_6"
+    ],
+    "said_by": [
+      "belladonna",
+      "dawn",
+      "belladonna",
+      "belladonna happy",
+      "dawn aside",
+      "belladonna"
+    ]
+  }
+}

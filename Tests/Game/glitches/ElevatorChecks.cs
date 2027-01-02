@@ -38,7 +38,7 @@ public sealed class ElevatorChecks
             ["B236"] = ("rooms/norfair/main_hall.room", "ToLowerNorfairElevator"),
         };
         var failures = new List<string>();
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Room: fields[roomAt], Delay: int.Parse(fields[delayAt], System.Globalization.CultureInfo.InvariantCulture))))
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Room: fields[roomAt], Delay: int.Parse(fields[delayAt], System.Globalization.CultureInfo.InvariantCulture))).Chosen())
         {
             string[][] rows = [.. group];
             int released = Enumerable.Range(1, rows.Length - 1).First(at => rows[at][alfaAt] == "E695" && rows[at - 1][alfaAt] != "E695");

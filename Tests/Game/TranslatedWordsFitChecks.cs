@@ -21,7 +21,7 @@ public sealed class TranslatedWordsFitChecks
     [Check]
     public void TheMarkOfHardEndsNoFurtherThanTheTimeAboveIt()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         FileSelectData data = content.Data<FileSelectData>("menus/file_select.json");
         var wrong = new List<string>();
         foreach ((string language, GameText text) in Languages(content))
@@ -46,7 +46,7 @@ public sealed class TranslatedWordsFitChecks
     [Check]
     public void TheWordsOfAPictureLieClearOfItsDrawingAndOfOneAnother()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         PauseEquipmentData equipment = content.Data<PauseData>("pause/pause.json").Equipment;
         WordedPictureData options = content.Data<OptionsMenuData>("menus/options.json").Primary;
         List<(string Picture, List<PlacedWordsData> Words)> pictures =
@@ -89,7 +89,7 @@ public sealed class TranslatedWordsFitChecks
     [Check]
     public void TheMessageThatTheGameIsSavedEndsInsideItsBox()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         NoticeData notice = content.Data<MessageBoxStyleData>("messages/box.json").Notices["save_completed"];
         LetterFont lettering = LetterFont.Read(content, notice.Lettering);
         Image box = content.LoadTexture(notice.Picture).GetImage();

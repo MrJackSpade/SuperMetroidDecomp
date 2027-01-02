@@ -42,7 +42,7 @@ public partial class SuperMetroid
     /// <param name="playing">The play she died in, which the mode is laid over.</param>
     public override GameMode CreateDeathMode(PlayingMode playing) => new DeathMode(playing);
 
-    /// <summary>Which of the title's demos is due, whether a newer release is out, what was held on the pause screen from one pause to the next, the library the menus' scenes are played from, what one menu leaves for the next, and the clips of the mods offered.</summary>
+    /// <summary>Which of the title's demos is due, whether a newer release is out, what was held on the pause screen from one pause to the next, the library the menus' scenes are played from, what one menu leaves for the next, the clips of the mods offered, and the achievements RecompLauncher keeps (#5971).</summary>
     private partial void AddServicesAroundPlay(SessionServices services)
     {
         services.Add(CreateDemoSchedule());
@@ -51,6 +51,7 @@ public partial class SuperMetroid
         services.Add(new Menus.SceneLibrary());
         services.Add(new Menus.MenusCarried());
         services.Add(new Menus.OfferedClips());
+        services.Add(new Achievements.AchievementTracker(casualBecause: null));
     }
 
     /// <summary>Whether the game asks for newer releases, to offer them itself: not where the launcher that started it installs them.</summary>

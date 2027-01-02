@@ -1,0 +1,4081 @@
+{
+ "scene": "res://game/enemies/space_pirate/walking_pirate.tscn",
+ "code": "code/imp_woman.luau",
+ "health": 90,
+ "contact_damage": 10,
+ "colliders": {
+  "Body": {
+   "left": -8,
+   "top": -25,
+   "width": 16,
+   "height": 50
+  }
+ },
+ "reactions": {
+  "missile": {
+   "kinds": [
+    "missile"
+   ],
+   "damage": "double"
+  },
+  "super_missile": {
+   "kinds": [
+    "super_missile"
+   ],
+   "damage": "double"
+  },
+  "ice": {
+   "kinds": [
+    "ice"
+   ],
+   "damage": "full",
+   "status": "frozen",
+   "status_when": "instead_of_dying",
+   "status_updates": 400,
+   "status_unhittable_updates": 10
+  }
+ },
+ "hurt_flash_updates": 12,
+ "hurt_colours": {
+  "enemies/imp_woman": {
+   "18182b": "c5c5ca",
+   "1d1a21": "c6c5c7",
+   "212137": "c7c7cd",
+   "221c2c": "c7c6ca",
+   "22243e": "c7c8ce",
+   "2b252a": "cac8c9",
+   "2d304a": "cacbd1",
+   "2e2c3b": "cacace",
+   "343a56": "cccdd4",
+   "38354a": "cdccd1",
+   "3b3235": "cecbcc",
+   "3b3e5e": "ceced6",
+   "3ea878": "cee9dd",
+   "434254": "d0cfd4",
+   "4a3e54": "d1ced4",
+   "563f5b": "d4cfd6",
+   "594848": "d5d1d1",
+   "621d3a": "d7c6cd",
+   "654f4f": "d8d3d3",
+   "726b75": "dbdadc",
+   "753c57": "dcced5",
+   "7e625f": "ded7d7",
+   "843c57": "e0ced5",
+   "844c61": "e0d2d7",
+   "8b3051": "e2cbd3",
+   "8d7f8b": "e2dfe2",
+   "97435e": "e5d0d6",
+   "998d91": "e5e2e3",
+   "9a8a9b": "e5e1e6",
+   "a2526c": "e7d3da",
+   "a89aa7": "e9e5e9",
+   "ac9c9a": "eae6e5",
+   "adb7aa": "eaede9",
+   "baafb5": "edebec",
+   "c49f9c": "f0e7e6",
+   "c88b89": "f1e2e1",
+   "cfc3c4": "f3f0f0",
+   "d79f99": "f5e7e5",
+   "e0d5d5": "f7f4f4",
+   "e7a39a": "f9e8e5",
+   "eabeb8": "f9eeed",
+   "f8e6dc": "fdf8f6"
+  }
+ },
+ "frozen_colours": {
+  "enemies/imp_woman": {
+   "18182b": "224359",
+   "1d1a21": "234355",
+   "212137": "264961",
+   "221c2c": "25465b",
+   "22243e": "274b65",
+   "2b252a": "294a5d",
+   "2d304a": "2c536e",
+   "2e2c3b": "2b4f66",
+   "343a56": "305976",
+   "38354a": "305670",
+   "3b3235": "305366",
+   "3b3e5e": "335d7b",
+   "3ea878": "3b8d97",
+   "434254": "355e78",
+   "4a3e54": "385d79",
+   "563f5b": "3c607e",
+   "594848": "3d6277",
+   "621d3a": "3d4f6b",
+   "654f4f": "42677d",
+   "726b75": "4a7994",
+   "753c57": "476280",
+   "7e625f": "4c748b",
+   "843c57": "4c6482",
+   "844c61": "4d6c89",
+   "8b3051": "4e5f7f",
+   "8d7f8b": "5687a5",
+   "97435e": "546a89",
+   "998d91": "5b8fac",
+   "9a8a9b": "5c8fb0",
+   "a2526c": "597394",
+   "a89aa7": "6299ba",
+   "ac9c9a": "6399b5",
+   "adb7aa": "66a6c1",
+   "baafb5": "6aa5c6",
+   "c49f9c": "6c9dba",
+   "c88b89": "6b93af",
+   "cfc3c4": "74b2d3",
+   "d79f99": "729fbc",
+   "e0d5d5": "7cbee0",
+   "e7a39a": "78a3bf",
+   "eabeb8": "7cb2d1",
+   "f8e6dc": "85c9ea"
+  }
+ },
+ "hurt_sound": "enemy_yell:low",
+ "dud": {
+  "effect": "effects/dud_shot.json",
+  "sound": "samus_dud_shot:low"
+ },
+ "death": {
+  "effect": "effects/enemy_death_big.json"
+ },
+ "shots": {
+  "pen": {
+   "damage": 12,
+   "sound": "enemy_laser",
+   "projectile": {
+    "width": 8,
+    "height": 4,
+    "meeting_terrain": "ends",
+    "standing": "foremost",
+    "meeting_target": "ends",
+    "met_by_shot": "ignored",
+    "timeline": "enemies/imp_woman/pen_{side}.json"
+   }
+  }
+ },
+ "picture_offset": {
+  "x": -64,
+  "y": -41
+ },
+ "poses": {
+  "stand_left": {
+   "colliders": {
+    "Part1": {
+     "left": -7,
+     "top": -24,
+     "width": 14,
+     "height": 49
+    },
+    "Part1Touch": {
+     "left": -7,
+     "top": -24,
+     "width": 14,
+     "height": 49
+    }
+   }
+  },
+  "lunge_left": {
+   "colliders": {
+    "Part1": {
+     "left": -7,
+     "top": -22,
+     "width": 14,
+     "height": 26
+    },
+    "Part1Touch": {
+     "left": -7,
+     "top": -22,
+     "width": 14,
+     "height": 26
+    },
+    "Part2": {
+     "left": -15,
+     "top": 4,
+     "width": 30,
+     "height": 21
+    },
+    "Part2Touch": {
+     "left": -15,
+     "top": 4,
+     "width": 30,
+     "height": 21
+    }
+   }
+  },
+  "crouch_left": {
+   "colliders": {
+    "Part1": {
+     "left": -8,
+     "top": -12,
+     "width": 16,
+     "height": 37
+    },
+    "Part1Touch": {
+     "left": -8,
+     "top": -12,
+     "width": 16,
+     "height": 37
+    }
+   }
+  },
+  "strike_left": {
+   "colliders": {
+    "Part1": {
+     "left": -7,
+     "top": -22,
+     "width": 14,
+     "height": 47
+    },
+    "Part1Touch": {
+     "left": -7,
+     "top": -22,
+     "width": 14,
+     "height": 47
+    },
+    "Part3Touch": {
+     "left": -24,
+     "top": -23,
+     "width": 20,
+     "height": 12
+    }
+   }
+  },
+  "stand_right": {
+   "colliders": {
+    "Part1": {
+     "left": -7,
+     "top": -24,
+     "width": 14,
+     "height": 49
+    },
+    "Part1Touch": {
+     "left": -7,
+     "top": -24,
+     "width": 14,
+     "height": 49
+    }
+   }
+  },
+  "lunge_right": {
+   "colliders": {
+    "Part1": {
+     "left": -7,
+     "top": -22,
+     "width": 14,
+     "height": 26
+    },
+    "Part1Touch": {
+     "left": -7,
+     "top": -22,
+     "width": 14,
+     "height": 26
+    },
+    "Part2": {
+     "left": -15,
+     "top": 4,
+     "width": 30,
+     "height": 21
+    },
+    "Part2Touch": {
+     "left": -15,
+     "top": 4,
+     "width": 30,
+     "height": 21
+    }
+   }
+  },
+  "crouch_right": {
+   "colliders": {
+    "Part1": {
+     "left": -8,
+     "top": -12,
+     "width": 16,
+     "height": 37
+    },
+    "Part1Touch": {
+     "left": -8,
+     "top": -12,
+     "width": 16,
+     "height": 37
+    }
+   }
+  },
+  "strike_right": {
+   "colliders": {
+    "Part1": {
+     "left": -7,
+     "top": -22,
+     "width": 14,
+     "height": 47
+    },
+    "Part1Touch": {
+     "left": -7,
+     "top": -22,
+     "width": 14,
+     "height": 47
+    },
+    "Part3Touch": {
+     "left": 4,
+     "top": -23,
+     "width": 20,
+     "height": 12
+    }
+   }
+  }
+ },
+ "walk_speed_left": 0,
+ "walk_speed_right": 0,
+ "firing_band": 16,
+ "flinch_reach": 32,
+ "ledge_reach_left": 17,
+ "ledge_reach_right": 16,
+ "muzzle_ahead": 24,
+ "timelines": {
+  "idle_left": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/idle_00_left.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/idle_01_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_02_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_03_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_04_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_05_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_06_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_07_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_08_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_09_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_10_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_11_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_12_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_13_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_14_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_15_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_16_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_17_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_18_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_19_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_20_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_21_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_22_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_23_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_24_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_25_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_26_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_27_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_28_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_29_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_30_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_31_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_32_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_33_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_34_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_35_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_36_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_37_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_38_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_39_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_40_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_41_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_42_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_43_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_44_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_45_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_46_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_47_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_48_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_49_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_50_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_51_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_52_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_53_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_54_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_55_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_56_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_57_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_58_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_59_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_60_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_61_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_62_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_63_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_64_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_65_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_66_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_67_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_68_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_69_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_70_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_71_left.png",
+     "updates": 3
+    }
+   ],
+   "loops_to": 0
+  },
+  "walking_left": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/walk_36_left.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/walk_37_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_38_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_39_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_40_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_41_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_42_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_43_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_44_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_45_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_46_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_47_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_48_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_49_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_50_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_51_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_52_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_53_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_54_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_55_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_56_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_57_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_58_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_59_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_60_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_61_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_62_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_63_left.png",
+     "updates": 3
+    }
+   ],
+   "loops_to": 0
+  },
+  "throw_left": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/throw_in_08_left.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_09_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_10_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_11_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_12_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_13_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_14_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_15_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_16_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_17_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_18_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_19_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_20_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_21_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_22_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_01_left.png",
+     "updates": 3,
+     "cues": [
+      "pose:lunge_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_02_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_03_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_04_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_05_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_06_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_07_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_08_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_09_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_10_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_11_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_12_left.png",
+     "updates": 2,
+     "cues": [
+      "throw_pen"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_13_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_14_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_15_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_16_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_17_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_18_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_19_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_20_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_21_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_22_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_23_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_24_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_25_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_26_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_27_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_28_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_00_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_01_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_02_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_03_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_04_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_05_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_06_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_07_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_08_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_09_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_10_left.png",
+     "updates": 3,
+     "cues": [
+      "pose:stand_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_11_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_12_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_13_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_14_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_15_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_16_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_17_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_18_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_19_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_20_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_21_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_22_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_23_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_24_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_25_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_26_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_27_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_28_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_29_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_30_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_31_left.png",
+     "updates": 2,
+     "cues": [
+      "done"
+     ]
+    }
+   ]
+  },
+  "stab_left": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/stab_in_02_left.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_03_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_04_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_05_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_06_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_07_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_08_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_09_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_10_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_11_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_12_left.png",
+     "updates": 2,
+     "cues": [
+      "pose:crouch_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_13_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_14_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_15_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_16_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_17_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_18_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_19_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_20_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_21_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_22_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_23_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_24_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_00_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_01_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_02_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_03_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_04_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_05_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_06_left.png",
+     "updates": 3,
+     "cues": [
+      "pose:strike_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_07_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_08_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_09_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_10_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_11_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_12_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_13_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_14_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_07_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_08_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_09_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_10_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_11_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_12_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_13_left.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_14_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_15_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_16_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_17_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_18_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_19_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_20_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_21_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_22_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_23_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_24_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_25_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_26_left.png",
+     "updates": 3,
+     "cues": [
+      "done"
+     ]
+    }
+   ]
+  },
+  "looking_left": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/idle_00_left.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/idle_01_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_02_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_03_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_04_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_05_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_06_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_07_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_08_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_09_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_10_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_11_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_12_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_13_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_14_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_15_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_16_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_17_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_18_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_19_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_20_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_21_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_22_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_23_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_24_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_25_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_26_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_27_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_28_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_29_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_30_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_31_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_32_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_33_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_34_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_35_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_36_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_37_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_38_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_39_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_40_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_41_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_42_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_43_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_44_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_45_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_46_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_47_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_48_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_49_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_50_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_51_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_52_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_53_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_54_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_55_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_56_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_57_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_58_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_59_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_60_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_61_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_62_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_63_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_64_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_65_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_66_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_67_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_68_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_69_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_70_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_71_left.png",
+     "updates": 3
+    }
+   ],
+   "loops_to": 0
+  },
+  "fire_lasers_left": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/idle_00_left.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/idle_01_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_02_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_03_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_04_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_05_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_06_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_07_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_08_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_09_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_10_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_11_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_12_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_13_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_14_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_15_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_16_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_17_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_18_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_19_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_20_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_21_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_22_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_23_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_24_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_25_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_26_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_27_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_28_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_29_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_30_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_31_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_32_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_33_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_34_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_35_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_36_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_37_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_38_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_39_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_40_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_41_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_42_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_43_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_44_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_45_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_46_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_47_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_48_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_49_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_50_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_51_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_52_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_53_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_54_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_55_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_56_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_57_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_58_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_59_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_60_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_61_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_62_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_63_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_64_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_65_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_66_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_67_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_68_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_69_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_70_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_71_left.png",
+     "updates": 3
+    }
+   ],
+   "loops_to": 0
+  },
+  "flinch_left": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/idle_00_left.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_left"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/idle_01_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_02_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_03_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_04_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_05_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_06_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_07_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_08_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_09_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_10_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_11_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_12_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_13_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_14_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_15_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_16_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_17_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_18_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_19_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_20_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_21_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_22_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_23_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_24_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_25_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_26_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_27_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_28_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_29_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_30_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_31_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_32_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_33_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_34_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_35_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_36_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_37_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_38_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_39_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_40_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_41_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_42_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_43_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_44_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_45_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_46_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_47_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_48_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_49_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_50_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_51_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_52_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_53_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_54_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_55_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_56_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_57_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_58_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_59_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_60_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_61_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_62_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_63_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_64_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_65_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_66_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_67_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_68_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_69_left.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_70_left.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_71_left.png",
+     "updates": 3
+    }
+   ],
+   "loops_to": 0
+  },
+  "idle_right": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/idle_00_right.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/idle_01_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_02_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_03_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_04_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_05_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_06_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_07_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_08_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_09_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_10_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_11_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_12_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_13_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_14_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_15_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_16_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_17_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_18_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_19_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_20_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_21_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_22_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_23_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_24_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_25_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_26_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_27_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_28_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_29_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_30_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_31_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_32_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_33_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_34_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_35_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_36_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_37_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_38_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_39_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_40_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_41_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_42_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_43_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_44_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_45_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_46_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_47_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_48_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_49_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_50_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_51_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_52_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_53_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_54_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_55_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_56_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_57_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_58_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_59_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_60_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_61_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_62_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_63_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_64_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_65_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_66_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_67_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_68_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_69_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_70_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_71_right.png",
+     "updates": 3
+    }
+   ],
+   "loops_to": 0
+  },
+  "walking_right": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/walk_36_right.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/walk_37_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_38_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_39_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_40_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_41_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_42_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_43_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_44_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_45_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_46_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_47_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_48_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_49_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_50_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_51_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_52_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_53_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_54_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_55_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_56_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_57_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_58_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_59_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_60_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_61_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/walk_62_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/walk_63_right.png",
+     "updates": 3
+    }
+   ],
+   "loops_to": 0
+  },
+  "throw_right": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/throw_in_08_right.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_09_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_10_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_11_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_12_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_13_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_14_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_15_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_16_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_17_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_18_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_19_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_20_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_21_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_in_22_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_01_right.png",
+     "updates": 3,
+     "cues": [
+      "pose:lunge_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_02_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_03_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_04_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_05_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_06_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_07_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_08_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_09_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_10_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_11_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_12_right.png",
+     "updates": 2,
+     "cues": [
+      "throw_pen"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_13_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_14_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_15_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_16_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_17_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_18_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_19_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_20_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_21_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_22_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_23_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_24_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_25_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_26_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_27_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_out_28_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_00_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_01_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_02_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_03_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_04_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_05_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_06_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_07_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_08_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_09_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_10_right.png",
+     "updates": 3,
+     "cues": [
+      "pose:stand_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_11_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_12_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_13_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_14_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_15_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_16_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_17_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_18_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_19_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_20_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_21_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_22_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_23_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_24_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_25_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_26_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_27_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_28_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_29_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_30_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/throw_end_31_right.png",
+     "updates": 2,
+     "cues": [
+      "done"
+     ]
+    }
+   ]
+  },
+  "stab_right": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/stab_in_02_right.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_03_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_04_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_05_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_06_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_07_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_08_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_09_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_10_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_11_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_12_right.png",
+     "updates": 2,
+     "cues": [
+      "pose:crouch_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_13_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_14_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_15_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_16_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_17_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_18_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_19_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_20_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_21_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_22_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_23_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_in_24_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_00_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_01_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_02_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_03_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_04_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_05_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_06_right.png",
+     "updates": 3,
+     "cues": [
+      "pose:strike_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_07_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_08_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_09_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_10_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_11_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_12_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_13_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_out_14_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_07_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_08_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_09_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_10_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_11_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_12_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_13_right.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_14_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_15_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_16_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_17_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_18_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_19_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_20_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_21_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_22_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_23_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_24_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_25_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/stab_end_26_right.png",
+     "updates": 3,
+     "cues": [
+      "done"
+     ]
+    }
+   ]
+  },
+  "looking_right": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/idle_00_right.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/idle_01_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_02_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_03_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_04_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_05_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_06_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_07_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_08_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_09_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_10_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_11_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_12_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_13_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_14_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_15_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_16_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_17_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_18_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_19_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_20_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_21_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_22_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_23_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_24_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_25_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_26_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_27_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_28_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_29_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_30_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_31_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_32_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_33_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_34_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_35_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_36_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_37_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_38_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_39_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_40_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_41_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_42_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_43_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_44_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_45_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_46_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_47_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_48_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_49_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_50_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_51_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_52_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_53_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_54_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_55_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_56_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_57_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_58_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_59_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_60_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_61_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_62_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_63_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_64_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_65_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_66_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_67_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_68_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_69_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_70_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_71_right.png",
+     "updates": 3
+    }
+   ],
+   "loops_to": 0
+  },
+  "fire_lasers_right": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/idle_00_right.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/idle_01_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_02_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_03_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_04_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_05_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_06_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_07_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_08_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_09_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_10_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_11_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_12_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_13_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_14_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_15_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_16_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_17_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_18_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_19_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_20_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_21_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_22_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_23_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_24_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_25_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_26_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_27_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_28_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_29_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_30_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_31_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_32_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_33_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_34_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_35_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_36_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_37_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_38_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_39_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_40_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_41_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_42_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_43_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_44_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_45_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_46_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_47_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_48_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_49_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_50_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_51_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_52_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_53_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_54_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_55_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_56_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_57_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_58_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_59_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_60_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_61_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_62_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_63_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_64_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_65_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_66_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_67_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_68_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_69_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_70_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_71_right.png",
+     "updates": 3
+    }
+   ],
+   "loops_to": 0
+  },
+  "flinch_right": {
+   "steps": [
+    {
+     "picture": "enemies/imp_woman/idle_00_right.png",
+     "updates": 2,
+     "cues": [
+      "pose:stand_right"
+     ]
+    },
+    {
+     "picture": "enemies/imp_woman/idle_01_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_02_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_03_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_04_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_05_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_06_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_07_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_08_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_09_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_10_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_11_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_12_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_13_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_14_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_15_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_16_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_17_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_18_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_19_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_20_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_21_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_22_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_23_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_24_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_25_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_26_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_27_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_28_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_29_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_30_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_31_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_32_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_33_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_34_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_35_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_36_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_37_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_38_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_39_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_40_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_41_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_42_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_43_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_44_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_45_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_46_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_47_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_48_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_49_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_50_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_51_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_52_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_53_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_54_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_55_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_56_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_57_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_58_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_59_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_60_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_61_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_62_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_63_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_64_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_65_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_66_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_67_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_68_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_69_right.png",
+     "updates": 3
+    },
+    {
+     "picture": "enemies/imp_woman/idle_70_right.png",
+     "updates": 2
+    },
+    {
+     "picture": "enemies/imp_woman/idle_71_right.png",
+     "updates": 3
+    }
+   ],
+   "loops_to": 0
+  }
+ }
+}

@@ -144,7 +144,7 @@ public partial class BlastSheet : Node
 
                 // The blast is the one the form of the timeline's first step begins.
                 string first = _captures[0].Picture;
-                Rebirth.Values.Game.InDepthData told = Engine.Content.ContentLibrary.ForProject().Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
+                Rebirth.Values.Game.InDepthData told = ProjectContent.Library().Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
                 _playing = BlastInDepth.Begin(_view, BlastInDepth.Of(told.Forms.GetValueOrDefault(steps[0].Form), told)
                     ?? throw new InvalidOperationException($"{first} begins no blast."), MostColoured(Library.LoadTexture(first).GetImage()));
                 _update = 0;
@@ -177,7 +177,7 @@ public partial class BlastSheet : Node
     }
 
     /// <summary>What the effects in depth are told (<see cref="ShotsInDepth.DataFile"/>).</summary>
-    private static Rebirth.Values.Game.InDepthData Told => Engine.Content.ContentLibrary.ForProject().Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
+    private static Rebirth.Values.Game.InDepthData Told => ProjectContent.Library().Data<Rebirth.Values.Game.InDepthData>(ShotsInDepth.DataFile);
 
     /// <summary>What the data says is drawn for the form named <paramref name="form"/>; one it does not tell of throws.</summary>
     /// <param name="form">The form's name, as a timeline's step says it.</param>

@@ -104,7 +104,7 @@ public sealed partial class Armament(IConfiguration configuration) : ISamusFollo
         if (another)
         {
             (_samus, _hand, _before, _missiles) = (samus, new ItemInHand(samus.Inventory), null, Amounts.Missiles);
-            samus.Follower = this;
+            samus.Followers.Add(this);
         }
 
         if (!ReferenceEquals(samus.Room, _room))

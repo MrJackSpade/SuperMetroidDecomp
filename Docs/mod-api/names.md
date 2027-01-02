@@ -126,6 +126,7 @@ The questions a condition can ask.
 | `item_taken` | Has the player taken an item in this room since it was set up? It is about nothing named. |
 | `block_broken` | Is the block at a place in this room broken, nothing solid there now? The place, "x,y" in pixels from the room's top left, is what the condition is about: a part of a room hidden until the block that opens the way to it is broken. |
 | `layer_on` | Is the named layer of this room on (room layer)? One asked to be switched during an update is as it was until the update ends. |
+| `conversation_had` | Has the conversation of the named file been had to its end since the game was started, whether or not the game played has begun again since, as after a death? What is said to one who comes back may so be other than what was said first. |
 | `play_is_held` | Is play held to the game's own (holds play to its own)? It is about nothing named: for what a room has beyond the game it is made after. |
 
 ## Decisions

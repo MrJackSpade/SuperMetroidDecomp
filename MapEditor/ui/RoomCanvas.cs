@@ -16,8 +16,17 @@ internal sealed partial class RoomCanvas : Control
     /// <summary>What the window shares.</summary>
     private readonly Editor _editor;
 
-    /// <summary>The room's tiles, a picture for each of its screens, with the tiles each was drawn of.</summary>
-    private readonly Dictionary<Vector2I, (ImageTexture Picture, Tile[] Of)> _screens = [];
+    /// <summary>
+    /// The room's tiles, a picture for each of its screens and for what of them is drawn (<see cref="Drawn"/>), with the tiles each was
+    /// drawn of and the pictures its moving tiles showed then.
+    /// </summary>
+    private readonly Dictionary<(Vector2I Screen, Drawn Part), (ImageTexture Picture, Tile[] Of, int Frames)> _screens = [];
+
+    /// <summary>How many updates the room has been shown moving for (<see cref="Editor.Animates"/>), and the time that has gone by, in seconds.</summary>
+    private (int Updates, double Seconds) _moving;
+
+    /// <summary>What the room shows, and what it was worked out of: the mod as it was, the room, its state and the files laid then.</summary>
+    private (object Mod, string Room, string State, int Layings, RoomSight Sight)? _sight;
 
     /// <summary>What the screens drawn are of.</summary>
     private string _drawn = "";
@@ -46,6 +55,9 @@ internal sealed partial class RoomCanvas : Control
     /// <summary>The brush's picture, and what it was made of.</summary>
     private (Stamp Of, string Graphics, ImageTexture Picture)? _brush;
 
+    /// <summary>What was copied of the picture behind the room, and its texture.</summary>
+    private (Image Of, ImageTexture Picture)? _clip;
+
     /// <summary>For Godot, which makes its classes with nothing given.</summary>
     public RoomCanvas() => _editor = null!;
 
@@ -63,6 +75,7 @@ internal sealed partial class RoomCanvas : Control
             QueueRedraw();
         };
         Resized += () => _fitted = "";
+        editor.Followed += CentreOnChosen;
     }
 
     /// <summary>The tile under the mouse, in words; empty while it is elsewhere.</summary>
@@ -70,6 +83,55 @@ internal sealed partial class RoomCanvas : Control
 
     /// <summary>Told as the mouse comes onto another tile.</summary>
     public event Action? Moved;
+
+    /// <inheritdoc/>
+    public override void _Process(double delta)
+    {
+        if (!_editor.Animates)
+        {
+            if (_moving.Updates != 0)
+            {
+                _moving = (0, 0);
+                QueueRedraw();
+            }
+
+            return;
+        }
+
+        // The game's sixty updates a second.
+        double seconds = _moving.Seconds + delta;
+        var updates = (int)(seconds * 60);
+        if (updates != _moving.Updates)
+            QueueRedraw();
+        _moving = (updates, seconds);
+    }
+
+    /// <summary>What of a screen of the room's tiles a picture of it is of.</summary>
+    private enum Drawn
+    {
+        /// <summary>The tiles whole.</summary>
+        Whole,
+
+        /// <summary>The parts of them in front of the things standing in the room.</summary>
+        Front,
+
+        /// <summary>Those another state of the room has where this one has none, seen faintly.</summary>
+        Elsewhere,
+    }
+
+    /// <summary>What the room shows in the state shown, worked out again only when the mod, the room or the state is otherwise.</summary>
+    private RoomSight Sight
+    {
+        get
+        {
+            ModProject project = _editor.Project;
+            if (_sight is { } known && ReferenceEquals(known.Mod, project.State) && known.Room == _editor.Room && known.State == _editor.State && known.Layings == project.Content.Layings)
+                return known.Sight;
+            RoomSight sight = RoomSight.Of(project, _editor.Things, _editor.Room, _editor.State);
+            _sight = (project.State, _editor.Room, _editor.State, project.Content.Layings, sight);
+            return sight;
+        }
+    }
 
     /// <summary>Draws the room again of what is so now.</summary>
     public void Refresh()
@@ -126,7 +188,7 @@ internal sealed partial class RoomCanvas : Control
                 Move(motion);
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, CtrlPressed: true } button when WayAt(InRoom(button.Position)) is { } way:
-                _editor.Open(way.Room, way.Name);
+                _editor.Follow(way.Room, way.Name);
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button when button.Pressed:
                 Press(button.Position);
@@ -134,7 +196,7 @@ internal sealed partial class RoomCanvas : Control
             case InputEventMouseButton { ButtonIndex: MouseButton.Left }:
                 Release();
                 break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } button:
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } button when _editor.Editing == Editing.Tiles:
                 // The other button takes what it presses for the brush, whatever the tool.
                 Pick(TileAt(button.Position));
                 break;
@@ -152,10 +214,24 @@ internal sealed partial class RoomCanvas : Control
             return;
         }
 
+        // On the third layer a press chooses one of the effects, whatever the tool.
+        if (_editor.Editing == Editing.Effects)
+        {
+            (_editor.Thing, _editor.Rule, _editor.Region) = (ThingAt(InRoom(at), effects: true), "", null);
+            _editor.Show();
+            return;
+        }
+
+        if (_editor.Editing == Editing.Backdrop)
+        {
+            PressOnBackdrop(tile);
+            return;
+        }
+
         switch (_editor.Tool)
         {
             case Tool.Select:
-                _editor.Thing = ThingAt(InRoom(at));
+                (_editor.Thing, _editor.Rule) = (ThingAt(InRoom(at)), "");
                 // The tile pressed is chosen at once: were nothing chosen until the button is let go, the panel would show the room between.
                 _editor.Region = _editor.Thing.Length > 0 ? null : new Rect2I(tile, Vector2I.One);
                 if (_editor.Thing.Length > 0)
@@ -186,6 +262,38 @@ internal sealed partial class RoomCanvas : Control
         }
     }
 
+    /// <summary>What a press does on the second layer: paints, clears or marks out the picture behind the room, a tile at a time.</summary>
+    private void PressOnBackdrop(Vector2I tile)
+    {
+        switch (_editor.Tool)
+        {
+            case Tool.Select:
+                (_editor.Thing, _editor.Rule, _editor.Region, _from) = ("", "", new Rect2I(tile, Vector2I.One), tile);
+                _editor.Show();
+                break;
+            case Tool.Pencil:
+                _from = tile;
+                _editor.PaintBackdrop(BrushAt(tile), joins: false);
+                break;
+            case Tool.Eraser:
+                _from = tile;
+                _editor.PaintBackdrop([(tile * Tile.Size, null)], joins: false);
+                break;
+            case Tool.Rectangle:
+                _from = tile;
+                QueueRedraw();
+                break;
+        }
+    }
+
+    /// <summary>What the brush paints on the second layer with its corner on a tile: what was copied of it where anything was, or else the brush's tiles' pictures.</summary>
+    private IEnumerable<(Vector2I At, Image? Picture)> BrushAt(Vector2I tile)
+    {
+        if (_editor.Clip is { } clip)
+            return [(tile * Tile.Size, clip)];
+        return _editor.Brush.Tiles.Select(each => (At: (tile + each.Key) * Tile.Size, Picture: _editor.Pictures.Of(each.Value, Graphics))).Where(each => each.Picture is not null);
+    }
+
     /// <summary>What moving the mouse does: goes on with what was begun.</summary>
     private void Move(InputEventMouseMotion motion)
     {
@@ -208,7 +316,9 @@ internal sealed partial class RoomCanvas : Control
         {
             // A quick stroke passes over tiles between one move and the next, which are painted too.
             Vector2I[] way = [.. Between(last, tile).Skip(1)];
-            if (_editor.Tool == Tool.Eraser)
+            if (_editor.Editing == Editing.Backdrop)
+                _editor.PaintBackdrop(_editor.Tool == Tool.Eraser ? way.Select(at => (at * Tile.Size, (Image?)null)) : way.Where(OnGrid).SelectMany(BrushAt), joins: true);
+            else if (_editor.Tool == Tool.Eraser)
                 _editor.EditLayout(layout => layout.With(way.Select(at => (at, Tile.Empty))), joins: true);
             else
                 _editor.EditLayout(layout => way.Where(OnGrid).Aggregate(layout, (all, at) => all.With(_editor.Brush.At(at))), joins: true);
@@ -224,7 +334,12 @@ internal sealed partial class RoomCanvas : Control
         if (_from is not null && _under is not null)
         {
             Rect2I marked = Marked;
-            if (_editor.Tool == Tool.Rectangle)
+            if (_editor.Tool == Tool.Rectangle && _editor.Editing == Editing.Backdrop)
+            {
+                Vector2I step = _editor.Clip is { } clip ? (clip.GetSize() / Tile.Size).Max(Vector2I.One) : new Vector2I(_editor.Brush.Columns, _editor.Brush.Rows);
+                _editor.PaintBackdrop(Stamp.Places(marked).Where(at => (at - marked.Position).X % step.X == 0 && (at - marked.Position).Y % step.Y == 0).SelectMany(BrushAt), joins: false);
+            }
+            else if (_editor.Tool == Tool.Rectangle)
                 _editor.EditLayout(layout => layout.With(_editor.Brush.Filling(marked)));
             else if (_editor.Tool == Tool.Select)
                 _editor.Region = marked;
@@ -350,13 +465,21 @@ internal sealed partial class RoomCanvas : Control
             return Doors.AreaOf(Doors.Of(_editor.Room, "", thing).At);
         if (_editor.Things.PictureOf(thing, Graphics) is { } seen)
             return new Rect2(at + seen.At, seen.Picture.GetSize());
-        return thing.Text("kind") switch
-        {
-            "camera_zone" => new Rect2(at, RoomEdits.Screen, RoomEdits.Screen),
-            "trigger" => new Rect2(at, thing.Numbers("size") is { } size ? new Vector2(size[0], size[1]) : new Vector2(Tile.Size, Tile.Size)),
-            _ => new Rect2(at - new Vector2I(8, 8), 16, 16),
-        };
+        // What covers a part of the room covers it from its place, as the game has it; a point is marked about itself.
+        return _editor.Things.RegionOf(thing) is { } region ? new Rect2(region.Position, region.Size) : new Rect2(at - new Vector2I(8, 8), 16, 16);
     }
+
+    /// <summary>Whether a thing is a trigger that opens or closes a screen the camera goes by, where it is touched.</summary>
+    private bool IsScrollTrigger(JsonObject thing) => thing.Text("kind") == "trigger" && thing["at"] is not null
+        && _editor.RoomFile.ThingOf(thing.Text("target"))?.Text("kind") == "camera_zone";
+
+    /// <summary>The colour a scroll trigger is shown in, by what it does to its screen: red shuts it, blue opens it, green opens it to its top.</summary>
+    private static Color ScrollColour(string does) => does switch
+    {
+        "close" => new Color("f07f9b"),
+        "open_to_top" => new Color("7fd1b0"),
+        _ => new Color("58acff"),
+    };
 
     /// <summary>Whether a thing is one of the areas the camera goes by, shown with them.</summary>
     private static bool IsZone(JsonObject thing) => thing.Text("kind") is "camera_zone" or "trigger" || thing.Text("kind").StartsWith("screen_", StringComparison.Ordinal);
@@ -368,48 +491,93 @@ internal sealed partial class RoomCanvas : Control
         {
             var thing = (JsonObject)value;
             bool isDoor = Doors.IsDoor(thing) || thing.Text("definition").StartsWith("objects/doorway_", StringComparison.Ordinal);
-            Layer layer = isDoor ? Layer.Doors : IsZone(thing) ? Layer.CameraZones : Layer.Things;
+            Layer layer = isDoor ? Layer.Doors : IsScrollTrigger(thing) ? Layer.ScrollTriggers : IsZone(thing) ? Layer.CameraZones : Layer.Things;
             if (RoomEdits.PlaceOf(thing) is not null && _editor.Layers.Contains(layer))
                 yield return (name, thing);
         }
     }
 
     /// <summary>The thing at a place in the room: the smallest there, so that one lying within another can be taken; empty for none.</summary>
-    private string ThingAt(Vector2 at) => Shown().Where(each => !each.Thing.Text("definition").StartsWith("objects/doorway_", StringComparison.Ordinal) && AreaOf(each.Thing).HasPoint(at))
-        .OrderBy(each => AreaOf(each.Thing).Area).Select(each => each.Name).FirstOrDefault() ?? "";
+    /// <param name="at">The place, in the room's pixels.</param>
+    /// <param name="effects">Whether only the effects laid over the room are taken, as on its third layer.</param>
+    private string ThingAt(Vector2 at, bool effects = false) => Shown().Where(each => !each.Thing.Text("definition").StartsWith("objects/doorway_", StringComparison.Ordinal)
+        && (!effects || RoomEdits.IsEffect(each.Thing)) && AreaOf(each.Thing).HasPoint(at)).OrderBy(each => AreaOf(each.Thing).Area).Select(each => each.Name).FirstOrDefault() ?? "";
 
-    /// <summary>The door that the one at a place in the room leads to; null where there is none, or it leads nowhere.</summary>
-    private Door? WayAt(Vector2 at) => ThingAt(at) is { Length: > 0 } name && _editor.RoomFile.ThingOf(name) is { } thing && Doors.IsDoor(thing)
-        ? Doors.From(_editor.Project, Doors.Of(_editor.Room, name, thing)) : null;
+    /// <summary>
+    /// Where the way out at a place in the room leads: the room, and the way out of it there, of a door or of anything else that leads
+    /// out of the room, as an elevator; null where there is none, or it leads nowhere.
+    /// </summary>
+    private (string Room, string Name)? WayAt(Vector2 at)
+    {
+        if (ThingAt(at) is not { Length: > 0 } name || _editor.RoomFile.ThingOf(name) is not { } thing)
+            return null;
+        if (Doors.IsDoor(thing))
+            return Doors.From(_editor.Project, Doors.Of(_editor.Room, name, thing)) is { } door ? (door.Room, door.Name) : null;
+        string room = thing.Text("leads_to_room"), exit = thing.Text("leads_to_exit");
+        if (room.Length == 0 || !_editor.Project.Rooms.Contains(room))
+            return null;
+        return _editor.Project.Room(room).ThingsOf().Members.FirstOrDefault(each => each.Value is JsonObject other && other.Text("way_out") == exit) is { Key: { } there }
+            ? (room, there) : (room, "");
+    }
+
+    /// <summary>
+    /// Shows the room opened as a way out was followed into it as near as the view was, the screen of the way in chosen in the middle
+    /// of the view; the whole room where none is chosen.
+    /// </summary>
+    private void CentreOnChosen()
+    {
+        _fitted = _editor.Room;
+        if (_editor.RoomFile.ThingOf(_editor.Thing) is not { } there)
+        {
+            Fit();
+            return;
+        }
+
+        Vector2 middle = AreaOf(there).GetCenter();
+        Vector2 screen = ((middle / RoomEdits.Screen).Floor() + new Vector2(0.5f, 0.5f)) * RoomEdits.Screen;
+        _corner = (Size / 2 - screen * _zoom).Round();
+        QueueRedraw();
+    }
 
     /// <inheritdoc/>
     public override void _Draw()
     {
         if (_fitted != _editor.Room)
             Fit();
-        RoomLayout layout = _editor.Layout;
+        RoomSight sight = Sight;
+        RoomLayout layout = sight.Tiles;
         var whole = new Rect2(0, 0, layout.Columns * Tile.Size, layout.Rows * Tile.Size);
         DrawRect(new Rect2(Vector2.Zero, Size), Look.Stage);
         DrawSetTransform(_corner, 0, new Vector2(_zoom, _zoom));
         DrawRect(whole, layout.Behind);
-        if (_editor.Layers.Contains(Layer.Backdrop))
-            DrawBackdrop(whole, rock: false);
-        (string Name, JsonObject Thing)[] shown = [.. Shown()];
-        foreach ((string name, JsonObject thing) in shown.Where(each => RoomPicture.IsBehindTiles(_editor.Things, _editor.RoomFile, each.Name)))
-            DrawThing(name, thing);
-        if (_editor.Layers.Contains(Layer.Tiles))
+        HashSet<string> shown = [.. Shown().Select(each => each.Name)];
+        foreach (Seen seen in sight.Drawn)
         {
-            DrawBackdrop(whole, rock: true);
-            DrawTiles(RoomPicture.AtRest(_editor.Things, _editor.RoomFile, layout));
+            switch (seen)
+            {
+                case SeenBackdrop backdrop when backdrop.Lies.IsRock ? _editor.Layers.Contains(Layer.Tiles) : _editor.Layers.Contains(Layer.Backdrop):
+                    DrawBackdrop(whole, backdrop);
+                    break;
+                case SeenTiles tiles when _editor.Layers.Contains(Layer.Tiles):
+                    if (!tiles.Front)
+                    {
+                        foreach ((Vector2I screen, RoomLayout other) in sight.ElsewhereTiles)
+                            DrawScreen(other, screen, Drawn.Elsewhere);
+                    }
+
+                    DrawTiles(layout, tiles.Front ? Drawn.Front : Drawn.Whole, sight.ElsewhereTiles);
+                    break;
+                case SeenThing thing when shown.Contains(thing.Name):
+                    DrawThing(thing);
+                    break;
+            }
         }
 
-        // What stands behind the tiles is chosen all the same, and its line is seen over them.
-        if (shown.FirstOrDefault(each => each.Name == _editor.Thing && RoomPicture.IsBehindTiles(_editor.Things, _editor.RoomFile, each.Name)) is { Thing: not null } chosen)
-            DrawRect(AreaOf(chosen.Thing).Grow(Thick(1)), Colors.White, filled: false, Thick(2));
+        // What is chosen is seen over all of the room, what stands behind its tiles too.
+        if (_editor.Thing.Length > 0 && shown.Contains(_editor.Thing) && _editor.RoomFile.ThingOf(_editor.Thing) is { } chosen)
+            DrawRect(AreaOf(chosen).Grow(Thick(1)), Colors.White, filled: false, Thick(2));
         if (_editor.Layers.Contains(Layer.Liquid))
             DrawLiquid(whole);
-        foreach ((string name, JsonObject thing) in shown.Where(each => !RoomPicture.IsBehindTiles(_editor.Things, _editor.RoomFile, each.Name)))
-            DrawThing(name, thing);
         DrawGrid(layout, whole);
         if (_editor.Layers.Contains(Layer.Collision))
             DrawCollision(layout);
@@ -421,26 +589,42 @@ internal sealed partial class RoomCanvas : Control
     private float Thick(float pixels) => pixels / _zoom;
 
     /// <summary>
-    /// Draws the pictures behind the room as each lies while the view is at its top left, one that repeats over all of it, faded; or the
-    /// room's rock that a turning floor is, whole, with the tiles. One whose picture is not there is shown as wrong over all the room, and
+    /// Draws a picture behind the room as it lies while the view is at the room's top left: one that repeats over all of it, faded,
+    /// as is one that does not; whole, the room's rock that a turning floor is, and the part of a picture in front of the things
+    /// standing in the room, which is seen as the tiles are. One whose picture is not there is shown as wrong over all the room, and
     /// told of among the room's problems.
     /// </summary>
-    private void DrawBackdrop(Rect2 whole, bool rock)
+    private void DrawBackdrop(Rect2 whole, SeenBackdrop backdrop)
     {
-        foreach ((Texture2D? picture, _, Behind lies) in RoomPicture.BackdropsOf(_editor.Project, _editor.Things, _editor.RoomFile, _editor.Version, Graphics).Where(each => each.Lies.IsRock == rock))
+        // Faded, as it lies behind all else; whole while it is the layer painted.
+        var seen = new Color(1, 1, 1, backdrop.Lies.IsRock || backdrop.Front || _editor.Editing == Editing.Backdrop ? 1 : 0.55f);
+        if (backdrop.Picture is not { } picture)
+            DrawRect(whole, new Color(Look.Wrong, 0.25f));
+        else if (backdrop.Lies.Repeats)
+            DrawTextureRect(picture, whole, tile: true, seen);
+        else
+            DrawTexture(picture, backdrop.Lies.At, seen);
+    }
+
+    /// <summary>
+    /// Draws the tiles, or the parts of them in front of the room's things, each screen's picture made again only where its tiles
+    /// are otherwise; but for the screens another state's tiles are seen faintly in, which these only wall off.
+    /// </summary>
+    private void DrawTiles(RoomLayout layout, Drawn part, IReadOnlyDictionary<Vector2I, RoomLayout> elsewhere)
+    {
+        for (int y = 0; y < layout.Rows; y += RoomEdits.ScreenTiles)
         {
-            var seen = new Color(1, 1, 1, rock ? 1 : 0.55f);
-            if (picture is null)
-                DrawRect(whole, new Color(Look.Wrong, 0.25f));
-            else if (lies.Repeats)
-                DrawTextureRect(picture, whole, tile: true, seen);
-            else
-                DrawTexture(picture, lies.At, seen);
+            for (int x = 0; x < layout.Columns; x += RoomEdits.ScreenTiles)
+            {
+                var screen = new Vector2I(x, y) / RoomEdits.ScreenTiles;
+                if (!elsewhere.ContainsKey(screen))
+                    DrawScreen(layout, screen, part);
+            }
         }
     }
 
-    /// <summary>Draws the tiles, each screen's picture made again only where its tiles are otherwise.</summary>
-    private void DrawTiles(RoomLayout layout)
+    /// <summary>Draws a screen of a layout's tiles, its picture made again only where its tiles are otherwise.</summary>
+    private void DrawScreen(RoomLayout layout, Vector2I screen, Drawn part)
     {
         if (_drawn != layout.Graphics)
         {
@@ -449,29 +633,25 @@ internal sealed partial class RoomCanvas : Control
         }
 
         const int size = RoomEdits.ScreenTiles;
-        for (int y = 0; y < layout.Rows; y += size)
+        Vector2I corner = screen * size;
+        Tile[] tiles = new Tile[size * size];
+        for (int at = 0; at < tiles.Length; at++)
+            tiles[at] = layout.Has(corner.X + at % size, corner.Y + at / size) ? layout[corner.X + at % size, corner.Y + at / size] : Tile.Empty;
+        int frames = part == Drawn.Front ? 0 : tiles.Aggregate(17, (all, tile) => TilePictures.FrameOf(tile, _moving.Updates) is { } frame ? all * 31 + frame : all);
+        if (!_screens.TryGetValue((screen, part), out var drawn) || drawn.Frames != frames || !IsStill(drawn.Of, tiles))
         {
-            for (int x = 0; x < layout.Columns; x += size)
+            Image image = Image.CreateEmpty(RoomEdits.Screen, RoomEdits.Screen, false, Image.Format.Rgba8);
+            for (int at = 0; at < tiles.Length; at++)
             {
-                Tile[] tiles = new Tile[size * size];
-                for (int at = 0; at < tiles.Length; at++)
-                    tiles[at] = layout.Has(x + at % size, y + at / size) ? layout[x + at % size, y + at / size] : Tile.Empty;
-                var screen = new Vector2I(x, y) / size;
-                if (!_screens.TryGetValue(screen, out var drawn) || !IsStill(drawn.Of, tiles))
-                {
-                    Image image = Image.CreateEmpty(RoomEdits.Screen, RoomEdits.Screen, false, Image.Format.Rgba8);
-                    for (int at = 0; at < tiles.Length; at++)
-                    {
-                        if (_editor.Pictures.Of(tiles[at], layout.Graphics) is { } picture)
-                            image.BlitRect(picture, new Rect2I(0, 0, Tile.Size, Tile.Size), new Vector2I(at % size, at / size) * Tile.Size);
-                    }
-
-                    _screens[screen] = drawn = (ImageTexture.CreateFromImage(image), tiles);
-                }
-
-                DrawTexture(drawn.Picture, new Vector2(x, y) * Tile.Size);
+                if ((part == Drawn.Front ? _editor.Pictures.FrontOf(tiles[at], layout.Graphics) : _editor.Pictures.Of(tiles[at], layout.Graphics, _moving.Updates)) is { } picture)
+                    image.BlendRect(picture, new Rect2I(0, 0, Tile.Size, Tile.Size), new Vector2I(at % size, at / size) * Tile.Size);
             }
+
+            _screens[(screen, part)] = drawn = (ImageTexture.CreateFromImage(image), tiles, frames);
         }
+
+        // Another state's tiles are seen faintly, and the tiles are while the picture behind them is painted.
+        DrawTexture(drawn.Picture, corner * Tile.Size, new Color(1, 1, 1, part == Drawn.Elsewhere || _editor.Editing == Editing.Backdrop ? 0.35f : 1));
     }
 
     /// <summary>Whether a screen drawn of some tiles is so still: they are the same, and none is one of the mod's own, which may be drawn otherwise now.</summary>
@@ -492,30 +672,53 @@ internal sealed partial class RoomCanvas : Control
         }
     }
 
-    /// <summary>Draws a thing, and a line about it where it is chosen or leads nowhere.</summary>
-    private void DrawThing(string name, JsonObject thing)
+    /// <summary>
+    /// Draws a thing, and a line about it where it leads nowhere; one that is not there in the state shown, only a faint line about
+    /// where it stands in another.
+    /// </summary>
+    private void DrawThing(SeenThing seen)
     {
+        JsonObject thing = seen.Thing;
         Rect2 area = AreaOf(thing);
-        Color? line = name == _editor.Thing ? Colors.White : null;
+        if (!seen.Present)
+        {
+            DrawRect(area, new Color(Look.Quiet, 0.35f), filled: false, Thick(1));
+            return;
+        }
+
+        Color? line = null;
         if (Doors.IsDoor(thing))
         {
-            Door door = Doors.Of(_editor.Room, name, thing);
-            if (RoomPicture.CapOf(_editor.Things, door, Graphics) is { } picture)
+            Door door = Doors.Of(_editor.Room, seen.Name, thing);
+            if (seen.Capped && RoomPicture.CapOf(_editor.Things, door, Graphics) is { } picture)
                 DrawTexture(picture.Picture, picture.At);
-            DrawRect(area, new Color(ColourOf(door.Cap), 0.35f));
-            line ??= door.Leads ? null : new Color("ff5d84");
+            DrawRect(area, new Color(ColourOf(seen.Capped ? door.Cap : null), 0.35f));
+            line = door.Leads ? null : new Color("ff5d84");
         }
-        else if (_editor.Things.PictureOf(thing, Graphics) is { } seen)
-            DrawTexture(seen.Picture, area.Position);
+        else if (_editor.Things.PictureOf(thing, Graphics, _moving.Updates) is { } picture)
+            DrawTexture(picture.Picture, RoomEdits.PlaceOf(thing)!.Value + picture.At);
+        else if (IsScrollTrigger(thing))
+        {
+            Color colour = ScrollColour(thing.Text("what"));
+            DrawRect(area, new Color(colour, 0.2f));
+            line = colour;
+            // The screen it opens or closes, and the way to it.
+            if (_editor.RoomFile.ThingOf(thing.Text("target")) is { } zone && RoomEdits.PlaceOf(zone) is { } corner)
+            {
+                var screen = new Rect2(corner, RoomEdits.Screen, RoomEdits.Screen);
+                DrawRect(screen.Grow(-Thick(3)), new Color(colour, 0.6f), filled: false, Thick(2));
+                DrawLine(area.GetCenter(), screen.GetCenter(), new Color(colour, 0.6f), Thick(1.5f));
+            }
+        }
         else
         {
             Color colour = IsZone(thing) ? thing.Text("kind") == "trigger" ? new Color("58acff") : new Color("7fd1b0") : Look.Quiet;
             DrawRect(area, new Color(colour, 0.12f));
-            line ??= colour;
+            line = colour;
         }
 
         if (line is { } about)
-            DrawRect(area.Grow(Thick(1)), about, filled: false, Thick(name == _editor.Thing ? 2 : 1));
+            DrawRect(area.Grow(Thick(1)), about, filled: false, Thick(1));
     }
 
     /// <summary>The colour a cap is shown by.</summary>
@@ -628,7 +831,16 @@ internal sealed partial class RoomCanvas : Control
             return;
         }
 
-        if (_editor.Tool == Tool.Pencil)
+        if (_editor.Editing == Editing.Effects)
+            return;
+        if (_editor.Tool == Tool.Pencil && _editor.Editing == Editing.Backdrop && _editor.Clip is { } copied)
+        {
+            if (_clip is not { } clip || clip.Of != copied)
+                _clip = clip = (copied, ImageTexture.CreateFromImage(copied));
+            DrawTexture(clip.Picture, under * Tile.Size, new Color(1, 1, 1, 0.75f));
+            Outline(new Rect2I(under, copied.GetSize() / Tile.Size), Look.Accent);
+        }
+        else if (_editor.Tool == Tool.Pencil)
         {
             if (_brush is not { } brush || brush.Of != _editor.Brush || brush.Graphics != Graphics)
                 _brush = brush = (_editor.Brush, Graphics, ImageTexture.CreateFromImage(_editor.Pictures.Of(_editor.Brush, Graphics)));

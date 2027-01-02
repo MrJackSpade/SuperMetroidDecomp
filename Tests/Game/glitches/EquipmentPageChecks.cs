@@ -31,7 +31,7 @@ public sealed class EquipmentPageChecks
     public void SpazerAndPlasmaSelectionMatchesTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("equipment_page", 16, 16, (_, row) => row == 12);
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         string[] beams = [Equipment.ChargeBeam, Equipment.IceBeam, Equipment.WaveBeam, Equipment.Spazer, Equipment.PlasmaBeam];
         string[] suits = [Equipment.VariaSuit, Equipment.GravitySuit, Equipment.MorphBall, Equipment.Bombs, Equipment.SpringBall, Equipment.ScrewAttack];
         string[] boots = [Equipment.HiJumpBoots, Equipment.SpaceJump, Equipment.SpeedBooster];

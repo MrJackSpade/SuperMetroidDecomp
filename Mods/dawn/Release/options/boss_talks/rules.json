@@ -1,0 +1,62 @@
+{
+  "dawn_meets_spore_spawn": {
+    "on": "room_entered",
+    "by": "rooms/brinstar/spore_spawn.room",
+    "when": {
+      "none": [
+        {
+          "fact_recorded": "spore_spawn_defeated"
+        }
+      ]
+    },
+    "says": "conversations/spore_spawn.json"
+  },
+  "dawn_meets_kraid": {
+    "on": "room_entered",
+    "by": "rooms/brinstar/kraid.room",
+    "when": {
+      "none": [
+        {
+          "fact_recorded": "kraid_defeated"
+        }
+      ]
+    },
+    "says": "conversations/kraid.json"
+  },
+  "dawn_meets_draygon": {
+    "on": "room_entered",
+    "by": "rooms/maridia/draygon.room",
+    "when": {
+      "none": [
+        {
+          "fact_recorded": "draygon_defeated"
+        }
+      ]
+    },
+    "says": "conversations/draygon.json"
+  },
+  "dawn_meets_botwoon": {
+    "on": "room_entered",
+    "by": "rooms/maridia/botwoon.room",
+    "when": {
+      "none": [
+        {
+          "fact_recorded": "botwoon_defeated"
+        }
+      ]
+    },
+    "says": "conversations/botwoon.json"
+  },
+  "dawn_meets_ridley": {
+    "on": "room_entered",
+    "by": "rooms/norfair/ridley.room",
+    "when": {
+      "none": [
+        {
+          "fact_recorded": "ridley_defeated"
+        }
+      ]
+    },
+    "says": "conversations/ridley.json"
+  }
+}

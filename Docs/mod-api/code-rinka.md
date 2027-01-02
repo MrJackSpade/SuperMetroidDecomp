@@ -61,6 +61,16 @@ Dies now if it has been ended, and says whether it did: in the death its data gi
 
 Leaves its puff where it is, unless it is hidden. The puff is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays, and is not made with none free.
 
+#### `self:shown_at_rest(content)`
+
+What it shows once it has formed: the first picture of its life.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
+
 #### `self:begin_forming()`
 
 Starts its life over where it stands: hidden, forming.
@@ -215,6 +225,16 @@ Dies now if it has been ended, and says whether it did: in the death its data gi
 #### `leave_puff(self)`
 
 Leaves its puff where it is, unless it is hidden. The puff is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays, and is not made with none free.
+
+#### `shown_at_rest(self, content)`
+
+What it shows once it has formed: the first picture of its life.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the picture.
 
 #### `begin_forming(self)`
 

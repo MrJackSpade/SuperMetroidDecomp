@@ -36,7 +36,7 @@ public partial class TimeUpMode : GameMode, Engine.Core.ITakes<Escape>, Engine.C
     /// begin to die, though her reserves may still save her; the pause is refused; and nothing of the escape's takes
     /// play again, the time up least of all.
     /// </summary>
-    private static readonly PlayTerms BeneathTheWhiteOut = new() { PlayerMayDie = false, MayPause = false, ServicesMayTakeOver = false };
+    private static readonly PlayTerms BeneathTheWhiteOut = new() { PlayerMayDie = false, MayPause = false, MayConverse = false, ServicesMayTakeOver = false };
 
     /// <summary>The play it goes on over, which it hands back to if Samus's reserves save her.</summary>
     private readonly PlayingMode _playing;

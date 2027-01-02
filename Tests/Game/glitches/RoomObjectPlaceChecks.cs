@@ -23,7 +23,7 @@ public sealed class RoomObjectPlaceChecks
     [Check]
     public void CrumbleAndSpeedBlocksComeBackLookingLikeThemselves()
     {
-        Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
+        Engine.Content.ContentLibrary content = ProjectContent.Library();
         foreach (string block in new[] { "special_respawning_speed_block", "special_brinstar_respawning_speed_block", "special_permanent_speed_block", "special_respawning_crumble1x1" })
             Expect.False(BlockType.Read(content, $"blocks/{block}.json").HidesAgain, $"{block} hides again as it comes back");
     }
@@ -45,7 +45,7 @@ public sealed class RoomObjectPlaceChecks
             ("bomb_block_respawning_break1x1", true),
             ("shot_block_respawning_break1x1", false),
         };
-        using var assets = new GlitchAssets();
+        var assets = new GlitchAssets();
         var failures = new List<string>();
         foreach ((string block, bool airWhenFull) in kinds)
         {

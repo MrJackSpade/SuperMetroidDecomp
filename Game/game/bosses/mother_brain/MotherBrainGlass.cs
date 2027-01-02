@@ -28,7 +28,7 @@ namespace Game.Enemies;
 /// bursts.</para>
 /// </remarks>
 [ModOverridable]
-public partial class MotherBrainGlass : Enemy
+public partial class MotherBrainGlass : Enemy, Rooms.IShownAtRest
 {
     /// <inheritdoc/>
     public override MotherBrainGlassValues Values => (MotherBrainGlassValues)base.Values;
@@ -100,6 +100,20 @@ public partial class MotherBrainGlass : Enemy
         if (hit.CarriesAny([new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]))
             _hits++;
         return HitResult.Absorbed;
+    }
+
+    /// <summary>It shows nothing of itself: its tank is drawn by the things of its room that are its panes, by the patches it lays.</summary>
+    /// <param name="content">The library its definition is read from.</param>
+    /// <returns>Nothing.</returns>
+    public virtual IReadOnlyList<Rooms.RestPicture> ShownAtRest(ContentLibrary content) => [];
+
+    /// <summary>The patches of its room's tiles it lays as its room is entered: its first stage's, which what it tells lays.</summary>
+    /// <param name="content">The library its definition is read from.</param>
+    /// <returns>The patch's name.</returns>
+    public virtual IReadOnlyList<string> PatchesAtRest(ContentLibrary content)
+    {
+        ReadDefinition(content);
+        return [_stages[0].Patch];
     }
 
     /// <inheritdoc/>

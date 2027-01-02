@@ -13,6 +13,16 @@ A mod's code may take the place of any of what is under "what your code may give
 
 ### polyp: what you can call
 
+#### `self:shown_at_rest(content)`
+
+What a picture of its room shows of it: nothing of the vent is drawn, so a rock it lobs, at its mouth and seen through, to say where it is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the rock.
+
 #### `self:samus_is_near()`
 
 Whether Samus is near enough for it to lob a rock.
@@ -48,6 +58,16 @@ The eight waits there may be after a rock, in updates, of which chance picks one
 **Gives** table, a list of whole number.
 
 ### polyp: what your code may give
+
+#### `shown_at_rest(self, content)`
+
+What a picture of its room shows of it: nothing of the vent is drawn, so a rock it lobs, at its mouth and seen through, to say where it is.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `content` | something of the game's own, to keep and to give back | The library its definition is read from, drawn with its room's graphics. |
+
+**Gives** table, a list of something of the game's own, to keep and to give back: the rock.
 
 #### `samus_is_near(self)`
 

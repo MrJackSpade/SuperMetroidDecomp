@@ -294,7 +294,10 @@ the engine's drop table, with their numbers in the game's data.
 | `IRoomPlay`, `PlayTerms` | What plays a room and has a part in its update; what may follow from one update of play. | Step the room's own things. |
 
 This game's session services are listed in `SuperMetroid.AddServices`, `Escape` (the countdown) and `ElevatorJourney`
-(a ride that outlasts its room) among them. One is a service only because what it holds outlasts a room.
+(a ride that outlasts its room) among them. One is a service only because what it holds outlasts a room. The achievements
+RecompLauncher keeps (`AchievementTracker`, #5971) are one of what is shown around play (`AddServicesAroundPlay`): they read
+the game after each update and change nothing of it, hear what Samus does as one who follows her (`ISamusFollower`), and ask
+an enemy what it keeps of itself through an interface named for it.
 
 **The world's layout.** How the world of one game is put together is one value, `WorldLayout`: where each exit leads, what
 item lies at each place, and where each room lies on the maps. It is a fixed fact of a game, kept with its save, and never
@@ -506,7 +509,8 @@ belongs to an object in the room, or exist outside its room.
 | `SpokenLine`, `LineChoice` | Words a thing of the room says over play, shown above it for a time while play goes on (`Room.Say`); a choice among lines that never gives one twice running, by a chance of its own. | Take control, as a conversation does, or draw on `GameRandom`. |
 | `RoomLayer` | What of a room is switched together while it is played: the condition it begins on by, its patches of the terrain, the words that switch it, and whether it darkens the room. | Hold the things placed in it, which are the room's. |
 | `IGivesLight`, `DarkCover` | What lights a box of a dark room about itself; what is drawn of the dark, over all of the room on the display but what its lights reach. | Affect play: the room answers what is lit. |
-| `ConversationPart`, `TaggedWords` | What a character may say, as data: lines, a portrait, the condition it is said under, the facts it records, the answers it ends in, the part that follows it, the item effect it does and the word it tells the game; and the tags written among words, done as the typing comes to them. | Show anything: `ConversationMode` and `TypedText` do. |
+| `ConversationPart`, `TaggedWords` | What a character may say, as data: lines, who says each of them, a portrait, the condition it is said under, the facts it records, the answers it ends in, the part that follows it, the item effect it does and the word it tells the game; and the tags written among words, done as the typing comes to them. | Show anything: `ConversationMode` and `TypedText` do. |
+| `SpeakerSeats` | Those who speak in a conversation, pictured at places of their own by its style: each comes in from a side as they first speak, and those listening are dimmed. | Know what is said: `ConversationMode` tells it who speaks each line. |
 | `CountedItem`, `ItemEffect`, `Shop` | An item held by count and used up; what an item does when used or bought, named in data (amounts expanded and added to, equipment granted, facts recorded); a shop's wares and prices, and the buying, all of the price or nothing. A currency is an amount of the inventory like any other. Super Metroid has none of the three. | Show anything, or be entered: a shop's screen and how it is come to are the game's. |
 | `ICarriesGround` | A thing whose body is the room's terrain, laid where it rests, though the thing comes and goes, as this game's gunship: which terrain it is, and how far the thing is from there. Rain meets it where the thing is seen. | Move the terrain, or change where play meets it. |
 | `Standing` | Where something stands among the room's things, against the player. | Say where a picture lies against the tiles. |

@@ -26,7 +26,7 @@ public sealed class MapEditorChecks : IDisposable
     /// <summary>A mod with nothing in it.</summary>
     public MapEditorChecks()
     {
-        _project = new ModProject(GameDefinition.OfProject(), Path.Combine(_folder, "mod"));
+        _project = new ModProject(GameDefinition.OfProject(), Path.Combine(_folder, "mod"), Game.Tests.ProjectContent.Library());
         var things = new ThingSettings(_project);
         _project.FormsOf = what => things.Of(what).ToDictionary(setting => setting.Name, setting => setting.Form, StringComparer.Ordinal);
     }
@@ -292,6 +292,150 @@ public sealed class MapEditorChecks : IDisposable
             ? Stamp.Places(new Rect2I(Vector2I.Zero, pixels.GetSize())).Count(at => pixels.GetPixel(at.X, at.Y).A > 0) : 0;
     }
 
+    /// <summary>
+    /// A state of a room is drawn as the game draws it as the room is entered (#5822, #5826, #5950-#5961, #5968):
+    /// only what is there in that state, a thing shown while a patch is laid only where it is, the front parts of the pictures
+    /// behind the room and of its tiles over its things, and a picture for each thing the game shows, as it faces.
+    /// </summary>
+    [Check]
+    public void AStateOfARoomIsDrawnAsTheGameDrawsIt()
+    {
+        var things = new ThingSettings(_project);
+        RoomSight Sight(string room, string state) => RoomSight.Of(_project, things, room, state);
+        SeenThing Thing(RoomSight sight, string name) => sight.Drawn.OfType<SeenThing>().Single(each => each.Name == name);
+        JsonObject Of(string room, string name) => _project.Room(room).ThingOf(name)!;
+
+        const string torizo = "rooms/crateria/bomb_torizo.room";
+        RoomSight entered = Sight(torizo, "otherwise");
+        Expect.True(!Thing(entered, "EscapeDachora").Present && Thing(Sight(torizo, "escape_started"), "EscapeDachora").Present, "the escape's Dachora, in the escape's state alone");
+        Expect.True(Thing(entered, "BombTorizo").Present && things.PictureOf(Of(torizo, "BombTorizo"), "lower_crateria") is not null, "Bomb Torizo, sitting");
+
+        const string mother = "rooms/tourian/mother_brain.room";
+        RoomSight tank = Sight(mother, "otherwise");
+        Expect.True(Thing(tank, "TankIntact").Present && !Thing(tank, "TankRimLeft").Present && !Thing(tank, "EscapeDoor").Present, "the whole tank, and not what shows once it breaks or once she falls");
+        Expect.True(!Thing(tank, "DoorToTourianEscape1").Capped, "no cap on the way out, where she is not met coming back");
+        Expect.True(things.PictureOf(Of(mother, "Zebetite"), "mother_brain")!.Value.Picture.GetWidth() > 824 - 248, "every Zebetite where it stands");
+
+        RoomSight ridley = Sight("rooms/ceres/ceres_ridley.room", "otherwise");
+        Expect.True(ridley.Drawn.OfType<SeenBackdrop>().Any(each => each.Front && each.Picture is not null), "the part of Ceres Ridley's room in front of what stands in it");
+        Expect.True(things.PictureOf(Of("rooms/ceres/ceres_elevator.room", "ElevatorRoomWall"), "white_ceres_elevator") is null, "a wall that is not seen");
+
+        RoomSight hoppers = Sight("rooms/brinstar/pink_brinstar_hoppers.room", "otherwise");
+        int front = hoppers.Drawn.ToList().FindIndex(each => each is SeenTiles { Front: true });
+        Expect.True(hoppers.Drawn.ToList().FindIndex(each => each is SeenThing { Name: "ShutterShootable" }) < front, "the shutters under the floor, behind the front of its tiles");
+
+        const string lava = "rooms/norfair/lava_dive.room", escape = "rooms/tourian/tourian_escape4.room";
+        Expect.True(things.PictureOf(Of(lava, "Namihe"), "heated_norfair")!.Value.Picture != things.PictureOf(Of(lava, "Namihe2"), "heated_norfair")!.Value.Picture, "a Namihe facing left and one facing right");
+        Expect.True(things.PictureOf(Of(escape, "PirateSilverWall"), "tourian")!.Value.Picture != things.PictureOf(Of(escape, "PirateSilverWall2"), "tourian")!.Value.Picture, "a pirate on a left wall and one on a right");
+        Expect.True(things.PictureOf(Of("rooms/maridia/crab_tunnel.room", "Gate"), "sandless_maridia")!.Value.Picture.GetWidth() > 16, "Crab Tunnel's gate with its switch");
+
+        foreach ((string room, string name, string graphics) in new[] { ("rooms/norfair/golden_torizo.room", "GoldenTorizo", "heated_norfair"), ("rooms/wrecked_ship/phantoon.room", "Phantoon", "wrecked_ship_power_off"), ("rooms/brinstar/kraid.room", "Kraid", "kraid") })
+            Expect.True(things.PictureOf(Of(room, name), graphics) is not null, $"{name} is drawn");
+        Expect.True(Sight("rooms/brinstar/green_brinstar_main_shaft.room", "otherwise").ElsewhereTiles.Count > 0, "the main shaft's way down to the Etecoons, seen from the shaft");
+        Expect.True(!Thing(Sight("rooms/maridia/colosseum.room", "otherwise"), "GreenCap").Present, "the green cap the cartridge places below the Colosseum, on none of its screens (#5952)");
+        Expect.Equal(new Rect2I(800, 752, 192, 16), things.RegionOf(Of("rooms/maridia/aqueduct.room", "ToEastAqueductQuicksand")), "a quicksand's way out, from its place as the game has it (#5957)");
+        foreach (string what in new[] { "enemies/baby_metroid.json", "enemies/polyp.json", "enemies/rinka_spawner.json", "enemies/squeept_flame.json" })
+            Expect.True(things.PictureOf(_project.Usual.New(what, mother, "tourian"), "tourian") is not null || TileSets.Of(_project).Graphics.Any(set => things.PictureOf(_project.Usual.New(what, mother, set), set) is not null), $"{what} has a picture");
+    }
+
+    /// <summary>A state added to a room is asked before the others and the game takes it; its condition is changed; it is deleted, and the last is kept (#5966).</summary>
+    [Check]
+    public void AStateIsAddedChangedAndDeleted()
+    {
+        Make();
+        string lit = "";
+        _project.Edit(state => RoomStates.Added(_project, state, Made, "Lit Up", "otherwise", new JsonObject().Add("fact_recorded", new JsonText("zebes_awake")), out lit));
+        Expect.Equal("lit_up,otherwise", string.Join(',', RoomSight.StatesOf(_project.Room(Made))), "the states, the new one asked first");
+        Expect.Equal("nothing", Wrong, "with the state added");
+        JsonValue when = new JsonObject().Add("fact_recorded", new JsonText("kraid_defeated"));
+        _project.Edit(state => RoomStates.WithCondition(_project, state, Made, lit, when));
+        Expect.True(((JsonObject)((JsonObject)_project.Room(Made)["versions"]!)[lit]!)["when"]!.Same(when), "its condition changed");
+        _project.Edit(state => RoomStates.Deleted(_project, state, Made, lit));
+        Expect.Equal("otherwise", string.Join(',', RoomSight.StatesOf(_project.Room(Made))), "the states with it deleted");
+        Expect.True(Throws(() => RoomStates.Deleted(_project, _project.State, Made, "otherwise")), "the last state is kept");
+
+        static bool Throws(Action does)
+        {
+            try
+            {
+                does();
+                return false;
+            }
+            catch (InvalidDataException)
+            {
+                return true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The second layer, the picture behind the room, is painted a tile at a time: a picture of the game's is copied to the mod's own
+    /// the first time, which the game takes; what is painted is there where the backdrop lies, is copied back the same, and is cleared (#5965).
+    /// </summary>
+    [Check]
+    public void TheSecondLayerIsPaintedTileByTile()
+    {
+        Make();
+        _project.Edit(state => state.EditRoom(_project, Made, json => json.Within("things", things => things.With("Backdrop", _project.Usual.New("backdrop", Made, "unheated_norfair")))));
+        var things = new ThingSettings(_project);
+        SeenBackdrop layer = RoomSight.Of(_project, things, Made, "otherwise").SecondLayer!;
+        Image red = Image.CreateEmpty(Tile.Size, Tile.Size, false, Image.Format.Rgba8);
+        red.Fill(Colors.Red);
+        var place = new Vector2I(48, 32);
+        _project.Edit(state => Backdrops.Painted(_project, state, Made, layer.Name, layer.Lies, "unheated_norfair", [(place, red)]));
+        string picture = _project.Room(Made).ThingOf("Backdrop")!.Text("picture");
+        Expect.True(picture.StartsWith($"backdrops/{_project.Manifest.Id}/", StringComparison.Ordinal) && _project.Files().ContainsKey(picture), $"the mod's own picture: {picture}");
+        Expect.Equal("nothing", Wrong, "with the backdrop painted");
+        var tile = new Rect2I(place / Tile.Size, Vector2I.One);
+        Expect.Equal(Colors.Red, Backdrops.Cut(_project, Made, layer.Name, layer.Lies, "unheated_norfair", tile).GetPixel(5, 5), "what is painted, copied back");
+        _project.Edit(state => Backdrops.Painted(_project, state, Made, layer.Name, layer.Lies, "unheated_norfair", [(place, null)]));
+        Expect.Equal(0f, Backdrops.Cut(_project, Made, layer.Name, layer.Lies, "unheated_norfair", tile).GetPixel(5, 5).A, "what is cleared");
+    }
+
+    /// <summary>An enemy placed in a room is given code of its own for that one alone, which the game runs, and it goes back to its own behaviour (#5969).</summary>
+    [Check]
+    public void APlacedEnemyIsGivenCodeOfItsOwn()
+    {
+        Make();
+        _project.Edit(state => state.EditRoom(_project, Made, room => room.Within("things", things => things.With("Zeela", _project.Usual.New("enemies/zeela.json", Made, "unheated_norfair").With("at", JsonEdit.List(200, 200))))));
+        string file = "";
+        _project.Edit(state => PlacedCode.Given(_project, state, Made, "Zeela", out file));
+        Expect.Equal(file, _project.Room(Made).ThingOf("Zeela")!.Text(PlacedCode.Setting), "the code it is given");
+        Expect.True(_project.State.TextOf(_project, file)?.Contains("base_behave", StringComparison.Ordinal) == true, $"its code goes on from what it does: {_project.State.TextOf(_project, file)}");
+        Expect.Equal("nothing", Wrong, "with its code");
+        _project.Edit(state => PlacedCode.Removed(_project, state, Made, "Zeela"));
+        Expect.True(_project.State.TextOf(_project, file) is null && _project.Room(Made).ThingOf("Zeela")!.Text(PlacedCode.Setting).Length == 0, "its code gone");
+    }
+
+    /// <summary>A rule of a room is made, told what it does and given code, which the game takes; deleted, it leaves nothing (#5970).</summary>
+    [Check]
+    public void ARoomRuleIsMadeAndTaken()
+    {
+        Make();
+        string rule = "", file = "";
+        _project.Edit(state => RoomRules.Added(_project, state, Made, "enemy_died", out rule));
+        _project.Edit(state => RoomRules.With(_project, state, Made, rule, "records", new JsonArray([new JsonText("sunken_shaft_cleared")])));
+        _project.Edit(state => RoomRules.With(_project, state, Made, rule, "when", new JsonObject().Add("room_has_no_enemies", new JsonBoolean(true))));
+        _project.Edit(state => RoomRules.WithCode(_project, state, Made, rule, out file));
+        Expect.True(_project.State.TextOf(_project, file)?.Contains("on_enemy_died", StringComparison.Ordinal) == true, "its code answers its moment");
+        Expect.True(MadeThings.WrongWith(_project, file, _project.State.TextOf(_project, file)!) is null, "its code can be run");
+        Expect.Equal("nothing", Wrong, "with the rule");
+        _project.Edit(state => RoomRules.Deleted(_project, state, Made, rule));
+        Expect.True(_project.Room(Made)[RoomRules.Rules] is null && _project.State.TextOf(_project, file) is null, "nothing left of it");
+    }
+
+    /// <summary>An animated view moves a tile round its pictures, and a thing round the steps of its first timeline as a visual plays it (#5948).</summary>
+    [Check]
+    public void AnAnimatedViewGoesRoundThePictures()
+    {
+        Tile spikes = Tile.Of(new TileData { Kind = TileKind.Block, Pictures = ["tiles/a.png", "tiles/b.png", "tiles/c.png"], Updates = 8 });
+        Expect.Equal("0,0,1,2,0", string.Join(',', new[] { 0, 7, 8, 16, 24 }.Select(update => TilePictures.FrameOf(spikes, update))), "the spikes' pictures");
+        Expect.True(TilePictures.FrameOf(Tile.Empty, 40) is null, "a tile that does not move");
+        var timeline = new FrameTimeline([new TimelineStep("a.png", 4, []), new TimelineStep("", 2, []), new TimelineStep("b.png", 4, [])], loopsTo: 0);
+        Expect.Equal("0,0,0,2,0", string.Join(',', new[] { 0, 3, 5, 6, 10 }.Select(update => FirstSeen.StepAt(timeline, update))), "the steps, a wait keeping the one before and going round");
+        Expect.True(FirstSeen.StepAt(new FrameTimeline([new TimelineStep("a.png", 4, [])], loopsTo: 0), 9) is null, "a timeline of one picture");
+    }
+
     /// <summary>Whatever of the palette is put in a room is told enough that the game makes the room.</summary>
     [Check]
     public void EveryThingOfThePaletteCanBePutInARoom()
@@ -454,8 +598,8 @@ public sealed class MapEditorChecks : IDisposable
         });
         Expect.Equal("nothing", Wrong, "the mod");
 
-        var other = new ModProject(_project.Definition, Path.Combine(_folder, "other"));
-        var between = new ModProject(_project.Definition, Path.Combine(_folder, "between"));
+        var other = new ModProject(_project.Definition, Path.Combine(_folder, "other"), Game.Tests.ProjectContent.Library());
+        var between = new ModProject(_project.Definition, Path.Combine(_folder, "between"), Game.Tests.ProjectContent.Library());
         foreach (string room in new[] { Made, second })
         {
             RoomExchange.Export(_project, between, [room]);

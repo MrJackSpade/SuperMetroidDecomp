@@ -33,7 +33,8 @@ public partial class Samus
     /// </summary>
     public virtual void SettleForDeath()
     {
-        Follower?.SettledForDeath();
+        foreach (ISamusFollower follower in Followers)
+            follower.SettledForDeath();
         BeInvincibleFor(0);
         EndThrow();
         (State as DyingState)?.EndMovement();

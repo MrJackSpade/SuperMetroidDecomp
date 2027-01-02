@@ -178,11 +178,45 @@ public partial class Oum : Enemy
     /// <inheritdoc/>
     protected override void Touch(Collider part)
     {
-        // The boxes of its jet hurt her and then shove her, as every other box only does.
+        // The boxes of its jet hurt her and then shove her, as every other box only does, unless she stands on it. The
+        // jet's ask that by the Oum itself; every other box by the words of the cartridge's code it reads in its place.
+        bool stoodOn;
         if (TouchOf(part) == "hurts")
+        {
             base.Touch(part);
-        if (!IsRiddenByPlayer(Riding.FeetAbove))
+            stoodOn = IsRiddenByPlayer(Riding.FeetAbove);
+        }
+        else
+        {
+            stoodOn = Values.StoodOnReads.TryGetValue(PoseName, out var parts) && parts.TryGetValue(PartNameOf(part), out OumStoodOnData? read)
+                ? StandsOnAsRead(read)
+                : throw new InvalidOperationException($"The Oum \"{Name}\"'s pose \"{PoseName}\" does not say what its part \"{part.Name}\" reads for where it stands.");
+        }
+
+        if (!stoodOn)
             ShiftPlayer(PixelOffset.FromWhole(Target.X.Whole < Position.X.Whole ? -Values.ShoveDistance : Values.ShoveDistance, 0));
+    }
+
+    /// <summary>
+    /// Whether Samus stands on a place and radii as the cartridge asks it ($A0:ABE7), in its sixteen-bit words: within
+    /// the radii across, and her middle three pixels lower still above the place, near enough to it down.
+    /// </summary>
+    /// <param name="read">The place and radii asked about.</param>
+    /// <returns>Whether the cartridge takes her to stand on it.</returns>
+    protected virtual bool StandsOnAsRead(OumStoodOnData read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        Player samus = Room.Player;
+        int across = (samus.Position.X.Whole - read.X) & 0xffff;
+        if ((across & 0x8000) != 0)
+            across = -across & 0xffff;
+        if (across >= samus.Values.HalfWidth && across - samus.Values.HalfWidth >= read.XRadius)
+            return false;
+        int down = (samus.Position.Y.Whole + 3 - read.Y) & 0xffff;
+        if ((down & 0x8000) == 0)
+            return false;
+        down = -down & 0xffff;
+        return down < samus.HalfHeight || down - samus.HalfHeight <= read.YRadius;
     }
 
     /// <inheritdoc/>

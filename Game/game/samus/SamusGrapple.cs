@@ -303,11 +303,16 @@ public partial class SamusGrapple : Node2D
         public override State<SamusGrapple> Step(SamusGrapple grapple)
         {
             Samus samus = grapple._firer;
-            // Asked to drop her with no line out, it drops her all the same, and is heard as a line's end is.
+            // Asked to drop her with no line out, it drops her all the same, and is heard as a line's end is. In a kind
+            // of movement that gives the line up the drop is only the line's end: the cartridge puts its plain end in
+            // place of the drop before the drop is played, and stands her nowhere ($9B:B870, $90:DDB6, $9B:C856).
             if (grapple._standsHerAsItEnds)
             {
                 samus.Room.Sounds.Request(Sounds.GrappleRelease, channel: "weapons", priority: SoundPriority.Essential);
-                grapple.StandWhereSheIs(samus);
+                if (CannotReachOutOf(samus.State))
+                    grapple._standsHerAsItEnds = false;
+                else
+                    grapple.StandWhereSheIs(samus);
             }
 
             return grapple._phase.Current;

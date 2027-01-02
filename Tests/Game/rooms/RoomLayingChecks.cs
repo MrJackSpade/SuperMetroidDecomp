@@ -297,7 +297,8 @@ public sealed class RoomLayingChecks
             }
         }
 
-        Expect.Equal("Ceres 10, no cap 12, one cap 508, several caps 24",
+        // Ceres's twelve are the cartridge's ten and the two of the scanner's room off the stairs, its own and the stairs' into it.
+        Expect.Equal("Ceres 12, no cap 12, one cap 508, several caps 24",
             string.Join(", ", doors.OrderBy(each => each.Key, StringComparer.Ordinal).Select(each => $"{each.Key} {each.Value}")));
     }
 
@@ -317,9 +318,9 @@ public sealed class RoomLayingChecks
         lost.AddChild(DoorWith("Door", "Out", false, ("BlueCap", "Nothing")));
         try
         {
-            RoomLaying.LayIn(room, ContentLibrary.ForProject());
+            RoomLaying.LayIn(room, ProjectContent.Library());
             Expect.Equal("Early GreyCap GreyCap2 Late Door BlueCap Door2 Out Out2", string.Join(" ", room.GetChildren().Select(child => child.Name.ToString())));
-            Expect.Throws<ContentException>(() => RoomLaying.LayIn(lost, ContentLibrary.ForProject()));
+            Expect.Throws<ContentException>(() => RoomLaying.LayIn(lost, ProjectContent.Library()));
         }
         finally
         {
@@ -338,7 +339,7 @@ public sealed class RoomLayingChecks
         room.AddChild(new Node2D { Name = "Last" });
         try
         {
-            RoomLaying.LayIn(room, ContentLibrary.ForProject());
+            RoomLaying.LayIn(room, ProjectContent.Library());
             Expect.Equal("Door Zenith Middle Last BlueCap", string.Join(" ", room.GetChildren().Select(child => child.Name.ToString())));
         }
         finally
@@ -369,8 +370,8 @@ public sealed class RoomLayingChecks
         both.AddChild(new DoorCap { Name = "BlueCap" });
         try
         {
-            Expect.Throws<LayingException>(() => _ = silent.Lays(ContentLibrary.ForProject()).ToList());
-            Expect.Throws<LayingException>(() => _ = both.Lays(ContentLibrary.ForProject()).ToList());
+            Expect.Throws<LayingException>(() => _ = silent.Lays(ProjectContent.Library()).ToList());
+            Expect.Throws<LayingException>(() => _ = both.Lays(ProjectContent.Library()).ToList());
         }
         finally
         {
@@ -388,7 +389,7 @@ public sealed class RoomLayingChecks
         room.AddChild(new SaveStation { Name = "SaveStation", ResumesAt = "Twice" });
         try
         {
-            Expect.Throws<ContentException>(() => RoomLaying.LayIn(room, ContentLibrary.ForProject()));
+            Expect.Throws<ContentException>(() => RoomLaying.LayIn(room, ProjectContent.Library()));
         }
         finally
         {
@@ -399,7 +400,7 @@ public sealed class RoomLayingChecks
     /// <summary>Every room of the game, by its file, as the game makes it; each is let go of as the next is asked for.</summary>
     private static IEnumerable<(string Path, Room Room)> Rooms()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         Engine.Core.GameDefinition game = ProjectDefinition.Loaded;
         foreach (string path in game.RoomsIn(content))
         {

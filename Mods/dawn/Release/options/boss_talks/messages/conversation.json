@@ -1,0 +1,93 @@
+{
+  "font": "messages/lettering/talk.json",
+  "box_x": -20,
+  "box_y": 158,
+  "box_width": 316,
+  "box_height": 62,
+  "box_colour": "#0d0d17e6",
+  "portrait_x": 0,
+  "portrait_y": 0,
+  "words_x": 12,
+  "words_y": 176,
+  "words_width": 232,
+  "updates_per_letter": 2,
+  "letter_sound": "",
+  "letters_per_sound": 2,
+  "seating": {
+    "more_x": 238,
+    "more_y": 211,
+    "shade_colour": "#0d0d1766",
+    "name_font": "messages/lettering/talk_name.json",
+    "name_x": 12,
+    "name_y": 162,
+    "listener_tint": "#73738c",
+    "seated_over": 18,
+    "box_across": true,
+    "seats": {
+      "left": {
+        "x": 62,
+        "foot": 158,
+        "height": 164,
+        "comes_from": -60,
+        "moves_out": -62
+      },
+      "right": {
+        "x": 194,
+        "foot": 158,
+        "height": 164,
+        "comes_from": 60,
+        "moves_out": 62
+      }
+    },
+    "speakers": {
+      "dawn": {
+        "name": "dawn_name_dawn",
+        "seat": "left",
+        "portraits": {
+          "neutral": "portraits/dawn_neutral.png",
+          "aside": "portraits/dawn_aside.png"
+        }
+      },
+      "belladonna": {
+        "name": "dawn_name_belladonna",
+        "seat": "right",
+        "portraits": {
+          "neutral": "portraits/belladonna_neutral.png",
+          "happy": "portraits/belladonna_happy.png"
+        }
+      },
+      "lizard": {
+        "name": "dawn_name_lizard",
+        "seat": "right",
+        "portraits": {
+          "neutral": "portraits/lizard_neutral.png",
+          "happy": "portraits/lizard_happy.png"
+        }
+      },
+      "shelly": {
+        "name": "dawn_name_shelly",
+        "seat": "right",
+        "portraits": {
+          "neutral": "portraits/shelly_neutral.png",
+          "sad": "portraits/shelly_sad.png"
+        }
+      },
+      "lamia": {
+        "name": "dawn_name_lamia",
+        "seat": "right",
+        "portraits": {
+          "neutral": "portraits/lamia_neutral.png",
+          "shy": "portraits/lamia_shy.png"
+        }
+      },
+      "aurelia": {
+        "name": "dawn_name_aurelia",
+        "seat": "right",
+        "portraits": {
+          "neutral": "portraits/aurelia_neutral.png",
+          "shock": "portraits/aurelia_shock.png"
+        }
+      }
+    }
+  }
+}

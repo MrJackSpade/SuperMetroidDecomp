@@ -164,7 +164,12 @@ public partial class SamusVisual : PlayerVisual
     }
 
     /// <inheritdoc/>
-    protected override void BeforeLook(Player player) => StepCover((Samus)player);
+    protected override void BeforeLook(Player player)
+    {
+        var samus = (Samus)player;
+        StepCover(samus);
+        _armOut = samus.IsShotHeld(samus.Input) ? ArmOutUpdates : Math.Max(_armOut - 1, 0);
+    }
 
     /// <inheritdoc/>
     protected override string LookOf(Player player) => SamusLooks.Of((Samus)player);
@@ -178,16 +183,16 @@ public partial class SamusVisual : PlayerVisual
 
     /// <summary>
     /// Running, she shows the picture of the stride play counts her boost by, so her stride quickens through the boost's
-    /// stages as play's does; in a spin play counts, its picture; as the ball, the ball turned as far as it has rolled.
+    /// stages as play's does, however many pictures the timeline draws the stride in; in a spin play counts, its picture; as the ball, the ball turned as far as it has rolled.
     /// </summary>
     /// <inheritdoc/>
     protected override int? CountedStep(Player player)
     {
         var samus = (Samus)player;
         if (ShowsStride(samus))
-            return samus.StridePicture;
+            return samus.StrideShownIn(Played!.Timeline.Steps.Count);
         if (ShowsSpin(samus))
-            return ((SpinJumpingState)samus.State).CountedPicture!.Value;
+            return ((SpinJumpingState)samus.State).CountedStepOf(Played!.Timeline);
         if (!ShowsRoll())
             return null;
 
@@ -201,10 +206,16 @@ public partial class SamusVisual : PlayerVisual
     /// <summary>
     /// Where her head is in the turn her picture shows, from -1, looking back the way she turns from, through 0, looking out of the
     /// screen, to 1, looking the way she turns to: by which of the turn's pictures she is shown in, a third of them each way and
-    /// one facing out. Null while her picture shows no turn.
+    /// one facing out; a picture drawn in several parts (<see cref="TimelineStep.Part"/>) is one of them, whole. Null while her
+    /// picture shows no turn.
     /// </summary>
     internal float? HeadTurn => Played is { } played && Shown is not null && TurningLooks.Any(look => Playing.StartsWith(look, StringComparison.Ordinal))
-        ? (2 * played.StepIndex + 1f) / played.Timeline.Steps.Count - 1 : null;
+        ? (2 * WholeSteps(played.Timeline, played.StepIndex) - 1f) / WholeSteps(played.Timeline, played.Timeline.Steps.Count - 1) - 1 : null;
+
+    /// <summary>How many whole steps of <paramref name="timeline"/> are begun by its step <paramref name="last"/>, that one counted.</summary>
+    /// <param name="timeline">The timeline, whose steps may be parts of longer ones.</param>
+    /// <param name="last">The step counted to, from 0.</param>
+    private static int WholeSteps(FrameTimeline timeline, int last) => timeline.Steps.Take(last + 1).Count(step => step.Part.At == 0);
 
     /// <summary>The looks that show her turning about, on the ground, in the air and out of a walk backwards, which their timelines' names begin with.</summary>
     private static readonly string[] TurningLooks = ["turning_", "air_turning_", "moonwalk_jump_turn"];
@@ -522,6 +533,43 @@ public partial class SamusVisual : PlayerVisual
         var samus = (Samus)player;
         bool suited = samus.SuitWorn != "power", low = samus.Inventory.Amount(Amounts.Energy) <= samus.Values.LowEnergy;
         string[] inItsStead = [.. suited && low ? ["_suited_low"] : (string[])[], .. low ? ["_low"] : (string[])[], .. suited ? ["_suited"] : (string[])[]];
-        return PlayerLooks.TimelineFor(samus.Timelines, look, samus.Facing.Word(), samus.HoldName, inItsStead);
+        string Named(string of) => PlayerLooks.TimelineFor(samus.Timelines, of, samus.Facing.Word(), samus.HoldName, inItsStead);
+        return look == JumpLook && (samus.IsPastTop || samus.IsFalling) && Named(JumpLook + Sinking) is { Length: > 0 } sinking ? sinking : FiringFor(samus, look) ?? Named(look);
+    }
+
+    /// <summary>What a timeline's name has after it that shows her arm held out to fire level where the look itself does not, as only a mod's does: her own looks have her cannon out already.</summary>
+    private const string Firing = "_firing";
+
+    /// <summary>How many updates her arm stays out once a shot is let go of.</summary>
+    private const int ArmOutUpdates = 24;
+
+    /// <summary>How many updates more her arm is out; none while it is at rest.</summary>
+    private int _armOut;
+
+    /// <summary>The timeline of <paramref name="look"/> with her arm out to fire, while it is out and aims level; null where there is none.</summary>
+    /// <param name="samus">Samus.</param>
+    /// <param name="look">The look she is in.</param>
+    private string? FiringFor(Samus samus, string look) =>
+        _armOut > 0 && samus.Aim == Aim.Forward && $"{look}_{samus.Facing.Word()}{Firing}" is var firing && samus.Timelines.Has(firing) ? firing : null;
+
+    /// <summary>A shot fired as she lands or crouches brings her arm out at once, where the look has her arm out.</summary>
+    /// <inheritdoc/>
+    protected override bool CutsPassing(Player player, string passing)
+    {
+        ArgumentNullException.ThrowIfNull(passing);
+        return !passing.EndsWith(Firing, StringComparison.Ordinal) && FiringFor((Samus)player, Look) is not null;
+    }
+
+    /// <summary>The look of a jump, and what its timelines' names have after it for the way down from its top, which a mod may draw otherwise than the way up.</summary>
+    private const string JumpLook = "jumping", Sinking = "_sinking";
+
+    /// <summary>On the way down from a jump's top she goes on down however she aims, and with her arm brought out or in she breathes on.</summary>
+    /// <inheritdoc/>
+    protected override bool GoesOnFrom(string from, string to)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+        return from == to + Firing || to == from + Firing
+            || from.StartsWith(JumpLook + Sinking, StringComparison.Ordinal) && to.StartsWith(JumpLook + Sinking, StringComparison.Ordinal);
     }
 }

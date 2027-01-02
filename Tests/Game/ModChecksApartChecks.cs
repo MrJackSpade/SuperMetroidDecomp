@@ -24,7 +24,7 @@ public sealed partial class ModChecksApartChecks
     private static readonly string[] Screenshots = ["FxShots.cs"];
 
     /// <summary>The mods whose id is a word of the game's too, as her X-ray visor's is; alone in quotes it is the mod's only where a mod is asked for by it.</summary>
-    private static readonly string[] AlsoTheGames = ["visor"];
+    private static readonly string[] AlsoTheGames = ["dawn", "visor"];
 
     /// <summary>A mod's checks name no type of the repository's checks but the shared ones.</summary>
     [Check]

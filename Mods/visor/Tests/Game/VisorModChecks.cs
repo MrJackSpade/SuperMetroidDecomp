@@ -487,22 +487,21 @@ public sealed class VisorModChecks
     /// As pull request #5101 has it, the visor names a boss alone, once, as it has shown itself for a moment once it has risen to
     /// fight: Kraid not under the floor, Phantoon as he fades in, a Torizo not in its seat, and Mother Brain not in her tank.
     /// </summary>
-    [Check(SplitsCases = true)]
-    public void TheVisorNamesABossOnceAsItShowsItself()
+    [Check]
+    public void TheVisorNamesABossOnceAsItShowsItself() => NamesOnce(
+        ("brinstar/kraid", "ToKraidEyeDoor", null, false, true), ("crateria/bomb_torizo", "ToFlyway", null, false, false), ("crateria/bomb_torizo", "ToFlyway", null, true, true));
+
+    /// <summary>The same of Phantoon, and of Mother Brain in her tank.</summary>
+    [Check]
+    public void TheVisorNamesPhantoonAsHeFadesInAndNotMotherBrainInHerTank() => NamesOnce(
+        ("tourian/mother_brain", "ToRinkaShaft", null, false, false), ("wrecked_ship/phantoon", "ToBasement", null, false, true));
+
+    /// <summary>Checks that the visor names each boss as it shows itself, and not again; which boss goes by which rule is the game's own names' check (<c>HudNamesChecks</c>).</summary>
+    /// <param name="bosses">Each boss's room, the way in, where she stands in it (null for where she comes in), whether she has the bombs, and whether it is named.</param>
+    private static void NamesOnce(params (string Room, string Entry, (int X, int Y)? Stands, bool Bombs, bool Named)[] bosses)
     {
-        int played = 0;
-        foreach ((string room, string entry, (int X, int Y)? stands, bool bombs, bool named) in new (string, string, (int, int)?, bool, bool)[]
+        foreach ((string room, string entry, (int X, int Y)? stands, bool bombs, bool named) in bosses)
         {
-            ("brinstar/kraid", "ToKraidEyeDoor", null, false, true), ("brinstar/spore_spawn", "ToSporeSpawnKihunters", null, false, true),
-            ("crateria/bomb_torizo", "ToFlyway", null, false, false), ("crateria/bomb_torizo", "ToFlyway", null, true, true),
-            ("maridia/botwoon", "ToBotwoonHallway", null, false, true), ("maridia/draygon", "ToThePrecious", (256, 400), false, true),
-            ("norfair/crocomire", "ToCrocomireSpeedway", (1000, 150), false, true), ("norfair/golden_torizo", "ToScrewAttack", null, false, true),
-            ("norfair/ridley", "ToLowerNorfairFarming", null, false, true), ("tourian/mother_brain", "ToRinkaShaft", null, false, false),
-            ("wrecked_ship/phantoon", "ToBasement", null, false, true),
-        })
-        {
-            if (!CheckShard.Takes(played++))
-                continue;
             using ModPlaying play = Playing("visor_names");
             play.Session.Service<Game.Assists.TesterAssists>().Settings.Invincible = true;
             HudStage stage = play.HudStage;
@@ -522,7 +521,9 @@ public sealed class VisorModChecks
             var gains = new List<float>();
             play.Session.Sounds.TakeMade();
             Vector4? was = null;
-            for (int update = 1; update < 2500; update++)
+            // Until it is named and a while after, in which it would be named again; one that stays hidden is given as long as most take.
+            int last = named ? 2500 : 600, due = (anew ? 1 : 0) + 1;
+            for (int update = 1; update < last; update++)
             {
                 Frames(play, 1);
                 gains.AddRange(play.Session.Sounds.TakeMade().Where(made => made.Sound is not null).Select(made => made.Gain));
@@ -530,6 +531,8 @@ public sealed class VisorModChecks
                 if (now is { } part && now != was)
                 {
                     shows.Add(update);
+                    if (shows.Count == due)
+                        last = Math.Min(last, update + 200);
                     double tall = (part.W - part.Y) * play.Hud.Facts.View.Height;
                     if (update > 1 || !anew)
                         Expect.True(boss.HasRisenToFight && Math.Abs(tall - (5 + 8 + 12)) < 0.01, $"{room}: named risen, alone, on one line, {tall} high with its light");
@@ -676,7 +679,7 @@ public sealed class VisorModChecks
     [Check]
     public void EveryLanguagesWordsFitTheBar()
     {
-        Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
+        Engine.Content.ContentLibrary content = ProjectContent.Library();
         LetterFont large = LetterFont.Read(content, "lettering/cut_4.json"), small = LetterFont.Read(content, "lettering/cut_7.json");
         string folder = RepositoryFolder.Of("Mods/visor/Release/languages");
         string[] languages = Directory.GetFiles(folder, "*.json");

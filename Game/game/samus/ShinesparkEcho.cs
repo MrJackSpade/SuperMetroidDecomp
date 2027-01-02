@@ -79,6 +79,19 @@ public partial class ShinesparkEcho : Projectile
         Leave(player.Room);
     }
 
+    /// <summary>Tells those that follow her of each enemy it struck (<see cref="ISamusFollower.EchoStruck"/>).</summary>
+    /// <param name="room">The room it is in.</param>
+    /// <param name="target">What the hit landed on.</param>
+    /// <param name="result">What the target made of it.</param>
+    protected override void OnMetTarget(Room room, IHittable target, HitResult result)
+    {
+        base.OnMetTarget(room, target, result);
+        if (Launcher is not Samus samus || target is not Engine.Actors.Enemy enemy || result == HitResult.Ignored)
+            return;
+        foreach (ISamusFollower follower in samus.Followers)
+            follower.EchoStruck(enemy, result);
+    }
+
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {

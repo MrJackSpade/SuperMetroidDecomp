@@ -149,7 +149,7 @@ public sealed class PauseMapChecks
     [Check]
     public void AMapsSheetsHoldEachDrawingOnce()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        ContentLibrary content = ProjectContent.Library();
         foreach (string file in Areas.All.Select(area => $"hud/areas/{area}.json").Prepend($"areas/{Areas.All[0]}.json"))
         {
             AreaData map = content.Data<AreaData>(file);

@@ -77,4 +77,8 @@ public partial class DoorCap : Node
     /// <summary>The name it is remembered by once opened, coming back as a blue one; empty for one that is not remembered.</summary>
     [Export]
     public string RememberedAs { get; set; } = "";
+
+    /// <summary>Whether it is drawn nowhere, the rock shown over its doorway showing there (<see cref="Barrier.DrawnNowhere"/>).</summary>
+    [Export]
+    public bool DrawnNowhere { get; set; }
 }

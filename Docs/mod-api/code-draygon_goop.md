@@ -15,7 +15,7 @@ A mod's code may take the place of any of what is under "what your code may give
 
 #### `self:play_turn(room)`
 
-Its own turn: following her while stuck, or flying on and sticking where it comes near her.
+Its own turn: following her while stuck, or flying on and sticking where it comes near her or has touched her.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -63,11 +63,25 @@ Sets it: how many more updates it stays stuck.
 | --- | --- | --- |
 | `stuck_for` | whole number | How many more updates it stays stuck. |
 
+#### `self:touched()`
+
+Whether its hit landed on Samus since its last turn, which sticks it to her on its next.
+
+**Gives** boolean.
+
+#### `self:set_touched(touched)`
+
+Sets it: whether its hit landed on Samus since its last turn, which sticks it to her on its next.
+
+| Given | Written as | What it is |
+| --- | --- | --- |
+| `touched` | boolean | Whether its hit landed on Samus since its last turn, which sticks it to her on its next. |
+
 ### draygon_goop: what your code may give
 
 #### `play_turn(self, room)`
 
-Its own turn: following her while stuck, or flying on and sticking where it comes near her.
+Its own turn: following her while stuck, or flying on and sticking where it comes near her or has touched her.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
